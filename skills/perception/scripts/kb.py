@@ -1,0 +1,416 @@
+"""本地语料库：建索引、检索、看原文、核对引用。只用标准库；索引是一个 SQLite 文件，随时可以重建。
+
+  kb.py index                                重建索引（几秒）
+  kb.py status                               有多少篇、索引多旧
+  kb.py search "中文词 中文词" "english terms"   两种语言各给一组词，结果交替合并
+        [-k 5] [--src corpus|research|issue] [--doc 文件夹名或编号]
+  kb.py show 123 [--around 1]                看某一段全文，前后各带几段
+  kb.py cite 草稿.md [--render]               核对草稿里的引用；--render 输出换好链接的成稿
+"""
+import argparse, collections, datetime as dt, html, io, json, math, os, pathlib, re, sqlite3, subprocess, sys, tarfile, unicodedata, urllib.request
+
+HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])  # Bot 的家目录，按脚本自己的位置算，目录改名不受影响
+CORPUS, DATA = HOME / "corpus", HOME / "data"
+DB = DATA / "index/kb.sqlite"
+REPO = HOME / "data/repos/negentropy"  # 指到本机克隆的软链，只读
+BRANCH = "origin/feature/1.x.x"
+WEB = "https://github.com/ThreeFish-AI/negentropy/blob"
+SIZE = 1400  # 一段的目标字符数
+WEAK = 0.47  # 最好的一段按词的分量只盖住这么多，就提示偏弱。40 题实测：没答案的 10 题有 9 题在线下，有答案的 30 题有 8 题也在线下，所以只提示、不下结论
+CJK = r"㐀-䶿一-鿿豈-﫿"
+STOP = set("a an and are as at be by for from how in into is it its of on or that the their this to what when where which who why with".split())
+
+
+def grams(text):
+    """中文切成相邻两字，英文和数字原样留给 FTS5 的 porter 分词。"""
+    def cut(m):
+        s = m.group(0)
+        return " " + " ".join(s[i:i + 2] for i in range(len(s) - 1)) + " " if len(s) > 1 else f" {s} "
+    return re.sub(f"[{CJK}]+", cut, text)
+
+
+def split(md, title):
+    """按标题切段，太长的再按段落切。返回 (标题路径, 正文)。"""
+    path, buf, fence = [], [], False
+    def flush():
+        text = "\n".join(buf).strip()
+        buf.clear()
+        while text:
+            head = " > ".join(p for p in path if p)
+            if len(text) <= SIZE * 1.4:
+                yield head, text
+                return
+            at = max(text.rfind(s, SIZE // 2, SIZE) for s in ("\n\n", "\n", "。", ". "))
+            at = at + 1 if at > 0 else SIZE
+            yield head, text[:at].strip()
+            text = text[at:].strip()
+    for line in md.splitlines():
+        if line.lstrip().startswith("```"):
+            fence = not fence
+        m = None if fence else re.match(r"(#{1,6})\s+(.+)", line)
+        if m:
+            yield from flush()
+            level = len(m.group(1))
+            name = re.sub(r"[*_`#]+", "", m.group(2)).strip()
+            del path[level - 1:]
+            path += [""] * (level - 1 - len(path)) + [name]
+        else:
+            buf.append(line)
+    yield from flush()
+
+
+def merge(pieces, small=220):
+    """不足两百来字的碎段并进后一段，把标题留在正文里，免得一句话单独成段。"""
+    held = None
+    for head, text in pieces:
+        if held:
+            head, text = head, f"{held[0].split(' > ')[-1]}\n{held[1]}\n\n{text}"
+            held = None
+        if len(text) < small:
+            held = (head, text)
+        else:
+            yield head, text
+    if held:
+        yield held
+
+
+# ---------- 对页码 ----------
+
+def tokens(text):
+    text = unicodedata.normalize("NFKC", html.unescape(text)).replace("\u00ad", "")
+    text = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", text).lower()
+    return re.findall(r"[a-z0-9]+|[\u3400-\u9fff]", text)
+
+
+def shingles(ts, n=8):
+    return list(zip(*(ts[i:] for i in range(n))))
+
+
+def untag(md):
+    """去掉图片和真的 HTML 标签。正文里的「i < n」不能当标签，不然会把后面一大段吞掉。"""
+    return re.sub(r"!\[[^\]\n]*\]\([^)\n]*\)|</?[a-zA-Z][^<>\n]{0,400}>", " ", md)
+
+
+def pdf_pages(pdf):
+    """PDF 每页的原样文字。第一次抽出来后存成同目录的 source.txt，页之间是换页符。"""
+    txt = pdf.with_suffix(".txt")
+    if not txt.exists() or txt.stat().st_mtime < pdf.stat().st_mtime:
+        subprocess.run(["pdftotext", "-enc", "UTF-8", str(pdf), str(txt)], check=True)
+    return txt.read_text(errors="replace").removesuffix("\f").split("\f")
+
+
+def page_finder(pdf):
+    """给一段正文，返回它在 PDF 的第几页（对不上就是 None）。"""
+    if not pdf.exists():
+        return lambda text: None
+    where = {}
+    for n, text in enumerate(pdf_pages(pdf), 1):
+        for g in shingles(tokens(text), 6):
+            where.setdefault(g, n)
+    def find(text):
+        votes = collections.Counter(where[g] for g in shingles(tokens(untag(text)), 6)[::3] if g in where)
+        return votes.most_common(1)[0][0] if votes else None
+    return find
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, check=True).stdout
+
+
+def front(text):
+    """拆开 YAML 头，只取标题、简介和日期。"""
+    m = re.match(r"\A---\n(.*?)\n---\n", text, re.S)
+    if not m:
+        return {}, text
+    got = {k: v.strip("\"' ") for k, v in re.findall(r"^\s*(title|description|as-of|date):\s*(.+)$", m.group(1), re.M)}
+    return got, text[m.end():]
+
+
+def sources():
+    """产出 (来源, 编号, 标题, 链接, 日期, 正文, 找页码的函数)。语料库读文件夹；精读和经验读仓库已推送的分支，不碰工作区。"""
+    for meta in sorted(CORPUS.glob("*/meta.json")):
+        m = json.loads(meta.read_text())
+        yield ("corpus", m["slug"], m["title"], m.get("source_url") or "", m.get("published_at") or "",
+               (meta.parent / "doc.md").read_text(), page_finder(meta.parent / "source.pdf"))
+    try:
+        head = git("rev-parse", BRANCH).decode().strip()
+    except (subprocess.CalledProcessError, FileNotFoundError) as e:
+        print(f"读不到仓库 {REPO} 的 {BRANCH}，精读和经验没进索引：{e}", file=sys.stderr)
+        return
+    none = lambda text: None
+    tar = tarfile.open(fileobj=io.BytesIO(git("archive", BRANCH, "--", ":(glob)docs/research/**/*.md", "docs/.agents/issue.md")))
+    files = {m.name: tar.extractfile(m).read().decode("utf-8", "replace") for m in tar if m.isfile()}
+    issues = files.pop("docs/.agents/issue.md")
+    for name in sorted(files):
+        info, text = front(files[name])
+        h1 = re.search(r"^#\s+(.+)", re.sub(r"^```.*?^```", "", text, flags=re.S | re.M), re.M)
+        title = info.get("title") or (re.sub(r"[*_`]+", "", h1.group(1)).strip() if h1 else pathlib.Path(name).stem)
+        text = f"{info.get('description', '')}\n\n{text}"
+        yield "research", pathlib.Path(name).stem, title, f"{WEB}/{head}/{name}", info.get("as-of") or info.get("date") or "", text, none
+    for block in re.split(r"(?m)^(?=## I-\d+)", issues)[1:]:
+        title = re.sub(r"[*_`]+", "", block.splitlines()[0][3:]).strip()
+        num = re.match(r"I-\d+", title).group(0)
+        yield "issue", num, title, f"{WEB}/{head}/docs/.agents/issue.md#{num}", "", block, none
+
+
+def index():
+    DB.parent.mkdir(parents=True, exist_ok=True)
+    tmp = DB.with_suffix(".new")
+    tmp.unlink(missing_ok=True)
+    con = sqlite3.connect(tmp)
+    con.executescript("""create table chunk(id integer primary key, src text, doc text, title text, url text, date text, heading text, ord int, page int, body text);
+      create virtual table fts using fts5(title, heading, body, content='', tokenize='porter unicode61 remove_diacritics 2');
+      create table info(k text primary key, v text);""")
+    n, docs = 0, collections.Counter()
+    for src, doc, title, url, date, text, find in sources():
+        docs[src] += 1
+        for ord_, (heading, body) in enumerate(merge(split(text, title))):
+            n += 1
+            con.execute("insert into chunk values(?,?,?,?,?,?,?,?,?,?)", (n, src, doc, title, url, date, heading, ord_, find(body), body))
+            con.execute("insert into fts(rowid,title,heading,body) values(?,?,?,?)", (n, grams(title), grams(heading), grams(html.unescape(body))))
+    try:
+        when = git("log", "-1", "--format=%h %cs", BRANCH).decode().strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        when = "没读到"
+    con.executemany("insert into info values(?,?)", [("built", dt.datetime.now().isoformat(timespec="seconds")), ("docs", json.dumps(docs)), ("chunks", str(n)), ("repo", when)])
+    con.commit()
+    con.close()
+    tmp.replace(DB)
+    print(f"索引建好：{dict(docs)}，{n} 段，{DB.stat().st_size / 1e6:.0f} MB，仓库版本 {when}")
+
+
+def db():
+    if not DB.exists():
+        raise SystemExit("还没有索引，先跑 kb.py index")
+    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    con.row_factory = sqlite3.Row
+    return con
+
+
+def terms(text):
+    """把一组词变成 FTS5 短语：中文词按相邻两字连成短语，英文去掉虚词。引号里的英文当成一个短语。"""
+    out = []
+    for quoted, word in re.findall(r'"([^"]+)"|(\S+)', text):
+        if quoted:
+            out.append((quoted, '"' + grams(quoted).strip().replace('"', "") + '"'))
+            continue
+        for part in re.findall(f"[{CJK}]+|[A-Za-z0-9][A-Za-z0-9.+#-]*", word):
+            if re.match(f"[{CJK}]", part):
+                out.append((part, f'"{grams(part).strip()}"' if len(part) > 1 else f'"{part}"*'))
+            elif part.lower() not in STOP:
+                out.append((part, f'"{part}"'))
+    return out
+
+
+def ranked(con, group, src, doc):
+    """按篇排，每篇以最像的一段为准。不截段数：先截前 60 段的话，几本长书就能把别的篇全挤掉。"""
+    ts = terms(group)
+    if not ts:
+        return []
+    where, args = "", [" OR ".join(q for _, q in ts)]
+    if src:
+        where += " and c.src = ?"; args.append(src)
+    if doc:
+        where += " and c.doc = ?"; args.append(doc)
+    rows = con.execute(f"""select c.*, bm25(fts, 3.0, 2.0, 1.0) s from fts join chunk c on c.id = fts.rowid
+                           where fts match ?{where} order by s""", args).fetchall()
+    best = collections.OrderedDict()
+    for r in rows:
+        best.setdefault((r["src"], r["doc"]), []).append(r)
+    return list(best.items())
+
+
+def weights(con, ts):
+    """每个词的分量：越少见越重。库里一次都没出现过的，分量最大。"""
+    n = con.execute("select count(*) from chunk").fetchone()[0]
+    df = {t: con.execute("select count(*) from fts where fts match ?", (q,)).fetchone()[0] for t, q in ts}
+    return {t: math.log((n + 1) / (d + 0.5)) for t, d in df.items()}, [t for t, d in df.items() if not d]
+
+
+def hit(con, row, ts):
+    """这组词里有哪几个真的在这段里。"""
+    return [t for t, q in ts if con.execute("select 1 from fts where fts match ? and rowid = ?", (q, row["id"])).fetchone()]
+
+
+def search(groups, k, src=None, doc=None):
+    con = db()
+    lists = [ranked(con, g, src, doc) for g in groups]
+    out, seen = [], set()
+    for i in range(max(map(len, lists), default=0)):
+        for g, rows in zip(groups, lists):
+            if i < len(rows) and rows[i][0] not in seen:
+                seen.add(rows[i][0])
+                out.append((g, *rows[i]))
+    return out[:k]
+
+
+def snippet(body, words, width=260):
+    body = re.sub(r"\s+", " ", re.sub(r"<img[^>]*>|!\[[^\]]*\]\([^)]*\)", " ", html.unescape(body))).strip()
+    low = body.lower()
+    at = min((p for p in (low.find(w) for w in words) if p >= 0), default=0)
+    start = max(0, at - 60)
+    return ("…" if start else "") + body[start:start + width] + ("…" if start + width < len(body) else "")
+
+
+def page_note(r):
+    return f"（第 {r['page']} 页）" if r["page"] else ""
+
+
+def cmd_search(a):
+    found = search(a.words, a.k, a.src, a.doc)
+    if not found:
+        print("没有命中。换同义词或上位词再试一次；还没有就直说语料库里没有。")
+        return 1
+    con, best = db(), 0
+    info = {g: (terms(g), *weights(con, terms(g))) for g in a.words}
+    for n, (group, (src, doc), rows) in enumerate(found, 1):
+        ts, w, _ = info[group]
+        ok = hit(con, rows[0], ts)
+        best = max(best, max(sum(w[t] for t in hit(con, r, ts)) for r in rows[:2]) / sum(w.values()))
+        when = f"，{rows[0]['date'][:10]}" if rows[0]["date"] else ""
+        print(f"{n}. [{src}] {rows[0]['title']}（{doc}{when}）")
+        for r in rows[:2]:
+            print(f"   k{r['id']}{page_note(r)} {r['heading'][-90:]}\n      {snippet(r['body'], [x.lower() for x in ok])}")
+        print(f"   命中 {len(ok)}/{len(ts)}：{' '.join(ok)}")
+    never = list(dict.fromkeys(t for _, _, z in info.values() for t in z))
+    if never:
+        print(f"库里一次都没出现过的词：{'、'.join(never)}")
+    if best < WEAK:
+        print("命中偏弱。先看没出现过的词是不是这个问题的核心：是，就当库里没有；不是，读完前两篇再下结论。")
+    return 0
+
+
+def cmd_show(a):
+    con = db()
+    r = con.execute("select * from chunk where id = ?", (int(str(a.id).lstrip("k")),)).fetchone()
+    if not r:
+        raise SystemExit("没有这一段")
+    print(f"[{r['src']}] {r['title']}（{r['doc']}）\n{r['url']}\n")
+    for x in con.execute("select * from chunk where src = ? and doc = ? and ord between ? and ? order by ord", (r["src"], r["doc"], r["ord"] - a.around, r["ord"] + a.around)):
+        print(f"--- k{x['id']}{page_note(x)} {x['heading']}\n{x['body']}\n")
+
+
+def cmd_status(a):
+    info = dict(db().execute("select k, v from info").fetchall())
+    newest = max((p.stat().st_mtime for p in CORPUS.glob("*/doc.md")), default=0)
+    stale = newest > DB.stat().st_mtime
+    try:
+        head = git("log", "-1", "--format=%h %cs", BRANCH).decode().strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        head = "没读到"
+    print(f"{info['docs']}，{info['chunks']} 段，建于 {info['built']}，仓库版本 {info['repo']}（现在是 {head}）")
+    print("索引旧了，先跑 kb.py index" if stale or head != info["repo"] else "索引是新的")
+
+
+# ---------- 引用核对 ----------
+
+TAG = re.compile(r"\[(k\d+|https?://[^\]\s]+)\]")
+NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def norm(text):
+    text = re.sub(r"<(script|style)\b.*?</\1>", " ", text, flags=re.S | re.I)
+    text = html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"</?(?:p|div|br|li|td|th|tr|h\d)\b[^>]*>", " ", text, flags=re.I)))
+    text = re.sub(r"[*_`\\]+", "", text).replace("’", "'").replace("“", '"').replace("”", '"').replace("‐", "-").replace("‑", "-")
+    return re.sub(r"\s+", " ", text).lower()
+
+
+def tight(text):
+    return re.sub(r"\s+", "", text)
+
+
+def bare(text):
+    return re.sub(r"[^a-z0-9\u3400-\u9fff]", "", unicodedata.normalize("NFKC", text).lower())
+
+
+def in_pdf(r, quote, cache={}):
+    """引文在 PDF 原文里也有吗。转 Markdown 会转错字，只跟转出来的文字对，错字也能过。没有 PDF 的算有。"""
+    pdf = CORPUS / r["doc"] / "source.pdf"
+    if r["src"] != "corpus" or not pdf.is_file(): return True
+    if pdf not in cache: cache[pdf] = bare("".join(pdf_pages(pdf)))
+    return bare(quote) in cache[pdf]
+
+
+def page(url, cache={}):
+    if url not in cache:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (reference checker)", "Accept": "text/html,*/*"})
+            with urllib.request.urlopen(req, timeout=25) as r:
+                cache[url] = norm(r.read(6_000_000).decode("utf-8", "replace"))
+        except Exception as e:
+            cache[url] = e
+    return cache[url]
+
+
+def claims(text):
+    """每个引用标记管它前面那半句到上一个句号或换行为止的内容。"""
+    for m in TAG.finditer(text):
+        before = text[:m.start()]
+        cut = max(before.rfind(s) for s in ("。", "\n", "！", "？", ". ", "]。"))
+        yield m.group(1), TAG.sub("", before[cut + 1:]).strip(" ，,;；") or before[-80:]
+
+
+def cmd_cite(a):
+    text = pathlib.Path(a.file).read_text()
+    con, bad, soft, n = db(), [], [], 0
+    for tag, claim in claims(text):
+        n += 1
+        if tag.startswith("k"):
+            r = con.execute("select * from chunk where id = ?", (int(tag[1:]),)).fetchone()
+            if not r:
+                bad.append(f"[{tag}] 编号不存在：{claim[:50]}")
+                continue
+            near = con.execute("select body from chunk where src=? and doc=? and ord between ? and ?", (r["src"], r["doc"], r["ord"] - 1, r["ord"] + 1))
+            body, where = norm(r["title"] + " " + r["heading"] + " " + " ".join(x[0] for x in near)), f"{r['doc']} {tag}"
+        else:
+            body, where = page(tag), tag
+            if isinstance(body, Exception):
+                bad.append(f"打不开 {tag}：{str(body)[:80]}")
+                continue
+            if len(body) < 400:
+                soft.append(f"{tag} 要浏览器才能读全，没法自动核对，要自己打开看")
+                continue
+        flat = tight(body)
+        for q in re.findall(r"「([^」]{4,})」|“([^”]{4,})”", claim):
+            q = q[0] or q[1]
+            if tight(norm(q)) not in flat:
+                bad.append(f"{where} 里没有这句原文：「{q[:60]}」")
+            elif tag.startswith("k") and not in_pdf(r, q):
+                at = f"第 {r['page']} 页" if r["page"] else ""
+                soft.append(f"{where} 转出来的文字里有这句，PDF 里没找到，可能转错了字，翻 PDF {at}核对：「{q[:60]}」")
+        for x in NUM.findall(re.sub(r"「[^」]*」|“[^”]*”", "", claim)):
+            if len(x.replace(",", "")) > 1 and x not in flat and x.replace(",", "") not in flat.replace(",", ""):
+                soft.append(f"{where} 里没看到数字 {x}：{claim[:60]}")
+    for para in re.split(r"\n\s*\n", text):
+        if NUM.search(re.sub(r"^\s*\d+[.、]\s*", "", para)) and not TAG.search(para) and not para.lstrip().startswith(("#", "```", "|--")):
+            soft.append(f"这段有数字但没有引用：{para.strip()[:60]}")
+    for b in bad:
+        print("不对：" + b, file=sys.stderr)
+    for s in soft:
+        print("要看：" + s, file=sys.stderr)
+    print(f"{n} 处引用，{len(bad)} 处不对，{len(soft)} 处要人看", file=sys.stderr)
+    if a.render and not bad:
+        def link(m):
+            if not m.group(1).startswith("k"):
+                return f"（[原文]({m.group(1)})）"
+            r = con.execute("select * from chunk where id = ?", (int(m.group(1)[1:]),)).fetchone()
+            sect = f"第 {r['page']} 页" if r["page"] else r["heading"].split(" > ")[-1][:40]
+            name = f"{r['title'][:60]}{'，' + sect if sect and sect != r['title'] else ''}"
+            url = r["url"]
+            if r["page"] and "arxiv.org/abs/" in url:
+                url = url.replace("/abs/", "/pdf/") + f"#page={r['page']}"
+            return f"（[{name}]({url})）" if url else f"（{name}）"
+        print(TAG.sub(link, text))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    s = p.add_subparsers(dest="cmd", required=True)
+    s.add_parser("index"); s.add_parser("status")
+    q = s.add_parser("search"); q.add_argument("words", nargs="+"); q.add_argument("-k", type=int, default=5)
+    q.add_argument("--src", choices=["corpus", "research", "issue"]); q.add_argument("--doc")
+    q = s.add_parser("show"); q.add_argument("id"); q.add_argument("--around", type=int, default=0)
+    q = s.add_parser("cite"); q.add_argument("file"); q.add_argument("--render", action="store_true")
+    a = p.parse_args()
+    sys.exit({"index": lambda a: index(), "status": cmd_status, "search": cmd_search, "show": cmd_show, "cite": cmd_cite}[a.cmd](a) or 0)

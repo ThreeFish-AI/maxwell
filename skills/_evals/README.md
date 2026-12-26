@@ -1,0 +1,16 @@
+# 测试怎么跑
+
+都在家目录里跑。改了 Skill 或脚本，先跑前两项，它们不花钱。
+
+| 改了什么 | 跑什么 | 要多久 | 2026-12-26 的结果 |
+|---|---|---|---|
+| 任何脚本 | `python3 -I skills/_evals/run.py` | 十几秒 | 111 项全过：脚本 74，转换 19，论文 18 |
+| `kb.py` 或索引 | `python3 skills/_evals/run_search.py` | 2 秒 | 29 题全部排进前三，第 1 名 19 题 |
+| `.claude/settings.json` | `python3 skills/_evals/run_isolation.py` | 20 秒，会用一点额度 | 该拦的 10 条全拦，该放的 4 条全放，没有多出来的工具 |
+| 描述、`SOUL.md` 的路由表 | `python3 skills/_evals/run_triggers.py` | 2 分钟，会用额度 | 20 句各 3 次，60 次全对 |
+| Skill 的步骤 | `python3 skills/_evals/run_task.py <任务名> --say '…'`，再加 `--base` 跑一遍不带 Skill 的 | 5 到 30 分钟，会用额度 | 见 `data/evals/tasks/runs.jsonl` |
+
+- **两份成品谁好**：`python3 skills/_evals/judge.py <任务名> --ask '当时让做的事'`，交给没参与过的评审盲评，甲乙对调评两次。分数差在 5 分以内当作打平，再自己核一遍两边的关键数字。
+- **问答对不对**：`python3 skills/_evals/score_qa.py qa-1 qa-2`，逐条核对答卷里的引文是不是原文。
+- 题目 `questions.jsonl` 由没看过检索代码的会话出，检索词 `queries.jsonl` 由只看到问题的会话写。补题也照这个分工，别自己出题自己答。
+- 带 Skill 跑出来的没有比不带的好，就删掉那个 Skill 或那一步。

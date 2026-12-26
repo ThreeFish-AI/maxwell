@@ -1,0 +1,21 @@
+# 只跟踪能公开的那几样；记忆、语料库、账本和本机设置一律不进来
+/*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/SOUL.md
+!/skills/
+!/.claude/
+/.claude/*
+!/.claude/agents/
+!/data/
+/data/*
+!/data/brief/
+/data/brief/*
+!/data/brief/config/
+!/data/brand/
+/data/brand/*
+!/data/brand/icon-7c.svg
+__pycache__/
+.DS_Store
+.env*

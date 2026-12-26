@@ -1,0 +1,66 @@
+---
+name: influence
+description: 把想清楚的东西讲给人听：报告、配图、数据图、科普视频、配音、翻译、发布 Wiki、代拟消息。主人说「写份报告」「画张图」「做成视频」「翻成中文」「发布」「帮我拟条消息」时使用。不用于查资料（perception）、出方案（contemplation）和每日简报（daily-brief）。
+---
+
+# 影响
+
+读者看完能做成他要做的事，才算讲清楚。
+
+## 1. 定读者
+
+写一句：谁看，看完要做什么决定或动作，现在知道多少。主人没说的先猜一个，写在答复开头让主人纠正。
+
+过关：能说出读者看完最可能问的三个问题。
+
+## 2. 选形式
+
+| 要什么 | 用什么 |
+|---|---|
+| 报告、说明、总结 | 自己写，结论在第一句 |
+| 架构、流程、时序、状态图 | `archify`，过它的 `finalize --quality showcase` |
+| 数据图 | `dataviz` |
+| 把一份材料给外行讲透 | `internalization` 的精读 |
+| 科普视频 | `vibe-video`，做法和规矩只认它。觉得它缺什么、错什么，去它的仓库 `ThreeFish-AI/vibe-video` 走 `rsi` 开 PR，这里不另写。negentropy 做过的 30 集是成品，原样存在 `data/videos/`（先看里面的 `README.md`），不重制，主人点名哪一集才动；新片交付后跑 `python3 skills/influence/scripts/videos.py pull` 收进来 |
+| 一段配音 | `vibe-tts` |
+| 整篇翻译 | 先读 [references/translate.md](references/translate.md) |
+| 改掉 AI 腔 | `humanizer` |
+| 发布到线上 Wiki | 先读 [references/wiki.md](references/wiki.md) |
+| 代拟消息、邮件、帖子 | 只出草稿，主人自己发 |
+
+一张图说得清就不写三段字，三句话说得清就不画图。网页类成品用 Playwright 截图看一眼版面，截图存 `data/staging/`，看完连同 `.playwright-mcp/` 一起删。
+
+## 3. 写，数字追到出处
+
+- 事实和数字的标记、核对用 perception 第 5 步：草稿放 `data/drafts/`，跑 `python3 skills/perception/scripts/kb.py cite <草稿> --render`，0 处不对。
+- 代码结论链到带提交号的 GitHub 永久链接，写到行。
+- 图里的数字跟正文同一个出处；推断出来的写明是推断。
+- 开头的状态话（「都补齐了」「可以直接用」）最容易写过头：每句去成品里找反例，找到一个就把例外写进同一句。
+- 会改变读者做法的限制，跟它限制的那句话写在一起，不放页脚。
+- 叫读者去翻的东西给能点开的位置，文件加行号或页码。
+
+过关：随便指一个数字，都说得出它从哪来。
+
+## 4. 换个人读
+
+给一份正式的报告或长文，派一个新的 `reviewer`，只给成稿和第 1 步那三个问题，让它照文章回答。答错或答不上来的地方改文章，改完换新的再问一次。
+
+过关：三个问题都答对。短消息、单张图不走这步。
+
+## 5. 公开前过闸
+
+凡是会离开这台电脑的，先扫密钥和不该公开的词：
+
+```bash
+python3 skills/influence/scripts/public_check.py <文件或目录>
+python3 skills/influence/scripts/public_check.py --git <worktree> --base origin/feature/1.x.x
+python3 skills/influence/scripts/public_check.py --published <仓库>   # 这个仓库已经公开了什么，约半分钟
+```
+
+命中就停，改到没有命中。机器扫过之后，自己再从头通读一遍。「不能打开的文件」请主人看。
+
+## 6. 交付
+
+- 给主人看的，成稿存 `data/reports/<日期>-<题目>`，用 `orca bot item comment <n> --text '<一两句结论>' --file <文件>` 挂到 Item。
+- 发布、推送、发消息，每次都先问。问的时候写清发到哪、谁能看到、怎么撤回。
+- 发出去之后打开线上的地址看一眼，看到了才说发布了。

@@ -1,0 +1,170 @@
+{
+  "ai": {
+    "provider": "openai",
+    "model": "gpt-5.6-sol",
+    "api_key_env": "OPENAI_API_KEY",
+    "temperature": 0.3,
+    "max_tokens": 4096,
+    "throttle_sec": 0,
+    "analysis_concurrency": 1,
+    "enrichment_concurrency": 1
+  },
+  "processing": {
+    "profiles_dir": "profiles",
+    "default_profile": "tech-news",
+    "profile_settings": {
+      "tech-news": {
+        "threshold": 7.0,
+        "topic_dedup": true
+      },
+      "tech-blog": {
+        "threshold": 4.0,
+        "topic_dedup": false
+      },
+      "finance-news": {
+        "threshold": 7.0,
+        "topic_dedup": true
+      }
+    }
+  },
+  "display": {
+    "icon_style": "emoji"
+  },
+  "sources": {
+    "github": [],
+    "hackernews": {
+      "enabled": true,
+      "fetch_top_stories": 60,
+      "min_score": 80,
+      "profile": "tech-news"
+    },
+    "rss": [
+      {
+        "name": "OpenAI",
+        "url": "https://openai.com/news/rss.xml",
+        "enabled": true,
+        "category": "lab",
+        "profile": "tech-news"
+      },
+      {
+        "name": "Claude 博客",
+        "url": "https://claude.com/blog/rss.xml",
+        "enabled": true,
+        "category": "lab",
+        "profile": "tech-news"
+      },
+      {
+        "name": "Google DeepMind",
+        "url": "https://deepmind.google/blog/rss.xml",
+        "enabled": true,
+        "category": "lab",
+        "profile": "tech-news"
+      },
+      {
+        "name": "Google AI",
+        "url": "https://blog.google/technology/ai/rss/",
+        "enabled": true,
+        "category": "lab",
+        "profile": "tech-news"
+      },
+      {
+        "name": "Hugging Face",
+        "url": "https://huggingface.co/blog/feed.xml",
+        "enabled": true,
+        "category": "lab",
+        "profile": "tech-news"
+      },
+      {
+        "name": "Techmeme",
+        "url": "https://www.techmeme.com/feed.xml",
+        "enabled": true,
+        "category": "news",
+        "profile": "tech-news"
+      },
+      {
+        "name": "Latent Space",
+        "url": "https://www.latent.space/feed",
+        "enabled": true,
+        "category": "analysis",
+        "profile": "tech-news"
+      },
+      {
+        "name": "Simon Willison",
+        "url": "https://simonwillison.net/atom/everything/",
+        "enabled": true,
+        "category": "analysis",
+        "profile": "tech-news"
+      },
+      {
+        "name": "InfoQ 中文",
+        "url": "https://www.infoq.cn/feed",
+        "enabled": true,
+        "category": "news-zh",
+        "profile": "tech-news"
+      },
+      {
+        "name": "量子位",
+        "url": "https://www.qbitai.com/feed",
+        "enabled": true,
+        "category": "news-zh",
+        "profile": "tech-news"
+      },
+      {
+        "name": "AIHOT 日报",
+        "url": "https://aihot.news/feed/daily.xml",
+        "enabled": true,
+        "category": "news-zh",
+        "profile": "tech-news"
+      },
+      {
+        "name": "claude-code 发版",
+        "url": "https://github.com/anthropics/claude-code/releases.atom",
+        "enabled": true,
+        "category": "release",
+        "profile": "tech-news"
+      },
+      {
+        "name": "codex 发版",
+        "url": "https://github.com/openai/codex/releases.atom",
+        "enabled": true,
+        "category": "release",
+        "profile": "tech-news"
+      },
+      {
+        "name": "gemini-cli 发版",
+        "url": "https://github.com/google-gemini/gemini-cli/releases.atom",
+        "enabled": true,
+        "category": "release",
+        "profile": "tech-news"
+      },
+      {
+        "name": "modelcontextprotocol 发版",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/releases.atom",
+        "enabled": true,
+        "category": "release",
+        "profile": "tech-news"
+      },
+      {
+        "name": "litellm 发版",
+        "url": "https://github.com/BerriAI/litellm/releases.atom",
+        "enabled": true,
+        "category": "release",
+        "profile": "tech-news"
+      }
+    ]
+  },
+  "collection": {
+    "time_window_hours": 24
+  },
+  "digest": {
+    "max_items": null,
+    "profile_order": [
+      "tech-news",
+      "tech-blog",
+      "finance-news"
+    ],
+    "category_groups": {},
+    "default_group": "other",
+    "default_group_limit": null
+  }
+}

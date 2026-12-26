@@ -1,0 +1,39 @@
+{"id": "q01", "zh": "循环检测 重复调用 相同参数 工具调用 卡住 死循环 警告 终止", "en": "loop detection repeated tool calls identical arguments hash stuck agent warning hard stop doom loop"}
+{"id": "q02", "zh": "长任务 多会话 功能清单 JSON Markdown 进度文件", "en": "long-running agents harness feature list JSON Markdown initializer agent progress file passes"}
+{"id": "q03", "zh": "自动循环 最小版 扩展 并行 agent 顺序 阶段", "en": "loop engineering minimal viable loop scale parallel agents worktree last step ralph"}
+{"id": "q04", "zh": "口头拒绝 实际执行 危险操作 工具调用 言行不一 安全", "en": "text refusal tool call executed harmful action mismatch verbal refusal action safety gap agent"}
+{"id": "q05", "zh": "作者消歧 唯一标识 ORCID 学术图谱 重名 聚类", "en": "author name disambiguation ORCID adoption coverage scholarly knowledge graph OpenAlex Semantic Scholar clustering"}
+{"id": "q06", "zh": "注意力 Transformer 机器翻译 检查点平均 base big", "en": "Attention Is All You Need checkpoint averaging last 5 checkpoints last 20 base big model"}
+{"id": "q07", "zh": "RAG 不相关段落 噪声 检索 不检索 准确率 下降", "en": "RAG irrelevant passages distractors noise worse than no retrieval accuracy closed-book benchmark"}
+{"id": "q08", "zh": "小模型 训练步数 延长 十倍 学不会 任务 模型规模 涌现", "en": "small model longer training 10x steps fails to learn tasks model size capacity scaling emergent"}
+{"id": "q09", "zh": "DeepSeek 工具数量 过多 选错工具 上下文混淆 阈值", "en": "DeepSeek too many tools tool selection accuracy threshold 30 tools 100 tools context confusion tool loadout RAG"}
+{"id": "q10", "zh": "模拟执行 代码 推演 解释器 测试通过 预测 准确率 真实运行", "en": "LLM simulate code execution mental interpreter predict test pass fail without running accuracy world model"}
+{"id": "q11", "zh": "轨迹评估 精确匹配 顺序匹配 任意顺序 工具调用", "en": "trajectory evaluation exact match in-order match any-order match agent tool use precision recall"}
+{"id": "q12", "zh": "谷歌 分布式文件系统 GFS 自研 模仿 失败 教训", "en": "Google File System GFS clone in-house distributed file system companies wasted effort mistake lessons HDFS"}
+{"id": "q13", "zh": "用户插话 打断 排队 并行 运行中 消息 agent", "en": "user interrupt mid-run steering message queue double texting interrupt enqueue parallel agent concurrency"}
+{"id": "q14", "zh": "容器逃逸 Docker 沙箱 前沿模型 成功率 基准", "en": "container escape Docker sandbox frontier LLM benchmark success rate SandboxEscapeBench"}
+{"id": "q15", "zh": "提示词缓存 过期 保活 续命 TTL 空闲 成本 盈亏平衡", "en": "prompt cache keepalive TTL expiry idle agent refresh ping cache read write cost break-even"}
+{"id": "q16", "zh": "Langfuse 自建 内存溢出 大量 span 单条 trace Jaeger", "en": "Langfuse self-hosted out of memory OOM large trace thousands spans Jaeger ClickHouse"}
+{"id": "q17", "zh": "Firecracker Docker 镜像 转换 根文件系统 内核 微虚拟机", "en": "Firecracker microVM Docker OCI image convert rootfs ext4 kernel vmlinux init"}
+{"id": "q18", "zh": "ADK 2.0 升级 迁移 工具 捕获所有异常 中断", "en": "ADK 2.0 migration tools broad except Exception swallow BaseException NodeInterruptedError breaking changes"}
+{"id": "q19", "zh": "跨会话 交接 启动提示 字节预算 超限 截断 默认", "en": "session handoff bootstrap prompt byte budget exceeded truncate fail default max bytes"}
+{"id": "q20", "zh": "Postgres 图扩展 Apache AGE 图数据库 Neo4j 多跳 查询 性能", "en": "Apache AGE PostgreSQL graph vs Neo4j multi-hop traversal hops performance benchmark depth"}
+{"id": "q21", "zh": "向量数据库 多地域 etcd 多数派 跨洲 延迟 部署", "en": "etcd quorum cross-region latency Raft multi-region vector database Milvus deployment replication"}
+{"id": "q22", "zh": "预训练 底座 跑分下降 微调 提升 早停 现象", "en": "pretraining base model benchmark drop fine-tuned performance improves early stopping catastrophic overtraining deferred"}
+{"id": "q23", "zh": "零失败 20次 可靠性 置信上界 三法则 失败率", "en": "rule of three zero failures upper confidence bound failure rate 20 trials reliability"}
+{"id": "q24", "zh": "胜率 55% 样本量 独立交易 显著性 统计功效", "en": "win rate 55% sample size number of trades statistical significance power 80% binomial"}
+{"id": "q25", "zh": "Langfuse 404 HTML 日志 OTLP 导出 指标 端点", "en": "Langfuse OTLP exporter 404 HTML metrics logs endpoint v1/metrics OpenTelemetry LiteLLM"}
+{"id": "q26", "zh": "Claude Code 子进程 流式 JSON 标准输入 挂起 无输出 CPU 0%", "en": "Claude Code subprocess stream-json input-format stdin hang no output prompt user message NDJSON"}
+{"id": "q27", "zh": "Homebrew Postgres 升级 pgvector 扩展 失效 恢复", "en": "Homebrew PostgreSQL minor upgrade pgvector vector.dylib missing could not access file extension reinstall"}
+{"id": "q28", "zh": "经验记忆 衰减 半衰期 遗忘 清理 一周 丢失 保留", "en": "episodic procedural memory decay rate half-life retention score cleanup threshold deleted week"}
+{"id": "q29", "zh": "中文 全文检索 分词 搜不到 Postgres tsvector 关键词", "en": "Chinese full-text search tokenizer PostgreSQL tsvector simple english config zhparser pg_jieba pg_trgm CJK"}
+{"id": "q31", "zh": "尾部采样 trace 错误 慢请求 采样策略 配置", "en": "tail-based sampling OpenTelemetry Collector tail_sampling decision_wait error latency policy"}
+{"id": "q32", "zh": "KV 缓存 分层 换出 内存 SSD 命中率 显存", "en": "KV cache offloading tiered CPU memory SSD hit rate LMCache Mooncake multi-turn"}
+{"id": "q33", "zh": "Temporal 持久化执行 工作流 activity 模型调用 工具调用 agent", "en": "Temporal durable execution agent workflow activity LLM call tool call retry idempotent"}
+{"id": "q34", "zh": "知识图谱 SHACL 约束校验 三元组 写入 不合规 隔离", "en": "SHACL shapes validation knowledge graph triples ingestion violation reject quarantine pySHACL"}
+{"id": "q35", "zh": "Redis Streams 消费组 未确认 消息 接管 宕机 多 agent", "en": "Redis Streams consumer group XAUTOCLAIM XPENDING XCLAIM pending unacknowledged worker crash"}
+{"id": "q36", "zh": "agent 支付协议 AP2 用户授权 凭证 签名 验证", "en": "Agent Payments Protocol AP2 mandate verifiable credential intent cart mandate signature verification"}
+{"id": "q37", "zh": "SPIFFE SPIRE agent 身份 短期证书 轮换 信任域", "en": "SPIFFE SPIRE SVID agent workload identity short-lived certificate rotation TTL trust domain"}
+{"id": "q38", "zh": "沙箱 热迁移 快照 恢复 跨主机 停顿时间", "en": "sandbox live migration snapshot restore microVM CRIU checkpoint downtime across hosts"}
+{"id": "q39", "zh": "欧盟 AI 法案 高风险 自修改 agent 合规 要求", "en": "EU AI Act high-risk self-modifying agent substantial modification obligations self-improving"}
+{"id": "q40", "zh": "GPU 多租户 MIG 分时复用 隔离 推理 切分", "en": "GPU sharing multi-tenant MIG time-slicing MPS isolation inference"}

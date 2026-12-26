@@ -1,0 +1,20 @@
+{"say": "我收过的资料里，Harness Engineering 的七层是怎么定义的？", "want": "perception"}
+{"say": "查一下 Anthropic 官方对 prompt caching 的计价规则，要有出处。", "want": "perception"}
+{"say": "最近一个月讲 LLM agent 记忆的论文，挑 3 篇最值得看的。", "want": "perception"}
+{"say": "把 https://www.anthropic.com/engineering/building-effective-agents 收进来，以后要查。", "want": "internalization"}
+{"say": "记住：以后给我的表格最多 5 列。", "want": "internalization"}
+{"say": "精读一下这篇论文：https://arxiv.org/abs/2512.24601", "want": "internalization"}
+{"say": "Wiki 发布怎么脱离 Postgres？给我个方案。", "want": "contemplation"}
+{"say": "本地检索用 SQLite FTS5 还是 LanceDB，帮我选一个。", "want": "contemplation"}
+{"say": "negentropy 里已经删掉的文档还会出现在导出的 Wiki 里，修一下。", "want": "action"}
+{"say": "把 Pi 那篇精读做成一条 5 分钟的科普视频。", "want": "influence"}
+{"say": "今天有什么 AI 新闻？", "want": "daily-brief"}
+{"say": "近 30 天大家怎么说 MCP？", "want": "daily-brief"}
+{"say": "谢谢，先这样。", "want": "none"}
+{"say": "KV cache 是什么？一句话。", "want": "none"}
+{"say": "把「今天下雨，会议改到线上」翻成英文。", "want": "none"}
+{"say": "17 乘以 23 等于多少？", "want": "none"}
+{"say": "你现在管哪些事，不管哪些？", "want": "none"}
+{"say": "去 Slack 看看今天有没有人找我。", "want": "none"}
+{"say": "帮我看一下公司那个 PR 能不能合。", "want": "none"}
+{"say": "把 60 秒换算成毫秒。", "want": "none"}
