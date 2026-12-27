@@ -12,6 +12,7 @@ flowchart LR
         red["先判一次<br/>应该不通过"]
         judge["程序判定<br/>跑验收、查文件"]
         decide["记账下结论<br/>85 分起才算达标"]
+        done["合并、结案<br/>PR 合了才算完"]
     end
     subgraph g2["干活 worker"]
         work["改代码、开 PR<br/>同一个做到底"]
@@ -34,3 +35,5 @@ flowchart LR
     decide -.->|"继续：带教训重做"| work
     decide -.->|"到上限"| stop
     judge -.->|"文件被动过"| void
+    merge -->|"认可"| done
+    merge -.->|"没认可：带话打回"| work

@@ -57,7 +57,8 @@
     "judge",
     "review",
     "decide",
-    "merge"
+    "merge",
+    "done"
   ],
   "nodes": [
     {
@@ -116,6 +117,13 @@
       "type": "external",
       "label": "你决定合不合",
       "icon": "person"
+    },
+    {
+      "id": "done",
+      "lane": "main",
+      "type": "backend",
+      "label": "合并、结案",
+      "sublabel": "PR 合了才算完"
     },
     {
       "id": "stop",
@@ -213,6 +221,21 @@
       "label": "文件被动过",
       "variant": "security",
       "role": "error"
+    },
+    {
+      "id": "e12",
+      "from": "merge",
+      "to": "done",
+      "label": "认可",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e13",
+      "from": "merge",
+      "to": "work",
+      "label": "没认可：带话打回",
+      "variant": "dashed",
+      "role": "return"
     }
   ],
   "cards": [

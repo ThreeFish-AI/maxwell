@@ -50,7 +50,7 @@ python3 skills/influence/scripts/public_check.py --git <worktree> --base origin/
 
 ## 发布 Wiki
 
-语料库里的文章只从家目录的语料库按清单取，顺序固定：
+`publish_wiki.py` 只对应作者自己的站点，照搬这套可以整个跳过。语料库里的文章只从家目录的语料库按清单取，顺序固定：
 
 1. 演练：`python3 skills/influence/scripts/publish_wiki.py rehearse`。构建整站、跟线上对数、扫一遍，不推送。
 2. 看报告：缺图、停发的词、扫到的词、消失的页面，逐项有说法才往下。

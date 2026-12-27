@@ -74,7 +74,7 @@
       "id": "worker",
       "type": "backend",
       "label": "worker 会话",
-      "sublabel": "重活和评审另开",
+      "sublabel": "干活和评审另开",
       "row": 2,
       "col": 1
     },

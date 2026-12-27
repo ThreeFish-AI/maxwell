@@ -8,7 +8,7 @@ sidebar_position: 1
 
 这一页讲 Maxwell 由哪几块组成、各管什么、怎么串起来。想照着做一个、或者想弄懂它为什么长这样的人看这页。
 
-![Maxwell 整体架构：你在 Orca 里跟主会话说话，主会话按规矩分派六个技能，重活交给单开的 worker，资料以文件存在家目录，GitHub 仓库存历史和备份](../assets/architecture/maxwell/maxwell--framework-dark.png)
+![Maxwell 整体架构：你在 Orca 里跟主会话说话，主会话按规矩分派六个技能，干活交给单开的 worker，资料以文件存在家目录，GitHub 仓库存历史和备份](../assets/architecture/maxwell/maxwell--framework-dark.png)
 
 ## 四样东西各管什么
 
@@ -34,7 +34,7 @@ sidebar_position: 1
 - `influence` 报告、配图、视频、翻译、发布。
 - `daily-brief` 每日简报和近期讨论。
 
-技能里能让程序判的就交给脚本：引用对原文、长任务的验收、公开前扫描、PDF 逐页核对。需要动手的大活，主会话不自己做，另开 worker，见 [主会话、worker 和评审](subsystems/040-routine-multi-agent-faculty.md)。
+技能里能让程序判的就交给脚本：引用对原文、长任务的验收、公开前扫描、PDF 逐页核对。一步能做完的主会话自己做，别的活一律派给 worker，见 [主会话、worker 和评审](subsystems/040-routine-multi-agent-faculty.md)。
 
 ## 三条常用流水线
 
@@ -64,7 +64,7 @@ sidebar_position: 1
 
 ## 为什么不再要常驻后端和数据库
 
-它只给一个人用，活分成两类：问答和收录随叫随做，长活交给单开的会话。两类都不需要一个一直开着的服务。替代办法是文件：
+它只给一个人用，活分成两类：一步能做完的在主会话里做，别的派给单开的 worker 会话。两类都不需要一个一直开着的服务。替代办法是文件：
 
 - 资料一篇一个文件夹，人和脚本都能直接读，改了什么用 diff 看得见，整份拷走就是备份。
 - 检索靠本机一个 SQLite 索引文件，随时能删掉重建（`kb.py index`）。

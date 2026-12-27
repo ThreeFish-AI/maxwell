@@ -10,7 +10,7 @@ sidebar_position: 3
 
 ## 哪些东西会出门
 
-公开仓库推上去就是发布，收不回来。所以往公开仓库、别的公开仓库和 Wiki 推之前都扫一遍；发给别人的消息只出草稿，由你发。改动先经 PR，合不合由你决定。
+公开仓库推上去就是发布，收不回来。所以往公开仓库和 Wiki 推之前都扫一遍；发给别人的消息只出草稿，由你发。改动先经 PR，合不合由你决定。
 
 ## 扫描查什么
 
@@ -45,7 +45,7 @@ python3 skills/influence/scripts/public_check.py --git <worktree> --base origin/
 
 | 动作 | 谁定 |
 |---|---|
-| 同步家目录到仓库 | 扫过没命中才推到工作分支，开 PR；合并要你认可 |
+| 同步家目录到仓库 | 先 `repo.py look` 给你看，你点头才推到工作分支、开 PR；合并要你认可 |
 | 给个人仓库派 worker、开 PR | 你点头后只在那一件事里做 |
 | 合并 | 每次都先问 |
 | 发布 Wiki | 每次都先问 |
@@ -57,8 +57,8 @@ python3 skills/influence/scripts/public_check.py --git <worktree> --base origin/
 python3 skills/internalization/scripts/repo.py look
 ```
 
-`look` 只列改动和拦下来的原因，不推。主分支不直推，不 force-push，不 rebase。
+`look` 只列改动和拦下来的原因，不推。把结果给你看，你点头才推；扫描没命中是推的前提，不代替点头。主分支不直推，不 force-push，不 rebase。
 
 ## 怎么知道过了闸
 
-扫描退出码 0、没有「没扫」的遗漏、自己通读过，三样齐了才算过。命中了就改到没有命中，不往外推。
+没有命中；点名「没扫」的逐个打开看过（扫 `--git` 或目录时，有这类文件退出码本来就是 1）；自己从头通读过。三样齐了才算过。命中了就改到没有命中，不往外推。

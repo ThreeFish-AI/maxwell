@@ -40,7 +40,7 @@ sidebar_position: 12
 
 ### 花费记录里出现没见过的模型
 
-看 `python3 skills/action/scripts/loop.py cost <任务名> --worktree <路径>` 有没有报「没有价格」的模型。出现了说明请求被换了模型：评审混了就重派，写代码的混了要看写没写进 diff。
+看 `python3 skills/action/scripts/loop.py cost <任务名> --worktree <路径>` 有没有报「没有价格」的模型。先看它是不是价目表里还没有的正常新模型；不是的话，按请求被换了模型处理：评审混了就重派，写代码的混了要看写没写进 diff。
 
 ## worker 和检查
 

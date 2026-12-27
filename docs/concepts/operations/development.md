@@ -56,7 +56,7 @@ python3 skills/internalization/scripts/repo.py look
 python3 skills/internalization/scripts/repo.py push --why '<type(Topic): 中文摘要;>' --new <新文件或目录>
 ```
 
-`look` 列改动、新文件单独列出、扫一遍，不推。扫过没有命中才推到工作分支，之后开 PR。超过 200 页的语料目录要在脚本里登记（在售的书只放摘要，看过可以放全文的另列），没登记不推。推之前它会把要推的树导出来、按 README 的命令跑一遍，跑不通不推。
+`look` 列改动、新文件单独列出、扫一遍，不推。先把结果给你看，你点头才 `push` 到工作分支，之后开 PR；扫描没命中是前提，不代替点头。超过 200 页的语料目录要在脚本里登记（在售的书只放摘要，看过可以放全文的另列），没登记不推。推之前它会把要推的树导出来、按 README 的命令跑一遍，跑不通不推。
 
 ## 有人在 GitHub 上改过
 
