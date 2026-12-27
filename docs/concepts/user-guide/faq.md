@@ -28,7 +28,7 @@ sidebar_position: 12
 
 用 `python3 skills/internalization/scripts/memo.py find <词>` 找出来，告诉它哪条对。它替换旧行，并搜一遍 `SOUL.md`、记忆和技能里的旧说法一起对齐。`python3 skills/internalization/scripts/memo.py weekly` 能列出互相重复、路径失效、太久没更新的行。
 
-### 它没按我说过的做
+### 它没照你说过的做
 
 看那句话写进哪里了没有：`python3 skills/internalization/scripts/memo.py said --days 7` 列出你近几天亲口说过的话，跟 `MEMORY.md` 和技能对一下。没写进去，再说一遍并加一句「记住」；写了但没照做，指出那一行，让它解释。
 
@@ -62,6 +62,6 @@ sidebar_position: 12
 
 跑 `python3 skills/internalization/scripts/home.py doctor`，定时停了或过点会点名。再看 `orca automations list` 和 `orca automations runs`。
 
-### PR 开了，没人问我合不合
+### PR 开了，没人问你合不合
 
 说一句「看看手上停着的」。巡检表里「要你定」的排最前，每条附建议和理由。
