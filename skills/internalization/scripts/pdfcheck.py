@@ -189,7 +189,7 @@ def photo(folder, rows):
 
 
 def record(folder, rows):
-    """结果写进 meta.json，看图或核对时知道该翻 PDF 的哪一页。"""
+    """结果写进 meta.json，看图或核对时知道该翻 PDF 的哪一页。可能转错字的只记行号：meta.json 会公开，里面不能带原文。"""
     f = pathlib.Path(folder) / "meta.json"
     if f.exists():
         meta = json.loads(f.read_text())
@@ -199,7 +199,7 @@ def record(folder, rows):
                          "patched_parts": sorted({int(n) for n in re.findall(r"^## 第 (\d+) 页缺的段落$", added, re.M)}),
                          "gone": [r[0] for r in rows if r[3] == "缺页"], "look": [r[0] for r in rows if r[3] == "要看"],
                          "as_page_image": {k: int(n) for k, n in re.findall(r"!\[([图表] \S+) 所在的整页（PDF 第 (\d+) 页）\]", text)},
-                         "in_pdf_only": {k: r[0] for r in rows for k in r[4]}, "garbled": wrong}
+                         "in_pdf_only": {k: r[0] for r in rows for k in r[4]}, "garbled": sorted(wrong)}
         if scanned(pdf_pages(f.parent / "source.pdf")):  # 照着页图手写完再跑一次，字数和粘词也跟着更新
             meta["chars"] = len(text); meta["check"] |= {"scanned": True, "glued": round(glued(text), 3)}
         f.write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n")

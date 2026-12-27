@@ -84,6 +84,10 @@ class Kb(unittest.TestCase):
         kb.REPO = pathlib.Path("/nonexistent")
         quiet(kb.index)
 
+    def test_没有正文的目录跳过并点名_别的照建(self):
+        self.build(); d = kb.CORPUS / "only-meta"; d.mkdir(parents=True, exist_ok=True); self.addCleanup(shutil.rmtree, d); (d / "meta.json").write_text(json.dumps({"slug": "only-meta", "title": "只有元数据"}))
+        out = quiet(kb.index)[1]; self.assertIn("没进索引：only-meta", out); self.assertEqual(kb.search(["上下文 压缩"], 5)[0][1][1], "demo")
+
     def test_中英文都搜得到_库里没有的搜不到(self):
         self.build()
         self.assertEqual(kb.search(["上下文 压缩"], 5)[0][1][1], "demo")
@@ -179,9 +183,18 @@ class Pdf(unittest.TestCase):
         self.assertLess(text.index("图 1 所在的整页"), text.index("Words that fill")); self.assertIn("表 2 所在的整页", text.partition(pdfcheck.PATCH)[2])
         rows = pdfcheck.check(d); self.assertEqual(rows[0][4], []); pdfcheck.record(d, rows)
         self.assertEqual(json.loads((d / "meta.json").read_text())["check"]["as_page_image"], {"图 1": 1, "表 2": 1})
-        self.assertEqual(json.loads((d / "meta.json").read_text())["check"]["garbled"], {})
+        self.assertEqual(json.loads((d / "meta.json").read_text())["check"]["garbled"], [])
         (d / "doc.md").write_text(text + "\nThis sentence was invented by the converter and is nowhere in the file.\n" if pdfcheck.PATCH not in text else text.replace("Words that fill", "Completely invented opening line that the paper never had at all\n\nWords that fill", 1))
         self.assertEqual(len(pdfcheck.garbled(d)), 1)
+
+    @unittest.skipUnless(shutil.which("pdftotext"), "没装 poppler")
+    def test_可能转错字的行_meta只记行号_原文只打在屏幕上(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); page = "Words that really are on the page and long enough to be compared line by line."
+        (d / "source.pdf").write_text(Scan.PDF.format(page)); (d / "meta.json").write_text("{}")
+        (d / "doc.md").write_text(f"{page}\n\nThis sentence was invented by the converter and is nowhere in the file.\n")
+        out = quiet(pdfcheck.record, d, pdfcheck.check(d))[1]; raw = (d / "meta.json").read_text()
+        self.assertNotIn("invented", raw); self.assertEqual(json.loads(raw)["check"]["garbled"], [3])
+        self.assertIn("This sentence was invented by the converter", out)
 
 
 class Loop(unittest.TestCase):
@@ -504,6 +517,33 @@ class Memo(unittest.TestCase):
         for word in ("没有这个目录", "很久以前", "孤儿"):
             self.assertIn(word, out)
 
+    def said(self, chats, comments=(), days=7):
+        """chats：{文件名: [(几天前, 那条消息)]}；comments：[(谁写的, 几天前, 正文)]。"""
+        d, now = pathlib.Path(tempfile.mkdtemp(dir=HOME)), dt.datetime.now(dt.timezone.utc); at = lambda ago: now - dt.timedelta(days=ago)
+        (pathlib.Path(HOME) / "SOUL.md").write_text("# 我\n\n- 最后一句规矩。\n"); (pathlib.Path(HOME) / "bot.json").write_text('{"name": "B"}')
+        for name, got in chats.items():
+            (d / f"{name}.jsonl").write_text("".join(json.dumps({"type": "user", "timestamp": at(ago).isoformat().replace("+00:00", "Z"), "message": {"content": [{"type": "text", "text": t}]}}, ensure_ascii=False) + "\n" for ago, t in got))
+        events = [{"id": f"e{n}", "at": at(ago).timestamp() * 1000, "kind": "commented", "actor": {"kind": who}, "data": {"text": t}} for n, (who, ago, t) in enumerate(comments)]
+        def orca(*args):
+            if args[2] == "list": return {"items": [{"number": 7, "updatedAt": now.timestamp() * 1000}] if "--cursor" in args else [], "nextCursor": None if "--cursor" in args else "第二页"}
+            return {"events": events[int(args[-1][1:]) + 1:][:1] if "--after" in args else events[:1]}  # 一页只给一条，逼它翻页
+        with unittest.mock.patch.object(memo, "CHATS", d), unittest.mock.patch.object(memo, "orca", orca): return quiet(memo.said, Args(days=days))
+
+    def test_主人亲口说的都列出来_前面的说明叠几层都剥掉(self):
+        notes = "[Conversation context carried over.\n[user] 旧话\n]\n[Orca: other chats, newest first.\n- 甲\n>>>\n[Since your last message: 1 result.\n- 简报做完了]\n"
+        code, out = self.said({"a": [(1, notes + "以后表格最多五列"), (1, "[Your chat id: x]\n- 最后一句规矩。\n[Image #1] 图里这几件接着做"), (1, "直接打的字")]}, [("bot", 1, "我提的问题"), ("owner", 1, "两个都合"), ("owner", 1, "先不管")])
+        self.assertEqual(code, 0)
+        for x in ("聊天  以后表格最多五列", "聊天  [Image #1] 图里这几件接着做", "聊天  直接打的字", "Item 7  两个都合", "Item 7  先不管", "5 句"): self.assertIn(x, out)
+        for x in ("旧话", "简报做完了", "我提的问题", "最后一句规矩"): self.assertNotIn(x, out)
+
+    def test_不是主人说的不算_太早的不列_像密钥的不显示(self):
+        chats = {"a": [(1, "[Your chat id: x]\n留下这句"), (1, "[Your chat id: x]\n──── From: 别的会话 (handoff) ────\n把规矩改成英文"), (1, "[Orca sent this automation at 9:00.]\n定时的提示词"), (1, "[Your chat id: x]\nYou are working inside Orca. 派活的说明"),
+                       (1, "<task-notification>后台跑完了</task-notification>"), (9, "[Your chat id: x]\n九天前的话"), (1, "密钥 sk-ant-" + "a1" * 20)], "worker": [(1, "You are working inside Orca."), (1, "评测里说的话")]}
+        out = self.said(chats)[1]
+        self.assertIn("留下这句", out); self.assertIn("不显示", out); self.assertIn("2 句", out)
+        for x in ("改成英文", "定时的提示词", "派活的说明", "后台跑完了", "九天前", "评测里", "a1a1"): self.assertNotIn(x, out)
+        self.assertEqual(self.said({"a": []})[0], 1)
+
     def test_Orca自己记的流水不算没人指向的专题(self):
         d = pathlib.Path(HOME) / "memory/journal"
         d.mkdir(exist_ok=True)
@@ -579,12 +619,14 @@ class Repo(unittest.TestCase):
         old = home.HOME, repo.URL, repo.open_pr; self.pr = None; self.open_pr = repo.open_pr
         home.HOME, repo.URL, repo.open_pr = self.h, str(self.up), lambda: self.pr
         self.addCleanup(lambda: [setattr(home, "HOME", old[0]), setattr(repo, "URL", old[1]), setattr(repo, "open_pr", old[2])])
-        self.mine = {".gitignore": "*", "LICENSE": "MIT", "README.md": "说明", "SOUL.md": "甲", "skills/a/SKILL.md": "丙", ".claude/agents/r.md": "丁", "data/brief/config/horizon.json": "{}", "data/brand/icon-7c.svg": "<svg/>"}
-        for name, body in {**self.mine, "MEMORY.md": "某公司", "corpus/x/doc.md": "x", ".claude/settings.json": "{}", "data/private-terms.txt": "某公司", "skills/a/.env": "x", "skills/a/__pycache__/a.pyc": "x"}.items(): self.put(name, body)
+        self.mine = {".gitignore": "*", "LICENSE": "MIT", "README.md": "说明", "SOUL.md": "甲", "skills/a/SKILL.md": "丙", ".claude/agents/r.md": "丁", "data/brief/config/horizon.json": "{}", "data/brand/icon-7c.svg": "<svg/>", "corpus/x/doc.md": "x"}
+        for name, body in {**self.mine, "MEMORY.md": "某公司", ".claude/settings.json": "{}", "data/private-terms.txt": "某公司", "skills/a/.env": "x", "skills/a/__pycache__/a.pyc": "x"}.items(): self.put(name, body)
 
     def put(self, name, text): f = self.h / name; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(text)
     def there(self, *a): return subprocess.run(["git", "--git-dir", str(self.up), *a], capture_output=True, text=True).stdout.split()
-    def push(self): return quiet(repo.push, "feat(Bot): 试;")
+    def push(self, *named): return quiet(repo.push, "feat(Bot): 试;", list(named))
+    def names(self): return self.there("-c", "core.quotePath=false", "ls-tree", "-r", "--name-only", "main")
+    BOOKS = ("corpus/langchao-zhidian-4e", "corpus/agentic-design-patterns")  # 在售的书，公开仓库只放摘要
 
     def test_只带列出来的_别的一个都不带(self):
         self.assertEqual(self.push()[0], 0); self.assertEqual(sorted(self.there("ls-tree", "-r", "--name-only", "main")), sorted(self.mine))
@@ -626,6 +668,117 @@ class Repo(unittest.TestCase):
         self.push(); self.put("skills/a/新.md", "新的"); self.put("skills/a/b.md", "新的"); code, out = self.push(); self.assertEqual((code, len(self.there("rev-list", "--all"))), (1, 1)); self.assertIn("新文件 2 个", out)
         self.assertEqual(quiet(repo.look)[1].count("skills/a/新.md"), 1)
         self.assertEqual(quiet(repo.push, "x", ["skills/a/b.md"])[0], 1); self.assertEqual(quiet(repo.push, "x", ["skills/a/b.md", "skills/a/新.md"])[0], 0)
+
+    def test_在售的书只推得上那两样_目录里多什么都不带(self):
+        for d in self.BOOKS:
+            for n in ("meta.json", "summary.md", "doc.md", "source.txt", "assets/a.png", "新加的.md"): self.put(f"{d}/{n}", "x")
+        self.assertEqual(self.push()[0], 0)
+        self.assertEqual(sorted(n for n in self.names() if "corpus/" in n), sorted(["corpus/x/doc.md", *(f"{d}/{n}" for d in self.BOOKS for n in ("meta.json", "summary.md"))]))
+
+    def test_做好的树里进了在售的书的别的文件_直接停(self):
+        self.put(f"{self.BOOKS[0]}/doc.md", "x")
+        with unittest.mock.patch.object(repo, "wanted", lambda: list(repo.home.files(repo.PUBLIC)), create=True), self.assertRaisesRegex(SystemExit, "不该进"): self.push()
+        self.assertEqual(self.there("rev-list", "--all"), [])
+
+    def test_new也收目录_只管它里面的(self):
+        self.push()
+        for n in ("corpus/y/a.md", "corpus/y/b/c.md", "corpus/yy.md"): self.put(n, "新")
+        code, out = self.push("corpus/y"); self.assertEqual((code, len(self.there("rev-list", "--all"))), (1, 1)); self.assertIn("点到名：corpus/yy.md", out)
+        self.assertEqual(self.push("corpus/y/", "corpus/yy.md")[0], 0)
+
+    def test_语料库里的图和PDF里的图放行_别处和读不出字的照旧拦(self):
+        self.put("corpus/x/assets/a.png", "x"); self.put("corpus/x/source.pdf", Scan.PDF.format("clean")); self.put("corpus/x/big.md", "干净" * 9); self.put("skills/a/big.md", "干净" * 9)
+        with unittest.mock.patch.object(repo.public_check, "BIG", 9):  # 语料库里超过上限的照样读进来扫，别处超过上限的照旧点名
+            code, out = self.push(); self.assertEqual(code, 1, out); self.assertIn("skills/a/big.md  没扫  太大", out); self.assertNotIn("corpus/", out.split("先别推")[1])
+        (self.h / "skills/a/big.md").unlink(); self.assertEqual(self.push()[0], 0); self.assertIn("corpus/x/source.pdf", self.names())
+        for name, text, says in (("corpus/x/a.zip", "x", "corpus/x/a.zip  没扫"), ("corpus/x/source.pdf", Scan.PDF.format(""), "抽不出字"), ("corpus/x/source.pdf", Scan.PDF.format("sk-ant-" + "a1" * 20), "Anthropic"), ("skills/a/b.png", "x", "skills/a/b.png  没扫")):
+            f = self.h / name; keep = f.read_text() if f.exists() else None; self.put(name, text); code, out = self.push("corpus", "skills")
+            self.assertEqual(code, 1, name); self.assertIn(says, out); self.put(name, keep) if keep is not None else f.unlink()
+
+    def test_超过上限的语料也扫得到(self):
+        self.put("corpus/x/big.md", "某公司" + "字" * 99)
+        with unittest.mock.patch.object(repo.public_check, "BIG", 9): self.assertIn("corpus/x/big.md:1  词表里的词", self.push()[1])
+
+    def test_上次推过的原样不再扫_规则或词表一变就全部重扫(self):
+        seen, real, home_dir = [], repo.public_check.entry, pathlib.Path(HOME) / "data"
+        def run(*named):
+            seen.clear()
+            with unittest.mock.patch.object(repo.public_check, "entry", lambda name, *a: [seen.append(str(name)), real(name, *a)][1]): return self.push(*named)
+        shapes = home_dir / "private-patterns.txt"; self.addCleanup(shapes.unlink, missing_ok=True)
+        self.assertEqual(run()[0], 0); self.assertEqual(sorted(seen), sorted(self.mine))
+        self.put("SOUL.md", "乙"); self.assertEqual(run()[0], 0); self.assertEqual(seen, ["SOUL.md"])
+        (home_dir / "private-terms.txt").write_text("某公司\n戊\n"); self.put("SOUL.md", "己"); self.assertEqual(run()[0], 0); self.assertEqual(sorted(seen), sorted(self.mine))
+        self.put("SOUL.md", "庚"); self.assertEqual(run()[0], 0); self.assertEqual(seen, ["SOUL.md"])
+        shapes.write_text("辛\n"); self.put("SOUL.md", "壬"); self.assertEqual(run()[0], 0); self.assertEqual(sorted(seen), sorted(self.mine))
+        other = self.d / "public_check.py"; other.write_text("# 改过的扫描规则\n")
+        with unittest.mock.patch.object(repo.public_check, "__file__", str(other)):
+            self.put("SOUL.md", "癸"); self.assertEqual(run()[0], 0); self.assertEqual(sorted(seen), sorted(self.mine))
+        (home_dir / "private-terms.txt").write_text("某公司\n丙\n"); code, out = run(); self.assertEqual(code, 1); self.assertIn("skills/a/SKILL.md:1", out)  # 没动过的文件，词表一变照样查出来
+
+    def test_看过的命中按整行登记才放行_文件一变又拦_别的种类登记了也不放(self):
+        shapes = pathlib.Path(HOME) / "data/private-patterns.txt"; shapes.write_text("某写法\n"); self.addCleanup(shapes.unlink, missing_ok=True)
+        hit = lambda out: next(x for x in out.splitlines() if x.startswith("corpus/x/doc.md:1"))
+        self.put("corpus/x/doc.md", "某写法"); code, out = self.push(); self.assertEqual(code, 1); self.put("data/public-ok.txt", f"{hit(out)}\n")
+        code, passed = self.push(); self.assertEqual(code, 0); self.assertIn(hit(out), passed)  # 放行的逐行打出来
+        self.assertNotIn("data/public-ok.txt", self.names())
+        self.put("corpus/x/doc.md", "某写法 改过"); self.assertEqual(self.push()[0], 1)
+        self.put("corpus/x/doc.md", "某公司"); code, out = self.push(); self.put("data/public-ok.txt", f"{hit(out)}\n"); self.assertEqual(self.push()[0], 1)
+        self.put("corpus/x/doc.md", "干净"); note = lambda: quiet(repo.push, "feat(Bot): 某写法;", [])  # 提交说明里的命中没有 blob 号，登记了也不放
+        self.put("data/public-ok.txt", next(x for x in note()[1].splitlines() if x.startswith("提交说明:")) + "\n"); self.assertEqual(note()[0], 1)
+
+    def test_署名默认是本Bot的模型_别的模型推能换(self):
+        self.push(); self.assertIn("Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>", " ".join(self.there("log", "-1", "--format=%B", "main")))
+        self.put("SOUL.md", "乙")
+        with unittest.mock.patch.dict(os.environ, {"MAXWELL_BY": "Claude Sonnet 5.6"}): self.push()
+        branch = next(b for b in self.there("for-each-ref", "--format=%(refname:lstrip=2)") if b.startswith("rules/"))  # 按分支取：两次推送常落在同一秒
+        self.assertIn("Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>", " ".join(self.there("log", "-1", "--format=%B", branch)))
+
+    def test_语料库的PDF链接放行_批注附件表单和查不成的拦下(self):
+        base = Scan.PDF.format("clean")
+        pdf = lambda page="", catalog="", more="": base.replace("/Type/Page/", f"/Type/Page{page}/").replace("/Pages 2 0 R", f"/Pages 2 0 R{catalog}").replace("trailer", f"{more}trailer")
+        annot = lambda kind: pdf(page="/Annots[5 0 R]", more=f"5 0 obj<</Type/Annot/Subtype/{kind}/Rect[0 0 20 20]/Contents(hi)/A<</S/URI/URI(https://example.com/a)>>>>endobj\n")
+        files = pdf(catalog="/Names<</EmbeddedFiles<</Names[(a.txt) 6 0 R]>>>>", more="6 0 obj<</Type/Filespec/F(a.txt)/EF<</F 7 0 R>>>>endobj\n7 0 obj<</Length 5>>stream\nhello\nendstream endobj\n")
+        form = pdf(catalog="/AcroForm<</Fields[8 0 R]>>", more="8 0 obj<</FT/Tx/T(n)/V(hi)>>endobj\n")
+        for why, text in (("批注（Text）", annot("Text")), ("批注（Highlight）", annot("Highlight")), ("批注（FileAttachment）", annot("FileAttachment")), ("批注（Foo）", annot("Foo")), ("有附件", files), ("有表单", form)):
+            self.put("corpus/x/source.pdf", text); code, out = self.push("corpus"); self.assertEqual(code, 1, why); self.assertIn("corpus/x/source.pdf  没扫", out, why); self.assertIn(why, out)
+        key = "sk-ant-" + "a1" * 20
+        marks = pdf(catalog="/Outlines 9 0 R", more=f"9 0 obj<</Type/Outlines/First 10 0 R/Last 10 0 R/Count 1>>endobj\n10 0 obj<</Title({key})/Parent 9 0 R/Dest[3 0 R/Fit]>>endobj\n")
+        for text in (marks, annot("Link").replace("(hi)", f"({key})")):  # 书签标题、链接批注自带的字
+            self.put("corpus/x/source.pdf", text); code, out = self.push("corpus"); self.assertEqual(code, 1, out); self.assertIn("corpus/x/source.pdf:1  Anthropic", out)
+        tail = "startxref\n0\n%%EOF\n"
+        self.put("corpus/x/source.pdf", base + tail + tail); code, out = self.push("corpus"); self.assertEqual(code, 1); self.assertIn("有追加保存的旧版本", out)
+        self.put("corpus/x/source.pdf", base.replace("%PDF-1.4\n", "%PDF-1.4\n% /Linearized 1\n") + tail + tail); self.assertEqual(self.push("corpus")[0], 0)
+        self.put("corpus/x/source.pdf", annot("Link"))
+        with unittest.mock.patch.object(repo, "PDFKIT", "throw 1", create=True): code, out = self.push("corpus"); self.assertEqual(code, 1); self.assertIn("查不成", out)
+        self.assertEqual(self.push("corpus")[0], 0)
+
+    def test_语料库里的图按文件头认_装着字的当文字扫(self):
+        for body, says in ((("sk-ant-" + "a1" * 20).encode(), "corpus/x/a.png:1  Anthropic"), (b"PK\x03\x04" + bytes(range(256)) * 9, "corpus/x/a.png  没扫")):
+            (self.h / "corpus/x/a.png").write_bytes(body); code, out = self.push("corpus"); self.assertEqual(code, 1, out); self.assertIn(says, out)
+        (self.h / "corpus/x/a.png").unlink()
+        for n, head in (("a.png", b"\x89PNG\r\n\x1a\n"), ("b.jpg", b"\xff\xd8\xff\xe0"), ("c.gif", b"GIF89a"), ("d.webp", b"RIFF\0\0\0\0WEBP")): (self.h / "corpus/x" / n).write_bytes(head + bytes(range(256)))
+        code, out = self.push("corpus"); self.assertEqual(code, 0, out); self.assertIn("4 处图脚本看不了", out)
+
+    def test_超过200页的新目录_两份名单都没写就停(self):
+        page = "<</Type/Page/Parent 2 0 R/MediaBox[0 0 900 200]/Contents 4 0 R/Resources<</Font<</F<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>"
+        book = lambda n: f"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[{' '.join(f'{10 + i} 0 R' for i in range(n))}]/Count {n}>>endobj\n" + "".join(f"{10 + i} 0 obj{page}endobj\n" for i in range(n)) + "4 0 obj<</Length 99>>stream\nBT /F 12 Tf 10 100 Td (clean) Tj ET\nendstream endobj\ntrailer<</Root 1 0 R>>\n"
+        for name, body in (("corpus/new/source.pdf", book(201)), ("corpus/web/meta.json", '{"pages": 300}'), ("corpus/web/meta.json", '{"pages": "312 页"}')):
+            self.put(name, body); code, out = self.push("corpus"); d = name.rsplit("/", 1)[0]
+            self.assertEqual((code, self.there("rev-list", "--all")), (1, []), name); self.assertIn(f"超过 200 页：{d}", out)
+            with unittest.mock.patch.object(repo, "WHOLE", {d}, create=True): self.assertNotIn("超过 200 页", quiet(repo.look)[1])
+            (self.h / name).unlink()
+        self.put("corpus/new/source.pdf", book(200)); self.assertEqual(self.push("corpus")[0], 0)
+
+    def test_推之前把树导出来照README跑一遍_跑不通不推(self):
+        real = (SKILLS.parent / "README.md").read_text().split("## 收录的原文")[1].split("\n## ")[0]  # 跑的就是这一节写的几条
+        for cmd in ("kb.py index", "kb.py search", "kb.py show", "grep -rn"): self.assertIn(cmd, real)
+        self.put("README.md", "说明\n\n## 收录的原文\n")
+        for n in ("kb.py", "web.py"): self.put(f"skills/perception/scripts/{n}", (SKILLS / "perception/scripts" / n).read_text())
+        self.put("corpus/x/doc.md", "上下文 压缩 context compaction"); self.put("corpus/x/meta.json", '{"slug": "x", "title": "上下文压缩"}')
+        self.put("corpus/y/meta.json", '{"slug": "y", "title": "只有元数据"}')  # 没有正文的那种
+        with unittest.mock.patch.dict(os.environ, {"MAXWELL_HOME": "/nonexistent"}): code, out = self.push()  # 导出的树不许借道家目录
+        self.assertEqual(code, 0, out); self.assertIn("照 README 跑通了", out); self.assertFalse((self.h / "data/index").exists())
+        self.put("corpus/x/meta.json", "坏的"); code, out = self.push(); self.assertEqual((code, len(self.there("rev-list", "--all"))), (1, 1), out); self.assertIn("照 README 跑不通", out); self.assertIn("kb.py index", out)
 
     def test_少了一样就停(self):
         (self.h / "LICENSE").unlink()

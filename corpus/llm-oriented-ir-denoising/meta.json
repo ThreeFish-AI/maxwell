@@ -1,0 +1,57 @@
+{
+ "slug": "llm-oriented-ir-denoising",
+ "title": "LLM-Oriented Information Retrieval A Denoising-First Perspective",
+ "kind": "paper",
+ "source_url": "https://arxiv.org/abs/2605.00505v2",
+ "original_filename": "LLM-Oriented Information Retrieval A Denoising-First Perspective.pdf",
+ "published_at": null,
+ "author": null,
+ "added": "2026-06-10",
+ "pages": 16,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 123277,
+ "images": 3,
+ "images_missing": [],
+ "sha256": {
+  "source": "c81170d69a8b308cec437adb546c2b4d0ba7da4c8daebb8f6134a36e0abc42fe",
+  "doc": "b054a13203c1b8405f54efa742699811654467c04ca3d5272c08feaf3f64feb8"
+ },
+ "legacy": {
+  "doc_id": "387cc29b-c08f-49a1-9fc1-995b2782c92b",
+  "status": "active",
+  "file_hash": "c81170d69a8b308cec437adb546c2b4d0ba7da4c8daebb8f6134a36e0abc42fe",
+  "score": 95,
+  "wiki": [
+   "harness-engineering/paper/llm-oriented-information-retrieval-a-denoising-first-perspective-pdf"
+  ]
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 16,
+  "patched": [],
+  "patched_parts": [
+   1,
+   3,
+   5
+  ],
+  "gone": [],
+  "look": [],
+  "as_page_image": {},
+  "in_pdf_only": {},
+  "garbled": {}
+ },
+ "redo": [
+  {
+   "date": "2026-12-26",
+   "pages": [
+    11,
+    16
+   ],
+   "engine": "docling",
+   "hit": [
+    0.0,
+    0.94
+   ]
+  }
+ ]
+}

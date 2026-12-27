@@ -8,10 +8,10 @@
 
 | 改了什么 | 跑什么 | 要多久 | 2026-12-27 的结果 |
 |---|---|---|---|
-| 任何脚本 | `python3 -I skills/_evals/run.py` | 一两分钟 | 202 项全过：脚本 144，转换 19，论文 18，巡检 21 |
+| 任何脚本 | `python3 -I skills/_evals/run.py` | 一两分钟 | 223 项全过：脚本 155，转换 19，论文 18，巡检 31 |
 | `kb.py` 或索引 | `python3 skills/_evals/run_search.py` | 几秒 | 有答案的 30 题全部排进前三，第 1 名 17 题；没答案的 10 题有 9 题提示了查不到（输出在 `data/evals/search-2026-12-27.txt`） |
 | `.claude/settings.json` | `python3 skills/_evals/run_isolation.py` | 半分钟，会用一点额度 | 该拦的 11 条全拦，该放的 4 条全放，没有多出来的工具（输出在 `data/evals/isolation-2026-12-27.txt`） |
-| 描述、`SOUL.md` 的路由表 | `python3 skills/_evals/run_triggers.py` | 两分钟，会用额度 | 20 句各 3 次，60 次全对（17 句是前一天跑的） |
+| 描述、`SOUL.md` 的路由表 | `python3 skills/_evals/run_triggers.py`，用 `--only` 分两半同时跑 | 一分钟，会用额度 | 21 句各 3 次，63 次全对 |
 | Skill 的步骤 | `python3 skills/_evals/run_task.py <任务名> --say '…'`，再加 `--base` 跑一遍不带 Skill 的 | 5 到 30 分钟，会用额度 | 见 `data/evals/tasks/runs.jsonl` |
 
 - **两份成品谁好**：`python3 skills/_evals/judge.py <任务名> --ask '当时让做的事'`，交给没参与过的评审盲评，甲乙对调评两次。分数差在 5 分以内当作打平，再自己核一遍两边的关键数字。

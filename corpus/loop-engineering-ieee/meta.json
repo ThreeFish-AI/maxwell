@@ -1,0 +1,49 @@
+{
+ "slug": "loop-engineering-ieee",
+ "title": "Loop Engineering IEEE",
+ "kind": "paper",
+ "source_url": null,
+ "original_filename": "Loop-Engineering-IEEE.pdf",
+ "published_at": null,
+ "author": null,
+ "added": "2026-06-27",
+ "pages": 11,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 57458,
+ "images": 0,
+ "images_missing": [],
+ "sha256": {
+  "source": "1f9a9fd1eee9f26d921463451ffb0874fac54da4db9960144c6b655faba38703",
+  "doc": "95357c7e2d6526d77b07805edbb6d30d73f2be9f895144ad15568be87a30afc9"
+ },
+ "legacy": {
+  "doc_id": "6c2b64bf-ab44-4f25-be4a-df53e54e65f6",
+  "status": "active",
+  "file_hash": "1f9a9fd1eee9f26d921463451ffb0874fac54da4db9960144c6b655faba38703",
+  "score": 100,
+  "wiki": [
+   "harness-engineering/paper/loop-engineering-ieee-pdf"
+  ]
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 11,
+  "patched": [],
+  "patched_parts": [
+   2,
+   10
+  ],
+  "gone": [],
+  "look": [],
+  "as_page_image": {
+   "图 1": 2,
+   "图 2": 3,
+   "图 3": 4,
+   "图 4": 5,
+   "图 5": 6,
+   "图 6": 7
+  },
+  "in_pdf_only": {},
+  "garbled": {}
+ }
+}

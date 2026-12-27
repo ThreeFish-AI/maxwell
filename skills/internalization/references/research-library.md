@@ -1,6 +1,8 @@
 # 研究库的规矩
 
-仓库 `ThreeFish-AI/negentropy`，基线 `feature/1.x.x`，精读放在 `docs/research/<分组>/NNN-<名字>.md`。
+仓库 `ThreeFish-AI/maxwell`，基线 `main`，精读放在 `docs/research/<分组>/NNN-<名字>.md`，不再往 negentropy 里写。
+
+**还没搬完**：下面的命令、`reading_check.py` 和 `kb.py` 眼下还按旧仓库写，随[迁移方案](../../../data/plan/replace-negentropy.md)一起改。改好之前要入库新的精读，先告诉主人。
 
 **编号**：三位数，全库连着排，不按分组排。动笔前和推送前各查一次远端最大号，中间可能被别人占了：
 

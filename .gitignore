@@ -1,4 +1,4 @@
-# 只跟踪能公开的那几样；记忆、语料库、账本和本机设置一律不进来
+# 只跟踪能公开的那几样；记忆、账本和本机设置一律不进来
 /*
 !/.gitignore
 !/LICENSE
@@ -16,6 +16,16 @@
 !/data/brand/
 /data/brand/*
 !/data/brand/icon-7c.svg
+!/docs/
+!/apps/
+!/corpus/
+# 出版社在卖的两本书只放元数据和摘要
+/corpus/langchao-zhidian-4e/*
+!/corpus/langchao-zhidian-4e/meta.json
+!/corpus/langchao-zhidian-4e/summary.md
+/corpus/agentic-design-patterns/*
+!/corpus/agentic-design-patterns/meta.json
+!/corpus/agentic-design-patterns/summary.md
 __pycache__/
 .DS_Store
 .env*

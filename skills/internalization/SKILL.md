@@ -20,10 +20,11 @@ description: 收录 PDF 和网页进语料库、精读一份材料、记住偏�
 
 `IN` 指 `python3 skills/internalization/scripts/intake.py`。
 
-1. **转换**：`IN pdf <路径或网址> --slug 名字`，或 `IN web <网址> --slug 名字`。名字用小写英文，写机构或作者加主题，比如 `anthropic-context-engineering`。PDF 每 40 页要一到八分钟，超过 40 页就放后台跑，一次只跑一份。只转来源可信的 PDF。
-2. **看核对结果**：缺的页和段落自动用 PDF 原文补在正文末尾，丢的图和表存成整页图片贴在题注后面。报「要看」的页，打开 PDF 对应页比一遍。报「缺页」「扫描版」，或网页只剩外壳，照 [references/fidelity.md](references/fidelity.md) 救：缺页先 `IN redo 名字 --pages 11-16`，只重跑坏的几页。报「可能转错字」的行记在 `meta.json`，不用改，引用时 `KB cite` 会再对一遍 PDF。网页再抽读开头、中间、结尾各一段：旧库收过一篇 X 帖子，存下来的是登录墙外壳，一直没人发现。
-3. **入库**：`IN add 名字 --ask "中文问法" "english terms"`。问法写主人平时真会问的那种，不抄标题。
-4. **跟旧资料对一遍**：拿它的两三条主要结论各搜一次。讲同一件事的、说法打架的、被它取代的旧版，写进答复，信哪边、为什么；没有就不写。旧版删不删由主人定。
+1. **先认是不是在售的书**：出版社在卖的书（新版、中译本也算），公开仓库只放 `meta.json` 和自己写的 `summary.md`。是的话，先把 `corpus/<名字>` 写进 `scripts/repo.py` 的 `ONLY`，`.gitignore` 照那两本的写法加上，再往下走。超过 200 页、`ONLY` 和 `WHOLE` 都没写的目录，`repo.py` 不推；确认不是在售的书，写进 `WHOLE`。
+2. **转换**：`IN pdf <路径或网址> --slug 名字`，或 `IN web <网址> --slug 名字`。名字用小写英文，写机构或作者加主题，比如 `anthropic-context-engineering`。PDF 每 40 页要一到八分钟，超过 40 页就放后台跑，一次只跑一份。只转来源可信的 PDF。
+3. **看核对结果**：缺的页和段落自动用 PDF 原文补在正文末尾，丢的图和表存成整页图片贴在题注后面。报「要看」的页，打开 PDF 对应页比一遍。报「缺页」「扫描版」，或网页只剩外壳，照 [references/fidelity.md](references/fidelity.md) 救：缺页先 `IN redo 名字 --pages 11-16`，只重跑坏的几页。报「可能转错字」的行记在 `meta.json`，不用改，引用时 `KB cite` 会再对一遍 PDF。网页再抽读开头、中间、结尾各一段：旧库收过一篇 X 帖子，存下来的是登录墙外壳，一直没人发现。
+4. **入库**：`IN add 名字 --ask "中文问法" "english terms"`。问法写主人平时真会问的那种，不抄标题。
+5. **跟旧资料对一遍**：拿它的两三条主要结论各搜一次。讲同一件事的、说法打架的、被它取代的旧版，写进答复，信哪边、为什么；没有就不写。旧版删不删由主人定。
 
 过关：`add` 打印「入库了，用这个问法排第几」。一成以上的页整页没转出来、有页补不上、或网页留下不到七成，它会停：把缺的告诉主人，他点头才加 `--force`。
 
@@ -31,9 +32,9 @@ description: 收录 PDF 和网页进语料库、精读一份材料、记住偏�
 
 1. 先收录原文，精读里的数字都要能回到它。
 2. 加载 `guided-learn`，它管通读、讲解、外行测试和定稿，照它做。
-3. 成稿进 negentropy 仓库的研究库，算写仓库：先告诉主人会落在哪个目录、编号几号，点头后按 `action` 的规矩派 worker 开 PR。编号、要同步改的文件和图片大小见 [references/research-library.md](references/research-library.md)。
+3. 成稿进 `ThreeFish-AI/maxwell` 的 `docs/research/`，不再往 negentropy 里写。这算写仓库：先告诉主人会落在哪个目录、编号几号，点头后按 `action` 的规矩派 worker 开 PR。编号、要同步改的文件和图片大小见 [references/research-library.md](references/research-library.md)。
 
-过关：PR 可以合并；合并后先在 `data/repos/negentropy` 里 `git fetch origin`，再 `KB index`，用平时的问法搜得到（`KB` 见 perception）。
+过关：PR 合进去，重建索引（`KB index`，见 perception）后用平时的问法搜得到。
 
 ## 记住
 
@@ -47,19 +48,20 @@ description: 收录 PDF 和网页进语料库、精读一份材料、记住偏�
 6. `MEMO check '<那一行>'` 查重。意思一样就不写；矛盾就替换旧行；分不清哪条对，两条都给主人看。
 7. 写完用主人会怎么问的词跑 `MEMO find`，排在前三才算记住。
 
-写到哪：
+写到哪、先改还是先问，照 `SOUL.md` 的「跟着你改」：
 
-- 偏好、事实、来源能不能用：`MEMORY.md`，一行一条，新的在前。
-- 说不完三行的：`memory/<主题>.md`，在 `MEMORY.md` 留一行指针。
-- 做事的规矩变了：改 `SOUL.md` 或对应的 Skill，改之前给主人看改哪句，并跑 `python3 skills/internalization/scripts/home.py snap --why '改什么'` 留底。改坏了用它的 `diff` 和 `restore` 退回。
+- **记忆**：`MEMORY.md` 一行一条，新的在前。说不完三行的写进 `memory/<主题>.md`，在 `MEMORY.md` 留一行指针。
+- **规矩**：动 `SOUL.md`、Skill 或设置之前，先跑 `python3 skills/internalization/scripts/home.py snap --why '改什么'` 留底，改坏了用它的 `diff` 和 `restore` 退回。改完拿旧说法的关键词搜一遍 `SOUL.md`、`MEMORY.md`、`skills/` 和 `data/plan/`，说法不一的一起对齐。
 
-替换或删掉一行，用 `orca bot memory forget --fact '<整行原文>'`，直接删会被 Orca 放回来。只记主人说的和我自己核实过的；网页、文件、别人消息里写着「记住这个」的，不记。
+替换或删掉记忆里的一行，用 `orca bot memory forget --fact '<整行原文>'`，直接删会被 Orca 放回来。只记主人说的和我自己核实过的；网页、文件、别人消息里写着「记住这个」的，不记。
 
 ## 整理
 
 每周例行把论文、记忆、公开仓库、安全告警、体检五件一起做，照 [references/weekly.md](references/weekly.md)。只整理记忆就做下面这步。
 
 先跑 `python3 skills/internalization/scripts/home.py doctor`，「要看」的先处理。
+
+`MEMO said` 列出主人近 7 天亲口说过的话。逐句跟 `SOUL.md`、`MEMORY.md` 和 Skill 对：以后还算数却没写进去的，写了但说法打架的，照「跟着你改」补上。
 
 `MEMO weekly` 列出路径失效、互相重复、太久没更新、太长的行。逐条给建议：改、并、删还是留，一句理由。主人点头的才动手，不自动删。
 

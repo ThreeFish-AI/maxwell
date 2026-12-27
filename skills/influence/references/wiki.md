@@ -4,7 +4,7 @@
 
 1. **演练**：`python3 skills/influence/scripts/publish_wiki.py rehearse`，约四分钟，放后台跑。站点和报告进 `data/wiki/pending/`，不推送。
 2. **读报告**：
-   - 说「不能上线」的先解决：缺的图、还从仓库取的图、`data/wiki/wiki.json` 的 `stop` 列的字。
+   - 说「不能上线」的先解决：缺的图、还从仓库取的图、停发的字（`data/wiki/wiki.json` 的 `stop`，加上本机 `data/private-terms-move.json` 的 `wiki_stop`）。
    - 扫到的词一处一处看上下文，拿不准的问主人。
    - 消失的页面，每一个说得出原因。主人点头的才写进 `data/wiki/removed-ok.txt`。
 3. **问主人**：来源和提交、新增哪些、消失哪些、扫到的词怎么处理，附报告。

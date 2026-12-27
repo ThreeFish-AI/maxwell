@@ -3,8 +3,9 @@
   memo.py find 词 词          在 MEMORY.md 和 memory/ 里找，按沾到的词数排
   memo.py check '要写的那一行'   写之前过一遍：密钥、相对日期、状态话、跟哪行重复
   memo.py weekly              列出要整理的候选：路径失效、互相重复、太久、太长、没人指向的专题
+  memo.py said [--days 7]     主人亲口说过的话：聊天里打的字和 Item 上答的，按时间排，拿来跟规矩对
 """
-import argparse, datetime as dt, os, pathlib, re, sys
+import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, subprocess, sys
 
 HERE = pathlib.Path(__file__).resolve()
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or HERE.parents[3])
@@ -14,6 +15,10 @@ from public_check import hunt, secrets
 
 STATUS = re.compile(r"正在|进行中|待办|还没做|下一步|稍后|已派|等你回复|TODO", re.I)
 RELATIVE = re.compile(r"今天|明天|昨天|刚刚|刚才|上周|下周|本周|这几天|最近几天")
+ORCA = os.environ.get("ORCA_CLI_COMMAND") or "/Applications/Orca.app/Contents/Resources/bin/orca"
+CHATS = pathlib.Path.home() / ".claude/projects" / re.sub(r"[^A-Za-z0-9]", "-", str(HOME))  # Claude Code 存对话记录的地方
+NOTE = re.compile(r"\[(?:Orca|Your|Since your|Conversation context)\b")  # Orca 塞在主人那句话前面的说明，都这么开头
+OTHERS = ("[Orca sent this automation", "You are working inside Orca", "[Request interrupted", "[SYSTEM NOTIFICATION", "Base directory for this skill", "<")  # 定时、派活、系统通知
 PATHS = re.compile(r"`((?:~|/Users|skills|data|memory|corpus)/[^`*<>{}\s]+)`")
 
 
@@ -78,6 +83,64 @@ def check(a):
     return 1 if bad else 0
 
 
+def orca(*args):
+    r = subprocess.run([ORCA, *args, "--json"], capture_output=True, text=True, timeout=60)
+    try: return json.loads(r.stdout)["result"]
+    except (ValueError, KeyError, TypeError): sys.exit(f"读不到 orca {' '.join(args[:3])}：{(r.stderr or r.stdout).strip()[-200:]}")
+
+
+def typed(text, end):
+    """一条用户侧消息里主人自己打的字，不是主人说的回空。前面的说明可能叠好几层，一层层剥；end 是 SOUL.md 的最后一行。"""
+    text = re.sub(r"<system-reminder>.*?</system-reminder>", "", text, flags=re.S).strip()
+    if re.search(r"(?m)^──── From:", text): return ""  # 别的 agent 的信
+    while NOTE.match(text) and not text.startswith(OTHERS):
+        rows = text.split("\n"); first = next((i for i, x in enumerate(rows) if x.endswith("]")), 0)
+        cut = max(i for i, x in enumerate(rows) if i == first or x in (">>>", end) or NOTE.match(x) and x.endswith("]") or x.startswith("If your owner's message"))
+        text = "\n".join(rows[cut + 1:]).strip()
+    return "" if text.startswith(OTHERS) else text
+
+
+def chatted(since):
+    """聊天里的。只看 Orca 往里塞过说明的对话，worker 和评测开的没有。"""
+    soul = HOME / "SOUL.md"; end = soul.read_text().strip().split("\n")[-1] if soul.exists() else ""
+    for f in sorted(CHATS.glob("*.jsonl")):
+        if f.stat().st_mtime < since: continue
+        got = []
+        for line in f.open(errors="replace"):
+            if '"user"' not in line: continue
+            try: d = json.loads(line)
+            except ValueError: continue
+            if d.get("type") != "user" or d.get("isMeta") or d.get("isSidechain") or d.get("isCompactSummary"): continue
+            c = (d.get("message") or {}).get("content")
+            got.append((dt.datetime.fromisoformat(d["timestamp"].replace("Z", "+00:00")).timestamp(), c if isinstance(c, str) else "\n".join(x.get("text", "") for x in c or [] if x.get("type") == "text")))
+        if any(NOTE.match(t.strip()) for _, t in got): yield from ((at, "聊天", x) for at, t in got if at >= since and (x := typed(t, end)))
+
+
+def answered(since):
+    """Item 上答的。谁写的由 Orca 记着，不用猜。"""
+    def one(i):
+        out, after = [], ()
+        while got := orca("bot", "item", "show", str(i["number"]), *after).get("events"):
+            if ("--after", got[-1]["id"]) == after: break
+            out += got; after = ("--after", got[-1]["id"])
+        return [(e["at"] / 1000, f"Item {i['number']}", e["data"].get("text", "")) for e in {e["id"]: e for e in out}.values() if e["kind"] == "commented" and (e.get("actor") or {}).get("kind") == "owner"]
+    bot, items, more = json.loads((HOME / "bot.json").read_text())["name"], [], ()
+    while more is not None:
+        got = orca("bot", "item", "list", "--bot", bot, "--all", "--limit", "100", *more); items += got["items"]
+        more = ("--cursor", got["nextCursor"]) if got.get("nextCursor") else None
+    with cf.ThreadPoolExecutor(6) as ex: return [x for got in ex.map(one, (i for i in items if i["updatedAt"] / 1000 >= since)) for x in got if x[0] >= since]
+
+
+def said(a):
+    since, rs, seen = (dt.datetime.now() - dt.timedelta(days=a.days)).timestamp(), secrets(), set()
+    for at, where, text in sorted([*chatted(since), *answered(since)]):
+        if text in seen: continue
+        seen.add(text); kind = next((k for k, _ in hunt(rs, text)), ""); line = re.sub(r"\s*\n\s*", " / ", text)
+        print(f"{dt.datetime.fromtimestamp(at):%m-%d %H:%M}  {where}  " + (f"（命中「{kind}」，不显示，去原处看）" if kind else line[:600] + "…" * (len(line) > 600)))
+    print(f"\n近 {a.days:g} 天 {len(seen)} 句。逐句想：以后还算数的，SOUL.md、MEMORY.md 和 Skill 里写了没有，写的跟它一不一样。" if seen else f"近 {a.days:g} 天没找到主人说的话")
+    return 0 if seen else 1
+
+
 def weekly(a):
     rows = list(lines())
     facts = [(f, n, x) for f, n, x in rows if f.name == "MEMORY.md"]
@@ -114,5 +177,6 @@ if __name__ == "__main__":
     q = s.add_parser("find"); q.add_argument("words", nargs="+"); q.add_argument("-k", type=int, default=5)
     q = s.add_parser("check"); q.add_argument("line")
     q = s.add_parser("weekly"); q.add_argument("--days", type=int, default=90)
+    q = s.add_parser("said"); q.add_argument("--days", type=float, default=7)
     a = p.parse_args()
-    sys.exit({"find": find, "check": check, "weekly": weekly}[a.cmd](a) or 0)
+    sys.exit({"find": find, "check": check, "weekly": weekly, "said": said}[a.cmd](a) or 0)
