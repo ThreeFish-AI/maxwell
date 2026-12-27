@@ -709,10 +709,18 @@ esac
 """
 
 
+def paged_pdf(*pages):
+    """一页一组行的最小 PDF。"""
+    objs = ["<</Type/Catalog/Pages 2 0 R>>", f"<</Type/Pages/Kids[{' '.join(f'{3 + 2 * i} 0 R' for i in range(len(pages)))}]/Count {len(pages)}>>"]
+    for i, lines in enumerate(pages):
+        body = " ".join(f"({x}) Tj 0 -14 Td" for x in lines)
+        objs.append(f"<</Type/Page/Parent 2 0 R/MediaBox[0 0 900 400]/Contents {4 + 2 * i} 0 R/Resources<</Font<</F<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>")
+        objs.append(f"<</Length {len(body) + 30}>>stream\nBT /F 12 Tf 10 300 Td {body} ET\nendstream")
+    return ("%PDF-1.4\n" + "".join(f"{n} 0 obj {o} endobj\n" for n, o in enumerate(objs, 1)) + "trailer<</Root 1 0 R>>\n").encode()
+
+
 def tiny_pdf(*lines):
-    body = " ".join(f"({x}) Tj 0 -14 Td" for x in lines)
-    return ("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 900 400]/Contents 4 0 R/Resources<</Font<</F<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>endobj\n"
-            f"4 0 obj<</Length {len(body) + 30}>>stream\nBT /F 12 Tf 10 300 Td {body} ET\nendstream endobj\ntrailer<</Root 1 0 R>>\n").encode()
+    return paged_pdf(lines)
 
 
 class Poppler(unittest.TestCase):
@@ -756,6 +764,15 @@ class Cite(unittest.TestCase):
             code, out = self.cite(f"ok{n}.pdf", self.PAPER, quote); self.assertEqual((code, "不对：" in out, "要看：" in out), (0, False, False), (quote, out))
         for n, quote in enumerate(("cuts context use by 90 percent in long tasks", "the agent forgets its plan", "……！？。，")):
             code, out = self.cite(f"made{n}.pdf", self.PAPER, quote); self.assertEqual(code, 1, (quote, out)); self.assertIn("没有这句原文", out)
+
+    PAGES = paged_pdf(("We study long running agents and how they keep context across many tool calls.", "The agent keeps a plan and never", "1"),
+                      ("Preprint. Under review.", "forgets it while it works on the task, even after a restart of the run.", "2"))
+
+    def test_跨页的引文归到要看(self):
+        for n, quote in enumerate(("never forgets it while it works", "keeps a plan and never forgets it")):
+            code, out = self.cite(f"cross{n}.pdf", self.PAGES, quote); self.assertEqual((code, "不对：" in out), (0, False), out); self.assertIn("要看：", out); self.assertIn("跨了页", out)
+        for n, quote in enumerate(("never forgets its plan while it works", "keeps a plan and forgets it", "tool calls forgets it while")):
+            code, out = self.cite(f"crossmade{n}.pdf", self.PAGES, quote); self.assertEqual(code, 1, (quote, out)); self.assertIn("没有这句原文", out)
 
     def test_抽不出文字的归到要看(self):
         for n, pdf in enumerate((tiny_pdf(""), b"%PDF-1.4\n broken", tiny_pdf("7"))):
