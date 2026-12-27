@@ -21,7 +21,7 @@ git fetch origin && git ls-tree -r --name-only origin/main docs/research | grep 
 
 **验收**：在 maxwell 的工作区里跑 `python3 <我的家目录>/skills/internalization/scripts/reading_check.py --number <编号> --group <分组> --corpus <语料库里的名字>`。它除了查上面这些，还要至少一张图的回执和一份 `_lab.py` 原型脚本。
 
-**图片和视频**：单个文件不超过 1,280 KiB，音频、视频、动图不进库，验收脚本查这两条。图用 archify 画；论文原图放 `docs/assets/source-figures/<分组>/`，注明出处和图号，在那个目录的 README 登记。
+**图片和视频**：单个文件不超过 1,280 KiB，音频、视频、动图不进库，验收脚本查这两条。图用 archify 画；论文原图放 `docs/assets/source-figures/<分组>/`，注明出处和图号，在 [`docs/assets/source-figures/README.md`](../../../docs/assets/source-figures/README.md) 的「清单」里登记。
 
 **对外可见**：仓库是公开的。推送前跑 `python3 skills/influence/scripts/public_check.py --git <worktree> --base origin/main`。
 
