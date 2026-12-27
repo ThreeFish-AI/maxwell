@@ -5,7 +5,7 @@
 ## 一轮的命令
 
 ```bash
-# 1 立契约，记下指纹。--protect 补上命令里没直接写出来的验收文件
+# 1 立契约，记下指纹。--protect 补上命令里没直接写出来的验收文件；命令提到、又要让 worker 改的目录写 --open
 python3 skills/action/scripts/loop.py new search-esc-clears \
   --repo <本机克隆的路径> --base origin/<基线> \
   --goal '在搜索框里按 Esc 会清空输入' --out '不改搜索结果，不动别的快捷键' \
@@ -94,6 +94,6 @@ orca orchestration worker-stop --dispatch <id>
 - 额度用完时，本机代理会把请求切给别家模型，谁都看不出来，12-27 凌晨三个 worker 混了两个。看 `cost --worktree` 有没有报「没有价格」的模型。评审混了重派；写代码的混了，看写没写进 diff。
 - 5 小时额度快见底：叫 worker 把做到哪、下一步做什么写进 worktree 的 `.temp/resume.md` 再停，额度清零后照着接着做，不从头来。
 - worker 没报告就停了：先 `orca orchestration worker-show`，确认真的停了再决定续还是换。
-- worker 说验收命令本身错了：我来核实，不让它改。真错了我改，再 `loop.py recheck <任务> --why '<哪里错了>'` 换新指纹，轮次和花费接着算；放宽了哪条，告诉主人。目标或范围变了才重立契约、重新判基线。
+- worker 说验收命令本身错了：我来核实，不让它改。真错了我改，再 `loop.py recheck <任务> --why '<哪里错了>'` 换新指纹，在没改过的代码上重判一次红，轮次和花费接着算；放宽了哪条，告诉主人。目标或范围变了才重立契约、重新判基线。
 - 活在跑的时候，别动验收会读到的东西。12-26 我中途换了语料库里一篇文章，Wiki 那件的「跟线上一字不差」当场变红。
 - 别的 Bot 和主人开着的 worktree 一律不碰。

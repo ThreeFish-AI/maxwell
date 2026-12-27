@@ -23,7 +23,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 模型说「好了」不算，下面几样由脚本判：
 
-- **验收先红后绿**：[loop.py](skills/action/scripts/loop.py) 动手前立契约，同一条命令改之前要不通过，改之后要通过，没红过的不算达标。中间谁动过验收文件，或者新加了 `pytest.ini`、`conftest.py` 这些左右得了结果的文件，这一轮作废。自动护住的只有命令里从仓库根写起的文件，`cd` 进子目录再写的要用 `--protect` 补；`pyproject.toml`、`package.json` 一类只提醒；验收脚本由自己改过、`recheck` 换指纹的，之前那次红照样算数。依赖目录不查，判定里会写明，以 CI 为准。
+- **验收先红后绿**：[loop.py](skills/action/scripts/loop.py) 动手前立契约，同一条命令改之前要不通过，改之后要通过，没红过的不算达标。中间谁动过验收文件，或者新加了 `pytest.ini`、`conftest.py` 这些左右得了结果的文件，这一轮作废。命令里提到的仓库文件自动护住，提到目录要么护要么写明不护；基线认远端的。判过以后内容变了要重判，换过验收脚本的要重新红一次。账本被改过认得出（只防手滑）。`pyproject.toml`、`package.json` 一类只提醒。依赖目录不查，判定里会写明，以 CI 为准。
 - **引用对原文**：[kb.py](skills/perception/scripts/kb.py) 的 `cite` 按编号和网址抓原文。引用标记前那一句里四个字以上的引文对不上，就不出成稿；没找到的数字列给人看。没带标记的引文不比，网页读不全的只列出来让人看。
 - **转坏的 PDF 认得出来**：[pdfcheck.py](skills/internalization/scripts/pdfcheck.py) 拿 PDF 自带的文字逐页比，缺页、缺段先用原文补上，再点名哪几页要人看。
 - **公开前扫一遍**：[public_check.py](skills/influence/scripts/public_check.py) 认常见的密钥写法和自己配的词表，推送前一个提交一个提交地看，命中就停，密钥不打印。推送前和按路径扫时，图片、压缩包这类扫不了的逐个点名，不算扫过；查已经公开的仓库时这类只报个数，`--all` 才列名字。PDF 里的图和嵌在文件里的图看不了，会点名；`--recent` 和 `--history` 里的 PDF 不打开，只点名。这个仓库自己也过这道闸，见 [repo.py](skills/internalization/scripts/repo.py)：`corpus/` 是整份公开的原文，扫文字；按文件头认得出的图片和 PDF 里的图扫不了，照推；PDF 带附件、链接以外的批注、表单或追加保存的旧版本，或者查不成的，拦下。推之前还把要推的树导出来，照「收录的原文」的命令跑一遍，跑不通不推。
