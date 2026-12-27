@@ -696,7 +696,8 @@ class Repo(unittest.TestCase):
         self.push(); self.assertIn("Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>", " ".join(self.there("log", "-1", "--format=%B", "main")))
         self.put("SOUL.md", "乙")
         with unittest.mock.patch.dict(os.environ, {"MAXWELL_BY": "Claude Sonnet 5.6"}): self.push()
-        self.assertIn("Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>", " ".join(self.there("log", "--all", "-1", "--format=%B")))
+        branch = next(b for b in self.there("for-each-ref", "--format=%(refname:lstrip=2)") if b.startswith("rules/"))  # 按分支取：两次推送常落在同一秒
+        self.assertIn("Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>", " ".join(self.there("log", "-1", "--format=%B", branch)))
 
     def test_少了一样就停(self):
         (self.h / "LICENSE").unlink()
