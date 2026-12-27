@@ -8,21 +8,20 @@
 
     uv run pytest -m "integration and slow" tests/integration/test_pdf_harness_engineering_parity.py -v
 
-PDF 源在仓库外（私人 paper 库），仅在本地存在时运行；CI 由 ``-m "not slow"``
-默认过滤。
+PDF 不在仓库里：用环境变量 ``PERCEIVES_PARITY_PDF`` 指到本机那份，没设或指到的
+文件不在就跳过；默认另由 ``-m "not slow"`` 过滤。
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
 import pytest
 
-PDF_PATH = Path(
-    "/Users/cm.huang/Documents/projects/aurelius/negentropy/assets/papers/source/harness-engineering/50714_Agent_Harness_Engineerin.pdf"
-)
+PDF_PATH = Path(os.environ.get("PERCEIVES_PARITY_PDF", ""))
 SIGNATURE_PATH = (
     Path(__file__).resolve().parent.parent
     / "fixtures"
@@ -36,8 +35,8 @@ pytestmark = [
     pytest.mark.integration,
     pytest.mark.slow,
     pytest.mark.skipif(
-        not PDF_PATH.exists(),
-        reason=f"PDF fixture not available at {PDF_PATH} (local-only resource)",
+        not PDF_PATH.is_file(),
+        reason="设 PERCEIVES_PARITY_PDF 指到本机那份 PDF 才跑",
     ),
 ]
 
