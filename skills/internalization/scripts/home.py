@@ -45,8 +45,9 @@ def load(stamp=None):
         return pick[-1], {m.name: t.extractfile(m).read() for m in t if m.isfile()}
 
 
-def snap(why):
-    now = files()
+def snap(why, more=()):
+    """more 是平时不留底、这次要动的文件。"""
+    now = files([*WATCH, *more])
     if snaps() and digest(load()[1]) == digest(now):
         print(f"跟上一份一样，没存：{snaps()[-1].name}")
         return snaps()[-1]
@@ -68,7 +69,7 @@ def snap(why):
 
 def diff(stamp):
     name, was = load(stamp)
-    now, n = files(), 0
+    now, n = files([*WATCH, *(k for k in was if not any(k == w or k.startswith(w + "/") for w in WATCH))]), 0
     for rel in sorted(was.keys() | now.keys()):
         a, b = was.get(rel), now.get(rel)
         if a == b: continue

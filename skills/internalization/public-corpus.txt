@@ -1,0 +1,28 @@
+# 主人点过头、能公开的语料目录，一行一个（corpus/ 下的目录名）。repo.py 只推这里列的。
+# 收录完先问主人能不能公开全文，点头了才加一行；在售的书只带 meta.json 和 summary.md（repo.py 的 ONLY）。超过 200 页的还要写进 repo.py 的 WHOLE。
+agent-harness-engineering-survey
+agentic-ai-survey-architectures
+agentic-design-patterns
+anthropic-multi-agent-research
+attention-is-all-you-need
+attention-is-all-you-need-zh
+building-ai-coding-agents-terminal
+code-as-agent-harness
+context-engineering-2
+controlling-reasoning-effort-in-llms
+dynamic-workflows-claude-code
+effective-harnesses-long-running-agents
+harness-design-long-running-apps
+knowledge-graphs-intro-history
+langchao-zhidian-4e
+llm-oriented-ir-denoising
+loop-engineering-ieee
+recursive-language-models
+rewriting-their-own-rules
+running-an-ai-native-engineering-org
+self-harness
+self-improvements-modern-agentic-systems
+self-improving-agents-era-of-experience
+skillopt-lite
+understanding-ai-agent-li-bojie
+why-larger-models-learn-more

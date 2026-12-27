@@ -13,11 +13,13 @@ PDF 扫文字、属性和链接地址，里面的图不看，会点名；--recen
 
 自己配的放在 Bot 家目录，不进任何仓库：data/private-terms.txt 一行一个词，必须有；
 data/private-patterns.txt 一行一条正则，可以没有，命中了不显示原文。
+data/private-notes.md 里列的公司项目名（两个词以上的）同样拦，命中了不显示原文。
 """
-import argparse, collections, concurrent.futures as cf, functools, html, itertools, json, math, os, pathlib, random, re, string, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
+import argparse, bisect, collections, concurrent.futures as cf, functools, hashlib, html, itertools, json, math, os, pathlib, random, re, string, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])
 TERMS, SHAPES = HOME / "data/private-terms.txt", HOME / "data/private-patterns.txt"
+NOTES = HOME / "data/private-notes.md"  # 只在本机；里面列的公司项目名也算自己配的写法
 SEEN = HOME / "data/index/public-refs.json"  # 每个公开仓库的分支、tag 和 PR 上次看到哪个提交
 TALK = HOME / "data/index/public-talk.json"  # 每个公开仓库的 Issue、PR 和留言看到什么时候
 NAMED = "名字像密钥的值"
@@ -40,10 +42,15 @@ SECRETS = {
 }
 # 中英文混排，边界只认 ASCII；前面是下划线的也算开头
 SECRETS = {k: v.replace(r"\b", r"(?<![A-Za-z0-9])") for k, v in SECRETS.items()}
+# 名字像密钥的值分三条配，种类名一样。字典里那条认得最宽，值写在下一行的也认；可上一行末尾是名字、下一行整条是 NAME=值 时，
+# 它会把后一个名字当成前一个的值吞掉。所以另配两条：OLDER 只认带分隔符号的写法；SPACED 跟字典里那条认一样的写法，空白只认空格和制表符
+OLDER = r"(?i)(?:api[_-]?key|secret|token|passw(?:or)?d|access[_-]?key|credential|authorization|auth[_-]?key|webhook)[a-z0-9_]{0,30}[\"'`]?\s{0,4}(?::=|=>|[:=,(>])\s{0,4}[\"'`(]{0,2}(?:(?:bearer|basic)\s+)?[\"'`]?([a-z0-9_\-/+=.]{16,200})"
+SPACED = r"(?i)(?:api[ _-]?key|secret|token|passw(?:or)?d|access[_-]?key|credential|authorization|auth[_-]?key|webhook|密码|密钥|口令|令牌)[a-z0-9_]{0,30}(?:\\?[\"'`])?(?:[ \t]{0,4}(?::=|=>|[:=,(>：|])[ \t]{0,4}|[ \t]{1,4})(?:\\?[\"'`(]){0,2}(?:(?:bearer|basic)[ \t]+)?(?:\\?[\"'`])?([a-z0-9_\-/+=.]{16,200})"
 FAKE = re.compile(r"(?i)example|fake|dummy|placeholder|your|xxx|test|sample|mock|redact|abcdef|123456|deadbeef|changeme|\.(?:py|md|tsx?|js|json|toml|ya?ml)\b")
 # 有的字放进方括号，免得这份脚本自己被扫出来
 INSIDE = r"(?i)仅限?内[部]|我[司]|(?a:\binternal[- ]onl[y]\b|\bconfidentia[l]\b)"
 QUIET = "自己配的写法"
+LONGEST = 1000  # 自己配的一处命中超过这么长（贪婪的写法套在长串上）就不能放行，只拦下
 EMBED = re.compile(r'(?i)data:imag[e]/|"imag[e]/(?:png|jpe?g|gif|webp)"\s*:\s*\[?\s*"[a-z0-9+/]{64}')  # 嵌在字里的图，和笔记本的输出图。放进方括号，免得点到这份脚本自己
 BIG = 5_000_000
 SKIP = {".git", "node_modules", ".venv", "__pycache__", ".next"}  # 依赖、缓存和 git 自己的目录，不进去，只点名
@@ -71,19 +78,45 @@ def safe(name):
 LOCKED = re.compile(r"(?i)(?:^|/)(?:\.env(?!\.(?:example|sample|template)$)(?:\.[^/]*)?|[^/]*\.(?:pem|key|p12|pfx)|id_(?:rsa|ed25519|ecdsa)|credentials[^/]*|secrets\.[^/]*)$")
 
 
-def secrets():
-    """像密钥的写法：上面那些，加自己配的。"""
+def project_names(note):
+    """private-notes.md 里「公开词：」后面那一串的项目名：去掉括号里的公开说法，按顿号或逗号分开，到句号为止。"""
+    names = []
+    for row in re.findall(r"公开词[：:](.+)", note):
+        while (bare := re.sub(r"（[^（）]*）|\([^()]*\)", "", row)) != row: row = bare
+        names += [n for x in re.split(r"[、，,；;]", row.split("。")[0]) if (n := x.strip(" `*"))]
+    return names
+
+
+def name_rx(name):
+    """单独一个词的容易误伤：大小写一致、整词才算。几个词的不分大小写，连着写、用连字符或下划线也认，末尾的 s 可有可无。"""
+    words = name.split()
+    body = re.escape(name) if len(words) == 1 else r"(?i:" + r"[\s_-]*".join(map(re.escape, words)) + ")"
+    if len(words) > 1 and words[-1].endswith("s"): body = body[:-1] + "?)"
+    return re.compile(f"(?<![A-Za-z0-9]){body}(?![A-Za-z0-9])")
+
+
+def noted_names():
+    """本机笔记里的公司项目名。没有笔记（别人的克隆）回空的；有笔记认不出清单就停，不能当成没有要拦的。"""
+    if not NOTES.exists(): return []
+    names = project_names(NOTES.read_text())
+    if not names: sys.exit(f"{NOTES} 里没认出项目清单（要有「公开词：名字（公开说法）、…。」），没法查项目名，停")
+    return names
+
+
+def secrets(named=True):
+    """像密钥的写法：上面那些，加自己配的和公司项目名（named 为假不带项目名，调用的人自己查）。"""
     own = [x for x in SHAPES.read_text().splitlines() if x.strip() and not x.startswith("#")] if SHAPES.exists() else []
-    return [(k, re.compile(v)) for k, v in SECRETS.items()] + [(QUIET, re.compile(x, re.I)) for x in own]  # 自己配的一条一个规则，叠在一起的两处都报得出
+    # 单独一个词的容易误伤，只在简报里查
+    return [(k, re.compile(v)) for k, v in [*SECRETS.items(), (NAMED, OLDER), (NAMED, SPACED)]] + [(QUIET, re.compile(x, re.I)) for x in own] + [(QUIET, name_rx(n)) for n in (noted_names() if named else []) if len(n.split()) > 1]  # 自己配的一条一个规则，叠在一起的两处都报得出
 
 
-def rules():
+def rules(named=True):
     if not TERMS.exists():
         raise SystemExit(f"没有词表 {TERMS}，先建好再扫")
     words = [w.strip() for w in TERMS.read_text().splitlines() if w.strip() and not w.startswith("#")]
     if not words:
         raise SystemExit("词表是空的")
-    return [*secrets(), ("不该公开的措辞", re.compile(INSIDE)), ("词表里的词", re.compile("|".join(map(re.escape, words)), re.I))]
+    return [*secrets(named), ("不该公开的措辞", re.compile(INSIDE)), ("词表里的词", re.compile("|".join(map(re.escape, words)), re.I))]
 
 
 def real(value):
@@ -102,7 +135,8 @@ def hunt(rs, text):
         at, end = 0, -1
         while at <= len(text) and (m := rx.search(text, at)):
             if m.end() > end: end = m.end(); yield kind, m  # 比报过的多出字来才另算一处
-            at = m.start() + 1
+            # 超过 LONGEST 的不能放行，报出这一处就够挡住了；end - LONGEST 之前起头的要么多不出字，要么同样超长，整段跳过。长串上就不再一个字一个字地试
+            at = max(m.start() + 1, end - LONGEST) if m.end() - m.start() > LONGEST else m.start() + 1
 
 
 def scan(where, text, rs, known=None, reading=0):
@@ -115,18 +149,21 @@ def scan(where, text, rs, known=None, reading=0):
         yield f"{where}{UNREAD}{text}，请主人看{tail}"
         return
     seen, nth, known = set(), collections.Counter(), set() if known is None else known
+    starts, whole = [0, *(i + 1 for i, c in enumerate(text) if c == "\n")], {}  # 每行从哪开始；每行原文的指纹（长行上几万处命中，只算一次）
     for kind, m in sorted(hunt(rs, text), key=lambda x: x[1].start() if x[0] == QUIET else -1):  # 自己配的按出现先后编号
-        n = text.count("\n", 0, m.start()) + 1
-        key, at = (n, kind), ""
+        n = bisect.bisect_right(starts, m.start())
+        key, at, shown = (n, kind), "", kind
         if kind == QUIET:  # 能放行，所以逐处报，认一处不带出另一处
-            start = text.rfind("\n", 0, m.start()) + 1; key = (n, m.start() - start + 1, m[0])
+            start = starts[n - 1]; key = (n, m.start() - start + 1, m[0])
         if key not in seen:
             seen.add(key)
             if kind == QUIET:  # 放行行里写明哪种读法、本行第几处、第几列
-                end = text.find("\n", m.start()); same = (*key, text[start:len(text) if end < 0 else end]); nth[n] += 1
+                if n not in whole: whole[n] = hashlib.sha256(text[start:starts[n] - 1 if n < len(starts) else len(text)].encode(errors="surrogatepass")).digest()
+                same = (n, key[1], hashlib.sha256(m[0].encode(errors="surrogatepass")).digest(), whole[n]); nth[n] += 1
                 if same in known: continue  # 别的读法里同一列、同样的字、整行也一样：就是那一处
                 known.add(same); at = f"，读法 {reading}" * bool(reading) + f"，本行第 {nth[n]} 处，第 {key[1]} 列"
-            yield f"{where}  {kind}（内容不显示）" if where.startswith("https://") else f"{where}:{n}  {kind}  {f'（{len(m.group(0))} 个字符{at}，不显示）' if kind in SECRETS or kind == QUIET else m.group(0)}{tail}"
+                if len(m[0]) > LONGEST: shown, at = f"{QUIET}（太长，不能放行）", at
+            yield f"{where}  {shown}（内容不显示）" if where.startswith("https://") else f"{where}:{n}  {shown}  {f'（{len(m.group(0))} 个字符{at}，不显示）' if kind in SECRETS or kind == QUIET else m.group(0)}{tail}"
 
 
 def unescaped(line):
@@ -146,14 +183,20 @@ def reads(raw):
         got = [clean(x.decode(errors="replace")) for x in (about, body) if x.strip()]
         got += [y for x in got if (y := re.sub(r"(?<=[\u4e00-\u9fff])\s*\n\s*(?=[\u4e00-\u9fff])", "", x)) != x]  # 换行处断开的词接上再扫一遍
         return got, ("PDF 里面的图没看" if body.strip() else "PDF 里抽不出字，里面的图没看") + "，批注和附件也没看"
-    why, got = "", [clean(raw.decode(errors="replace"))]
+    why, got, part = "", [clean(raw.decode(errors="replace"))], ""
     if "\ufffd" in got[0] or b"\0" in raw:
-        for name in ("utf-16-le", "utf-16-be", "gb18030"):
+        for name in ("utf-16-le", "utf-16-be"):
             try: got.append(clean(raw.decode(name)))
             except UnicodeDecodeError: pass
+        try: got.append(clean(raw.decode("gb18030")))
+        except UnicodeDecodeError: got.append(clean(raw.decode("gb18030", errors="replace")))  # 解得开的部分照扫
+        def whole(name):
+            try: return len(USUAL.sub("", clean(raw.decode(name)))) <= len(raw) / 20  # 整份读得通、读出来像中英文
+            except UnicodeDecodeError: return False
+        if not any(map(whole, ("utf-8", "gb18030", "utf-16-le", "utf-16-be"))): part = "有按 UTF-8、UTF-16、GB18030 哪种都整份读不通的字节，读出来的部分扫过了"
         if all(len(USUAL.sub("", x)) > len(x) / 10 for x in got): why = "不是中英文的文本，或者是 Office、压缩一类的文件"
     got += [y for x in got if (y := "\n".join(map(unescaped, x.split("\n")))) != x]
-    return got, why or ("里面嵌了图，图没看" if any(map(EMBED.search, got)) else "")
+    return got, why or part or ("里面嵌了图，图没看" if any(map(EMBED.search, got)) else "")
 
 
 def entry(name, size, get):
