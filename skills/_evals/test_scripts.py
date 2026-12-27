@@ -1265,7 +1265,8 @@ class Wiki(unittest.TestCase):
 
     def test_摘要只许段落链接强调代码_别的点名停下(self):
         for text, kind in (("讲甲的。\n\n| 列 | 列 |\n|---|---|\n| 1 | 2 |", "表格"), ("甲 | 乙\n--|--\n1 | 2", "表格"), ("见[维基](https://en.wikipedia.org/wiki/A_(b))。", "带括号的网址"), ("一个\\*星号。", "反斜杠转义"), ("见 <https://example.com/x>。", "<网址>"),
-                             ("一行<br>又一行", "HTML"), ("![图](a.png)", "图片"), ("见[原书][1]。\n\n[1]: https://example.com/b", "引用式链接"), ("## 小标题\n\n正文", "标题"), ("标题\n===", "标题"), ("- 一\n- 二", "列表"), ("> 引一句", "引用"), ("```python\nx\n```", "代码块")):
+                             ("一行<br>又一行", "HTML"), ("![图](a.png)", "图片"), ("见[原书][1]。\n\n[1]: https://example.com/b", "引用式链接"), ("## 小标题\n\n正文", "标题"), ("标题\n===", "标题"), ("标题\n---", "标题"), ("- 一\n- 二", "列表"), ("> 引一句", "引用"), ("```python\nx\n```", "代码块"),
+                             ("1. 一\n2. 二", "列表"), ("正文\n\n    缩进的代码", "代码块"), ("~~~\nx\n~~~", "代码块"), ("正文 <!-- 注释 -->", "HTML"), ("写信给 <who@example.com>。", "<网址>"), ("一行\\\n又一行", "反斜杠转义")):
             with self.assertRaisesRegex(SystemExit, f"摘要.*a（用了{kind}）"): self.library(license=None, summary=text)
             self.assertFalse((self.d / "out").exists(), kind)
 
@@ -1464,9 +1465,25 @@ class Wiki(unittest.TestCase):
         def change(served, record): served["/w/adp/"] = record["/w/adp/"] = self.PAGE("书", body)
         code, out, _ = self.online(change, summaries={"w/adp": "**讲一本书**的，见[原书](https://example.com/b)。\n\n*第二段*用 `A*` 搜索。"}); self.assertEqual(code, 0, out)
 
-    def rehearsed(self, book=None, summary="讲一本书的。\n\n第二段。", tamper=None, docs=None, build=lambda *a: 1):
+    def recorder(self, said=""):
+        """boxed 的替身：记下每次的命令和递给沙箱的 read、write、env；清单抄件过后就删，趁调用时读出内容。"""
+        calls = []
+        def boxed(root, *cmd, read=(), write=(), **env):
+            ok = env.get("WIKI_PAGES_REMOVED_OK"); calls.append(types.SimpleNamespace(cmd=cmd, read=list(read), write=list(write), env=env, ok=ok.read_text() if ok and ok.is_file() else None))
+            return types.SimpleNamespace(returncode=0, stdout=said)
+        return boxed, calls
+
+    def assertFed(self, calls, listed):
+        """跑发布脚本那一次：清单从只读目录递进去，沙箱读得到、写不到。"""
+        (c,) = [c for c in calls if any(str(x).endswith("publish-wiki-pages.sh") for x in c.cmd)]
+        ok = c.env["WIKI_PAGES_REMOVED_OK"]; feed = ok.parent
+        self.assertTrue(feed.name.startswith("wiki-publish-in-"), feed); self.assertIn(feed, c.read); self.assertEqual(c.ok, listed)
+        for w in map(pathlib.Path, c.write): self.assertFalse(feed.is_relative_to(w) or w.is_relative_to(feed), w)
+        return c, feed
+
+    def rehearsed(self, book=None, summary="讲一本书的。\n\n第二段。", tamper=None, docs=None, build=lambda *a: 1, boxed=None, removed=""):
         """替身演练一次默认来源：站点里有首页、摘要页、一张图。回（退出码, 打印的字, 照着打桩的 fetch）。"""
-        self.put("wiki/removed-ok.txt", ""); self.put("wiki/wiki.json", json.dumps({"pub": {"slug": "w"}, "docs": docs or [{"path": "adp", "summary": summary}]}))
+        self.put("wiki/removed-ok.txt", removed); self.put("wiki/wiki.json", json.dumps({"pub": {"slug": "w"}, "docs": docs or [{"path": "adp", "summary": summary}]}))
         (pathlib.Path(HOME) / "data").mkdir(exist_ok=True); (pathlib.Path(HOME) / "data/private-terms.txt").write_text("某公司\n")
         for d in ("docs", "apps/wiki"): (self.d / "home" / d).mkdir(parents=True, exist_ok=True)
         def fetch(root, *a, **k):
@@ -1476,7 +1493,7 @@ class Wiki(unittest.TestCase):
             return "c" * 40
         self.addCleanup(setattr, wiki, "PENDING", wiki.PENDING); wiki.PENDING = self.d / "wiki/pending"
         with contextlib.ExitStack() as cx:
-            for k, v in {"HOME": self.d / "home", "DATA": self.d / "wiki", "fetch": fetch, "same_as_home": lambda root: None, "boxed": lambda *a, **k: types.SimpleNamespace(returncode=0, stdout="")}.items(): cx.enter_context(unittest.mock.patch.object(wiki, k, v))
+            for k, v in {"HOME": self.d / "home", "DATA": self.d / "wiki", "fetch": fetch, "same_as_home": lambda root: None, "boxed": boxed or self.recorder()[0]}.items(): cx.enter_context(unittest.mock.patch.object(wiki, k, v))
             cx.enter_context(unittest.mock.patch.object(wiki.wiki_library, "build", build))
             code, out = quiet(wiki.rehearse, Args(source=wiki.SOURCE, branch=wiki.BRANCH))
         return code, out, fetch
@@ -1546,6 +1563,23 @@ class Wiki(unittest.TestCase):
         self.assertEqual((self.d / "外面/removed").read_text(), "别动我")
         self.assertEqual(json.loads((self.d / "wiki/last-push.json").read_text())["site"], "https://who.github.io/")
 
+    def test_演练_清单和文章目录从只读目录递给发布脚本(self):
+        boxed, calls = self.recorder(); made = []
+        def build(data, corpus, out): made.append(out); return 1
+        code, out, _ = self.rehearsed(boxed=boxed, build=build, removed="old\n"); self.assertEqual(code, 0, out)
+        c, feed = self.assertFed(calls, "old\n"); self.assertEqual(made, [feed / "library"]); self.assertEqual(c.env["WIKI_LIBRARY_DIR"], feed / "library")
+        self.assertFalse(feed.exists())  # 做完删掉
+
+    def test_推送_清单从只读目录递给发布脚本(self):
+        s = self.pending(source=wiki.SOURCE, branch=wiki.BRANCH); self.put("wiki/removed-ok.txt", "old\n")
+        boxed, calls = self.recorder("推好了\n")
+        def fetch(root, *a, **k): f = root / "src/apps/wiki/scripts/publish-wiki-pages.sh"; f.parent.mkdir(parents=True); f.write_text(self.SCRIPT)
+        with contextlib.ExitStack() as cx:
+            for k, v in {"DATA": self.d / "wiki", "fetch": fetch, "boxed": boxed}.items(): cx.enter_context(unittest.mock.patch.object(wiki, k, v))
+            cx.enter_context(unittest.mock.patch.object(wiki.subprocess, "run", lambda *a, **k: types.SimpleNamespace(stdout="t\n")))
+            quiet(wiki.push, Args(digest=s["digest"], target=None))
+        c, feed = self.assertFed(calls, "old\n"); self.assertEqual(c.write, []); self.assertFalse(feed.exists())
+
     def test_推送_站点里有软链接就停(self):
         s = self.pending(); (wiki.PENDING / "site/链接").symlink_to("index.html")
         with self.assertRaisesRegex(SystemExit, "软链接"): wiki.push(Args(digest=s["digest"], target="x"))
@@ -1560,6 +1594,17 @@ class Wiki(unittest.TestCase):
         self.put("外面/wiki/scripts/publish-wiki-pages.sh", self.SCRIPT)
         with self.assertRaisesRegex(SystemExit, "软链接"): self.rehearsed(tamper=swap_apps)
         self.assertTrue((self.d / "外面/wiki/content/index.json").exists()); self.assertFalse((self.d / "wiki/pending").exists())
+
+    def test_挪的前一刻上一级被换成链接_外面的目录不动(self):
+        self.put("外面/.temp/wiki-pages-rehearsed/index.html", "别处的"); move, roots, swapped = os.rename, [], []
+        def rename(src, dst, **k):  # 要挪站点的那一下：src/ 换成指到外面的链接，挪完换回来
+            if pathlib.Path(src).name != "wiki-pages-rehearsed" or swapped: return move(src, dst, **k)
+            top = roots[0] / "src"; move(top, roots[0] / "kept"); top.symlink_to(self.d / "外面"); swapped.append(src)
+            try: return move(src, dst, **k)
+            finally: top.unlink(); move(roots[0] / "kept", top)
+        with unittest.mock.patch.object(wiki.os, "rename", rename): code, out, _ = self.rehearsed(tamper=lambda site: roots.append(site.parents[2]))
+        self.assertTrue(swapped); self.assertTrue((self.d / "外面/.temp/wiki-pages-rehearsed/index.html").exists(), "外面的目录被挪走了")
+        self.assertEqual(code, 0, out); self.assertIn("首页", (wiki.PENDING / "site/index.html").read_text(encoding="utf-8"))
 
     def test_挪出来以后_还攥着的文件句柄改不到站点(self):
         held = []
