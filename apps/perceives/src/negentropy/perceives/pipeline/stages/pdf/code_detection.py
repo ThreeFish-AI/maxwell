@@ -42,8 +42,8 @@ def _docling_code_enrichment_disabled() -> bool:
     Returns:
         True 表示当前环境下 docling 不会输出 code_blocks, ``DoclingCodeDetector``
         应主动返回 ``success=False`` 触发 scheduler 降级到 ``algorithm_detector``,
-        避免"空 code_blocks 假成功"造成有代码 PDF 被静默漏检 (PR #163 留下的边界
-        情况, 修复见本文件 ``DoclingCodeDetector._run`` 的 early-return)。
+        避免"空 code_blocks 假成功"造成有代码 PDF 被静默漏检 (见本文件
+        ``DoclingCodeDetector._run`` 的 early-return)。
     """
     try:
         from ....config import settings

@@ -320,7 +320,7 @@ def _grade_pages(
                 "vision_required": vision_required,
             }
         )
-    # 全文档汇总附加（供 CC 把握全局 + Judge 复核）
+    # 全文档汇总附加（供复核时把握全局）
     summary = {
         "pdf_page_count": pdf_index["page_count"],
         "dom_block_count": len(dom_blocks),

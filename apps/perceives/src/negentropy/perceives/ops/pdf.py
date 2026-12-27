@@ -1106,10 +1106,9 @@ def _ensure_first_page_header(markdown: str, pdf_source: str) -> str:
 def _stable_checkpoint_id(pdf_source: str) -> str:
     """计算 PDF 的稳定 checkpoint id（内容 SHA-1 前 12 字符）。
 
-    必要性：backend 每次调用 MCP 都会把 GCS 字节写到新的临时路径，导致
-    ``pdf_source.stem`` 每次都不同；若按 stem 派生 checkpoint 目录，跨调用
-    resume 永远命中不到旧 checkpoint。
-    解法：基于 PDF 文件**内容**的 SHA-1（前 12 字符 = 48 bit ≈ 280 万亿
+    按内容而不是按路径认：同一份 PDF 换了文件名或临时目录仍要续上，同名的
+    不同 PDF 不能串用。
+    做法：基于 PDF 文件**内容**的 SHA-1（前 12 字符 = 48 bit ≈ 280 万亿
     分之一碰撞）作为目录键，同内容 PDF 总是命中同一个 checkpoint 目录。
 
     Args:
@@ -1200,8 +1199,8 @@ def _load_or_init_manifest(
             data = json.loads(manifest_path.read_text(encoding="utf-8"))
             # 不比 pdf_source 字符串：checkpoint_dir 的最后一级始终是 PDF 内容
             # SHA-1 前 12 字符（见 _resolve_batch_state_dir），同内容 PDF 必落在
-            # 同一目录；不同内容 PDF 各自独立目录、互不影响。backend 每次调用
-            # 临时文件名会变但内容不变，按字符串比对会导致误清除有效 checkpoint。
+            # 同一目录；不同内容 PDF 各自独立目录、互不影响。路径变了内容没变时，
+            # 按字符串比对会误清除有效 checkpoint。
             # total_pages + batch_size 双键足以判定 manifest 与本次配置一致。
             same = (
                 data.get("total_pages") == expected["total_pages"]

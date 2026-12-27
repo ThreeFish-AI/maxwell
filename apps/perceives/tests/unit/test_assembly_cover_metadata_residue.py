@@ -11,7 +11,7 @@ I-094 R9 D-1b：学术论文封面页常在作者 affiliations 行之后散落�
    论文项目 banner。该类残片通过 ``_COVER_BANNER_PATTERNS`` **仅在
    封面页（page_number == 0）生效**，避免正文短句被静默吞噬。
 
-R9 round 4 收紧（代码评审反馈）：
+收紧的地方：
 - 描述词白名单剔除 ``Research/Group/Center/Engineering/AI/ML/NLP`` 等通用词；
 - 项目 banner 仅在 ``page_number == 0`` 触发；
 - 正文 / 后续页面的 ``AI Research`` / ``NLP Lab`` / ``MIT Research``

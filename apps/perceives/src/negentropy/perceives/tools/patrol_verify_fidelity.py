@@ -1,16 +1,16 @@
-"""patrol_verify_fidelity — PDF Fidelity Patrol 客观验证命令（Routine.verification_command）。
+"""patrol_verify_fidelity — PDF Fidelity Patrol 客观验证命令。
 
-被 RoutineEvaluator 的门控（``_run_gate``）在 worktree 内执行，退出码锚定 Judge 评分：
 退出码 0 = 文档经客观验证全绿（每页文本 distinctive-token 覆盖达标 + 每图资产可达 200），
 非 0 = 存在客观缺陷或环境异常。
 
 客观口径（无视觉主观）：
-1. 取生产 markdown_content（= wiki 渲染源）+ img alt 图注 → 去空白归一化语料。
+1. 从 ``--backend`` 指的服务取文档的 markdown_content + img alt 图注 → 去空白归一化语料。
 2. 每页 PDF distinctive token（len>4）在语料中**子串存在**的覆盖率 ≥ ``--text-thr``（默认 0.85）。
    子串匹配（CJK 空格鲁棒）：PDF 与 markdown 的 CJK 分词边界常因抽取空格/换行 artifact 不一致，
    exact-token 集合匹配会假阴性；改查 token 字符在去空白语料中是否连续出现，消除边界差异，
    仍能正确捕获真实内容缺失（图内烘文字、整段漏抽）。
-3. 每个 figure 资产经后端 ``/knowledge/wiki/documents/{doc}/assets/{file}`` HTTP 200。
+3. 每个 figure 资产在该服务上回 HTTP 200（先试 ``/knowledge/wiki/documents/{doc}/assets/{file}``，
+   再试 ``/knowledge/base/{corpus}/documents/{doc}/assets/{file}``）。
 
 CLI::
 
@@ -53,7 +53,7 @@ def _norm_nospace(s: str) -> str:
 
 def _http_code(url: str, timeout: int = 5) -> int:
     try:
-        return urllib.request.urlopen(url, timeout=timeout).getcode()  # nosec B310 - URL 由内部基于受信 --backend（Routine 配置注入的本地端点）拼接，非用户输入
+        return urllib.request.urlopen(url, timeout=timeout).getcode()  # nosec B310 - URL 由命令行的 --backend 拼出
     except Exception as e:  # noqa: BLE001 - 任意异常都转退出码
         return getattr(e, "code", 0) or 0
 
@@ -68,9 +68,9 @@ def main() -> int:
 
     fails: list[str] = []
 
-    # 1) 取生产 markdown_content（wiki 忠实渲染它）
+    # 1) 取文档的 markdown_content
     try:
-        with urllib.request.urlopen(  # nosec B310 - backend 由 Routine 配置注入的 http(s) 端点，非用户输入
+        with urllib.request.urlopen(  # nosec B310 - backend 是命令行 --backend 给的服务地址
             f"{args.backend}/knowledge/documents/{args.doc_id}", timeout=10
         ) as r:
             doc = json.load(r)
@@ -130,7 +130,7 @@ def main() -> int:
     if low:
         fails.append(f"text_cov_below_{args.text_thr}: {low}")
 
-    # 3) 每个 figure 资产后端可达 200
+    # 3) 每个 figure 资产可达 200
     fns = sorted(
         {
             re.sub(r".*/", "", m)
@@ -139,11 +139,8 @@ def main() -> int:
     )
 
     def _asset_reachable(fn: str) -> bool:
-        # 巡检文档可能未发布到 wiki publication（wiki 资产端点的
-        # WikiPublicationEntry 授权 join 会 404），但资产字节已落
-        # derived/{doc}/assets/（refresh_markdown 持久化）。先探 wiki 公开端点
-        # （已发布文档命中），回退 corpus base 端点（无发布要求、同源 bytea）；
-        # 二者皆非 200 才判不可达。
+        # wiki 端点只认已发布的文档。先试它，拿不到再试不要求发布的
+        # corpus 端点；两处都不是 200 才判不可达。
         if (
             _http_code(
                 f"{args.backend}/knowledge/wiki/documents/{args.doc_id}/assets/{fn}"

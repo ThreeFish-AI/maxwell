@@ -31,8 +31,6 @@ Stage 产出）从「死字段」激活为「路由信号」，对每个并行 S
 
 References:
     [1] Strategy Pattern, Gang of Four 1994.
-    [2] negentropy-perceives plan: PR2 章节
-       ``.claude/plans/system-instruction-you-are-working-federated-snowglobe.md``
 """
 
 from __future__ import annotations
@@ -111,7 +109,7 @@ class EngineSelector(Protocol):
 class IdentitySelector:
     """直通策略：保持 YAML 顺序，不重排不跳过。
 
-    用作默认/兼容路径，便于通过单一开关回退到 PR2 之前的行为。
+    用作默认/兼容路径，便于通过单一开关关掉自适应选择。
     """
 
     def select(
@@ -177,7 +175,7 @@ class ProfileAwareSelector:
             has_feature = bool(getattr(chars, feature_attr, True))
             if not has_feature:
                 # 保护: complex_layout 文档不应因 quick_scan 启发式误判而跳过
-                # table/formula/code stage。PR #163 + #164 矩阵实测显示, Context
+                # table/formula/code stage。实测在 Context
                 # Engineering 2.0 这类「数字版 + 多种富内容」PDF 上, quick_scan
                 # 偶有漏报 (例如 native find_tables 在某些 PDF 上零命中却确实有
                 # 表格)。complex_layout=True 是更鲁棒的"文档非简单"信号 (来自多个
@@ -205,7 +203,7 @@ class ProfileAwareSelector:
         if stage_name == "layout_analysis":
             return self._select_layout_analysis(default_tools, chars)
 
-        # 规则 4: formula_extraction 按设备路由 (PR #164: device 信号激活)
+        # 规则 4: formula_extraction 按设备路由
         if stage_name == "formula_extraction":
             return self._select_formula_extraction(default_tools, chars, ctx.device)
 
@@ -272,7 +270,7 @@ class ProfileAwareSelector:
         chars: DocumentCharacteristics,
         device: Optional[str],
     ) -> SelectionDecision:
-        """formula_extraction 路由 (PR #164):
+        """formula_extraction 路由:
 
         矩阵实测 (Context Engineering 2.0, M4): docling formula_extraction
         在 mps 路径耗时 87-104s, 占总耗时 ~70-78%, 是端到端最大瓶颈。
@@ -306,7 +304,7 @@ class ProfileAwareSelector:
         default_tools: List[Dict[str, Any]],
         chars: DocumentCharacteristics,
     ) -> SelectionDecision:
-        """table_extraction 路由 (PR #164):
+        """table_extraction 路由:
 
         矩阵实测 (Context Engineering 2.0): docling TableFormer 5.0-5.5s
         提取 3 个表格, 是数字版 + 复杂布局 PDF 的最佳路径。维持 YAML
@@ -331,15 +329,15 @@ class ProfileAwareSelector:
         chars: DocumentCharacteristics,
         device: Optional[str],
     ) -> SelectionDecision:
-        """code_detection 路由 (PR #164, 与 DoclingCodeDetector 对齐):
+        """code_detection 路由 (与 DoclingCodeDetector 对齐):
 
         当 device=mps 且 mlx_vlm 不可用时, docling 的 code enrichment 会被
         ``_configure_mps_code_formula_options`` 静默禁用 (避免 pipeline 退回
         CPU)。此时把 docling 从 code_detection 候选中前置过滤, 省去 docling
         10s 冷启动并直接走 algorithm_detector (启发式扫描, CPU-only)。
 
-        DoclingCodeDetector 的 ``_run`` 也做了 early-return 兜底 (PR #164
-        commit 52b9379), 双重防护避免静默漏检。
+        DoclingCodeDetector 的 ``_run`` 也做了 early-return 兜底,
+        双重防护避免静默漏检。
         """
         device_norm = (device or "").lower()
         if device_norm == "mps":

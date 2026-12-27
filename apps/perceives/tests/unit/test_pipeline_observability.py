@@ -1,4 +1,4 @@
-"""Pipeline 观测层与 Bug 修复回归测试 (PR #164)。
+"""Pipeline 观测层与 Bug 修复回归测试。
 
 覆盖项目:
     - A1: ``_get_engine_gates()`` 补全 ``opendataloader``
@@ -23,7 +23,7 @@ class TestEngineGatesCoverage:
 
         gates = _get_engine_gates()
         assert "opendataloader" in gates, (
-            "PR #164 起 _get_engine_gates 必须覆盖 opendataloader, "
+            "_get_engine_gates 必须覆盖 opendataloader, "
             "否则 settings.opendataloader_enabled=False 不会被尊重"
         )
         # docling/mineru/marker 仍需在(回归保护)
@@ -221,7 +221,7 @@ class TestMarkerTextExtractorRegistered:
         )
 
         assert "marker" in _TOOLS, (
-            "PR #164 起 text_extraction._TOOLS 必须含 marker 适配器, "
+            "text_extraction._TOOLS 必须含 marker 适配器, "
             "否则 ProfileAwareSelector._select_text_extraction 扫描版偏好的 "
             "'marker' rank=1 是死引用"
         )
@@ -246,9 +246,9 @@ class TestMarkerTextExtractorRegistered:
 
 
 # ============================================================
-# Phase C: ProfileAwareSelector 新子规则与 complex_layout 兜底
+# ProfileAwareSelector 的子规则与 complex_layout 兜底
 # ============================================================
-class TestProfileAwareSelectorPhaseC:
+class TestProfileAwareSelectorRules:
     def test_complex_layout_overrides_no_tables_skip(self) -> None:
         """quick_scan 启发式误判 has_tables=False 但 complex_layout=True
         时, table_extraction 应回退到 YAML 顺序而非短路跳过。"""

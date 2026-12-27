@@ -2440,7 +2440,7 @@ _RUNNING_HEADER_FOOTER_PATTERNS: List[re.Pattern] = [
 # 限定首词为 2-5 ALL-CAPS 字母（``Federated``、``Quantum`` 等正常英文词
 # 不会命中），第二词收紧为项目专用描述词白名单。
 #
-# R9 round 4 收紧（基于代码评审反馈）：从描述词白名单中**剔除**
+# 收紧：从描述词白名单中**剔除**
 # ``Research / Group / Center / Engineering / AI / ML / NLP`` 等过宽通用词，
 # 避免正文短句 ``AI Research`` / ``ML Engineering`` / ``MIT Research``
 # / ``LLM Research`` 在跨页内容中被静默吞掉；并通过 ``page_number == 0``

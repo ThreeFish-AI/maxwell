@@ -64,8 +64,8 @@ def _get_defaults_config() -> dict[str, Any]:
 def _get_engine_gates() -> dict[str, bool]:
     """根据引擎级 enabled 配置构建门控映射。
 
-    覆盖 4 个可受配置门控的引擎（``opendataloader`` 在 PR #163 之后引入,
-    此前遗漏会导致 ``settings.opendataloader_enabled=False`` 不生效:
+    覆盖 4 个可受配置门控的引擎（漏掉 ``opendataloader`` 的话
+    ``settings.opendataloader_enabled=False`` 不生效:
     ``EngineSelector`` 重排时仍会把 ODL 列入候选）。
 
     ``pymupdf`` / ``pypdf`` 视为强制兜底引擎,不暴露 gate, 永远视为可用。

@@ -1196,10 +1196,8 @@ class MarkerTextExtractor(PDFToolBase):
 
     设计目的:
         ``EngineSelector._select_text_extraction`` 在扫描版 PDF 上把 ``marker``
-        列为 rank=1, 但 PR #163 之前 ``text_extraction.marker`` 适配器从未注册,
-        ``_reorder_by_name`` 对缺失 tool 是 no-op, 偏好实际上**不会生效**(死引用)。
-        本适配器补齐该缺失, 让 selector 的扫描版偏好真正命中 Marker (Surya OCR
-        路径), 由 Phase B 矩阵实测验证其在扫描版 PDF 上是否优于 docling+OCR。
+        列为 rank=1。``_reorder_by_name`` 对没注册的 tool 是 no-op, 少了本适配器
+        这条偏好**不会生效**(死引用); 有了它才走得到 Marker (Surya OCR 路径)。
 
     与 ``MarkerCodeDetector`` / ``MarkerTableExtractor`` 等同 stage 适配器对齐
     复用同一 worker pool 与 init_kwargs (跨 stage 共享 marker converter 缓存)。

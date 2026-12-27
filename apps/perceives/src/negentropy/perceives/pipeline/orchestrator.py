@@ -243,7 +243,7 @@ class PipelineOrchestrator:
 
         # === Adaptive Engine Selection: 路由策略决策 ===
         # 兼容：测试或外部代码可能通过 ``__new__`` + 手动赋字段绕过 __init__,
-        # 未填充 ``_selector``；此处兜底为 IdentitySelector，保持与 PR2 前等价行为。
+        # 未填充 ``_selector``；此处兜底为 IdentitySelector，保持不重排、不跳过。
         selector = getattr(self, "_selector", None) or IdentitySelector()
         selection_ctx = self._build_selection_context(results_so_far)
         decision = selector.select(name, tool_configs, selection_ctx)
@@ -372,7 +372,7 @@ class PipelineOrchestrator:
                     if isinstance(pre_out, PreprocessingOutput):
                         chars = pre_out.characteristics
 
-        # 激活 device 信号 (PR #164): 让 ProfileAwareSelector 的
+        # 激活 device 信号: 让 ProfileAwareSelector 的
         # _select_formula_extraction / _select_code_detection 等子规则可消费
         # 当前运行设备 (mps / cuda / cpu / xpu)。失败时回退 None, selector 视为
         # 设备未知, 走 YAML 默认。

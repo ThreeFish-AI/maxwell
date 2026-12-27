@@ -1,6 +1,6 @@
 """回归测试：``parse_pdf_to_markdown`` 必须保留首页内容。
 
-历史问题：commit e94d2dc 将 ``assembly`` 排序键从 ``(page, reading_order)`` 改为
+历史问题：``assembly`` 排序键从 ``(page, reading_order)`` 改为
 ``(page, y0)`` 后，多处隐藏的页码错位（Docling 1-based vs PyMuPDF 0-based、
 ``DoclingTextExtractor`` 硬编码 ``page=0``、Docling BBox BottomLeft vs PyMuPDF
 TopLeft）被同时放大，导致 ``assets/2603.05344v3.pdf`` 输出 Markdown 头部丢失了

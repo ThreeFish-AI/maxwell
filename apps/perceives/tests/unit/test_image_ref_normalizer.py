@@ -260,7 +260,7 @@ class TestOrphanImageAppend:
     def test_html_img_with_api_path_counts_as_reference(self) -> None:
         """HTML ``src`` 含 ``/api/...`` 绝对路径时按 basename 匹配。
 
-        backend 中可能把图片路径重写为 ``/api/documents/<id>/assets/<basename>``，
+        调用方可能把图片路径重写为 ``/api/documents/<id>/assets/<basename>``，
         normalizer 必须能识别这类引用，避免在末尾追加重复孤儿引用。
         """
         md = (

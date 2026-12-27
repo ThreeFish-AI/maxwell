@@ -152,7 +152,7 @@ class FitzQuickScanner(PDFToolBase):
 
                 # 表格原生检测: PyMuPDF 1.23+ 内置 find_tables 比纯文本启发式准确得多
                 # (尤其对数字版 PDF 用 ruling lines 与 column alignment 分析,
-                # 而非依赖 markdown pipe 字符)。PR #163 矩阵实测显示纯 pipe-line
+                # 而非依赖 markdown pipe 字符)。实测纯 pipe-line
                 # 启发式在 Context Engineering 2.0 上漏报 3 个真表格, 导致
                 # ``ProfileAwareSelector`` 错误跳过 ``table_extraction``。
                 try:
@@ -247,7 +247,7 @@ class FitzQuickScanner(PDFToolBase):
 
             doc.close()
 
-            # 综合判断 (PR #164: 启发式从 OR 多源降低漏报):
+            # 综合判断 (多个启发式取 OR, 降低漏报):
             # - has_tables: 原生 find_tables 命中 ≥ 1 || pipe-line ≥ 3
             # - has_formulas: math 字体 ≥ 4 || inline math ≥ 3
             # - has_code_blocks: indent/def/class ≥ 5 || 等宽字体 ≥ 30 (代码块通常有大量等宽字符)
