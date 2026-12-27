@@ -4,7 +4,7 @@
 
 ## 1. 目标与范围
 
-让 [`negentropy-perceives.parse_pdf_to_markdown`](../../apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py) 与 [`negentropy-ui` Document View](../../apps/negentropy-ui/app/knowledge/documents/[corpusId]/[documentId]/page.tsx) 联合，把学术 PDF（双栏、含图表、公式、代码、目录、参考文献）转换为 Markdown 后达到一比一还原 — 段落顺序、字号层级、图片尺寸、表格列对齐、公式 LaTeX、代码块、引用列表都与源 PDF 对应。
+让 [`negentropy-perceives.parse_pdf_to_markdown`](../../apps/perceives/src/negentropy/perceives/tools/pdf.py) 与 [`negentropy-ui` Document View](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy-ui/app/knowledge/documents/[corpusId]/[documentId]/page.tsx) 联合，把学术 PDF（双栏、含图表、公式、代码、目录、参考文献）转换为 Markdown 后达到一比一还原 — 段落顺序、字号层级、图片尺寸、表格列对齐、公式 LaTeX、代码块、引用列表都与源 PDF 对应。
 
 回归基线 PDF 与对照 PDF 见 [issue.md I-094](./issue.md)。
 
@@ -16,38 +16,38 @@
 
 | 文件 | 改动 | 修复缺陷 |
 |---|---|---|
-| [`pipeline/stages/pdf/quick_scan.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/quick_scan.py) | 新增 `_compute_scan_page_indices`（first/middle/last 三段采样） | 公式 Stage 被 selector 短路漏检 |
-| [`pipeline/stages/pdf/assembly.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) | 扩展 `_is_author_byline` + 新增 `_is_table_caption` `_is_toc_table_text` `_byline_to_paragraph` `_table_caption_to_paragraph` | 作者署名误判 H4、Table caption 误判 H4、TOC 表错乱 |
-| [`pdf/math_formula.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pdf/math_formula.py) | `_MATH_DELIMITERS` 加 USD 货币号 negative lookahead + 禁跨行 | inline `$ ... $` 误识货币 |
-| [`markdown/formatter.py`](../../apps/negentropy-perceives/src/negentropy/perceives/markdown/formatter.py) | `_typography_inner` 加 `[a-z]- [a-z]` 合并 | 跨行断字残留 |
-| [`markdown/image_ref_normalizer.py`](../../apps/negentropy-perceives/src/negentropy/perceives/markdown/image_ref_normalizer.py) | 新增 Phase 3 `_append_orphan_images` | 落盘图未被 markdown 引用 |
+| [`pipeline/stages/pdf/quick_scan.py`](../../apps/perceives/src/negentropy/perceives/pipeline/stages/pdf/quick_scan.py) | 新增 `_compute_scan_page_indices`（first/middle/last 三段采样） | 公式 Stage 被 selector 短路漏检 |
+| [`pipeline/stages/pdf/assembly.py`](../../apps/perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) | 扩展 `_is_author_byline` + 新增 `_is_table_caption` `_is_toc_table_text` `_byline_to_paragraph` `_table_caption_to_paragraph` | 作者署名误判 H4、Table caption 误判 H4、TOC 表错乱 |
+| [`pdf/math_formula.py`](../../apps/perceives/src/negentropy/perceives/pdf/math_formula.py) | `_MATH_DELIMITERS` 加 USD 货币号 negative lookahead + 禁跨行 | inline `$ ... $` 误识货币 |
+| [`markdown/formatter.py`](../../apps/perceives/src/negentropy/perceives/markdown/formatter.py) | `_typography_inner` 加 `[a-z]- [a-z]` 合并 | 跨行断字残留 |
+| [`markdown/image_ref_normalizer.py`](../../apps/perceives/src/negentropy/perceives/markdown/image_ref_normalizer.py) | 新增 Phase 3 `_append_orphan_images` | 落盘图未被 markdown 引用 |
 
 R5 增量改动（2026-05-26，本期单文件聚焦）：
 
 | 文件 | 改动 | 修复缺陷 |
 |---|---|---|
-| [`pipeline/stages/pdf/assembly.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) | (a) `_orphan_block_formulas` → `_orphan_formulas` 共池兜底；(b) 新增 `_extract_formula_eq_number` 三模式编号识别；(c) 2.4 段 `_formula_eq_nums` 集合扩容支持 inline；(d) 新增 2.4.5 "邻接文本段编号借入"；(e) 新增 2.5 "inline 公式 promotion"（`$<core> \quad (N)$` 包裹）；(f) `\tag → \quad` KaTeX 兼容写法 | inline `$...$` 公式被 assembly 静默丢弃、等式编号借入失败致重复 plain text、KaTeX `tag works only in display equations` ParseError |
+| [`pipeline/stages/pdf/assembly.py`](../../apps/perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) | (a) `_orphan_block_formulas` → `_orphan_formulas` 共池兜底；(b) 新增 `_extract_formula_eq_number` 三模式编号识别；(c) 2.4 段 `_formula_eq_nums` 集合扩容支持 inline；(d) 新增 2.4.5 "邻接文本段编号借入"；(e) 新增 2.5 "inline 公式 promotion"（`$<core> \quad (N)$` 包裹）；(f) `\tag → \quad` KaTeX 兼容写法 | inline `$...$` 公式被 assembly 静默丢弃、等式编号借入失败致重复 plain text、KaTeX `tag works only in display equations` ParseError |
 
 R6 增量改动（2026-05-26，layout-aware Figure 区域消费）：
 
 | 文件 | 改动 | 修复缺陷 |
 |---|---|---|
-| [`pipeline/stages/pdf/assembly.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) | (a) `special_regions` 构造扩展：消费 `input_data.layout.regions` 中 `region_type in ("figure", "picture")` 的 bbox（覆盖完整 figure 视觉框含矢量标签）；(b) 新增 `_is_figure_or_table_caption_text` + `_FIGURE_TABLE_CAPTION_RE`：`Figure N:` / `Fig. N:` / `Table N:` / `Tab N -` 等 caption 例外保留为段落；(c) `_block_overlaps_special` 命中后对 caption 例外加入 elements | PyMuPDF 把 Figure 矢量 overlay 标签（Context 1.0..4.0、Context Input、Intelligence Level、Passive Executor 等）作为独立 text block 抽出散落到图下方破坏阅读流 |
+| [`pipeline/stages/pdf/assembly.py`](../../apps/perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) | (a) `special_regions` 构造扩展：消费 `input_data.layout.regions` 中 `region_type in ("figure", "picture")` 的 bbox（覆盖完整 figure 视觉框含矢量标签）；(b) 新增 `_is_figure_or_table_caption_text` + `_FIGURE_TABLE_CAPTION_RE`：`Figure N:` / `Fig. N:` / `Table N:` / `Tab N -` 等 caption 例外保留为段落；(c) `_block_overlaps_special` 命中后对 caption 例外加入 elements | PyMuPDF 把 Figure 矢量 overlay 标签（Context 1.0..4.0、Context Input、Intelligence Level、Passive Executor 等）作为独立 text block 抽出散落到图下方破坏阅读流 |
 
 R7 增量改动（2026-05-26，layout figure region 整图渲染 + PDF pt → CSS px 比例）：
 
 | 文件 | 改动 | 修复缺陷 |
 |---|---|---|
-| [`pipeline/stages/pdf/image_extraction.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/image_extraction.py) | (a) `_OVERLAP_THRESHOLD = 0.5` 改名为 `_FIGURE_CONTAINS_RASTER_THRESHOLD = 0.8` 并**反转去重方向**：从「figure 让位 raster」改为「figure 整图渲染替代被包含的 raster」；(b) `_render_figure_regions` 返回签名变为 `Tuple[List[ExtractedImage], Set[int]]`，新增 `raster_drop_indices`；(c) stage 主流程消费 `drop_indices` 剔除被替代的 raster；(d) `region_type` 接受范围从 `"figure"` 扩展到 `("figure", "picture")` | layout figure region 整图渲染分支早已存在但被"figure 让位 raster"去重逻辑屏蔽，导致 Figure 矢量绘图层信息（4 列 Context 标题 / 分类标签等）全部丢失，仅剩中间嵌入位图 |
-| [`pipeline/stages/pdf/assembly.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) | 新增 `_PDF_PT_TO_CSS_PX = 96.0 / 72.0` 常量，`_image_to_markdown` 中 bbox 宽高按 4/3 系数换算后输出，与 web 默认 96 DPI 渲染对齐 | PDF 点（72pt = 1in）直接当作 CSS 像素（96px = 1in）输出致 figure 显示宽度仅占阅读容器 ~75%（A4 全宽 595pt 显示为 595px 而非 793px） |
+| [`pipeline/stages/pdf/image_extraction.py`](../../apps/perceives/src/negentropy/perceives/pipeline/stages/pdf/image_extraction.py) | (a) `_OVERLAP_THRESHOLD = 0.5` 改名为 `_FIGURE_CONTAINS_RASTER_THRESHOLD = 0.8` 并**反转去重方向**：从「figure 让位 raster」改为「figure 整图渲染替代被包含的 raster」；(b) `_render_figure_regions` 返回签名变为 `Tuple[List[ExtractedImage], Set[int]]`，新增 `raster_drop_indices`；(c) stage 主流程消费 `drop_indices` 剔除被替代的 raster；(d) `region_type` 接受范围从 `"figure"` 扩展到 `("figure", "picture")` | layout figure region 整图渲染分支早已存在但被"figure 让位 raster"去重逻辑屏蔽，导致 Figure 矢量绘图层信息（4 列 Context 标题 / 分类标签等）全部丢失，仅剩中间嵌入位图 |
+| [`pipeline/stages/pdf/assembly.py`](../../apps/perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) | 新增 `_PDF_PT_TO_CSS_PX = 96.0 / 72.0` 常量，`_image_to_markdown` 中 bbox 宽高按 4/3 系数换算后输出，与 web 默认 96 DPI 渲染对齐 | PDF 点（72pt = 1in）直接当作 CSS 像素（96px = 1in）输出致 figure 显示宽度仅占阅读容器 ~75%（A4 全宽 595pt 显示为 595px 而非 793px） |
 
 R8 增量改动（2026-05-26，Docling 公式 bbox 透传 + 残片清理）：
 
 | 文件 | 改动 | 修复缺陷 |
 |---|---|---|
-| [`pdf/engines/docling.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/docling.py) | (a) `DoclingFormula` 加 `bbox` 字段；(b) `_extract_formulas` 优先 `doc.iterate_items()` 拿 `label='formula'` 的 item，从 `prov[0].bbox` 提取 TopLeft 坐标系 bbox，剥离 `$$...$$` / `$...$` 包裹，同 latex 去重；(c) iterate_items 不可用 / 空时降级 markdown 正则匹配（保持向后兼容）| Docling 公式适配器历史实现仅从 markdown 文本 regex 抽公式（无 bbox），assembly 五级排序键 y0 维度退化致 Section 2.1 Eq(1) Eq(2) 顺序倒置 |
-| [`pipeline/stages/pdf/formula_extraction.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/formula_extraction.py) | `DoclingFormulaExtractor._run` 透传 `bbox` 字段到 `ExtractedFormula`，与 mineru 适配器契约对齐 | docling stage 与 mineru stage 元信息透传不一致 |
-| [`pipeline/stages/pdf/assembly.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) | 新增 2.5.5 段公式残片清理：`_FORMULA_FRAGMENT_RE = re.compile(r"^\s*[A-Za-z]\w*\s*=\s*[\[\(\{]\s*$")` 匹配「Identifier = Open-Bracket」短公式残片（≤ 15 字符），紧邻下一个 element 是公式时剔除 | PyMuPDF 在长公式视觉区抽出 `C = [` / `M_l = \{` 等残片绕过 `_formula_text_signature` ≥ 20 字符最小阈值兜底，与公式主体并存 |
+| [`pdf/engines/docling.py`](../../apps/perceives/src/negentropy/perceives/pdf/engines/docling.py) | (a) `DoclingFormula` 加 `bbox` 字段；(b) `_extract_formulas` 优先 `doc.iterate_items()` 拿 `label='formula'` 的 item，从 `prov[0].bbox` 提取 TopLeft 坐标系 bbox，剥离 `$$...$$` / `$...$` 包裹，同 latex 去重；(c) iterate_items 不可用 / 空时降级 markdown 正则匹配（保持向后兼容）| Docling 公式适配器历史实现仅从 markdown 文本 regex 抽公式（无 bbox），assembly 五级排序键 y0 维度退化致 Section 2.1 Eq(1) Eq(2) 顺序倒置 |
+| [`pipeline/stages/pdf/formula_extraction.py`](../../apps/perceives/src/negentropy/perceives/pipeline/stages/pdf/formula_extraction.py) | `DoclingFormulaExtractor._run` 透传 `bbox` 字段到 `ExtractedFormula`，与 mineru 适配器契约对齐 | docling stage 与 mineru stage 元信息透传不一致 |
+| [`pipeline/stages/pdf/assembly.py`](../../apps/perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) | 新增 2.5.5 段公式残片清理：`_FORMULA_FRAGMENT_RE = re.compile(r"^\s*[A-Za-z]\w*\s*=\s*[\[\(\{]\s*$")` 匹配「Identifier = Open-Bracket」短公式残片（≤ 15 字符），紧邻下一个 element 是公式时剔除 | PyMuPDF 在长公式视觉区抽出 `C = [` / `M_l = \{` 等残片绕过 `_formula_text_signature` ≥ 20 字符最小阈值兜底，与公式主体并存 |
 
 ## 3. 量化效果（71 页学术 PDF 全本）
 
@@ -80,9 +80,9 @@ R8 增量改动（2026-05-26，Docling 公式 bbox 透传 + 残片清理）：
 
 ## 4. 端到端实机验证
 
-1. **CLI Pipeline**：通过 `.temp/pdf-parity/run.py` 调 `run_pdf_pipeline`，目标 PDF 切片 + 全本均成功；[基线 gap 报告](../../.temp/pdf-parity/baseline-findings.md)。
+1. **CLI Pipeline**：通过 `.temp/pdf-parity/run.py` 调 `run_pdf_pipeline`，目标 PDF 切片 + 全本均成功；基线 gap 报告。
 2. **UI Ingest**：accra-v1 起独立 perceives MCP（port 2993），临时切 Corpus extractor route，通过 backend `POST .../refresh_markdown` 重提取，UI Document View 实机渲染验证。
-3. **截图对照**：浏览器双 tab（左 PDF Viewer / 右 Markdown View）抽样：
+3. **截图对照**（截图没搬）：浏览器双 tab（左 PDF Viewer / 右 Markdown View）抽样：
    - `B3-pdf-p1.png` vs `B3-md-view-p1.png` — 封面、标题、作者署名、Abstract；
    - `B3-md-fig1-area.png` — Figure 1 完整大尺寸渲染 + Caption 在下方，Contents 标题保留无错乱表；
    - `B3-md-section3.png` — Figure 5 渲染 + Section 2.6 标题与段落；
@@ -93,14 +93,14 @@ R8 增量改动（2026-05-26，Docling 公式 bbox 透传 + 残片清理）：
 ## 5. 测试与 golden
 
 - **5 个新单测套件 + 1 个集成测试套件**：
-  - [`tests/unit/test_formatter_hyphenation.py`](../../apps/negentropy-perceives/tests/unit/test_formatter_hyphenation.py)（7）
-  - [`tests/unit/test_formatter_math_protection.py`](../../apps/negentropy-perceives/tests/unit/test_formatter_math_protection.py)（扩展 +2，共 10）
-  - [`tests/unit/test_quick_scan_sampling.py`](../../apps/negentropy-perceives/tests/unit/test_quick_scan_sampling.py)（6）
-  - [`tests/unit/test_assembly_byline_filter.py`](../../apps/negentropy-perceives/tests/unit/test_assembly_byline_filter.py)（17）
-  - [`tests/unit/test_assembly_toc_filter.py`](../../apps/negentropy-perceives/tests/unit/test_assembly_toc_filter.py)（6）
-  - [`tests/unit/test_image_ref_normalizer.py`](../../apps/negentropy-perceives/tests/unit/test_image_ref_normalizer.py)（扩展 +5，共 27）
-  - [`tests/integration/test_pdf_harness_engineering_parity.py`](../../apps/negentropy-perceives/tests/integration/test_pdf_harness_engineering_parity.py)（7 集成）
-- **Golden 特征签名**：[`tests/fixtures/pdf/harness-engineering/expected_signature.json`](../../apps/negentropy-perceives/tests/fixtures/pdf/harness-engineering/expected_signature.json)（计数 + 容差 + must_contain/must_not_contain 子串）。
+  - [`tests/unit/test_formatter_hyphenation.py`](../../apps/perceives/tests/unit/test_formatter_hyphenation.py)（7）
+  - [`tests/unit/test_formatter_math_protection.py`](../../apps/perceives/tests/unit/test_formatter_math_protection.py)（扩展 +2，共 10）
+  - [`tests/unit/test_quick_scan_sampling.py`](../../apps/perceives/tests/unit/test_quick_scan_sampling.py)（6）
+  - [`tests/unit/test_assembly_byline_filter.py`](../../apps/perceives/tests/unit/test_assembly_byline_filter.py)（17）
+  - [`tests/unit/test_assembly_toc_filter.py`](../../apps/perceives/tests/unit/test_assembly_toc_filter.py)（6）
+  - [`tests/unit/test_image_ref_normalizer.py`](../../apps/perceives/tests/unit/test_image_ref_normalizer.py)（扩展 +5，共 27）
+  - [`tests/integration/test_pdf_harness_engineering_parity.py`](../../apps/perceives/tests/integration/test_pdf_harness_engineering_parity.py)（7 集成）
+- **Golden 特征签名**：[`tests/fixtures/pdf/harness-engineering/expected_signature.json`](../../apps/perceives/tests/fixtures/pdf/harness-engineering/expected_signature.json)（计数 + 容差 + must_contain/must_not_contain 子串）。
 
 ## 6. 已知边界 / 后续工作
 
@@ -132,11 +132,11 @@ R9 新增两条链路（commit [`530ee730`](#) + [`cb0d1000`](#)）：
 
 | 模块 | 改动 | 设计要点 |
 |---|---|---|
-| [`tools/pdf.py`](../../apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py) | MCP 工具签名加 `auto_batch` / `batch_page_size` / `batch_threshold_pages` / `resume` 四参数 | 对调用方透明（默认全启），既有调用站点零改动 |
-| [`ops/pdf.py`](../../apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py) | `_run_batched_pipeline` 分批串行调度 + 单切片重试 1 次 + `error_partial` 标记 | 保留原单次路径作为默认回退；超阈值（默认 60 页）才启用 |
-| [`pipeline/batch_merge.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/batch_merge.py) **新增 555 行** | `split_page_ranges` / `dedupe_image_assets` / `rewrite_image_refs_in_markdown` / `boundary_figure_caption_rescue` / `merge_slice_markdowns` | 跨切片资产 `(filename, sha256)` 双键去重 + 同名异内容重命名 `b{i}_{原名}` + boundary marker HTML 注释 |
+| [`tools/pdf.py`](../../apps/perceives/src/negentropy/perceives/tools/pdf.py) | MCP 工具签名加 `auto_batch` / `batch_page_size` / `batch_threshold_pages` / `resume` 四参数 | 对调用方透明（默认全启），既有调用站点零改动 |
+| [`ops/pdf.py`](../../apps/perceives/src/negentropy/perceives/ops/pdf.py) | `_run_batched_pipeline` 分批串行调度 + 单切片重试 1 次 + `error_partial` 标记 | 保留原单次路径作为默认回退；超阈值（默认 60 页）才启用 |
+| [`pipeline/batch_merge.py`](../../apps/perceives/src/negentropy/perceives/pipeline/batch_merge.py) **新增 555 行** | `split_page_ranges` / `dedupe_image_assets` / `rewrite_image_refs_in_markdown` / `boundary_figure_caption_rescue` / `merge_slice_markdowns` | 跨切片资产 `(filename, sha256)` 双键去重 + 同名异内容重命名 `b{i}_{原名}` + boundary marker HTML 注释 |
 | `ops/pdf.py` checkpoint | 切片完成立即落 `<output_dir>/.batch_state/{sha1[:12]}/slice_{i}.{json,markdown.txt}` | **基于 PDF 内容 SHA-1 keyed 目录**（不用文件名 stem），跨调用 resume 真正工作 |
-| [`DocumentDetailPage`](../../apps/negentropy-ui/app/knowledge/documents/[corpusId]/[documentId]/page.tsx) + [`PipelineRunDetailPanel`](../../apps/negentropy-ui/features/knowledge/components/PipelineRunDetailPanel.tsx) | 失败 / partial 状态下按钮文案动态切换为 "Continue (resume)"，Pipelines Runs 详情面板增加 "Continue →" 跳转链接 | refresh_markdown 接口天然幂等，按钮调用同端点即触发 perceives auto_batch 的 resume 路径 |
+| [`DocumentDetailPage`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy-ui/app/knowledge/documents/[corpusId]/[documentId]/page.tsx) + [`PipelineRunDetailPanel`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy-ui/features/knowledge/components/PipelineRunDetailPanel.tsx) | 失败 / partial 状态下按钮文案动态切换为 "Continue (resume)"，Pipelines Runs 详情面板增加 "Continue →" 跳转链接 | refresh_markdown 接口天然幂等，按钮调用同端点即触发 perceives auto_batch 的 resume 路径 |
 
 **实测效果**：482 页 PDF 切 13 batch × 40 页串行；首次跑 + 3 次中途崩溃 + 4
 次 Continue resume 累计 25 min 完成；commit `cb0d1000` 后（perceives 启动改
@@ -147,11 +147,11 @@ R9 新增两条链路（commit [`530ee730`](#) + [`cb0d1000`](#)）：
 
 | 失真 | 责任 stage | 修复手段 | 单测 |
 |---|---|---|---|
-| **D1: 代码块 lang 标记错位** | `assembly._code_block_to_markdown` | 识别 code 首行单一 lang 关键词（python/javascript/bash/...）并提升为 fence info string，剔除 body 首行；同义词归一（js → javascript、c++ → cpp） | [`test_assembly_code_lang_header.py`](../../apps/negentropy-perceives/tests/unit/test_assembly_code_lang_header.py)（12） |
-| **D2: Unicode bullet 残留**（●​ U+25CF + ZWJ） | `markdown.formatter._normalize_unicode_bullets` | `_format_lists` 前置归一化 ●○■□▪▫◦▶▷›▸▹·•‣ + ZWJ → markdown `- ` | [`test_formatter_unicode_bullets.py`](../../apps/negentropy-perceives/tests/unit/test_formatter_unicode_bullets.py)（13） |
-| **D3: 图片像素尺寸退化**（全部 `width="100%"`） | `assembly._image_to_markdown` | 取消 R9 D-7 引入的 `is_large_figure → width="100%"` 分支，回到 R7 设计：始终输出 PDF pt × 4/3 CSS px + `style="max-width:100%;height:auto"` 兜底窄屏 | [`test_assembly_image_pixel_size.py`](../../apps/negentropy-perceives/tests/unit/test_assembly_image_pixel_size.py)（7）+ 更新 [`test_assembly_helpers.py`](../../apps/negentropy-perceives/tests/unit/test_assembly_helpers.py)（2 stale 断言） |
+| **D1: 代码块 lang 标记错位** | `assembly._code_block_to_markdown` | 识别 code 首行单一 lang 关键词（python/javascript/bash/...）并提升为 fence info string，剔除 body 首行；同义词归一（js → javascript、c++ → cpp） | [`test_assembly_code_lang_header.py`](../../apps/perceives/tests/unit/test_assembly_code_lang_header.py)（12） |
+| **D2: Unicode bullet 残留**（●​ U+25CF + ZWJ） | `markdown.formatter._normalize_unicode_bullets` | `_format_lists` 前置归一化 ●○■□▪▫◦▶▷›▸▹·•‣ + ZWJ → markdown `- ` | [`test_formatter_unicode_bullets.py`](../../apps/perceives/tests/unit/test_formatter_unicode_bullets.py)（13） |
+| **D3: 图片像素尺寸退化**（全部 `width="100%"`） | `assembly._image_to_markdown` | 取消 R9 D-7 引入的 `is_large_figure → width="100%"` 分支，回到 R7 设计：始终输出 PDF pt × 4/3 CSS px + `style="max-width:100%;height:auto"` 兜底窄屏 | [`test_assembly_image_pixel_size.py`](../../apps/perceives/tests/unit/test_assembly_image_pixel_size.py)（7）+ 更新 [`test_assembly_helpers.py`](../../apps/perceives/tests/unit/test_assembly_helpers.py)（2 stale 断言） |
 
-### 7.4 R9 量化签名（[`r9-signature.json`](../../.temp/r9-signature.json)）
+### 7.4 R9 量化签名（`r9-signature.json`）
 
 | 维度 | R9 D-7 旧实现 | R9 D1+D2+D3 修复后 | 变化 |
 |---|---|---|---|
@@ -168,7 +168,7 @@ R9 新增两条链路（commit [`530ee730`](#) + [`cb0d1000`](#)）：
 
 ### 7.5 浏览器双 tab 实机对照（chrome_devtools，13 张截图）
 
-落盘到 [`docs/.agents/screenshots/agentic-design-patterns/`](./screenshots/agentic-design-patterns/)：
+落盘到 `docs/.agents/screenshots/agentic-design-patterns/`（截图没搬）：
 
 | T# | 抽样位置 | 修复前 | 修复后 | 状态 |
 |---|---|---|---|---|
@@ -239,7 +239,7 @@ curl -X POST "http://localhost:3292/knowledge/base/{corpus}/documents/{doc}/refr
 - **源 PDF**：`<本机旧仓目录>/assets/papers/source/Self-Improving Agents in the Era of Experience: A Survey of Self- to Meta-Evolution.pdf`（88 页 / A4 双栏 LaTeX）。
 - **Corpus**：Harness Engineering（`corpus_id=43bacd7e-d334-4ebe-b3f8-c724ce24ba6a`，`doc_id=9045a031-4a52-4992-b0ae-285dc76dac1a`）。
 - **wiki 渲染对照**：`http://localhost:3092/wiki/harness-engineering/paper/self-improving-agents-in-the-era-of-experience-a-survey-of-self-to-meta-evolution-pdf/`
-- **同源三件套**：Skill [`.agent/skills/pdf-fidelity-restore/SKILL.md`](../../.agent/skills/pdf-fidelity-restore/SKILL.md) + [`skill_templates/pdf_fidelity_restore.yaml`](../../apps/negentropy/src/negentropy/agents/skill_templates/pdf_fidelity_restore.yaml)（DB 重播见 migration `0090`）；巡检派生 Routine 定义 [`patrol_prompt.py`](../../apps/negentropy/src/negentropy/engine/routine/patrol_prompt.py)。本文档为该三件套的 **R10 基线示例**（巡检仍动态选文档，本 PDF 不固定为回归锚点）。
+- **同源三件套**：Skill [`.agent/skills/pdf-fidelity-restore/SKILL.md`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/.agent/skills/pdf-fidelity-restore/SKILL.md) + [`skill_templates/pdf_fidelity_restore.yaml`](https://github.com/ThreeFish-AI/negentropy/blob/d183e8f793/apps/negentropy/src/negentropy/agents/skill_templates/pdf_fidelity_restore.yaml)（DB 重播见 migration `0090`）；巡检派生 Routine 定义 [`patrol_prompt.py`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy/src/negentropy/engine/routine/patrol_prompt.py)。本文档为该三件套的 **R10 基线示例**（巡检仍动态选文档，本 PDF 不固定为回归锚点）。
 
 ### 9.1 引发背景
 
@@ -253,15 +253,15 @@ in the Era of Experience*（88 页 / A4 / LaTeX+hyperref / 数学符号密集 / 
 
 | ID | 失真 | 责任 stage / 文件 | 修复手段 | 单测 |
 |---|---|---|---|---|
-| **Q1** | inline 数学近乎全无（88 页 326K 字符仅 2 个 `$...$`；`𝑈𝑡 / 𝜃 / 𝔼` 等散落数学斜体字形以纯文本存在，不渲染为数学体） | [`pdf/math_formula.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pdf/math_formula.py) + [`markdown/formatter.py`](../../apps/negentropy-perceives/src/negentropy/perceives/markdown/formatter.py) | (a) 补 U+1D400–1D7FF 数学字母块映射（`_MATH_ITALIC_LATIN_MAP` / `_MATH_BOLD_LATIN_MAP` / Italic Greek），暴露 `MATH_LETTER_TO_LATEX`；(b) formatter 主流程 protect 后新增 `_normalize_unicode_math` pass：以「连续数学字符 run + 紧邻 ASCII/下标/上标/运算符」为单元贪婪合并、单次 `$...$` 包裹，剥离尾部散文标点，`\name` 命令后按映射后字符补空格。误报防护：跳过代码块/块公式占位符/已有 inline `$..$`/标题/表格行；feature flag `PERCEIVES_UNICODE_MATH_NORMALIZE=0` 可禁用 | `test_formatter_unicode_math.py`（20） |
-| **Q2** | 标题层级错乱（`4.2` / `8` / `References` 误判 H1） | [`assembly.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) + [`convenience.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/convenience.py) + [`ops/pdf.py`](../../apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py) + [`models/_pdf.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/models/_pdf.py) | **根因**：assembly 2.1 级联的 `_first_h1_seen` 是 per-slice 局部状态，auto_batch 下切片 N>0 首标题被误「册封」为论文标题（升 H1）。**修复**：`slice_index` 贯穿 `run_pdf_pipeline → PreprocessingInput.config → AssemblyInput → 级联`，切片 >0 时 `_first_h1_seen=True` 起始（不册封，统一下移一级）；新增 2.1a 段把 `Part I–IV` 归一为 H2（docling 跨切片赋级不一致修复） | `test_assembly_slice_heading_cascade.py`（7）+ 强化 `test_pdf_auto_batch.py` slice_index 不变量 |
-| **Q3** | Figure 8 图注（`Figure 8 \| ...`）与图片相隔约 90 行致关联失败漂成游离段落 | [`assembly.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) | (a) caption 分隔符 `_FIGURE_TABLE_CAPTION_RE` 扩展支持 `\|` / `｜` / `∣`（本文档及大量 arXiv 论文用竖线，旧正则仅 `:.-`）；(b) 新增 `_find_same_page_orphan_caption`：邻接兜底失败时在同页范围内为唯一 captionless 图片认领唯一游离 caption（多图页保守放弃）。**注**：初评拟改 wiki `ZoomableImage` 渲染 figcaption，浏览器实机发现多数 figure 的图注已烘入 figure PNG（见 Q7），再渲染 figcaption 会双图注，故撤销 wiki 侧改动，仅保留 assembly 关联修复 | `test_assembly_samepage_caption.py`（7） |
-| **Q4** | 块公式跨切片泄漏（page-5 的 Section 2 公式簇逐字重现于 pages-21-40 切片首部；`0=t_0<t_1` 仅源于 p5 却出现在 slice 1） | [`pdf/engines/mineru.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py) | **根因**：MinerU 引擎实例在 engine pool 跨切片复用，`_ensure_output_dir` 缓存 `self._output_dir`；当某切片 MinerU 解析未生成 `content_list.json` 时，`_find_content_list` 的 `rglob` 命中**前切片遗留**的 `content_list.json`，使该切片静默继承上切片全部公式/表格/图片。**修复**：每次 `convert()` 用独立子目录（`tempfile.mkdtemp`），彻底隔离切片间产物；显式 `output_dir` 亦在其下开唯一子目录。此修复同时消除表格/图片/代码的同类泄漏 | 更新 `test_mineru_engine.py`（+2 隔离不变量断言，共 64） |
-| **Q5** | 段落中部 Unicode bullet 残留（`前文 • 项A • 项B` 未拆为列表） | [`markdown/formatter.py`](../../apps/negentropy-perceives/src/negentropy/perceives/markdown/formatter.py) | 新增 `_split_mid_paragraph_bullets`（`_normalize_unicode_bullets` 后调用）：单行 ≥2 个「两侧带空白」bullet 时拆为独立列表项，前文按句末标点独立成段；装饰型 `• • •`（无实义字符 item）整行保留。误报防护：跳过表格/标题/占位符/单 bullet 行 | `test_formatter_mid_bullets.py`（12） |
+| **Q1** | inline 数学近乎全无（88 页 326K 字符仅 2 个 `$...$`；`𝑈𝑡 / 𝜃 / 𝔼` 等散落数学斜体字形以纯文本存在，不渲染为数学体） | [`pdf/math_formula.py`](../../apps/perceives/src/negentropy/perceives/pdf/math_formula.py) + [`markdown/formatter.py`](../../apps/perceives/src/negentropy/perceives/markdown/formatter.py) | (a) 补 U+1D400–1D7FF 数学字母块映射（`_MATH_ITALIC_LATIN_MAP` / `_MATH_BOLD_LATIN_MAP` / Italic Greek），暴露 `MATH_LETTER_TO_LATEX`；(b) formatter 主流程 protect 后新增 `_normalize_unicode_math` pass：以「连续数学字符 run + 紧邻 ASCII/下标/上标/运算符」为单元贪婪合并、单次 `$...$` 包裹，剥离尾部散文标点，`\name` 命令后按映射后字符补空格。误报防护：跳过代码块/块公式占位符/已有 inline `$..$`/标题/表格行；feature flag `PERCEIVES_UNICODE_MATH_NORMALIZE=0` 可禁用 | `test_formatter_unicode_math.py`（20） |
+| **Q2** | 标题层级错乱（`4.2` / `8` / `References` 误判 H1） | [`assembly.py`](../../apps/perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) + [`convenience.py`](../../apps/perceives/src/negentropy/perceives/pipeline/convenience.py) + [`ops/pdf.py`](../../apps/perceives/src/negentropy/perceives/ops/pdf.py) + [`models/_pdf.py`](../../apps/perceives/src/negentropy/perceives/pipeline/models/_pdf.py) | **根因**：assembly 2.1 级联的 `_first_h1_seen` 是 per-slice 局部状态，auto_batch 下切片 N>0 首标题被误「册封」为论文标题（升 H1）。**修复**：`slice_index` 贯穿 `run_pdf_pipeline → PreprocessingInput.config → AssemblyInput → 级联`，切片 >0 时 `_first_h1_seen=True` 起始（不册封，统一下移一级）；新增 2.1a 段把 `Part I–IV` 归一为 H2（docling 跨切片赋级不一致修复） | `test_assembly_slice_heading_cascade.py`（7）+ 强化 `test_pdf_auto_batch.py` slice_index 不变量 |
+| **Q3** | Figure 8 图注（`Figure 8 \| ...`）与图片相隔约 90 行致关联失败漂成游离段落 | [`assembly.py`](../../apps/perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) | (a) caption 分隔符 `_FIGURE_TABLE_CAPTION_RE` 扩展支持 `\|` / `｜` / `∣`（本文档及大量 arXiv 论文用竖线，旧正则仅 `:.-`）；(b) 新增 `_find_same_page_orphan_caption`：邻接兜底失败时在同页范围内为唯一 captionless 图片认领唯一游离 caption（多图页保守放弃）。**注**：初评拟改 wiki `ZoomableImage` 渲染 figcaption，浏览器实机发现多数 figure 的图注已烘入 figure PNG（见 Q7），再渲染 figcaption 会双图注，故撤销 wiki 侧改动，仅保留 assembly 关联修复 | `test_assembly_samepage_caption.py`（7） |
+| **Q4** | 块公式跨切片泄漏（page-5 的 Section 2 公式簇逐字重现于 pages-21-40 切片首部；`0=t_0<t_1` 仅源于 p5 却出现在 slice 1） | [`pdf/engines/mineru.py`](../../apps/perceives/src/negentropy/perceives/pdf/engines/mineru.py) | **根因**：MinerU 引擎实例在 engine pool 跨切片复用，`_ensure_output_dir` 缓存 `self._output_dir`；当某切片 MinerU 解析未生成 `content_list.json` 时，`_find_content_list` 的 `rglob` 命中**前切片遗留**的 `content_list.json`，使该切片静默继承上切片全部公式/表格/图片。**修复**：每次 `convert()` 用独立子目录（`tempfile.mkdtemp`），彻底隔离切片间产物；显式 `output_dir` 亦在其下开唯一子目录。此修复同时消除表格/图片/代码的同类泄漏 | 更新 `test_mineru_engine.py`（+2 隔离不变量断言，共 64） |
+| **Q5** | 段落中部 Unicode bullet 残留（`前文 • 项A • 项B` 未拆为列表） | [`markdown/formatter.py`](../../apps/perceives/src/negentropy/perceives/markdown/formatter.py) | 新增 `_split_mid_paragraph_bullets`（`_normalize_unicode_bullets` 后调用）：单行 ≥2 个「两侧带空白」bullet 时拆为独立列表项，前文按句末标点独立成段；装饰型 `• • •`（无实义字符 item）整行保留。误报防护：跳过表格/标题/占位符/单 bullet 行 | `test_formatter_mid_bullets.py`（12） |
 | **Q6** | ~~图片总数偏低~~（伪命题） | — | 核验源 PDF 实际仅 9 图 + 2 logo = 11 张，产物 100% 覆盖（含纯矢量 Figure 3 经 R7 vector-region 路径正确渲染）。无缺陷，无需改动 | — |
-| **Q7** | figure region 过度捕获：`_expand_figure_bbox` 把图周内容烘入 figure PNG（Figure 1 烘入整段 Abstract + HomePage/GitHub 按钮，Abstract 在页面出现两次；多数图烘入运行页眉） | [`image_extraction.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/image_extraction.py) | **根因**：Step 1 矢量吸纳把种子紧邻的"内容容器型"填充矩形（Abstract 底纹框）纳入 union，1.7× 扩展未触发 4.0× 退化保护。**修复**：新增 Step 0 收集正文长段落（≥200 字符）bbox + `_encloses_paragraph` 守卫——候选矢量若包裹（≥60% 覆盖）某正文长段落则判为内容容器、不吸纳。装饰矢量绝不含 200+ 字段落，故 R7/R8 的列标题/子标签/caption 吸纳能力零回退。实测 Figure 1 bbox 高度 630→371（Abstract 排除），raster 986→581px | `test_image_extraction_figure_clip.py`（+2 = 17） |
-| **Q8** | KaTeX ParseError（浏览器实机发现 3 处）：① 集合构造式裸花括号 `{α\|...}` 空格切分后跨 `$..$` 片段失衡（`Expected '}'`）；② docling/mineru 对 `\left(..\right)` 的冗长编码含 KaTeX 不支持的 `\aftergroup`/`\bgroup`/`\egroup`/空 `\mathopen{}\mathclose` | [`markdown/formatter.py`](../../apps/negentropy-perceives/src/negentropy/perceives/markdown/formatter.py) | ①`_math_run_to_latex` 把裸源花括号转义为字面 `\{`/`\}`（既平衡又是集合记号正确渲染；结构性花括号来自多字符映射命令不误伤）；②`_protect_math_blocks` 保护入库时经 `_sanitize_katex_incompatible` 剥离不兼容 primitive（须在保护点施加——`_cleanup_math_blocks` 阶段块公式已是占位符），保留 `\left(..\right)` 主体 | `test_formatter_unicode_math.py`（含）+ `test_formatter_math_protection.py`（+2） |
-| **Q9** | 公式双份并存（浏览器实机发现）：同一 Section 2 公式既有 PyMuPDF inline 文本流（Q1 后渲染为 inline math）又有 MinerU `$$` 块，页面上下重复 | [`assembly.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) | **根因**：R8 跨形式去重靠 `_formula_text_signature`，旧实现仅保留 ASCII，把 PyMuPDF 的 Unicode 数学字母块（`A 𝑡=⟨𝑀...⟩`）签名坍缩为 `a`，与 LaTeX 块签名 `atmthtutet` 不匹配 → 去重漏过。**修复**：(a) 签名计算前 `unicodedata.normalize("NFKD")` 折叠数学字母块为 ASCII（`𝑡→t`、`𝑀→M`、`𝔼→E`）；(b) 公式签名入库阈值 20→6，`_text_block_matches_formula` 增**精确相等**快路径（短公式绕过 20 字符子串门，仅整块字符级全等时去重，长正文嵌入不误伤） | `test_assembly_helpers.py`（+3） |
+| **Q7** | figure region 过度捕获：`_expand_figure_bbox` 把图周内容烘入 figure PNG（Figure 1 烘入整段 Abstract + HomePage/GitHub 按钮，Abstract 在页面出现两次；多数图烘入运行页眉） | [`image_extraction.py`](../../apps/perceives/src/negentropy/perceives/pipeline/stages/pdf/image_extraction.py) | **根因**：Step 1 矢量吸纳把种子紧邻的"内容容器型"填充矩形（Abstract 底纹框）纳入 union，1.7× 扩展未触发 4.0× 退化保护。**修复**：新增 Step 0 收集正文长段落（≥200 字符）bbox + `_encloses_paragraph` 守卫——候选矢量若包裹（≥60% 覆盖）某正文长段落则判为内容容器、不吸纳。装饰矢量绝不含 200+ 字段落，故 R7/R8 的列标题/子标签/caption 吸纳能力零回退。实测 Figure 1 bbox 高度 630→371（Abstract 排除），raster 986→581px | `test_image_extraction_figure_clip.py`（+2 = 17） |
+| **Q8** | KaTeX ParseError（浏览器实机发现 3 处）：① 集合构造式裸花括号 `{α\|...}` 空格切分后跨 `$..$` 片段失衡（`Expected '}'`）；② docling/mineru 对 `\left(..\right)` 的冗长编码含 KaTeX 不支持的 `\aftergroup`/`\bgroup`/`\egroup`/空 `\mathopen{}\mathclose` | [`markdown/formatter.py`](../../apps/perceives/src/negentropy/perceives/markdown/formatter.py) | ①`_math_run_to_latex` 把裸源花括号转义为字面 `\{`/`\}`（既平衡又是集合记号正确渲染；结构性花括号来自多字符映射命令不误伤）；②`_protect_math_blocks` 保护入库时经 `_sanitize_katex_incompatible` 剥离不兼容 primitive（须在保护点施加——`_cleanup_math_blocks` 阶段块公式已是占位符），保留 `\left(..\right)` 主体 | `test_formatter_unicode_math.py`（含）+ `test_formatter_math_protection.py`（+2） |
+| **Q9** | 公式双份并存（浏览器实机发现）：同一 Section 2 公式既有 PyMuPDF inline 文本流（Q1 后渲染为 inline math）又有 MinerU `$$` 块，页面上下重复 | [`assembly.py`](../../apps/perceives/src/negentropy/perceives/pipeline/stages/pdf/assembly.py) | **根因**：R8 跨形式去重靠 `_formula_text_signature`，旧实现仅保留 ASCII，把 PyMuPDF 的 Unicode 数学字母块（`A 𝑡=⟨𝑀...⟩`）签名坍缩为 `a`，与 LaTeX 块签名 `atmthtutet` 不匹配 → 去重漏过。**修复**：(a) 签名计算前 `unicodedata.normalize("NFKD")` 折叠数学字母块为 ASCII（`𝑡→t`、`𝑀→M`、`𝔼→E`）；(b) 公式签名入库阈值 20→6，`_text_block_matches_formula` 增**精确相等**快路径（短公式绕过 20 字符子串门，仅整块字符级全等时去重，长正文嵌入不误伤） | `test_assembly_helpers.py`（+3） |
 
 ### 9.3 量化效果（88 页综述全本）
 
@@ -306,11 +306,11 @@ R10 把该 88 页综述的 9 类失真闭环、各维转绿后，R11 在**同一
 
 | ID | 失真 | 责任 stage / 文件 | 修复手段 | 单测 |
 |---|---|---|---|---|
-| **R11-A** | 封面 icon-font 字形残留（``\x80 HomePage § GitHub``）| [`markdown/formatter.py`](../../apps/negentropy-perceives/src/negentropy/perceives/markdown/formatter.py) | (a) `_basic_cleanup` 加 C1 控制字符 strip（U+0080–U+009F）；(b) `_apply_typography_fixes` 加按钮词间 ``§`` icon 剥离（复用 R9 D-1b 按钮词表）| `test_formatter_r11_typography.py::TestFormatterR11CoverIconGlyph`（4）|
+| **R11-A** | 封面 icon-font 字形残留（``\x80 HomePage § GitHub``）| [`markdown/formatter.py`](../../apps/perceives/src/negentropy/perceives/markdown/formatter.py) | (a) `_basic_cleanup` 加 C1 控制字符 strip（U+0080–U+009F）；(b) `_apply_typography_fixes` 加按钮词间 ``§`` icon 剥离（复用 R9 D-1b 按钮词表）| `test_formatter_r11_typography.py::TestFormatterR11CoverIconGlyph`（4）|
 | **R11-B** | URL 协议拆分 ``https: //`` | 同上 | `_apply_typography_fixes` 加 ``\b(https?:)\s+//`` → ``\1//``；压缩后裸 URL 由 remark-gfm autolink 渲染为可点击链接 | `TestFormatterR11UrlRejoin`（4）|
 | **R11-B2** | URL 路径段换行拆分 ``arxiv.org/ abs/`` | 同上 | 新增 `_URL_PATH_SPACES_RE` + `_collapse_url_path_spaces`，匹配 `https?://domain.tld` 后路径段（允许 ``/`` 两侧单空格），折叠斜杠两侧空格；完好 URL 零影响 | `TestFormatterR11UrlPathCollapse`（4）|
 | **R11-C** | 作者-年份引用括号内侧空格 ``[ Author et al., YYYY ]`` | 同上 | 新增 `_tighten_citation_bracket`：括号内容含 4 位年份（含字母消歧后缀 ``2026b``）或 ``et al.`` 时压缩内侧空格；token 记号 ``[CLS]`` / GFM 任务框 ``[ ]`` 不命中 | `TestFormatterR11CitationBracket`（7）|
-| **R11-D** | inline 数学下标/上标拍平（``U_t`` → ``$Ut$``）| [`pdf/math_formula.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pdf/math_formula.py) + [`text_extraction.py`](../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/text_extraction.py) | (a) `_MATH_FONT_PATTERNS` 加 ``XCharter.*Math`` / ``Charter.*Math``；(b) 新增 `math_text_to_latex`（覆盖 U+1D400–1D7FF 数学字母块，两阶段补 ``\name`` 命令空格）；(c) `detect_script_type` ``y_offset_threshold`` 2.0→1.0（XCharter 下标 drop ~1.6pt）；(d) `FormulaReconstructor.reconstruct_line_formulas` 空格感知 ``_push`` + `_extract_chunk` 对含数学字体块逐行重建；(e) **D2** 连续同型 sub/sup 合并为单 ``_{...}``（防双下标）+ ``normal_size=max(sizes)`` + baseline 取自正文字号 span（防下标拉低中位 baseline）| `test_math_formula.py::TestR11*`（13）|
+| **R11-D** | inline 数学下标/上标拍平（``U_t`` → ``$Ut$``）| [`pdf/math_formula.py`](../../apps/perceives/src/negentropy/perceives/pdf/math_formula.py) + [`text_extraction.py`](../../apps/perceives/src/negentropy/perceives/pipeline/stages/pdf/text_extraction.py) | (a) `_MATH_FONT_PATTERNS` 加 ``XCharter.*Math`` / ``Charter.*Math``；(b) 新增 `math_text_to_latex`（覆盖 U+1D400–1D7FF 数学字母块，两阶段补 ``\name`` 命令空格）；(c) `detect_script_type` ``y_offset_threshold`` 2.0→1.0（XCharter 下标 drop ~1.6pt）；(d) `FormulaReconstructor.reconstruct_line_formulas` 空格感知 ``_push`` + `_extract_chunk` 对含数学字体块逐行重建；(e) **D2** 连续同型 sub/sup 合并为单 ``_{...}``（防双下标）+ ``normal_size=max(sizes)`` + baseline 取自正文字号 span（防下标拉低中位 baseline）| `test_math_formula.py::TestR11*`（13）|
 | **R11-F** | 度数符号脱离 ``45 ◦`` | `formatter.py` | `_apply_typography_fixes` 加 ``(\d)\s*◦`` → ``\1°``；表格中独立 ``◦``（partial-support 标记，Table 5）无数字前缀不受影响 | `TestFormatterR11DegreeSymbol`（3）|
 
 ### 10.3 量化效果（88 页综述全本，R11c 浏览器实机 :3092）
