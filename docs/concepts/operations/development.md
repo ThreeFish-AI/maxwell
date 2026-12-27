@@ -51,7 +51,7 @@ python3 skills/internalization/scripts/home.py snap --why '<改什么>'
 
 除了视频，家目录的内容都推：规矩、技能、脚本、点过头的语料，也包括 `MEMORY.md`、`memory/`（Orca 自动写的 `journal/` 除外）、`data/`、`docs/` 和 `apps/`。所以记忆会公开，不想公开的事别往 `MEMORY.md` 和 `memory/` 里写。
 
-不推的有这几类：密钥和词表、隔离设置、索引和会话记录、压缩包、视频成片和配音、简报采集的原始数据、你扣下的、没点过头的语料。`corpus/` 只推 [public-corpus.txt](../../../skills/internalization/public-corpus.txt) 里列的。
+不推的有这几类：密钥和词表、隔离设置、索引和会话记录、压缩包、视频成片和配音、简报采集的原始数据、你扣下的、没点过头的语料。`corpus/` 只推 `skills/internalization/public-corpus.txt` 里列的。
 
 ```bash
 python3 skills/internalization/scripts/repo.py look

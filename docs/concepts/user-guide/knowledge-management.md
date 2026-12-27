@@ -13,7 +13,7 @@ sidebar_position: 5
 直接说：「收一下这篇 `<网址或本地路径>`」。它走 `internalization`，依次做这几步：
 
 1. 先认是不是在售的书。出版社在卖的书，公开仓库里只放元数据和自己写的摘要。
-2. 问你能不能公开全文，点头才写进 [public-corpus.txt](../../../skills/internalization/public-corpus.txt)；没点头的只留本机，照样能搜。
+2. 问你能不能公开全文，点头才写进 `skills/internalization/public-corpus.txt`；没点头的只留本机，照样能搜。
 3. 转成 Markdown。PDF 每 40 页一段，一段一到八分钟，超过 40 页的放后台跑。只转来源可信的 PDF。
 4. 逐页核对。缺的页和段落用 PDF 原文补在文末，丢的图表存成整页图片。
 5. 用你平时会问的话入库并当场搜一次。
