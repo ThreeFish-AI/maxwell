@@ -1,0 +1,95 @@
+{
+ "slug": "code-as-agent-harness",
+ "title": "Code as Agent Harness",
+ "kind": "paper",
+ "source_url": "https://arxiv.org/abs/2605.18747v1",
+ "original_filename": "2605.18747v1.pdf",
+ "published_at": null,
+ "author": null,
+ "added": "2026-06-05",
+ "pages": 102,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 316038,
+ "images": 24,
+ "images_missing": [],
+ "sha256": {
+  "source": "ad647c5d1cb1302ec2d1b70302179f3b6f602fa818a75d25a28350127096fe9f",
+  "doc": "5a6cb20f4bf95e08412008f65b19e5f78a8f831694a4a89271b1d92feea6a6ee"
+ },
+ "legacy": {
+  "doc_id": "c9f80764-bb55-4c10-a709-29f394f01a39",
+  "status": "active",
+  "file_hash": "ad647c5d1cb1302ec2d1b70302179f3b6f602fa818a75d25a28350127096fe9f",
+  "score": 100,
+  "wiki": [
+   "harness-engineering/paper/2605-18747v1-pdf"
+  ]
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 102,
+  "patched": [],
+  "patched_parts": [
+   2,
+   11,
+   12,
+   14,
+   18,
+   20,
+   22,
+   23,
+   26,
+   27,
+   29,
+   30,
+   32,
+   34,
+   37,
+   41,
+   44,
+   49,
+   70,
+   72,
+   74,
+   76,
+   77,
+   78,
+   79,
+   81,
+   82,
+   83,
+   84,
+   90,
+   91,
+   92,
+   93,
+   94,
+   101,
+   102
+  ],
+  "gone": [],
+  "look": [
+   36
+  ],
+  "as_page_image": {
+   "表 1": 11,
+   "表 2": 12,
+   "表 3": 14,
+   "表 4": 20,
+   "表 5": 23,
+   "表 6": 27,
+   "表 7": 30,
+   "表 8": 34,
+   "表 9": 37,
+   "表 10": 41,
+   "表 11": 44,
+   "图 12": 49
+  },
+  "in_pdf_only": {},
+  "garbled": [
+   15,
+   17,
+   103
+  ]
+ }
+}

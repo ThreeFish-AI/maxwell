@@ -1,0 +1,51 @@
+{
+ "slug": "building-ai-coding-agents-terminal",
+ "title": "Building Effective AI Coding Agents for the Terminal: Scaffolding, Harness, Context Engineering, and Lessons Learned",
+ "kind": "paper",
+ "source_url": "https://arxiv.org/abs/2603.05344",
+ "original_filename": "2603.05344v3.pdf",
+ "published_at": "2026-03-13",
+ "author": "Nghi D. Q. Bui",
+ "added": "2026-04-24",
+ "pages": 81,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 278856,
+ "images": 19,
+ "images_missing": [],
+ "sha256": {
+  "source": "67d403096ed604c609353587442dcf01e3e65c4e9580e8bd4e13c99a7911d7b9",
+  "doc": "0cf11f8b93426c48e82edc926c758bc28904ea66ff199569a3418e057c85e277"
+ },
+ "legacy": {
+  "doc_id": "4a43aba4-4aa8-4209-83e6-cbc2778fa169",
+  "status": "active",
+  "file_hash": "67d403096ed604c609353587442dcf01e3e65c4e9580e8bd4e13c99a7911d7b9",
+  "score": 100,
+  "wiki": [
+   "harness-engineering/paper/2603-05344v3-pdf"
+  ]
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 81,
+  "patched": [
+   15
+  ],
+  "patched_parts": [
+   5,
+   9,
+   25,
+   63,
+   74,
+   76
+  ],
+  "gone": [],
+  "look": [],
+  "as_page_image": {
+   "表 1": 77,
+   "表 8": 81
+  },
+  "in_pdf_only": {},
+  "garbled": {}
+ }
+}

@@ -11,6 +11,7 @@
 | 研究结论跟 negentropy 的实现怎么对应 | [机制映射汇总](./research/mapping-negentropy.md) |
 | 网站程序和转换程序的说明 | [参考索引](./reference/readme.md) |
 | 文档清单，每条讲什么、什么时候看 | [知识索引](./.agents/knowledge-map.md) |
+| 以前踩过的坑和处理办法 | [踩坑记录](./.agents/issue.md) |
 | 图片、动效、视频和交互 HTML 怎么放进文档 | [文档媒体资产规范](./.agents/doc-media-assets.md) |
 | 文档在 Wiki 上的先后顺序 | [Wiki 文档排序元数据规范](./.agents/wiki-docs-ordering.md) |
 

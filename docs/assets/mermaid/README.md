@@ -173,13 +173,13 @@
 | [framework--request-flow](./perceives/framework--request-flow.mmd) | perceives/framework.md | workflow | ✓ | done | 引擎子进程里的转换缓存：命中且未过期直接返回，否则执行推理，结果非空才写回缓存。 |
 | [development--test-pyramid](./perceives/development--test-pyramid.mmd) | perceives/development.md | architecture | ✓ | done | 单元测试和集成测试两层的测试金字塔。 |
 | [development--tool-anatomy](./perceives/development--tool-anatomy.mmd) | perceives/development.md | architecture | ✓ | done | `@app.tool()` 工具函数在 `method=auto` 时怎样经编排链调度到 PDF 和网页两条 Stage 管线。 |
-| [development--ci-flow](./perceives/development--ci-flow.mmd) | perceives/development.md | workflow | ✓ | done | CI 与两阶段发布：推送和 PR 触发 CI 与代码审查，版本标签触发预发布，人工审批后正式发布，另有每周依赖更新。 |
 | [apple-silicon--engine-pipeline](./perceives/apple-silicon--engine-pipeline.mmd) | perceives/agents/apple-silicon-tuning.md | workflow | ✓ | done | Apple Silicon 上的引擎路由：按内存和芯片代次调 batch，各 Stage 分给 PyMuPDF、Docling、MinerU，扫描版可显式启用 Marker。 |
 | [apple-silicon--vlm-auto-engine](./perceives/apple-silicon--vlm-auto-engine.mmd) | perceives/agents/apple-silicon-tuning.md | workflow | ✓ | done | MinerU 后端的选择：非 Apple Silicon 走 `pipeline`，指定了偏好就直接采用，偏好为 auto 时按 `mlx_vlm` 和 macOS 版本决定是否用 `vlm-auto-engine`。 |
 | [pdf-engine--selection-matrix](./perceives/pdf-engine--selection-matrix.mmd) | perceives/agents/pdf-engine-selection.md | architecture | ✓ | done | 引擎选择的决策入口：静态策略保持 YAML 顺序；按文档特征路由时，缺特征就回退，特征不符就跳过，其余按 Stage 名进子规则。 |
 | [pdf-engine--reflow-chain](./perceives/pdf-engine--reflow-chain.mmd) | perceives/agents/pdf-engine-selection.md | workflow | ✓ | done | `text_extraction` 的路由：扫描版把 Marker 排到最前，小于 5 页只用 PyMuPDF，其余保持 YAML 顺序。 |
 | [pdf-engine--fast-path](./perceives/pdf-engine--fast-path.mmd) | perceives/agents/pdf-engine-selection.md | workflow | ✓ | done | `layout_analysis` 的快路径：布局不复杂、非扫描、页数小于 5 且候选里有 PyMuPDF 时只用它，否则走默认引擎链。 |
 | [readme-zh--five-layers](./perceives/readme-zh--five-layers.mmd) | perceives/zh-CN/README.md | architecture | ✓ | done | 中文 README 的架构全景：SDK 客户端经 MCP 调工具层，再到 Pipeline、处理引擎、基础设施和配置各层。 |
+| [perceives-readme--five-layers](./apps/perceives-readme--five-layers.mmd) | apps/perceives/README.md | architecture | ✓ | done | 英文 README 的架构全景：SDK 经 HTTP 到 6 个 MCP 工具，再到 Pipeline、处理引擎、基础设施和配置各层。 |
 
 ### wiki/（网站程序参考文档）
 

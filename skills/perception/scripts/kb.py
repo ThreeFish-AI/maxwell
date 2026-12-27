@@ -132,10 +132,16 @@ def front(text):
 
 def sources():
     """产出 (来源, 编号, 标题, 链接, 日期, 正文, 找页码的函数)。语料库读文件夹；精读和经验读仓库已推送的分支，不碰工作区。"""
+    bodiless = []  # 只放了元数据和摘要的书
     for meta in sorted(CORPUS.glob("*/meta.json")):
+        if not (meta.parent / "doc.md").exists():
+            bodiless.append(meta.parent.name)
+            continue
         m = json.loads(meta.read_text())
         yield ("corpus", m["slug"], m["title"], m.get("source_url") or "", m.get("published_at") or "",
                (meta.parent / "doc.md").read_text(), page_finder(meta.parent / "source.pdf"))
+    if bodiless:
+        print(f"没有正文 doc.md，没进索引：{'、'.join(bodiless)}", file=sys.stderr)
     try:
         head = git("rev-parse", BRANCH).decode().strip()
     except (subprocess.CalledProcessError, FileNotFoundError) as e:

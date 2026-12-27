@@ -1,0 +1,43 @@
+{
+ "slug": "knowledge-graphs-intro-history",
+ "title": "Knowledge graphs: Introduction, history, and perspectives",
+ "kind": "paper",
+ "source_url": null,
+ "original_filename": "Knowledge graphs: Introduction, history, and perspectives.pdf",
+ "published_at": null,
+ "author": null,
+ "added": "2026-05-13",
+ "pages": 13,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 56550,
+ "images": 19,
+ "images_missing": [],
+ "sha256": {
+  "source": "d4a349a40c760c0fd949c801b1778d23baedc3c5b5f0492e4bd90347f96434eb",
+  "doc": "a1b014cc48f8f6f5122b60117b923c92dce618a11337e24ef80662a8c26676ff"
+ },
+ "legacy": {
+  "doc_id": "e154795a-e663-47bd-b67c-59507cfb4dc3",
+  "status": "active",
+  "file_hash": "d4a349a40c760c0fd949c801b1778d23baedc3c5b5f0492e4bd90347f96434eb",
+  "score": 96,
+  "wiki": [
+   "harness-engineering/paper/knowledge-graphs-introduction-history-and-perspectives-pdf"
+  ]
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 13,
+  "patched": [],
+  "patched_parts": [
+   5,
+   11,
+   12
+  ],
+  "gone": [],
+  "look": [],
+  "as_page_image": {},
+  "in_pdf_only": {},
+  "garbled": {}
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "slug": "why-larger-models-learn-more",
+ "title": "Why Larger Models Learn More: Effects of Capacity, Interference, and Rare-Task Retention",
+ "kind": "paper",
+ "source_url": "https://arxiv.org/abs/2605.29548v2",
+ "original_filename": "2605.29548v2.pdf",
+ "published_at": null,
+ "author": null,
+ "added": "2026-06-21",
+ "pages": 37,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 110006,
+ "images": 21,
+ "images_missing": [],
+ "sha256": {
+  "source": "805de7f6a935cd16f0ee019381dafdf6e6fddeedc2583b9143b2faad2f23d66e",
+  "doc": "b9555e67d8fadd0c0471d0bf80d479cff009877d69cdb2658105a97c16af1cc6"
+ },
+ "legacy": {
+  "doc_id": "e669a5ea-c9ec-4fca-8435-aec02fda66a8",
+  "status": "active",
+  "file_hash": "805de7f6a935cd16f0ee019381dafdf6e6fddeedc2583b9143b2faad2f23d66e",
+  "score": 96,
+  "wiki": [
+   "harness-engineering/paper/2605-29548v2-pdf"
+  ]
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 37,
+  "patched": [],
+  "patched_parts": [
+   2,
+   5,
+   7,
+   9,
+   15,
+   16,
+   17,
+   18,
+   20,
+   30,
+   34
+  ],
+  "gone": [],
+  "look": [
+   35
+  ],
+  "as_page_image": {},
+  "in_pdf_only": {},
+  "garbled": {}
+ }
+}

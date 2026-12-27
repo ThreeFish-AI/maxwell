@@ -1,0 +1,72 @@
+{
+ "slug": "agentic-design-patterns",
+ "title": "Agentic Design Patterns",
+ "kind": "book",
+ "source_url": null,
+ "original_filename": "Agentic Design Patterns.pdf",
+ "published_at": null,
+ "author": null,
+ "added": "2026-05-27",
+ "pages": 482,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 817243,
+ "images": 95,
+ "images_missing": [],
+ "sha256": {
+  "source": "6a04247be6f7a6a781d9164837461495a79e9df2ca646fa58a7b8c30b5cb7663",
+  "doc": "1d7d7ba609c942dc5194287448fdf57809c27eaca61de2413ee1352068050682"
+ },
+ "legacy": {
+  "doc_id": "53224706-18b0-4eca-bb90-26b4a9c76876",
+  "status": "active",
+  "file_hash": "6a04247be6f7a6a781d9164837461495a79e9df2ca646fa58a7b8c30b5cb7663",
+  "score": 96,
+  "wiki": [
+   "harness-engineering/paper/agentic-design-patterns-pdf"
+  ]
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 482,
+  "patched": [
+   14,
+   15,
+   18,
+   20,
+   82,
+   104,
+   105,
+   106,
+   118,
+   158,
+   159,
+   162,
+   181,
+   215,
+   218,
+   237,
+   257,
+   276,
+   304,
+   306,
+   319,
+   321,
+   337,
+   371,
+   395,
+   396,
+   408,
+   414
+  ],
+  "patched_parts": [
+   255,
+   274,
+   394
+  ],
+  "gone": [],
+  "look": [],
+  "as_page_image": {},
+  "in_pdf_only": {},
+  "garbled": {}
+ }
+}

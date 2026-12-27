@@ -1,0 +1,47 @@
+{
+ "slug": "self-improvements-modern-agentic-systems",
+ "title": "Self-Improvements in Modern Agentic Systems: A Survey",
+ "kind": "paper",
+ "source_url": "https://arxiv.org/abs/2607.13104v1",
+ "original_filename": "Self-Improvements in Modern Agentic Systems: A Survey.pdf",
+ "published_at": null,
+ "author": null,
+ "added": "2026-07-29",
+ "pages": 97,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 374498,
+ "images": 12,
+ "images_missing": [],
+ "sha256": {
+  "source": "896642aa98dc5a283147aa4245ef96e92891bbc72f31f727c1d36c761cfd70b8",
+  "doc": "494d1fc96f52a7b5619cb343e7c4cc789a406e00b7634727bf22a5cd6222780e"
+ },
+ "legacy": {
+  "doc_id": "e54d0ad9-d990-4828-ae78-7b5a3e265cc1",
+  "status": "active",
+  "file_hash": "896642aa98dc5a283147aa4245ef96e92891bbc72f31f727c1d36c761cfd70b8",
+  "score": null,
+  "wiki": null
+ },
+ "repaired": "2026-12-26 重新转换前 40 页，补回图 1、2、3、4、5、6、7、8、9、10",
+ "check": {
+  "date": "2026-12-26",
+  "pages": 97,
+  "patched": [],
+  "patched_parts": [
+   6,
+   18,
+   46,
+   50,
+   52
+  ],
+  "gone": [],
+  "look": [],
+  "as_page_image": {
+   "表 2": 29,
+   "表 4": 34
+  },
+  "in_pdf_only": {},
+  "garbled": {}
+ }
+}

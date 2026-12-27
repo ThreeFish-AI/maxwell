@@ -1,0 +1,35 @@
+{
+ "title": "Rewriting Their Own Rules: Verifier Signals and Specification Violations in Self-Improving LLM Agents",
+ "kind": "paper",
+ "source_url": "https://arxiv.org/pdf/2612.36177",
+ "pages": 25,
+ "converted_by": "negentropy-perceives",
+ "slug": "rewriting-their-own-rules",
+ "added": "2026-12-26",
+ "chars": 101461,
+ "sha256": {
+  "source": "844a0c1a0749b11896ab306affcdbc445e9d985b25510a7415b9d5cc8739b007"
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 25,
+  "patched": [],
+  "patched_parts": [
+   2,
+   3,
+   7,
+   8,
+   11,
+   13,
+   17,
+   18,
+   19,
+   20
+  ],
+  "gone": [],
+  "look": [],
+  "as_page_image": {},
+  "in_pdf_only": {},
+  "garbled": {}
+ }
+}

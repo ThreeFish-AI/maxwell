@@ -68,4 +68,4 @@ if __name__ == "__main__":
                 if not k: print(f"      {said[:160]!r}")
     print(f"{good}/{len(jobs)} 对，{good / len(jobs):.0%}，用时 {time.time() - start:.0f} 秒")
     out = HOME / "data/evals/triggers"; out.mkdir(parents=True, exist_ok=True)
-    (out / f"{dt.datetime.now():%Y-%m-%d-%H%M}.json").write_text(json.dumps({"model": a.model, "effort": a.effort, "good": good, "all": len(jobs), "rows": {cases[n - 1]["say"]: [g for g, _ in v] for n, v in rows.items()}}, ensure_ascii=False, indent=1))
+    (out / f"{dt.datetime.now():%Y-%m-%d-%H%M%S}.json").write_text(json.dumps({"model": a.model, "effort": a.effort, "good": good, "all": len(jobs), "rows": {cases[n - 1]["say"]: [g for g, _ in v] for n, v in rows.items()}}, ensure_ascii=False, indent=1))

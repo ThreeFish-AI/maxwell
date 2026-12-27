@@ -1,0 +1,26 @@
+{
+ "slug": "attention-is-all-you-need-zh",
+ "title": "Attention Is All You Need.zh",
+ "kind": "translation",
+ "source_url": null,
+ "original_filename": "Attention Is All You Need.zh.md",
+ "published_at": null,
+ "author": null,
+ "added": "2026-06-11",
+ "pages": null,
+ "converted_by": "旧库导出",
+ "chars": 18027,
+ "images": 6,
+ "images_missing": [],
+ "sha256": {
+  "source": null,
+  "doc": "b35087e8005f4bf262d266be387a3e10e1716ea1fc89e20724c997d374f1a575"
+ },
+ "legacy": {
+  "doc_id": "1e0f08e3-97a3-429a-b149-17302dfde42d",
+  "status": "active",
+  "file_hash": "7d048c276c0116018fc6aba6d7c7d5501397ba5a30e01ec57738924187b87aaa",
+  "score": null,
+  "wiki": null
+ }
+}

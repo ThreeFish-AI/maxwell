@@ -1,0 +1,26 @@
+{
+ "slug": "harness-design-long-running-apps",
+ "title": "Harness design for long-running application development \\ Anthropic",
+ "kind": "blog",
+ "source_url": "https://www.anthropic.com/engineering/harness-design-long-running-apps",
+ "original_filename": "harness-design-long-running-apps.md",
+ "published_at": null,
+ "author": null,
+ "added": "2026-05-27",
+ "pages": null,
+ "converted_by": "旧库导出",
+ "chars": 35982,
+ "images": 0,
+ "images_missing": [],
+ "sha256": {
+  "source": null,
+  "doc": "c5efc21c007f68456aa5b8e56c11f90c9541bce50cc63f2a66af378af8c1315f"
+ },
+ "legacy": {
+  "doc_id": "aa3707ea-52c9-4826-a143-3d98b4ec4bff",
+  "status": "active",
+  "file_hash": "c5efc21c007f68456aa5b8e56c11f90c9541bce50cc63f2a66af378af8c1315f",
+  "score": null,
+  "wiki": null
+ }
+}

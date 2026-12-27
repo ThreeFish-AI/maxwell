@@ -1,0 +1,36 @@
+{
+ "slug": "running-an-ai-native-engineering-org",
+ "title": "Running an AI-native engineering org | Claude",
+ "kind": "blog",
+ "source_url": "https://claude.com/blog/running-an-ai-native-engineering-org",
+ "original_filename": "running-an-ai-native-engineering-org.md",
+ "published_at": null,
+ "author": null,
+ "added": "2026-06-04",
+ "pages": null,
+ "converted_by": "旧库导出",
+ "chars": 9502,
+ "images": 0,
+ "images_missing": [],
+ "sha256": {
+  "source": null,
+  "doc": "d8d2c05928203529573ad4719cc301ff13073e5d0191a0cee83c2b6c6420bb81"
+ },
+ "legacy": {
+  "doc_id": "3f755ff7-8876-4626-80c5-f2a6d387552d",
+  "status": "active",
+  "file_hash": "d8d2c05928203529573ad4719cc301ff13073e5d0191a0cee83c2b6c6420bb81",
+  "score": null,
+  "wiki": [
+   "harness-engineering/blog/running-an-ai-native-engineering-org-md"
+  ]
+ },
+ "translations": {
+  "zh": {
+   "file": "doc.zh.md",
+   "chars": 3995,
+   "chunks": 2,
+   "at": "2026-12-26"
+  }
+ }
+}
