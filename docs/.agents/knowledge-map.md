@@ -11,6 +11,8 @@
 - [信源原图资产库](../assets/source-figures/README.md)：精读引用的信源原图怎么入库、怎么署名。给精读加原图时看。
 - [参考索引](../reference/readme.md)：网站程序和转换程序的说明入口。改这两个程序前看。
 - [negentropy 的设计文档](https://github.com/ThreeFish-AI/negentropy/tree/291b2f864c/docs/concepts)：固定在提交 `291b2f864c`。查旧系统当时怎么设计时看。
+- [踩坑记录](./issue.md)：从 negentropy 搬来的问题处理经验，按编号查，maxwell 的新坑接着往后编。遇到报错、或做同类改动前看。
+- [PDF 一比一还原迭代笔记](./pdf-harness-engineering-parity.md)：转换程序一轮轮改到学术 PDF 一比一还原的过程和实测数据。改版面、公式、图表的提取逻辑前看。
 
 ## 研究文献
 
