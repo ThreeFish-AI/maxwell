@@ -1,0 +1,106 @@
+.wiki-nav-list {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}
+
+.wiki-nav-item {
+  margin-bottom: 0.15rem;
+}
+
+.wiki-nav-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* ---- Document link (leaf item) ---- */
+.wiki-nav-link {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 0.32rem 0.55rem;
+  border-radius: 6px;
+  color: var(--wiki-text-secondary);
+  font-size: 13px;
+  transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wiki-nav-link:hover {
+  background: var(--wiki-bg-secondary);
+  color: var(--wiki-text);
+  text-decoration: none;
+}
+.wiki-nav-link.active {
+  background: var(--wiki-primary-light);
+  color: var(--wiki-accent);
+  font-weight: 500;
+  box-shadow: inset 3px 0 0 0 var(--wiki-accent);
+  border-left: none;
+  border-radius: 0 6px 6px 0;
+}
+
+/* ---- Container group (section header) ---- */
+/* SquareDocs 风格：分组标题用正常大小写、半粗、克制留白，而非全大写小字 */
+.wiki-nav-group {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  padding: 0.4rem 0.55rem;
+  margin-top: 1.1rem;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--wiki-text);
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+/* 顶部首个分组无需额外上间距（搜索框已提供留白） */
+.wiki-nav-list > .wiki-nav-item:first-child > .wiki-nav-row > .wiki-nav-group {
+  margin-top: 0;
+}
+.wiki-nav-group:hover {
+  background: var(--wiki-bg-secondary);
+  color: var(--wiki-text);
+}
+
+/* ---- Sublist indentation ---- */
+.wiki-nav-sublist {
+  margin-left: 0.6rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--wiki-border);
+  margin-top: 0.1rem;
+}
+
+/* ---- Expand/collapse animation (grid-template-rows) ---- */
+.wiki-nav-children {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.wiki-nav-children.open {
+  grid-template-rows: 1fr;
+}
+.wiki-nav-children > ul {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* ---- Reduced motion ---- */
+@media (prefers-reduced-motion: reduce) {
+  .wiki-nav-children {
+    transition: none;
+  }
+  .wiki-nav-link {
+    transition: none;
+  }
+}

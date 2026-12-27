@@ -1,0 +1,107 @@
+/* ===== SquareDocs Violet · 深色 ===== */
+/* 显式深色与「跟随系统」深色共用同一组令牌，集中维护避免漂移 */
+
+[data-color-scheme="dark"],
+:root[data-color-scheme="dark"] {
+  --wiki-bg: #0f0f10;
+  --wiki-bg-secondary: #161618;
+  --wiki-text: #eaeef6;
+  --wiki-text-secondary: rgba(234, 238, 246, 0.56);
+  --wiki-border: rgba(234, 244, 250, 0.1);
+  --wiki-scrollbar-thumb: rgba(234, 238, 246, 0.18);
+  --wiki-scrollbar-thumb-hover: rgba(234, 238, 246, 0.36);
+  --wiki-accent: #d2a8ff;
+  --wiki-accent-hover: #e2c4ff;
+  --wiki-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --wiki-header-shadow: none;
+  --wiki-header-bg: rgba(15, 15, 16, 0.94);
+  --wiki-input-bg: #161618;
+  --wiki-code-bg: #161618;
+  --wiki-surface: #161618;
+  --wiki-link-color: #d2a8ff;
+  --wiki-link-hover-color: #e2c4ff;
+  --wiki-success-bg: #11271a;
+  --wiki-success-text: #4ade80;
+  --wiki-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 12px rgba(0, 0, 0, 0.3);
+  --wiki-primary-light: rgba(210, 168, 255, 0.14);
+  --wiki-home-accent: #d2a8ff;
+
+  /* 顶部紫光：更强的紫罗兰辉光 */
+  --wiki-page-glow: radial-gradient(
+    56% 46% at 100% 0%,
+    rgba(122, 40, 150, 0.22),
+    transparent 70%
+  );
+
+  /* Footer 更深 —— 显式钉死深色页脚 token，防 system-dark 漏浅色 */
+  --wiki-footer-bg: #0a0a0b;
+  --wiki-footer-text: #ffffff;
+  --wiki-footer-text-secondary: rgba(255, 255, 255, 0.66);
+  --wiki-footer-border: rgba(255, 255, 255, 0.1);
+
+  /* Hero —— 深空平铺（Galaxy 画布覆盖其上）+ 白字 / 白边描边 CTA，浅色改造在深色零回归 */
+  --wiki-hero-base: #140d24;
+  --wiki-hero-text: #ffffff;
+  --wiki-hero-cta-bg: transparent;
+  --wiki-hero-cta-color: #ffffff;
+  --wiki-hero-cta-border: #ffffff;
+
+  /* Callout 深色覆写 */
+  --wiki-note-bg: rgba(210, 168, 255, 0.1);
+  --wiki-warn-text: #fbbf24;
+  --wiki-warn-bg: rgba(245, 158, 11, 0.12);
+  --wiki-warn-border: #d97706;
+  --wiki-danger-text: #f87171;
+  --wiki-danger-bg: rgba(220, 38, 38, 0.12);
+  --wiki-danger-border: #ef4444;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-scheme="light"]):not([data-color-scheme="dark"]) {
+    --wiki-bg: #0f0f10;
+    --wiki-bg-secondary: #161618;
+    --wiki-text: #eaeef6;
+    --wiki-text-secondary: rgba(234, 238, 246, 0.56);
+    --wiki-border: rgba(234, 244, 250, 0.1);
+    --wiki-scrollbar-thumb: rgba(234, 238, 246, 0.18);
+    --wiki-scrollbar-thumb-hover: rgba(234, 238, 246, 0.36);
+    --wiki-accent: #d2a8ff;
+    --wiki-accent-hover: #e2c4ff;
+    --wiki-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    --wiki-header-shadow: none;
+    --wiki-header-bg: rgba(15, 15, 16, 0.94);
+    --wiki-input-bg: #161618;
+    --wiki-code-bg: #161618;
+    --wiki-surface: #161618;
+    --wiki-link-color: #d2a8ff;
+    --wiki-link-hover-color: #e2c4ff;
+    --wiki-success-bg: #11271a;
+    --wiki-success-text: #4ade80;
+    --wiki-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4),
+      0 2px 12px rgba(0, 0, 0, 0.3);
+    --wiki-primary-light: rgba(210, 168, 255, 0.14);
+    --wiki-home-accent: #d2a8ff;
+    --wiki-page-glow: radial-gradient(
+      56% 46% at 100% 0%,
+      rgba(122, 40, 150, 0.22),
+      transparent 70%
+    );
+    --wiki-footer-bg: #0a0a0b;
+    --wiki-footer-text: #ffffff;
+    --wiki-footer-text-secondary: rgba(255, 255, 255, 0.66);
+    --wiki-footer-border: rgba(255, 255, 255, 0.1);
+    /* Hero —— 深空平铺 + 白字 / 白边 CTA（与显式深色块保持一致，防 system-dark 漏浅色） */
+    --wiki-hero-base: #140d24;
+    --wiki-hero-text: #ffffff;
+    --wiki-hero-cta-bg: transparent;
+    --wiki-hero-cta-color: #ffffff;
+    --wiki-hero-cta-border: #ffffff;
+    --wiki-note-bg: rgba(210, 168, 255, 0.1);
+    --wiki-warn-text: #fbbf24;
+    --wiki-warn-bg: rgba(245, 158, 11, 0.12);
+    --wiki-warn-border: #d97706;
+    --wiki-danger-text: #f87171;
+    --wiki-danger-bg: rgba(220, 38, 38, 0.12);
+    --wiki-danger-border: #ef4444;
+  }
+}
