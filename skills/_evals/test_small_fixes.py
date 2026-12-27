@@ -407,6 +407,11 @@ class Unsaved(TestCase):
     def test_验收自己生成的新文件不算(self):
         self.green(); self.assertNotIn("重判", self.hooked("echo 1 > report.out\n")); code, out = self.next(); self.assertIn("达标", out, out)
 
+    def test_以前几轮验收生成的没人动过就不算(self):
+        (self.d / "hook").write_text("echo x >> report.out\n")  # 每次验收都写，判基线那次就留下了
+        self.green(); code, out = self.next(); self.assertIn("达标", out, out); self.reached("上一轮留下的那份还在")
+        (self.wt / "report.out").write_text("手改的\n"); self.assertEqual(self.judge()[0], 0); self.review(); self.held("提交", "report.out")
+
     def test_HEAD_里不是审过的内容就不算(self):
         self.green(); self.assertIn("达标", self.next()[1])
         sh(self.wt, "git", "reset", "-q", "--soft", "HEAD~1"); self.held("重判")
