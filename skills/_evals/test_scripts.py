@@ -1258,7 +1258,7 @@ class Wiki(unittest.TestCase):
         self.assertEqual(wiki.target(f), ("https://github.com/a/b.git", "master"))
 
     def pending(self, **more):
-        self.addCleanup(setattr, wiki, "PENDING", wiki.PENDING); wiki.PENDING = self.d / "pending"; self.put("pending/site/index.html")
+        self.addCleanup(setattr, wiki, "PENDING", wiki.PENDING); wiki.PENDING = self.d / "pending"; self.put("pending/site/index.html"); self.put("pending/site/publish-stamp.txt", "s0")
         s = {"blocked": [], "source": "/没有这个仓库", "branch": "x", "commit": "0" * 40, **more}; s["digest"] = wiki.digest(wiki.PENDING / "site", s["source"], s["branch"], s["commit"])
         self.put("pending/state.json", json.dumps(s)); return s
 
@@ -1290,16 +1290,16 @@ class Wiki(unittest.TestCase):
         def fetch(root, source, branch, *dirs, at=None):
             for name, body in {"apps/wiki/scripts/publish-wiki-pages.sh": 'WIKI_PAGES_REPO="${WIKI_PAGES_REPO:-https://x/a.git}"\nWIKI_PAGES_BRANCH="${WIKI_PAGES_BRANCH:-master}"\n', ".temp/wiki-pages-rehearsed/index.html": "<main>一样</main>", ".temp/wiki-pages-rehearsed/old/index.html": self.JUMP, "apps/wiki/content/entries/a.json": '{"entry_slug": "a", "entry_title": "甲"}'}.items(): (f := root / "src" / name).parent.mkdir(parents=True); f.write_text(body)
             return "c" * 40
-        marks, ran, compared = [], [], []
+        marks, ran, compared, shot = [], [], [], []
         for d in ("docs", "apps/wiki"): (self.d / "home" / d).mkdir(parents=True)
         with contextlib.ExitStack() as cx:
-            for k, v in {"HOME": self.d / "home", "DATA": self.d / "wiki", "PENDING": self.d / "wiki/pending", "fetch": fetch, "same_as_home": compared.append, "boxed": lambda root, *c, **k: ran.append(" ".join(map(str, c))) or types.SimpleNamespace(returncode=0, stdout="")}.items(): cx.enter_context(unittest.mock.patch.object(wiki, k, v))
+            for k, v in {"HOME": self.d / "home", "DATA": self.d / "wiki", "PENDING": self.d / "wiki/pending", "fetch": fetch, "same_as_home": compared.append, "images_as_home": shot.append, "boxed": lambda root, *c, **k: ran.append(" ".join(map(str, c))) or types.SimpleNamespace(returncode=0, stdout="")}.items(): cx.enter_context(unittest.mock.patch.object(wiki, k, v))
             cx.enter_context(unittest.mock.patch.object(wiki.wiki_library, "build", lambda *a: 1))
             for source, branch in ((wiki.SOURCE, wiki.BRANCH), ("https://example.com/别人的.git", "main")):
                 _, out = quiet(wiki.rehearse, Args(source=source, branch=branch)); first = (self.d / "wiki/pending/report.md").read_text().splitlines()[0]; marks.append(out.split("指纹 ")[1][:12])
                 for text in (first, out): self.assertIn(f"来源 {source} 的 {branch}，提交 ccccccccc", text); self.assertEqual("不是默认来源" in text, source != wiki.SOURCE)
                 for head in ("## 扫到的词，在页面以外的内容里 0", "## 没扫的 0", "## 自动跳转的旧网址 1\n\n- old → /x/new/#浏\n", "## 正文变了的页面 0"): self.assertIn(head, (self.d / "wiki/pending/report.md").read_text())
-            self.assertEqual(len(compared), 1)  # 只有默认来源那一次跟家里比
+            self.assertEqual((len(compared), len(shot)), (1, 1))  # 只有默认来源那一次跟家里比
             self.assertTrue(any(c.startswith("bash -c cd src/apps/wiki && pnpm install") for c in ran), ran)
             self.assertTrue(any(c.endswith("/src/apps/wiki/scripts/publish-wiki-pages.sh") for c in ran), ran)
             self.put("wiki/wiki.json", '{"stop": ["一样"]}'); code, out = quiet(wiki.rehearse, Args(source=wiki.SOURCE, branch=wiki.BRANCH)); self.assertEqual(code, 1); self.assertIn("不能上线：stop 列的字", out)
@@ -1321,7 +1321,8 @@ class Wiki(unittest.TestCase):
         self.tree("home", {"apps/wiki/node_modules/p/i.js": "装的依赖", "apps/wiki/content/index.json": "生成的", "apps/wiki/out/index.html": "构建的", "apps/wiki/.next/c": "缓存", "docs/.DS_Store": "系统的", "apps/wiki/.env.local": "不读", "docs/__pycache__/a.pyc": "缓存"})
         with unittest.mock.patch.object(wiki, "HOME", mine):
             wiki.same_as_home(root)
-            for change, want in ((lambda: self.put("home/docs/多的.md"), "家里多出来：docs/多的.md"), (lambda: (mine / "docs/a.md").unlink(), "家里少了：docs/a.md"), (lambda: self.put("home/apps/wiki/x.ts", "改过"), "内容不一样：apps/wiki/x.ts"), (lambda: self.put("home/docs/.agents/b.md", "丙"), "内容不一样：docs/.agents/b.md")):
+            for change, want in ((lambda: self.put("home/docs/多的.md"), "家里多出来：docs/多的.md"), (lambda: (mine / "docs/a.md").unlink(), "家里少了：docs/a.md"), (lambda: self.put("home/apps/wiki/x.ts", "改过"), "内容不一样：apps/wiki/x.ts"), (lambda: self.put("home/docs/.agents/b.md", "丙"), "内容不一样：docs/.agents/b.md"),
+                                 (lambda: (mine / "docs/链接").symlink_to("a.md"), "家里多出来：docs/链接"), (lambda: self.put("home/docs/x/content/y.md"), "家里多出来：docs/x/content/y.md"), (lambda: self.put("home/docs/.agents/多的.md"), "家里多出来：docs/.agents/多的.md"), (lambda: self.put("home/docs/x/out/y.md"), "家里多出来：docs/x/out/y.md")):
                 change()
                 with self.assertRaises(SystemExit) as e: wiki.same_as_home(root)
                 self.assertIn(want, str(e.exception)); shutil.rmtree(mine); self.tree("home", files)
@@ -1342,35 +1343,130 @@ class Wiki(unittest.TestCase):
         self.assertEqual((got["digest"], got["commit"], got["site"], sorted(got["pages"]), got["image"], got["summaries"]), (s["digest"], s["commit"], "https://who.github.io/", [".", "a"], "assets/p.png", {"a": "摘要"}))
         self.assertFalse(wiki.PENDING.exists()); self.assertEqual((self.d / "wiki/removed-ok.txt").read_text(), "")
 
-    def online(self, change=lambda served: None):
-        """推过一份之后起个假站点。change 改线上实际给的东西。回（退出码, 打印的字）。"""
-        page = lambda title, main: f"<html><head><title>{title}</title></head><body><main>{main}</main></body></html>".encode()
-        pushed = {"/": page("Maxwell Wiki — 知识库发布站点", "首页<img src='/assets/p.png'>"), "/a/": page("甲", "正文"), "/w/adp/": page("书", "<h1>书</h1><p>讲一本书的。</p><p>第二段。</p><a href='#'>读原文</a>"), "/assets/p.png": self.PNG}
-        served = dict(pushed); record = dict(pushed); change(served, record) if change.__code__.co_argcount == 2 else change(served)
-        with site(lambda path: (200, {}, served[path]) if path in served else (404, {}, b"no")) as (url, seen):
+    PAGE = staticmethod(lambda title, main: f"<html><head><title>{title}</title></head><body><main>{main}</main></body></html>".encode())
+    BOOK = "<h1>书</h1><p>讲一本书的。</p><p>第二段。</p><a href='#'>读原文</a>"
+
+    def online(self, change=lambda served, record: None, dead=False, **more):
+        """推过一份之后起个假站点。change(线上实际给的, 推上去记下的) 改内容：给 None 是连接出错，给列表是一次换一个。more 改记录。回（退出码, 打印的字, 收到的网址）。"""
+        record = {"/publish-stamp.txt": b"s1", "/": self.PAGE("Maxwell Wiki — 知识库发布站点", "首页<img src='/assets/p.png'>"), "/a/": self.PAGE("甲", "正文"), "/w/adp/": self.PAGE("书", self.BOOK), "/assets/p.png": self.PNG}
+        served = dict(record); change(served, record)
+        def answer(path):
+            body = served.get(path, b"no")
+            if isinstance(body, list): body = body.pop(0) if len(body) > 1 else body[0]
+            return (0, {}, b"") if body is None else (200 if path in served else 404, {}, body)  # 0 是坏的状态行，跟连接断了一个结果
+        with site(answer) as (url, seen):
+            if dead:
+                with socket.socket() as s: s.bind(("127.0.0.1", 0)); url = f"http://127.0.0.1:{s.getsockname()[1]}/"
             sha = lambda b: wiki.hashlib.sha256(b).hexdigest()
-            self.put("wiki/last-push.json", json.dumps({"digest": "d1", "commit": "c" * 40, "site": url, "repo": "https://github.com/o/o.github.io.git", "image": "assets/p.png", "summaries": {"w/adp": "讲一本书的。\n\n第二段。"}, "pages": {".": sha(record["/"]), "a": sha(record["/a/"]), "w/adp": sha(record["/w/adp/"])}}))
-            with unittest.mock.patch.object(wiki, "DATA", self.d / "wiki"): got = quiet(wiki.live, Args())
+            self.put("wiki/last-push.json", json.dumps({"digest": "d1", "commit": "c" * 40, "stamp": "s1", "site": url, "repo": "https://github.com/o/o.github.io.git", "image": "assets/p.png", "summaries": {"w/adp": "讲一本书的。\n\n第二段。"}, "pages": {".": sha(record["/"]), "a": sha(record["/a/"]), "w/adp": sha(record["/w/adp/"])}} | more))
+            with unittest.mock.patch.object(wiki, "DATA", self.d / "wiki"): code, out = quiet(wiki.live, Args())
             self.assertTrue(all(h["User-Agent"] == "Mozilla/5.0" and "Authorization" not in h for _, h in seen), seen)
-        return got
+        return code, out, [p for p, _ in seen]
 
     def test_查线上_都对(self):
-        code, out = self.online(); self.assertEqual(code, 0, out); self.assertIn("3 页都打得开", out)
+        code, out, asked = self.online(); self.assertEqual(code, 0, out); self.assertIn("3 页都打得开", out); self.assertEqual(asked[0], "/publish-stamp.txt")
 
-    def test_查线上_少一页要点名(self):
-        code, out = self.online(lambda served: served.pop("/a/")); self.assertEqual(code, 1, out); self.assertRegex(out, r"打不开（404）：http://\S+/a/"); self.assertNotIn("还没", out)
+    def test_查线上_标记对上了_少一页才算坏(self):
+        code, out, _ = self.online(lambda served, record: served.pop("/a/")); self.assertEqual(code, 1, out); self.assertRegex(out, r"打不开（404）：http://\S+/a/"); self.assertNotIn("还没换成", out)
+
+    def test_查线上_标记对上了_内容不一样要点名(self):
+        code, out, _ = self.online(lambda served, record: served.update({"/a/": self.PAGE("甲", "别的正文")})); self.assertEqual(code, 1, out); self.assertRegex(out, r"内容跟推的不一样：http://\S+/a/")
+
+    def test_查线上_标记不对或没有就是还没换成(self):
+        for change in (lambda served, record: served.update({"/publish-stamp.txt": b"old"}), lambda served, record: served.pop("/publish-stamp.txt")):
+            code, out, asked = self.online(lambda served, record: (change(served, record), served.pop("/a/")))
+            self.assertEqual(code, 3, out); self.assertIn("还没换成", out); self.assertNotIn("打不开（404）：http", out); self.assertEqual(asked, ["/publish-stamp.txt"])
+
+    def test_查线上_整个站连不上(self):
+        code, out, _ = self.online(dead=True); self.assertEqual(code, 1, out); self.assertIn("没连上", out); self.assertNotIn("打不开", out); self.assertNotIn("还没换成", out)
+
+    def test_查线上_首页连不上(self):
+        code, out, _ = self.online(lambda served, record: served.update({"/": None})); self.assertEqual(code, 1, out); self.assertIn("没连上 1 个", out); self.assertNotIn("处不对", out); self.assertNotIn("首页标题", out)
+
+    def test_查线上_连接出错重试一次(self):
+        code, out, asked = self.online(lambda served, record: served.update({"/a/": [None, record["/a/"]]})); self.assertEqual(code, 0, out); self.assertEqual(asked.count("/a/"), 2)
+
+    def test_查线上_没连上跟打不开分开说(self):
+        code, out, asked = self.online(lambda served, record: (served.update({"/a/": None}), served.pop("/w/adp/"))); self.assertEqual(code, 1, out); self.assertEqual(asked.count("/a/"), 2)
+        bad, down = out.split("没连上 1 个"); self.assertRegex(bad, r"打不开（404）：http://\S+/w/adp/"); self.assertNotIn("/a/", bad); self.assertRegex(down, r"http://\S+/a/")
+
+    def test_查线上_图没连上跟打不开分开说(self):
+        code, out, _ = self.online(lambda served, record: served.update({"/assets/p.png": None})); self.assertEqual(code, 1, out); self.assertIn("没连上 1 个", out); self.assertNotIn("处不对", out); self.assertIn("/assets/p.png", out)
 
     def test_查线上_首页标题不对(self):
         def change(served, record): served["/"] = record["/"] = served["/"].replace("Maxwell Wiki".encode(), b"Negentropy Wiki")
-        code, out = self.online(change); self.assertEqual(code, 1, out); self.assertIn("首页标题是「Negentropy Wiki — 知识库发布站点」", out)
+        code, out, _ = self.online(change); self.assertEqual(code, 1, out); self.assertIn("首页标题是「Negentropy Wiki — 知识库发布站点」", out)
 
-    def test_查线上_还在构建不算坏(self):
-        def change(served): served["/"] = served["/"].replace("首页".encode(), "旧首页".encode()); served.pop("/a/")
-        code, out = self.online(change); self.assertEqual(code, 3, out); self.assertIn("还没换成", out); self.assertNotIn("打不开（404）", out)
+    def test_查线上_图网址回的是网页(self):
+        code, out, _ = self.online(lambda served, record: served.update({"/assets/p.png": self.PAGE("甲", "不是图")})); self.assertEqual(code, 1, out); self.assertIn("图打不开（不是图片）", out)
 
-    def test_查线上_图打不开_摘要页带了全文都报(self):
-        def change(served, record): served.pop("/assets/p.png"); served["/w/adp/"] = record["/w/adp/"] = served["/w/adp/"].replace("第二段。".encode(), ("第二段。" + "整章的正文。" * 200).encode())
-        code, out = self.online(change); self.assertEqual(code, 1, out); self.assertIn("图打不开", out); self.assertIn("不是只有摘要", out)
+    def test_查线上_摘要页不对(self):
+        for body in ("<h1>书</h1><p>别的话。</p>", self.BOOK + "<img src='/assets/p.png'>", self.BOOK + "整章的正文。" * 200):
+            def change(served, record): served["/w/adp/"] = record["/w/adp/"] = self.PAGE("书", body)
+            code, out, _ = self.online(change); self.assertEqual(code, 1, out); self.assertIn("不是只有摘要", out)
+
+    def test_查线上_摘要页不在清单里(self):
+        code, out, _ = self.online(summaries={"w/没有这页": "讲一本书的。"}); self.assertEqual(code, 1, out); self.assertIn("推的时候就没有", out)
+
+    def test_摘要里的Markdown记号不算内容(self):
+        body = "<p><strong>讲一本书</strong>的，见<a href='https://example.com/b'>原书</a>。</p><ul><li>A* 搜索</li><li><code>第二条</code></li></ul>"
+        def change(served, record): served["/w/adp/"] = record["/w/adp/"] = self.PAGE("书", body)
+        code, out, _ = self.online(change, summaries={"w/adp": "**讲一本书**的，见[原书](https://example.com/b)。\n\n- A* 搜索\n- `第二条`"}); self.assertEqual(code, 0, out)
+
+    def rehearsed(self, book=None, summary="讲一本书的。\n\n第二段。"):
+        """替身演练一次默认来源：站点里有首页、摘要页、一张图。回（退出码, 打印的字, 照着打桩的 fetch）。"""
+        self.put("wiki/removed-ok.txt", ""); self.put("wiki/wiki.json", json.dumps({"pub": {"slug": "w"}, "docs": [{"path": "adp", "summary": summary}]}))
+        (pathlib.Path(HOME) / "data").mkdir(exist_ok=True); (pathlib.Path(HOME) / "data/private-terms.txt").write_text("某公司\n")
+        for d in ("docs", "apps/wiki"): (self.d / "home" / d).mkdir(parents=True, exist_ok=True)
+        def fetch(root, *a, **k):
+            files = {"apps/wiki/scripts/publish-wiki-pages.sh": self.SCRIPT.encode(), "apps/wiki/content/index.json": b"{}", ".temp/wiki-pages-rehearsed/index.html": self.PAGE("Maxwell Wiki", "首页<img src='/assets/p.png'>"), ".temp/wiki-pages-rehearsed/w/adp/index.html": self.PAGE("书", book or self.BOOK), ".temp/wiki-pages-rehearsed/assets/p.png": self.PNG}
+            for name, body in files.items(): f = root / "src" / name; f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(body)
+            return "c" * 40
+        self.addCleanup(setattr, wiki, "PENDING", wiki.PENDING); wiki.PENDING = self.d / "wiki/pending"
+        with contextlib.ExitStack() as cx:
+            for k, v in {"HOME": self.d / "home", "DATA": self.d / "wiki", "fetch": fetch, "same_as_home": lambda root: None, "boxed": lambda *a, **k: types.SimpleNamespace(returncode=0, stdout="")}.items(): cx.enter_context(unittest.mock.patch.object(wiki, k, v))
+            cx.enter_context(unittest.mock.patch.object(wiki.wiki_library, "build", lambda *a: 1))
+            code, out = quiet(wiki.rehearse, Args(source=wiki.SOURCE, branch=wiki.BRANCH))
+        return code, out, fetch
+
+    def test_演练推上去的那一份_live认得出(self):
+        code, out, fetch = self.rehearsed(); self.assertEqual(code, 0, out)
+        online = self.d / "online"; shutil.copytree(wiki.PENDING / "site", online)  # 推出去的就是这些文件
+        with contextlib.ExitStack() as cx:
+            for k, v in {"DATA": self.d / "wiki", "fetch": fetch, "boxed": lambda *a, **k: types.SimpleNamespace(returncode=0, stdout="推好了\n")}.items(): cx.enter_context(unittest.mock.patch.object(wiki, k, v))
+            cx.enter_context(unittest.mock.patch.object(wiki.subprocess, "run", lambda *a, **k: types.SimpleNamespace(stdout="t\n")))
+            quiet(wiki.push, Args(digest=out.split("指纹 ")[1][:12], target=None))
+        record = json.loads((self.d / "wiki/last-push.json").read_text())
+        def live(folder):
+            def answer(path):
+                f = folder / path.lstrip("/"); f = f / "index.html" if path.endswith("/") else f
+                return (200, {}, f.read_bytes()) if f.is_file() else (404, {}, b"no")
+            with site(answer) as (url, _), unittest.mock.patch.object(wiki, "DATA", self.d / "wiki"):
+                self.put("wiki/last-push.json", json.dumps(record | {"site": url})); return quiet(wiki.live, Args())
+        code, out = live(online); self.assertEqual(code, 0, out)
+        def before(change):  # 线上还是上一版：内容不同，它自己的标记也不同
+            old = self.d / "old"; shutil.rmtree(old, ignore_errors=True); shutil.copytree(online, old); change(old); (old / wiki.STAMP).unlink(); (old / wiki.STAMP).write_text(wiki.digest(old)); return live(old)
+        code, out = before(lambda old: (old / "assets/p.png").write_bytes(self.PNG + b"old")); self.assertEqual(code, 3, out)  # 只换了一张图，页面一个字节不差
+        code, out = before(lambda old: shutil.rmtree(old / "w")); self.assertEqual(code, 3, out)  # 只多了页面：新页 404 也只是还没换成
+
+    def test_标记只看整站内容_换一张图就变(self):
+        stamp = lambda: self.rehearsed()[0] == 0 and (wiki.PENDING / "site" / wiki.STAMP).read_text()
+        first = stamp(); self.assertEqual(first, stamp()); self.PNG = self.PNG + b"2"; self.assertNotEqual(first, stamp())
+
+    def test_只放摘要的页带了全文_演练就拦下(self):
+        for more in ({"book": self.BOOK + "整章的正文。" * 200}, {"book": self.BOOK + "<img src='/assets/p.png'>"}, {"summary": "完全是另一段话。"}):
+            code, out, _ = self.rehearsed(**more); self.assertEqual(code, 1, out); self.assertIn("不能上线：只放摘要的页不对", out)
+        with self.assertRaisesRegex(SystemExit, "不能上线"): wiki.push(Args(digest=out.split("指纹 ")[1][:12], target="x"))
+
+    def test_两处以外的仓库图也要跟家里一样(self):
+        for name, body in {"assets/repo/data/brand/x.svg": "<svg/>", "assets/repo/docs/a.png": "站上的", "index.html": ""}.items(): self.put(f"site/{name}", body)
+        mine = self.put("home/data/brand/x.svg", "<svg/>")
+        with unittest.mock.patch.object(wiki, "HOME", self.d / "home"):
+            wiki.images_as_home(self.d / "site")  # docs/ 下的 same_as_home 比过了
+            mine.write_text("改过")
+            with self.assertRaisesRegex(SystemExit, "内容不一样：data/brand/x.svg"): wiki.images_as_home(self.d / "site")
+            mine.unlink()
+            with self.assertRaisesRegex(SystemExit, "家里少了：data/brand/x.svg"): wiki.images_as_home(self.d / "site")
 
     def test_查线上_没推过就说没推过(self):
         (self.d / "wiki").mkdir()

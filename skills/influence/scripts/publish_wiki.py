@@ -19,6 +19,7 @@ LOCAL = (HOME / "data/repos/maxwell.git").resolve()  # 只读：裸仓库，借�
 SAME = ("docs", "apps/wiki")  # 整站里从仓库来的两处，默认来源时要跟家目录的一样
 MADE = re.compile(r"(^|/)(__pycache__|node_modules|\.DS_Store|\.env[^/]*)(/|$)|^apps/wiki/(\.next/|\.temp/|out/|content/|public/assets/|next-env\.d\.ts$)")  # 家里装过依赖、跑过预览才有的，仓库本来就不收
 TITLE = "Maxwell Wiki"  # 首页标题的开头
+STAMP = "publish-stamp.txt"  # 站点里的标记文件，内容由整站算出来；live 靠它认线上换成了没有。点开头的名字别用
 READ = [USER / p for p in (".nvm", ".local/bin", ".local/share/uv", "Library/pnpm", "Library/Caches/pnpm", ".cache/node/corepack")]
 NODE = max((USER / ".nvm/versions/node").glob("v24.*/bin"), key=lambda p: [int(x) for x in re.findall(r"\d+", p.parent.name)], default=USER / ".local/bin")  # nvm 里最新的 24
 LOCKS = pathlib.Path(f"/private/tmp/pnpm-store-operation-locks-{os.getuid()}")  # pnpm 装依赖前在这里拿锁，读和写缺一样都装不了
@@ -68,6 +69,13 @@ def same_as_home(root):
     if bad: raise SystemExit(f"家目录跟要发的提交对不上 {len(bad)} 处，停下：\n" + "\n".join(bad[:40]) + (f"\n还有 {len(bad) - 40} 处" if len(bad) > 40 else "") + "\n家里改过的先推上仓库合进 main，仓库里新的先 repo.py pull")
 
 
+def images_as_home(site):
+    """导出器会把文章引用的仓库里任何位置的图打进 assets/repo/；docs/、apps/wiki/ 以外的那些 same_as_home 看不到，这里比。"""
+    root = site / "assets/repo"; names = sorted((f.relative_to(root).as_posix(), f) for f in root.rglob("*") if f.is_file())
+    bad = [f"{'内容不一样' if (HOME / n).is_file() else '家里少了'}：{n}" for n, f in names if not n.startswith(tuple(f"{d}/" for d in SAME)) and not ((HOME / n).is_file() and (HOME / n).read_bytes() == f.read_bytes())]
+    if bad: raise SystemExit(f"站点里有 {len(bad)} 张仓库图跟家目录对不上，停下：\n" + "\n".join(bad[:40]) + "\n家里改过的先推上仓库合进 main，仓库里新的先 repo.py pull")
+
+
 def target(script):
     """站点仓库和分支以发布脚本里写的为准，这里不另记一份。"""
     got = dict(re.findall(r'^(WIKI_PAGES_(?:REPO|BRANCH))="\$\{\1:-([^}]+)\}"', script.read_text(), re.M)); return got["WIKI_PAGES_REPO"], got["WIKI_PAGES_BRANCH"]
@@ -91,6 +99,19 @@ def parsed(text):
 
 def page(f):
     p = parsed(f.read_text(encoding="utf-8")); return re.sub(r"\s+", " ", "".join(p.text)).strip(), p.img, p.jump
+
+
+def bare(markdown):
+    """摘要是 Markdown，网页上的字没有记号。两边过同一遍：链接只留文字，强调、代码、标题、列表、引用的记号和空白都去掉。"""
+    t = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", markdown); t = re.sub(r"(?m)^\s*(?:#{1,6}|>|[-*+]|\d+\.)\s+", "", t)
+    return re.sub(r"[*_`~\s]+", "", t)
+
+
+def overfull(body, summary):
+    """只放摘要的那页（整页 HTML）带了别的就回原因：没有摘要、长出一截、带图。摘要是空的回空串。"""
+    p = parsed(body); text, want = bare("".join(p.text)), bare(summary)
+    if want[:40] not in text or len(text) > len(want) + 600 or p.img: return f"页面 {len(text)} 字，摘要 {len(want)} 字{'，带图' if p.img else ''}"
+    return ""
 
 
 def pages(site): return {f.parent.relative_to(site).as_posix(): f for f in site.rglob("index.html") if ".git" not in f.parts}
@@ -163,13 +184,17 @@ def rehearse(a):
         out = must(boxed(root, "bash", script, WIKI_PAGES_REPO=f"file://{pages_git}", WIKI_LIBRARY_DIR=root / "library", WIKI_PAGES_DRY_RUN=1, WIKI_PAGES_REMOVED_OK=root / "removed-ok.txt"), "演练")
         site, live = src / ".temp/wiki-pages-rehearsed", root / "live"
         must(boxed(root, "git", "--git-dir", pages_git, "worktree", "add", "-q", "--detach", live, line), "检出线上版本")
+        if mine: images_as_home(site)
         got = compare(site, live, banned); hits, unread = sweep(src / "apps/wiki/content", {*got["new"], *got["changed"]}, public_check.rules())
+        only, built = summaries(), pages(site)  # 只放摘要的，推上去就公开了，推之前查
+        over = [f"{n}  {why}" for n, s in only.items() if (why := overfull(built[n].read_text(encoding="utf-8"), s) if n in built else "站点里没有这一页")]
+        (site / STAMP).write_text(digest(site))  # 放在算指纹之前，跟着一起推；同样的内容标记一样，换一张图就变
         shutil.rmtree(PENDING, ignore_errors=True); PENDING.mkdir(parents=True); shutil.move(site, PENDING / "site")
     finally:
         shutil.rmtree(root, ignore_errors=True)
     mark, size = digest(PENDING / "site", a.source, a.branch, commit), sum(f.stat().st_size for f in (PENDING / "site").rglob("*") if f.is_file()) / 1e6
-    stop = {"找不到的图": got["lost"], "还从仓库取的图": got["remote"], "stop 列的字": got["traces"]}; blocked = [k for k, v in stop.items() if v]
-    (PENDING / "state.json").write_text(json.dumps({"digest": mark, "commit": commit, "source": a.source, "branch": a.branch, "blocked": blocked, "new": got["new"], "summaries": summaries()}, ensure_ascii=False, indent=1))
+    stop = {"找不到的图": got["lost"], "还从仓库取的图": got["remote"], "stop 列的字": got["traces"], "只放摘要的页不对": over}; blocked = [k for k, v in stop.items() if v]
+    (PENDING / "state.json").write_text(json.dumps({"digest": mark, "commit": commit, "source": a.source, "branch": a.branch, "blocked": blocked, "new": got["new"], "summaries": only}, ensure_ascii=False, indent=1))
     came = f"来源 {a.source} 的 {a.branch}，提交 {commit[:9]}" + ("" if mine else "。不是默认来源，只能看，推不上去")
     lines = [f"# Wiki 演练 {mark}，{came}", "", f"语料库 {n} 篇。整站 {len(pages(PENDING / 'site'))} 页、{got['images']} 张图、{size:.0f} MB。", ""]
     for k, v in ({"新增的页面": got["new"], "消失的页面": got["gone"], "自动跳转的旧网址": got["jumps"], "正文变了的页面": got["changed"]} | stop | {"扫到的词，在这次新上线或改过的页面里": [h for x, h in hits if x == "新"], "扫到的词，线上本来就有的页面里": [h for x, h in hits if x == "旧"], "扫到的词，在页面以外的内容里": [h for x, h in hits if x == "外"], "没扫的": unread}).items():
@@ -203,38 +228,46 @@ def push(a):
 def record(s, repo):
     """推上去的这一份记进 data/wiki/last-push.json，live 照着查。站点仓库叫 <名字>.github.io，线上网址就是它。"""
     found = pages(PENDING / "site"); image = next((i for f in sorted(found.values()) for i in page(f)[1] if i.startswith("/")), "")
-    got = {"digest": s["digest"], "commit": s["commit"], "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "site": f"https://{repo.removesuffix('.git').rsplit('/', 1)[-1]}/", "repo": repo,
+    got = {"digest": s["digest"], "commit": s["commit"], "stamp": (PENDING / "site" / STAMP).read_text(), "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "site": f"https://{repo.removesuffix('.git').rsplit('/', 1)[-1]}/", "repo": repo,
            "image": image.lstrip("/"), "summaries": s.get("summaries", {}), "pages": {n: hashlib.sha256(f.read_bytes()).hexdigest() for n, f in sorted(found.items())}}
     (DATA / "last-push.json").write_text(json.dumps(got, ensure_ascii=False, indent=1))
 
 
 def live(a):
-    """每个网址都打得开、内容是推的那一份，首页标题对，抽查一张图，只放摘要的没带全文。回 0 都对，1 有不对的，3 线上还没换成。"""
+    """先认标记文件：线上换成了推的这一份，才逐个网址查内容、首页标题、一张图和只放摘要的页。回 0 都对，1 有不对的或没连上，3 线上还没换成。"""
     try: s = json.loads((DATA / "last-push.json").read_text())
     except (OSError, ValueError): raise SystemExit("还没有推过：data/wiki/last-push.json 读不到")
-    def get(path):
-        try: return web.get(s["site"] + path, timeout=20), ""
-        except OSError as e: return b"", str(getattr(e, "code", e))
+    def get(path, again=True):
+        """回 (内容, 状态码, 连不上的原因)，只有一样有。没拿到状态码的是连接问题，重试一次。"""
+        try: return web.get(s["site"] + path, timeout=20), "", ""
+        except OSError as e:
+            if code := getattr(e, "code", None): return b"", str(code), ""
+            return get(path, False) if again else (b"", "", str(e))
     at = lambda n: "" if n == "." else urllib.parse.quote(f"{n}/")
-    if (first := get(""))[1]: print(f"首页打不开（{first[1]}）：{s['site']}\n别的没接着查。是本机网络的问题就换个网络再跑"); return 1
-    with concurrent.futures.ThreadPoolExecutor(16) as ex: got = dict(zip(s["pages"], ex.map(lambda n: first if n == "." else get(at(n)), s["pages"])))
-    bad = [f"打不开（{why}）：{s['site']}{at(n)}" for n, (_, why) in got.items() if why]
-    # GitHub Pages 是整站一起换的：有页面还是别的内容，就是还没换上，这时打不开的新网址不能算坏
-    if old := [n for n, (body, why) in got.items() if not why and hashlib.sha256(body).hexdigest() != s["pages"][n]]:
-        print(f"线上还没换成推的这一份：{len(old)} 页还是别的内容，{len(bad)} 页打不开，例如 {s['site']}{at(old[0])}\nGitHub 推完要过几分钟才换上，这不算坏了，过一会儿再跑。进度看 {s['repo'].removesuffix('.git')}/actions；一直这样就查之后是不是又推过别的"); return 3
-    title = html.unescape(m[1]).strip() if (m := re.search(r"<title[^>]*>([^<]*)</title>", first[0].decode("utf-8", "replace"))) else ""
-    if not title.startswith(TITLE): bad.append(f"首页标题是「{title}」，应该是「{TITLE}」")
+    mark, code, lost = get(STAMP)
+    if lost: print(f"没连上 {s['site']}（{lost}）。这不说明发坏了，多半是本机网络，过一会儿再跑"); return 1
+    # 标记对不上或没有，就是 GitHub 还没换上；这时的 404 和旧内容都不算坏
+    if code or mark.decode("utf-8", "replace") != s["stamp"]:
+        print(f"线上还没换成推的这一份（{f'标记文件 {code}' if code else '标记还是别的'}）：{s['site']}\nGitHub 推完要过几分钟才换上，这不算坏了，过一会儿再跑。进度看 {s['repo'].removesuffix('.git')}/actions；一直这样就查之后是不是又推过别的"); return 3
+    with concurrent.futures.ThreadPoolExecutor(16) as ex: got = dict(zip(s["pages"], ex.map(lambda n: get(at(n)), s["pages"])))
+    bad = [f"打不开（{code}）：{s['site']}{at(n)}" for n, (_, code, _) in got.items() if code]
+    down = [f"{s['site']}{at(n)}（{why}）" for n, (_, _, why) in got.items() if why]
+    bad += [f"内容跟推的不一样：{s['site']}{at(n)}" for n, (body, code, why) in got.items() if not code and not why and hashlib.sha256(body).hexdigest() != s["pages"][n]]
+    title = ""
+    if "." in got and not any(got["."][1:]):
+        title = html.unescape(m[1]).strip() if (m := re.search(r"<title[^>]*>([^<]*)</title>", got["."][0].decode("utf-8", "replace"))) else ""
+        if not title.startswith(TITLE): bad.append(f"首页标题是「{title}」，应该是「{TITLE}」")
     if s["image"]:
-        body, why = get(s["image"])
-        if why or not picture(body): bad.append(f"图打不开（{why or '不是图片'}）：{s['site']}{s['image']}")
-    squash = lambda x: re.sub(r"\s+", "", x)
+        body, code, why = get(s["image"])
+        if why: down.append(f"{s['site']}{s['image']}（{why}）")
+        elif code or not picture(body): bad.append(f"图打不开（{code or '不是图片'}）：{s['site']}{s['image']}")
     for name, summary in s["summaries"].items():
         if name not in got: bad.append(f"只放摘要的那页推的时候就没有：{s['site']}{at(name)}"); continue
-        body, why = got[name]
-        if why: continue  # 打不开的上面点过名了
-        p = parsed(body.decode("utf-8", "replace")); text, want = squash("".join(p.text)), squash(summary)
-        if want[:40] not in text or len(text) > len(want) + 600 or p.img: bad.append(f"不是只有摘要（页面 {len(text)} 字，摘要 {len(want)} 字{'，带图' if p.img else ''}）：{s['site']}{at(name)}")
-    if bad: print(f"线上有 {len(bad)} 处不对（指纹 {s['digest']}）：\n" + "\n".join(f"- {x}" for x in bad)); return 1
+        body, code, why = got[name]
+        if not code and not why and (over := overfull(body.decode("utf-8", "replace"), summary)): bad.append(f"不是只有摘要（{over}）：{s['site']}{at(name)}")
+    said = [f"线上有 {len(bad)} 处不对（指纹 {s['digest']}）：", *(f"- {x}" for x in bad)] if bad else []
+    if down: said += [f"没连上 {len(down)} 个（重试过一次还不行，多半是网络，过一会儿再跑，不算发坏了）：", *(f"- {x}" for x in down)]
+    if said: print("\n".join(said)); return 1
     print(f"线上查好了，是指纹 {s['digest']}（提交 {s['commit'][:9]}）那一份：{len(got)} 页都打得开、内容一致，首页标题是「{title}」，抽查的图打得开，只放摘要的 {len(s['summaries'])} 页没带全文\n{s['site']}")
 
 
