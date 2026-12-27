@@ -77,4 +77,4 @@ python3 skills/internalization/scripts/repo.py pull
 
 ## 怎么知道成了
 
-`repo.py look` 打印「跟仓库里的一样，没有要推的」，说明两边一致；改过脚本的，脚本测试全过。
+`repo.py look` 打印「跟 main 一样，没有要推的」，说明两边一致；改过脚本的，脚本测试全过。
