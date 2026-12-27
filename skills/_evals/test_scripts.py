@@ -168,6 +168,32 @@ class Kb(unittest.TestCase):
                 if (kb.HOME / f).exists(): os.utime(kb.HOME / f, (t - 100, t - 100))  # 换成更早的时间也算改过
             self.assertFalse(fresh(), files); quiet(kb.index); self.assertTrue(fresh(), files)
 
+    def test_链接钉的版本里没有或不一样的_成稿不给链接_检索和原文带标记(self):
+        book = '# 表\n\n<a id="I-001"></a>\n\n## I-001：旧题\n\n旧正文段落。\n'
+        self.home_docs(**{"docs/research/g/001-same.md": "# 同\n\n一样的段落。\n", "docs/research/g/002-changed.md": "# 改\n\n原来的段落。\n", self.BOOK: book})
+        repo = kb.HOME / "data/repos/maxwell.git"; sh(kb.HOME, "git", "init", "-q", "--bare", str(repo))
+        git = lambda *a: sh(kb.HOME, "git", "--git-dir", str(repo), "--work-tree", str(kb.HOME), "-c", "user.name=t", "-c", "user.email=t@example.com", *a)
+        git("add", "docs"); git("commit", "-qm", "x"); git("update-ref", "refs/sync/base", "HEAD")
+        self.home_docs(**{"docs/research/g/002-changed.md": "# 改\n\n改过的段落。\n", "docs/research/g/003-new.md": "# 新\n\n新写的段落。\n",
+                          self.BOOK: book + '\n---\n\n<a id="I-002"></a>\n\n## I-002：新题\n\n新正文段落。\n'})
+        docs = ("001-same", "002-changed", "003-new", "I-001", "I-002")
+        def look():
+            quiet(kb.index); ids = dict(kb.db().execute("select doc, min(id) from chunk group by doc").fetchall())
+            return ids, self.cite("".join(f"一句话[k{ids[x]}]。\n\n" for x in docs))
+        ids, (code, out) = look(); self.assertEqual(code, 0, out)
+        for there in ("001-same.md)", "issue.md#I-001)"): self.assertIn(there, out)
+        for gone in ("002-changed.md)", "003-new.md)", "issue.md#I-002)"): self.assertNotIn(gone, out)
+        for title, doc in (("改", "002-changed"), ("新", "003-new"), ("I-002：新题", "I-002")):
+            self.assertIn(f"（《{title}》，还没推上去", out); self.assertIn(f"要看：《{title}》（{doc}）", out)
+        self.assertNotIn("（《同》", out); self.assertNotIn("没法确认", out)
+        found = quiet(kb.cmd_search, Args(words=["段落"], k=20, src=None, doc=None))[1]
+        for doc in docs: self.assertEqual(bool(re.search(f"（{doc}）〔未推〕$", found, re.M)), doc in ("002-changed", "003-new", "I-002"), (doc, found))
+        for doc in ("001-same", "003-new"): self.assertEqual("〔未推〕" in quiet(kb.cmd_show, Args(id=f"k{ids[doc]}", around=0))[1], doc == "003-new")
+        git("update-ref", "-d", "refs/sync/base"); ids, (code, out) = look()
+        self.assertIn("没法确认推没推", out); self.assertNotIn("还没推上去", out)
+        for there in ("002-changed.md)", "003-new.md)", "issue.md#I-002)"): self.assertIn("/blob/main/docs/", out); self.assertIn(there, out)
+        self.assertIn("没法确认推没推", quiet(kb.cmd_search, Args(words=["段落"], k=20, src=None, doc=None))[1])
+
     def test_数字对不上要提醒(self):
         self.build()
         self.assertIn("没看到数字 78", self.cite("压缩后剩 78% [k1]。")[1])
@@ -1458,7 +1484,8 @@ say() { printf '%s\\n' "$*" >> "$UV_PROJECT_ENVIRONMENT/calls"; }
 case "$1" in
 venv) py="$UV_PYTHON_INSTALL_DIR/cpython-3.13/bin"; for last; do :; done; mkdir -p "$py" "$last/bin" "$UV_CACHE_DIR"
       printf '#!/bin/sh\\n' > "$py/python3.13"; chmod +x "$py/python3.13"; ln -s "$py/python3.13" "$last/bin/python"; echo "home = $py" > "$last/pyvenv.cfg"; say "$@" ;;
-sync) say "$@"; env >> "$UV_PROJECT_ENVIRONMENT/calls"
+sync) say "$@"; env >> "$UV_PROJECT_ENVIRONMENT/calls"; hold="$(dirname "$0")/hold"
+      if [ -f "$hold" ]; then echo $$ > "$UV_PROJECT_ENVIRONMENT/waiting"; i=0; while [ -f "$hold" ] && [ $i -lt 600 ]; do sleep 0.05; i=$((i+1)); done; fi
       if touch "@OUT/leak" 2>/dev/null; then exit 9; fi
       if [ -f "@OUT/../bin/link" ]; then ln -sfn "@OUT/../precious" "$UV_PROJECT_ENVIRONMENT/pyvenv.cfg"; fi
       if [ -f "@OUT/../bin/fail" ]; then echo "装到一半坏了" >&2; exit 1; fi ;;
@@ -1478,7 +1505,7 @@ esac
     def test_装在沙箱里_装全了才换上去_半路失败原来那份照用(self):
         d, env, install = self.installer(); out, app = d / "outside", intake.PERCEIVES
         code, said = install(); self.assertEqual(code, 0, said); self.assertEqual(list(out.iterdir()), [], "沙箱外写不进去")
-        self.assertEqual(sorted(p.name for p in env.iterdir()), [".venv", "lock.sha256", "python"])
+        self.assertEqual(sorted(p.name for p in env.iterdir()), [".lock", ".venv", "lock.sha256", "python"])
         self.assertEqual(os.readlink(env / ".venv/bin/python"), str(env / "python/cpython-3.13/bin/python3.13")); self.assertEqual((env / ".venv/pyvenv.cfg").read_text(), f"home = {env}/python/cpython-3.13/bin\n")
         self.assertEqual((env / "lock.sha256").read_text().strip(), hashlib.sha256("锁".encode()).hexdigest())
         calls = (env / ".venv/calls").read_text(); first, second = [x.split() for x in calls.splitlines() if x.startswith(("venv ", "sync "))]
@@ -1488,7 +1515,7 @@ esac
         for k in ("HOME", "TMPDIR", "UV_CACHE_DIR", "UV_PYTHON_INSTALL_DIR"): self.assertTrue(given[k].startswith(f"{env}/.new-"), (k, given[k]))
         (env / ".venv/old").write_text("原来那份"); (d / "bin/fail").write_text("")
         with self.assertRaisesRegex(SystemExit, "装到一半坏了"): install()
-        self.assertEqual(sorted(p.name for p in env.iterdir()), [".venv", "lock.sha256", "python"]); self.assertEqual((env / ".venv/old").read_text(), "原来那份")
+        self.assertEqual(sorted(p.name for p in env.iterdir()), [".lock", ".venv", "lock.sha256", "python"]); self.assertEqual((env / ".venv/old").read_text(), "原来那份")
         with unittest.mock.patch.object(intake, "ENV", env): self.assertEqual(quiet(intake.tools, Args(install=False))[0], 0)
         (d / "bin/fail").unlink(); self.assertEqual(install()[0], 0); self.assertFalse((env / ".venv/old").exists(), "装全了换成新的")
 
@@ -1497,7 +1524,7 @@ esac
         def plant(): stamp.unlink(missing_ok=True); stamp.symlink_to(precious)
         def stops():
             with self.assertRaisesRegex(SystemExit, "lock.sha256 是软链接"): install()
-            self.assertEqual(precious.read_bytes(), b"keep\n"); self.assertEqual([p.name for p in env.glob(".*") if p.name != ".venv"], [], "半成品删掉了")
+            self.assertEqual(precious.read_bytes(), b"keep\n"); self.assertEqual([p.name for p in env.glob(".*") if p.name not in (".venv", ".lock")], [], "半成品删掉了")
         env.mkdir(); plant(); stops(); self.assertEqual([p.name for p in env.iterdir()], ["lock.sha256"], "装之前就停")
         stamp.unlink(); self.assertEqual(install()[0], 0); (env / ".venv/old").write_text("原来那份")
         run, relink = intake.sandbox.run, intake.relink
@@ -1512,9 +1539,96 @@ esac
         stamp.unlink(); self.assertEqual(install()[0], 0); (env / ".venv/old").write_text("原来那份"); (d / "bin/link").write_text("")  # 装进来的代码自己放软链接
         with self.assertRaisesRegex(SystemExit, "pyvenv.cfg 是软链接"): install()
         self.assertEqual(precious.read_bytes(), b"keep\n"); self.assertEqual((env / ".venv/old").read_text(), "原来那份")
+        (d / "bin/link").unlink(); stamp.unlink(); self.assertEqual(install()[0], 0); (env / ".lock").unlink(); (env / ".lock").symlink_to(precious)
+        with self.assertRaisesRegex(SystemExit, r"\.lock 是软链接"): install()
+        self.assertEqual(precious.read_bytes(), b"keep\n")
         link = d / "linked"; (d / "real").mkdir(); link.symlink_to(d / "real")
         with self.assertRaisesRegex(SystemExit, "软链接"): install(link)
         self.assertEqual(list((d / "real").iterdir()), [])
+
+    def running(self, d, env):
+        """另开一个进程装，停在假 uv 下载那一步。返回 (进程, 沙箱里那个 shell 的进程号)。"""
+        (d / "bin/hold").write_text("")
+        p = subprocess.Popen([sys.executable, "-I", "-B", str(SKILLS / "internalization/scripts/intake.py"), "tools", "--install"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             env={**os.environ, "MAXWELL_HOME": HOME, "MAXWELL_PERCEIVES_ENV": str(env), "PATH": f"{d}/bin:{os.environ['PATH']}"})
+        def end(): (d / "bin/hold").unlink(missing_ok=True); p.kill(); p.communicate()
+        self.addCleanup(end)
+        for _ in range(600):
+            if got := [t for f in env.glob(".new-*/.venv/waiting") if (t := f.read_text().strip())]: return p, int(got[0])
+            threading.Event().wait(0.05)
+        end(); self.fail("没走到下载那一步")
+
+    def alive(self, pid):
+        try: os.kill(pid, 0); return True
+        except ProcessLookupError: return False
+
+    def ok(self, env):
+        with unittest.mock.patch.object(intake, "ENV", env): return quiet(intake.tools, Args(install=False))[0] == 0
+
+    def test_两个一起装_后来的退出说有人在装_不碰先装的(self):
+        d, env, install = self.installer(); p, _ = self.running(d, env)
+        before = sorted(x.name for x in env.iterdir())
+        with self.assertRaisesRegex(SystemExit, "正在"): install()
+        self.assertEqual(sorted(x.name for x in env.iterdir()), before)
+        (d / "bin/hold").unlink(); said = p.communicate(timeout=60)
+        self.assertEqual(p.returncode, 0, said); self.assertTrue(self.ok(env))
+
+    def test_不是自己装过的目录_点名停下_一个文件都不动(self):
+        d, env, install = self.installer()
+        def lay(files):
+            shutil.rmtree(env, ignore_errors=True)
+            for name, body in files.items(): f = env / name; f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(body.encode())
+        tree = lambda: {f.relative_to(env).as_posix(): f.read_bytes() for f in env.rglob("*") if f.is_file()}
+        mine = {".venv/mine": "我的", "python/binding.py": "源码", ".old-notes/x": "笔记", ".new-abcdefgh/y": "草稿"}
+        for files in (mine, {**mine, "lock.sha256": "0" * 64 + "\n", ".venv/pyvenv.cfg": "home = /usr/bin\n"}, {**mine, ".lock": "别的程序的锁"}):
+            lay(files); was = tree()
+            with self.assertRaisesRegex(SystemExit, "有别的东西"): install()
+            self.assertEqual(tree(), was, sorted(files))
+        lay({}); env.mkdir(); self.assertEqual(install()[0], 0, "空文件夹")
+        (env / ".lock").unlink(); self.assertEqual(install()[0], 0, "现在默认位置那份没有锁文件，照样认得")
+        lay({".new-abcdefgh/y": "半截"}); (env / ".lock").write_bytes(intake.MARK); self.assertEqual(install()[0], 0, "第一次装到一半被杀")
+
+    def test_换目录那几秒断了_下次先放回原来那份_装失败也还在(self):
+        d, env, install = self.installer(); self.assertEqual(install()[0], 0); (env / ".venv/old").write_text("原来那份"); (d / "bin/fail").write_text("")
+        for moved in (("lock.sha256",), ("lock.sha256", ".venv"), ("lock.sha256", ".venv", "python")):
+            gone = env / ".old-abcdefgh"; gone.mkdir()
+            for name in moved: (env / name).rename(gone / name)
+            if "python" in moved: (env / ".venv").mkdir(); (env / ".venv/half").write_text("新的半成品"); (env / "lock.sha256").write_text("写了一半")
+            if "python" in moved: (env / ".lock").unlink(missing_ok=True)  # 没有锁文件时，只凭 .old-* 里完整的一份也认得
+            with self.assertRaisesRegex(SystemExit, "装到一半坏了"): install()
+            self.assertEqual((env / ".venv/old").read_text(), "原来那份", moved); self.assertFalse((env / ".venv/half").exists()); self.assertTrue(self.ok(env), moved)
+            self.assertEqual(sorted(x.name for x in env.iterdir()), [".lock", ".venv", "lock.sha256", "python"], moved)
+
+    def test_记号写到一半失败_新建的删掉_原来那份连记号放回去(self):
+        d, env, install = self.installer(); self.assertEqual(install()[0], 0); (env / ".venv/old").write_text("原来那份")
+        def full(path, mode="r", *a, **k):
+            f = open(path, mode, *a, **k)
+            if mode == "x":
+                def boom(text): raise OSError(28, "磁盘满了")
+                f.write = boom
+            return f
+        with unittest.mock.patch.object(intake, "open", full, create=True), self.assertRaisesRegex(OSError, "磁盘满了"): install()
+        self.assertEqual((env / ".venv/old").read_text(), "原来那份"); self.assertTrue(self.ok(env))
+        rmtree = shutil.rmtree  # 半成品的 .venv 删不掉：记号不能放回去，下次再装时换回原来那份
+        def stuck(path, *a, **k): path == env / ".venv" or rmtree(path, *a, **k)
+        with unittest.mock.patch.object(intake, "open", full, create=True), unittest.mock.patch.object(shutil, "rmtree", stuck), self.assertRaisesRegex(OSError, "磁盘满了"): install()
+        self.assertFalse(self.ok(env), "半套环境不能看着像装好了"); (d / "bin/fail").write_text("")
+        with self.assertRaisesRegex(SystemExit, "装到一半坏了"): install()
+        self.assertEqual((env / ".venv/old").read_text(), "原来那份"); self.assertTrue(self.ok(env))
+
+    def test_装的当中被停_子进程一起停_半成品删掉_原来那份在_装完信号处理还回去(self):
+        import signal
+        d, env, install = self.installer(); was = [signal.getsignal(x) for x in (signal.SIGTERM, signal.SIGHUP)]
+        self.assertEqual(install()[0], 0); (env / ".venv/old").write_text("原来那份")
+        self.assertEqual([signal.getsignal(x) for x in (signal.SIGTERM, signal.SIGHUP)], was)
+        for sig in (signal.SIGTERM, signal.SIGHUP):
+            p, child = self.running(d, env); p.send_signal(sig); said = p.communicate(timeout=60)
+            for _ in range(100):
+                if not self.alive(child): break
+                threading.Event().wait(0.05)
+            self.assertFalse(self.alive(child), f"{sig.name}：子进程还在跑"); self.assertIn(sig.name, said[1])
+            self.assertEqual(sorted(x.name for x in env.iterdir()), [".lock", ".venv", "lock.sha256", "python"], sig.name)
+            self.assertEqual((env / ".venv/old").read_text(), "原来那份"); (d / "bin/hold").unlink()
 
     def test_一段没写出文件就当空的_打出原因_记进blank(self):
         self.env(); pdf = pathlib.Path(tempfile.mkdtemp(dir=HOME)) / "a.pdf"; pdf.write_bytes(b"%PDF-x"); intake.STAGING.mkdir(parents=True, exist_ok=True)

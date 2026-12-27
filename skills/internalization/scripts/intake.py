@@ -11,7 +11,7 @@ redo 只重跑几页、接回原位：挨个试引擎取最好的，伤到别的
 PDF 每 40 页转一段，排队跑：一段一到几分钟，内存峰值约 3.6 GB。只转可信来源的 PDF。
 转换程序跑家目录 apps/perceives/src 的代码，它要的包装在家目录外（默认 ~/.local/share/attention/perceives/，MAXWELL_PERCEIVES_ENV 换地方）。
 """
-import argparse, datetime as dt, hashlib, html.parser, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+import argparse, contextlib, datetime as dt, fcntl, hashlib, html.parser, json, os, pathlib, re, shutil, signal, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve()
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[2] / "perception/scripts")]
@@ -22,6 +22,8 @@ STAGING = kb.DATA / "staging"
 PERCEIVES = kb.HOME / "apps/perceives"
 ENV = pathlib.Path(os.environ.get("MAXWELL_PERCEIVES_ENV") or "~/.local/share/attention/perceives").expanduser()  # 里面是 .venv、python 和 lock.sha256
 INSTALL = "python3 skills/internalization/scripts/intake.py tools --install"
+PARTS = ("lock.sha256", ".venv", "python")  # 一份装好的环境，按换目录时挪开的顺序
+MARK = b"maxwell perceives env\n"  # 写进 ENV/.lock：这个目录归本脚本管
 CLI = "import sys; sys.path.insert(0, sys.argv.pop(1)); from negentropy.perceives.cli.app import app; sys.argv[0] = 'perceives'; app()"
 KEEP = ("PATH", "HOME", "TMPDIR", "LANG", "HF_HOME")
 PROXIES = ("HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY")  # 大小写两种写法都认、都给
@@ -65,26 +67,100 @@ def relink(new, root):
     cfg.write_text(cfg.read_text().replace(old, f"{root}/"))
 
 
+def sealed(d):
+    """d 里有没有写全了的记号。"""
+    f = d / "lock.sha256"
+    return not f.is_symlink() and f.is_file() and re.fullmatch(r"[0-9a-f]{64}\n?", f.read_text(errors="replace")) is not None
+
+
+def installed(d, root):
+    """d 里放着本脚本装好的环境：记号写全了，venv 用的解释器在 root/python 里。"""
+    cfg = d / ".venv/pyvenv.cfg"
+    if not sealed(d) or (d / ".venv").is_symlink() or not cfg.is_file(): return False
+    home = re.search(r"(?m)^home *= *(.+)$", cfg.read_text(errors="replace"))
+    return bool(home) and home[1].startswith(f"{root}/python/")
+
+
+def ours(root):
+    """这个目录能不能动：空的，本脚本装过的，或是装到一半的。"""
+    mark = (root / ".lock").read_bytes() if (root / ".lock").is_file() else None
+    if mark == MARK or {p.name for p in root.iterdir()} <= {".DS_Store", *([".lock"] if mark == b"" else [])}: return True
+    return any(installed(d, root) for d in (root, *root.glob(".old-*")) if not d.is_symlink())
+
+
+def put_back(old, root):
+    """old 里原来那份挪回 root，记号最后放。哪样的位置被占着就停在那里：记号不能盖在半套环境上。"""
+    for name in PARTS[::-1]:
+        if os.path.lexists(old / name):
+            if os.path.lexists(root / name): return
+            (old / name).rename(root / name)
+
+
+def recover(root):
+    """上次换目录中途断了：原来那份连记号还在 .old-*，正式位置没记上。先放回去。"""
+    if sealed(root): return
+    for old in sorted(root.glob(".old-*")):
+        if old.is_symlink() or not sealed(old): continue
+        for name in PARTS:
+            if os.path.lexists(old / name) and os.path.lexists(at := root / name):  # 正式位置上现在的是半成品
+                shutil.rmtree(at) if at.is_dir() and not at.is_symlink() else at.unlink()
+        return put_back(old, root)
+
+
+@contextlib.contextmanager
+def alone(root):
+    """同一时间只许一个在装：锁住 root/.lock，拿不到就退出。"""
+    with open(os.open(root / ".lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600), "r+b") as f:
+        try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError: sys.exit(f"另一个进程正在往 {root} 装，等它装完再试")
+        yield f
+
+
+@contextlib.contextmanager
+def stoppable(*signals):
+    """这一段里收到这些信号就当退出处理，停子进程和清理都跑得到；出了这一段换回原来的处理。"""
+    def stop(number, frame):
+        for s in signals: signal.signal(s, signal.SIG_IGN)  # 清理的时候别再打断
+        sys.exit(f"收到 {signal.Signals(number).name}，停下了，半成品删掉了")
+    before = {s: signal.signal(s, stop) for s in signals if signal.getsignal(s) != signal.SIG_IGN}  # nohup 忽略掉的不接
+    try: yield
+    finally:
+        for s, handler in before.items(): signal.signal(s, handler)
+
+
 def install():
     """照 apps/perceives/uv.lock 装转换环境。装依赖会执行别人的代码（有几个包要现场编译），所以跟简报工具一样关在系统沙箱里。
-    沙箱只写得到 ENV/.new-*：装全了先挪到正式位置，在外面改路径、记 lock.sha256，不在沙箱写得到的地方动笔。半路失败删掉半成品，原来那份照用。"""
+    只动空目录和本脚本装过的目录，同一时间只许一个在装。沙箱只写得到 ENV/.new-*：装全了先挪到正式位置，在外面改路径、记 lock.sha256。
+    半路失败、被停、断电，原来那份要么原样留着，要么下次开头放回去。"""
     uv = pathlib.Path(shutil.which("uv") or sys.exit("先装好 uv")).resolve()
-    lock = (PERCEIVES / "uv.lock").read_bytes()
-    if ENV.is_symlink(): sys.exit(f"{ENV} 是软链接，不往里装。用 MAXWELL_PERCEIVES_ENV 指到实在的文件夹")
+    digest = hashlib.sha256((PERCEIVES / "uv.lock").read_bytes()).hexdigest()
+    if ENV.is_symlink() or ENV.exists() and not ENV.is_dir(): sys.exit(f"{ENV} 是软链接或不是文件夹，不往里装。用 MAXWELL_PERCEIVES_ENV 指到实在的文件夹")
     ENV.mkdir(parents=True, exist_ok=True)
     root = ENV.resolve()
-    stamp = root / "lock.sha256"
 
-    def check_stamp():  # 记号要独占新建：那个位置只能空着，或是上次写的普通文件
-        if stamp.is_symlink() or stamp.exists() and not stamp.is_file(): sys.exit(f"{stamp} 是软链接或不是普通文件，停下了。删掉它再装")
+    def plain(name):  # 锁和记号只认普通文件
+        if (f := root / name).is_symlink() or f.exists() and not f.is_file(): sys.exit(f"{f} 是软链接或不是普通文件，停下了。删掉它再装")
 
-    check_stamp()
-    for stale in (*root.glob(".new-*"), *root.glob(".old-*")): shutil.rmtree(stale, ignore_errors=True)  # 上次被掐断留下的
+    def mine():
+        if not ours(root): sys.exit(f"{root} 里有别的东西，不像本脚本装过的环境目录，一个文件都没动。用 MAXWELL_PERCEIVES_ENV 指到空文件夹")
+
+    plain(".lock"); plain("lock.sha256"); mine()  # 不是自己的目录，连锁文件都不建
+    with stoppable(signal.SIGTERM, signal.SIGHUP), alone(root) as held:
+        mine()  # 拿到锁以后再看一次
+        held.write(MARK); held.truncate(); held.flush()
+        recover(root)
+        for stale in (*root.glob(".new-*"), *root.glob(".old-*")): shutil.rmtree(stale, ignore_errors=True)  # 上次被掐断留下的
+        build(uv, root, digest, lambda: plain("lock.sha256"))
+
+
+def build(uv, root, digest, check_stamp):
+    """在 root/.new-* 里装全，再换上去。"""
     new, old = (pathlib.Path(tempfile.mkdtemp(prefix=p, dir=root)) for p in (".new-", ".old-"))  # old 放原来那份，沙箱写不到
     env = {"HOME": str(new / "home"), "TMPDIR": str(new / "tmp"), "PATH": f"{uv.parent}:/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "en_US.UTF-8", "UV_NO_CONFIG": "1",
            "UV_PYTHON_INSTALL_DIR": str(new / "python"), "UV_PYTHON_PREFERENCE": "only-managed", "UV_CACHE_DIR": str(new / "cache"), "UV_PROJECT_ENVIRONMENT": str(new / ".venv")}
     steps = ([uv, "venv", "--relocatable", "--python", "3.13", new / ".venv"],
              [uv, "sync", "--project", PERCEIVES, "--frozen", "--no-dev", "--no-install-project", "--compile-bytecode", "--python", "3.13"])
+    done = False
     try:
         for d in ("home", "tmp"): (new / d).mkdir()
         for cmd in steps:
@@ -93,24 +169,28 @@ def install():
         odd = [x for x in (new, new / ".venv", new / "python", new / ".venv/pyvenv.cfg") if x.is_symlink() or not x.exists()]  # 装进来的代码能在 new 里放软链接
         if odd: sys.exit(f"装出来的 {odd[0].relative_to(root)} 是软链接或根本没有，半成品删掉了，原来那份照用")
         check_stamp()
-        moved = []
+        moved, stamped = [], False
         try:
-            for name in ("lock.sha256", ".venv", "python"):  # 原来那份整套挪开，记号先走：换到一半断了，算没装
+            for name in PARTS:  # 原来那份整套挪开，记号先走：换到一半断了，算没装
                 if os.path.lexists(root / name): (root / name).rename(old / name)
             for name in (".venv", "python"):
                 (new / name).rename(root / name); moved.append(name)
             relink(new, root)
             try:
-                with open(stamp, "x") as f: f.write(hashlib.sha256(lock).hexdigest() + "\n")
+                with open(root / "lock.sha256", "x") as f:
+                    stamped = True
+                    f.write(digest + "\n")
             except FileExistsError:
                 check_stamp(); raise
+            done = True
         except BaseException:
+            if stamped: (root / "lock.sha256").unlink(missing_ok=True)  # 这次新建的，写没写全都不算数
             for name in moved: shutil.rmtree(root / name, ignore_errors=True)
-            for name in ("python", ".venv", "lock.sha256"):
-                if os.path.lexists(old / name) and not os.path.lexists(root / name): (old / name).rename(root / name)
+            put_back(old, root)
             raise
     finally:
-        for d in (new, old): shutil.rmtree(d, ignore_errors=True)
+        shutil.rmtree(new, ignore_errors=True)
+        if done or not any(os.path.lexists(old / name) for name in (".venv", "python")): shutil.rmtree(old, ignore_errors=True)  # 没放回去的留给下次
 
 
 def tools(a):

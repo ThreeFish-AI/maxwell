@@ -19,6 +19,7 @@ DB = DATA / "index/kb.sqlite"
 BOOK = "docs/.agents/issue.md"  # 踩坑记录；精读在 docs/research/。都读家目录里现在的文件
 REPO = HOME / "data/repos/maxwell.git"  # 推送脚本的本地仓库，只用它认链接钉到哪个提交
 WEB = "https://github.com/ThreeFish-AI/maxwell/blob"
+UNSURE = "精读和踩坑记录没法确认推没推（没有同步仓库），链接指到 main"
 SIZE = 1400  # 一段的目标字符数
 WEAK = 0.47  # 最好的一段按词的分量只盖住这么多，就提示偏弱。40 题实测：没答案的 10 题有 9 题在线下，有答案的 30 题有 7 题也在线下，所以只提示、不下结论
 CJK = r"㐀-䶿一-鿿豈-﫿"
@@ -139,6 +140,34 @@ def fingerprint():
     return h.hexdigest()
 
 
+def blocks(issues):
+    """踩坑记录按条拆开。"""
+    return re.split(r"(?m)^(?=## I-\d+)", issues)[1:]
+
+
+def entry(block):
+    """拿来比的一条：下一条前面的空行、分隔线和锚点落在这条末尾，不算它的。"""
+    lines = block.split("\n")
+    while lines and re.fullmatch(r"\s*(?:-{3,}|<a\s[^>]*></a>)?\s*", lines[-1]): lines.pop()
+    return "\n".join(lines)
+
+
+def unpushed(head):
+    """链接钉的那个提交里没有、或内容不一样的精读和踩坑记录，回它们的链接。没有同步仓库时没法比，回 None。"""
+    if head == "main": return None
+    git = lambda *a: subprocess.run(["git", "--git-dir", str(REPO), *a], capture_output=True, check=True).stdout
+    listed = git("ls-tree", "-r", "-z", head, "--", "docs/research", BOOK).split(b"\0")
+    there = {name.decode(): meta.split()[2].decode() for meta, name in (line.split(b"\t", 1) for line in listed if line)}
+    gone = []
+    for name, f in notes().items():
+        data = f.read_bytes()
+        if there.get(name) == hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest(): continue  # git 给这份内容的编号
+        if name != BOOK: gone.append(f"{WEB}/{head}/{name}"); continue
+        then = set(map(entry, blocks(git("cat-file", "blob", there[name]).decode("utf-8", "replace")))) if name in there else set()
+        gone += [f"{WEB}/{head}/{BOOK}#{re.match(r'## (I-[0-9]+)', b)[1]}" for b in blocks(data.decode("utf-8", "replace")) if entry(b) not in then]  # 踩坑记录一条一条比
+    return gone
+
+
 def front(text):
     """拆开 YAML 头，只取标题、简介和日期。"""
     m = re.match(r"\A---\n(.*?)\n---\n", text, re.S)
@@ -148,7 +177,7 @@ def front(text):
     return got, text[m.end():]
 
 
-def sources():
+def sources(head=None):
     """产出 (来源, 编号, 标题, 链接, 日期, 正文, 找页码的函数)。语料库、精读和经验都读家目录里的文件。"""
     bodiless = []  # 只放了元数据和摘要的书
     for meta in sorted(CORPUS.glob("*/meta.json")):
@@ -160,7 +189,7 @@ def sources():
                (meta.parent / "doc.md").read_text(), page_finder(meta.parent / "source.pdf"))
     if bodiless:
         print(f"没有正文 doc.md，没进索引：{'、'.join(bodiless)}", file=sys.stderr)
-    head, files, none = commit(), notes(), lambda text: None
+    head, files, none = head or commit(), notes(), lambda text: None
     for what, here in (("docs/research，精读", any(n != BOOK for n in files)), (f"{BOOK}，踩坑记录", BOOK in files)):
         if not here: print(f"家目录里没有 {what}没进索引", file=sys.stderr)
     files = {name: f.read_text("utf-8", "replace") for name, f in files.items()}
@@ -171,7 +200,7 @@ def sources():
         title = info.get("title") or (re.sub(r"[*_`]+", "", h1.group(1)).strip() if h1 else pathlib.Path(name).stem)
         text = f"{info.get('description', '')}\n\n{text}"
         yield "research", pathlib.Path(name).stem, title, f"{WEB}/{head}/{name}", info.get("as-of") or info.get("date") or "", text, none
-    for block in re.split(r"(?m)^(?=## I-\d+)", issues)[1:]:
+    for block in blocks(issues):
         title = re.sub(r"[*_`]+", "", block.splitlines()[0][3:]).strip()
         num = re.match(r"I-\d+", title).group(0)
         yield "issue", num, title, f"{WEB}/{head}/{BOOK}#{num}", "", block, none
@@ -187,17 +216,20 @@ def index():
       create virtual table fts using fts5(title, heading, body, content='', tokenize='porter unicode61 remove_diacritics 2');
       create table info(k text primary key, v text);""")
     n, docs = 0, collections.Counter()
-    for src, doc, title, url, date, text, find in sources():
+    for src, doc, title, url, date, text, find in sources(head):
         docs[src] += 1
         for ord_, (heading, body) in enumerate(merge(split(text, title))):
             n += 1
             con.execute("insert into chunk values(?,?,?,?,?,?,?,?,?,?)", (n, src, doc, title, url, date, heading, ord_, find(body), body))
             con.execute("insert into fts(rowid,title,heading,body) values(?,?,?,?)", (n, grams(title), grams(heading), grams(html.unescape(body))))
-    con.executemany("insert into info values(?,?)", [("built", dt.datetime.now().isoformat(timespec="seconds")), ("docs", json.dumps(docs)), ("chunks", str(n)), ("repo", head), ("notes", seen)])
+    gone = unpushed(head)
+    con.executemany("insert into info values(?,?)", [("built", dt.datetime.now().isoformat(timespec="seconds")), ("docs", json.dumps(docs)), ("chunks", str(n)), ("repo", head), ("notes", seen), ("unpushed", json.dumps(gone))])
     con.commit()
     con.close()
     tmp.replace(DB)
     print(f"索引建好：{dict(docs)}，{n} 段，{DB.stat().st_size / 1e6:.0f} MB，链接指到 {head[:9]}")
+    if gone is None: print(UNSURE)
+    elif gone: print(f"还没推上去或还没拿回家的 {len(gone)} 条，引用时不给链接：{'、'.join(u.rsplit('#' if '#' in u else '/', 1)[1] for u in gone[:8])}{'……' if len(gone) > 8 else ''}")
 
 
 def db():
@@ -206,6 +238,17 @@ def db():
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     return con
+
+
+def lost(con):
+    """建索引时比出来的、链接打不开或是旧版的那些；没法比是 None。"""
+    got = con.execute("select v from info where k = 'unpushed'").fetchone()
+    gone = json.loads(got[0]) if got else []
+    return None if gone is None else set(gone)
+
+
+def mark(r, gone):
+    return "〔未推〕" if gone and r["url"] in gone else ""
 
 
 def terms(text):
@@ -283,16 +326,18 @@ def cmd_search(a):
         print("没有命中。换同义词或上位词再试一次；还没有就直说语料库里没有。")
         return 1
     con, best = db(), 0
+    gone = lost(con)
     info = {g: (terms(g), *weights(con, terms(g))) for g in a.words}
     for n, (group, (src, doc), rows) in enumerate(found, 1):
         ts, w, _ = info[group]
         ok = hit(con, rows[0], ts)
         best = max(best, max(sum(w[t] for t in hit(con, r, ts)) for r in rows[:2]) / sum(w.values()))
         when = f"，{rows[0]['date'][:10]}" if rows[0]["date"] else ""
-        print(f"{n}. [{src}] {rows[0]['title']}（{doc}{when}）")
+        print(f"{n}. [{src}] {rows[0]['title']}（{doc}{when}）{mark(rows[0], gone)}")
         for r in rows[:2]:
             print(f"   k{r['id']}{page_note(r)} {r['heading'][-90:]}\n      {snippet(r['body'], [x.lower() for x in ok])}")
         print(f"   命中 {len(ok)}/{len(ts)}：{' '.join(ok)}")
+    if gone is None and any(src != "corpus" for _, (src, _), _ in found): print(UNSURE)
     never = list(dict.fromkeys(t for _, _, z in info.values() for t in z))
     if never:
         print(f"库里一次都没出现过的词：{'、'.join(never)}")
@@ -306,7 +351,9 @@ def cmd_show(a):
     r = con.execute("select * from chunk where id = ?", (int(str(a.id).lstrip("k")),)).fetchone()
     if not r:
         raise SystemExit("没有这一段")
-    print(f"[{r['src']}] {r['title']}（{r['doc']}）\n{r['url']}\n")
+    gone = lost(con)
+    print(f"[{r['src']}] {r['title']}（{r['doc']}）{mark(r, gone)}\n{r['url']}\n")
+    if gone is None and r["src"] != "corpus": print(UNSURE + "\n")
     for x in con.execute("select * from chunk where src = ? and doc = ? and ord between ? and ? order by ord", (r["src"], r["doc"], r["ord"] - a.around, r["ord"] + a.around)):
         print(f"--- k{x['id']}{page_note(x)} {x['heading']}\n{x['body']}\n")
 
@@ -371,6 +418,7 @@ def claims(text):
 def cmd_cite(a):
     text = pathlib.Path(a.file).read_text()
     con, bad, soft, n = db(), [], [], 0
+    gone, told = lost(con), set()
     for tag, claim in claims(text):
         n += 1
         if tag.startswith("k"):
@@ -378,6 +426,9 @@ def cmd_cite(a):
             if not r:
                 bad.append(f"[{tag}] 编号不存在：{claim[:50]}")
                 continue
+            if r["src"] != "corpus" and (gone is None or r["url"] in gone):
+                note = UNSURE if gone is None else f"《{r['title']}》（{r['doc']}）还没推上去或还没拿回家，链接打不开或是旧版"
+                if note not in told: told.add(note); soft.append(note)
             near = con.execute("select body from chunk where src=? and doc=? and ord between ? and ?", (r["src"], r["doc"], r["ord"] - 1, r["ord"] + 1))
             body, where = norm(r["title"] + " " + r["heading"] + " " + " ".join(x[0] for x in near)), f"{r['doc']} {tag}"
         else:
@@ -412,6 +463,7 @@ def cmd_cite(a):
             if not m.group(1).startswith("k"):
                 return f"（[原文]({m.group(1)})）"
             r = con.execute("select * from chunk where id = ?", (int(m.group(1)[1:]),)).fetchone()
+            if mark(r, gone): return f"（《{r['title'][:60]}》，还没推上去或还没拿回家）"
             sect = f"第 {r['page']} 页" if r["page"] else r["heading"].split(" > ")[-1][:40]
             name = f"{r['title'][:60]}{'，' + sect if sect and sect != r['title'] else ''}"
             url = r["url"]
