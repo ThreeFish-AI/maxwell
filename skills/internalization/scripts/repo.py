@@ -6,7 +6,7 @@
 
 只推 PUBLIC 列的。MEMORY.md、语料库、账本、隔离设置和词表不在里面，要加哪样先问主人。
 """
-import argparse, datetime as dt, io, json, os, pathlib, subprocess, sys, tarfile, tempfile
+import argparse, datetime as dt, json, os, pathlib, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve()
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[2] / "influence/scripts")]
@@ -57,11 +57,9 @@ def tree():
 
 
 def scan(new, why):
-    """扫的是要推的那棵树本身，不是磁盘上的文件。"""
-    rules = public_check.rules()
-    with tarfile.open(fileobj=io.BytesIO(git("archive", "--format=tar", new, raw=True))) as t:
-        body = {m.name: t.extractfile(m).read() for m in t if m.isfile()}
-    todo = [("提交说明", why), ("文件名", "\n".join(body)), *((n, None if public_check.LOCKED.search(n) else b.decode("utf-8", "replace")) for n, b in body.items() if b"\0" not in b[:2000])]
+    """扫的是要推的那棵树本身，不是磁盘上的文件。一份都不漏，扫不了的也算拦下来。"""
+    rules = public_check.rules(); rows = [(m.split()[2], int(m.split()[3]), n) for m, n in (r.split("\t", 1) for r in git("ls-tree", "-r", "-l", "-z", new).split("\0") if r)]
+    todo = [("提交说明", why), ("文件名", "\n".join(n for _, _, n in rows)), *(x for i, size, n in rows for x in public_check.entry(n, size, lambda: git("cat-file", "blob", i, raw=True)))]
     return [h for where, text in todo for h in public_check.scan(where, text, rules)]
 
 
@@ -87,7 +85,7 @@ def push(why):
     done = git("commit-tree", new, *(["-p", at] if at else []), feed=f"{why}\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n".encode())
     git("push", "-q", "origin", f"{done}:refs/heads/{to}")
     git("update-ref", LAST, done)
-    print(f"推到了 {NAME} 的 {to}，提交 {done[:9]}" + ("" if to == "main" or branch else f"\n还没有 PR，接着开：gh pr create --repo {NAME} --base main --head {to} --title '…' --body-file <文件>"))
+    print(f"推到了 {NAME} 的 {to}，提交 {done[:9]}" + ("" if to == "main" or branch else f"\n还没有 PR。标题和正文先存成文件过一遍 public_check.py，再开：gh pr create --repo {NAME} --base main --head {to} --title '…' --body-file <文件>"))
 
 
 def saw():

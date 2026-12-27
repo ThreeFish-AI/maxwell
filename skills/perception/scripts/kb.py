@@ -7,7 +7,11 @@
   kb.py show 123 [--around 1]                看某一段全文，前后各带几段
   kb.py cite 草稿.md [--render]               核对草稿里的引用；--render 输出换好链接的成稿
 """
-import argparse, collections, datetime as dt, html, io, json, math, os, pathlib, re, sqlite3, subprocess, sys, tarfile, unicodedata, urllib.request
+import argparse, collections, datetime as dt, html, io, json, math, os, pathlib, re, sqlite3, subprocess, sys, tarfile, unicodedata
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import web
 
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])  # Bot 的家目录，按脚本自己的位置算，目录改名不受影响
 CORPUS, DATA = HOME / "corpus", HOME / "data"
@@ -16,7 +20,7 @@ REPO = HOME / "data/repos/negentropy"  # 指到本机克隆的软链，只读
 BRANCH = "origin/feature/1.x.x"
 WEB = "https://github.com/ThreeFish-AI/negentropy/blob"
 SIZE = 1400  # 一段的目标字符数
-WEAK = 0.47  # 最好的一段按词的分量只盖住这么多，就提示偏弱。40 题实测：没答案的 10 题有 9 题在线下，有答案的 30 题有 8 题也在线下，所以只提示、不下结论
+WEAK = 0.47  # 最好的一段按词的分量只盖住这么多，就提示偏弱。40 题实测：没答案的 10 题有 9 题在线下，有答案的 30 题有 7 题也在线下，所以只提示、不下结论
 CJK = r"㐀-䶿一-鿿豈-﫿"
 STOP = set("a an and are as at be by for from how in into is it its of on or that the their this to what when where which who why with".split())
 
@@ -137,10 +141,14 @@ def sources():
     except (subprocess.CalledProcessError, FileNotFoundError) as e:
         print(f"读不到仓库 {REPO} 的 {BRANCH}，精读和经验没进索引：{e}", file=sys.stderr)
         return
-    none = lambda text: None
-    tar = tarfile.open(fileobj=io.BytesIO(git("archive", BRANCH, "--", ":(glob)docs/research/**/*.md", "docs/.agents/issue.md")))
+    none, book = lambda text: None, "docs/.agents/issue.md"
+    names = [n for n in git("ls-tree", "-r", "-z", "--name-only", BRANCH, "--", "docs/research", book).decode().split("\0") if n.endswith(".md")]
+    for what, here in (("docs/research，精读", any(n != book for n in names)), (f"{book}，踩坑记录", book in names)):
+        if not here: print(f"{BRANCH} 里没有 {what}没进索引", file=sys.stderr)
+    if not names: return
+    tar = tarfile.open(fileobj=io.BytesIO(git("--literal-pathspecs", "archive", BRANCH, "--", *names)))
     files = {m.name: tar.extractfile(m).read().decode("utf-8", "replace") for m in tar if m.isfile()}
-    issues = files.pop("docs/.agents/issue.md")
+    issues = files.pop(book, "")
     for name in sorted(files):
         info, text = front(files[name])
         h1 = re.search(r"^#\s+(.+)", re.sub(r"^```.*?^```", "", text, flags=re.S | re.M), re.M)
@@ -334,20 +342,20 @@ def in_pdf(r, quote, cache={}):
 def page(url, cache={}):
     if url not in cache:
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (reference checker)", "Accept": "text/html,*/*"})
-            with urllib.request.urlopen(req, timeout=25) as r:
-                cache[url] = norm(r.read(6_000_000).decode("utf-8", "replace"))
+            cache[url] = norm(web.get(url, 25, accept="text/html,*/*").decode("utf-8", "replace"))
         except Exception as e:
             cache[url] = e
     return cache[url]
 
 
 def claims(text):
-    """每个引用标记管它前面那半句到上一个句号或换行为止的内容。"""
+    """每个引用标记管它前面那一句，往前到上一个句号或换行为止。引文整段算，里面的句号不断句，不然切掉半截就没得比了。"""
+    fill = lambda m: "字" * len(m[0])  # 换成一样长的字，位置不变
+    flat = TAG.sub(lambda m: " " * len(m[0]), re.sub(r"「(?:(?!\n\s*\n)[^「」])*」|“(?:(?!\n\s*\n)[^“”])*”", fill, text))
     for m in TAG.finditer(text):
-        before = text[:m.start()]
-        cut = max(before.rfind(s) for s in ("。", "\n", "！", "？", ". ", "]。"))
-        yield m.group(1), TAG.sub("", before[cut + 1:]).strip(" ，,;；") or before[-80:]
+        end = len(flat[:m.start()].rstrip(" 。！？.!?"))  # 标记写在句号后面的，管的是句号前面那句
+        cut = max(flat.rfind(s, 0, end) for s in ("。", "\n", "！", "？", ". "))
+        yield m.group(1), TAG.sub("", text[cut + 1:m.start()]).strip(" ，,;；")
 
 
 def cmd_cite(a):

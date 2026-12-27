@@ -4,17 +4,19 @@
   papers.py --about 2609.14858v1 [更多编号或 DOI]     最新是 v 几、撤稿没有、正式发表在哪，末尾是 IEEE 格式的参考文献
   papers.py --links 2609.14858 [-n 10] [--days 30]   它引了谁、谁引了它；给了 --days 就只列这些天里新引用它的
 """
-import argparse, concurrent.futures as cf, datetime as dt, html, json, re, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, concurrent.futures as cf, datetime as dt, html, json, pathlib, re, sys, time, urllib.error, urllib.parse
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import web
 
 ARXIV = re.compile(r"(?:https?://arxiv\.org/(?:abs|pdf|html)/|arxiv:)?(\d{4}\.\d{4,5}|[a-z-]+(?:\.[a-z]{2})?/\d{7})(?:v([1-9]\d{0,2}))?(?:\.pdf)?", re.I)
 DOI = re.compile(r"(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/[^\s\"'<>\\{}|^`]{1,200})", re.I)
 quote = urllib.parse.quote
 
 
-def get(url, timeout=40, accept=None):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (paper search)", **({"Accept": accept} if accept else {})})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read().decode("utf-8", "replace")
+def get(url, timeout=40, accept="*/*"):
+    return web.get(url, timeout, accept=accept).decode("utf-8", "replace")
 
 
 def text(s):

@@ -1,6 +1,6 @@
 """家目录自检和留底：这里不是 Git 仓库，改坏了只能靠这份退。只用标准库。
 
-  home.py doctor                  逐样查，有坏的退出码 1，约 5 秒
+  home.py doctor                  逐样查，有坏的退出码 1，平时一两秒，网络慢时要半分钟
   home.py snap --why '改 X'        改 Skill、SOUL.md、MEMORY.md 之前存一份；跟上一份一样就不存，留最近 30 份
   home.py diff [时间戳]            现在跟那一份差在哪，默认最近一份
   home.py restore 时间戳 文件       把一个文件退回那一份；动手前先把现在的存一份
@@ -10,7 +10,7 @@ import argparse, datetime as dt, difflib, hashlib, io, json, os, pathlib, re, sh
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])
 SNAPS = HOME / "data/archive/snapshots"
 KEEP = 30
-WATCH = ["SOUL.md", "MEMORY.md", "memory", "skills", ".claude/settings.json", ".claude/agents", "data/brief/config", "data/wiki", "data/checks", "data/ledger", "data/private-terms.txt"]
+WATCH = ["SOUL.md", "MEMORY.md", "memory", "skills", ".claude/settings.json", ".claude/agents", "data/brief/config", "data/wiki", "data/checks", "data/ledger", "data/private-terms.txt", "data/private-patterns.txt", "data/settings-must.json"]
 SKIP = re.compile(r"(^|/)(__pycache__|pending|\.DS_Store|\.env[^/]*|credentials[^/]*|secrets\.[^/]*|[^/]*\.(pem|key|p12|pfx|pyc))(/|$)")
 ORCA = os.environ.get("ORCA_CLI_COMMAND") or "orca"
 
@@ -122,8 +122,8 @@ def disk():
 
 
 def index():
-    out = run(sys.executable, "skills/perception/scripts/kb.py", "status").stdout.strip().splitlines()
-    return bool(out) and out[-1] == "索引是新的", "语料库" + (out[-1] if out else "索引读不了")
+    r = run(sys.executable, "skills/perception/scripts/kb.py", "status"); out = (r.stdout + r.stderr).strip().splitlines() or ["索引读不了"]
+    return out[-1] == "索引是新的", f"语料库{out[-1]}"
 
 
 def memory():
@@ -140,17 +140,35 @@ def scripts():
     return not bad, "脚本都读得通" if not bad else "脚本有语法错：" + "、".join(bad)
 
 
+def lacking(want, got, at=""):
+    """want 里写了、got 里没有或不一样的，一条一条列出来。"""
+    show = lambda x: json.dumps(x, ensure_ascii=False)
+    if isinstance(want, dict): return [x for k, v in want.items() for x in lacking(v, got.get(k) if isinstance(got, dict) else None, f"{at}.{k}".lstrip("."))]
+    if isinstance(want, list): return [f"{at} 少了 {show(x)}" for x in want if not isinstance(got, list) or x not in got]
+    return [] if type(got) is type(want) and got == want else [f"{at} 该是 {show(want)}，现在是 {show(got)}"]
+
+
+def undone(want, local, at=""):
+    """settings.local.json 盖得过 settings.json 的开关。列表是合在一起的，盖不掉，不用看。"""
+    if isinstance(want, dict): return [x for k, v in want.items() if isinstance(local, dict) and k in local for x in undone(v, local[k], f"{at}.{k}".lstrip("."))]
+    return [] if isinstance(want, list) or local == want else [f"settings.local.json 把 {at} 改成了 {json.dumps(local, ensure_ascii=False)}"]
+
+
 def fence():
-    try:
-        s = json.loads((HOME / ".claude/settings.json").read_text())
-        ok = s.get("disableClaudeAiConnectors") is True and len(s.get("permissions", {}).get("deny", [])) >= 40
-    except (OSError, ValueError):
-        ok = False
-    return ok, "隔离设置在" if ok else ".claude/settings.json 坏了或被改松了，先别读外部网页，告诉主人"
+    """隔离设置跟主人确认过的清单逐条对：清单在 data/settings-must.json，写法跟 settings.json 一样，只写必须有的。"""
+    got = {}
+    for name in ("data/settings-must.json", ".claude/settings.json", ".claude/settings.local.json"):
+        try: got[name] = json.loads((HOME / name).read_text())
+        except FileNotFoundError: got[name] = {}
+        except (OSError, ValueError): return False, f"{name} 读不了，先别读外部网页，告诉主人"
+    want, now, local = got.values(); rules = (want.get("permissions") or {}).get("deny") or []
+    if not rules: return False, "data/settings-must.json 没有或者是空的，隔离设置没法逐条对，告诉主人"
+    bad = lacking(want, now) + undone(want, local)
+    return not bad, f"隔离设置在，{len(rules)} 条拦截规则都对得上" if not bad else f"隔离设置被改松了 {len(bad)} 处，先别读外部网页，告诉主人：" + "；".join(bad)
 
 
 def tools():
-    gone = [t for t in ("uv", "git", "gh", "pdftotext", "pnpm") if not shutil.which(t)]
+    gone = [t for t in ("uv", "git", "gh", "pdftotext", "pdftoppm", "pnpm", "node", "lychee") if not shutil.which(t)]
     engine = HOME / "data/repos/negentropy/apps/negentropy-perceives/.venv"
     if not engine.is_dir(): gone.append("PDF 转换器的环境")
     return not gone, "要用的程序都在" if not gone else "找不到：" + "、".join(gone)
@@ -162,17 +180,20 @@ def brief():
 
 
 def github():
-    ok = run("gh", "auth", "status").returncode == 0
-    return ok, "gh 登录有效" if ok else "gh 没登录，查公开仓库和开 PR 会失败，要主人重新登录"
+    r = run("gh", "auth", "status")
+    if r.returncode and "not logged" not in r.stderr.lower(): r = run("gh", "auth", "status")  # 它要联网核对，机器忙时会超时，别急着叫主人重新登录
+    if not r.returncode: return True, "gh 登录有效"
+    out = r.stdout + r.stderr
+    return False, "gh 没登录，查公开仓库和开 PR 会失败，要主人重新登录" if re.search(r"not logged|token .*invalid|bad credentials", out, re.I) else "gh 这次没核对成，多半是网络，再跑一次"
 
 
 def quota():
     got = orca("account", "list")
     try:
-        used = got["rateLimits"]["claude"]["weekly"]["usedPercent"]
+        week = got["rateLimits"]["claude"]["weekly"]; used, back = week["usedPercent"], dt.datetime.fromtimestamp(week["resetsAt"] / 1000)
     except (TypeError, KeyError):
         return False, "读不到周额度"
-    return used < 80, f"周额度用了 {used}%" + ("" if used < 80 else "，先问主人再开大任务")
+    return used < 95, f"周额度用了 {used}%，{back:%m-%d %H:%M} 清零" + ("" if used < 95 else "，剩得不多，先做快完的和便宜的")
 
 
 def jobs():

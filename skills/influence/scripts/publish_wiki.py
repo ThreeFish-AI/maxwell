@@ -15,13 +15,20 @@ SOURCE, BRANCH = "https://github.com/ThreeFish-AI/negentropy.git", "feature/1.x.
 LOCAL = (HOME / "data/repos/negentropy").resolve()  # 只读：借它已有的 git 对象，少下 700 MB
 READ = [USER / p for p in (".nvm", ".local/bin", ".local/share/uv", "Library/pnpm", "Library/Caches/pnpm", ".cache/node/corepack")] + [LOCAL / ".git"]
 NODE = max((USER / ".nvm/versions/node").glob("v24.*/bin"), key=lambda p: [int(x) for x in re.findall(r"\d+", p.parent.name)], default=USER / ".local/bin")  # nvm 里最新的 24
+LOCKS = pathlib.Path(f"/private/tmp/pnpm-store-operation-locks-{os.getuid()}")  # pnpm 装依赖前在这里拿锁，读和写缺一样都装不了
 PATH = f"{NODE}:{USER}/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 
+SHUT = """(deny lsopen)(deny appleevent-send)(deny job-creation)
+(deny mach-lookup (global-name-prefix "com.apple.pasteboard") (global-name-prefix "com.apple.windowserver"))
+(deny network-outbound (remote unix-socket) (remote ip "localhost:*"))(allow network-outbound (literal "/private/var/run/mDNSResponder"))
+(deny file-read-data (subpath "/Users") (subpath "/Volumes") (subpath "/private/tmp") (subpath "/private/var/tmp") (subpath "/private/var/folders") (subpath "/opt/homebrew/var") (subpath "/usr/local/var"))"""  # 不许叫系统在沙箱外面另开程序；剪贴板、屏幕、本机的端口、别的程序的 socket 和临时文件都碰不到，只留查域名的。brief.py 里也有一份
+
+
 def boxed(root, *cmd, read=(), write=(), **env):
-    """在沙箱里跑：只准写 root，家目录里只看得到列出来的几处。失败就停，把最后几行带出来。"""
+    """在沙箱里跑：只准写 root 和 pnpm 的锁目录，家目录里只看得到列出来的几处。失败就停，把最后几行带出来。"""
     q = lambda ps: " ".join(f'(subpath {json.dumps(str(p))})' for p in ps)
-    profile = f'(version 1)(allow default)(deny file-write*)(allow file-write* {q([root.resolve(), "/dev", *write])})(deny file-read-data {q([USER])})(allow file-read-data {q([*READ, *read])})'
+    profile = f'(version 1)(allow default){SHUT}(allow network-outbound {q([root.resolve()])})(deny file-write*)(allow file-write* {q([root.resolve(), "/dev/null", "/dev/fd", LOCKS, *write])})(deny file-read-data {q([USER])})(allow file-read-data {q([root.resolve(), LOCKS, *READ, *read])})'
     e = {"HOME": root / "home", "TMPDIR": root / "tmp", "PATH": PATH, "LANG": "en_US.UTF-8", "CI": "1", "GIT_TERMINAL_PROMPT": "0", "NEXT_TELEMETRY_DISABLED": "1", "XDG_CACHE_HOME": USER / "Library/Caches", "UV_CACHE_DIR": root / "uv", "COREPACK_HOME": USER / ".cache/node/corepack", **env}
     for d in ("home", "tmp"): (root / d).mkdir(exist_ok=True)
     cmd = ["/usr/bin/sandbox-exec", "-p", profile, *map(str, cmd)]
@@ -32,9 +39,10 @@ def boxed(root, *cmd, read=(), write=(), **env):
         os.killpg(p.pid, signal.SIGKILL); raise
 
 
-def must(r, what):
-    if r.returncode: raise SystemExit(f"{what}失败（退出码 {r.returncode}），没有推送：\n" + "\n".join(r.stdout.strip().splitlines()[-12:]))
-    return r.stdout
+def must(r, what, token=""):
+    out = r.stdout.replace(token, "（令牌）") if token else r.stdout
+    if r.returncode: raise SystemExit(f"{what}失败（退出码 {r.returncode}），没有推送：\n" + "\n".join(out.strip().splitlines()[-12:]))
+    return out
 
 
 def fetch(root, source, branch, *dirs, at=None):
@@ -67,7 +75,7 @@ def pages(site): return {f.parent.relative_to(site).as_posix(): f for f in site.
 
 
 def compare(new, live, hidden):
-    """整站跟线上比：新增、消失、正文变了的页面；坏图、还从仓库取的图；不该上线的东西留下的痕迹。"""
+    """整站跟线上比：新增、消失、正文变了的页面；坏图、还从仓库取的图；skip.txt 里的有没有进站。"""
     a, b = pages(new), pages(live); got = {"new": sorted(a.keys() - b.keys()), "gone": sorted(b.keys() - a.keys()), "changed": [], "lost": [], "remote": [], "traces": [], "images": 0}
     for name, f in sorted(a.items()):
         text, img = page(f); got["images"] += len(img); raw = f.read_text(encoding="utf-8")
@@ -79,7 +87,7 @@ def compare(new, live, hidden):
 
 
 def hidden(docs, names):
-    """不进站的文件，比如草稿和译文：它的文件名和标题也别出现在别的页面里。"""
+    """skip.txt 里的不进站：拿文件名和标题去认。"""
     out = []
     for n in names:
         for f in docs.rglob(n):
@@ -87,8 +95,9 @@ def hidden(docs, names):
     return sorted(set(out))
 
 
-def digest(site):
-    h = hashlib.sha256()
+def digest(site, *source):
+    """主人点头认的是这一份站点，连同它从哪个仓库、哪个分支、哪个提交来：push 要照着那个提交里的脚本推。"""
+    h = hashlib.sha256(json.dumps(source).encode())
     for f in sorted(p for p in site.rglob("*") if p.is_file()): h.update(f"{f.relative_to(site).as_posix()}\0".encode() + hashlib.sha256(f.read_bytes()).digest())
     return h.hexdigest()[:12]
 
@@ -114,27 +123,29 @@ def rehearse(a):
         shutil.rmtree(PENDING, ignore_errors=True); PENDING.mkdir(parents=True); shutil.move(site, PENDING / "site")
     finally:
         shutil.rmtree(root, ignore_errors=True)
-    mark, size = digest(PENDING / "site"), sum(f.stat().st_size for f in (PENDING / "site").rglob("*") if f.is_file()) / 1e6
-    stop = {"找不到的图": got["lost"], "还从仓库取的图": got["remote"], "不进站的文件留下的痕迹": got["traces"]}; blocked = [k for k, v in stop.items() if v]
+    mark, size = digest(PENDING / "site", a.source, a.branch, commit), sum(f.stat().st_size for f in (PENDING / "site").rglob("*") if f.is_file()) / 1e6
+    stop = {"找不到的图": got["lost"], "还从仓库取的图": got["remote"], "skip.txt 里的进了站": got["traces"]}; blocked = [k for k, v in stop.items() if v]
     (PENDING / "state.json").write_text(json.dumps({"digest": mark, "commit": commit, "source": a.source, "branch": a.branch, "blocked": blocked, "new": got["new"]}, ensure_ascii=False, indent=1))
-    lines = [f"# Wiki 演练 {mark}", "", f"negentropy {commit[:9]}，语料库 {n} 篇。整站 {len(pages(PENDING / 'site'))} 页、{got['images']} 张图、{size:.0f} MB。", ""]
+    came = f"来源 {a.source} 的 {a.branch}，提交 {commit[:9]}" + ("" if (a.source, a.branch) == (SOURCE, BRANCH) else "。不是默认来源，只能看，推不上去")
+    lines = [f"# Wiki 演练 {mark}，{came}", "", f"语料库 {n} 篇。整站 {len(pages(PENDING / 'site'))} 页、{got['images']} 张图、{size:.0f} MB。", ""]
     for k, v in ({"新增的页面": got["new"], "消失的页面": got["gone"], "正文变了的页面": got["changed"]} | stop | {"扫到的词，在这次新上线或改过的页面里": [h for x, h in hits if x], "扫到的词，线上本来就有的页面里": [h for x, h in hits if not x]}).items():
         lines += [f"## {k} {len(v)}", "", *(f"- {x}" for x in v), ""]
     (PENDING / "report.md").write_text("\n".join(lines))
-    print(f"演练好了，没有推送。指纹 {mark}\n新增 {len(got['new'])}、消失 {len(got['gone'])}、正文变了 {len(got['changed'])}；扫到 {len(hits)} 处要逐条看\n" + (f"不能上线：{'、'.join(blocked)}\n" if blocked else "") + f"报告：{PENDING}/report.md")
+    print(f"演练好了，没有推送。指纹 {mark}\n{came}\n新增 {len(got['new'])}、消失 {len(got['gone'])}、正文变了 {len(got['changed'])}；扫到 {len(hits)} 处要逐条看\n" + (f"不能上线：{'、'.join(blocked)}\n" if blocked else "") + f"报告：{PENDING}/report.md")
     return bool(blocked)
 
 
 def push(a):
     s = json.loads((PENDING / "state.json").read_text())
     if s["blocked"]: raise SystemExit(f"这一份不能上线：{'、'.join(s['blocked'])}")
-    if not a.digest == s["digest"] == digest(PENDING / "site"): raise SystemExit("指纹对不上：主人点头的不是现在这一份，重新演练")
+    if not a.digest == s["digest"] == digest(PENDING / "site", s["source"], s["branch"], s["commit"]): raise SystemExit("指纹对不上：主人点头的不是现在这一份，重新演练")
+    if not a.target and (s["source"], s["branch"]) != (SOURCE, BRANCH): raise SystemExit(f"这一份来自 {s['source']} 的 {s['branch']}，不是默认来源，不给令牌，没有推送")
     token = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True).stdout.strip() if not a.target else ""
     root = pathlib.Path(tempfile.mkdtemp(prefix="wiki-publish-", dir="/private/tmp"))
     try:
         fetch(root, s["source"], s["branch"], "/scripts/", at=s["commit"]); shutil.copy(DATA / "removed-ok.txt", root)
         env = {"WIKI_PAGES_REPO": a.target} if a.target else {"WIKI_PAGES_TOKEN": token}
-        print(must(boxed(root, "bash", root / "src/scripts/publish-wiki-pages.sh", read=[PENDING], write=[a.target.removeprefix("file://")] if a.target else [], WIKI_PAGES_OUT_DIR=PENDING / "site", WIKI_PAGES_REMOVED_OK=root / "removed-ok.txt", **env), "推送").strip().splitlines()[-1])
+        print(must(boxed(root, "bash", root / "src/scripts/publish-wiki-pages.sh", read=[PENDING], write=[a.target.removeprefix("file://")] if a.target else [], WIKI_PAGES_OUT_DIR=PENDING / "site", WIKI_PAGES_REMOVED_OK=root / "removed-ok.txt", **env), "推送", token).strip().splitlines()[-1])
     finally:
         shutil.rmtree(root, ignore_errors=True)
     (DATA / "removed-ok.txt").write_text(""); shutil.rmtree(PENDING)  # 点过头的清单只管这一次

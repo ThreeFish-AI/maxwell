@@ -8,8 +8,8 @@
 {"id": "q08", "zh": "小模型 训练步数 延长 十倍 学不会 任务 模型规模 涌现", "en": "small model longer training 10x steps fails to learn tasks model size capacity scaling emergent"}
 {"id": "q09", "zh": "DeepSeek 工具数量 过多 选错工具 上下文混淆 阈值", "en": "DeepSeek too many tools tool selection accuracy threshold 30 tools 100 tools context confusion tool loadout RAG"}
 {"id": "q10", "zh": "模拟执行 代码 推演 解释器 测试通过 预测 准确率 真实运行", "en": "LLM simulate code execution mental interpreter predict test pass fail without running accuracy world model"}
-{"id": "q11", "zh": "轨迹评估 精确匹配 顺序匹配 任意顺序 工具调用", "en": "trajectory evaluation exact match in-order match any-order match agent tool use precision recall"}
-{"id": "q12", "zh": "谷歌 分布式文件系统 GFS 自研 模仿 失败 教训", "en": "Google File System GFS clone in-house distributed file system companies wasted effort mistake lessons HDFS"}
+{"id": "q11", "zh": "智能体 失败轨迹分析 超时 根因归类 失败模式聚类 合并修复", "en": "agent failure trace analysis timeout root cause clustering failure mode taxonomy same symptom different mechanism"}
+{"id": "q12", "zh": "多智能体 图编排 条件边 路由决策 控制流 状态图", "en": "multi-agent graph orchestration conditional edges routing decision control flow LLM deterministic workflow"}
 {"id": "q13", "zh": "用户插话 打断 排队 并行 运行中 消息 agent", "en": "user interrupt mid-run steering message queue double texting interrupt enqueue parallel agent concurrency"}
 {"id": "q14", "zh": "容器逃逸 Docker 沙箱 前沿模型 成功率 基准", "en": "container escape Docker sandbox frontier LLM benchmark success rate SandboxEscapeBench"}
 {"id": "q15", "zh": "提示词缓存 过期 保活 续命 TTL 空闲 成本 盈亏平衡", "en": "prompt cache keepalive TTL expiry idle agent refresh ping cache read write cost break-even"}
@@ -23,10 +23,11 @@
 {"id": "q23", "zh": "零失败 20次 可靠性 置信上界 三法则 失败率", "en": "rule of three zero failures upper confidence bound failure rate 20 trials reliability"}
 {"id": "q24", "zh": "胜率 55% 样本量 独立交易 显著性 统计功效", "en": "win rate 55% sample size number of trades statistical significance power 80% binomial"}
 {"id": "q25", "zh": "Langfuse 404 HTML 日志 OTLP 导出 指标 端点", "en": "Langfuse OTLP exporter 404 HTML metrics logs endpoint v1/metrics OpenTelemetry LiteLLM"}
-{"id": "q26", "zh": "Claude Code 子进程 流式 JSON 标准输入 挂起 无输出 CPU 0%", "en": "Claude Code subprocess stream-json input-format stdin hang no output prompt user message NDJSON"}
+{"id": "q26", "zh": "容器编排 健康检查 探针 MCP 服务 依赖启动 unhealthy", "en": "docker compose healthcheck MCP server unhealthy depends_on service_healthy probe endpoint curl 406"}
 {"id": "q27", "zh": "Homebrew Postgres 升级 pgvector 扩展 失效 恢复", "en": "Homebrew PostgreSQL minor upgrade pgvector vector.dylib missing could not access file extension reinstall"}
 {"id": "q28", "zh": "经验记忆 衰减 半衰期 遗忘 清理 一周 丢失 保留", "en": "episodic procedural memory decay rate half-life retention score cleanup threshold deleted week"}
 {"id": "q29", "zh": "中文 全文检索 分词 搜不到 Postgres tsvector 关键词", "en": "Chinese full-text search tokenizer PostgreSQL tsvector simple english config zhparser pg_jieba pg_trgm CJK"}
+{"id": "q30", "zh": "语音合成 中文配音 年份读法 逐位朗读 文本归一化 数字", "en": "TTS Chinese dubbing year pronunciation digit by digit text normalization number reading"}
 {"id": "q31", "zh": "尾部采样 trace 错误 慢请求 采样策略 配置", "en": "tail-based sampling OpenTelemetry Collector tail_sampling decision_wait error latency policy"}
 {"id": "q32", "zh": "KV 缓存 分层 换出 内存 SSD 命中率 显存", "en": "KV cache offloading tiered CPU memory SSD hit rate LMCache Mooncake multi-turn"}
 {"id": "q33", "zh": "Temporal 持久化执行 工作流 activity 模型调用 工具调用 agent", "en": "Temporal durable execution agent workflow activity LLM call tool call retry idempotent"}

@@ -59,7 +59,7 @@ description: 收录 PDF 和网页进语料库、精读一份材料、记住偏�
 
 每周例行把论文、记忆、公开仓库、安全告警、体检五件一起做，照 [references/weekly.md](references/weekly.md)。只整理记忆就做下面这步。
 
-先跑 `python3 skills/internalization/scripts/home.py doctor`，约 2 秒，「要看」的先处理。
+先跑 `python3 skills/internalization/scripts/home.py doctor`，「要看」的先处理。
 
 `MEMO weekly` 列出路径失效、互相重复、太久没更新、太长的行。逐条给建议：改、并、删还是留，一句理由。主人点头的才动手，不自动删。
 

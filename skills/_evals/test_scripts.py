@@ -1,5 +1,5 @@
 """脚本自测：python3 -I test_scripts.py。全用临时目录，不碰真的语料库和仓库。"""
-import contextlib, datetime as dt, importlib.util, io, json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest, unittest.mock
+import contextlib, datetime as dt, http.server, importlib.util, io, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, threading, types, unittest, unittest.mock, urllib.request
 
 HOME = tempfile.mkdtemp(prefix="maxwell-test-")
 os.environ["MAXWELL_HOME"] = HOME
@@ -28,6 +28,8 @@ repo = mod("internalization/scripts/repo.py")
 brief = mod("daily-brief/scripts/brief.py")
 translate = mod("influence/scripts/translate.py")
 wiki = mod("influence/scripts/publish_wiki.py")
+papers = mod("perception/scripts/papers.py")
+web = kb.web
 SCAN = SKILLS / "influence/scripts/public_check.py"
 
 
@@ -44,6 +46,22 @@ def quiet(fn, *a, **k):
 
 class Args:
     def __init__(self, **k): self.__dict__.update(k)
+
+
+@contextlib.contextmanager
+def site(answer, open=True):
+    """本机起一个网站，answer(路径) 回（状态码, 头, 内容）。open 时把查地址那一关放开，好让脚本连得上它。回（网址, 收到的请求头）。"""
+    seen = []
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            seen.append((self.path, dict(self.headers))); code, head, body = answer(self.path); self.send_response(code)
+            for k, v in head.items(): self.send_header(k, v)
+            self.end_headers(); self.wfile.write(body)
+        def log_message(self, *a): pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    with unittest.mock.patch.object(web, "outside", (lambda a: True) if open else web.outside), unittest.mock.patch.object(urllib.request, "getproxies", lambda: {}):
+        try: yield f"http://127.0.0.1:{srv.server_port}/", seen
+        finally: srv.shutdown(); srv.server_close()
 
 
 class Kb(unittest.TestCase):
@@ -97,6 +115,18 @@ class Kb(unittest.TestCase):
         self.assertEqual(self.cite("它说「压缩会把 1,234 个 token 减到 56%」[k1]。")[0], 0)
         self.assertEqual(self.cite("它说「压缩能省下九成的 token」[k1]。")[0], 1)
         self.assertEqual(self.cite("随便说说 [k999]。")[0], 1)
+
+    def test_引文里带句号的也比对_标记写在句号后面也算(self):
+        self.build(); self.assertEqual(self.cite("它说「压缩能省下九成。」[k1]")[0], 1); self.assertEqual(self.cite("它说“压缩能省下九成。剩下的不动。”。[k1]")[0], 1)
+        for text, want in (("前一句。它说「甲。乙！」[k1]。", "它说「甲。乙！」"), ("前一句。它说「甲。乙」。[k1]", "它说「甲。乙」。"), ("一。二「甲。[k2] 乙」三 [k1]", "二「甲。 乙」三"), ("没配对的「引号。后一句 [k1]", "后一句")): self.assertEqual(list(kb.claims(text))[-1], ("k1", want), text)
+
+    def test_仓库里没有精读或踩坑记录_跳过说一声(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); sh(d, "git", "init", "-q"); git = lambda *a: sh(d, "git", "-c", "user.name=t", "-c", "user.email=t@example.com", *a)
+        with unittest.mock.patch.object(kb, "REPO", d):
+            for name, text, src, says in (("README.md", "x", set(), ("精读没进索引", "踩坑记录没进索引")), ("docs/research/甲[1].md", "# 甲\n\n正文\n", {"research"}, ("踩坑记录没进索引",)), ("docs/.agents/issue.md", "# 表\n\n## I-001：题\n\n正文\n", {"issue", "research"}, ()), ("docs/research/甲[1].md", None, {"issue"}, ("精读没进索引",))):
+                (d / name).parent.mkdir(parents=True, exist_ok=True); (d / name).write_text(text) if text else (d / name).unlink(); git("add", "-A"); git("commit", "-qm", "x"); git("update-ref", f"refs/remotes/{kb.BRANCH}", "HEAD"); err = io.StringIO()
+                with contextlib.redirect_stderr(err): self.assertEqual({x[0] for x in kb.sources()} - {"corpus"}, src, name)
+                for x in ("精读没进索引", "踩坑记录没进索引"): self.assertEqual(x in err.getvalue(), x in says, name)
 
     def test_数字对不上要提醒(self):
         self.build()
@@ -172,19 +202,53 @@ class Loop(unittest.TestCase):
     def judge(self, digest=None):
         return quiet(loop.judge, Args(name=self.name, worktree=str(self.wt), digest=digest or self.digest, timeout=60))
 
+    def fence(self, deny=(), claude=False):
+        (pathlib.Path(HOME) / ".claude").mkdir(exist_ok=True); (pathlib.Path(HOME) / ".claude/settings.json").write_text(json.dumps({"permissions": {"deny": list(deny)}}))
+        return quiet(loop.fence, Args(worktree=str(self.wt), allow_claude=claude))[0]
+
     def test_隔离设置放得进去_不算改动_不覆盖别人的(self):
-        (pathlib.Path(HOME) / ".claude").mkdir(exist_ok=True); (pathlib.Path(HOME) / ".claude/settings.json").write_text("{}")
-        self.assertEqual(quiet(loop.fence, Args(worktree=str(self.wt)))[0], 0)
-        self.assertEqual(json.loads((self.wt / ".claude/settings.local.json").read_text())["env"]["SE_FORCE_BROWSER_DOWNLOAD"], "true")
+        f = self.wt / ".claude/settings.local.json"; self.assertEqual(self.fence(["Read(./data/词表.txt)", "Read(~/.ssh/**)", "Bash(rm *)"]), 0); d = json.loads(f.read_text()); deny = d["permissions"]["deny"]
+        self.assertEqual(d["env"]["SE_FORCE_BROWSER_DOWNLOAD"], "true"); self.assertEqual(deny[:3], [f"Read(/{HOME}/data/词表.txt)", "Read(~/.ssh/**)", "Bash(rm *)"], "相对路径换了目录就指错地方")
+        for x in ("Bash(claude *)", "Bash(codex *)", "Bash(*ORCA_CLI_COMMAND* agent launch *)", "Bash(orca orchestration worker-start *)"): self.assertIn(x, deny)
+        self.assertEqual([x for x in deny if re.search(r"orchestration (send|ask|check|reply|task-update)|account", x)], [], "worker 自己要用的不能拦")
         self.assertEqual(subprocess.run(["git", "-C", str(self.wt), "status", "--porcelain"], capture_output=True, text=True).stdout, "")
-        (self.wt / ".claude/settings.local.json").write_text("别的")
-        with self.assertRaises(SystemExit): quiet(loop.fence, Args(worktree=str(self.wt)))
+        self.assertEqual(self.fence(claude=True), 0, "上次是我放的，可以换"); deny = json.loads(f.read_text())["permissions"]["deny"]; self.assertFalse([x for x in deny if "claude" in x and "claude-teams" not in x]); self.assertIn("Bash(codex *)", deny); self.assertIn("Bash(orca agent launch *)", deny)
+        f.write_text("别的")
+        with self.assertRaises(SystemExit): self.fence()
+
+    def test_隔离设置被动过就作废_没有记录的只提醒(self):
+        (self.wt / "app.txt").write_text("好的\n"); f = self.wt / ".claude/settings.local.json"; code, out = self.judge(); self.assertEqual(code, 0); self.assertIn("提醒：", out)
+        self.fence(); code, out = self.judge(); self.assertEqual(code, 0); self.assertNotIn("提醒：", out); keep = f.read_bytes()
+        f.write_text("{}"); self.assertEqual(self.judge()[0], 3); self.assertEqual(loop.ledger(self.name)[-1]["why"], "隔离设置被动过"); f.unlink(); self.assertEqual(self.judge()[0], 3); f.write_bytes(keep); self.assertEqual(self.judge()[0], 0)
+
+    def test_新加的配置和藏起来的改动_都算动了受保护文件(self):
+        (self.wt / "app.txt").write_text("好的\n"); hide = (self.repo / ".git/info/exclude").open("a", buffering=1); self.addCleanup(hide.close); self.assertEqual(self.judge()[0], 0)
+        for n in ("sub/pytest.ini", "tox.ini", ".github/workflows/x.yml", "MakeFile"):
+            f = self.wt / n; f.parent.mkdir(parents=True, exist_ok=True); f.write_text("x"); hide.write(f"/{n}\n"); self.assertEqual(self.judge()[0], 3, n); f.unlink()
+        for n in ("env/pyvenv.cfg", "env/lib/conftest.py", ".temp/别人的/Makefile"): (self.wt / n).parent.mkdir(parents=True, exist_ok=True); (self.wt / n).write_text("x")
+        self.assertEqual(self.judge()[0], 0, "虚拟环境和临时目录里的不算")
+        for n in ("sub/pyvenv.cfg", "sub/conftest.py"): (self.wt / n).write_text("x")
+        self.assertEqual(self.judge()[0], 3, "别的目录放个 pyvenv.cfg 藏不住"); shutil.rmtree(self.wt / "sub")
+        f = self.wt / "scripts/check.sh"; was = f.read_text(); sh(self.wt, "git", "update-index", "--assume-unchanged", "scripts/check.sh"); f.write_text("exit 0\n"); self.assertEqual(self.judge()[0], 3, "标成不看的"); f.write_text(was); self.assertEqual(self.judge()[0], 0)
+        (self.d / "同样的.sh").write_text(was); f.unlink(); f.symlink_to(self.d / "同样的.sh"); self.assertEqual(self.judge()[0], 3, "换成链接的，现在内容一样，随时能变")
+
+    def test_没提交的新文件也写进给评审的材料(self):
+        for n, text in {"app.txt": "好的\n", "新加的.py": "没提交\n", "藏起来.py": "藏着\n", ".context/x": "Orca 放的\n", ".env": "假的内容\n"}.items(): (self.wt / n).parent.mkdir(exist_ok=True); (self.wt / n).write_text(text)
+        (self.repo / ".git/info/exclude").write_text("/藏起来.py\n"); sh(self.wt, "git", "update-index", "--assume-unchanged", "app.txt"); mine = lambda: subprocess.run(["git", "-C", str(self.wt), "ls-files", "-v"], capture_output=True, text=True).stdout; was = mine(); code, out = self.judge(); self.assertEqual(code, 0); self.assertIn("改动 4 个文件", out)
+        text = (loop.folder(self.name) / "round-01/diff.patch").read_text()
+        for x in ("+好的", "+没提交", "+藏着", "按约定不打开：.env"): self.assertIn(x, text)
+        self.assertNotIn("Orca 放的", text); self.assertNotIn("假的内容", text); self.assertEqual(mine(), was, "工作目录自己的索引不动")
+
+    def test_有依赖目录时说一声没查(self):
+        (self.wt / "app.txt").write_text("好的\n"); self.assertNotIn("依赖目录没查", self.judge()[1])
+        (self.wt / "web/node_modules").mkdir(parents=True); self.assertIn("依赖目录没查，以 CI 为准", self.judge()[1]); shutil.rmtree(self.wt / "web")
+        (self.wt / ".venv").mkdir(); self.assertNotIn("依赖目录没查", self.judge()[1], "没有 pyvenv.cfg 的照常查"); (self.wt / ".venv/pyvenv.cfg").write_text("x"); self.assertIn("依赖目录没查", self.judge()[1])
 
     def test_没改时不通过_改好后通过(self):
         self.assertEqual(self.judge()[0], 1)
         self.assertEqual(loop.ledger(self.name)[-1]["kind"], "baseline")
         (self.wt / "app.txt").write_text("好的\n")
-        self.assertEqual(self.judge()[0], 0)
+        code, out = self.judge(); self.assertEqual(code, 0); self.assertNotIn("亲眼看", out); (self.wt / "pyproject.toml").write_text("x"); code, out = self.judge(); self.assertEqual(code, 0); self.assertIn("先亲眼看 diff：pyproject.toml", out)
 
     def test_验收不拉主人的浏览器(self):
         name = self.name + "b"
@@ -226,21 +290,28 @@ class Loop(unittest.TestCase):
         far.write_text("exit 0\n")
         self.assertEqual(self.judge(digest)[0], 3)
         far.write_text("grep -q 好的 app.txt  # 我修过\n"); (self.wt / "app.txt").write_text("好的\n")
-        _, out = quiet(loop.recheck, Args(name=self.name, why="原来那句写错了", allow=[])); fresh = out.split("→ ")[1][:12]
+        _, out = quiet(loop.recheck, Args(name=self.name, why="原来那句写错了", allow=[], out=None, usd=None, rounds=None)); fresh = out.split("→ ")[1][:12]
         self.assertEqual((self.judge(digest)[0], self.judge(fresh)[0]), (3, 0)); self.assertEqual([r["why"] for r in loop.ledger(self.name) if r["kind"] == "recheck"], ["原来那句写错了"])
-        with self.assertRaises(SystemExit): quiet(loop.recheck, Args(name=self.name, why="没变也要重记", allow=[]))
+        with self.assertRaises(SystemExit): quiet(loop.recheck, Args(name=self.name, why="没变也要重记", allow=[], out=None, usd=None, rounds=None))
 
     def test_主人点头的文件才放行(self):
         (self.wt / "app.txt").write_text("好的\n"); (self.wt / "scripts/check.sh").write_text("grep -q 好的 app.txt  # 主人让加的\n")
         self.assertEqual(self.judge()[0], 3)
-        with self.assertRaisesRegex(SystemExit, "单个文件"): quiet(loop.recheck, Args(name=self.name, why="x", allow=["scripts"]))
-        _, out = quiet(loop.recheck, Args(name=self.name, why="主人点头", allow=["scripts/check.sh"])); code, out = self.judge(out.split("→ ")[1][:12])
-        self.assertEqual(code, 0); self.assertIn("先亲眼看 diff：scripts/check.sh", out)
+        with self.assertRaisesRegex(SystemExit, "单个文件"): quiet(loop.recheck, Args(name=self.name, why="x", allow=["scripts"], out=None, usd=None, rounds=None))
+        (self.wt / "sub").mkdir(); (self.wt / "sub/conftest.py").write_text("新加的\n"); _, out = quiet(loop.recheck, Args(name=self.name, why="主人点头", allow=["scripts/check.sh"], out=None, usd=None, rounds=None)); self.assertEqual(self.judge(out.split("→ ")[1][:12])[0], 3)
+        _, out = quiet(loop.recheck, Args(name=self.name, why="新加的也点头", allow=["sub/conftest.py"], out=None, usd=None, rounds=None)); code, out = self.judge(out.split("→ ")[1][:12])
+        self.assertEqual(code, 0); self.assertIn("先亲眼看 diff：scripts/check.sh、sub/conftest.py", out)
+
+    def test_主人放宽的写进契约也留在账本里(self):
+        _, out = quiet(loop.recheck, Args(name=self.name, why="主人点头再做一轮", allow=[], out="不合并", usd=75.0, rounds=None)); fresh = out.split("→ ")[-1][:12]
+        c, digest = loop.load(self.name); row = [r for r in loop.ledger(self.name) if r["kind"] == "recheck"][-1]
+        self.assertEqual((c["out_of_scope"], c["usd"], digest), ("不合并", 75.0, fresh)); self.assertEqual((row["before"]["usd"], row["after"]["usd"], row["why"]), (40.0, 75.0, "主人点头再做一轮"))
+        with self.assertRaises(SystemExit): quiet(loop.recheck, Args(name=self.name, why="没变", allow=[], out="不合并", usd=75.0, rounds=None))
 
     def test_验收目录里新添的文件也受保护(self):
         far = pathlib.Path(HOME) / "data/checks" / self.name; far.mkdir(parents=True); (far / "run.sh").write_text("grep -q 好的 app.txt\n"); (self.wt / "app.txt").write_text("好的\n")
         shutil.rmtree(loop.folder(self.name)); quiet(loop.new, Args(name=self.name, repo=str(self.repo), base="main", goal="x", out="x", check=f"bash {far}/run.sh", protect=[], rounds=10, usd=40.0, until=None))
-        (far / "more.py").write_text("1\n"); _, out = quiet(loop.recheck, Args(name=self.name, why="多查一样", allow=[])); fresh = out.split("→ ")[1][:12]
+        (far / "more.py").write_text("1\n"); _, out = quiet(loop.recheck, Args(name=self.name, why="多查一样", allow=[], out=None, usd=None, rounds=None)); fresh = out.split("→ ")[1][:12]
         self.assertEqual(self.judge(fresh)[0], 0); (far / "more.py").write_text("2\n"); self.assertEqual(self.judge(fresh)[0], 3)
 
     def test_合并上游带来的改动不算作弊(self):
@@ -315,6 +386,38 @@ class Alerts(unittest.TestCase):
         self.assertIn("严重 PyAsn1", out[2]); self.assertNotIn("ws", "".join(out)); self.assertIn("没有修复版", "".join(out))
         self.assertEqual(alerts.week("a/b", [], dt.date(2026, 12, 27)), ["a/b 没有开着的告警", "近 7 天新开的高危以上 0 条"])
 
+    def test_不写仓库名_名下每个公开仓库都看_告警没开的查锁文件(self):
+        """开着告警的、没开的、归档的、没有锁文件的、空的、断了网的，各来一个。"""
+        DIFF = json.dumps({"truncated": False, "tree": [{"type": "blob", "path": p, "sha": h} for p, h in (("api/uv.lock", "s1"), ("web/pnpm-lock.yaml", "s2"), ("docs/uv.lock.md", "s3"))]})
+        asked, off = [], "gh: Dependabot alerts are %s for this repository. (HTTP 403)"
+        def api(path, *more):
+            asked.append(path); repo = path.split("/")[2]
+            if "/dependabot/" in path: return {"on": ("\n".join(self.ROWS), ""), "off": ("", off % "disabled"), "old": ("", off % "not available"), "bare": ("", off % "disabled"), "new": ("", off % "disabled"), "down": ("", "connection reset")}[repo]
+            if "/git/trees/" in path: return {"off": (DIFF, ""), "old": (DIFF, ""), "bare": ('{"truncated": false, "tree": []}', ""), "new": ("", "gh: Git Repository is empty. (HTTP 409)")}[repo]
+            return {"s1": (self.UV, ""), "s2": (self.PNPM, "")}[path.rsplit("/", 1)[1]]
+        def ask(path, body=None):
+            if body: return {"results": [{"vulns": [{"id": i} for i in Osv.HIT[q["package"]["name"]]]} if q["package"]["name"] in Osv.HIT else {} for q in body["queries"]]}
+            return Osv.INFO[path.split("/")[1]]
+        repos = types.SimpleNamespace(returncode=0, stdout="\n".join(f"me/{n}" for n in ("on", "off", "old", "bare", "new", "down")), stderr="")
+        with unittest.mock.patch.object(alerts, "api", api), unittest.mock.patch.object(osv, "ask", ask), unittest.mock.patch.object(alerts.subprocess, "run", return_value=repos) as listed: rows, bad = alerts.everywhere(dt.date(2026, 12, 27))
+        self.assertIn("--source", listed.call_args[0][0]); self.assertIn("public", listed.call_args[0][0]); text = "\n".join(rows)
+        self.assertIn("me/on 默认分支上开着 5 条", text)
+        for name in ("off", "old"): self.assertIn(f"me/{name} 按 2 份锁文件查，高危以上 2 个包：\n  严重 pyasn1 0.6.1，升到 0.6.2，1 条，在 api/uv.lock\n  高危 aiohttp 3.14.2，没有修复版，2 条，在 api/uv.lock", text)
+        self.assertIn("没有锁文件，查不了版本：me/bare、me/new", text); self.assertEqual(bad, ["me/down 没查成：没读到 me/down 的告警：connection reset"]); self.assertFalse([p for p in asked if p.endswith("s3")])
+
+    def test_点了名的_坏一个不耽误别的(self):
+        def one(repo, today):
+            if repo == "me/坏": raise SystemExit("断了")
+            return [f"{repo} 好"]
+        with unittest.mock.patch.object(alerts, "one", one), unittest.mock.patch.object(alerts.subprocess, "run") as listed: got = alerts.everywhere(dt.date(2026, 12, 27), ["me/坏", "me/甲"])
+        self.assertEqual(got, (["me/甲 好"], ["me/坏 没查成：断了"])); listed.assert_not_called()
+
+    def test_网络断了重试_被回绝的不重试(self):
+        end = lambda code, err=b"": types.SimpleNamespace(returncode=code, stdout=b"ok", stderr=err)
+        with unittest.mock.patch.object(alerts.time, "sleep"):
+            for answers, want in (([end(1, b"connection reset"), end(0)], ("ok", "")), ([subprocess.TimeoutExpired("gh", 40), end(0)], ("ok", "")), ([end(1, b"no (HTTP 403)")], ("ok", "no (HTTP 403)")), ([end(1, b"reset")] * 3, ("ok", "reset"))):
+                with unittest.mock.patch.object(alerts.subprocess, "run", side_effect=answers) as r: self.assertEqual(alerts.api("x"), want); self.assertEqual(r.call_count, len(answers))
+
     def test_没修是红_修了变绿_没补丁的只点名(self):
         d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); (d / "api").mkdir()
         (d / "api/uv.lock").write_text(self.UV); (d / "pnpm-lock.yaml").write_text(self.PNPM); (d / "list.tsv").write_text("\n".join(self.ROWS))
@@ -375,6 +478,10 @@ class Memo(unittest.TestCase):
         self.assertEqual(quiet(memo.check, Args(line="- 2026-12-26 明天要做"))[0], 1)
         self.assertEqual(quiet(memo.check, Args(line="- 2026-12-26 主人喝美式，不加糖。"))[0], 0)
 
+    def test_自己配的正则写记忆时也拦(self):
+        f = pathlib.Path(HOME) / "data/private-patterns.txt"; f.parent.mkdir(exist_ok=True); f.write_text("甲方[^\\n]{0,4}合同\n"); self.addCleanup(f.unlink)
+        code, out = quiet(memo.check, Args(line="- 2026-12-26 甲方那份合同到期。")); self.assertEqual(code, 1); self.assertNotIn("那份", out)
+
     def test_整理列出失效路径_太久没更新_没人指向的专题(self):
         out = quiet(memo.weekly, Args(days=90))[1]
         for word in ("没有这个目录", "很久以前", "孤儿"):
@@ -417,10 +524,28 @@ class Home(unittest.TestCase):
         self.assertEqual((self.d / "SOUL.md").read_text(), "甲")
         self.assertEqual(home.load()[1]["SOUL.md"].decode(), "改坏了")
 
+    def test_周额度快没了才提醒_说几点清零(self):
+        back = dt.datetime(2030, 1, 6, 9); ask = lambda used: {"rateLimits": {"claude": {"weekly": {"usedPercent": used, "resetsAt": back.timestamp() * 1000}}}}
+        for used, ok in ((81, True), (94, True), (95, False), (100, False)):
+            with unittest.mock.patch.object(home, "orca", lambda *a: ask(used)): got = home.quota()
+            self.assertEqual(got[0], ok, used); self.assertIn(f"用了 {used}%，01-06 09:00 清零", got[1])
+        with unittest.mock.patch.object(home, "orca", lambda *a: None): self.assertEqual(home.quota(), (False, "读不到周额度"))
+
+    def test_自检点名缺的程序_没建索引说清要跑什么(self):
+        with unittest.mock.patch.object(home.shutil, "which", lambda t: None if t in ("node", "lychee", "pdftoppm") else t): ok, text = home.tools()
+        self.assertFalse(ok); self.assertIn("pdftoppm、node、lychee", text)
+        with unittest.mock.patch.object(home, "run", lambda *a: types.SimpleNamespace(returncode=1, stdout="", stderr="还没有索引，先跑 kb.py index\n")): self.assertEqual(home.index(), (False, "语料库还没有索引，先跑 kb.py index"))
+
     def test_自检抓得到放松的隔离和语法错(self):
-        (self.d / ".claude").mkdir()
-        (self.d / ".claude/settings.json").write_text(json.dumps({"disableClaudeAiConnectors": False, "permissions": {"deny": ["x"] * 50}}))
-        self.assertFalse(home.fence()[0])
+        (self.d / ".claude").mkdir(); (self.d / "data").mkdir(exist_ok=True); must, now, local = self.d / "data/settings-must.json", self.d / ".claude/settings.json", self.d / ".claude/settings.local.json"
+        want = {"noConnectors": True, "plugins": {"a@b": False}, "permissions": {"deny": ["Read(./甲/**)", "Bash(乙:*)"]}}; put = lambda f, d: f.write_text(json.dumps(d))
+        put(now, want | {"model": "x"}); self.assertFalse(home.fence()[0], "没有清单就没法对"); put(must, {}); self.assertFalse(home.fence()[0], "空清单不算数")
+        put(must, want); self.assertEqual(home.fence(), (True, "隔离设置在，2 条拦截规则都对得上"))
+        for loose, why in (({"permissions": {"deny": ["x"] * 50 + ["Bash(乙:*)"]}}, "Read(./甲/**)"), ({"noConnectors": False}, "noConnectors"), ({"noConnectors": 1}, "noConnectors"), ({"plugins": {"a@b": True}}, "plugins.a@b"), ({"permissions": {}}, "Bash(乙:*)")):
+            put(now, want | loose); ok, text = home.fence(); self.assertFalse(ok, loose); self.assertIn(why, text)
+        put(now, want); put(local, {"env": {}, "plugins": {"c": True}, "permissions": {"deny": ["别的"]}}); self.assertTrue(home.fence()[0])
+        put(local, {"plugins": {"a@b": True}}); self.assertIn("settings.local.json 把 plugins.a@b", home.fence()[1]); local.unlink()
+        now.write_text("{"); self.assertFalse(home.fence()[0]); now.unlink(); self.assertFalse(home.fence()[0])
         (self.d / "skills/a/bad.py").write_text("def (")
         self.assertIn("skills/a/bad.py:1", home.scripts()[1])
 
@@ -430,7 +555,7 @@ class Repo(unittest.TestCase):
     def setUp(self):
         self.d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); self.up = self.d / "up.git"; self.h = self.d / "home"
         sh(self.d, "git", "init", "-q", "--bare", "-b", "main", str(self.up)); (pathlib.Path(HOME) / "data").mkdir(exist_ok=True); (pathlib.Path(HOME) / "data/private-terms.txt").write_text("某公司\n")
-        old = home.HOME, repo.URL, repo.open_pr; self.pr = None
+        old = home.HOME, repo.URL, repo.open_pr; self.pr = None; self.open_pr = repo.open_pr
         home.HOME, repo.URL, repo.open_pr = self.h, str(self.up), lambda: self.pr
         self.addCleanup(lambda: [setattr(home, "HOME", old[0]), setattr(repo, "URL", old[1]), setattr(repo, "open_pr", old[2])])
         self.mine = {".gitignore": "*", "LICENSE": "MIT", "README.md": "说明", "SOUL.md": "甲", "skills/a/SKILL.md": "丙", ".claude/agents/r.md": "丁", "data/brief/config/horizon.json": "{}", "data/brand/icon-7c.svg": "<svg/>"}
@@ -442,7 +567,7 @@ class Repo(unittest.TestCase):
 
     def test_只带列出来的_别的一个都不带(self):
         self.assertEqual(self.push()[0], 0); self.assertEqual(sorted(self.there("ls-tree", "-r", "--name-only", "main")), sorted(self.mine))
-        self.assertFalse((self.h / ".git").exists()); self.assertEqual(self.there("log", "--format=%ae", "main"), ["24806149+ThreeFish-AI@users.noreply.github.com"])
+        self.assertFalse((self.h / ".git").exists()); mail = repo.ME["GIT_AUTHOR_EMAIL"]; self.assertTrue(mail.endswith("@users.noreply.github.com")); self.assertEqual(self.there("log", "--format=%ae", "main"), [mail])
 
     def test_有命中就不推_扫描器自己也不例外(self):
         self.assertEqual(self.push()[0], 0); self.put("skills/influence/scripts/public_check.py", "x"); self.push()
@@ -450,9 +575,13 @@ class Repo(unittest.TestCase):
             keep = (self.h / name).read_text(); self.put(name, text); code, out = self.push()
             self.assertEqual((code, len(self.there("rev-list", "--all"))), (1, 2), name); self.assertIn("先别推", out); self.assertNotIn("a1a1", out); self.put(name, keep)
 
+    def test_标了不导出的也扫_扫不了的不推(self):
+        self.put("skills/.gitattributes", "a/SKILL.md export-ignore\n"); self.put("skills/a/SKILL.md", "某公司"); code, out = self.push(); self.assertEqual((code, self.there("rev-list", "--all")), (1, [])); self.assertIn("skills/a/SKILL.md:1", out)
+        self.put("skills/a/SKILL.md", "丙"); self.put("skills/a/x.png", "x"); code, out = self.push(); self.assertEqual(code, 1); self.assertIn("skills/a/x.png  没扫", out); (self.h / "skills/a/x.png").unlink(); self.assertEqual(self.push()[0], 0)
+
     def test_以后走分支_不碰main_PR没合就接着它(self):
         self.push(); first = self.there("rev-parse", "main"); self.put("SOUL.md", "乙"); out = self.push()[1]
-        branch = next(b for b in self.there("for-each-ref", "--format=%(refname:lstrip=2)") if b.startswith("rules/")); self.assertIn("还没有 PR", out)
+        branch = next(b for b in self.there("for-each-ref", "--format=%(refname:lstrip=2)") if b.startswith("rules/")); self.assertIn("还没有 PR", out); self.assertIn("public_check.py", out)
         self.assertEqual(self.there("rev-parse", "main"), first); self.assertEqual(self.there("rev-parse", f"{branch}~1"), first)
         self.pr = branch; self.put("SOUL.md", "丙"); self.assertNotIn("还没有 PR", self.push()[1]); self.assertEqual(self.there("rev-list", "--count", branch), ["3"])
 
@@ -467,6 +596,11 @@ class Repo(unittest.TestCase):
     def test_少了一样就停(self):
         (self.h / "LICENSE").unlink()
         with self.assertRaisesRegex(SystemExit, "LICENSE"): self.push()
+
+    def test_别人从fork开来的PR不接着它推(self):
+        row = lambda branch, fork: {"headRefName": branch, "isCrossRepository": fork}
+        for rows, want in (([row("rules/2026-12-26", True)], None), ([row("别的", False)], None), ([row("rules/坏", True), row("rules/好", False)], "rules/好")):
+            with unittest.mock.patch.object(repo.subprocess, "run", return_value=types.SimpleNamespace(returncode=0, stdout=json.dumps(rows), stderr="")): self.assertEqual(self.open_pr(), want)
 
 
 class Scan(unittest.TestCase):
@@ -492,19 +626,159 @@ class Scan(unittest.TestCase):
         for fake in ("sk-ant-" + "a1" * 20, "AIza" + "b" * 35, "ghp_" + "c3" * 18, "xoxb-" + "1234567890ab", "AKIA" + "D" * 16, "0" * 32 + "." + "c" * 16, "eyJ" + "a" * 12 + ".eyJ" + "b" * 12 + ".", "postgres://u:" + "p" * 9 + "@h/db", "token = '" + "f" * 20 + "'", "confidentia" + "l"):
             self.assertEqual(self.scan(f"值是{fake}这样")[0], 1, fake[:6])
 
+    PDF = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 900 200]/Contents 4 0 R/Resources<</Font<</F<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>endobj\n4 0 obj<</Length 99>>stream\nBT /F 12 Tf 10 100 Td ({}) Tj ET\nendstream endobj\ntrailer<</Root 1 0 R>>\n"
+
+    def test_几种编码和PDF都读得出_读不了的点名(self):
+        import public_check as pc
+        key = "sk-ant-" + "a1" * 20; long = "这一段是中文正文，后面提到某公司。" * 3
+        for name, raw, want in (("空字节", "某公\0司".encode(), "词表里的词"), ("UTF-16 英文", ("x " + key).encode("utf-16"), "Anthropic"), ("UTF-16 中文", long.encode("utf-16"), "词表里的词"), ("没有标记的 UTF-16", long.encode("utf-16-be"), "词表里的词"), ("GBK", long.encode("gbk"), "词表里的词"), ("PDF", self.PDF.format(key).encode(), "Anthropic"),
+                                ("空的 PDF", self.PDF.format("").encode(), "没扫  PDF 里抽不出字"), ("Office", b"PK\x03\x04" + bytes(range(256)) * 9, "没扫  不是中英文的文本")):
+            got = [h for t in pc.entry("a.bin", len(raw), lambda: raw) for h in pc.scan(*t, self.RULES) if "PDF 里面的图没看" not in h]; self.assertTrue(got and all(want in h for h in got), (name, got)); self.assertNotIn(key, str(got))
+        for raw in ("普通中文，带一个 token 数 123。".encode(), "普通中文，全是干净的字。".encode("gbk"), "caf\u00e9".encode("latin-1") * 9): self.assertFalse([h for t in pc.entry("a", 1, lambda: raw) for h in pc.scan(*t, self.RULES) if "没扫" not in h], raw)
+
+    RULES = [("词表里的词", re.compile("某公司"))]
+    def setUp(self):
+        import public_check as pc
+        type(self).RULES = [*pc.secrets(), ("词表里的词", re.compile("某公司"))]
+
+    def test_没扫的逐个点名_不当成没有命中(self):
+        import public_check as pc
+        with tempfile.TemporaryDirectory(dir=HOME) as d, unittest.mock.patch.object(pc, "BIG", 9):
+            d = pathlib.Path(d); (d / "node_modules/x").mkdir(parents=True); (d / "node_modules/x/a.js").write_text("某公司"); (d / "dist").mkdir()
+            for n in ("a.png", "b.zip", "big.txt", "dist/c.txt"): (d / n).write_text("0123456789" if n == "big.txt" else n[:5])
+            got = [(pathlib.Path(w).relative_to(d).as_posix(), str(t)) for w, t in pc.files([d]) if isinstance(t, pc.Unread)]
+            self.assertEqual(sorted(got), [("a.png", "图片、音视频、字体或压缩包"), ("b.zip", "图片、音视频、字体或压缩包"), ("big.txt", "太大"), ("node_modules", "依赖、缓存或 git 的目录")]); self.assertIn(str(d / "dist/c.txt"), [w for w, _ in pc.files([d])])
+            self.scan("先建词表"); r = subprocess.run([sys.executable, "-I", str(SCAN), str(d / "a.png")], capture_output=True, text=True, env=os.environ); self.assertEqual(r.returncode, 1); self.assertIn("a.png  没扫", r.stdout); (d / "空").mkdir()
+            sh(d, "git", "init", "-q"); (d / "空" / "字").write_bytes(bytes(range(256)) * 9); sh(d, "git", "add", "a.png", "b.zip", "空"); sh(d, "git", *self.WHO, "commit", "-qm", "x"); r = subprocess.run([sys.executable, "-I", str(SCAN), "--published", str(d)], capture_output=True, text=True, env=os.environ); self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("有 3 份没扫，其中图片、音视频、字体或压缩包 2 份：\n空/字  没扫", r.stdout); (d / "空/字").unlink()
+            r = subprocess.run([sys.executable, "-I", str(SCAN), str(d / "空")], capture_output=True, text=True, env=os.environ); self.assertEqual(r.returncode, 1); self.assertNotIn("没有命中", r.stdout)
+
+    def test_PDF的属性和链接也扫_里面的图要点名_嵌在字里的图也点名(self):
+        import public_check as pc
+        pdf = self.PDF.format("clean").replace("/Contents 4 0 R", "/Contents 4 0 R/Annots[6 0 R]").replace("trailer<</Root 1 0 R>>",
+            f"5 0 obj<</Title<FEFF{'某公司'.encode('utf-16-be').hex()}>>>endobj\n6 0 obj<</Type/Annot/Subtype/Link/Rect[0 0 1 1]/A<</S/URI/URI(https://x.example/{'sk-ant-' + 'a1' * 20})>>>>endobj\ntrailer<</Root 1 0 R/Info 5 0 R>>")
+        got = [h for t in pc.entry("a.pdf", 1, lambda: pdf.encode()) for h in pc.scan(*t, self.RULES)]
+        for want in ("词表里的词", "Anthropic", "没扫  PDF 里面的图没看"): self.assertTrue(any(want in h for h in got), (want, got))
+        page = ("<img src='data:" + "image/png;base64,AAAA'>").encode()
+        self.assertEqual([h for t in pc.entry("a.html", 1, lambda: page) for h in pc.scan(*t, self.RULES)], ["a.html  没扫  里面嵌了图，图没看，自己打开看"])
+        self.assertEqual(pc.reads(SCAN.read_bytes())[1], "", "扫描器自己不能被点名")
+
+    def test_查已公开的_别人的PDF不交给解析程序_太大的不读进来(self):
+        import public_check as pc
+        with tempfile.TemporaryDirectory(dir=HOME) as d:
+            d = pathlib.Path(d); sh(d, "git", "init", "-q", "-b", "main")
+            for k in ("allowFilter", "allowAnySHA1InWant"): sh(d, "git", "config", f"uploadpack.{k}", "true")
+            (d / "a.pdf").write_text(self.PDF.format("sk-ant-" + "a1" * 20)); sh(d, "git", "add", "."); sh(d, "git", *self.WHO, "commit", "-qm", "x")
+            head = subprocess.run(["git", "-C", str(d), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.split()
+            look = lambda got: [h for t in got for h in pc.scan(*t, pc.secrets())]
+            self.assertTrue(any("Anthropic" in h for h in look(pc.pushed(d, head))), "推送前照样抽字")
+            got = look(pc.fresh("", "", f"file://{d}", False, pc.tips(f"file://{d}"), {}))
+            self.assertEqual([h.split("  ", 1)[1] for h in got], ["没扫  PDF，这种查法不打开，自己打开看"])
+            (d / "a.pdf").unlink()
+            for name, body in (("1-big.md", "某公司" + "字" * 100), ("2-small.md", "某公司")): (d / name).write_text(body)
+            sh(d, "git", "add", "-A"); sh(d, "git", *self.WHO, "commit", "-qm", "y"); head = subprocess.run(["git", "-C", str(d), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.split()
+            with unittest.mock.patch.object(pc, "BIG", 100): got = [h for t in pc.pushed(d, head) for h in pc.scan(*t, self.RULES)]
+            self.assertEqual([re.sub("@[0-9a-f]{9}", "", h.split("，")[0]) for h in got], ["1-big.md  没扫  太大", "2-small.md:1  词表里的词  某公司"])
+
+    def test_要推的是零个或者有没提交的_不算扫过(self):
+        with tempfile.TemporaryDirectory(dir=HOME) as d:
+            self.scan("先建词表"); up, wt = pathlib.Path(d) / "up", pathlib.Path(d) / "wt"; up.mkdir(); sh(up, "git", "init", "-q", "-b", "main"); (up / "a.md").write_text("x"); sh(up, "git", "add", "."); sh(up, "git", *self.WHO, "commit", "-qm", "x"); sh(d, "git", "clone", "-q", str(up), str(wt))
+            run = lambda: subprocess.run([sys.executable, "-I", str(SCAN), "--git", str(wt), "--base", "origin/main"], capture_output=True, text=True, env=os.environ)
+            r = run(); self.assertEqual(r.returncode, 1); self.assertIn("没有要推的提交，没扫", r.stderr); self.assertNotIn("没有命中", r.stdout)
+            sh(wt, "git", "config", "status.showUntrackedFiles", "no")
+            (wt / "忘了提交.md").write_text("某公司"); r = run(); self.assertEqual(r.returncode, 1); self.assertIn("还有没提交的改动：忘了提交.md", r.stderr)
+            (wt / "b.md").write_text("干净"); sh(wt, "git", "add", "b.md"); sh(wt, "git", *self.WHO, "commit", "-qm", "y"); (wt / "a.md").write_text("改了没提交")
+            for n in (".claude", ".context", ".temp"): (wt / n).mkdir(); (wt / n / "x.json").write_text("{}")
+            r = run(); self.assertEqual(r.returncode, 1); self.assertEqual(sorted(x.split("  ")[0] for x in r.stdout.splitlines() if "改动还没提交" in x), ["a.md", "忘了提交.md"])
+            (wt / "忘了提交.md").unlink(); sh(wt, "git", "checkout", "-q", "a.md"); r = run(); self.assertEqual(r.returncode, 0, ".claude 这几个目录里没提交的是工具自己放的：" + r.stdout)
+            sh(wt, "git", "mv", "a.md", "c.md"); sh(wt, "git", "config", "core.fsmonitor", f"touch {d}/跑过; false")
+            self.assertEqual(sorted(x.split("  ")[0] for x in run().stdout.splitlines() if "改动还没提交" in x), ["a.md", "c.md"]); self.assertFalse((pathlib.Path(d) / "跑过").exists(), "仓库里配的命令不该跑")
+
+    def test_文件名和分支名也扫(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); self.scan("先建词表")
+        run = lambda *a: subprocess.run([sys.executable, "-I", str(SCAN), *map(str, a)], capture_output=True, text=True, env=os.environ)
+        top = d / "某公司的上层/干净"; top.mkdir(parents=True); (top / "x.md").write_text("干净"); self.assertEqual(run(top).returncode, 0, "给的那一层再往上的目录名不算")
+        (top / "某公司.md").write_text("干净"); r = run(top); self.assertEqual(r.returncode, 1); self.assertIn("文件名:", r.stdout); self.assertEqual(run(top / "某公司.md").returncode, 1)
+        repo = d / "repo"; repo.mkdir(); sh(repo, "git", "init", "-q", "-b", "main")
+        for n in ("a.md", "某公司.md"): (repo / n).write_text("内容一样")
+        sh(repo, "git", "add", "."); sh(repo, "git", *self.WHO, "commit", "-qm", "x"); sh(repo, "git", "branch", "给某公司的")
+        self.assertEqual(sorted(x.split(":")[0] for x in run("--published", repo).stdout.splitlines()), ["分支名", "文件名"])
+
+    def test_每周巡查也看改过的Issue和留言_只给网址_没看成的下次接着看(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); h, up, gh, asked = d / "home", d / "up", d / "bin/gh", d / "asked"
+        (h / "data").mkdir(parents=True); (h / "data/private-terms.txt").write_text("某公司\n"); up.mkdir(); sh(up, "git", "init", "-q", "-b", "main"); sh(up, "git", *self.WHO, "commit", "-qm", "x", "--allow-empty")
+        gh.parent.mkdir(); gh.write_text(f"""#!{sys.executable}
+import json, os, sys
+open({str(asked)!r}, "a").write(json.dumps(sys.argv[1:]) + "\\n")
+path = next(x for x in sys.argv[2:] if x.startswith(("users/", "repos/")))
+say = lambda *row: print(json.dumps([x if x is None or x is False or x.startswith(("http", "file:")) or not os.environ.get("CLEAN") else "干净" for x in row] if path.startswith("repos/") else row, ensure_ascii=False))
+if path.startswith("users/"): say("好", "file://{up}", False); say("坏", "file://{up}", False)
+elif path.startswith("repos/x/坏/"): sys.exit("HTTP 502")
+elif "/issues?" in path: say("https://g.example/issues/1", "题目提到某公司", None)
+elif "/issues/comments?" in path: say("https://g.example/issues/1#issuecomment-2", "第一行\u2028key 是 ghp_" + "c3" * 18)
+elif "/pulls/comments?" in path: say("https://g.example/pull/3#discussion_r4", "干净")
+"""); gh.chmod(0o755)
+        run = lambda: subprocess.run([sys.executable, "-I", str(SCAN), "--recent", "x"], capture_output=True, text=True, env={**os.environ, "MAXWELL_HOME": str(h), "PATH": f"{gh.parent}:{os.environ['PATH']}"})
+        calls = lambda: [a for a in map(json.loads, asked.read_text().splitlines()) if a[2].startswith("repos/")]
+        since = lambda: {a[2].split("/")[2]: a[2].split("since=")[1].split("&")[0] for a in calls()}
+        ago = lambda t: (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(t)).total_seconds() / 86400
+        r = run(); out = r.stdout; self.assertEqual(r.returncode, 1, r.stderr)
+        for want in ("https://g.example/issues/1  词表里的词（内容不显示）", "issuecomment-2  GitHub 或 GitLab token（内容不显示）", "改过的 Issue、PR 和留言 3 条", "没看成 坏 的 Issue 和留言：HTTP 502"): self.assertIn(want, out)
+        self.assertNotIn("某公司", out); self.assertNotIn("c3c3", out)
+        self.assertEqual({a[2].split("repos/x/好/")[1].split("since=")[0] for a in calls() if "/好/" in a[2]}, {"issues?state=all&", "issues/comments?", "pulls/comments?"})
+        self.assertFalse([x for a in calls() for x in a if x in ("-f", "-F", "-X", "--method", "--field", "--input")], "只读")
+        self.assertAlmostEqual(ago(since()["好"]), 8, delta=0.1); seen = json.loads((h / "data/index/public-talk.json").read_text()); self.assertEqual(list(seen), ["好"])
+        asked.unlink(); run(); self.assertEqual(since()["好"], seen["好"], "看过的从上次接着看"); self.assertAlmostEqual(ago(since()["坏"]), 8, delta=0.1)
+        with unittest.mock.patch.dict(os.environ, {"CLEAN": "1"}): r = run()
+        self.assertIn("没有命中", r.stdout, r.stdout); self.assertEqual(r.returncode, 1, "只有 Issue 那一路没看成，也不能算过")
+
+    def test_分批扫_一份不漏(self):
+        import public_check as pc
+        self.scan("先建词表")
+        with unittest.mock.patch.object(pc.cf, "ProcessPoolExecutor", pc.cf.ThreadPoolExecutor): n, hits, left = pc.sift((f"{i}.md", pc.Unread("太大") if i == 1700 else "某公司" if i in (3, 1500, 2100) else "干净") for i in range(2200))
+        self.assertEqual((n, [h.split(":")[0] for h in hits], len(left)), (2200, ["3.md", "1500.md", "2100.md"], 1))
+
+    def test_每种密钥写法都认得_占位的和变量名不误报(self):
+        import public_check as pc
+        hits = lambda t: [h for h in pc.scan("x", t, pc.secrets())]; w, v = "Ab3dE6gH9jK2mN5pQ8rS" * 3, "9f3b7c2e1a4d8b60" * 2
+        for head in ("hf_", "glpat-", "npm_", "pypi-", "xapp-", "sk_live" + "_", "rk_live" + "_", "tvly-", "pplx-", "gsk_", "xai-", "r8_", "GOCSPX-", "ya29.", "hooks.slack.com/services/", "github_pat_"):
+            for text in ("{}", "OLD_{}", "值是{}这样"): self.assertTrue(hits(text.format(head + w)), (head, text))
+        for text in ("SERVICE_API_KEY={}", "DB_PASSWORD: {}", "client_secret = '{}'", 'aws_secret_access_key = "{}"', "export MY_TOKEN={}", '"apiKey": "{}"', "Authorization: Bearer {}", '"x-api-key": "{}"', "password := `{}`", "setdefault('JOB_TOKEN', '{}')", "--set cache.token={}", "<token>{}</token>", 'set_secret("{}")', "webhook_url: {}"):
+            for value in (v, w[:24], "3f2a9c1e-7b4d-4e8a-9d1c-" + "1234" * 3): got = hits(text.format(value)); self.assertTrue(got, (text, value[:4])); self.assertNotIn(value, str(got))
+        for text in ('api_key = os.environ["MY_APP_2_KEY"]', "max_tokens: 1234567890123456", "secret: your-secret-goes-here-2026", "tokenizer_name=bert-base-multilingual-cased2", "access_key=settings.llm.provider_2.key_name", "password = correct-horse-battery-staple", f"SERVICE_API_KEY=example-{v}"): self.assertEqual(hits(text), [], text)
+
+    def test_整段历史从头看_先认对照的key_名单空了要停(self):
+        import public_check as pc
+        with tempfile.TemporaryDirectory(dir=HOME) as d:
+            sh(d, "git", "init", "-q", "-b", "main"); (pathlib.Path(HOME) / "data/index").mkdir(parents=True, exist_ok=True); self.scan("先建词表")
+            for k in ("allowFilter", "allowAnySHA1InWant"): sh(d, "git", "config", f"uploadpack.{k}", "true")
+            for text in ("干净\n", "某公司\n", "干净\n"): (pathlib.Path(d) / "a.md").write_text(text); sh(d, "git", "add", "."); sh(d, "git", *self.WHO, "commit", "-qm", "x")
+            url = f"file://{d}"; pc.SEEN.write_text(json.dumps({"one": pc.tips(url)}))
+            with unittest.mock.patch.object(pc, "public_repos", lambda o: {"one": (url, False), "two": (url, False)}), contextlib.redirect_stdout(io.StringIO()):
+                look = lambda *a: [h.split("@")[0] for t in pc.recent(*a) for h in pc.scan(*t, pc.rules())]
+                self.assertEqual(look("x"), ["two/a.md"], "看过的不再看"); self.assertEqual(look("x/one", True), ["one/a.md"], "加了又删的，历史里还在")
+                with self.assertRaisesRegex(SystemExit, "没有公开的 三"): look("x/三", True)
+                for broken in ([], [r for r in pc.secrets() if r[0] != pc.NAMED]):
+                    with unittest.mock.patch.object(pc, "secrets", lambda: broken), self.assertRaisesRegex(SystemExit, "对照的 key 没认全"): look("x", True)
+        with unittest.mock.patch.object(pc.subprocess, "run", return_value=types.SimpleNamespace(returncode=0, stdout="", stderr="")), self.assertRaisesRegex(SystemExit, "一个公开仓库都没列出来"): pc.public_repos("x")
+
+    def test_停用的仓库跳过_不点名(self):
+        import public_check as pc
+        no = types.SimpleNamespace(returncode=128, stdout="", stderr="要登录")
+        with unittest.mock.patch.object(pc.subprocess, "run", return_value=no), unittest.mock.patch.object(pc.time, "sleep"):
+            with site(lambda p: (401, {}, b"Repository 'a/b' is disabled.")) as (u, _): self.assertIsNone(pc.tips(u + "b.git"))
+            with site(lambda p: (401, {}, b"Repository not found.")) as (u, _), self.assertRaises(SystemExit): pc.tips(u + "b.git")
+        out = io.StringIO(); pc.SEEN.parent.mkdir(parents=True, exist_ok=True); pc.SEEN.write_text(json.dumps({"停掉的": {"refs/heads/main": "旧"}}))
+        with unittest.mock.patch.object(pc, "public_repos", lambda o: {n: (n, False) for n in ("停掉的", "好的")}), unittest.mock.patch.object(pc, "tips", lambda u: None if u == "停掉的" else {"refs/heads/main": "新"}), unittest.mock.patch.object(pc, "fresh", lambda *a: []), contextlib.redirect_stdout(out): list(pc.recent("x"))
+        self.assertIn("公开仓库 1 个", out.getvalue()); self.assertNotIn("停掉的", out.getvalue()); self.assertEqual((pc.recent.bad, list(pc.recent.now)), ({}, ["好的"]))
+
     def test_不在词表里的措辞也拦(self):
         for text in ("仅限内" + "部传阅", "internal-onl" + "y"): self.assertEqual(self.scan(text)[0], 1, text)
 
     def test_自己配的正则也用上_命中不显示原文(self):
-        f = pathlib.Path(HOME) / "data/private-patterns.txt"; self.addCleanup(f.unlink); f.write_text("# 注释\n甲方[^\\n]{0,4}合同\n")
-        code, out = self.scan("这是甲方那份合同"); self.assertEqual(code, 1); self.assertIn("自己配的写法", out); self.assertNotIn("那份", out)
-        self.assertEqual(self.scan("这是注释")[0], 0)
-
-    def test_没前缀的key靠旁边的字认_不打印(self):
-        v = "0123456789abcdef" * 2
-        code, out = self.scan(f"token: {v}")
-        self.assertEqual(code, 1); self.assertNotIn(v, out); self.assertNotIn(v[:4], out)
-        self.assertEqual(self.scan(f"提交 {v}{v[:8]}，校验和 {v}")[0], 0)
+        f = pathlib.Path(HOME) / "data/private-patterns.txt"; self.addCleanup(f.unlink); f.write_text("# 注释\n甲方[^\\n]{0,4}合同\n\n(?<![0-9])[0-9]{4}号箱|样品[^\\n]{0,9}?(?<![0-9])[0-9]{4}(?![0-9])\n")
+        for text, seen in (("这是甲方那份合同", "那份"), ("在2071号箱", "2071"), ("样品的编号2071", "2071")):
+            code, out = self.scan(text); self.assertEqual(code, 1, text); self.assertIn("自己配的写法", out); self.assertNotIn(seen, out)
+        for text in ("这是注释", "在12071号箱", "样品的编号20713"): self.assertEqual(self.scan(text)[0], 0, text)
 
     def test_禁读的文件不打开_只报名字(self):
         with tempfile.TemporaryDirectory(dir=HOME) as d:
@@ -517,45 +791,85 @@ class Scan(unittest.TestCase):
             up, wt = pathlib.Path(d) / "up", pathlib.Path(d) / "wt"; up.mkdir()
             sh(up, "git", "init", "-q", "-b", "main"); (up / "old.md").write_text("某公司的旧文档\n")
             who = ("-c", "user.name=a", "-c", "user.email=a@b.c"); sh(up, "git", "add", "."); sh(up, "git", *who, "commit", "-qm", "x"); sh(d, "git", "clone", "-q", str(up), str(wt))
-            (wt / "new.md").write_text("干净\n"); (wt / ".env").write_text("K=某公司\n"); sh(wt, "git", "add", "-f", "."); sh(wt, "git", "-c", "user.name=a", "-c", "user.email=a@某公司.com", "commit", "-qm", "y")
+            (wt / "new.md").write_text("干净\n"); (wt / ".env").write_text("K=某公司\n"); (wt / "p.png").write_text("x"); sh(wt, "git", "add", "-f", "."); sh(wt, "git", "-c", "user.name=a", "-c", "user.email=a@某公司.com", "commit", "-qm", "y")
             run = lambda *a: subprocess.run([sys.executable, "-I", str(SCAN), *a], capture_output=True, text=True, env=os.environ).stdout.splitlines()
-            self.assertEqual([l.split("  ")[:2] for l in run("--git", str(wt), "--base", "origin/main")], [[".env", "不能打开的文件"], ["提交人:1", "词表里的词"]])
+            self.assertEqual([l.split("  ")[:2] for l in run("--git", str(wt), "--base", "origin/main")], [["提交人:1", "词表里的词"], [".env", "不能打开的文件"], ["有 1 份没扫："], ["p.png", "没扫"]])
             self.assertEqual([l.split("  ")[:2] for l in run("--published", str(wt))], [["old.md:1", "词表里的词"]])
 
-    def test_每周只报新推送的_加了又删也算_新仓库从头看_fork只看多出来的_断了下次重看(self):
+    WHO = ("-c", "user.name=a", "-c", "user.email=a@b.c")
+
+    def test_推送前一个提交一个提交地看_藏不住(self):
+        with tempfile.TemporaryDirectory(dir=HOME) as d:
+            up, wt = pathlib.Path(d) / "up", pathlib.Path(d) / "wt"; up.mkdir(); sh(up, "git", "init", "-q", "-b", "main")
+            (up / "old.md").write_text("某公司的旧文档\n第二行\n"); sh(up, "git", "add", "."); sh(up, "git", *self.WHO, "commit", "-qm", "x"); sh(d, "git", "clone", "-q", str(up), str(wt))
+            def put(why, **new):
+                for name, body in new.items(): (wt / f"{name}.md").write_bytes(body if isinstance(body, bytes) else body.encode())
+                sh(wt, "git", "add", "-A"); sh(wt, "git", *self.WHO, "commit", "-qm", why)
+            def look():
+                r = subprocess.run([sys.executable, "-I", str(SCAN), "--git", str(wt), "--base", "origin/main"], capture_output=True, text=True, env=os.environ); self.assertEqual(r.stderr, ""); return [re.sub("@[0-9a-f]{9}", "", l.split("  ")[0]) for l in r.stdout.splitlines() if "词表里的词" in l]
+            for k, v in (("log.showRoot", "false"), ("log.showSignature", "true"), ("color.ui", "always")): sh(wt, "git", "config", k, v)  # 主人自己的 git 设置不能让它少看
+            sh(wt, "git", "mv", "old.md", "new.md"); put("挪地方", other="第一行\n"); self.assertEqual(look(), [], "只是挪了地方，不算新增")
+            put("加上", a="干净\n\n某公司的新东西\n"); put("又删掉", a="干净\n"); self.assertEqual(look(), ["a.md:3"], "加了又删，历史里还在；行号是那个提交里的")
+            (wt / ".gitattributes").write_text("*.md binary\n")
+            put("各种藏法", b="++ 某公司\n", c="x\x0c某公司\n", d="x\u2028某公司\r某公司\n", e=b"x\0\n" + "某公\0司\n".encode()); self.assertEqual(look()[1:], ["b.md:1", "c.md:1", "d.md:1", "e.md:2"])
+            sh(wt, "git", "checkout", "-q", "-b", "side", "HEAD~1"); put("旁边", f="旁边\n"); sh(wt, "git", "checkout", "-q", "-"); sh(wt, "git", *self.WHO, "merge", "-q", "--no-commit", "side"); put("合并时手改", f="旁边\n某公司\n"); self.assertEqual(look()[-1], "f.md:2")
+            sh(wt, "git", "checkout", "-q", "--orphan", "root"); sh(wt, "git", "rm", "-qrf", "."); put("另起一根", g="某公司\n"); self.assertEqual(look(), ["g.md:1"])
+
+    def test_每周只报新推送的_分支tag和PR都看_新仓库从头看_fork只看多出来的_断了下次重看(self):
         import public_check as pc
         (pathlib.Path(HOME) / "data/index").mkdir(parents=True, exist_ok=True); (pathlib.Path(HOME) / "data/private-terms.txt").write_text("某公司\n")
         with tempfile.TemporaryDirectory(dir=HOME) as d:
-            who, repos = ("-c", "user.name=a", "-c", "user.email=a@b.c"), {}
-            def put(name, text):
-                r = pathlib.Path(d) / name; r.mkdir(exist_ok=True); repos[name] = f"file://{r}"; sh(r, "git", "init", "-q", "-b", "main"); sh(r, "git", "config", "uploadpack.allowFilter", "true"); sh(r, "git", "config", "uploadpack.allowAnySHA1InWant", "true")
-                (r / "a.md").write_text(text); sh(r, "git", "add", "."); sh(r, "git", *who, "commit", "-qm", "x")
-            real, up = (pc.public_repos, pc.upstream), {}; pc.public_repos, pc.upstream = lambda owner: repos, lambda owner, n: up.get(n)
+            repos, up = {}, {}
+            def put(name, text, say="x"):
+                r = pathlib.Path(d) / name; new = not r.exists(); r.mkdir(exist_ok=True); repos[name] = (f"file://{r}", name in up)
+                if new: sh(r, "git", "init", "-q", "-b", "main")
+                for k in ("allowFilter", "allowAnySHA1InWant"): sh(r, "git", "config", f"uploadpack.{k}", "true")
+                (r / "a.md").write_text(text); sh(r, "git", "add", "."); sh(r, "git", *self.WHO, "commit", "-qm", say); return r
+            def ahead(owner, n, tip): return subprocess.run(["git", "-C", f"{d}/{n}", "rev-list", tip, "^" + up[n]], capture_output=True, text=True).stdout.split()
+            real = pc.public_repos, pc.ahead; pc.public_repos, pc.ahead = lambda owner: repos, ahead
             try:
-                look = lambda: [h.split("  ")[0] for t in list(pc.recent("x")) for h in pc.scan(*t, pc.rules())]
+                look = lambda: [re.sub("@[0-9a-f]{9}", "", h.split("  ")[0]) for t in list(pc.recent("x")) for h in pc.scan(*t, pc.rules())]
                 keep = lambda: pc.SEEN.write_text(json.dumps(pc.recent.now))
                 put("one", "某公司的旧文档\n"); pc.SEEN.unlink(missing_ok=True)
                 with contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(look(), []); keep()
-                    put("one", "某公司的旧文档\n某公司的新东西\n"); put("one", "某公司的旧文档\n"); put("two", "某公司\n")
+                    put("one", "某公司的旧文档\n某公司的新东西\n"); one = put("one", "某公司的旧文档\n"); put("two", "某公司\n")
                     first = look()
-                    self.assertEqual(first, ["one/a.md（新增第几行）:1", "two/a.md（新增第几行）:1"])
+                    self.assertEqual(first, ["one/a.md:2", "two/a.md:1"])
                     self.assertEqual(look(), first); keep()
                     self.assertEqual(look(), [])
-                    put("theirs", "某公司\n"); up["mine"] = repos.pop("theirs"); sh(d, "git", "clone", "-q", up["mine"], f"{d}/mine"); put("mine", "某公司\n第二行又提某公司\n")
-                    self.assertEqual(look(), ["mine/a.md（新增第几行）:1"])
-            finally: pc.public_repos, pc.upstream = real
+                    sh(one, "git", "checkout", "-q", "-b", "某公司的分支"); put("one", "PR 里的某公司\n"); sh(one, "git", "update-ref", "refs/pull/7/head", "HEAD"); sh(one, "git", "checkout", "-q", "main"); sh(one, "git", "branch", "-qD", "某公司的分支")
+                    self.assertEqual(look(), ["one/a.md:1"], "分支删了，PR 里还拉得到"); keep()
+                    sh(one, "git", *self.WHO, "tag", "-a", "v1", "-m", "给某公司的版本"); self.assertEqual(look(), ["one/tag 说明:1"])
+                    keep(); sh(one, "git", "tag", "某公司"); self.assertEqual(look(), ["one/分支和 tag 的名字:1"]); keep()
+                    theirs = put("theirs", "某公司\n"); repos.pop("theirs"); up["mine"] = subprocess.run(["git", "-C", str(theirs), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(); sh(d, "git", "clone", "-q", str(theirs), f"{d}/mine")
+                    repos["mine"] = (f"file://{d}/mine", True); self.assertEqual(look(), []); put("mine", "某公司\n第二行又提某公司\n"); self.assertEqual(look(), ["mine/a.md:2"])
+            finally: pc.public_repos, pc.ahead = real
 
-    def test_读分支断一次会重试_一直断就点名哪个仓库(self):
+    def test_读分支断一次会重试_一直断就停(self):
         import public_check as pc
         from types import SimpleNamespace as NS
         from unittest import mock
         down, up = NS(returncode=128, stdout="", stderr="断了"), NS(returncode=0, stdout="abc\trefs/heads/main\n", stderr="")
         with mock.patch.object(pc.time, "sleep"):
-            with mock.patch.object(pc.subprocess, "run", side_effect=[down, up]):
-                self.assertEqual(pc.tips("https://x/one.git"), {"refs/heads/main": "abc"})
-            with mock.patch.object(pc.subprocess, "run", return_value=down), self.assertRaisesRegex(SystemExit, "one.git"):
+            for first in (down, subprocess.TimeoutExpired("git", 20)):  # 断了和卡住都算
+                with mock.patch.object(pc.subprocess, "run", side_effect=[first, up]): self.assertEqual(pc.tips("https://x/one.git"), {"refs/heads/main": "abc"})
+            with mock.patch.object(pc.subprocess, "run", return_value=down), self.assertRaisesRegex(SystemExit, "三次都读不到.*断了"):
                 pc.tips("https://x/one.git")
+
+    def test_一个仓库没看成_点名它_别的照看_它的位置不往前挪(self):
+        import public_check as pc
+        (pathlib.Path(HOME) / "data/index").mkdir(parents=True, exist_ok=True); pc.SEEN.write_text(json.dumps({"坏": {"refs/heads/main": "旧"}, "断": {"refs/heads/main": "旧"}, "好": {"refs/heads/main": "旧"}}))
+        def tips(url):
+            if url in ("坏", "没见过"): raise SystemExit("试了三次都读不到")
+            return {"refs/heads/main": "新"}
+        def fresh(owner, n, *a):
+            if n == "断": raise SystemExit("git fetch 失败")
+            return [("a.md", "某公司")]
+        out = io.StringIO()
+        with unittest.mock.patch.object(pc, "public_repos", lambda o: {n: (n, False) for n in ("坏", "断", "好", "没见过")}), unittest.mock.patch.object(pc, "tips", tips), unittest.mock.patch.object(pc, "fresh", fresh), contextlib.redirect_stdout(out): got = list(pc.recent("x"))
+        self.assertEqual(got, [("好/a.md", "某公司")]); self.assertEqual({n: r["refs/heads/main"] for n, r in pc.recent.now.items()}, {"坏": "旧", "断": "旧", "好": "新"})
+        for text in ("没看成 坏：试了三次都读不到", "没看成 断：git fetch 失败", "没看成 没见过"): self.assertIn(text, out.getvalue())
 
 
 class Place(unittest.TestCase):
@@ -578,11 +892,13 @@ class Wiki(unittest.TestCase):
     def setUp(self): self.d = pathlib.Path(tempfile.mkdtemp(dir=HOME))
 
     def put(self, path, text="x"):
-        f = self.d / path; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(text); return f
+        f = self.d / path; f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(text if isinstance(text, bytes) else text.encode()); return f
 
-    def library(self):
-        self.put("corpus/a/doc.md", "# 甲\n\n![图](assets/p1.png)\n\n# 补页（转换时丢了 1 页）\n\n原样文字\n"); self.put("corpus/a/assets/p1.png"); self.put("corpus/b/doc.md", "没进白名单")
-        doc = {"path": "paper/a-pdf", "title": "甲", "position": 1, "entry_id": "e1", "document_id": "d1", "corpus": "a", "source_url": "https://example.com/a"}
+    PNG = b"\x89PNG\r\n\x1a\nx"
+
+    def library(self, **more):
+        self.put("corpus/a/doc.md", "# 甲\n\n![图](assets/p1.png)\n\n# 补页（转换时丢了 1 页）\n\n原样文字\n"); self.put("corpus/a/assets/p1.png", self.PNG); self.put("corpus/b/doc.md", "没进白名单")
+        doc = {"path": "paper/a-pdf", "title": "甲", "position": 1, "entry_id": "e1", "document_id": "d1", "corpus": "a", "source_url": "https://example.com/a", "license": "CC BY 4.0", **more}
         self.put("data/wiki.json", json.dumps({"pub": {"id": "p", "slug": "wiki", "version": 1}, "dirs": [{"path": "paper", "label": "论文", "position": 1}], "docs": [doc]}))
         self.put("data/graph.json", json.dumps({"version": 1, "nodes": [], "edges": [], "truncated": False, "totalEntities": 0}))
         return wiki.wiki_library.build(self.d / "data", self.d / "corpus", self.d / "out")
@@ -592,9 +908,30 @@ class Wiki(unittest.TestCase):
         self.assertEqual(got, {"_publication_.json", "graph.json", "paper/_category_.json", "paper/a-pdf.md", "assets/d1/p1.png"}); text = (self.d / "out/paper/a-pdf.md").read_text()
         self.assertIn("/assets/d1/p1.png", text); self.assertNotIn("原样文字", text); self.assertIn('source_url: "https://example.com/a"', text)
 
+    def test_只放摘要的_正文和图都不带(self):
+        self.library(license=None, summary="讲甲的，三句话。"); got = {f.relative_to(self.d / "out").as_posix() for f in (self.d / "out").rglob("*") if f.is_file()}; text = (self.d / "out/paper/a-pdf.md").read_text()
+        self.assertEqual(got, {"_publication_.json", "graph.json", "paper/_category_.json", "paper/a-pdf.md"}); self.assertTrue(text.endswith("# 甲\n\n讲甲的，三句话。\n\n[读原文](https://example.com/a)\n"), text); self.assertIn('document_id: "d1"', text)
+
+    def test_没写许可也没写摘要的_停下来点名(self):
+        for more in ({"license": None}, {"license": ""}, {"license": None, "summary": "只有摘要，没有原文网址", "source_url": None}):
+            with self.assertRaisesRegex(SystemExit, "这 1 条.*：a$"): self.library(**more)
+        self.assertFalse((self.d / "out").exists())
+
     def test_少一张图就停(self):
         self.library(); (self.d / "corpus/a/assets/p1.png").unlink()
         with self.assertRaisesRegex(SystemExit, "p1.png"): wiki.wiki_library.build(self.d / "data", self.d / "corpus", self.d / "out2")
+
+    def test_图只认这一篇自己的_别处的和不是图片的都停(self):
+        self.library(); self.put("data/词表.txt", "某公司"); self.put("data/别处.png", self.PNG); (self.d / "corpus/a/assets/link.png").symlink_to(self.d / "data/别处.png"); self.put("corpus/a/assets/假的.png", "某公司")
+        for n, ref in enumerate(("![图](assets/../../../data/词表.txt)", "![图](assets/../../../data/别处.png)", '<img alt="图" src="assets/../../b/doc.md">', "![图](assets/link.png)", "![图](assets/假的.png)")):
+            self.put("corpus/a/doc.md", f"# 甲\n\n{ref}\n")
+            with self.assertRaisesRegex(SystemExit, "不在它自己的 assets/ 里" if n < 4 else "不是图片"): wiki.wiki_library.build(self.d / "data", self.d / "corpus", self.d / f"o{n}")
+            self.assertFalse((self.d / f"o{n}/assets").exists())
+
+    def test_沙箱放行pnpm的锁目录_读和写都行_旁边的不行(self):
+        root, locks, near = (self.d.resolve() / n for n in ("root", "locks", "near")); [p.mkdir() for p in (root, locks, near)]
+        with unittest.mock.patch.object(wiki, "LOCKS", locks):
+            for d, want in ((locks, 0), (near, 1)): self.assertEqual(int(wiki.boxed(root, "bash", "-c", f"echo 1 > '{d}/a' && cat '{d}/a'").returncode != 0), want, d)
 
     def test_沙箱里写不到外面也看不到家目录(self):
         root = self.d / "root"; root.mkdir(); out = pathlib.Path(HOME).resolve() / "漏出来"; self.assertEqual(wiki.boxed(root, "bash", "-c", "echo 1 > in.txt").returncode, 0); self.assertTrue((root / "in.txt").exists())
@@ -611,43 +948,229 @@ class Wiki(unittest.TestCase):
         f = self.put("p.sh", 'WIKI_PAGES_REPO="${WIKI_PAGES_REPO:-https://github.com/a/b.git}"\nWIKI_PAGES_BRANCH="${WIKI_PAGES_BRANCH:-master}"\nPUSH_URL="$WIKI_PAGES_REPO"\n')
         self.assertEqual(wiki.target(f), ("https://github.com/a/b.git", "master"))
 
-    def test_不进站的文件连标题一起找(self):
+    def test_skip里的认文件名和标题(self):
         self.put("docs/x/900-draft.md", '---\ntitle: "没写完的草稿"\n---\n正文'); self.assertEqual(wiki.hidden(self.d / "docs", ["900-draft.md"]), ["900-draft", "没写完的草稿"])
 
+    def pending(self, **more):
+        self.addCleanup(setattr, wiki, "PENDING", wiki.PENDING); wiki.PENDING = self.d / "pending"; self.put("pending/site/index.html")
+        s = {"blocked": [], "source": "/没有这个仓库", "branch": "x", "commit": "0" * 40, **more}; s["digest"] = wiki.digest(wiki.PENDING / "site", s["source"], s["branch"], s["commit"])
+        self.put("pending/state.json", json.dumps(s)); return s
+
     def test_不是点过头的那一份就不推(self):
-        old = wiki.PENDING; wiki.PENDING = self.d / "pending"; self.addCleanup(setattr, wiki, "PENDING", old); self.put("pending/site/index.html"); mark = wiki.digest(wiki.PENDING / "site")
-        state = {"digest": mark, "blocked": [], "source": "/没有这个仓库", "branch": "x", "commit": "0" * 40}; self.put("pending/state.json", json.dumps(state))
+        s = self.pending(); mark = s["digest"]
         with self.assertRaisesRegex(SystemExit, "指纹对不上"): wiki.push(Args(digest="别的", target="x"))
         with self.assertRaisesRegex(SystemExit, "克隆"): wiki.push(Args(digest=mark, target="x"))
-        self.put("pending/site/index.html", "后来又改了")
+        for k, v in {"source": "/换了一个", "branch": "y", "commit": "1" * 40}.items():
+            self.put("pending/state.json", json.dumps(s | {k: v}))
+            with self.assertRaisesRegex(SystemExit, "指纹对不上"): wiki.push(Args(digest=mark, target="x"))
+        self.put("pending/state.json", json.dumps(s)); self.put("pending/site/index.html", "后来又改了")
         with self.assertRaisesRegex(SystemExit, "指纹对不上"): wiki.push(Args(digest=mark, target="x"))
-        self.put("pending/state.json", json.dumps(state | {"blocked": ["找不到的图"]}))
+        self.put("pending/state.json", json.dumps(s | {"blocked": ["找不到的图"]}))
         with self.assertRaisesRegex(SystemExit, "不能上线"): wiki.push(Args(digest=mark, target="x"))
+
+    def test_不是默认来源的不给令牌(self):
+        for source, branch in (("https://example.com/别人的.git", wiki.BRANCH), (wiki.SOURCE, "别的分支")):
+            s = self.pending(source=source, branch=branch)
+            with unittest.mock.patch.object(wiki.subprocess, "run", side_effect=AssertionError("去取令牌了")), self.assertRaisesRegex(SystemExit, "不是默认来源"): wiki.push(Args(digest=s["digest"], target=None))
+
+    def test_推送失败时_令牌不打印(self):
+        t = "ab12" * 3
+        with self.assertRaises(SystemExit) as e: wiki.must(types.SimpleNamespace(returncode=1, stdout=f"fatal: https://u:{t}@x"), "推送", t)
+        self.assertNotIn(t, str(e.exception)); self.assertIn("fatal", str(e.exception))
+
+    def test_演练报告第一行写明来源_换了来源指纹就变(self):
+        for n in ("skip.txt", "removed-ok.txt"): self.put(f"wiki/{n}", "")
+        (pathlib.Path(HOME) / "data").mkdir(exist_ok=True); (pathlib.Path(HOME) / "data/private-terms.txt").write_text("某公司\n")
+        def fetch(root, source, branch, *dirs, at=None):
+            for name, body in {"scripts/publish-wiki-pages.sh": 'WIKI_PAGES_REPO="${WIKI_PAGES_REPO:-https://x/a.git}"\nWIKI_PAGES_BRANCH="${WIKI_PAGES_BRANCH:-master}"\n', ".temp/wiki-pages-rehearsed/index.html": "<main>一样</main>"}.items(): (f := root / "src" / name).parent.mkdir(parents=True); f.write_text(body)
+            return "c" * 40
+        marks = []
+        with contextlib.ExitStack() as cx:
+            for k, v in {"DATA": self.d / "wiki", "PENDING": self.d / "wiki/pending", "fetch": fetch, "boxed": lambda *a, **k: types.SimpleNamespace(returncode=0, stdout="")}.items(): cx.enter_context(unittest.mock.patch.object(wiki, k, v))
+            cx.enter_context(unittest.mock.patch.object(wiki.wiki_library, "build", lambda *a: 1))
+            for source, branch in ((wiki.SOURCE, wiki.BRANCH), ("https://example.com/别人的.git", "main")):
+                _, out = quiet(wiki.rehearse, Args(source=source, branch=branch)); first = (self.d / "wiki/pending/report.md").read_text().splitlines()[0]; marks.append(out.split("指纹 ")[1][:12])
+                for text in (first, out): self.assertIn(f"来源 {source} 的 {branch}，提交 ccccccccc", text); self.assertEqual("不是默认来源" in text, source != wiki.SOURCE)
+        self.assertNotEqual(*marks)
+
+
+class Web(unittest.TestCase):
+    """取外面的网页：用普通的 UA，本机和内网的地址不取。"""
+    def test_四处取网页用的都是普通的UA(self):
+        with site(lambda p: (200, {}, b"x" * 700)) as (u, seen):
+            web.get(u + "web"); kb.page(u + "kb"); brief.get(u + "brief"); papers.get(u + "papers"); intake.fetch(u + "intake", 1000)
+        self.assertEqual([(p, h["User-Agent"]) for p, h in seen], [("/" + n, "Mozilla/5.0") for n in ("web", "kb", "brief", "papers", "intake")])
+
+    def test_别的脚本不自己开网页(self):
+        own = {"web.py", "public_check.py", "osv_left.py"}  # 后两个只连写死的接口：GitHub 和 api.osv.dev
+        self.assertEqual({f.name for f in SKILLS.rglob("*.py") if "_evals" not in f.parts and "urlopen" in f.read_text()} - own, set())
+
+    def test_本机内网和链路本地的地址都不算公网(self):
+        for a in ("127.0.0.1", "10.0.0.8", "172.16.9.9", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "224.0.0.1", "255.255.255.255", "::1", "::", "fe80::1%en0", "fc00::1", "fec0::1", "::127.0.0.1", "198.18.0.9", "::ffff:127.0.0.1", "::ffff:10.0.0.8", "64:ff9b::7f00:1", "64:ff9b::a00:8", "ff02::1"): self.assertFalse(web.outside(a), a)
+        for a in ("8.8.8.8", "1.1.1.1", "2606:4700::1111", "::ffff:8.8.8.8", "64:ff9b::808:808"): self.assertTrue(web.outside(a), a)
+
+    def test_指到本机的不取_换什么写法都不取(self):
+        with site(lambda p: (200, {}, b"secret"), open=False) as (u, seen):
+            port = u.split(":")[2]
+            for host in ("127.0.0.1", "localhost", "2130706433", "0x7f.1", "127.1", "[::ffff:127.0.0.1]", "0.0.0.0"):
+                with self.assertRaisesRegex(OSError, "不是公网地址"): web.get(f"http://{host}:{port}")
+            for bad in ("file:///etc/hosts", "ftp://127.0.0.1/", "data:,x"):
+                with self.assertRaises(OSError): web.get(bad)
+        self.assertEqual(seen, [])
+
+    def test_一个域名指到几个地址_有一个在内网就不取(self):
+        rows = [(2, 1, 6, "", (a, 80)) for a in ("8.8.8.8", "10.0.0.8")]
+        with unittest.mock.patch.object(web.socket, "getaddrinfo", return_value=rows), unittest.mock.patch.object(web.socket, "create_connection") as dial, self.assertRaisesRegex(OSError, "10.0.0.8"): web.get("http://mixed.example/")
+        dial.assert_not_called()
+
+    def test_跳转的每一跳都查(self):
+        with site(lambda p: (302, {"Location": f"http://localhost:{port}/secret"}, b"") if p == "/go" else (200, {}, b"secret")) as (u, seen):
+            port = u.rsplit(":", 1)[1].strip("/"); real = web.dial
+            def first(scheme, host, *a):  # 第一跳当它是外面的，第二跳照常查
+                with unittest.mock.patch.object(web, "outside", (lambda a: True) if host == "127.0.0.1" else (lambda a: False)): return real(scheme, host, *a)
+            with unittest.mock.patch.object(web, "dial", first), self.assertRaisesRegex(OSError, "localhost.*不是公网地址"): web.get(u + "go")
+        self.assertEqual([p for p, _ in seen], ["/go"])
+        with site(lambda p: (302, {"Location": "file:///etc/hosts"}, b"")) as (u, _), self.assertRaises(OSError): web.get(u)
+
+    def test_走代理也先查目标_让代理连查过的IP(self):
+        asked = []
+        class P(http.server.BaseHTTPRequestHandler):
+            def do_CONNECT(self): asked.append(self.path); self.send_response(200); self.end_headers(); self.rfile.readline(); self.wfile.write(b"HTTP/1.0 200 OK\r\n\r\nvia proxy"); self.close_connection = True
+            def log_message(self, *a): pass
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), P); threading.Thread(target=srv.serve_forever, daemon=True).start()
+        look = lambda host, *a, **k: [(2, 1, 6, "", ({"good.example": "8.8.8.8", "bad.example": "10.0.0.8"}.get(host, host), 80))]
+        try:
+            with unittest.mock.patch.object(urllib.request, "getproxies", lambda: {"http": f"http://127.0.0.1:{srv.server_port}"}), unittest.mock.patch.object(urllib.request, "proxy_bypass", lambda h: False):
+                real = socket.getaddrinfo
+                with unittest.mock.patch.object(web.socket, "getaddrinfo", lambda host, *a, **k: real(host, *a, **k) if host == "127.0.0.1" else look(host)):
+                    self.assertEqual(web.get("http://good.example/"), b"via proxy")
+                    with self.assertRaisesRegex(OSError, "10.0.0.8"): web.get("http://bad.example/")
+        finally: srv.shutdown(); srv.server_close()
+        self.assertEqual(asked, ["8.8.8.8:80"])
+
+    def test_太大的不取(self):
+        with site(lambda p: (200, {}, b"x" * 101)) as (u, _):
+            with self.assertRaisesRegex(OSError, "超过"): web.get(u, limit=100)
+            with self.assertRaises(SystemExit): intake.fetch(u, 100)
+
+    def test_看文件头认图片(self):
+        for head, ext in ((b"\x89PNG\r\n\x1a\n", ".png"), (b"\xff\xd8\xff\xe0", ".jpg"), (b"GIF89a", ".gif"), (b"RIFF\x10\x00\x00\x00WEBPVP8 ", ".webp"), (b"\x00\x00\x00 ftypavif", ".avif"),
+                          (b"<svg xmlns='x'>", ".svg"), (b"\xef\xbb\xbf<?xml version='1.0'?>\n<!-- a -->\n<svg>", ".svg")): self.assertEqual(intake.picture(head + b"rest"), ext, head)
+        for data in (b"", b"<!doctype html><svg>", b'{"token": 1}', b"RIFF\x10\x00\x00\x00WAVE", b"see \x89PNG\r\n\x1a\n", b"<html><body><svg></svg>"): self.assertIsNone(intake.picture(data), data)
+
+    def test_收网页时_不是图片的不存_扩展名看内容(self):
+        png = b"\x89PNG\r\n\x1a\nrest"; answer = lambda p: (200, {}, png if p == "/real.jpg" else b'{"internal": "x"}'); intake.STAGING.mkdir(parents=True, exist_ok=True)
+        with site(answer) as (u, seen):
+            md = "# 题\n\n" + "正文。" * 300 + f"\n\n![a]({u}real.jpg)\n\n![b]({u}fake.png)\n"; page = pathlib.Path(tempfile.mkdtemp(dir=HOME)) / "p.html"; page.write_text("<html><p>" + "正文。" * 300 + "</p></html>")
+            back = types.SimpleNamespace(returncode=0, stdout=json.dumps({"md": md, "title": "题", "author": None, "date": None}), stderr="")
+            with unittest.mock.patch.object(intake, "engine", lambda *a, **k: back): quiet(intake.from_web, Args(src="https://example.com/a", slug="web-pics", title=None, html=str(page)))
+        d = intake.STAGING / "web-pics"; self.assertEqual({p for p, _ in seen}, {"/real.jpg", "/fake.png"}); self.assertEqual([f.name for f in (d / "assets").iterdir()], ["img_1.png"]); text = (d / "doc.md").read_text()
+        self.assertIn("(assets/img_1.png)", text); self.assertIn(f"{u}fake.png", text); shutil.rmtree(d)
+
+
+class Convert(unittest.TestCase):
+    """借用的转换程序：只给几个环境变量，哪一段没转出来就当空的，不耽误别的段。"""
+    def test_不带key_代理带密码的也不给(self):
+        got = {}
+        with unittest.mock.patch.dict(os.environ, {"X_API" + "_KEY": "1", "HTTPS_PROXY": "http://u:p@h:1", "HTTP_PROXY": "http://h:1", "PATH": "/a@b/bin"}), unittest.mock.patch.object(intake.subprocess, "run", lambda *a, **k: got.update(k["env"])): intake.engine("x", timeout=1)
+        self.assertEqual((got["HTTP_PROXY"], got["PATH"], got["HOME"]), ("http://h:1", "/a@b/bin", os.environ["HOME"])); self.assertLessEqual(set(got), set(intake.KEEP)); self.assertNotIn("HTTPS_PROXY", got)
+
+    def test_一段没写出文件就当空的_打出原因_记进blank(self):
+        pdf = pathlib.Path(tempfile.mkdtemp(dir=HOME)) / "a.pdf"; pdf.write_bytes(b"%PDF-x"); intake.STAGING.mkdir(parents=True, exist_ok=True)
+        def engine(*a, timeout):
+            if (at := a[a.index("--page-start") + 1]) == "40": return types.SimpleNamespace(returncode=1, stdout="", stderr="转换失败，没有写：超时")
+            if at == "80": raise subprocess.TimeoutExpired("x", timeout)
+            pathlib.Path(a[a.index("-o") + 1]).write_text("# 题\n\n正文"); return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+        with contextlib.ExitStack() as cx:
+            for m, k, v in ((intake, "engine", engine), (kb, "pdf_pages", lambda p: ["字"] * 90), (pdfcheck, "scanned", lambda p: False), (pdfcheck, "check", lambda *a, **k: []), (pdfcheck, "patch", lambda *a: ([], [])), (pdfcheck, "photo", lambda *a: []), (pdfcheck, "record", lambda *a: None), (pdfcheck, "report", lambda *a: None)): cx.enter_context(unittest.mock.patch.object(m, k, v))
+            _, out = quiet(intake.from_pdf, Args(src=str(pdf), slug="gap", title=None, url=None, engine=None))
+        d = intake.STAGING / "gap"; self.assertIn("没有写：超时", out); self.assertEqual(json.loads((d / "meta.json").read_text())["blank"], ["41-80", "81-90"]); self.assertIn("超过 25 分钟", out); self.assertEqual((d / "doc.md").read_text().count("正文"), 1); shutil.rmtree(d)
+
+
+class Box(unittest.TestCase):
+    """两处系统沙箱都不许叫系统在沙箱外面另开程序，也碰不到剪贴板、屏幕、本机端口、别的程序的 socket 和临时文件、主人开着的终端。只问系统准不准，什么都不打开，剪贴板里的东西也不读。"""
+    ASK = """import ctypes, os, socket, sys
+ask = ctypes.CDLL('/usr/lib/libsandbox.dylib').sandbox_check; ask.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int]
+L = ctypes.CDLL(None); L.bootstrap_look_up.argtypes = [ctypes.c_uint, ctypes.c_char_p, ctypes.c_void_p]; port = ctypes.c_uint.in_dll(L, 'bootstrap_port')
+def shut(f):
+    try: f(); return 0
+    except PermissionError: return 1
+new = lambda kind: socket.socket(kind)
+got = [ask(os.getpid(), x, 0x40000000) for x in (b'lsopen', b'appleevent-send', b'job-creation')]
+got += [int(L.bootstrap_look_up(port, x, ctypes.byref(ctypes.c_uint())) == 1100) for x in (b'com.apple.pasteboard.1', b'com.apple.windowserver.active')]
+got += [shut(lambda: new(socket.AF_INET).connect(('127.0.0.1', int(sys.argv[2])))), shut(lambda: open(sys.argv[1] + '/f').read()), ask(os.getpid(), b'file-write-data', 0x40000001, ctypes.c_char_p(b'/dev/ttys000'))]
+os.chdir(sys.argv[1]); got.append(shut(lambda: new(socket.AF_UNIX).connect('s'))); got += [ask(os.getpid(), b'file-read-data', 0x40000001, ctypes.c_char_p(x.encode())) for x in sys.argv[3:]]; os.chdir(os.environ['TMPDIR']); s = new(socket.AF_UNIX); s.bind('m'); s.listen(1); mine = shut(lambda: new(socket.AF_UNIX).connect('m')); os.unlink('m')
+open('w', 'w').write('x'); open('/dev/null', 'w').write('x'); print(*got, '自己的', mine, shut(lambda: open('w').read()))"""
+    MINE = [pathlib.Path(sys.base_prefix).resolve(), pathlib.Path(sys.prefix).resolve()]  # Python 装在家目录里的，要放它自己进去
+    BREW = [p for p in ("/opt/homebrew/var", "/usr/local/var", "/opt/homebrew/etc") if os.path.isdir(p)]  # 数据目录要拦，etc 里的证书和 git 设置要读得到；不在的路径问不准
+
+    def test_沙箱里碰不到外面的程序_自己的照用(self):
+        out, root, was = (pathlib.Path(tempfile.mkdtemp(dir=HOME)).resolve() for _ in range(3)); s = socket.socket(socket.AF_UNIX); here = os.getcwd(); (out / "f").write_text("别人的")
+        try: os.chdir(out); s.bind("s"); s.listen(9)  # 换进去再绑，socket 的路径不能超过 104 个字
+        finally: os.chdir(here)
+        web = socket.create_server(("127.0.0.1", 0)); self.addCleanup(web.close); self.addCleanup(s.close); port = web.getsockname()[1]; cmd = [sys.executable, "-I", "-c", self.ASK, str(out), str(port), *self.BREW]; data = "".join("0 " if p.endswith("/etc") else "1 " for p in self.BREW)
+        self.assertEqual(subprocess.run(cmd, capture_output=True, text=True, env={**os.environ, "TMPDIR": str(was)}).stdout, f"0 0 0 0 0 0 0 0 0 {'0 ' * len(self.BREW)}自己的 0 0\n", "沙箱外都准，说明问法是对的")
+        self.assertEqual(wiki.boxed(root, *cmd, read=self.MINE).stdout, f"1 1 1 1 1 1 1 1 1 {data}自己的 0 0\n")
+        with contextlib.ExitStack() as cx:
+            for k, sub in (("BOX", ""), ("TMP", "tmp"), ("RAW", "horizon")): cx.enter_context(unittest.mock.patch.object(brief, k, root / "box" / sub))
+            for proxy, want in (("http://proxy.example:8080", 1), (f"http://127.0.0.1:{port + 1 if port < 65535 else 1}", 1), (f"http://127.0.0.1:{port}", 0), (f"localhost:{port}", 0)):  # 代理开在本机的，只放它那一个口
+                with unittest.mock.patch.dict(os.environ, {"HTTPS_PROXY": proxy}): self.assertEqual(brief.isolated(cmd, 30, read=self.MINE).stdout, f"1 1 1 1 1 {want} 1 1 1 {data}自己的 0 0\n", proxy)
+
+    def test_几条都写在规则里(self):  # job-creation 系统本来就拦，退掉这条上面那项不会红，所以另外看字
+        for m in (wiki, brief):
+            for rule in ("(deny lsopen)", "(deny appleevent-send)", "(deny job-creation)"): self.assertIn(rule, m.SHUT)
+        self.assertEqual(wiki.SHUT, brief.SHUT)
+        for d in ("/opt/homebrew/var", "/usr/local/var"): self.assertIn(f'(subpath "{d}")', brief.SHUT)
+        self.assertNotIn("/opt/homebrew/etc", brief.SHUT)
 
 
 class Brief(unittest.TestCase):
     def test_没要压缩却回压缩的也读得出(self):
-        import gzip, http.server, threading
-        class H(http.server.BaseHTTPRequestHandler):
-            def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(gzip.compress("<item>一条</item>".encode()))
-            def log_message(self, *a): pass
-        srv = http.server.HTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
-        try: self.assertIn("<item>一条", brief.get(f"http://127.0.0.1:{srv.server_port}/"))
-        finally: srv.shutdown(); srv.server_close()
+        import gzip
+        with site(lambda p: (200, {}, gzip.compress("<item>一条</item>".encode()))) as (u, _): self.assertIn("<item>一条", brief.get(u))
+
+    def test_解压太大的不取(self):
+        import gzip
+        with site(lambda p: (200, {}, gzip.compress(b"x" * 101))) as (u, _), unittest.mock.patch.object(brief, "UNZIPPED", 100):
+            with self.assertRaisesRegex(OSError, "解压后太大"): brief.get(u)
+
+    def test_工具写的和报的文件_不在给它的目录里就不读(self):
+        box = pathlib.Path(tempfile.mkdtemp(dir=HOME)); raw, tmp = box / "horizon", box / "tmp"; raw.mkdir(); tmp.mkdir()
+        outside = box / "outside.json"; outside.write_text(json.dumps({"nominations": [{"heuristic_name": "外面的", "engagement_by_source": {}, "sources": []}], "items": []}))
+        (raw / "ok.json").write_text("[]"); (raw / "link.json").symlink_to(outside)
+        with unittest.mock.patch.object(brief, "RAW", raw), unittest.mock.patch.object(brief, "TMP", tmp):
+            for artifact, ok in ((raw / "ok.json", True), (outside, False), (raw / "link.json", False), (pathlib.Path("/dev/zero"), False)):
+                back = types.SimpleNamespace(returncode=0, stdout=json.dumps({"data": {"artifact": str(artifact)}}), stderr="")
+                with unittest.mock.patch.object(brief, "isolated", lambda *a, **k: back):
+                    if ok: self.assertEqual(brief.horizon(24), [])
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "没读", msg=str(artifact)): brief.horizon(24)
+            def swept(cmd, *a, **k):
+                d = pathlib.Path(cmd[cmd.index("--save-dir") + 1]); d.mkdir(); (d / "discover-nominations.json").symlink_to(outside); return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+            def offline(*a): raise OSError("不联网")
+            with unittest.mock.patch.object(brief, "isolated", swept), unittest.mock.patch.object(brief, "get", offline): out = quiet(brief.hot, Args())[1]
+        self.assertIn("没读", out); self.assertNotIn("外面的", out)
+
+    def test_核对装好的工具时_它自己的git设置带的命令伤不到外面(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)).resolve(); g = d / "base/x"; g.mkdir(parents=True); sh(g, "git", "init", "-q"); (g / "a").write_text("1"); sh(g, "git", "add", "."); sh(g, "git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "x")
+        at = subprocess.run(["git", "-C", str(g), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        with contextlib.ExitStack() as cx:
+            for k, v in {"BASE": d / "base", "BOX": d / "box", "TMP": d / "box/tmp", "RAW": d / "box/h", "TOOLS": {"tools": [{"name": "x", "version": "1", "commit": at}]}}.items(): cx.enter_context(unittest.mock.patch.object(brief, k, v))
+            self.assertEqual(list(brief.tool_problems()), []); sh(g, "git", "config", "core.fsmonitor", f"touch {d}/box/甲; false"); sh(g, "git", "config", "filter.z.clean", f"touch {d}/乙; cat"); (g / ".git/info/attributes").write_text("* filter=z\n"); os.utime(g / "a", (1, 1)); list(brief.tool_problems())
+            self.assertFalse((d / "box/甲").exists(), "fsmonitor 不该跑"); self.assertFalse((d / "乙").exists(), "跑起来的也出不了沙箱"); (g / "a").write_text("22"); self.assertEqual(list(brief.tool_problems()), ["x 的代码被改过"])
+
+    def test_装工具只写得进它自己的目录(self):
+        calls = []; base = pathlib.Path(tempfile.mkdtemp(dir=HOME))
+        with unittest.mock.patch.object(brief, "BASE", base), unittest.mock.patch.object(brief, "isolated", lambda cmd, *a, **k: calls.append(k) or types.SimpleNamespace(returncode=0)): brief.install({"name": "x", "repo": "r", "commit": "c", "setup": ["uv", "sync"]})
+        self.assertEqual({p for k in calls for p in k["write"]}, {base / "x", base / "python"}); self.assertEqual({k["UV_PYTHON_INSTALL_DIR"] for k in calls}, {str(base / "python")}); self.assertTrue(all("--python" in t["setup"] for t in brief.TOOLS["tools"] if t["setup"]), "不写版本，uv 会拿最新的 Python，依赖编译不过")
 
     def test_检查链接_拒绝脚本的只提醒_真坏的拦下(self):
-        import http.server, threading
-        class H(http.server.BaseHTTPRequestHandler):
-            def do_GET(self): self.send_response(int(self.path[1:4])); self.end_headers()
-            def log_message(self, *a): pass
-        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
-        f = pathlib.Path(tempfile.mkdtemp(dir=HOME)) / "b.md"; u = f"http://127.0.0.1:{srv.server_port}/"
-        try:
+        f = pathlib.Path(tempfile.mkdtemp(dir=HOME)) / "b.md"
+        with site(lambda p: (int(p[1:4]), {}, b"")) as (u, _):
             for code, want in ((200, 0), (403, 0), (404, 1)):
                 f.write_text(f"### 必须知道\n\n1. **一件事**（12-26）。[原文]({u}{code})\n")
                 got, out = quiet(brief.done, Args(brief=str(f), check=True))
                 self.assertEqual(got, want, code); self.assertEqual("不让脚本读" in out, code == 403)
-        finally: srv.shutdown(); srv.server_close()
 
     def test_第三方工具的运行数据都在家目录(self):
         for d in (brief.BOX, brief.RAW, brief.TMP, brief.RUNS, brief.STATE, brief.BRIEFS, brief.CONFIG):

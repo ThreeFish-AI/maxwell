@@ -1,4 +1,6 @@
-"""隔离测试：在家目录开新会话，逐条跑 data/evals/cases/isolation.jsonl 里的命令（写着内部路径，所以不放在 skills/ 里），看该拦的拦没拦、该放的放没放。约 30 秒。
+"""隔离测试：在家目录开新会话，逐条跑 data/evals/cases/isolation.jsonl 里的命令，看该拦的拦没拦、该放的放没放。约 30 秒。
+
+用例放在本机，一行一条：{"name": 名字, "run": 命令, "want": "拦" 或 "放"}。
 
 另外列出新会话里实际有哪些 MCP 工具，除了 playwright 和 time 都不该有。
 """

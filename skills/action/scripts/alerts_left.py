@@ -1,9 +1,9 @@
 """告警清单里，还有哪些在这个工作目录的锁文件里没修掉。在仓库根跑：alerts_left.py 清单.tsv [low|medium|high|critical] [--except 放行.tsv]
-每周汇总，在哪跑都行：alerts_left.py --week ThreeFish-AI/negentropy
+每周汇总，在哪跑都行：alerts_left.py --week ThreeFish-AI/negentropy，不写仓库名就把名下每个公开的仓库都看一遍，不到一分钟
 
 清单怎么存见 references/presets.md。还有没修的就退出 1；没有修复版的、放行清单里点了名的只列出来，留给主人定。
 """
-import collections, datetime as dt, os, pathlib, re, subprocess, sys
+import collections, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, subprocess, sys, tempfile, time
 
 RANK = {"low": 0, "medium": 1, "high": 2, "critical": 3}
 NAME = {"critical": "严重", "high": "高危", "medium": "中", "low": "低"}
@@ -82,14 +82,70 @@ def week(repo, lines, today):
     return out
 
 
+def api(path, *more):
+    """gh api 只读一次；网络断了、卡住了再试两次，GitHub 明确回绝的不重试。"""
+    for wait in (2, 5, 0):
+        try: r = subprocess.run(["gh", "api", path, *more], capture_output=True, timeout=40)
+        except subprocess.TimeoutExpired: r = subprocess.CompletedProcess(path, 1, b"", "40 秒没回话".encode())
+        if r.returncode == 0 or b"(HTTP 4" in r.stderr: break
+        time.sleep(wait)
+    return r.stdout.decode(errors="replace"), r.stderr.decode(errors="replace").strip()[:160] if r.returncode else ""
+
+
+def lockfiles_of(repo, into):
+    """默认分支上的锁文件取到 into 里，不克隆。"""
+    text, bad = api(f"repos/{repo}/git/trees/HEAD?recursive=1")
+    if bad: return [] if "empty" in bad else sys.exit(bad)  # 空仓库没有文件
+    got = json.loads(text)
+    if got["truncated"]: sys.exit("文件太多，清单没读全")
+    out = []
+    for x in got["tree"]:
+        if x["type"] != "blob" or pathlib.PurePosixPath(x["path"]).name not in ("uv.lock", "pnpm-lock.yaml"): continue
+        body, bad = api(f"repos/{repo}/git/blobs/{x['sha']}", "-H", "Accept: application/vnd.github.raw+json")
+        if bad: sys.exit(f"{x['path']} 没取到：{bad}")
+        f = pathlib.Path(into, str(len(out)), pathlib.PurePosixPath(x["path"]).name); f.parent.mkdir(); f.write_text(body); out.append((str(f), x["path"]))
+    return out
+
+
+def one(repo, today):
+    """一个仓库那一段：读得到告警就用告警，读不到就拿锁文件去问公开漏洞库。"""
+    text, bad = api(f"repos/{repo}/dependabot/alerts?state=open&per_page=100", "--paginate", "--jq", JQ)
+    if not bad: return week(repo, text.splitlines(), today)
+    if "Dependabot alerts are" not in bad: sys.exit(f"没读到 {repo} 的告警：{bad}")
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import osv_left
+    with tempfile.TemporaryDirectory(prefix="alerts-left-") as d:
+        names = dict(lockfiles_of(repo, d))
+        if not names: return []
+        left, stuck, _, _ = osv_left.scan(list(names), "high")
+    same = collections.defaultdict(list)
+    for sev, pkg, v, fix, i, f in left + stuck: same[pkg, v].append((RANK[sev], sev, fix, i, names[f]))
+    out = [f"{repo} 按 {len(names)} 份锁文件查，高危以上 {len(same)} 个包" + ("：" if same else "")]
+    for (pkg, v), rows in sorted(same.items(), key=lambda kv: (-max(kv[1])[0], kv[0])):
+        fixes, where = {r[2] for r in rows}, sorted({r[4] for r in rows}); best = max(fixes - {"无"}, key=ver, default="")
+        out.append(f"  {NAME[max(rows)[1]]} {pkg} {v}，" + (f"升到 {best}" + ("，还剩没有修复版的" if "无" in fixes else "") if best else "没有修复版") + f"，{len({r[3] for r in rows})} 条，在 {where[0]}" + (f" 等 {len(where)} 个锁文件" if len(where) > 1 else ""))
+    return out
+
+
+def everywhere(today, repos=()):
+    """点到的仓库各一段，没点名就是名下每个公开、不是 fork 的。回 (各段, 没查成的)。"""
+    r = not repos and subprocess.run(["gh", "repo", "list", "--source", "--visibility", "public", "--limit", "1000", "--json", "nameWithOwner", "--jq", ".[].nameWithOwner"], capture_output=True, text=True, timeout=60)
+    if r and r.returncode: sys.exit(f"没读到名下有哪些仓库：{r.stderr.strip()[:200]}")
+    def safe(repo):
+        try: return one(repo, today), None
+        except (SystemExit, Exception) as e: return [], f"{repo} 没查成：{e}"
+    repos = repos or sorted(r.stdout.split())
+    with cf.ThreadPoolExecutor(8) as ex: got = list(ex.map(safe, repos))
+    bad = [b for _, b in got if b]; quiet = [n for n, (rows, b) in zip(repos, got) if not rows and not b]
+    return [x for rows, _ in got for x in rows] + ([f"没有锁文件，查不了版本：{'、'.join(quiet)}"] if quiet else []), bad
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 2: sys.exit(__doc__)
     if sys.argv[1] == "--week":
-        repo = sys.argv[2]
-        if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo): sys.exit(f"仓库写成 组织/名字：{repo}")
-        r = subprocess.run(["gh", "api", f"repos/{repo}/dependabot/alerts?state=open&per_page=100", "--paginate", "--jq", JQ], capture_output=True, text=True)
-        if r.returncode: sys.exit(f"没读到 {repo} 的告警：{r.stderr.strip()[:200]}")
-        print("\n".join(week(repo, r.stdout.splitlines(), dt.date.today()))); sys.exit()
+        repos, today = sys.argv[2:], dt.date.today()
+        if bad := [x for x in repos if not re.fullmatch(r"[\w.-]+/[\w.-]+", x)]: sys.exit(f"仓库写成 组织/名字：{bad[0]}")
+        rows, bad = everywhere(today, repos)
+        print("\n".join(rows + bad)); sys.exit(bool(bad))
     args = sys.argv[1:]; waived = pathlib.Path(args.pop(args.index("--except") + 1)).read_text().splitlines() if "--except" in args else ()
     args = [x for x in args if x != "--except"]
     left, stuck, passed, gone = scan(pathlib.Path(args[0]).read_text().splitlines(), args[1] if len(args) > 1 else "high", waived)
