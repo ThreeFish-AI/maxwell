@@ -1,0 +1,237 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "一件事怎么闭环",
+    "locale": "zh-CN",
+    "output": "maxwell--task-loop.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "你"
+        },
+        "backend": {
+          "label": "会话"
+        },
+        "security": {
+          "label": "把关和停下"
+        },
+        "frontend": {
+          "label": "界面"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "lanes": [
+    {
+      "id": "you",
+      "label": "你"
+    },
+    {
+      "id": "main",
+      "label": "主会话和判定程序"
+    },
+    {
+      "id": "worker",
+      "label": "干活 worker"
+    },
+    {
+      "id": "reviewer",
+      "label": "评审 worker"
+    },
+    {
+      "id": "out",
+      "label": "停和作废",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "ask",
+    "contract",
+    "red",
+    "work",
+    "judge",
+    "review",
+    "decide",
+    "merge"
+  ],
+  "nodes": [
+    {
+      "id": "ask",
+      "lane": "you",
+      "type": "external",
+      "label": "说清要什么",
+      "sublabel": "目标和不做什么",
+      "icon": "person"
+    },
+    {
+      "id": "contract",
+      "lane": "main",
+      "type": "backend",
+      "label": "立契约",
+      "sublabel": "验收命令、受保护文件"
+    },
+    {
+      "id": "red",
+      "lane": "main",
+      "type": "security",
+      "label": "先判一次",
+      "sublabel": "应该不通过"
+    },
+    {
+      "id": "work",
+      "lane": "worker",
+      "type": "backend",
+      "label": "改代码、开 PR",
+      "sublabel": "同一个做到底"
+    },
+    {
+      "id": "judge",
+      "lane": "main",
+      "type": "security",
+      "label": "程序判定",
+      "sublabel": "跑验收、查文件"
+    },
+    {
+      "id": "review",
+      "lane": "reviewer",
+      "type": "backend",
+      "label": "单开评审",
+      "sublabel": "只看目标、补丁、输出"
+    },
+    {
+      "id": "decide",
+      "lane": "main",
+      "type": "backend",
+      "label": "记账下结论",
+      "sublabel": "85 分起才算达标"
+    },
+    {
+      "id": "merge",
+      "lane": "you",
+      "type": "external",
+      "label": "你决定合不合",
+      "icon": "person"
+    },
+    {
+      "id": "stop",
+      "lane": "out",
+      "type": "security",
+      "label": "停下告诉你",
+      "sublabel": "卡在哪、花了多少"
+    },
+    {
+      "id": "void",
+      "lane": "out",
+      "type": "security",
+      "label": "作废",
+      "sublabel": "告诉你改了什么"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "ask",
+      "to": "contract",
+      "label": "交代",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e2",
+      "from": "contract",
+      "to": "red",
+      "label": "动手前",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e3",
+      "from": "red",
+      "to": "work",
+      "label": "确实没过",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e4",
+      "from": "work",
+      "to": "judge",
+      "label": "改完",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e5",
+      "from": "judge",
+      "to": "review",
+      "label": "通过",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e6",
+      "from": "review",
+      "to": "decide",
+      "label": "分数和证据",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e7",
+      "from": "decide",
+      "to": "merge",
+      "label": "达标",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e8",
+      "from": "judge",
+      "to": "decide",
+      "label": "不通过",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "e9",
+      "from": "decide",
+      "to": "work",
+      "label": "继续：带教训重做",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "id": "e10",
+      "from": "decide",
+      "to": "stop",
+      "label": "到上限",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "e11",
+      "from": "judge",
+      "to": "void",
+      "label": "文件被动过",
+      "variant": "security",
+      "role": "error"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "为什么不听它自己说好了",
+      "items": [
+        "证据只有程序回执",
+        "同一条命令：动手前红，做完绿，中间没人动过"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "停的几种情况",
+      "items": [
+        "到轮次、花费或时间上限",
+        "连续 3 轮验收不通过，或分数不再提高",
+        "动手前验收本来就通过"
+      ]
+    }
+  ]
+}

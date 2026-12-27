@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Maxwell 整体架构",
+    "locale": "zh-CN",
+    "output": "maxwell--framework.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "人"
+        },
+        "frontend": {
+          "label": "入口"
+        },
+        "backend": {
+          "label": "会话和技能"
+        },
+        "database": {
+          "label": "文件"
+        },
+        "cloud": {
+          "label": "公开仓库"
+        },
+        "security": {
+          "label": "向外发布"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 4,
+    "gapX": 120,
+    "gapY": 70
+  },
+  "components": [
+    {
+      "id": "you",
+      "type": "external",
+      "label": "你",
+      "sublabel": "提需求，拍板合不合",
+      "icon": "person",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "orca",
+      "type": "frontend",
+      "label": "Orca",
+      "sublabel": "会话、侧栏、定时、事项",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "main",
+      "type": "backend",
+      "label": "主会话",
+      "sublabel": "读规矩，按话分派",
+      "icon": "ai",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "skills",
+      "type": "backend",
+      "label": "六个技能",
+      "sublabel": "查、收、想、做、讲、简报",
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "worker 会话",
+      "sublabel": "重活和评审另开",
+      "row": 2,
+      "col": 1
+    },
+    {
+      "id": "home",
+      "type": "database",
+      "label": "家目录",
+      "sublabel": "规矩、语料、记忆、账本",
+      "row": 1,
+      "col": 3
+    },
+    {
+      "id": "github",
+      "type": "cloud",
+      "label": "GitHub 仓库",
+      "sublabel": "历史和备份，公开",
+      "row": 2,
+      "col": 3
+    }
+  ],
+  "connections": [
+    {
+      "id": "talk",
+      "from": "you",
+      "to": "orca",
+      "label": "说话、看进度",
+      "variant": "emphasis"
+    },
+    {
+      "id": "open",
+      "from": "orca",
+      "to": "main",
+      "label": "开会话、定时叫起",
+      "variant": "emphasis"
+    },
+    {
+      "id": "route",
+      "from": "main",
+      "to": "skills",
+      "label": "按话分派",
+      "variant": "emphasis"
+    },
+    {
+      "id": "spawn",
+      "from": "main",
+      "to": "worker",
+      "label": "另开"
+    },
+    {
+      "id": "files",
+      "from": "skills",
+      "to": "home",
+      "label": "读写文件"
+    },
+    {
+      "id": "sync",
+      "from": "home",
+      "to": "github",
+      "label": "按清单同步",
+      "variant": "security"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Claude Code：跑模型、读技能和隔离设置",
+      "wraps": [
+        "main",
+        "skills",
+        "worker"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "三条常用流水线",
+      "items": [
+        "攒知识：查资料，收进语料库",
+        "解决问题：查清，出方案，你批准，再动手，记下来",
+        "对外讲：查清，想透，写成报告或视频"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "家目录是正本",
+      "items": [
+        "改了规矩，之后的会话照新的做",
+        "GitHub 那一份要同步才跟上"
+      ]
+    }
+  ]
+}

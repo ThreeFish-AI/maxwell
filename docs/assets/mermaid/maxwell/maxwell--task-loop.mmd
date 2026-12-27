@@ -1,0 +1,36 @@
+%% source: docs/concepts/subsystems/039-the-routine-system.md 先红后绿的契约到达标、继续、停、作废
+%% slug: maxwell/maxwell--task-loop
+%% type: workflow
+%% derived: docs/assets/architecture/maxwell/maxwell--task-loop.html
+flowchart LR
+    subgraph g0["你"]
+        ask["说清要什么<br/>目标和不做什么"]
+        merge["你决定合不合"]
+    end
+    subgraph g1["主会话和判定程序"]
+        contract["立契约<br/>验收命令、受保护文件"]
+        red["先判一次<br/>应该不通过"]
+        judge["程序判定<br/>跑验收、查文件"]
+        decide["记账下结论<br/>85 分起才算达标"]
+    end
+    subgraph g2["干活 worker"]
+        work["改代码、开 PR<br/>同一个做到底"]
+    end
+    subgraph g3["评审 worker"]
+        review["单开评审<br/>只看目标、补丁、输出"]
+    end
+    subgraph g4["停和作废"]
+        stop["停下告诉你<br/>卡在哪、花了多少"]
+        void["作废<br/>告诉你改了什么"]
+    end
+    ask -->|"交代"| contract
+    contract -->|"动手前"| red
+    red -->|"确实没过"| work
+    work -->|"改完"| judge
+    judge -->|"通过"| review
+    review -->|"分数和证据"| decide
+    decide -->|"达标"| merge
+    judge -.->|"不通过"| decide
+    decide -.->|"继续：带教训重做"| work
+    decide -.->|"到上限"| stop
+    judge -.->|"文件被动过"| void
