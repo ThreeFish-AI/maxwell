@@ -1,0 +1,50 @@
+{
+ "slug": "agentic-ai-survey-architectures",
+ "title": "Agentic AI: a comprehensive survey of architectures, applications, and future directions",
+ "kind": "paper",
+ "source_url": null,
+ "original_filename": "Agentic AI: a comprehensive survey of architectures, applications, and future directions.pdf",
+ "published_at": null,
+ "author": null,
+ "added": "2026-05-27",
+ "pages": 37,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 122328,
+ "images": 9,
+ "images_missing": [],
+ "sha256": {
+  "source": "49d808c8632a8a98a9a59ead9fcb05f64d7ae98dce6f34b12a8fc86835615ecd",
+  "doc": "374b0105594513a149fd448d46cbda4b1e5b879df912b10dad89b87d42db35a6"
+ },
+ "legacy": {
+  "doc_id": "616e60d5-622f-4d8c-b944-7577487e7746",
+  "status": "active",
+  "file_hash": "49d808c8632a8a98a9a59ead9fcb05f64d7ae98dce6f34b12a8fc86835615ecd",
+  "score": 97,
+  "wiki": [
+   "harness-engineering/paper/agentic-ai-a-comprehensive-survey-of-architectures-applications-and-future-directions-pdf"
+  ]
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 37,
+  "patched": [],
+  "patched_parts": [
+   3,
+   9,
+   25,
+   27,
+   29
+  ],
+  "gone": [],
+  "look": [],
+  "as_page_image": {
+   "表 8": 22
+  },
+  "in_pdf_only": {},
+  "garbled": {
+   "5": "Mohamad Abou Ali <sup>1,2,3</sup> · Fadi Dornaika<",
+   "501": "AI Infrastructure dependence R(adanliev 2025)"
+  }
+ }
+}

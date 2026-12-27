@@ -1,0 +1,70 @@
+{
+ "slug": "agent-harness-engineering-survey",
+ "title": "Agent Harness Engineering: A Survey",
+ "kind": "paper",
+ "source_url": null,
+ "original_filename": "Agent Harness Engineerin.pdf",
+ "published_at": null,
+ "author": null,
+ "added": "2026-05-25",
+ "pages": 71,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 248695,
+ "images": 8,
+ "images_missing": [],
+ "sha256": {
+  "source": "ae4c5f942128df4103b3108e02fa933e4ab5d7f101fd10c2ff5c9ae7efc388dc",
+  "doc": "82858ea632ee190541f8478adc670a87b80479ef9d20e0947a439649adbfdb7d"
+ },
+ "legacy": {
+  "doc_id": "5e927c6d-d50b-4173-8892-749902990114",
+  "status": "active",
+  "file_hash": "ae4c5f942128df4103b3108e02fa933e4ab5d7f101fd10c2ff5c9ae7efc388dc",
+  "score": 97,
+  "wiki": [
+   "harness-engineering/paper/agent-harness-engineerin-pdf"
+  ]
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 71,
+  "patched": [
+   1
+  ],
+  "patched_parts": [
+   6,
+   9,
+   11,
+   16,
+   19,
+   25,
+   28,
+   32,
+   39,
+   54,
+   55,
+   56,
+   57,
+   58,
+   59,
+   61,
+   62,
+   66
+  ],
+  "gone": [],
+  "look": [
+   71
+  ],
+  "as_page_image": {
+   "图 9": 25,
+   "表 2": 26,
+   "图 11": 32,
+   "图 12": 33,
+   "图 14": 41,
+   "图 10": 28,
+   "图 13": 39
+  },
+  "in_pdf_only": {},
+  "garbled": {}
+ }
+}

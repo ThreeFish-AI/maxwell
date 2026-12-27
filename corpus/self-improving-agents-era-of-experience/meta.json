@@ -1,0 +1,50 @@
+{
+ "slug": "self-improving-agents-era-of-experience",
+ "title": "Self-Improving Agents in the Era of Experience: A Survey of Self-to Meta-Evolution",
+ "kind": "paper",
+ "source_url": null,
+ "original_filename": "Self-Improving Agents in the Era of Experience: A Survey of Self- to Meta-Evolution.pdf",
+ "published_at": null,
+ "author": null,
+ "added": "2026-07-02",
+ "pages": 88,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 326860,
+ "images": 11,
+ "images_missing": [],
+ "sha256": {
+  "source": "8d414b4ce4c8724045a8ff228e466842fb9a43191691a085983f7ee94a7f224f",
+  "doc": "33ff0adf873e2605c9f136fcddc654e19c80c75002d53b0ee1b790a094835049"
+ },
+ "legacy": {
+  "doc_id": "9045a031-4a52-4992-b0ae-285dc76dac1a",
+  "status": "active",
+  "file_hash": "8d414b4ce4c8724045a8ff228e466842fb9a43191691a085983f7ee94a7f224f",
+  "score": 100,
+  "wiki": [
+   "harness-engineering/paper/self-improving-agents-in-the-era-of-experience-a-survey-of-self-to-meta-evolution-pdf"
+  ]
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 88,
+  "patched": [],
+  "patched_parts": [
+   1,
+   8,
+   39,
+   45,
+   52
+  ],
+  "gone": [],
+  "look": [],
+  "as_page_image": {},
+  "in_pdf_only": {},
+  "garbled": {
+   "732": "Task Horizon temporal depth and recoverability",
+   "836": "𝐼 𝑠 𝑘 = 𝑆 O 𝑠𝑘 (𝑍 𝑠 𝑘; 𝐻 𝑠 𝑘), e 𝑍 𝑠 𝑘 = {(𝑧 𝑖, b ",
+   "860": "Reusing Memory and Experience MemSearcher UI-Mem E",
+   "862": "Staged Mixed Teacher Consolidation"
+  }
+ }
+}

@@ -26,7 +26,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 - **验收先红后绿**：[loop.py](skills/action/scripts/loop.py) 动手前立契约，同一条命令改之前要不通过，改之后要通过，没红过的不算达标。中间谁动过验收文件，或者新加了 `pytest.ini`、`conftest.py` 这些左右得了结果的文件，这一轮作废。自动护住的只有命令里从仓库根写起的文件，`cd` 进子目录再写的要用 `--protect` 补；`pyproject.toml`、`package.json` 一类只提醒；验收脚本由自己改过、`recheck` 换指纹的，之前那次红照样算数。依赖目录不查，判定里会写明，以 CI 为准。
 - **引用对原文**：[kb.py](skills/perception/scripts/kb.py) 的 `cite` 按编号和网址抓原文。引用标记前那一句里四个字以上的引文对不上，就不出成稿；没找到的数字列给人看。没带标记的引文不比，网页读不全的只列出来让人看。
 - **转坏的 PDF 认得出来**：[pdfcheck.py](skills/internalization/scripts/pdfcheck.py) 拿 PDF 自带的文字逐页比，缺页、缺段先用原文补上，再点名哪几页要人看。
-- **公开前扫一遍**：[public_check.py](skills/influence/scripts/public_check.py) 认常见的密钥写法和自己配的词表，推送前一个提交一个提交地看，命中就停，密钥不打印。推送前和按路径扫时，图片、压缩包这类扫不了的逐个点名，不算扫过；查已经公开的仓库时这类只报个数，`--all` 才列名字。PDF 里的图和嵌在文件里的图看不了，会点名；`--recent` 和 `--history` 里的 PDF 不打开，只点名。这个仓库自己也过这道闸，见 [repo.py](skills/internalization/scripts/repo.py)。
+- **公开前扫一遍**：[public_check.py](skills/influence/scripts/public_check.py) 认常见的密钥写法和自己配的词表，推送前一个提交一个提交地看，命中就停，密钥不打印。推送前和按路径扫时，图片、压缩包这类扫不了的逐个点名，不算扫过；查已经公开的仓库时这类只报个数，`--all` 才列名字。PDF 里的图和嵌在文件里的图看不了，会点名；`--recent` 和 `--history` 里的 PDF 不打开，只点名。这个仓库自己也过这道闸，见 [repo.py](skills/internalization/scripts/repo.py)：`corpus/` 是整份公开的原文，只扫文字，里面的图和 PDF 里的图不扫，照推。
 - **第三方采集工具关在系统沙箱里**：[brief.py](skills/daily-brief/scripts/brief.py) 给它们单独的 HOME，环境变量只传代理那几个。平时在家目录、外接磁盘、临时目录和 Homebrew 的数据目录里，只读得到它们自己的程序、uv 装的 Python、数据和新闻来源的配置，只写得进一个文件夹；剪贴板、屏幕、系统设置、别的程序的 socket（查域名的除外）和本机端口（代理那个除外，代理肯转的话经它连得到本机别的端口）碰不到，也不能叫系统在沙箱外面另开程序。安装也在沙箱里，版本钉在提交号上，出简报前先核对。
 - **不替网页去碰内网**：[web.py](skills/perception/scripts/web.py) 取网页时只连公网地址，跳转的每一跳都查，本机和内网一律不取。
 
@@ -39,8 +39,28 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 | [skills/_evals/](skills/_evals/README.md) | 脚本测试、触发测试、检索题，还有带技能和不带技能的对照。检索题要换成自己的材料才能跑 |
 | [.claude/agents/](.claude/agents/) | scout（查资料）和 reviewer（评审）两份做法，单开 worker 时照着做，评测脚本也用 |
 | [data/brief/config/](data/brief/config/horizon.json) | 每日简报的新闻来源 |
+| [corpus/](corpus/) | 收录的原文，见下一节 |
 
-没放进来的：记忆 `MEMORY.md`，收录的原文 `corpus/`，草稿、报告和账本，跑过的验收样板（`data/checks/`、`data/evals/`），隔离设置和它的用例，扫描用的词表。它们是私人的，或者只对那一台电脑有意义。
+原文放进来了，其中两本出版社在卖的书只放摘要。没放进来的：记忆 `MEMORY.md`，草稿、报告和账本，跑过的验收样板（`data/checks/`、`data/evals/`），隔离设置和它的用例，扫描用的词表。它们是私人的，或者只对那一台电脑有意义。
+
+## 收录的原文
+
+`corpus/` 是作者收进语料库的论文、博客和书，共 26 份，约 143 MB。一份一个文件夹：
+
+| 文件 | 是什么 |
+|---|---|
+| `doc.md` | 转成 Markdown 的正文，检索和引用都读它 |
+| `meta.json` | 标题、类型、来源网址、收录日期、页数和校验记录 |
+| `source.pdf`、`source.html`、`source.md` | 原件，收的是哪种就是哪种 |
+| `source.txt` | 从 PDF 抽出的纯文字，页之间是换页符 |
+| `assets/` | 正文里引用的图 |
+| `doc.zh.md` | 中文译文，有的才带 |
+
+`langchao-zhidian-4e/`（《浪潮之巅》第四版）和 `agentic-design-patterns/` 是出版社在卖的书，只放 `meta.json` 和 `summary.md`，正文和原件没放。
+
+怎么搜：`python3 skills/perception/scripts/kb.py index` 建索引，再 `python3 skills/perception/scripts/kb.py search "上下文 压缩" "context compaction"`，中英文各给一组词，`kb.py show <编号>` 看原段。不建索引也能直接 `grep -rn '词' corpus --include=doc.md`。
+
+原文的版权归各自作者和出版方，来源记在每份的 `meta.json`（有网址的记网址，没有的记原文件名）。MIT 许可只管作者自己写的代码和说明，不包括这些原文。`repo.py` 的 `PUBLIC` 里带着 `corpus`，照搬这套的话你收的材料会一起公开：不想公开就从 `PUBLIC` 里去掉，只许放摘要的写进 `ONLY`。
 
 ## 搬到你的 Bot 上
 

@@ -1,0 +1,39 @@
+{
+ "slug": "context-engineering-2",
+ "title": "Context Engineering 2.0: The Context of Context Engineering",
+ "kind": "paper",
+ "source_url": "https://arxiv.org/abs/2510.26493v1",
+ "original_filename": "Context Engineering 2.0: The Context of Context Engineering.pdf",
+ "published_at": null,
+ "author": null,
+ "added": "2026-05-24",
+ "pages": 28,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 120077,
+ "images": 8,
+ "images_missing": [],
+ "sha256": {
+  "source": "81eb1b590a240d795467812d93e8e1458acb465f7d9d74030c89f56575dfe580",
+  "doc": "bbd919bf049088a549c724e885171c10bdde66069b2d4137e8da32bee2f96714"
+ },
+ "legacy": {
+  "doc_id": "013c5ebc-51b8-4a54-8e52-17241fdb67ed",
+  "status": "active",
+  "file_hash": "81eb1b590a240d795467812d93e8e1458acb465f7d9d74030c89f56575dfe580",
+  "score": 97,
+  "wiki": [
+   "harness-engineering/paper/context-engineering-2-0-the-context-of-context-engineering-pdf"
+  ]
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 28,
+  "patched": [],
+  "patched_parts": [],
+  "gone": [],
+  "look": [],
+  "as_page_image": {},
+  "in_pdf_only": {},
+  "garbled": {}
+ }
+}
