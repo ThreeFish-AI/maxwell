@@ -427,7 +427,7 @@ def cmd_cite(a):
                 bad.append(f"[{tag}] 编号不存在：{claim[:50]}")
                 continue
             if r["src"] != "corpus" and (gone is None or r["url"] in gone):
-                note = UNSURE if gone is None else f"《{r['title']}》（{r['doc']}）还没推上去或还没拿回家，链接打不开或是旧版"
+                note = "精读和踩坑记录没法确认推没推（没有同步仓库），成稿里只写标题、不给链接" if gone is None else f"《{r['title']}》（{r['doc']}）还没推上去或还没拿回家，链接打不开或是旧版"
                 if note not in told: told.add(note); soft.append(note)
             near = con.execute("select body from chunk where src=? and doc=? and ord between ? and ?", (r["src"], r["doc"], r["ord"] - 1, r["ord"] + 1))
             body, where = norm(r["title"] + " " + r["heading"] + " " + " ".join(x[0] for x in near)), f"{r['doc']} {tag}"
@@ -463,6 +463,7 @@ def cmd_cite(a):
             if not m.group(1).startswith("k"):
                 return f"（[原文]({m.group(1)})）"
             r = con.execute("select * from chunk where id = ?", (int(m.group(1)[1:]),)).fetchone()
+            if gone is None and r["src"] != "corpus": return f"（《{r['title'][:60]}》）"  # 没法比就当打不开
             if mark(r, gone): return f"（《{r['title'][:60]}》，还没推上去或还没拿回家）"
             sect = f"第 {r['page']} 页" if r["page"] else r["heading"].split(" > ")[-1][:40]
             name = f"{r['title'][:60]}{'，' + sect if sect and sect != r['title'] else ''}"

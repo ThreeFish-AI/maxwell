@@ -182,6 +182,7 @@ def build(uv, root, digest, check_stamp):
                     f.write(digest + "\n")
             except FileExistsError:
                 check_stamp(); raise
+            for s in (signal.SIGTERM, signal.SIGHUP): signal.signal(s, signal.SIG_IGN)  # 装好了，只剩清理：别再打断
             done = True
         except BaseException:
             if stamped: (root / "lock.sha256").unlink(missing_ok=True)  # 这次新建的，写没写全都不算数

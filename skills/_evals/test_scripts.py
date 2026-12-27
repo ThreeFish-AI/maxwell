@@ -189,9 +189,15 @@ class Kb(unittest.TestCase):
         found = quiet(kb.cmd_search, Args(words=["段落"], k=20, src=None, doc=None))[1]
         for doc in docs: self.assertEqual(bool(re.search(f"（{doc}）〔未推〕$", found, re.M)), doc in ("002-changed", "003-new", "I-002"), (doc, found))
         for doc in ("001-same", "003-new"): self.assertEqual("〔未推〕" in quiet(kb.cmd_show, Args(id=f"k{ids[doc]}", around=0))[1], doc == "003-new")
-        git("update-ref", "-d", "refs/sync/base"); ids, (code, out) = look()
-        self.assertIn("没法确认推没推", out); self.assertNotIn("还没推上去", out)
-        for there in ("002-changed.md)", "003-new.md)", "issue.md#I-002)"): self.assertIn("/blob/main/docs/", out); self.assertIn(there, out)
+
+    def test_没有同步仓库_精读和踩坑记录成稿只写标题_索引里的链接不动(self):
+        self.home_docs(**{"docs/research/g/001-note.md": "# 记\n\n一样的段落。\n", self.BOOK: '# 表\n\n<a id="I-001"></a>\n\n## I-001：旧题\n\n旧正文段落。\n'})
+        self.build(); ids = dict(kb.db().execute("select doc, min(id) from chunk group by doc").fetchall())
+        code, out = self.cite("".join(f"一句话[k{ids[x]}]。\n\n" for x in ("001-note", "I-001")) + "压缩后剩 56% [k1]。")
+        self.assertEqual(code, 0, out); self.assertIn("没法确认推没推", out); self.assertNotIn("/blob/", out)
+        for title in ("记", "I-001：旧题"): self.assertIn(f"（《{title}》）", out)
+        self.assertIn("https://example.com/a", out, "语料库的链接照给")
+        self.assertEqual({u.split("/docs/")[0] for u, in kb.db().execute("select url from chunk where src != 'corpus'")}, {f"{kb.WEB}/main"})
         self.assertIn("没法确认推没推", quiet(kb.cmd_search, Args(words=["段落"], k=20, src=None, doc=None))[1])
 
     def test_数字对不上要提醒(self):
@@ -1629,6 +1635,18 @@ esac
             self.assertFalse(self.alive(child), f"{sig.name}：子进程还在跑"); self.assertIn(sig.name, said[1])
             self.assertEqual(sorted(x.name for x in env.iterdir()), [".lock", ".venv", "lock.sha256", "python"], sig.name)
             self.assertEqual((env / ".venv/old").read_text(), "原来那份"); (d / "bin/hold").unlink()
+
+    def test_装完了在收尾时被停_清理照样跑完_不报停下了(self):
+        import signal
+        d, env, install = self.installer(); was = [signal.getsignal(x) for x in (signal.SIGTERM, signal.SIGHUP)]; rmtree = shutil.rmtree
+        def late(path, *a, **k):
+            if pathlib.Path(path).name.startswith(".new-"):
+                for sig in (signal.SIGTERM, signal.SIGHUP): signal.raise_signal(sig)
+            rmtree(path, *a, **k)
+        with unittest.mock.patch.object(shutil, "rmtree", late): code, said = install()
+        self.assertEqual(code, 0, said); self.assertNotIn("停下了", said); self.assertTrue(self.ok(env))
+        self.assertEqual(sorted(x.name for x in env.iterdir()), [".lock", ".venv", "lock.sha256", "python"], "清理跑完了")
+        self.assertEqual([signal.getsignal(x) for x in (signal.SIGTERM, signal.SIGHUP)], was)
 
     def test_一段没写出文件就当空的_打出原因_记进blank(self):
         self.env(); pdf = pathlib.Path(tempfile.mkdtemp(dir=HOME)) / "a.pdf"; pdf.write_bytes(b"%PDF-x"); intake.STAGING.mkdir(parents=True, exist_ok=True)
