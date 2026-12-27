@@ -64,7 +64,7 @@ python3 skills/perception/scripts/kb.py show <编号> --around 1
 1. 先照上面收录原文，精读里的数字都要能回到它。
 2. 加载外部技能 `guided-learn`，它管通读、讲解、外行测试和定稿。
 3. 成稿进仓库的 [研究库](../../research/readme.md)（`docs/research/`），先告诉你落在哪个目录、编号几号，点头后派 worker 开 PR。规矩见 [research-library.md](../../../skills/internalization/references/research-library.md)。
-4. 合进本仓就算入了库。眼下索引读的是 negentropy 仓库里的 `docs/research/`，新合进本仓的搜不到，直接打开文件看。线上站点不会自动更新，要发布得单独走一遍演练和确认，见 [报告、配图、视频、翻译、发布](reports-and-publishing.md)。
+4. PR 合进本仓后，用 `repo.py pull` 拿回家目录，再跑 `kb.py index`，用平时的问法搜得到才算入了库。线上站点不会自动更新，要发布得单独走一遍演练和确认，见 [报告、配图、视频、翻译、发布](reports-and-publishing.md)。
 
 ## 怎么知道成了
 

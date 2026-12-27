@@ -56,9 +56,18 @@ python3 skills/internalization/scripts/home.py restore <时间戳> <文件>
 
 ## 换电脑怎么恢复
 
-从仓库能拿回来的：规矩、技能、脚本、点过头的语料、记忆、推过的 `data/`、说明和网站程序。要自己备份的：没点头的语料、你扣下的、在售的书的原文、隔离设置、词表和放行名单、索引以外的本机记录（会话记录、留底）、视频成片和配音。
+从仓库能拿回来的：规矩、技能、脚本、点过头的语料、记忆、推过的 `data/`、说明和网站程序。要自己备份的：扫描用的词表、笔记、扣下名单和放行名单（`data/` 下 `private-` 开头的几份和 `public-ok.txt`），各处设置和隔离用例，你扣下的文件，没点头的语料和在售书的原文，会话记录和留底，视频成片和配音。索引和同步仓库能重建，不用备份。
 
-恢复时按 README 的 [「搬到你的 Bot 上」](../../../README.md#搬到你的-bot-上) 走一遍，再放回自己备份的部分，然后：
+恢复时按 README 的 [「搬到你的 Bot 上」](../../../README.md#搬到你的-bot-上) 走一遍，再放回自己备份的部分。第 1 步里「`MEMORY.md` 用 Orca 给你建的那份」是给照搬的人写的：换自己的电脑，仓库里的 `MEMORY.md` 和 `memory/` 要拷回来。
+
+这时同步脚本还没有记录，第一次推之前先拿一遍：
+
+```bash
+python3 skills/internalization/scripts/repo.py pull --look
+python3 skills/internalization/scripts/repo.py pull
+```
+
+扣下名单没放回去，它停在「没有 data/private-hold.json，不知道哪些要扣下」。`MEMORY.md` 还是 Orca 新建的那份，它停在两边都改过、一个都不写，换成仓库那份再跑。都放对了它就跑完：缺的文件写回来，家里跟 `main` 一样时打印「main 上没有要拿回家的改动」。然后：
 
 ```bash
 python3 skills/perception/scripts/kb.py index

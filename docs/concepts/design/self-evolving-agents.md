@@ -51,7 +51,7 @@ python3 skills/internalization/scripts/home.py diff <时间戳>
 python3 skills/perception/scripts/kb.py search "<中文词>" "<english terms>" --src issue
 ```
 
-这条命令读的还是 negentropy 那份记录；新登记在本仓的，直接打开 `docs/.agents/issue.md` 查。
+这条命令读的是家目录里的 `docs/.agents/issue.md`：新坑随 PR 合进本仓，`repo.py pull` 拿回家、重建索引后就搜得到。
 
 写着「已完成」的坑也先看代码再用，可能已经变了。
 
