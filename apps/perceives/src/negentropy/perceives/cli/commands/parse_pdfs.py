@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from functools import partial
 from pathlib import Path
 from typing import Optional
 
@@ -70,7 +71,12 @@ async def _run(pdf_sources, method, output, format, output_format, remote):
                     else {}
                     for item in checked
                 ]
-        items = [finish(item, images) for item, images in zip(checked, fetched)]
+        from ...ops.pdf import apply_on_result
+
+        items = [
+            apply_on_result(item, partial(finish, fetched=images))
+            for item, images in zip(checked, fetched)
+        ]
     else:
         from ...ops.pdf import parse_pdfs_to_markdown
 
@@ -106,10 +112,10 @@ async def _run(pdf_sources, method, output, format, output_format, remote):
             typer.secho(
                 f"转换失败：{item.pdf_source}：{item.error}", fg="red", err=True
             )
-    partial = [report_partial(item, f"{item.pdf_source}：") for item in items]
+    gaps = [report_partial(item, f"{item.pdf_source}：") for item in items]
     if not items and result.failed_count:
         typer.secho(
             f"{result.failed_count} 份失败，对方没给逐份原因", fg="red", err=True
         )
-    if result.failed_count or not result.successful_count or any(partial):
+    if result.failed_count or not result.successful_count or any(gaps):
         raise typer.Exit(code=1)

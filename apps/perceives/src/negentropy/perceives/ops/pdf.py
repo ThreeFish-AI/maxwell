@@ -402,6 +402,19 @@ async def parse_pdf_to_markdown(
     return fail_if_blank(response)
 
 
+def apply_on_result(
+    response: PDFResponse, on_result: Callable[[PDFResponse], PDFResponse]
+) -> PDFResponse:
+    """逐份收尾（落图等）出错只记在这一份头上：正文留着，别的照转。"""
+    try:
+        return on_result(response)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("落图失败 source=%s err=%s", response.pdf_source, exc)
+        note = f"落图失败：{exc}"
+        error = f"{response.error}；{note}" if response.error else note
+        return response.model_copy(update={"error": error})
+
+
 async def parse_pdfs_to_markdown(
     pdf_sources: List[str],
     *,
@@ -431,7 +444,8 @@ async def parse_pdfs_to_markdown(
         embed_images: 是否嵌入图像
         enhanced_options: 统一的增强处理选项
         timeout: 整批共用的超时秒数；不给时按单篇默认值乘份数
-        on_result: 每份转完、下一份开始前调用；要趁图还没被下一份盖掉时处理用它
+        on_result: 每份转完、下一份开始前调用；要趁图还没被下一份盖掉时处理用它。
+            它抛错时记在这一份的 ``error`` 里，正文留着，接着转下一份
 
     Returns:
         BatchPDFResponse 包含批量解析结果和统计信息
@@ -473,7 +487,7 @@ async def parse_pdfs_to_markdown(
             task = asyncio.current_task()
             if task is not None and task.cancelling():
                 raise asyncio.CancelledError
-            done.append(on_result(response) if on_result else response)
+            done.append(apply_on_result(response, on_result) if on_result else response)
 
         return _batch_response(done, success=True, seconds=time.time() - start_time)
 

@@ -565,6 +565,27 @@ def test_batch_images_with_the_same_name_stay_apart(
     assert not (images / c[0]).exists()
 
 
+def test_batch_keeps_going_when_images_cannot_be_written(
+    convert: AsyncMock, perceives: Callable[..., Result], tmp_path: Path
+) -> None:
+    """``images`` 是个同名文件：以前第一份落图一出错，后面的就不转了。"""
+    _converted_with_images(tmp_path, convert, a={"a.png": b"A"}, b={"b.png": b"B"})
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "images").write_text("占位", encoding="utf-8")
+
+    result = perceives("parse-pdfs", "a.pdf", "b.pdf", "-o", str(out))
+
+    assert result.exit_code == 1, result.output
+    first, second = _saved_batch(out)
+    assert (first["content"], second["content"]) == (
+        "![](./images/a.png)",
+        "![](./images/b.png)",
+    )
+    assert "落图失败" in first["error"] and "落图失败" in second["error"]
+    assert "a.pdf：没有转全" in result.output and "b.pdf：没有转全" in result.output
+
+
 @_REMOTE_ONLY
 def test_remote_batch_never_reads_the_paths_it_is_given(
     convert: AsyncMock,
