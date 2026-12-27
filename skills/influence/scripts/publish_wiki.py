@@ -64,6 +64,11 @@ def no_links(folder, what="站点"):
     if bad := [folder] if folder.is_symlink() else sorted(f for f in folder.rglob("*") if f.is_symlink()): raise SystemExit(f"{what}里有软链接，停下：" + "、".join(f"{what}目录本身" if f == folder else f.relative_to(folder).as_posix() for f in bad[:10]))
 
 
+def scratch():
+    """两个临时目录：第一个沙箱里可写；第二个沙箱里只读，要递进去的东西放这里。"""
+    return (pathlib.Path(tempfile.mkdtemp(prefix=x, dir="/private/tmp")) for x in ("wiki-publish-", "wiki-publish-in-"))
+
+
 def drop(d):
     """删临时目录；它要是被换成了软链接，只删链接。"""
     if d.is_symlink(): d.unlink()
@@ -195,18 +200,17 @@ def summaries():
 def rehearse(a):
     mine = (a.source, a.branch) == (SOURCE, BRANCH)
     if mine and (gone := [f"{d}/" for d in SAME if not (HOME / d).is_dir()]): raise SystemExit(f"家目录里没有 {'、'.join(gone)}，先跑 python3 skills/internalization/scripts/repo.py pull 拿回来再演练")
-    banned = stop_words(); ok = (DATA / "removed-ok.txt").resolve()
-    root, feed = (pathlib.Path(tempfile.mkdtemp(prefix=x, dir="/private/tmp")) for x in ("wiki-publish-", "wiki-publish-in-"))  # root 沙箱里可写；feed 沙箱里只读，要递进去的东西放这里
+    banned = stop_words(); root, feed = scratch()
     try:
         commit = fetch(root, a.source, a.branch, "/*", "!/apps/*", "/apps/wiki/", "!/corpus/"); src = root / "src"  # 语料库用家目录的，不检出
         if mine: same_as_home(root)
-        n = wiki_library.build(DATA, HOME / "corpus", feed / "library")
+        n = wiki_library.build(DATA, HOME / "corpus", feed / "library"); shutil.copy(DATA / "removed-ok.txt", feed)
         install = "cd src/apps/wiki && pnpm install --frozen-lockfile --ignore-scripts"
         if boxed(root, "bash", "-c", f"{install} --offline --frozen-store --store-dir '{USER}/Library/pnpm/store'").returncode:  # 本机缓存不全，就下载到临时目录
             must(boxed(root, "bash", "-c", install, XDG_CACHE_HOME=root / "cache"), "装前端依赖")
         script = src / "apps/wiki/scripts/publish-wiki-pages.sh"; repo, line = target(script); pages_git = root / "pages.git"  # 线上版本只下一次，演练和比对都用它
         must(boxed(root, "git", "clone", "-q", "--bare", "--depth", "1", "--branch", line, repo, pages_git), "取线上版本")
-        out = must(boxed(root, "bash", script, read=[feed, ok], WIKI_PAGES_REPO=f"file://{pages_git}", WIKI_LIBRARY_DIR=feed / "library", WIKI_PAGES_DRY_RUN=1, WIKI_PAGES_REMOVED_OK=ok), "演练")
+        out = must(boxed(root, "bash", script, read=[feed], WIKI_PAGES_REPO=f"file://{pages_git}", WIKI_LIBRARY_DIR=feed / "library", WIKI_PAGES_DRY_RUN=1, WIKI_PAGES_REMOVED_OK=feed / "removed-ok.txt"), "演练")
         live = root / "live"
         must(boxed(root, "git", "--git-dir", pages_git, "worktree", "add", "-q", "--detach", live, line), "检出线上版本")
         # 站点先挪进 pending/：沙箱里的进程在那里建不了链接、增删不了文件。查过链接再抄一份，读和写都只对抄出来的
@@ -246,14 +250,14 @@ def push(a):
     if not a.digest == s["digest"] == digest(PENDING / "site", s["source"], s["branch"], s["commit"]): raise SystemExit("指纹对不上：主人点头的不是现在这一份，重新演练")
     if not a.target and (s["source"], s["branch"]) != (SOURCE, BRANCH): raise SystemExit(f"这一份来自 {s['source']} 的 {s['branch']}，不是默认来源，不给令牌，没有推送")
     token = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True).stdout.strip() if not a.target else ""
-    root = pathlib.Path(tempfile.mkdtemp(prefix="wiki-publish-", dir="/private/tmp"))
+    root, feed = scratch()
     try:
-        fetch(root, s["source"], s["branch"], "/apps/wiki/scripts/", at=s["commit"])
-        script = root / "src/apps/wiki/scripts/publish-wiki-pages.sh"; repo = target(script)[0]; ok = (DATA / "removed-ok.txt").resolve()  # 脚本一跑就能改自己，仓库地址先读出来
+        fetch(root, s["source"], s["branch"], "/apps/wiki/scripts/", at=s["commit"]); shutil.copy(DATA / "removed-ok.txt", feed)
+        script = root / "src/apps/wiki/scripts/publish-wiki-pages.sh"; repo = target(script)[0]  # 脚本一跑就能改自己，仓库地址先读出来
         env = {"WIKI_PAGES_REPO": a.target} if a.target else {"WIKI_PAGES_TOKEN": token}
-        print(must(boxed(root, "bash", script, read=[PENDING, ok], write=[a.target.removeprefix("file://")] if a.target else [], WIKI_PAGES_OUT_DIR=PENDING / "site", WIKI_PAGES_REMOVED_OK=ok, **env), "推送", token).strip().splitlines()[-1])
+        print(must(boxed(root, "bash", script, read=[PENDING, feed], write=[a.target.removeprefix("file://")] if a.target else [], WIKI_PAGES_OUT_DIR=PENDING / "site", WIKI_PAGES_REMOVED_OK=feed / "removed-ok.txt", **env), "推送", token).strip().splitlines()[-1])
     finally:
-        drop(root)
+        for d in (root, feed): drop(d)
     if a.target: return  # 只给测试用：什么都没上线，演练的那一份和点过头的清单留着
     record(s, repo)
     (DATA / "removed-ok.txt").write_text(""); shutil.rmtree(PENDING)  # 点过头的清单只管这一次
