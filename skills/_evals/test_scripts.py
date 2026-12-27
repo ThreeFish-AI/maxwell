@@ -759,6 +759,16 @@ class Repo(unittest.TestCase):
         f.write_text("[0-9]{4}-[0-9]{4}\n"); self.put("corpus/x/doc.md", "1234-5678-9012"); out = self.push("corpus")[1]  # 同一条写法叠着的两处
         got = [x for x in out.splitlines() if x.startswith("corpus/x/doc.md:1  ")]; self.assertEqual(len(got), 2, out); self.assertIn("第 6 列", got[1])
 
+    def test_零宽写法在第0位也报(self):
+        f = pathlib.Path(HOME) / "data/private-patterns.txt"; f.write_text("(?=某写法)\n"); self.addCleanup(f.unlink, missing_ok=True)
+        self.put("corpus/x/doc.md", "某写法"); code, out = self.push("corpus"); self.assertEqual(code, 1, out); self.assertIn("corpus/x/doc.md:1  自己配的写法", out)
+
+    def test_meta没记字数或记小了_照doc的实际字数拦(self):
+        self.put("corpus/web/doc.md", "字" * 400001)
+        for meta in ("{}", '{"chars": 100}'):
+            self.put("corpus/web/meta.json", meta); code, out = self.push("corpus"); self.assertEqual((code, self.there("rev-list", "--all")), (1, []), out); self.assertIn("超过 200 页或 40 万字：corpus/web", out)
+        self.put("corpus/web/doc.md", "字" * 400000); self.assertEqual(self.push("corpus")[0], 0)
+
     def test_署名默认是本Bot的模型_别的模型推能换(self):
 
         self.push(); self.assertIn("Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>", " ".join(self.there("log", "-1", "--format=%B", "main")))

@@ -117,11 +117,11 @@ def extras(raw):
 
 
 def unlisted(new):
-    """语料库里超过 LONG 页或 WORDY 字、ONLY 和 WHOLE 都没写的目录。页数看 PDF 本身和 meta.json 记的，字数看 meta.json 的 chars；PDF 数不出页数的也算。"""
+    """语料库里超过 LONG 页或 WORDY 字、ONLY 和 WHOLE 都没写的目录。页数看 PDF 本身和 meta.json 记的，字数看 meta.json 的 chars 和树里 doc.md 实际的字数，取大的；PDF 数不出页数的也算。"""
     found = set()
     for meta, name in (r.split("\t", 1) for r in git("ls-tree", "-r", "-z", new, "--", "corpus").split("\0") if r):
         folder, leaf = "/".join(name.split("/")[:2]), name.rsplit("/", 1)[-1]
-        if folder in ONLY or folder in WHOLE or not (leaf == "meta.json" or leaf.lower().endswith(".pdf")): continue
+        if folder in ONLY or folder in WHOLE or not (leaf in ("meta.json", "doc.md") or leaf.lower().endswith(".pdf")): continue
         raw = git("cat-file", "blob", meta.split()[2], raw=True)
         if leaf == "meta.json":
             try: said = dict(json.loads(raw))
@@ -131,6 +131,7 @@ def unlisted(new):
                 try: sizes.append(int(said.get(key) or 0) > line)
                 except (ValueError, TypeError): sizes.append(True)  # 记了但认不出的当超长
             big = any(sizes)
+        elif leaf == "doc.md": big = len(raw.decode(errors="replace")) > WORDY  # chars 没记、记小了也拦
         else:
             n = re.search(r"(?m)^Pages:\s+(\d+)", tool(raw, "pdfinfo", "{}")); big = not n or int(n[1]) > LONG
         if big: found.add(folder)

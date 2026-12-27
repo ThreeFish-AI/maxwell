@@ -51,7 +51,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 |---|---|
 | `doc.md` | 转成 Markdown 的正文，检索和引用都读它 |
 | `meta.json` | 标题、类型、来源网址、收录日期、页数和校验记录 |
-| `source.pdf`、`source.html`、`source.md` | 原件，有的才带，收的是哪种就是哪种（26 份里 21 份带，放全文的 24 份里 19 份带） |
+| `source.pdf`、`source.html`、`source.md` | 原件，有的才带，收的是哪种就是哪种（24 份全文里 19 份带，没有原件的是 attention-is-all-you-need-zh、dynamic-workflows-claude-code、effective-harnesses-long-running-agents、harness-design-long-running-apps、running-an-ai-native-engineering-org） |
 | `source.txt` | 从 PDF 抽出的纯文字，页之间是换页符 |
 | `assets/` | 正文里引用的图 |
 | `doc.zh.md` | 中文译文，有的才带 |

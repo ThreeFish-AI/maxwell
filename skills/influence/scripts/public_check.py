@@ -99,7 +99,7 @@ def hunt(rs, text):
         if kind != QUIET:
             yield from ((kind, m) for m in rx.finditer(text) if kind != NAMED or real(m[1]))
             continue
-        at = end = 0
+        at, end = 0, -1
         while at <= len(text) and (m := rx.search(text, at)):
             if m.end() > end: end = m.end(); yield kind, m  # 比报过的多出字来才另算一处
             at = m.start() + 1
