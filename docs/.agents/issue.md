@@ -588,7 +588,7 @@
 - **表因**：用户在 `/knowledge/catalog` 与 `/knowledge/wiki` 两个入口顶部均看到「目录：选择目录」`<CatalogSelector>` 组件组；首次进入未选择 catalog 时整页空载，显著的 UX 摩擦点；同时 KnowledgeNav 的 7 个固定 tab、Sidebar 的 5 个一级条目均未按 catalog 分支，使「选 catalog」沦为不可观测的全局态。截图来自 `/knowledge/catalog`（参见 [`apps/negentropy-ui/app/knowledge/catalog/page.tsx:11-89`](https://github.com/ThreeFish-AI/negentropy/blob/71d448f8e/apps/negentropy-ui/app/knowledge/catalog/page.tsx) 与 [`apps/negentropy-ui/app/knowledge/wiki/page.tsx:5,15-68`](https://github.com/ThreeFish-AI/negentropy/blob/89f290a6c/apps/negentropy-ui/app/knowledge/wiki/page.tsx)）。
 - **根因**：**产品形态与 schema 表达力不对称**——Phase 3 Catalog 全局化重构（[`035-the-knowledge-base.md` §13](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/docs/concepts/subsystems/035-the-knowledge-base.md#13-catalog--wiki-publication-三层正交架构)）将 Catalog 从 Corpus 解耦为 N:M，schema 层支持「同 app 多 Catalog」（仅 `UNIQUE(app_name, slug)`，无单例约束）；但实际产品语义只需要一个聚合根，「多主题/多菜单/多子菜单」可由 `CatalogNode.parent_entry_id` 自引用 + `MAX_TREE_DEPTH=6` 完整承载。Migration 0004 在 Phase 2 backfill 时按「1 corpus → 1 catalog」1:1 映射，运行时通常存在 ≥3 个 Catalog（negentropy-perceives / negentropy-wiki / negentropy-aurelius-clade），UI 因此被迫暴露 `<CatalogSelector>` 让用户在多 Catalog 之间切换。本质是**缺失的聚合根不变量**，而非组件实现 bug——直接删 selector 会导致前端无法解析当前 catalog。
 - **处理方式**（Expand → Backfill → Contract 三段式无破坏迁移）：
-  1. **架构沉淀**（本次 PR）：[`035-the-knowledge-base.md` §15 单实例 Catalog 收敛（Phase 4）](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/docs/concepts/subsystems/035-the-knowledge-base.md#15-单实例-catalog-收敛phase-4在-nm-之上叠加聚合根不变量) 作为 ADR 等价记录，明确「Phase 4 在 Phase 3 N:M schema 之上叠加聚合根不变量，不是回退」；[`wiki/ops.md` §12](../reference/wiki/ops.md) 沉淀 Phase B merge runbook（含 `pg_dump` 强制备份、守恒断言、回退 SQL）；
+  1. **架构沉淀**（本次 PR）：[`035-the-knowledge-base.md` §15 单实例 Catalog 收敛（Phase 4）](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/docs/concepts/subsystems/035-the-knowledge-base.md#15-单实例-catalog-收敛phase-4在-nm-之上叠加聚合根不变量) 作为 ADR 等价记录，明确「Phase 4 在 Phase 3 N:M schema 之上叠加聚合根不变量，不是回退」；[`wiki/ops.md` §12](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/docs/reference/wiki/ops.md#12-单实例-catalog-与-wiki-发布版本管理运维) 沉淀 Phase B merge runbook（含 `pg_dump` 强制备份、守恒断言、回退 SQL）；
   2. **Phase A Migration 0007**（独立 PR）：纯加法——`CREATE UNIQUE INDEX uq_doc_catalogs_app_singleton ON doc_catalogs(app_name) WHERE is_archived=false`、`CREATE UNIQUE INDEX uq_wiki_pub_catalog_active ON wiki_publications(catalog_id) WHERE status='LIVE'`、`ALTER TABLE doc_catalogs ADD COLUMN merged_into_id UUID NULL REFERENCES doc_catalogs(id) ON DELETE SET NULL`。downgrade 完全可逆；
   3. **Phase B Migration 0008**（独立 PR + 强制 `pg_dump` 备份）：按「根节点合并为子树」策略——按 `(app_name) ORDER BY created_at ASC LIMIT 1` 选 survivor，其它 catalog 的顶层 entry 嫁接到 survivor 顶层新建的虚拟 `CATEGORY` 节点（slug 加 `legacy-<short_hash>` 后缀避免冲突），整树 `catalog_id` UPDATE 到 survivor，WikiPublication 的 LIVE 降级为 ARCHIVED 并重指向，`navigation_config` JSONB 中的 catalog_id 显式 rewrite，源 catalog 设 `is_archived=true, merged_into_id=survivor.id`（**严禁物理删除**，与 AGENTS.md 数据库管理规范 一致）。声明 `DESTRUCTIVE_DOWNGRADE = true`，回退依赖快照；
   4. **后端 API**（独立 PR）：新增 `GET /catalogs/resolve?app_name=X`（幂等读，404 表示不存在）、`POST /catalogs/ensure`（upsert-or-get），`POST /catalogs` 加 guard：active 已存在则 409 `catalog_already_exists` 并返回 `existing_catalog_id`；`DELETE /catalogs/{id}` 改为 `is_archived=true` 软删；`CatalogService.create_catalog` 在事务内 `SELECT ... FOR UPDATE` + 捕获 `IntegrityError` 降级为 ensure 语义防御并发 race。`fetchCatalogs` 保留并标 `@deprecated` 给旧客户端 6 周宽限期；
@@ -602,7 +602,7 @@
 - **同类问题影响**：
   1. **Memory 域**（`MemoryEntry` 与未来可能的 `MemoryNamespace`）：若引入类似的「全局上下文」概念，应优先以 partial unique index 表达单例不变量，避免重蹈 UX selector 覆辙；
   2. **Interface 域**（`McpServer` 当前已支持多实例但 `auto_start=True` 实际只期望 1 个 manager）：本次单实例约束的 `partial unique` 范式可作为模板复用；
-  3. **Wiki 多版本回退**：本次保留 `WikiPublication` 的 ARCHIVED/SNAPSHOT 多版本是有意为之（详见 [`wiki/ops.md` §12.3](../reference/wiki/ops.md)），未来若引入 `KnowledgeBase` / `Skill` 类似的「发布版本」语义可参照该模式（active 单例 + 历史多版本归档）；
+  3. **Wiki 多版本回退**：本次保留 `WikiPublication` 的 ARCHIVED/SNAPSHOT 多版本是有意为之（详见 [`wiki/ops.md` §12.3](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/docs/reference/wiki/ops.md#123-wikipublication-多版本与回退)），未来若引入 `KnowledgeBase` / `Skill` 类似的「发布版本」语义可参照该模式（active 单例 + 历史多版本归档）；
   4. **跨 corpus 文档归属**：`doc_catalog_documents` 是软引用 N:M，同 document_id 在 survivor 下出现多 entry 是合法行为；UI 提示去重但不强制——这是 Phase 3 N:M 解耦的天然结果，Phase 4 单例化不影响该自由度。
 
 ---
@@ -1949,7 +1949,7 @@
 - **表因**：发送消息后，user bubble 立即出现，但 assistant 侧的等待占位（三点脉冲）**全程不渲染**——即使后端 `RUN_STARTED` 已发出（左下 STATE = STREAMING），主区在 0~3s 内仍完全空白，直到首个 `TEXT_MESSAGE_CONTENT` 或 `ne.a2ui.reasoning` 抵达才开始渲染气泡，破坏「点 Send 即有反馈」的核心 UX。
 - **根因**：分两层。
   1. **第一层（已修复）**：[`AssistantReplyBubble.tsx`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy-ui/components/ui/AssistantReplyBubble.tsx) 旧 `hasVisibleSegment` 把 `kind=reasoning` 一律视为可见。但 `ne.a2ui.reasoning` `phase=started` 在 100ms 内即下发只含 `stepId/title` 的空 reasoning step，立即把 placeholder 条件 false 化，导致占位永远不会显式渲染。本次将判据收紧为「`finished` 或 `content/result` 已累积」+ `tool-group` 增加 `tools.length > 0` 守卫。
-  2. **第二层（遗留）**：[`chat-display.ts::walkTurnNode`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy-ui/utils/chat-display.ts) 第 825-827 行：`if (!replyBuilder || replyBuilder.segments.length === 0) { replyBuilder = null; return; }` —— 当 turn 已开启但还没收到任何 assistant 子节点时，**根本不会推入 `assistant-reply` block**，导致 `AssistantReplyBubble` 容器都不存在，第一层修复仅覆盖「容器已存在但被 reasoning 假阳性吞占位」的子集。
+  2. **第二层（遗留）**：[`chat-display.ts::walkTurnNode`](https://github.com/ThreeFish-AI/negentropy/blob/3501d59eae/apps/negentropy-ui/utils/chat-display.ts#L825-L827) 第 825-827 行：`if (!replyBuilder || replyBuilder.segments.length === 0) { replyBuilder = null; return; }` —— 当 turn 已开启但还没收到任何 assistant 子节点时，**根本不会推入 `assistant-reply` block**，导致 `AssistantReplyBubble` 容器都不存在，第一层修复仅覆盖「容器已存在但被 reasoning 假阳性吞占位」的子集。
 - **处理方式**：
   1. 第一层：本 PR 已落地（typecheck + lint + 594 单测通过 + 浏览器实测：reasoning started 不再吞占位）；
   2. 第二层：留待后续 PR 处理——需要在 `walkTurnNode` 检测 `turn.streaming === true && children.empty` 时，合成一个仅含 placeholder kind 的 segment 推入 reply block（或在外层 `chat-display` 入口为「streaming turn without children」单独 push placeholder block）。涉及与 conversation-tree turn lifecycle、ledger merge 的对齐，需要独立设计一轮。
@@ -2256,7 +2256,7 @@
 
 - **表因**：Knowledge Graph 3D 引擎下，节点标签呈现两处视觉缺陷：(a) 每个标签外围有可见矩形边框 + 背景盒，与 2D 引擎的纯文字风格不一致；(b) 低 importance（小球）节点的标签文字嵌入球体内部，被球面遮蔽。
 - **根因**（正交分解）：
-  1. **边框/背景源自显式配置**：[`GraphCanvas3D.tsx::getNodeThreeObject`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy-ui/app/knowledge/graph/_components/GraphCanvas3D.tsx) 第 177-198 行配置 `sprite.borderWidth = 0.5`、`sprite.borderRadius = 2` 与不透明 `backgroundColor`，是上一次"标签被球体遮挡"修复（commit `dd1a6c85`）为强化视觉边界引入的副作用，与 2D 引擎纯文字范式相悖；
+  1. **边框/背景源自显式配置**：[`GraphCanvas3D.tsx::getNodeThreeObject`](https://github.com/ThreeFish-AI/negentropy/blob/6b4fd30c96/apps/negentropy-ui/app/knowledge/graph/_components/GraphCanvas3D.tsx#L177-L198) 第 177-198 行配置 `sprite.borderWidth = 0.5`、`sprite.borderRadius = 2` 与不透明 `backgroundColor`，是上一次"标签被球体遮挡"修复（commit `dd1a6c85`）为强化视觉边界引入的副作用，与 2D 引擎纯文字范式相悖；
   2. **位置公式错把 volume 当作 radius**：原 `sprite.position.set(0, effectiveVal + 3, 0)` 把 `val`（即 `nodeRadius3D(importance)` 返回值 ∈ [2, 8]）直接当作球体**半径**使用 — 但 `react-force-graph-3d` 将 `nodeVal` 视为**体积量**，实际渲染半径为 `Math.cbrt(val) * nodeRelSize`（`nodeRelSize` 默认 4）。当 `val=2` 时实际半径 ≈ 5.04 而 sprite 中心 y=5，导致 sprite 整体落入球体内部。
 - **处理方式**（最小干预单文件修复）：
   1. **去边框去背景**：[`GraphCanvas3D.tsx`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy-ui/app/knowledge/graph/_components/GraphCanvas3D.tsx) 内 `sprite.borderWidth = 0`、`sprite.backgroundColor = "rgba(0,0,0,0)"`、`sprite.padding = 0`；文字色提升对比度（dark `#f4f4f5` zinc-100 / light `#18181b` zinc-900），与 [`ForceGraphCanvas.tsx`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy-ui/app/knowledge/graph/_components/ForceGraphCanvas.tsx) 2D 引擎对比层级对齐；
@@ -2320,7 +2320,7 @@
 - **根因**：
   1. **事务双管理**：[`apps/negentropy/src/negentropy/knowledge/graph/service.py`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy/src/negentropy/knowledge/graph/service.py) B3 阶段在 try 块内对 `shared_session` 直接 `execute(SELECT FROM corpus)` 隐式 auto-begin 了事务；紧随的 `async with shared_session.begin():` 触发 SQLAlchemy 2.x `InvalidRequestError`。二阶问题：[`community_summarizer.py`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy/src/negentropy/knowledge/graph/community_summarizer.py) 三处 `await db.commit()` 与外层 `begin()` 形成双重事务，违反"事务边界单一来源"。
   2. **id 映射断链**：[`entity_resolver.py:ResolutionResult`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy/src/negentropy/knowledge/graph/entity_resolver.py) 仅暴露 `merge_map: dict[str, str]`（label→label），无 id 维度；service.py:937 的 `id_to_label` 仅覆盖存留实体。extractors 将 `GraphEdge.source/target` 设为 SHA256 哈希 id（`entity:<32-hex>`），关系端点经 resolver 后引用被合并实体 hash 时 `_resolve_ref` 链 4 层查找均 miss。**更深的二阶缺陷**：`_ann_stage` 只返回 `set[int]`、不维护任何 merge_map，使得 ANN 命中 DB 既有实体（survivor 是 DB UUID、不在 new_entities 中）的场景 100% 落入 unresolved（修复前未爆发是因为该路径触发量低）。
-  3. **日志字段语义割裂**：`kg_build_runs` 表存在两个标识 `id`（UUID PK）+ `run_id`（VARCHAR `build-<hex>-<ts>` 人类可读），[`repository.py:1885-1891`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy/src/negentropy/knowledge/graph/repository.py) 的 `build_run_updated` 日志字段名是 `run_id` 但传值是 UUID PK 字符串化，与 `build_run_created` 日志中 `run_id=人类可读字符串` 跨条目语义不一致。
+  3. **日志字段语义割裂**：`kg_build_runs` 表存在两个标识 `id`（UUID PK）+ `run_id`（VARCHAR `build-<hex>-<ts>` 人类可读），[`repository.py:1885-1891`](https://github.com/ThreeFish-AI/negentropy/blob/f636b4ae5/apps/negentropy/src/negentropy/knowledge/graph/repository.py#L1885-L1891) 的 `build_run_updated` 日志字段名是 `run_id` 但传值是 UUID PK 字符串化，与 `build_run_created` 日志中 `run_id=人类可读字符串` 跨条目语义不一致。
   4. **502 误退避**：[`extractors.py:_compute_retry_backoff`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy/src/negentropy/knowledge/graph/extractors.py) 仅识别"网关超时（524/timeout）"与"普通错误"两类，未解析错误体中的 `retry_after` 字段（JSON body 或 HTTP header），Cloudflare 502 + 显式 60s 建议被指数退避 1.1s 覆盖。
 - **处理方式**：
   1. **B3 事务剥离**：service.py B3 阶段使用独立 `AsyncSessionLocal()` 创建专用会话（与 emit_phase 通过 `_session_scope()` 走独立 session 同模式）：corpus 配置查询 + summarizer 调用全部走该独立会话，shared_session 不再涉入；summarizer 内部三处 `db.commit()` 全部移除，由独立 session 出口统一 commit / 异常 rollback。
@@ -4088,9 +4088,9 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 
 ## I-161：科普视频管线配置漂移：分集 README 复现命令与推荐位分叉，照跑即作废整集声纹缓存（2026-08-19）
 
-- **表因**：三集 README 的复现命令写 `--style passionate --ref …/me-1.wav`，而 [VOICE-CLONING.md](https://github.com/ThreeFish-AI/vibe-video/blob/main/pipeline/VOICE-CLONING.md) §5 推荐位已迁至 `sunny`/`sunny-steady` + `me-bright.wav`（PR #1107）——文档间口径分叉且无任何机制提示。
+- **表因**：三集 README 的复现命令写 `--style passionate --ref …/me-1.wav`，而 [VOICE-CLONING.md](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/VOICE-CLONING.md) §5 推荐位已迁至 `sunny`/`sunny-steady` + `me-bright.wav`（PR #1107）——文档间口径分叉且无任何机制提示。
 - **根因**：**无分集声明式配置**。可执行参数以复制粘贴形式散落三份 README，推荐位一迁移，旧命令全部变成「合法但错误」——`{id}.mp3` 单槽位 + 摘要含 style/ref_sha1（tts.py `digest_indextts`），照旧命令跑会把整集克隆音频静默改写成 deprecated 风格（179–228 句、数小时级返工）。
-- **处理方式**：① 每集新增 `pipeline.toml`（episode/narration/tts/render 四节）作为可执行参数唯一来源，README 只留 `pipeline.py tts` 一行；② `pipeline.py` 编排入口从配置装配参数并自动带 `--expect-ref-sha1` 指纹硬校验；③ 新增 `.engine` 音色签名标记 + `--allow-voice-switch` 显式放行（含 `--plan` 路径前置，排期阶段即拦截误重录）；④ `refs.py` + `voices/refs.toml` 指纹清单（只存哈希与生成参数，.gitignore 白名单例外放行）。见 [pipeline README](https://github.com/ThreeFish-AI/vibe-video/blob/main/pipeline/README.md)。
+- **处理方式**：① 每集新增 `pipeline.toml`（episode/narration/tts/render 四节）作为可执行参数唯一来源，README 只留 `pipeline.py tts` 一行；② `pipeline.py` 编排入口从配置装配参数并自动带 `--expect-ref-sha1` 指纹硬校验；③ 新增 `.engine` 音色签名标记 + `--allow-voice-switch` 显式放行（含 `--plan` 路径前置，排期阶段即拦截误重录）；④ `refs.py` + `voices/refs.toml` 指纹清单（只存哈希与生成参数，.gitignore 白名单例外放行）。见 [pipeline README](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/README.md)。
 - **后续防范**：**可执行参数不落散文文档，文档只引用配置**。任何「文档里手写命令行参数」的流水线都有同款漂移面；评审时见到 README/文档内联长命令行（含风格/样本/版本等会变参数）应要求收敛到声明式配置。
 - **同类影响与注意**：本类漂移在「推荐位会迁移」的领域（模型档位、样本、API 版本）必然复发；修复时务必同时上「拦截层」（签名/指纹硬失败）而不只改文档——文档改对了，下一次迁移照样分叉。
 
@@ -4127,7 +4127,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 - **根因**：**「排版约定 × TN 规则」的隐式耦合**，而非任何一方单独的缺陷。逐字稿有「数字与汉字之间加空格」的排版习惯（`88 页`/`15 分钟`/`16.2 个百分点`），这一约定对绝大多数场景无害；但 macOS 上实际的中文归一化引擎是 **wetext**（`~/tools/index-tts/indextts/utils/front.py:116-142` 按 platform 分叉，Linux 才走 `tn.chinese.normalizer`），其 date/year 规则要求**数字与「年」字面相邻**，插入空格后该规则失配、回落到 cardinal（基数）读法。实测空格敏感性矩阵里**只有 4 位年份这一条被击穿**：`6 月`/`20 日`/`88 页`/`47.6%`/`第 3 章`/`1.2 节`/`0.5~1.0 秒`/`9:30` 加不加空格结果一致且全部正确。另注：中文**不走** NeMo（`infer_v2_5.py:703-707` 是 if/elif，只有 ja/es 走 `nemo_tn`），此前若按 NeMo 排查等于查一条死路径。
 - **处理方式**：① 三集 `narration.md`（唯一维护处）共 8 句去掉数字与「年」之间的空格，重跑 `build_narration.py`；② `check_script.py` 新增 `READING_TRAPS` 成门，把**实测确认会读错**的 7 类写法固化为 FAIL/WARN（4 位年份带空格、三段版本号 `2.5.1`→「二.五点一」、连字符区间 `3-5 倍`→「三减五倍」、`±3%`→「百分之正负三」、`10x`→「十x」、整句无汉字→路由到英文归一化、`1080P`→「一千零八十P」WARN）；③ 每条规则都在 `test_check_script.py` 里配正反例，**反例组同等重要**——本轮调研初稿把 `0.5~1.0 秒` 与 `9:30` 也列为错误，实测证明它们其实正确（`零点五到一点零秒`/`九点三十分`），凭直觉扩大清单会造成误伤。
 - **后续防范**：**给外部引擎的文本，任何排版约定都要过一遍该引擎的真实行为探针，不能凭直觉列禁写清单**。归一化是**幂等**的（预写成汉字读法后再过一遍结果不变），故此类修复可逐句增量做、无需一次性全量改写、也不需要关 `text_normalization` 开关（关掉反而会丢失 `%`/小数/量词这些**已经正确**的能力）。加规则前先跑探针拿到「错读证据」，再把证据写进规则消息里——`READING_TRAPS` 的每条 message 都带实测输出。
-- **同类问题影响与注意**：① 生产若迁 Linux，归一化引擎换成 `tn.chinese.normalizer`，**必须在 Linux 上重跑同一组空格矩阵**确认行为一致；② 修复会改写这 8 句音频（每处少 2–3 个音节、约 −0.4~0.7 s），**牵动 beat 时长与片尾渐黑窗口**（同族踩坑：渐黑窗口须用 beat 时长而非末句时长），故重合成须按集排期、`pipeline.py tts --plan` 确认只有这几句 miss、重渲后 `qa_frames.py --last-n 6 --check` 复检尾幕；③ 本轮同时发现上游有一整套发音标注能力（`<行|HANG2>`）可治多音字，已接通并成门，见 [INDEXTTS-2.5-ADVANCED.md](https://github.com/ThreeFish-AI/vibe-video/blob/main/pipeline/INDEXTTS-2.5-ADVANCED.md) 与 [PRON-GLOSSARY.md](https://github.com/ThreeFish-AI/vibe-video/blob/main/pipeline/PRON-GLOSSARY.md)。
+- **同类问题影响与注意**：① 生产若迁 Linux，归一化引擎换成 `tn.chinese.normalizer`，**必须在 Linux 上重跑同一组空格矩阵**确认行为一致；② 修复会改写这 8 句音频（每处少 2–3 个音节、约 −0.4~0.7 s），**牵动 beat 时长与片尾渐黑窗口**（同族踩坑：渐黑窗口须用 beat 时长而非末句时长），故重合成须按集排期、`pipeline.py tts --plan` 确认只有这几句 miss、重渲后 `qa_frames.py --last-n 6 --check` 复检尾幕；③ 本轮同时发现上游有一整套发音标注能力（`<行|HANG2>`）可治多音字，已接通并成门，见 [INDEXTTS-2.5-ADVANCED.md](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/INDEXTTS-2.5-ADVANCED.md) 与 [PRON-GLOSSARY.md](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/PRON-GLOSSARY.md)。
 
 ---
 
@@ -4144,7 +4144,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 - **后续防范**：
   1. **凡引用他方标注的规模数字（行数/条目数/参数量），必须在固定版本上自己复算一遍，并写明口径**；复算不上就降级为趋势表述——「复算不出」本身就是「该数字已陈旧」的证据，不是自己算错了。
   2. **散文与代码的新鲜度要分别评估**：同一个信源的不同部分（文案 / 代码 / 图）改版节奏不同，不能因为「取自同一个站点」就认为同龄。
-  3. 双轨取证（站点叙事 + 仓库固定提交）应作为**文档/代码型选题的默认姿势**，规格见 [skills/01-source-extraction.md](https://github.com/ThreeFish-AI/vibe-video/blob/main/pipeline/skills/01-source-extraction.md) B 型大节。
+  3. 双轨取证（站点叙事 + 仓库固定提交）应作为**文档/代码型选题的默认姿势**，规格见 [skills/01-source-extraction.md](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/skills/01-source-extraction.md) B 型大节。
 
 ---
 
@@ -4155,7 +4155,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 - **表因**：新建 `apps/negentropy-influence/episodes/claude-code-explained-video/video` 后首次 `pnpm install --ignore-workspace`（pnpm 11.17.0）报 `[WARN] The "pnpm" field in package.json is no longer read` + `[ERR_PNPM_IGNORED_BUILDS] Ignored build scripts: esbuild@0.28.1`，与 [I-076](#I-076) 同源（四集视频工程的 `package.json#pnpm.onlyBuiltDependencies` 都是 v10 写法）。
 - **误判与纠正**：起初判定为「首个卡点」，依次尝试 `.npmrc` 的 `only-built-dependencies[]=esbuild`（v11 不读）、`--allow-build` 旗标（11.17 无此旗标）、本地 `pnpm-workspace.yaml` + `allowBuilds`（能消掉报错，但需去掉 `ignore-workspace=true`，否则连本目录的 workspace 文件一起被忽略）。**随后做端到端验证才发现方向错了**：旧写法下 `@esbuild/darwin-arm64` 平台包与二进制**本来就落地**（它是 optionalDependency，不依赖 postinstall），`esbuild.transform()` 正常、既有集 `remotion bundle` 跑到 100% 并产出 `build/`。
 - **根因**：`ERR_PNPM_IGNORED_BUILDS` 只表示「postinstall 被跳过」，**不等于「依赖不可用」**。是否有害取决于该包的 postinstall 是否**承载功能**：esbuild 的 postinstall 只做校验/链接，平台二进制走 optionalDependencies 分发，故跳过无实际后果；而 I-076 里的 `sharp` / `unrs-resolver` 才是真正依赖 postinstall 的。
-- **处理方式**：**撤销全部修改**，把 `.npmrc` 恢复到与另外三集逐字节一致（md5 四集相同），只在 [pipeline/README.md](https://github.com/ThreeFish-AI/vibe-video/blob/main/pipeline/README.md) 新集脚手架清单里留一条说明：这条提示已实测无害、刻意不消音。
+- **处理方式**：**撤销全部修改**，把 `.npmrc` 恢复到与另外三集逐字节一致（md5 四集相同），只在 [pipeline/README.md](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/README.md) 新集脚手架清单里留一条说明：这条提示已实测无害、刻意不消音。
 - **后续防范**：
   1. **报错不等于故障——先做端到端验证再动手修**。为消掉一条无害提示而改动「A 档跨集冻结文件」，代价是给隔离基线引入一处纯噪声差异，比那条提示本身更贵。
   2. 判据可复用：遇 `ERR_PNPM_IGNORED_BUILDS`，先查该包的平台二进制是否走 optionalDependencies（走 = 大概率无害），再查功能是否真的可用（`require` + 实际调用 + 端到端构建）。
@@ -4218,7 +4218,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
   ① **CPU 竞争**：`sysctl -n vm.loadavg` 实测 10+（编辑器 + 会话 + 浏览器 + TTS），
   `pmset -g therm` **零告警**。慢是排队慢，**产物无损**，正确处置是「重排期或停掉别的活」；
   ② **热节流**：负载不高却仍慢、或有热告警。那才需要中止并按
-  [INDEXTTS-2.5-ADVANCED §6.5](https://github.com/ThreeFish-AI/vibe-video/blob/main/pipeline/INDEXTTS-2.5-ADVANCED.md) 验证环境。
+  [INDEXTTS-2.5-ADVANCED §6.5](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/INDEXTTS-2.5-ADVANCED.md) 验证环境。
   更根本的一点：**基线 1.868 s/char 取自机器空闲时的长跑**——分母的前置条件没写在判据旁边，
   于是「日常有人用这台机器」这种常态被读成了异常。
 - **处置**：`tts_progress.py` 的越阈文案改为**先分因后处置**（打印 loadavg / therm 两条自检指令与两条分支结论）；
@@ -4336,7 +4336,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 - **处置**：① 四集 `source-archive/` 各放上游**同一固定提交**下的 `LICENSE` 字节副本
   （sha256 `204ff5ee…`，随文记录以便日后复核取的是哪一版）+ `README.md` 出处表
   （上游项目/仓库/许可/固定提交/取数日期/指纹台账位置，章节归属只链接地图不重述）；
-  ② [skills/01](https://github.com/ThreeFish-AI/vibe-video/blob/main/pipeline/skills/01-source-extraction.md) §多章批量取证
+  ② [skills/01](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/skills/01-source-extraction.md) §多章批量取证
   增第 4 步「归档即分发，许可声明必须随副本落地」，并写明**这是单一事实源纪律的唯一显式例外**——
   各集工程目录是可被单独取出、单独交付的单位，声明收敛到系列级一处，取出单集时就会丢；
   ③ 上游无许可文件或不允许再分发时**不建归档**，只留台账指纹并在 source-notes 记明理由；
@@ -4426,7 +4426,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
      工程钉成它自己的 workspace 根。实测：带不带 `--ignore-workspace`，根 lockfile 均零变更，
      嵌套工程正常生成 22 行单文档 lockfile（不含 packageManagerDependencies，故 8 份既有
      lockfile 无需改动）。该文件已登记进
-     [`skeleton.toml`](https://github.com/ThreeFish-AI/vibe-video/blob/main/pipeline/templates/video-skeleton/skeleton.toml)
+     [`skeleton.toml`](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/templates/video-skeleton/skeleton.toml)
      的 `frozen` 清单受漂移门执法（受门 17→18 文件）；`scaffold.py` 用 `rglob` 全量复制，新集自动继承。
   3. 顺带消除两处**第二事实源**：[`docker/frontend/Dockerfile`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/docker/frontend/Dockerfile) 与
      [`docker/wiki/Dockerfile`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/docker/wiki/Dockerfile) 原为 `corepack prepare pnpm@latest
@@ -4457,7 +4457,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
   1. **升级包管理器后，第一个要验的不是"能不能装"，而是"lockfile 还是不是原来那个 lockfile"**。
      本次 `git status` 只显示"pnpm-lock.yaml modified"——与预期中的变更同名，于是被一眼放过；
      真正该做的是 `git diff --stat` 看量级、并核对 `overrides` / `importers` 等结构性锚点仍在。
-     [`pipeline/README.md`](https://github.com/ThreeFish-AI/vibe-video/blob/main/pipeline/README.md) 早有"装完检查根
+     [`pipeline/README.md`](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/README.md) 早有"装完检查根
      lockfile 零变更"的纪律，说明这个危险区**此前已被识别**，只是 v12 把"偶尔"变成了"必然"。
   2. **`latest` dist-tag 未切换＝上游自己说"还不建议默认"**。本次是在 `latest` 仍指向 11.25.0 时
      抢升（12.0.0 发布 6 天内已迭代到 12.2.1），属知情决策；后续同类升级须显式核对
@@ -4572,7 +4572,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 - **后续防范**：
   1. **3D 是 `--check` 的完全盲区**（它只看黑帧/冻帧/字幕带侵入/对比度），本例三轮修复全靠 `remotion still` 逐帧目视。3D 改动的验收成本主要在目视，排期时按「每轮出图 4–5s + 判读」计。
   2. **`zIndex:-1` 会让 3D 画布沉到同容器所有兄弟节点之后**（本例壳整个消失）。z 层级属调用点契约，不写进原语。
-  3. 规格已公共化到 [skills/06 「3D 点缀」节](https://github.com/ThreeFish-AI/vibe-video/blob/main/pipeline/skills/06-remotion-implementation.md)（三条宪法 + 读色契约 + 构造经验 + 验收），EP2–5 采纳 3D 前先读。
+  3. 规格已公共化到 [skills/06 「3D 点缀」节](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/skills/06-remotion-implementation.md)（三条宪法 + 读色契约 + 构造经验 + 验收），EP2–5 采纳 3D 前先读。
 - **同类问题影响**：任何「嵌套容器 / 井 / 盒」类 3D 表达；`Socket3D` 的井壁同样按实心板 + 遮挡构造。
 
 ---
@@ -5271,7 +5271,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
   I-220 时序图：用户在 Home Chat 点击 +New 创建 Session B 后 8ms 内点击 Send，因 router.replace 异步未 flush，home-body.tsx 的 sendInput 闭包仍持有旧 sessionId=A，消息被错误路由并持久化到旧 Session A。（图没搬）
 
   > 图源（可 diff 文本）：[`issue--session-stale-sequence.mmd`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/docs/assets/mermaid/agents/issue--session-stale-sequence.mmd) · 交互版（下载到本地打开）：[`issue--session-stale-sequence.html`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/docs/assets/architecture/agents/issue--session-stale-sequence.html)
-  - **处理方式**：在 `sendInput` 入口添加三重同步守卫（[home-body.tsx:720](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy-ui/app/home-body.tsx)），不撒网、不改 sessionId 路由架构：
+  - **处理方式**：在 `sendInput` 入口添加三重同步守卫（[home-body.tsx:720](https://github.com/ThreeFish-AI/negentropy/blob/17a3bed8b/apps/negentropy-ui/app/home-body.tsx#L720-L722)），不撒网、不改 sessionId 路由架构：
   1. `!agent` — agent 未就绪（原有逻辑）
   2. `switchingSessionRef.current` — +New 后同步置 true 的 ref 信号，在 agent 重建后由 auto-send useEffect 清除
   3. `agent.threadId != null && agent.threadId !== sessionId` — agent 实例与当前 sessionId 不一致（兜底检测）
@@ -6010,7 +6010,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 - **表因 / 根因**：云成本必须按迭代重发计——单任务全链路 ~80k input（20k prompt × 4-6 轮 ReAct 迭代重发；本地 llama.cpp 有 KV 前缀复用近乎免费、云端每调用全量计费）而非单轮 20k；云端时代配额提前烧穿的真相即此，单轮口径会低估 4-5 倍。
 - **处理方式**：2026-11-12 两路官方页实核 10 档现价（用量底数：常规日 ~100 条 = 8M in/0.45M out）：**qwen-flash ¥0.15/¥1.5 → 常规日 ¥1.9**（缓存命中再省 90%、同源质量必过线，外部市场主推）、doubao-seed-2.0-mini 低优 ¥1.25/天、GLM-4.7-Flash/GLM-4.6V-Flash 免费档、Together Qwen3.5-9B $0.17/$0.25（IFEval 91.5 + VLM 恢复视觉）、Haiku 5.5 $0.10/$0.50（cache read $0.01、官方定位即抽取）。**GLM 免费档实证否决**：11 次真实调用 0 成功——老代免费档（4.5/4/4v/4.1v）`1309` 与已到期的 GLM Coding Plan 硬绑（顺带发现该账户套餐已过期），现行档（4.7/4.6v）全量瞬拒 `1305`（高峰挤兑与过期套餐降权不可区分），免费 ≠ 可用。
 - **后续防范**：免费档选型必须真实调用验证——定价页「免费」与账户实际可用是两回事，套餐/权益等级会叠加门槛（限速数字仅控制台登录态可见）；云按量付费无配额焦虑；GLM 错峰复测留翻案窗口（22:00 后同 key 重跑实证组，若通过可作夜跑批处理专用档）。
-- **生命周期**：待办挂 [#1246](https://github.com/ThreeFish-AI/negentropy/issues/1246)。终选（2026-11-12 晚，实核后）改走另一个按量付费的 API：vlm 槽 gpt-5-nano（稳健起步 gpt-6-luna，$0.05/$0.40/$0.005 vs $0.10/$0.50/$0.01）、embedding 槽保持本地 qwen3-embedding:0.6b（回云 3-small 须过 I-258 维度迁移，收益仅 ~$0.02/天暂不值），Semantic ≈$2.0/天、Keyword ≈$0.6/天，完整比价见 [014 精读 §16](../research/cognitive-context/014-openviking.md)；外部百炼/豆包（qwen-flash ¥1.9/天）降为无可用 key 时的备选，接入方式不变（ov.conf vlm 槽一个配置块切换 + 18790 预检 kickstart）；回滚锚点 `ov.conf.bak-20261111-2b` 系列沿用。
+- **生命周期**：待办挂 [#1246](https://github.com/ThreeFish-AI/negentropy/issues/1246)。终选（2026-11-12 晚，实核后）改走另一个按量付费的 API：vlm 槽 gpt-5-nano（稳健起步 gpt-6-luna，$0.05/$0.40/$0.005 vs $0.10/$0.50/$0.01）、embedding 槽保持本地 qwen3-embedding:0.6b（回云 3-small 须过 I-258 维度迁移，收益仅 ~$0.02/天暂不值），Semantic ≈$2.0/天、Keyword ≈$0.6/天；外部百炼/豆包（qwen-flash ¥1.9/天）降为无可用 key 时的备选，接入方式不变（ov.conf vlm 槽一个配置块切换 + 18790 预检 kickstart）；回滚锚点 `ov.conf.bak-20261111-2b` 系列沿用。
 - **同类问题影响**：OV 后续任何槽位上云沿用「迭代重发成本模型 → 官方页实核 → 真实调用实证」三步；报告类交付禁以子代理估算替代实测（GLM 案例中官方文档面全绿、实测一票否决）。
 - **2026-11-13 执行终态**：选型落地——vlm 槽 `openai/gpt-5-nano`（用户裁定直接用 nano，跳过 luna 稳健起步）、embedding 槽回迁云端 `text-embedding-3-small`@1536（用户指示覆盖「留本地」预判，I-258 迁移流程走通：mv 旧 1024 维库备份 → 新库全量 reindex）、planner 保持本地 752M；全天实际花费 $1.30（210 条排水 + 四轮重投 + 三轮 reindex），远低于 $3/天预算线。
 - **gpt-5 系配置三坑**（ov.conf 槽位，均已实测固化）：① `temperature` 必须为 1——OV base 层缺省 0.0 且恒发送（`models/vlm/base.py:73`），litellm 客户端对 gpt-5 系直接抛 UnsupportedParamsError；② `max_tokens` 可用——litellm 自动翻译为 `max_completion_tokens`（网关直传裸 max_tokens 会 400）；③ `extra_request_body.reasoning_effort: "none"` 必须显式——nano 是 reasoning 模型，不关思考则小 max_tokens 预算下思考吃光输出、content 为空，OV 解析必败（语义对齐旧 ollama `think:false`）。
@@ -6120,7 +6120,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
   - 文档里的命令也是代码：测试把部署指引、用户指引里的命令块原样取出来跑。推送目录指错、回滚命令里的 `$TMPDIR` 在 Linux 上没设，都是照着文档走才会踩到。
   - 分两次跑、中间隔着人的流程，前一次的产物要单独放，开跑先清掉旧的，没走完就不留。
   - 先检查、后使用的，要量一下两步之间隔多久。隔着下载、构建、大目录复制的，先拿到自己的一份再查，不要查完再拿。
-- **同类问题影响**：主站的「发布」按钮和 [`wiki-content-export.yml`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/.github/workflows/wiki-content-export.yml) 仍走数据库，都推不上线，现状见 [部署指引 §3.7](../reference/wiki/deployment.md)。后端 CI 只在 `apps/negentropy/**` 有改动时触发，单改 `scripts/*.sh` 不会跑到这批测试，改发布脚本时要在本地跑 `tests/unit_tests/knowledge/test_wiki_publish_script.py`。行内示例被改写的还有 [`sso.md`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/docs/concepts/design/sso.md) 9 处、[`perceives/issue.md`](../reference/perceives/issue.md) 5 处，没有动。
+- **同类问题影响**：主站的「发布」按钮和 [`wiki-content-export.yml`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/.github/workflows/wiki-content-export.yml) 仍走数据库，都推不上线，现状见 [部署指引 §3.7](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/docs/reference/wiki/deployment.md#37-主站发布按钮和-ci-工作流推不上线)。后端 CI 只在 `apps/negentropy/**` 有改动时触发，单改 `scripts/*.sh` 不会跑到这批测试，改发布脚本时要在本地跑 `tests/unit_tests/knowledge/test_wiki_publish_script.py`。行内示例被改写的还有 [`sso.md`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/docs/concepts/design/sso.md) 9 处、[`perceives/issue.md`](../reference/perceives/issue.md) 5 处，没有动。
 
 <a id="I-268"></a>
 
