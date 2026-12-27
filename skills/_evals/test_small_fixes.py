@@ -412,6 +412,11 @@ class Unsaved(TestCase):
         self.green(); code, out = self.next(); self.assertIn("达标", out, out); self.reached("上一轮留下的那份还在")
         (self.wt / "report.out").write_text("手改的\n"); self.assertEqual(self.judge()[0], 0); self.review(); self.held("提交", "report.out")
 
+    def test_稀疏检出里没放出来的文件不算没提交(self):
+        write(self.repo, {"far/y.txt": "1\n"}); sh(self.repo, "git", "add", "-A"); sh(self.repo, "git", "commit", "-qm", "far"); sh(self.wt, "git", "merge", "-q", "main")
+        self.green(); sh(self.wt, "git", "sparse-checkout", "set", "scripts"); self.assertFalse((self.wt / "far/y.txt").exists())
+        self.reached()
+
     def test_HEAD_里不是审过的内容就不算(self):
         self.green(); self.assertIn("达标", self.next()[1])
         sh(self.wt, "git", "reset", "-q", "--soft", "HEAD~1"); self.held("重判")

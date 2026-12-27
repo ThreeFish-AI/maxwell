@@ -439,7 +439,7 @@ def snapshot(wt, skip=()):
         tree = look("write-tree").strip()
         seen = [(n, s.st_size, s.st_mtime_ns) for n in sorted(shut & new) if (s := (wt / n).lstat())]
         names = lambda cmd, *a: {n for n in look(cmd, "--name-only", "-z", "--ignore-submodules=none", *a).split("\0") if n}
-        nested = names("diff-files") | {n.rstrip("/") for n in new if n.endswith("/")}  # add 之后还对不上的只有子模块里面
+        nested = names("diff-files", "--diff-filter=d") | {n.rstrip("/") for n in new if n.endswith("/")}  # add 之后还对不上的只有子模块里面；稀疏检出没放出来的不算
         loose = names("diff-index", "--cached", "HEAD") | nested | (shut & new)
     return tree, hashlib.sha256(json.dumps([tree, seen]).encode()).hexdigest(), loose, nested
 
