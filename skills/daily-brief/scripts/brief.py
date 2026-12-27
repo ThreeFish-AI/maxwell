@@ -97,7 +97,10 @@ def isolated(cmd, timeout, cwd=None, read=(), write=(), **extra):
 
 
 def theirs(path, root):
-    """第三方工具写的、或它报出来的文件。可能是软链，解开后不在给它写的目录里就不读。"""
+    """第三方工具写的、或它报出来的文件。可能是软链，解开后不在给它写的目录里就不读。
+    工具跑的时候能把自己写得进的目录换成软链，读之前从 root 到 BOX 再查一遍。"""
+    for d in [BOX, *(x for x in (root, *root.parents) if x.is_relative_to(BOX))]:
+        if d.is_symlink(): raise RuntimeError(f"{d.name}/ 换成了软链，没读")
     p = pathlib.Path(path).resolve()
     if not (p.is_relative_to(root.resolve()) and p.is_file()): raise RuntimeError(f"工具给的文件不在 {root.name}/ 里，没读")
     return p.read_text()
@@ -349,14 +352,14 @@ def private_hits(raw):
     """公开扫描的规则，加 private-notes 里的公司项目名。回（[(行号, 类别)]，没查哪几样），不带命中的字。"""
     pc, skipped = scanner(), []
     names = pc.noted_names()
-    # 项目名不进这份规则：链接地址里的不查，下面单独按去掉链接的正文查（单个词的也查）
+    # 项目名不进这份规则：链接地址里的不查，下面单独按去掉链接的正文查
     if pc.NOTES.exists() or pc.TERMS.exists(): rules = pc.rules(named=False)  # 自己的家目录：词表缺了就停
     else: rules = [*pc.secrets(named=False), ("不该公开的措辞", re.compile(pc.INSIDE))]; skipped.append("没查词表：没有 data/private-terms.txt")
     if not pc.NOTES.exists(): skipped.append("没查项目名：没有 data/private-notes.md")
     line = lambda t, m: t.count("\n", 0, m.start()) + 1
     hits = {(line(t, m), kind) for t in pc.reads(raw)[0] for kind, m in pc.hunt(rules, t)}
     prose = URL.sub("", raw.decode(errors="replace")).encode()  # 链接地址里的不查项目名：第三方网址里常有这类词
-    hits |= {(line(t, m), "公司项目名") for t in pc.reads(prose)[0] for rx in map(pc.name_rx, names) for m in rx.finditer(t)}
+    hits |= {(line(t, m), "公司项目名") for t in map(pc.plain, pc.reads(prose)[0]) for rx in map(pc.name_rx, names) for m in rx.finditer(t)}
     return sorted(hits), skipped
 
 

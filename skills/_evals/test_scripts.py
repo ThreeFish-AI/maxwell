@@ -6,6 +6,8 @@ os.environ["MAXWELL_HOME"] = HOME
 sys.dont_write_bytecode = True
 os.environ["GIT_CONFIG_GLOBAL"] = "/dev/null"  # 不用跑测试那个人的 git 设置：签名和钩子会让提交失败
 SKILLS = pathlib.Path(__file__).resolve().parents[1]
+NOTE = "- 2026-01-01 现编的清单，公开词：Zorblat Tide Table（潮汐表）。\n"  # 有词表就得有项目名清单
+(pathlib.Path(HOME) / "data").mkdir(); (pathlib.Path(HOME) / "data/private-notes.md").write_text(NOTE); (pathlib.Path(HOME) / "data/private-terms.txt").write_text("某公司\n")
 
 
 def mod(path):
@@ -367,9 +369,10 @@ class Loop(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "PR 就开到哪个仓库"): quiet(loop.recheck, Args(name=self.name, why="x", allow=[], out="不开 PR", usd=None, rounds=None))
 
     def test_不要不用别无需这些写法也拦_不推主分支和命中不推放行(self):
-        for text in ("不要开 PR", "不用开 PR", "别开 PR", "无需开 PR", "不必开 PR", "不要提 PR", "不提 PR", "不要推送", "别推送", "无需推送", "不推送，只提交"):
+        for text in ("不要开 PR", "不用开 PR", "别开 PR", "无需开 PR", "不必开 PR", "不要提 PR", "不提 PR", "不要推送", "别推送", "无需推送", "不推送，只提交",
+                     "命中与否都不推送", "扫到扫不到都不推送", "不管有没有命中都不推送", "不推送到主分支和任何其他分支", "不推送到 main 以及工作分支", "不推送到 main 、任何分支"):
             with self.assertRaisesRegex(SystemExit, "PR 就开到哪个仓库", msg=text): loop.whole("改好", text)
-        for text in ("不推送到 main，一律走 PR", "不要推送到主分支", "扫到命中不推送", "扫到密钥就不推送", "分别开 PR", "不得不开 PR 时照开", "要不要开 PR 等主人定", "开 PR 推送到工作分支"):
+        for text in ("不推送到 main，一律走 PR", "不要推送到主分支", "扫到命中不推送", "扫到密钥就不推送", "命中了就不推送", "扫到时不推送", "分别开 PR", "不得不开 PR 时照开", "要不要开 PR 等主人定", "开 PR 推送到工作分支"):
             loop.whole("改好", text)
 
 
@@ -628,7 +631,7 @@ class Repo(unittest.TestCase):
         self.mine = {".gitignore": (SKILLS.parent / ".gitignore").read_text(), "LICENSE": "MIT", "README.md": "说明", "SOUL.md": "甲", "MEMORY.md": "记一笔", "skills/a/SKILL.md": "丙", ".claude/agents/r.md": "丁", "data/brand/icon-7c.svg": "<svg/>", "corpus/x/doc.md": "x", "data/brief/config/horizon.json": "{}",
                      "skills/internalization/public-corpus.txt": "".join(f"{n}\n" for n in ("x", "y", "yy", "new", "web", "langchao-zhidian-4e", "agentic-design-patterns"))}
         listed = "".join(f"{hashlib.sha1(b'blob %d' % len(self.mine[n].encode()) + bytes(1) + self.mine[n].encode()).hexdigest()}\t{n}\n" for n in ("MEMORY.md", "data/brand/icon-7c.svg", "data/brief/config/horizon.json"))
-        for name, body in {**self.mine, "data/private-hold.json": "{}", "data/drafts/maxwell/data-releasable.tsv": listed, ".claude/settings.json": "{}", "data/private-terms.txt": "某公司", "skills/a/.env": "x", "skills/a/__pycache__/a.pyc": "x"}.items(): self.put(name, body)
+        for name, body in {**self.mine, "data/private-hold.json": "{}", "data/drafts/maxwell/data-releasable.tsv": listed, ".claude/settings.json": "{}", "data/private-terms.txt": "某公司", "data/private-notes.md": NOTE, "skills/a/.env": "x", "skills/a/__pycache__/a.pyc": "x"}.items(): self.put(name, body)
 
     def put(self, name, text): f = self.h / name; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(text)
     def there(self, *a): return subprocess.run(["git", "--git-dir", str(self.up), *a], capture_output=True, text=True).stdout.split()
@@ -662,10 +665,10 @@ class Repo(unittest.TestCase):
     def test_别人在GitHub上改过就停_看过才往下走(self):
         self.push(); c = self.d / "other"; sh(self.d, "git", "clone", "-q", str(self.up), str(c)); (c / "README.md").write_text("主人改的")
         sh(c, "git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qam", "x"); sh(c, "git", "push", "-q", "origin", "HEAD:main"); self.put("SOUL.md", "乙"); code, out = self.push()
-        self.assertEqual(code, 1); self.assertIn("README.md", out); self.put("README.md", "主人改的"); at = out.split("repo.py saw ")[1][:9]
-        for wrong in ("0" * 9, at[:3]):
+        self.assertEqual(code, 1); self.assertIn("README.md", out); self.assertIn("repo.py pull", out); self.assertNotIn("repo.py saw", out)
+        for wrong in ("0" * 9, self.there("rev-parse", "main")[0][:3]):
             with self.assertRaisesRegex(SystemExit, "对不上"): repo.saw(wrong)
-        quiet(repo.saw, at); self.assertEqual(self.push()[0], 0)
+        self.put("README.md", "主人改的"); self.assertEqual(quiet(repo.pull)[0], 0); self.assertEqual(self.push()[0], 0)
 
     def test_推了还没开PR_不说是别人改的_接着那条分支推(self):
         self.push(); self.put("SOUL.md", "乙"); self.push(); self.put("SOUL.md", "丙"); code, out = self.push()
@@ -877,7 +880,7 @@ class Older(unittest.TestCase):
 
     @staticmethod
     def hits(pc, rules, text):
-        return {(text.count("\n", 0, m.start()) + 1, kind) for kind, m in pc.hunt(rules, text)}
+        return {(m.string.count("\n", 0, m.start()) + 1, kind) for kind, m in pc.hunt(rules, text)}  # 项目名是在清洗过的那份上比的
 
     @staticmethod
     def rules(pc):
@@ -916,6 +919,11 @@ class Older(unittest.TestCase):
         forms = ("密码：\n{}", "密钥：\n{}", "token：\n{}", "API key:\n{}", "secret\n{}", "口令:\n{}", "令牌\n{}", "api_key\n{}", "Authorization: Bearer\n{}", "password:\n  {}", "secret:\n  {}", "token:\n\n{}", "secret:\n\"{}\"")
         return [f.format(v) for f in forms]
 
+    def test_名字在上一行末尾_下一行空格分隔的整条赋值(self):
+        import public_check as pc
+        v = "9f3b7c2e1a4d8b60" * 2
+        for text in (f"sample token\nSAMPLE_SERVICE_TOKEN {v}", f"换下面这个 token\n示例 sample 密钥：{v}"): self.assertIn(2, {n for n, _ in self.hits(pc, self.rules(pc), text)}, text)
+
     def test_换行写的值照认(self):
         import public_check as pc
         for text in self.wrapped(): self.assertTrue(self.hits(pc, self.rules(pc), text), text)
@@ -925,6 +933,42 @@ class Older(unittest.TestCase):
 
     def test_main现行规则命中的一处不少(self):
         self.against("origin/main", "skills/influence/scripts/public_check.py")
+
+
+class Names(unittest.TestCase):
+    """公司项目名在仓库扫描里怎么认。名字全是现编的。"""
+    NOTE = "- 2026-01-01 现编的清单，公开词：Zorblat Tide Table（潮汐表）、Wicker（藤编）、Glim Kilns（制陶）。\n"
+
+    def setUp(self):
+        import public_check as pc
+        self.d = pathlib.Path(tempfile.mkdtemp(dir=HOME))
+        for name, body in (("NOTES", self.NOTE), ("TERMS", "某公司\n")):
+            f = self.d / {"NOTES": "private-notes.md", "TERMS": "private-terms.txt"}[name]; f.write_text(body); p = unittest.mock.patch.object(pc, name, f); p.start(); self.addCleanup(p.stop)
+
+    def found(self, text):
+        import public_check as pc
+        return list(pc.scan("a.md", text, pc.rules()))
+
+    def test_单个词的名字仓库扫描也查_大小写一致整词才算_不打印(self):
+        for s in ("Wicker", "跟Wicker有关", "Wicker's roadmap", "**Wicker**", "`Wicker`"):
+            got = self.found(s); self.assertEqual([h.split("  ")[1] for h in got], ["自己配的写法"], s); self.assertNotIn("Wicker", "".join(got))
+        for s in ("wicker 满天飞", "WICKER", "Wickerwork 出新版", "Wicker2"): self.assertEqual(self.found(s), [], s)
+
+    def test_复数_加粗_代码记号_零宽和全角都认(self):
+        for s in ("Zorblat Tide Tables", "Wickers", "Zorblat **Tide** Table", "`Zorblat` Tide Table", "Zorblat Ti\u200bde Table", "Zorblat_Tide_Table", "Ｗｉｃｋｅｒ", "Ｚｏｒｂｌａｔ　Ｔｉｄｅ　Ｔａｂｌｅ", "Glim Kiln", "Glim Kilns"):
+            got = self.found(f"前一行\n跟 {s} 有关"); self.assertEqual([(h.split("  ")[0], h.split("  ")[1]) for h in got], [("a.md:2", "自己配的写法")], s)
+
+    def test_本身以s结尾的单个词_不许少那个s(self):
+        import public_check as pc
+        pc.NOTES.write_text("- 公开词：Quarks（粒子）、Vane Mills（风车）。\n")
+        for s in ("Quarks", "Vane Mills", "Vane Mill"): self.assertEqual(len(self.found(s)), 1, s)  # 几个词的末词照旧可以不带 s
+        for s in ("一个 Quark 而已", "quarks"): self.assertEqual(self.found(s), [], s)
+
+    def test_笔记丢了_词表还在就停(self):
+        import public_check as pc
+        pc.NOTES.unlink()
+        with self.assertRaisesRegex(SystemExit, "private-notes"): pc.rules()
+        pc.TERMS.unlink(); self.assertEqual(pc.noted_names(), [], "两份都没有的是别人的克隆")
 
 
 class Scan(unittest.TestCase):
@@ -1034,7 +1078,7 @@ class Scan(unittest.TestCase):
             for name, body in (("1-big.md", "某公司" + "字" * 100), ("2-small.md", "某公司")): (d / name).write_text(body)
             sh(d, "git", "add", "-A"); sh(d, "git", *self.WHO, "commit", "-qm", "y"); head = subprocess.run(["git", "-C", str(d), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.split()
             with unittest.mock.patch.object(pc, "BIG", 100): got = [h for t in pc.pushed(d, head) for h in pc.scan(*t, self.RULES)]
-            self.assertEqual([re.sub("@[0-9a-f]{9}|  blob [0-9a-f]{40}", "", h.split("，")[0]) for h in got], ["1-big.md  没扫  太大", "2-small.md:1  词表里的词  某公司"])
+            self.assertEqual([re.sub("@[0-9a-f]{9}|  blob [0-9a-f]{40}", "", h.split("，")[0]) for h in got], ["1-big.md  没扫  太大", "2-small.md:1  词表里的词  （3 个字符"])
 
     def test_要推的是零个或者有没提交的_不算扫过(self):
         with tempfile.TemporaryDirectory(dir=HOME) as d:
@@ -1062,7 +1106,7 @@ class Scan(unittest.TestCase):
 
     def test_每周巡查也看改过的Issue和留言_只给网址_没看成的下次接着看(self):
         d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); h, up, gh, asked = d / "home", d / "up", d / "bin/gh", d / "asked"
-        (h / "data").mkdir(parents=True); (h / "data/private-terms.txt").write_text("某公司\n"); up.mkdir(); sh(up, "git", "init", "-q", "-b", "main"); sh(up, "git", *self.WHO, "commit", "-qm", "x", "--allow-empty")
+        (h / "data").mkdir(parents=True); (h / "data/private-terms.txt").write_text("某公司\n"); (h / "data/private-notes.md").write_text(NOTE); up.mkdir(); sh(up, "git", "init", "-q", "-b", "main"); sh(up, "git", *self.WHO, "commit", "-qm", "x", "--allow-empty")
         gh.parent.mkdir(); gh.write_text(f"""#!{sys.executable}
 import json, os, sys
 open({str(asked)!r}, "a").write(json.dumps(sys.argv[1:]) + "\\n")
@@ -1153,7 +1197,7 @@ elif "/pulls/comments?" in path: say("https://g.example/pull/3#discussion_r4", "
 
     def test_巡查第一次跑_命令行退出码非0(self):
         d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); h, up, gh = d / "home", d / "up", d / "bin/gh"
-        (h / "data").mkdir(parents=True); (h / "data/private-terms.txt").write_text("某公司\n"); up.mkdir(); sh(up, "git", "init", "-q", "-b", "main"); sh(up, "git", *self.WHO, "commit", "-qm", "x", "--allow-empty")
+        (h / "data").mkdir(parents=True); (h / "data/private-terms.txt").write_text("某公司\n"); (h / "data/private-notes.md").write_text(NOTE); up.mkdir(); sh(up, "git", "init", "-q", "-b", "main"); sh(up, "git", *self.WHO, "commit", "-qm", "x", "--allow-empty")
         gh.parent.mkdir(); gh.write_text(f"""#!{sys.executable}
 import json, sys
 if any(x.startswith("users/") for x in sys.argv): print(json.dumps(["a", "file://{up}", False]))
@@ -1614,6 +1658,15 @@ class Brief(unittest.TestCase):
             (d / "box2").mkdir(); (d / "box2/home").symlink_to(d / "else")
             with unittest.mock.patch.object(brief, "BOX", d / "box2"), self.assertRaisesRegex(SystemExit, "是软链"): brief.isolated(["true"], 5)
         self.assertEqual((len(ran), list((d / "else").iterdir())), (2, []))
+
+    def test_工具跑完把目录换成软链_它给的文件不读(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)).resolve(); (d / "else/sub").mkdir(parents=True); (d / "else/sub/f.json").write_text("家里的文件")
+        (d / "box").mkdir(); (d / "box/tmp").symlink_to(d / "else")  # 工具对自己能写的目录有权限，跑的时候可以这么换
+        with unittest.mock.patch.object(brief, "BOX", d / "box"):
+            for root in (d / "box/tmp", d / "box/tmp/sub"):
+                with self.assertRaisesRegex(RuntimeError, "软链"): brief.theirs(root / ("f.json" if root.name == "sub" else "sub/f.json"), root)
+        (d / "box2").symlink_to(d / "else")
+        with unittest.mock.patch.object(brief, "BOX", d / "box2"), self.assertRaisesRegex(RuntimeError, "软链"): brief.theirs(d / "box2/sub/f.json", d / "box2/sub")
 
     def test_代理大小写都认_不接终端_超时整组停(self):
         d = pathlib.Path(tempfile.mkdtemp(dir=HOME)).resolve(); got = {}; stopped = []

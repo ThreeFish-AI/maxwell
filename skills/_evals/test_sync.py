@@ -23,6 +23,7 @@ repo = mod("internalization/scripts/repo.py")
 # 现编的 PDF：一页，正文是 {}
 PDF = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 900 200]/Contents 4 0 R/Resources<</Font<</F<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>endobj\n4 0 obj<</Length 99>>stream\nBT /F 12 Tf 10 100 Td ({}) Tj ET\nendstream endobj\ntrailer<</Root 1 0 R>>\n"
 KEY = "sk-ant-" + "a1" * 20
+NOTE = "- 2026-01-01 现编的清单，公开词：Zorblat Tide Table（潮汐表）。\n"  # 有词表就得有项目名清单
 PNG = b"\x89PNG\r\n\x1a\n" + bytes(range(256))
 LIST = "data/drafts/maxwell/data-releasable.tsv"  # 清点名单：blob 号<Tab>路径
 CORPUS = "skills/internalization/public-corpus.txt"  # 主人点过头、能公开全文的语料目录
@@ -36,7 +37,7 @@ class Sync(unittest.TestCase):
     def setUp(self):
         self.d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); self.up, self.h = self.d / "up.git", self.d / "home"
         run(self.d, "git", "init", "-q", "--bare", "-b", "main", str(self.up))
-        (pathlib.Path(HOME) / "data").mkdir(exist_ok=True); (pathlib.Path(HOME) / "data/private-terms.txt").write_text("某公司\n")
+        (pathlib.Path(HOME) / "data").mkdir(exist_ok=True); (pathlib.Path(HOME) / "data/private-terms.txt").write_text("某公司\n"); (pathlib.Path(HOME) / "data/private-notes.md").write_text(NOTE)
         self.prs = {}
         for obj, name, value in ((home, "HOME", self.h), (home, "SNAPS", self.h / "data/archive/snapshots"), (repo, "URL", str(self.up)),
                                  (repo, "open_pr", lambda: next((b for b, p in self.prs.items() if any(s == "OPEN" for s, _ in p)), None)),
@@ -62,6 +63,9 @@ class Sync(unittest.TestCase):
     def push(self, *named):
         return self.quiet(repo.push, "feat(Bot): 试;", list(named))
 
+    def saw(self, commit, *mine):
+        return self.quiet(repo.saw, commit[:9], list(mine))
+
     def releasable(self, *names):
         """写清点名单：这些文件现在的 blob 号。不给名字就列家里 data、memory、MEMORY.md 现有的全部。"""
         names = names or [p.relative_to(self.h).as_posix() for top in ("data", "memory", "MEMORY.md") for p in [self.h / top, *(self.h / top).rglob("*")] if p.is_file() and not p.is_symlink()]
@@ -72,8 +76,8 @@ class Sync(unittest.TestCase):
         self.releasable()
         return self.push("data", "memory", "MEMORY.md", "docs", "apps", "skills", "corpus", ".claude", "README.md", "SOUL.md", "LICENSE", ".gitignore")
 
-    def pull(self):
-        return self.quiet(repo.pull)
+    def pull(self, *mine):
+        return self.quiet(repo.pull, False, list(mine))
 
     def ok(self, got):
         self.assertEqual(got[0], 0, got[1]); return got[1]
@@ -142,6 +146,10 @@ class Sync(unittest.TestCase):
         self.ok(self.all())
         return self.head()
 
+    def branch(self, text="乙"):
+        """第一次推完，再改一处推进分支，PR 开着。"""
+        base = self.settled(); self.put("SOUL.md", text); self.ok(self.push()); branch = self.mine(); self.open(branch); return base, branch
+
 
 class Push(Sync):
     """除了排除的都推。"""
@@ -160,6 +168,19 @@ class Push(Sync):
         self.ok(self.all())
         self.assertEqual(self.names(), set(self.base) | set(self.IN), "只差在这里的就是规则漏了或多了")
 
+    LEDGERS = ["data/ledger/parts/knowledge.jsonl", "data/loops/move-docs/ledger.jsonl", "data/loops/fences.jsonl"]  # 自己的账本
+    NOT_LEDGERS = ["data/ledger/l.jsonl", "data/ledger/parts/sub/a.jsonl", "data/loops/move-docs/trace.jsonl", "data/loops/move-docs/round-01/ledger.jsonl", "data/loops/ledger.jsonl", "data/loops/a/fences.jsonl", "skills/data/loops/fences.jsonl", "data/drafts/fences.jsonl", "memory/ledger.jsonl"]
+
+    def test_账本能进_别的jsonl照旧挡_照样要清单和点名(self):
+        for n in self.LEDGERS + self.NOT_LEDGERS: self.put(n, "{}\n")
+        self.releasable("MEMORY.md"); self.stop(self.push("data", "memory", "MEMORY.md"), LIST, *self.LEDGERS)
+        self.ok(self.all()); got = self.names()
+        self.assertEqual({n for n in got if n.endswith(".jsonl")}, set(self.LEDGERS))
+        for n in self.LEDGERS: self.assertFalse(repo.never(n), n); self.assertEqual(repo.ignored([n]), set(), n)
+        for n in self.NOT_LEDGERS: self.assertTrue(repo.never(n), n); self.assertEqual(repo.ignored([n]), {n}, n)
+        self.put(self.LEDGERS[0], '{"改": 1}\n'); self.stop(self.push(), self.LEDGERS[0]); self.ok(self.push(self.LEDGERS[0]))
+        self.put(self.LEDGERS[1], f'{{"k": "{KEY}"}}\n'); self.stop(self.push("data"), "扫到不该公开的")
+
     def test_固定规则和gitignore对得上(self):
         self.ok(self.all())  # 建好同步仓库
         for n in self.IN: self.assertFalse(repo.never(n), n); self.assertEqual(repo.ignored([n]), set(), n)
@@ -174,11 +195,14 @@ class Push(Sync):
         self.ok(self.push("data", "memory"))
 
     def test_扣下名单里的不带_理由不打印_写错的路径点名(self):
-        for n in ("data/drafts/s.md", "data/drafts/dir/a.md", "data/drafts/dir/deep/b.md", "data/drafts/keep.md", "data/drafts/dirx.md"): self.put(n, "内容")
-        self.put("data/private-hold.json", json.dumps({"data/drafts/s.md": "理由甲乙丙", "Data/Drafts/DIR/": "理由丁", "data/drafts/nope.md": "理由戊"}, ensure_ascii=False))
+        for n in ("data/drafts/s.md", "data/drafts/dir/a.md", "data/drafts/dir/deep/b.md", "data/drafts/keep.md", "data/drafts/dirx.md"): self.put(n, f"内容 {n}")
+        hold = {"data/drafts/s.md": "理由甲乙丙", "Data/Drafts/DIR/": "理由丁", "data/drafts/nope.md": "理由戊"}
+        self.put("data/private-hold.json", json.dumps(hold, ensure_ascii=False))
+        out = self.stop(self.all(), "data/drafts/nope.md"); self.assertNotIn("理由", out); self.assertEqual(self.bare("for-each-ref"), "")
+        del hold["data/drafts/nope.md"]; self.put("data/private-hold.json", json.dumps(hold, ensure_ascii=False))
         out = self.ok(self.all())
         self.assertEqual({n for n in self.names() if n.startswith("data/drafts/")}, {"data/drafts/keep.md", "data/drafts/dirx.md"})
-        self.assertNotIn("理由", out); self.assertIn("data/drafts/nope.md", out)
+        self.assertNotIn("理由", out)
 
     def test_没有扣下名单就停_写法不对也停(self):
         self.put("data/drafts/s.md", "内容"); f = self.h / "data/private-hold.json"
@@ -331,11 +355,15 @@ class Home(Sync):
 
     def test_没拿回家之前_推送不把它们从仓库里删掉(self):
         base = self.settled(); docs = self.commit("main", {"docs/a.md": "精读", "data/held.md": "别人放的"}, on=base)
-        self.quiet(repo.saw, docs[:9])
-        self.put("SOUL.md", "乙"); self.ok(self.push())
-        branch = self.mine(); self.assertEqual(self.names(branch) - self.names(base), {"docs/a.md", "data/held.md"})
-        self.assertFalse((self.h / "docs").exists())
-        self.open(branch); self.ok(self.pull()); self.assertEqual(self.read("docs/a.md"), "精读")
+        self.put("SOUL.md", "乙"); self.stop(self.push(), "别人的改动", "repo.py pull"); self.ok(self.saw(docs)); self.stop(self.push(), "repo.py pull")
+        self.assertEqual((self.head(), self.branches()), (docs, []))
+        self.ok(self.pull()); self.assertEqual(self.read("docs/a.md"), "精读")
+
+    def test_分支上别人加的本机没有_认过以后原样带着(self):
+        base, branch = self.branch(); theirs = self.commit(branch, {"docs/a.md": "评审加的"}, on=branch)
+        self.put("MEMORY.md", "又改"); self.stop(self.push("MEMORY.md"), "别人的改动", "docs/a.md"); self.ok(self.saw(theirs)); self.ok(self.push("MEMORY.md"))
+        self.assertEqual(self.show(branch, "docs/a.md"), "评审加的"); self.assertFalse((self.h / "docs").exists())
+        self.put("MEMORY.md", "再改"); self.ok(self.push("MEMORY.md")); self.assertEqual(self.show(branch, "docs/a.md"), "评审加的", "认过一次就不再拦")
 
     def test_只有远端改过的写回家_家里改过的不动_两边一样不算冲突(self):
         base = self.settled(); self.commit("main", {"SOUL.md": "远端改的", "README.md": "一样"}, on=base)
@@ -454,6 +482,179 @@ class Peek(Sync):
         out = self.ok(self.quiet(repo.pull, True)); self.assertIn("docs 30", out); self.assertIn("apps 3", out)
 
 
+class Kept(Sync):
+    """每一种停下：照打出来的提示做完，推上去，把分支合进 main，别人在 main 上改过的文件（点过名的除外）一个都不变回旧版。"""
+    OTHERS = {"README.md": "别人改的说明", "skills/a/SKILL.md": "别人改的技能", "docs/a.md": "别人写的"}
+
+    def others(self, on, **more):
+        return self.commit("main", {**self.OTHERS, **more}, on=on)
+
+    def landed(self, *named, mine=()):
+        """推上去、合进 main，核对别人改过的。"""
+        before = set(self.branches()); self.put("MEMORY.md", "这次自己记的"); self.ok(self.push("MEMORY.md", *named))
+        to = next(iter(set(self.branches()) - before), None) or next(b for b in self.branches() if self.show(b, "MEMORY.md") == "这次自己记的")
+        self.merge(to)
+        for name, body in self.OTHERS.items():
+            if name not in mine: self.assertEqual(self.show("main", name), body, name)
+
+    def test_pull冲突_合好点名_别的照写(self):
+        base, branch = self.branch(); self.merge(branch); self.others(self.head(), **{"SOUL.md": "别人改的"}); self.put("SOUL.md", "家里也改了")
+        out = self.stop(self.pull(), "SOUL.md", "--mine"); self.assertIn("git --git-dir data/repos/maxwell.git show", out); self.assertEqual(self.read("README.md"), "说明", "一个都不写")
+        self.put("MEMORY.md", "又改"); self.assertNotIn("repo.py saw", self.stop(self.push("MEMORY.md"), "repo.py pull"))
+        self.put("SOUL.md", "两边合起来的"); self.ok(self.pull("SOUL.md")); self.assertEqual((self.read("SOUL.md"), self.read("README.md")), ("两边合起来的", "别人改的说明"))
+        self.landed("SOUL.md"); self.assertEqual(self.show("main", "SOUL.md"), "两边合起来的")
+
+    def test_pull冲突没点全_一个都不写(self):
+        base = self.settled(); self.others(base, **{"SOUL.md": "别人改的"}); self.put("SOUL.md", "家里也改了"); self.put("README.md", "家里的说明")
+        out = self.stop(self.pull("SOUL.md"), "README.md"); self.assertEqual(self.read("skills/a/SKILL.md"), "丙")
+        self.stop(self.pull("SOUL.md", "README.md", "LICENSE"), "LICENSE")
+
+    def test_位置被别的东西占着_不能点名跳过(self):
+        base = self.settled(); self.others(base); (self.h / "docs/a.md").mkdir(parents=True); self.put("docs/a.md/x", "1")
+        self.stop(self.pull("docs/a.md"), "docs/a.md", "--mine 跳不过"); self.assertEqual(self.read("README.md"), "说明")
+        self.put("data/drafts/note.md", "家里的"); self.commit("main", {"data/drafts/Note.md": "别人的"}, on=self.head())
+        self.stop(self.pull("data/drafts/Note.md", "docs/a.md"), "data/drafts/Note.md", "--mine 跳不过"); (self.h / "data/drafts/note.md").unlink()
+        (self.h / "docs/a.md/x").unlink(); (self.h / "docs/a.md").rmdir(); self.ok(self.pull()); self.landed()
+
+    def test_PR关了没合_saw只认状态_main上的还得pull(self):
+        base, branch = self.branch(); self.prs[branch] = [("CLOSED", "")]; tip = self.others(base)
+        self.put("MEMORY.md", "又改"); self.stop(self.push("MEMORY.md"), "关了没合"); self.ok(self.saw(tip))
+        self.stop(self.push("MEMORY.md"), "repo.py pull"); self.ok(self.pull()); self.landed()
+
+    def test_分支没了_saw以后main上的还得pull(self):
+        base, branch = self.branch(); self.bare("update-ref", "-d", f"refs/heads/{branch}"); self.prs[branch] = []; tip = self.others(base)
+        self.put("MEMORY.md", "又改"); self.stop(self.push("MEMORY.md"), "不在了"); self.ok(self.saw(tip))
+        self.stop(self.push("MEMORY.md"), "repo.py pull"); self.ok(self.pull()); self.landed()
+
+    def test_main被倒回又往前走_saw退到分叉点(self):
+        base = self.settled(); self.commit("main", {"docs/gone.md": "撤掉的"}, on=base); self.ok(self.pull())
+        self.bare("update-ref", "refs/heads/main", base); tip = self.others(base)
+        self.stop(self.pull(), "倒回"); self.ok(self.saw(tip))
+        self.assertEqual(subprocess.run(["git", "--git-dir", str(self.h / "data/repos/maxwell.git"), "rev-parse", "refs/sync/base"], capture_output=True, text=True).stdout.strip(), base)
+        self.ok(self.pull()); self.assertEqual(self.read("docs/gone.md"), "撤掉的", "不替主人删"); (self.h / "docs/gone.md").unlink(); self.landed()
+
+    def test_别人在我们分支上改的_saw要逐个点名才算用家里的(self):
+        base, branch = self.branch(); theirs = self.commit(branch, {"SOUL.md": "评审直接改的", "skills/a/SKILL.md": "评审也改了这个"}, on=branch); self.OTHERS = {"docs/a.md": "别人写的"}; self.others(base)
+        self.put("MEMORY.md", "又改"); self.stop(self.push("MEMORY.md"), "别人的改动")
+        self.put("SOUL.md", "评审直接改的"); self.stop(self.saw(theirs), "skills/a/SKILL.md", "--mine"); self.stop(self.saw(theirs, "SOUL.md"), "skills/a/SKILL.md")
+        self.stop(self.push("MEMORY.md"), "别人的改动"); self.ok(self.saw(theirs, "skills/a/SKILL.md"))
+        self.ok(self.push("MEMORY.md")); self.merge(branch); self.ok(self.pull())
+        self.assertEqual((self.show("main", "docs/a.md"), self.show("main", "SOUL.md"), self.show("main", "skills/a/SKILL.md"), self.read("docs/a.md")), ("别人写的", "评审直接改的", "丙", "别人写的"))
+
+    def update_branch(self, branch, **resolved):
+        """网页上点 Update branch，或解完冲突：把 main 合进分支。resolved 是解冲突时写下的内容。"""
+        main = self.head(); side = self.commit(branch, {f"{n}.md": body for n, body in resolved.items()}, on=branch) if resolved else self.head(branch)
+        env = {**os.environ, **{f"GIT_{w}_{k}": v for w in ("AUTHOR", "COMMITTER") for k, v in (("NAME", "o"), ("EMAIL", "o@x.y"))}}
+        git = lambda *a: subprocess.run(["git", "--git-dir", str(self.up), *a], capture_output=True, text=True, env=env).stdout.strip()
+        tree_ = git("merge-tree", "--write-tree", "-X", "ours", side, main).split("\n")[0]
+        merged = git("commit-tree", tree_, "-p", side, "-p", main, "-m", "update"); git("update-ref", f"refs/heads/{branch}", merged)
+        return merged
+
+    def test_main合进了PR分支_没拿回家不许接着推(self):
+        base, branch = self.branch(); self.others(base); merged = self.update_branch(branch)
+        self.put("MEMORY.md", "又改"); self.stop(self.push("MEMORY.md"), "repo.py pull"); self.assertEqual(self.head(branch), merged)
+        self.ok(self.pull()); self.landed()
+
+    def test_网页上解过冲突_没拿回家不许接着推(self):
+        base, branch = self.branch(); self.OTHERS = {**Kept.OTHERS, "SOUL.md": "别人改的"}; self.others(base); merged = self.update_branch(branch, SOUL="网页上合的")
+        self.put("MEMORY.md", "又改"); self.stop(self.push("MEMORY.md"), "repo.py pull"); self.assertEqual(self.head(branch), merged)
+        self.stop(self.pull(), "SOUL.md"); self.put("SOUL.md", "网页上合的"); self.ok(self.pull("SOUL.md")); self.landed(mine=("SOUL.md",)); self.assertEqual(self.show("main", "SOUL.md"), "网页上合的")
+
+    def test_pull断在一半_重跑拿完再推(self):
+        base = self.settled(); self.others(base)
+        real, count = os.replace, []
+        def cut(a, b):
+            count.append(b)
+            if len(count) > 2: raise KeyboardInterrupt
+            real(a, b)
+        with unittest.mock.patch.object(repo.os, "replace", cut), self.assertRaises(KeyboardInterrupt): self.pull()
+        self.put("MEMORY.md", "又改"); self.stop(self.push("MEMORY.md"), "断在一半"); self.ok(self.pull()); self.landed()
+
+    def test_main上有别人的改动_只让跑pull(self):
+        base = self.settled(); self.others(base)
+        self.put("MEMORY.md", "又改"); self.assertNotIn("repo.py saw", self.stop(self.push("MEMORY.md"), "别人的改动", "repo.py pull"))
+        self.ok(self.pull()); self.landed()
+
+    def test_合过的内容不在main上了_saw认过另开分支(self):
+        base, branch = self.branch(); self.merge(branch); self.bare("update-ref", "refs/heads/main", base); tip = self.others(base)
+        self.put("MEMORY.md", "又改"); self.stop(self.push("MEMORY.md"), "不在 main 上了"); self.ok(self.saw(tip))
+        self.stop(self.push("MEMORY.md"), "repo.py pull"); self.ok(self.pull()); self.landed()
+
+    def test_关过PR又开着一个_saw认过接着推(self):
+        base, branch = self.branch(); self.prs[branch] = [("CLOSED", ""), ("OPEN", "")]; self.others(base)
+        self.put("MEMORY.md", "又改"); self.stop(self.push("MEMORY.md"), "关过"); self.ok(self.saw(self.head(branch))); self.landed()
+
+    def test_分支被倒回_saw认过接着推_别人那一版还要点名(self):
+        base, branch = self.branch(); theirs = self.commit(branch, {"skills/a/SKILL.md": "评审改的"}, on=branch); self.ok(self.saw(theirs, "skills/a/SKILL.md")); self.ok(self.push()); self.others(base)
+        self.bare("update-ref", f"refs/heads/{branch}", theirs)
+        self.put("MEMORY.md", "又改"); self.stop(self.push("MEMORY.md"), "倒回"); self.stop(self.saw(theirs), "skills/a/SKILL.md")
+        self.OTHERS = {"docs/a.md": "别人写的", "README.md": "别人改的说明"}; self.ok(self.saw(theirs, "skills/a/SKILL.md")); self.landed()
+
+    def test_main撤掉过提交_开着的分支还带着_先关PR才认(self):
+        base = self.settled(); bad = self.commit("main", {"docs/gone.md": "撤掉的"}, on=base); self.ok(self.pull())
+        self.put("SOUL.md", "乙"); self.ok(self.push()); branch = self.mine(); self.open(branch)
+        self.bare("update-ref", "refs/heads/main", base); (self.h / "docs/gone.md").unlink()
+        self.stop(self.push(), "倒回"); self.stop(self.saw(base), "撤掉的提交"); self.stop(self.push(), "倒回")
+        self.prs[branch] = [("CLOSED", "")]; self.stop(self.push(), "关了没合"); self.ok(self.saw(base)); self.ok(self.push())
+        new = next(b for b in self.branches() if b != branch); self.assertNotIn(bad, self.bare("rev-list", new).split())
+
+
+class Slips(Sync):
+    """推送前那几道关的缺口。"""
+    def test_说明是空的就停_什么都不推(self):
+        base = self.settled(); self.put("data/drafts/unnamed.md", "新的"); self.put("MEMORY.md", "改了")
+        for why in ("", "  \n "):
+            with self.assertRaisesRegex(SystemExit, "--why"): self.quiet(repo.push, why, [])
+        self.assertEqual((self.head(), self.branches()), (base, []))
+
+    def test_文件名带引号反斜杠制表符_改过照样要点名(self):
+        odd = ['data/drafts/a"b.md', "data/drafts/c\\d.md", "data/drafts/e\tf.md"]
+        for n in odd: self.put(n, "原来的")
+        self.settled()
+        for n in odd: self.put(n, "改过")
+        self.stop(self.push(), *[repo.public_check.safe(n) for n in odd]); self.ok(self.push("data/drafts"))
+
+    def test_扣下名单里的在家里找不到_停下点名(self):
+        self.put("data/reports/秘.md", "这一份扣下，内容够长一点。"); self.put("data/private-hold.json", json.dumps({"data/reports/秘.md": "不给看"})); base = self.settled()
+        (self.h / "data/reports/秘.md").rename(self.h / "data/reports/r.md")
+        out = self.stop(self.push("data"), "data/reports/秘.md"); self.assertNotIn("不给看", out); self.assertEqual((self.head(), self.branches()), (base, []))
+
+    def test_内容跟见过的扣下文件一字不差_停下点名(self):
+        self.put("data/reports/x/秘.md", "这一份扣下，内容够长一点。"); self.put("data/private-hold.json", json.dumps({"data/reports/x": "不给看"})); base = self.settled()
+        self.put("data/reports/抄.md", "这一份扣下，内容够长一点。"); (self.h / "data/reports/x/秘.md").unlink(); (self.h / "data/reports/x").rmdir(); self.put("data/private-hold.json", "{}")
+        out = self.stop(self.push("data"), "data/reports/抄.md"); self.assertNotIn("不给看", out)
+        self.put("data/reports/抄.md", "改写过的另一份"); self.ok(self.push("data"))
+
+    def test_main上公开过的内容_跟扣下的一样也不拦(self):
+        self.put("data/reports/秘.md", "这一份后来才扣下。"); self.settled()
+        self.put("data/private-hold.json", json.dumps({"data/reports/秘.md": "不给看"})); self.put("data/reports/抄.md", "这一份后来才扣下。"); self.ok(self.push("data"))
+
+    def test_只改大小写的改名_拿回家不把文件删没(self):
+        self.put("docs/skill.md", "内容"); base = self.settled()
+        self.commit("main", {"docs/SKILL.md": "内容"}, drop=["docs/skill.md"], on=base); self.ok(self.pull())
+        self.assertEqual((sorted(os.listdir(self.h / "docs")), self.read("docs/SKILL.md")), (["SKILL.md"], "内容"))
+        self.commit("main", {"docs/Skill.md": "内容改了"}, drop=["docs/SKILL.md"], on=self.head()); self.ok(self.pull())
+        self.assertEqual((sorted(os.listdir(self.h / "docs")), self.read("docs/Skill.md")), (["Skill.md"], "内容改了"))
+
+    def test_改大小写时断在删和写之间_重跑接得上(self):
+        self.put("docs/skill.md", "内容"); base = self.settled()
+        self.commit("main", {"docs/SKILL.md": "内容"}, drop=["docs/skill.md"], on=base)
+        with unittest.mock.patch.object(repo, "write", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt): self.pull()
+        self.assertFalse((self.h / "docs/SKILL.md").exists())
+        self.ok(self.pull()); self.assertEqual((sorted(os.listdir(self.h / "docs")), self.read("docs/SKILL.md")), (["SKILL.md"], "内容"))
+
+    def test_只有空子目录占着的位置_先说占着(self):
+        base = self.settled(); self.commit("main", {"docs/a.md": "x"}, on=base); (self.h / "docs/a.md/空/更空").mkdir(parents=True)
+        out = self.stop(self.pull(), "docs/a.md"); (self.h / "docs/a.md/空/更空").rmdir(); (self.h / "docs/a.md/空").rmdir(); (self.h / "docs/a.md").rmdir(); self.ok(self.pull())
+
+    def test_另一个会话正在跑_直接停(self):
+        self.settled()
+        with repo.locked():
+            for f in (self.push, self.pull, lambda: self.saw(self.head())):
+                with self.assertRaisesRegex(SystemExit, "另一个"): f()
+        self.ok(self.pull())
+
+
 class Published(Sync):
     """main 上已经公开的原样文件不再扫：扫出来也收不回，只会挡住所有推送。改一个字就照扫。"""
     def test_main上原样公开的不挡_改过就照扫(self):
@@ -472,11 +673,27 @@ class Published(Sync):
         self.put("docs/q07.md", quote + "\n改过"); got = self.stop(self.push("docs"), "docs/q07.md"); self.assertNotIn("docs/q08.md", got.split("先别推：", 1)[1])
 
 
+class Sneaky(Sync):
+    """放行按命中来自哪份文件认，名字起得像公开着的旧文件也不行。词表的词命中时不打原字。"""
+    KEY = "sk-ant-" + "a1" * 20
+
+    def test_名字像公开文件的新文件_密钥和抄书照拦(self):
+        book = "".join(f"第{i}章讲第{i}个道理，硅谷公司怎么在浪潮里起落，每一次都有新的主角登场。" for i in range(40))
+        self.put("corpus/langchao-zhidian-4e/source.txt", book); base = self.settled()
+        quote = "\n".join(book[i * 200:i * 200 + 45] for i in range(3))
+        for odd in ("skills/a/SKILL.md  2.md", "skills/a/SKILL.md:2.md"):
+            for body in (f"钥匙 {self.KEY}", quote):
+                with self.subTest(odd=odd, body=body[:2]):
+                    self.put(odd, body); out = self.stop(self.push("skills"), "先别推"); self.assertIn(odd, out.split("先别推：", 1)[1]); self.assertEqual((self.head(), self.branches()), (base, [])); (self.h / odd).unlink()
+
+    def test_词表里的词只打位置和字数_不打原字(self):
+        base = self.settled(); self.commit("main", {"docs/a.md": "老早公开的某公司"}, on=base); self.ok(self.pull())
+        (pathlib.Path(HOME) / "data/private-terms.txt").write_text("某公司\n戊庚\n"); self.put("SOUL.md", "新写的某公司和戊庚")
+        out = self.stop(self.push(), "SOUL.md:1  词表里的词  （3 个字符", "docs/a.md"); self.assertNotIn("某公司", out); self.assertNotIn("戊庚", out)
+
+
 class Remote(Sync):
     """远端被倒回、PR 关掉、别人改过：停下来让主人看。我们推过又合进去的，不算别人改的。"""
-    def branch(self, text="乙"):
-        base = self.settled(); self.put("SOUL.md", text); self.ok(self.push()); branch = self.mine(); self.open(branch); return base, branch
-
     def test_main被倒回_停(self):
         base = self.settled(); self.commit("main", {"docs/a.md": "漏出去的"}, on=base); self.ok(self.pull()); self.bare("update-ref", "refs/heads/main", base)
         self.stop(self.push(), "倒回"); self.stop(self.pull(), "倒回"); self.assertEqual((self.head(), self.branches()), (base, []))
@@ -537,7 +754,7 @@ class Remote(Sync):
     def test_别人在我们的分支上提交_停_看过才走(self):
         base, branch = self.branch(); theirs = self.commit(branch, {"SOUL.md": "评审直接改的"}, on=branch)
         self.put("MEMORY.md", "又改"); self.stop(self.push("MEMORY.md"), "别人的改动", "SOUL.md", branch); self.assertEqual(self.head(branch), theirs)
-        self.put("SOUL.md", "评审直接改的"); self.quiet(repo.saw, theirs[:9]); self.ok(self.push("MEMORY.md")); self.assertEqual(self.show(branch, "MEMORY.md"), "又改")
+        self.put("SOUL.md", "评审直接改的"); self.ok(self.saw(theirs)); self.ok(self.push("MEMORY.md")); self.assertEqual(self.show(branch, "MEMORY.md"), "又改")
 
     def test_拿回家以后接着推_分支里合进main_PR只剩自己的改动(self):
         base, branch = self.branch(); self.commit("main", {"docs/a.md": "精读", "data/private-notes.md": "别人放的"}, on=base); self.ok(self.pull())
@@ -548,8 +765,8 @@ class Remote(Sync):
 
     def test_拿回家以后分支跟main冲突_照家里的做合并提交_PR合得了(self):
         base, branch = self.branch(); self.commit("main", {"SOUL.md": "丙", "docs/a.md": "精读"}, on=base)
-        self.stop(self.pull(), "SOUL.md"); self.put("SOUL.md", "丙"); self.ok(self.pull())  # 主人先认远端的
-        self.put("SOUL.md", "两边合起来的"); out = self.ok(self.push()); self.assertNotIn("docs/a.md", out.split("\n")[0])
+        self.stop(self.pull(), "SOUL.md")
+        self.put("SOUL.md", "两边合起来的"); self.ok(self.pull("SOUL.md")); out = self.ok(self.push()); self.assertNotIn("docs/a.md", out.split("\n")[0])
         tip = self.head(branch); self.assertEqual(len(self.bare("rev-list", "--parents", "-n", "1", tip).split()), 3, "两个父提交")
         self.assertEqual((self.show(branch, "SOUL.md"), self.show(branch, "docs/a.md")), ("两边合起来的", "精读"))
         self.assertEqual(self.bare("diff", "--name-only", f"main...{branch}").split(), ["SOUL.md"])
@@ -557,13 +774,13 @@ class Remote(Sync):
 
     def test_冲突里data和MEMORY的新内容照样要点名(self):
         base, branch = self.branch(); self.put("MEMORY.md", "分支上的"); self.ok(self.push("MEMORY.md")); self.commit("main", {"MEMORY.md": "main上的"}, on=base)
-        self.stop(self.pull(), "MEMORY.md"); self.put("MEMORY.md", "main上的"); self.ok(self.pull())
-        self.put("MEMORY.md", "合起来的"); self.stop(self.push(), "MEMORY.md"); self.ok(self.push("MEMORY.md")); self.assertEqual(self.show(branch, "MEMORY.md"), "合起来的"); self.merge(branch)
+        self.stop(self.pull(), "MEMORY.md")
+        self.put("MEMORY.md", "合起来的"); self.ok(self.pull("MEMORY.md")); self.stop(self.push(), "MEMORY.md"); self.ok(self.push("MEMORY.md")); self.assertEqual(self.show(branch, "MEMORY.md"), "合起来的"); self.merge(branch)
 
     def test_冲突里家里删掉的_合并时一起删(self):
         self.put("data/reports/r.md", "原来的"); base, branch = self.branch(); self.put("data/reports/r.md", "分支上改的"); self.ok(self.push("data/reports")); self.commit("main", drop=["data/reports/r.md"], on=base)
         self.stop(self.pull(), "data/reports/r.md"); (self.h / "data/reports/r.md").unlink(); self.ok(self.pull())
-        print(self.push()[1]); self.assertNotIn("data/reports/r.md", self.names(branch)); self.merge(branch)
+        self.ok(self.push()); self.assertNotIn("data/reports/r.md", self.names(branch)); self.merge(branch)
 
     def test_老版本的同步记录接得上(self):
         """升级前的脚本只记了 refs/sync/last 和 scanned：推过的不当没拿过，没合的分支接着推，删掉的照样删掉。"""

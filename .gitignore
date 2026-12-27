@@ -37,7 +37,7 @@
 /corpus/agentic-design-patterns/*
 !/corpus/agentic-design-patterns/meta.json
 !/corpus/agentic-design-patterns/summary.md
-# 压缩包、会话记录（三份手写的评测题除外）
+# 压缩包、会话记录（手写的评测题和自己的账本除外）
 *.zip
 *.tar
 *.tgz
@@ -60,6 +60,10 @@
 !/skills/_evals/queries.jsonl
 !/skills/_evals/questions.jsonl
 !/skills/_evals/triggers.jsonl
+# 自己记的账本
+!/data/ledger/parts/*.jsonl
+!/data/loops/*/ledger.jsonl
+!/data/loops/fences.jsonl
 # 各处的设置、缓存和密钥类文件
 **/.claude/settings*.json
 .agents/

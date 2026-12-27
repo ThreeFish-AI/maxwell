@@ -1,4 +1,5 @@
-"""公开之前扫一遍：密钥、不该公开的措辞、自己配的词和写法。只报位置和类型，不打印密钥。没扫到的逐个点名。
+"""公开之前扫一遍：密钥、不该公开的措辞、自己配的词和写法。没扫到的逐个点名。
+命中只报位置、类型和字数：密钥、词表里的词、自己配的写法和项目名都不打原字，只有「不该公开的措辞」照打。
 
   public_check.py 文件或目录 ...                             内容和文件名都扫
   public_check.py --git 仓库 --base origin/feature/1.x.x     只看这次要推送的：新增的行、文件名、提交说明、提交人。没有要推的提交或者有没提交的改动，退出码非 0
@@ -13,9 +14,9 @@ PDF 扫文字、属性和链接地址，里面的图不看，会点名；--recen
 
 自己配的放在 Bot 家目录，不进任何仓库：data/private-terms.txt 一行一个词，必须有；
 data/private-patterns.txt 一行一条正则，可以没有，命中了不显示原文。
-data/private-notes.md 里列的公司项目名（两个词以上的）同样拦，命中了不显示原文。
+data/private-notes.md 里列的公司项目名同样拦，命中了不显示原文；有词表没有这份清单就停。
 """
-import argparse, bisect, collections, concurrent.futures as cf, functools, hashlib, html, itertools, json, math, os, pathlib, random, re, string, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
+import argparse, bisect, collections, concurrent.futures as cf, functools, hashlib, html, itertools, json, math, os, pathlib, random, re, string, subprocess, sys, tempfile, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request
 
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])
 TERMS, SHAPES = HOME / "data/private-terms.txt", HOME / "data/private-patterns.txt"
@@ -49,7 +50,7 @@ SPACED = r"(?i)(?:api[ _-]?key|secret|token|passw(?:or)?d|access[_-]?key|credent
 FAKE = re.compile(r"(?i)example|fake|dummy|placeholder|your|xxx|test|sample|mock|redact|abcdef|123456|deadbeef|changeme|\.(?:py|md|tsx?|js|json|toml|ya?ml)\b")
 # 有的字放进方括号，免得这份脚本自己被扫出来
 INSIDE = r"(?i)仅限?内[部]|我[司]|(?a:\binternal[- ]onl[y]\b|\bconfidentia[l]\b)"
-QUIET = "自己配的写法"
+QUIET, WORDS = "自己配的写法", "词表里的词"
 LONGEST = 1000  # 自己配的一处命中超过这么长（贪婪的写法套在长串上）就不能放行，只拦下
 EMBED = re.compile(r'(?i)data:imag[e]/|"imag[e]/(?:png|jpe?g|gif|webp)"\s*:\s*\[?\s*"[a-z0-9+/]{64}')  # 嵌在字里的图，和笔记本的输出图。放进方括号，免得点到这份脚本自己
 BIG = 5_000_000
@@ -88,26 +89,34 @@ def project_names(note):
 
 
 def name_rx(name):
-    """单独一个词的容易误伤：大小写一致、整词才算。几个词的不分大小写，连着写、用连字符或下划线也认，末尾的 s 可有可无。"""
+    """单独一个词的容易误伤：大小写一致、整词才算。几个词的不分大小写，连着写、用连字符或下划线也认。
+    末尾多一个 s 照认；几个词的、末词本来带 s 的，不带也认（单个词去掉 s 常是另一个词，不认）。拿去比之前先过 plain()。"""
     words = name.split()
-    body = re.escape(name) if len(words) == 1 else r"(?i:" + r"[\s_-]*".join(map(re.escape, words)) + ")"
-    if len(words) > 1 and words[-1].endswith("s"): body = body[:-1] + "?)"
-    return re.compile(f"(?<![A-Za-z0-9]){body}(?![A-Za-z0-9])")
+    if len(words) > 1: words[-1] = re.sub(r"(?<=..)[sS]$", "", words[-1])
+    body = r"[\s_-]*".join(map(re.escape, words))
+    return re.compile(f"(?<![A-Za-z0-9])(?:{body if len(words) == 1 else f'(?i:{body})'})(?i:s)?(?![A-Za-z0-9])")
+
+
+def plain(text):
+    """比项目名之前：全角转半角，去掉零宽字符和加粗、代码记号。下划线夹在词中间的留着。行数不变。"""
+    text = unicodedata.normalize("NFKC", text)
+    return re.sub(r"[*`\u00ad\u200b-\u200f\u2060\ufeff]|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])", "", text)
 
 
 def noted_names():
-    """本机笔记里的公司项目名。没有笔记（别人的克隆）回空的；有笔记认不出清单就停，不能当成没有要拦的。"""
-    if not NOTES.exists(): return []
+    """本机笔记里的公司项目名。词表和笔记都没有（别人的克隆）回空的；有词表没笔记、有笔记认不出清单，都停，不能当成没有要拦的。"""
+    if not NOTES.exists():
+        if TERMS.exists(): sys.exit(f"有词表却没有 {NOTES}（公司项目名清单），没法查项目名，停")
+        return []
     names = project_names(NOTES.read_text())
     if not names: sys.exit(f"{NOTES} 里没认出项目清单（要有「公开词：名字（公开说法）、…。」），没法查项目名，停")
     return names
 
 
 def secrets(named=True):
-    """像密钥的写法：上面那些，加自己配的和公司项目名（named 为假不带项目名，调用的人自己查）。"""
+    """像密钥的写法：上面那些，加自己配的和公司项目名（named 为假不带项目名，调用的人自己查）。单个词的误伤了逐行记进 public-ok.txt 放行。"""
     own = [x for x in SHAPES.read_text().splitlines() if x.strip() and not x.startswith("#")] if SHAPES.exists() else []
-    # 单独一个词的容易误伤，只在简报里查
-    return [(k, re.compile(v)) for k, v in [*SECRETS.items(), (NAMED, OLDER), (NAMED, SPACED)]] + [(QUIET, re.compile(x, re.I)) for x in own] + [(QUIET, name_rx(n)) for n in (noted_names() if named else []) if len(n.split()) > 1]  # 自己配的一条一个规则，叠在一起的两处都报得出
+    return [(k, re.compile(v)) for k, v in [*SECRETS.items(), (NAMED, OLDER), (NAMED, SPACED)]] + [(QUIET, re.compile(x, re.I)) for x in own] + [(Name(), name_rx(n)) for n in (noted_names() if named else [])]  # 自己配的一条一个规则，叠在一起的两处都报得出
 
 
 def rules(named=True):
@@ -116,7 +125,7 @@ def rules(named=True):
     words = [w.strip() for w in TERMS.read_text().splitlines() if w.strip() and not w.startswith("#")]
     if not words:
         raise SystemExit("词表是空的")
-    return [*secrets(named), ("不该公开的措辞", re.compile(INSIDE)), ("词表里的词", re.compile("|".join(map(re.escape, words)), re.I))]
+    return [*secrets(named), ("不该公开的措辞", re.compile(INSIDE)), (WORDS, re.compile("|".join(map(re.escape, words)), re.I))]
 
 
 def real(value):
@@ -126,9 +135,19 @@ def real(value):
     return not FAKE.search(value) and any(turns(c) >= least and mess(c) >= 3 for c, least in [("".join(parts), 4), *((p, 1) for p in parts if len(p) >= 12)])
 
 
+class Name(str):
+    """项目名那几条规则的种类：打出来、放行都跟「自己配的写法」一样，只是比之前先过 plain()。"""
+    def __new__(cls): return super().__new__(cls, QUIET)
+
+
 def hunt(rs, text):
     """(种类, 命中)，一条规则一条规则地找。自己配的写法能放行，少报一处就是放掉一处，叠着的也要找出来。"""
+    bare = None
     for kind, rx in rs:
+        if isinstance(kind, Name):
+            bare = plain(text) if bare is None else bare
+            yield from ((QUIET, m) for m in rx.finditer(bare))  # 行号照原文，列号照 plain() 过的
+            continue
         if kind != QUIET:
             yield from ((kind, m) for m in rx.finditer(text) if kind != NAMED or real(m[1]))
             continue
@@ -149,21 +168,23 @@ def scan(where, text, rs, known=None, reading=0):
         yield f"{where}{UNREAD}{text}，请主人看{tail}"
         return
     seen, nth, known = set(), collections.Counter(), set() if known is None else known
-    starts, whole = [0, *(i + 1 for i, c in enumerate(text) if c == "\n")], {}  # 每行从哪开始；每行原文的指纹（长行上几万处命中，只算一次）
-    for kind, m in sorted(hunt(rs, text), key=lambda x: x[1].start() if x[0] == QUIET else -1):  # 自己配的按出现先后编号
-        n = bisect.bisect_right(starts, m.start())
-        key, at, shown = (n, kind), "", kind
-        if kind == QUIET:  # 能放行，所以逐处报，认一处不带出另一处
-            start = starts[n - 1]; key = (n, m.start() - start + 1, m[0])
+    lines, whole = functools.cache(lambda t: [0, *(i + 1 for i, c in enumerate(t) if c == "\n")]), {}  # 每行从哪开始；每行的指纹（长行上几万处命中，只算一次）
+    def place(m):  # 项目名是在 plain() 过的那份上比的，行和列照命中所在的那一份算
+        starts = lines(m.string); n = bisect.bisect_right(starts, m.start())
+        return n, m.start() - starts[n - 1] + 1
+    for kind, m in sorted(hunt(rs, text), key=lambda x: place(x[1]) if x[0] == QUIET else (0, 0)):  # 自己配的按出现先后编号
+        n, col = place(m)
+        key, at, shown = (n, col, m[0]) if kind == QUIET else (n, kind), "", kind  # 自己配的能放行，所以逐处报，认一处不带出另一处
         if key not in seen:
             seen.add(key)
             if kind == QUIET:  # 放行行里写明哪种读法、本行第几处、第几列
-                if n not in whole: whole[n] = hashlib.sha256(text[start:starts[n] - 1 if n < len(starts) else len(text)].encode(errors="surrogatepass")).digest()
-                same = (n, key[1], hashlib.sha256(m[0].encode(errors="surrogatepass")).digest(), whole[n]); nth[n] += 1
+                if (m.string, n) not in whole: starts = lines(m.string); whole[m.string, n] = hashlib.sha256(m.string[starts[n - 1]:starts[n] - 1 if n < len(starts) else len(m.string)].encode(errors="surrogatepass")).digest()
+                same = (n, col, hashlib.sha256(m[0].encode(errors="surrogatepass")).digest(), whole[m.string, n]); nth[n] += 1
                 if same in known: continue  # 别的读法里同一列、同样的字、整行也一样：就是那一处
-                known.add(same); at = f"，读法 {reading}" * bool(reading) + f"，本行第 {nth[n]} 处，第 {key[1]} 列"
+                known.add(same); at = f"，读法 {reading}" * bool(reading) + f"，本行第 {nth[n]} 处，第 {col} 列"
                 if len(m[0]) > LONGEST: shown, at = f"{QUIET}（太长，不能放行）", at
-            yield f"{where}  {shown}（内容不显示）" if where.startswith("https://") else f"{where}:{n}  {shown}  {f'（{len(m.group(0))} 个字符{at}，不显示）' if kind in SECRETS or kind == QUIET else m.group(0)}{tail}"
+            elif kind == WORDS: at = f"，第 {col} 列"
+            yield f"{where}  {shown}（内容不显示）" if where.startswith("https://") else f"{where}:{n}  {shown}  {f'（{len(m.group(0))} 个字符{at}，不显示）' if kind in SECRETS or kind in (QUIET, WORDS) else m.group(0)}{tail}"
 
 
 def unescaped(line):

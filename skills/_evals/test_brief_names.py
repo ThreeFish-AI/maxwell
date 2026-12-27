@@ -68,16 +68,20 @@ class BriefNames(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "没认出项目清单"): self.done("一句话。", check=False)
         self.assertFalse((self.box / "state").exists())
 
-    def test_全仓扫描也认几个词的项目名_算自己配的写法_单个词的不认(self):
+    def test_全仓扫描也认项目名_算自己配的写法_单个词的大小写一致整词才认(self):
         NOTES.write_text(NOTE); pc = brief.scanner()
         rules = pc.rules(); find = lambda t: [h for h in pc.scan("x.md", t, rules)]
         for s in ("跟 Zorblat Tide Table 有关", "zorblat_tide_table 接口", "Glim Kilns 那边"):
             got = find(s); self.assertEqual(len(got), 1, (s, got)); self.assertIn("自己配的写法", got[0]); self.assertNotIn(s.split()[1], got[0]); self.assertNotIn("zorblat", got[0].lower().replace("x.md", ""))
-        for s in ("Wicker 满天飞", "wicker", "养蜂"): self.assertEqual(find(s), [], s)
+        self.assertEqual(len(find("Wicker 满天飞")), 1)
+        for s in ("wicker", "养蜂"): self.assertEqual(find(s), [], s)
 
-    def test_没有笔记的克隆_全仓扫描照样能跑(self):
-        NOTES.unlink(); pc = brief.scanner()
-        self.assertEqual(list(pc.scan("x.md", "跟 Zorblat Tide Table 有关", pc.rules())), [])
+    def test_两份本机文件都没有的克隆_全仓扫描照样能跑(self):
+        NOTES.unlink(); TERMS.unlink(); pc = brief.scanner()
+        self.assertEqual([k for k, rx in pc.secrets() if rx.search("跟 Zorblat Tide Table 有关")], [])
+
+    def test_复数和加粗在简报里也拦(self):
+        for s in ("Zorblat Tide Tables", "Wickers", "Zorblat **Tide** Table", "Ｗｉｃｋｅｒ"): self.assertEqual(self.done(f"跟 {s} 有关。")[0], 1, s)
 
     def test_清单里的项目名一个不漏(self):
         note = "- 公开词：Zorblat Tide Table（潮汐表、养蜂（中蜂））、Wicker(weaving, reeds)、Glim Kilns。后面的话不算。\n别的行。\n"

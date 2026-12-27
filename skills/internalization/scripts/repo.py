@@ -3,13 +3,18 @@
   repo.py look                这次会推哪些改动，新文件单独列出，扫一遍，不推
   repo.py push --why '一句话' [--new 文件或目录 …]
                               扫过没有命中才推：平时推到工作分支，仓库还空着才直接进 main；有新文件要用 --new 点到名，目录管它里面的全部
-  repo.py pull [--look]       把合进 main 的改动写回家目录：只有远端改过的写回，只有家里改过的不动；两边都改过、改得不一样的，一个都不写，列出来。--look 只列会写什么、删什么，一个都不动
-  repo.py saw 提交号          GitHub 上的改动自己看过、处理好了，记一笔，提交号用 look 打出来的那个
+  repo.py pull [--look] [--mine 文件 …]
+                              把合进 main 的改动写回家目录：只有远端改过的写回，只有家里改过的不动；两边都改过、改得不一样的，点到名的留家里的，没点全就一个都不写。
+                              位置被别的东西占着的先挪开，点名跳不过。--look 只列会写什么、删什么
+  repo.py saw 提交号 [--mine 文件 …]
+                              认下 GitHub 现在的状态：PR 关了、分支没了、main 被倒回、别人往分支上推过；提交号用停下时打出来的那个。
+                              分支上别人改过、家里又不一样的文件要逐个点名。main 上的改动它不收，只有 pull 收
 
 推哪些：PUBLIC 里的除了排除的都推。三层有一层挡住就不推：
   1. 写死的目录和文件名（NEVER，外加 home.SKIP 的密钥类文件名），软链；在售的书只带 ONLY 里那两样。
-     data/brief/sandbox/（采集工具的原始数据）不推
-  2. data/private-hold.json（只在本机）：{"路径": "为什么扣下"}，目录管它里面的全部。理由从不打印。文件不在就停，一个都不扣也要写 {}
+     data/brief/sandbox/（采集工具的原始数据）不推。.jsonl 是会话记录，不推；评测题（TESTSETS）和自己的账本（LEDGERS）除外
+  2. data/private-hold.json（只在本机）：{"路径": "为什么扣下"}，目录管它里面的全部。理由从不打印。文件不在就停，一个都不扣也要写 {}；名单里有家里找不到的路径也停。
+     扣下过的内容记在同步仓库里：改名或复制出来、一字不差、main 上又没公开着的照样停。要放行：名单里拿掉，原文件留在原处
   3. .gitignore 忽略、又没推过没拿过的
 data/、memory/、MEMORY.md 另过一道清点名单 LIST（每行「blob 号<Tab>路径」，清点的人做、主人认过）：要接上去的那个提交里还没有 MEMORY.md 就是第一次推，这三处只认名单里列的、blob 号对得上的；
 名单外的、清点以后改过的，一律停下点名。第一次以后，这三处新增和改过的文件都要用 --new 点名，别处只有新文件要点名。
@@ -27,9 +32,11 @@ data/、memory/、MEMORY.md 另过一道清点名单 LIST（每行「blob 号<Ta
 推之前把要推的树导出到空目录、HOME 换成临时的，照 README「收录的原文」一节的命令跑一遍，跑不通不推。
 
 接在哪：上次推的分支还没合就接着它（它得还指着上次推的提交或在它后面，没有已关已合的 PR），不然接开着的同步 PR 或 main。
+接分支之前，main 和分支的分叉点得是拿回家过的那个 main 或它之前的提交（网页上点过 Update branch 的要先 pull）。
 远端被倒回、分支没了、PR 关掉没合、别人改过，都停下来让主人看。「别人改过」不算我们推过、又合进 main 的那些版本。
+拿回家过的那个 main 只有 pull 能往前挪，而且只挪到逐个文件核对过的提交；main 被倒回时 saw 让它退到分叉点。push、pull、saw 同一时间只跑一个。
 """
-import argparse, collections, datetime as dt, hashlib, json, os, pathlib, re, subprocess, sys, tempfile, types, unicodedata
+import argparse, collections, contextlib, datetime as dt, fcntl, functools, hashlib, json, os, pathlib, re, subprocess, sys, tempfile, types, unicodedata
 
 HERE = pathlib.Path(__file__).resolve()
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[2] / "influence/scripts")]
@@ -52,6 +59,7 @@ NEVER = re.compile(r"""(?ix)
     | (^|/) (\.claude/settings[^/]*\.json | \.git | AGENTS\.md | CLAUDE\.md | bot\.json | __pycache__ | \.DS_Store | node_modules | \.next | \.venv) (/|$)
 """)
 TESTSETS = {"skills/_evals/queries.jsonl", "skills/_evals/questions.jsonl", "skills/_evals/triggers.jsonl"}  # 手写的评测题，不是会话记录
+LEDGERS = re.compile(r"data/(ledger/parts/[^/]+|loops/fences|loops/[^/]+/ledger)\.jsonl")  # 自己记的账本，也不是会话记录；别的 jsonl 照旧挡
 ONLY = {"corpus/langchao-zhidian-4e": ("meta.json", "summary.md"), "corpus/agentic-design-patterns": ("meta.json", "summary.md")}  # 出版社在卖的书：目录里只许出现这几样
 SOURCES, SUMMARIES = ("source.txt", "doc.md"), {f"{d}/summary.md" for d in ONLY}  # 书的原文（只在本机）和我们自己写的摘要
 APPROVED = "skills/internalization/public-corpus.txt"  # 主人点过头能公开的语料目录，跟着脚本进仓库
@@ -64,7 +72,8 @@ PDFKIT = "ObjC.import('Quartz'); function run() { var d = $.PDFDocument.alloc.in
 OK, SCANNED = "data/public-ok.txt", "data/repos/maxwell.git/scanned"  # 看过没问题的命中；上次推上去的提交和扫它用的规则。都不进仓库
 LIST = "data/drafts/maxwell/data-releasable.tsv"  # 清点名单，只在本机
 NOTE = "data/repos/maxwell.git/sync.json"  # 推到哪个分支，上面关过的 PR 看过几个，哪些文件本机推过或拿过，拿到一半时正在写什么
-REFS = ("last", "base", "head", "main", "seen")  # refs/sync/ 下：上次推或看过的、拿回家过的 main、上次推的、见过的 main、主人认过的
+HELD = "data/repos/maxwell.git/held.json"  # 扣下过的文件 [路径, blob 号]，改名、复制出去认得出
+REFS = ("last", "base", "head", "main", "seen")  # refs/sync/ 下：上次推或拿过的、拿回家过的 main、上次推的、见过的 main、主人认过的分支
 ME = {f"GIT_{who}_{k}": v for who in ("AUTHOR", "COMMITTER") for k, v in (("NAME", "ThreeFish-AI"), ("EMAIL", "24806149+ThreeFish-AI@users.noreply.github.com"))}
 OKABLE = re.compile(rf":\d+  {public_check.QUIET}  （[^（）]*）  blob [0-9a-f]+$")  # 能放行的行从行尾认：文件名里写什么都冒充不了；没带 blob 号的认不出是哪一版
 
@@ -84,6 +93,24 @@ def ancestor(a, b):
     """a 是不是 b 或 b 的祖先。认不出的提交算不是。"""
     a, b = a and ref(f"{a}^{{commit}}"), b and ref(f"{b}^{{commit}}")
     return bool(a and b) and git("merge-base", a, b, ok=(0, 1)) == a
+
+
+@contextlib.contextmanager
+def locked():
+    """同步仓库和家目录同一时间只让一个进程动。锁放在仓库外面：第一次跑时仓库还没建。"""
+    where_ = home.HOME / "data/repos"
+    where_.mkdir(parents=True, exist_ok=True)
+    with open(where_ / "maxwell.lock", "w") as f:
+        try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError: sys.exit("另一个 look、push、pull 或 saw 正在跑，等它跑完再来")
+        yield
+
+
+def alone(fn):
+    @functools.wraps(fn)
+    def run(*a, **k):
+        with locked(): return fn(*a, **k)
+    return run
 
 
 def open_pr():
@@ -133,7 +160,7 @@ def releasable():
 
 def never(name):
     """固定规则里不进仓库的。"""
-    return name not in TESTSETS and bool(NEVER.search(fold(name)) or home.SKIP.search(fold(name)))
+    return name not in TESTSETS and not LEDGERS.fullmatch(name) and bool(NEVER.search(fold(name)) or home.SKIP.search(fold(name)))
 
 
 def under(name, tops):
@@ -232,11 +259,31 @@ def unasked(hold):
     return sorted({"/".join(n.split("/")[:2]) for n in walk(hold) if unapproved(n, ok)})
 
 
-def hashed(names):
-    """家里这些文件现在的样子：名字 → (模式, blob 号)。原样的字节记进同步仓库，不过任何过滤。"""
+def hashed(names, keep=True):
+    """家里这些文件现在的样子：名字 → (模式, blob 号)。keep 时原样的字节记进同步仓库，不过任何过滤。"""
     if bad := [n for n in names if "\n" in n]: sys.exit(f"文件名里有换行，停：{public_check.safe(bad[0])}")
-    ids = git("hash-object", "-w", "--no-filters", "--stdin-paths", feed="".join(f"{home.HOME / n}\n" for n in names).encode(errors="surrogateescape")).split() if names else []
+    ids = git("hash-object", *["-w"] * keep, "--no-filters", "--stdin-paths", feed="".join(f"{home.HOME / n}\n" for n in names).encode(errors="surrogateescape")).split() if names else []
     return {n: ("100755" if os.stat(home.HOME / n).st_mode & 0o100 else "100644", i) for n, i in zip(names, ids)}
+
+
+def heldback():
+    """扣下过的内容：blob 号 → 当时的路径。名单里现在扣着的记下来；以前扣过、现在原路径没改又不在名单里的，算放行，忘掉。空文件不记。"""
+    try: old = {(n, i) for n, i in json.loads((home.HOME / HELD).read_text())}
+    except FileNotFoundError: old = set()
+    except (OSError, ValueError): sys.exit(f"{HELD} 读不了，停")
+    hold, got = held(), []
+    for key in (k.rstrip("/") for k in noted(HOLD, must=True)):
+        if linked(key): continue
+        top = home.HOME / key
+        if top.is_file(): got.append(key)
+        for root, _, files in os.walk(top): got += [os.path.relpath(os.path.join(root, f), home.HOME) for f in files]
+    there = lambda n: (home.HOME / n).is_file() and not linked(n)
+    now = {(n, v[1]) for n, v in hashed([n for n in got if there(n) and (home.HOME / n).stat().st_size], keep=False).items()}
+    freed = hashed([n for n, _ in old if there(n) and not under(n, hold)], keep=False)
+    all_ = now | {(n, i) for n, i in old if freed.get(n, ("", ""))[1] != i}
+    part = home.HOME / f"{HELD}.part"
+    part.write_text(json.dumps(sorted(all_))); part.replace(home.HOME / HELD)
+    return {i: n for n, i in sorted(all_)}
 
 
 def entries(rev):
@@ -408,22 +455,23 @@ def scan(new, why, kept=frozenset(), public={}):
             else: todo.append((at, text))
         if books and name not in SUMMARIES:
             most = max((copied(t, books) for _, t in todo[start:] if t is not None and not isinstance(t, public_check.Unread)), default=0)
-            if most >= TIMES: quoted.append(f"{public_check.safe(name)}  跟在售的书连着 {WINDOW} 字以上一样的有 {most} 处")
+            if most >= TIMES: quoted.append((f"{public_check.safe(name)}  跟在售的书连着 {WINDOW} 字以上一样的有 {most} 处", (name, i)))
     found, count, known = [], collections.Counter(), collections.defaultdict(set)
     for where, text in todo:  # 一份文件读得出几种字，就按顺序编读法号
         which = (str(where), getattr(where, "blob", "")); count[which] += 1
-        found += public_check.scan(where, text, rules, known[which], count[which])
+        found += [(h, which) for h in public_check.scan(where, text, rules, known[which], count[which])]  # 每条命中带着它来自哪份文件
     found = list(dict.fromkeys(found))  # 别的种类几种读法撞上同一行的照旧只列一次
     seen = set((home.HOME / OK).read_text().splitlines()) if (home.HOME / OK).exists() else set()
-    hits = [h for h in found if h not in seen or not OKABLE.search(h)]
-    passed_hits = [h for h in found if h not in hits]
-    old = tuple(f"{public_check.safe(n)}{end}" for i, _, n in rows if public.get(n, ("", ""))[1] == i for end in (":", "  "))  # 这些命中所在的文件跟 main 上公开着的一字不差
-    stale = [h for h in hits + quoted if h.startswith(old)]; old_hits = len(stale)
+    released = lambda h: h in seen and OKABLE.search(h)
+    hits = [x for x in found if not released(x[0])] + quoted
+    passed_hits = [h for h, _ in found if released(h)]
+    unchanged = lambda name, i: bool(i) and public.get(name, ("", ""))[1] == i  # 命中所在的那份文件跟 main 上公开着的一字不差。按来源认，不比打出来的字
+    stale = [h for h, which in hits if unchanged(*which)]; old_hits = len(stale)
     for n, text in ((skipped, "个文件上次扫过推上去了，原样没动，不再扫"), (pictures, "处图脚本看不了（语料库里的图片和 PDF 里的图），放行"), (waved, f"处看不了的是 {CLEARED} 里记过的，放行"), (old_hits, "处命中在 main 上公开着的原样文件里，收不回，不挡推送，看一眼"), (len(passed_hits), f"处命中在 {OK} 里，放行：")):
         if n: print(f"{n} {text}")
     for h in stale: print(f"  公开着的 {h}")
     for h in passed_hits: print(f"  {h}")
-    return [h for h in hits + quoted if h not in stale]
+    return [h for h, which in hits if not unchanged(*which)]
 
 
 def fetch():
@@ -471,11 +519,11 @@ def save(st):
 
 
 def ours(st):
-    """我们推过、上次拿回家时还不在 main 上的版本：名字 → {(模式, blob 号) 或 None}。"""
+    """我们推过、上次拿回家时还不在 main 上的版本：名字 → {(模式, blob 号) 或 None}。只认这个脚本自己做的提交，别人推到分支上的不算。"""
     got = {}
     if st.head:
         start = git("merge-base", st.base, st.head, ok=(0, 1)) if st.base else ""
-        for c in git("rev-list", st.head, *([f"^{start}"] if start else [])).split():
+        for c in git("rev-list", "--fixed-strings", f"--committer={ME['GIT_COMMITTER_EMAIL']}", st.head, *([f"^{start}"] if start else [])).split():
             for n, v in changed(start, c).items(): got.setdefault(n, set()).add(v)
     return got
 
@@ -489,6 +537,12 @@ def landed(base, main, mine):
             if v: got[n] = v
             else: got.pop(n, None)
     return got
+
+
+def theirs_on(st, main, at):
+    """分支上别人放上去的版本：名字 → (模式, blob 号)，删掉的是 None。我们推过的、原样带着的不算。"""
+    mine, ok = ours(st), approved()
+    return {n: v for n, v in changed(git("merge-base", main, at, ok=(0, 1)), at).items() if v not in mine.get(n, ()) and not passive(n, ok)}
 
 
 def where():
@@ -510,17 +564,20 @@ def where():
     branch = st.to if there else (open_pr() or "") if main else ""
     at = remote(branch) if branch else main
     pr = opened if there else bool(branch)
+    if branch and main and not stop:  # 分支里要是合进过还没拿回家的 main，接着推就把那些改动盖回旧版
+        forks = git("merge-base", "--all", main, at, ok=(0, 1)).split()
+        if not forks or not all(ancestor(f, st.base) for f in forks): stop.append(f"{branch} 里合进过还没拿回家的 main（网页上点过 Update branch 或解过冲突）。先跑 repo.py pull，拿完再推")
     if at and not stop:
-        mine_, hold = ours(st), held()
-        if branch: odd = {n: v for n, v in changed(git("merge-base", main, at, ok=(0, 1)), at).items() if v not in mine_.get(n, ())}
+        hold, ok = held(), approved()
+        if branch: odd = theirs_on(st, main, at)
         else:
-            base, now = landed(st.base, main, mine_), entries(at)
-            odd = {n: now.get(n) for n in base.keys() | now.keys() if base.get(n) != now.get(n)}
-        ok = approved(); odd = {n: v for n, v in odd.items() if not passive(n, ok)}  # 这些原样带着
-        here, seen = hashed([n for n in odd if (home.HOME / n).is_file() and not linked(n) and not (never(n) or under(n, hold) or barred(n))]), entries(st.seen)
-        if theirs := sorted(n for n, v in odd.items() if v != here.get(n) and not (st.seen and v == seen.get(n))):
+            base, now = landed(st.base, main, ours(st)), entries(at)
+            odd = {n: now.get(n) for n in base.keys() | now.keys() if base.get(n) != now.get(n) and not passive(n, ok)}  # 没点头的语料原样带着
+        here = hashed([n for n in odd if (home.HOME / n).is_file() and not linked(n) and not (never(n) or under(n, hold) or barred(n))])
+        seen = entries(st.seen) if branch else {}  # saw 只认分支上的；main 上的改动只有 pull 能收
+        if theirs := sorted(n for n, v in odd.items() if v != here.get(n) and not (branch and st.seen and v == seen.get(n))):
             names = f"{'、'.join(map(public_check.safe, theirs[:10]))}{' 等' if len(theirs) > 10 else ''}（{len(theirs)} 个）"
-            stop.append(f"GitHub 上有别人的改动：{names}。" + (f"在没合的分支 {branch} 上：合进 main 以后跑 repo.py pull，或者看过、要的拿回来了跑 repo.py saw {at[:9]}" if branch else f"先跑 repo.py pull 拿回家；自己拿回来了也可以跑 repo.py saw {at[:9]}"))
+            stop.append(f"GitHub 上有别人的改动：{names}。" + (f"在没合的分支 {branch} 上：合进 main 以后跑 repo.py pull；或者看过、要的存进家里，跑 repo.py saw {at[:9]}（家里还不一样的用 --mine 逐个点名）" if branch else "先跑 repo.py pull 拿回家"))
     onto, parents, clash = at, [at] if at else [], []
     if branch and main and st.base == main and not ancestor(main, at) and not stop:  # main 拿回家了：合进分支，PR 里就只剩这次自己的改动
         onto, clash = merge(at, main, st.have)
@@ -542,21 +599,26 @@ def merge(at, main, have):
     return build(files), clash
 
 
-def look(why="", names=()):
+def look(why="", names=(), pushing=False):
     """打印这次的改动和拦下来的原因。回的东西里：go 能不能推，bad 有没有拦下来，new 要推的树。"""
     got = where(); new, kept = tree(got.onto, got.st.have)
+    copies = heldback()
     same = bool(got.onto) and not got.clash and git("rev-parse", f"{got.onto}^{{tree}}") == new  # 有冲突的合并提交得推上去，PR 才合得了
     print("跟仓库里的一样，没有要推的" if same else git("diff", "--stat=100", got.onto, new) if got.onto else f"仓库还空着，第一次推 {len(entries(new))} 个文件")
     if got.clash: print(f"分支跟 main 冲突 {len(got.clash)} 个，照家里的版本合：{'、'.join(map(public_check.safe, got.clash[:10]))}{' 等' if len(got.clash) > 10 else ''}")
     if got.branch and not got.pr and not got.stop: print(f"{got.branch} 推过了还没有 PR，接着它推，别忘了开 PR")
     if got.branch and got.st.base != got.main and not got.stop: print("main 上可能有还没拿回家的改动，跑 repo.py pull 拿")
-    listing = lambda kind: git("-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", f"--diff-filter={kind}", got.onto, new).splitlines() if got.onto else []
+    listing = lambda kind: [n.decode(errors="surrogateescape") for n in git("diff", "--name-only", "-z", "--no-renames", f"--diff-filter={kind}", got.onto, new, raw=True).split(b"\0") if n] if got.onto else []  # 原样的文件名，不要加引号转义的
     if added := listing("A"): print(f"新文件 {len(added)} 个（push 时用 --new 点名）：\n" + "\n".join(f"  {public_check.safe(n)}" for n in added))
     if gone := [n for n in listing("D") if os.path.lexists(home.HOME / n)]: print(f"本机还在、这次会从仓库里去掉 {len(gone)} 个（扣下名单、忽略规则或固定规则里的），历史提交里仍然看得到：\n" + "\n".join(f"  {public_check.safe(n)}" for n in gone))
     if kept: print(f"仓库里有 {len(kept)} 个文件本机没拿过，原样带着（repo.py pull 能拿回家）")
-    if unmatched := [k for k in noted(HOLD, must=True) if not os.path.lexists(home.HOME / k)]: print(f"扣下名单里有 {len(unmatched)} 条在家里找不到，路径可能写错了：{'、'.join(map(public_check.safe, unmatched))}")
     if skipped := unasked(held()): print(f"语料库里这些没有主人点头，没带：{'、'.join(map(public_check.safe, skipped))}。问过能公开就写进 {APPROVED}")
     stop = list(got.stop)
+    if unmatched := [k for k in noted(HOLD, must=True) if not os.path.lexists(home.HOME / k)]:
+        stop.append(f"扣下名单里有 {len(unmatched)} 条在家里找不到（改名、挪走的写上新路径，确实删了的从名单拿掉）：{'、'.join(map(public_check.safe, unmatched))}")
+    public, made = {i for _, i in entries(got.main).values()}, entries(new)
+    if same_ := sorted(n for n, (_, i) in made.items() if n not in kept and i in copies and i not in public):
+        stop.append("要推的这些跟扣下过的文件一字不差（改名或复制出来的？能公开就从名单拿掉原路径、原文件留在原处）：\n" + "\n".join(f"  {public_check.safe(n)}  同 {public_check.safe(copies[made[n][1]])}" for n in same_[:40]))
     if hits := scan(new, why, kept, entries(got.main)): stop.append("扫到不该公开的：\n" + "\n".join(hits[:40]))
     if books := unlisted(new): stop.append(f"超过 {LONG} 页或 {WORDY // 10000} 万字：{'、'.join(books)}。先认是不是出版社在卖的书：是就写进 repo.py 的 ONLY 和 .gitignore，看过可以放全文的写进 WHOLE")
     for s in stop: print("先别推：" + s)
@@ -572,14 +634,16 @@ def look(why="", names=()):
         elif odd := sorted(n for n in fresh if (mine_[n][1], n) not in ok):
             stop.append(f"清点名单里没有，或清点以后改过，{len(odd)} 个"); print(f"先别推：{LIST} 里没有，或清点以后改过（看过再进名单）：\n" + "\n".join(f"  {public_check.safe(n)}" for n in odd[:40]))
     missing = sorted(n for n in added + changed_ if not named_(n, names))
-    if not stop and why and missing: stop.append("新文件没点名"); print(f"先别推：新增的和 data、memory、MEMORY.md 里改过的要用 --new 点到名：{'、'.join(map(public_check.safe, missing))}")
+    if not stop and pushing and missing: stop.append("新文件没点名"); print(f"先别推：新增的和 data、memory、MEMORY.md 里改过的要用 --new 点到名：{'、'.join(map(public_check.safe, missing))}")
     got.go, got.bad, got.new, got.kept = not stop and not same, bool(stop), new, kept
     return got
 
 
+@alone
 def push(why, names=()):
+    if not why.strip(): sys.exit("--why 是空的，停")
     how = rulebook()  # 扫之前记下，中途改了规则下次就全部重扫
-    got = look(why, names)
+    got = look(why, names, pushing=True)
     if not got.go: return got.bad
     if broke := clone(got.new): print(f"先别推：导出的树照 README 跑不通：{broke}"); return 1
     day = f"rules/{dt.date.today()}"; taken = set(git("for-each-ref", "--format=%(refname:lstrip=3)", "refs/remotes/origin").splitlines())
@@ -598,21 +662,40 @@ def push(why, names=()):
     print(f"推到了 {NAME} 的 {to}，提交 {done[:9]}" + ("" if to == "main" or got.pr else f"\n还没有 PR。标题和正文先存成文件过一遍 public_check.py，再开：gh pr create --repo {NAME} --base main --head {to} --title '…' --body-file <文件>"))
 
 
-def saw(commit):
+@alone
+def saw(commit, mine=()):
+    """认下 GitHub 现在的状态。main 上的改动它不收（那是 pull 的事），拿回家过的 main 只退不进。mine 是分支上别人改过、点名用家里的。"""
     got = where(); st, main = got.st, got.main
     heads = {h for h in (main, got.at, remote(st.to)) if h}
     hit = [h for h in heads if len(commit) >= 7 and h.startswith(commit)]
     if not hit: sys.exit(f"对不上，没有记：GitHub 上现在是 {'、'.join(sorted(h[:9] for h in heads)) or '空的'}，你给的是 {commit}。中间又有人改过的话，先把新的改动也看一遍")
-    c = hit[0]
-    st.last = st.seen = c; st.main = main; st.pending = {}
-    if c == main: st.base = main
+    c, tip, lost = hit[0], got.at if got.branch else "", []
+    if c == tip and (theirs := theirs_on(st, main, tip)):
+        new = entries(tree(tip, st.have)[0])
+        lost = sorted(n for n, v in theirs.items() if new.get(n) != v)  # 接着推会盖掉或删掉的
+    if missing := [n for n in lost if n not in mine]:
+        print(f"先别记：分支 {got.branch} 上别人改过这些，跟家里的不一样，接着推会用家里的盖掉：\n" + "\n".join(f"  {public_check.safe(n)}" for n in missing))
+        print(f"他们那一版这样看：git --git-dir data/repos/maxwell.git show {tip[:9]}:路径。要的存进家里；就用家里的，点名重跑：repo.py saw {tip[:9]} --mine 路径 …"); return 1
+    if extra := sorted(set(mine) - set(lost)):
+        print("没有记。--mine 里这些不用点名（家里跟分支上一样，或者不是别人在分支上改的）：\n" + "\n".join(f"  {public_check.safe(n)}" for n in extra)); return 1
+    if st.main and not ancestor(st.main, main) and got.branch and (both := git("merge-base", st.main, got.at, ok=(0, 1))) and not ancestor(both, main):
+        prs = states(got.branch)
+        if not prs or any(s == "OPEN" for s, _ in prs): print(f"先别记：{got.branch} 上还带着 main 撤掉的提交，接着推、合进去会把撤掉的带回 main 的历史。关掉这个 PR（还没开 PR 的删掉这个分支）再跑"); return 1
+    if st.base and not ancestor(st.base, main):  # main 倒回过：退到分叉点，撤掉又加上的那些下次 pull 重新比
+        old, st.base = st.base, git("merge-base", st.base, main, ok=(0, 1))
+        kept_ = entries(st.base); gone = {n: v for n, v in entries(old).items() if kept_.get(n) != v}
+        here = hashed([n for n in gone if (home.HOME / n).is_file() and not linked(n)])
+        if still := sorted(n for n, v in here.items() if v == gone[n]): print("main 撤掉的这些版本家里还留着，下次 push 会再带上去，不想公开的先改掉：\n" + "\n".join(f"  {public_check.safe(n)}" for n in still[:40]))
+    st.main = main
+    if c == tip: st.seen = c
     if st.head:
         there, prs = remote(st.to), states(st.to) if st.to else []
         if not there or not any(s == "OPEN" for s, _ in prs) and any(s in ("CLOSED", "MERGED") for s, _ in prs): st.head = st.to = ""  # 关了或合了的分支不再接
-        elif c == there: st.head = c  # 认下这条分支现在的样子
+        elif c == there and not ancestor(st.head, c): st.head = c  # 分支被倒回或改写过：认下现在的样子
         st.acked = sum(s == "CLOSED" for s, _ in prs) if st.to else 0
     save(st)
-    print(f"记下了：GitHub 上到 {c[:9]} 为止的改动都看过")
+    print(f"记下了：GitHub 上到 {c[:9]} 为止的状态看过。main 上别人的改动照旧要 repo.py pull 拿")
+    return 0
 
 
 def unsafe(files):
@@ -623,17 +706,39 @@ def unsafe(files):
     if pair := collide(files): return f"main 上有大小写撞名的：{'、'.join(map(public_check.safe, pair))}"
 
 
+def stays(d, gone):
+    """删掉 gone 里的文件以后这个目录还在不在：空目录、里面有别的东西的，都还在。"""
+    kids = list(d.iterdir())
+    return not kids or any(stays(k, gone) if k.is_dir() and not k.is_symlink() else k.relative_to(home.HOME).as_posix() not in gone for k in kids)
+
+
+def exact(name):
+    """家里有没有这个名字，大小写和写法一字不差。"""
+    d = home.HOME
+    for part in name.split("/"):
+        if not d.is_dir() or part not in os.listdir(d): return False
+        d = d / part
+    return True
+
+
 def blocked(writes, deletes):
-    """要写的位置在家里被别的东西占着的：软链、大小写只差一点的文件、该是目录的地方是个文件、该是文件的地方是个有东西的目录。"""
-    bad, gone, listed = [], set(deletes), {}
+    """要写的位置在家里被别的东西占着的：软链、大小写只差一点的文件、该是目录的地方是个文件、该是文件的地方是个删完还在的目录。
+    大小写只差一点、这次正要删掉的（main 上改名）不算。"""
+    bad, gone = [], set(deletes)
     for n in writes:
-        parts = n.split("/")
-        for i in range(1, len(parts) + 1):
-            here = home.HOME.joinpath(*parts[:i])
+        parts, d = n.split("/"), home.HOME
+        for i, part in enumerate(parts, 1):
+            here = d / part
             if not os.path.lexists(here): break
-            if here.parent not in listed: listed[here.parent] = set(os.listdir(here.parent))
-            if parts[i - 1] not in listed[here.parent] or here.is_symlink() or i < len(parts) and not here.is_dir() and "/".join(parts[:i]) not in gone or i == len(parts) and here.is_dir() and any(not p.is_dir() and p.relative_to(home.HOME).as_posix() not in gone for p in here.rglob("*")):
+            real = part if part in os.listdir(d) else next((e for e in os.listdir(d) if fold(e) == fold(part)), part)
+            here = d / real
+            going = lambda: not stays(here, gone) if here.is_dir() and not here.is_symlink() else here.relative_to(home.HOME).as_posix() in gone  # 这次删掉以后就没了
+            if real != part:
+                if not going(): bad.append(n)
+                break
+            if here.is_symlink() or i < len(parts) and not here.is_dir() and not going() or i == len(parts) and here.is_dir() and not going():
                 bad.append(n); break
+            d = here
     return bad
 
 
@@ -657,8 +762,9 @@ def write(files):
             target.parent.mkdir(parents=True, exist_ok=True); os.replace(part, target)
 
 
-def pull(look=False):
-    """把合进 main 的改动写回家目录。三方比：上次同步的、main 上的、家里的。look 只列，什么都不动。"""
+@alone
+def pull(look=False, mine=()):
+    """把合进 main 的改动写回家目录。三方比：上次同步的、main 上的、家里的。mine 是两边都改过、点名留家里的。look 只列，什么都不动。"""
     hold, ok, main = held(), approved(), fetch()
     if not main: print("仓库还空着，没有要拿回家的"); return 0
     st = state(main)
@@ -667,24 +773,42 @@ def pull(look=False):
     if why := unsafe(now): print(f"先别拿，一个都没写：{why}"); return 1
     base = landed(st.base, main, ours(st))
     had = set(st.have) | {n for n in st.pending if os.path.lexists(home.HOME / n)}  # pending 是上次断在一半时正在写的
+    lower = {fold(n): n for n in now}
+    moved = {lower[fold(n)]: n for n in base if n not in now and n in had and fold(n) in lower}  # main 上只改了大小写或写法：新名字 → 旧名字
     names = sorted(now.keys() | base.keys() | st.pending.keys())
     out = outside(names, had, hold, ok)
-    mine = hashed([n for n in names if n not in out and (home.HOME / n).is_file() and not linked(n)])
-    writes, deletes, clash = {}, [], []
+    at_home = hashed([n for n in names if n not in out and (home.HOME / n).is_file() and not linked(n)])
+    writes, deletes, clash, picked = {}, [], [], []
     for n in names:
-        if n in out: continue
-        theirs, old, here = now.get(n), base.get(n) if n in had else None, mine.get(n)
-        if here in st.pending.get(n, ()): old = here  # 断在一半时写下去或删掉的，不算家里改的
-        if theirs == here or theirs == old: continue  # 两边一样，或者只有家里改过
-        if here != old: clash.append(n)
+        if n in out or n in moved.values(): continue
+        was = moved.get(n, n)
+        theirs, old, here = now.get(n), base.get(was) if was in had else None, at_home.get(was)
+        if here in [*st.pending.get(n, ()), *st.pending.get(was, ())]: old = here  # 断在一半时写下去或删掉的，不算家里改的
+        if here != old and theirs not in (here, old):  # 两边都改过、改得不一样
+            if n not in mine: clash.append(n); continue
+            picked.append(n)
+        if was != n:  # 名字跟 main，内容照三方比：家里没动的用 main 的，动过的用家里的
+            if here is None and None not in st.pending.get(was, ()): had.add(n); continue  # 旧名字是家里自己删的，新名字也算删了
+            writes[n] = theirs if here in (old, None) else here  # here 空着又走到这里：上次删了旧名、没来得及写新名
+            if here is not None: deletes.append(was)
+        elif here != old or theirs == here: continue  # 两边一样，或者只有家里改过、点名留家里的
         elif theirs: writes[n] = theirs
         else: deletes.append(n)
-    clash += blocked(writes, deletes)
-    if clash: print("先别拿，一个都没写。这些两边都改过、改得不一样，或者家里那个位置被别的东西占着：\n" + "\n".join(f"  {public_check.safe(n)}" for n in clash)); return 1
+    busy, extra = blocked([*writes, *picked], deletes), sorted(set(mine) - set(picked))  # 点了名的位置被占着也不能跳过
+    listed = lambda got: "\n".join(f"  {public_check.safe(n)}" for n in got)
+    if clash or busy or extra:
+        print("先别拿，一个都没写。")
+        if clash:
+            print("这些两边都改过、改得不一样：\n" + "\n".join(f"  {public_check.safe(n)}" + ("" if n in now else "  （main 上删掉了）") for n in clash))
+            print(f"main 上那一版这样看：git --git-dir data/repos/maxwell.git show {main[:9]}:路径")
+            print("合好了点名重跑：repo.py pull --mine 路径 …，点到名的留家里的，别的照写。整份要 main 那版的，存进家里那个文件就不用点名")
+        if busy: print("家里这些位置被别的东西占着，挪开再跑（--mine 跳不过）：\n" + listed(busy))
+        if extra: print("--mine 里这些不是两边都改过的，拿掉再跑：\n" + listed(extra))
+        return 1
     if look:
         for label, got_ in (("会写", list(writes)), ("会删", deletes)):
             tops = collections.Counter(n.split("/")[0] for n in got_)
-            print(f"{label} {len(got_)} 个" + (f"（{'、'.join(f'{k} {v}' for k, v in sorted(tops.items()))}）：\n" + "\n".join(f"  {public_check.safe(n)}" for n in got_) if got_ else ""))
+            print(f"{label} {len(got_)} 个" + (f"（{'、'.join(f'{k} {v}' for k, v in sorted(tops.items()))}）：\n" + listed(got_) if got_ else ""))
         skip_note(out, now)
         print("只看，没写；真拿回家去掉 --look"); return 0
     if writes or deletes:
@@ -694,15 +818,15 @@ def pull(look=False):
         for n in deletes: (home.HOME / n).unlink(); prune(n)
         write(writes)
         done = hashed([n for n in writes if (home.HOME / n).is_file()])
-        if wrong := [n for n, v in writes.items() if done.get(n) != v] + [n for n in deletes if os.path.lexists(home.HOME / n)]:
-            print(f"写完比对有 {len(wrong)} 处对不上，没有记成拿过了，查清楚再重跑：\n" + "\n".join(f"  {public_check.safe(n)}" for n in wrong[:20])); return 1
+        if wrong := [n for n, v in writes.items() if done.get(n) != v or not exact(n)] + [n for n in deletes if exact(n)]:
+            print(f"写完比对有 {len(wrong)} 处对不上，没有记成拿过了，查清楚再重跑：\n" + listed(wrong[:20])); return 1
     present = {n for n in now if n not in out and (home.HOME / n).is_file()}
-    st.have = (had | present) - {n for n in had | set(deletes) if n not in now and not os.path.lexists(home.HOME / n)}
-    st.base = st.last = st.main = main; st.seen = ""; st.pending = {}
+    st.have = (had | present) - {n for n in had | set(deletes) if n not in now and not exact(n)}
+    st.base = st.last = st.main = main; st.pending = {}
     if st.head and (ancestor(st.head, main) or merged_in(states(st.to) if st.to else [], main)): st.head = st.to = ""
     save(st)
-    print(f"写了 {len(writes)} 个、删了 {len(deletes)} 个，逐个比过，跟 main 一致" if writes or deletes else "main 上没有要拿回家的改动")
-    for label, got in (("写了", list(writes)), ("删了", deletes)):
+    print(f"写了 {len(writes)} 个、删了 {len(deletes)} 个，逐个比过，跟 main 一致" + (f"（点名留家里的 {len(picked)} 个除外）" if picked else "") if writes or deletes or picked else "main 上没有要拿回家的改动")
+    for label, got in (("写了", list(writes)), ("删了", deletes), ("留了家里的", picked)):
         if got: print(f"{label}：{'、'.join(map(public_check.safe, got[:10]))}{f' 等 {len(got)} 个' if len(got) > 10 else ''}")
     skip_note(out, now)
     return 0
@@ -716,5 +840,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest="cmd", required=True)
     s.add_parser("look"); g = s.add_parser("pull"); g.add_argument("--look", action="store_true", help="只列会写什么、删什么，一个都不动"); c = s.add_parser("saw"); c.add_argument("commit"); q = s.add_parser("push"); q.add_argument("--why", required=True, help="提交说明，写成 type(Topic): 中文摘要;"); q.add_argument("--new", nargs="+", default=[], metavar="文件或目录")
+    for x in (g, c): x.add_argument("--mine", nargs="+", default=[], metavar="文件", help="逐个点名：这些用家里的")
     a = p.parse_args()
-    sys.exit({"look": lambda: look().bad, "push": lambda: push(a.why, a.new), "pull": lambda: pull(a.look), "saw": lambda: saw(a.commit)}[a.cmd]() or 0)
+    sys.exit({"look": lambda: alone(look)().bad, "push": lambda: push(a.why, a.new), "pull": lambda: pull(a.look, a.mine), "saw": lambda: saw(a.commit, a.mine)}[a.cmd]() or 0)
