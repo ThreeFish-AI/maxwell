@@ -81,7 +81,7 @@ class Videos(unittest.TestCase):
         series = {"seriesList": [{"episodes": [{"slug": "ep1", "path": "episodes/s/ep1", "title": "第一集"}, {"slug": "ep2", "path": "episodes/s/ep2", "title": "第二集"}]}]}
         put(out, {"source/series.json": json.dumps(series), "source/episodes/s/ep1/narration.md": "一", "source/episodes/s/ep2/video/package.json": "{}", "takes/旧集/a.wav": "旧"})
         put(self.films, {"agent-infra/第一集.mp4": "片"})
-        put(self.takes, {"ep1/a.wav": "声", "ep2-video/b.wav": "声", "旧集/a.wav": "旧", "别的项目/c.wav": "不收"})
+        put(self.takes, {"ep1/a.wav": "声", "ep2-video/b.wav": "声", "旧集/a.wav": "旧", "旧集/b.wav": "家里还没有", "别的项目/c.wav": "不收"})
         (self.takes / "ep2").symlink_to("ep2-video")
 
     def tree(self, root): return {f.relative_to(root).as_posix(): (f.read_bytes(), f.stat().st_mtime_ns) for f in root.rglob("*") if f.is_file()}
@@ -91,6 +91,7 @@ class Videos(unittest.TestCase):
         code, said = quiet(self.v.pull); self.assertEqual(code, 0, said)
         self.assertEqual(self.tree(self.v.OUT / "source"), was)
         self.assertEqual(sorted(p.name for p in (self.v.OUT / "takes").iterdir()), ["ep1", "ep2", "ep2-video", "旧集"])
+        self.assertTrue((self.v.OUT / "takes/旧集/b.wav").is_file(), "只在素材库里的旧系列也要收")
         self.assertTrue((self.v.OUT / "finished/agent-infra/第一集.mp4").is_file())
         self.assertEqual(quiet(self.v.check)[0], 0)
         readme = (self.v.OUT / "README.md").read_text(); self.assertIn("正本", readme); self.assertNotIn("提交 `", readme); self.assertNotIn("去原仓改", readme)
