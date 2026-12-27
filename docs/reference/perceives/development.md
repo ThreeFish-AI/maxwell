@@ -2,7 +2,7 @@
 id: development
 sidebar_position: 2
 title: "Development · 开发指南"
-description: 开发环境配置、项目结构、测试体系、MCP 工具开发规范、Pipeline 编排框架、CI/CD 工作流与编码最佳实践
+description: 开发环境配置、项目结构、测试体系、MCP 工具开发规范、Pipeline 编排框架、本机检查与版本号、编码最佳实践
 last_update:
   author: Aurelius
   date: 2026-04-11
@@ -11,11 +11,10 @@ tags:
   - Guide
   - Best Practices
   - Workflow
-  - CI/CD
   - Testing
 ---
 
-Negentropy Perceives 采用现代化 Python 开发工具链，基于 [uv](https://docs.astral.sh/uv/) 包管理器构建高效的开发环境。本文档提供开发环境配置、项目结构总览、测试体系、MCP 工具开发规范、Pipeline 编排框架、CI/CD 工作流与编码最佳实践。
+Negentropy Perceives 采用现代化 Python 开发工具链，基于 [uv](https://docs.astral.sh/uv/) 包管理器构建高效的开发环境。本文档提供开发环境配置、项目结构总览、测试体系、MCP 工具开发规范、Pipeline 编排框架、本机检查与版本号、编码最佳实践。
 
 ## 环境配置
 
@@ -26,59 +25,34 @@ Negentropy Perceives 采用现代化 Python 开发工具链，基于 [uv](https:
 - **内存**: 最少 4GB RAM
 - **存储**: 最少 10GB 可用空间
 
-### 快速开始
-
-```bash
-# 使用提供的脚本快速设置（推荐）
-./scripts/dev/setup.sh
-
-# 验证环境设置
-uv --version
-python --version
-```
-
-### 详细环境配置
+### 安装
 
 ```bash
 # 安装 uv（如果未安装）
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
-# 克隆项目
-git clone <repository-url>
-cd negentropy-perceives
+# 克隆仓库，进到本程序目录
+git clone https://github.com/ThreeFish-AI/maxwell.git
+cd maxwell/apps/perceives
 
-# 同步依赖（项目运行时固定 Python 3.13）
-uv sync --python 3.13
-
-# 安装开发依赖
+# 按锁文件装依赖（含开发依赖组；运行时固定 Python 3.13）
 uv sync --python 3.13 --group dev
-
-# 启用非 MLX 的 PDF 引擎集合（Docling / MinerU / Marker / PyMuPDF）
-uv sync --python 3.13 --extra all-engines
-
-# 或按需单独启用
-uv sync --python 3.13 --extra mineru
-uv sync --python 3.13 --extra marker
-
-# Apple Silicon 上启用 Docling code/formula 的 Granite Docling + MLX 路径
-# 注意：docling-mlx 与 marker/all-engines 互斥（transformers 主版本冲突）
-uv sync --python 3.13 --extra docling-mlx
-
-# 初始化用户配置（首次运行时自动生成，也可手动执行）
-uv run negentropy-perceives --init-config
 
 # 安装 Playwright 浏览器依赖
 uv run playwright install chromium
+
+# 生成用户配置（首次运行时也会自动生成）
+uv run negentropy-perceives --init-config
 ```
 
+Docling、MinerU、Marker、OpenDataLoader 等引擎都是核心依赖，`uv sync` 一次装齐，没有另外的 extras 要选。
+
 > **引擎可用性**：`docling_enabled` / `mineru_enabled` / `marker_enabled` 默认均为 `true`，
-> 实际是否参与调度由运行时 `is_available()` 检测（包是否可 import）决定——未安装的引擎
+> 实际是否参与调度由运行时 `is_available()` 检测（包是否可 import）决定：不可用的引擎
 > 会被自动跳过，PDF 管线首次调用时会打印 `[PDF engines]` 汇总一次，方便确认生效状态。
 >
-> **Apple Silicon GPU**：Docling 默认 `CodeFormulaV2` 在 MPS 下会进入不支持 MPS 的
-> Transformers code/formula 路径并回退 CPU。需要保留 code/formula enrichment 的 GPU
-> 处理时，使用 `--extra docling-mlx`；若必须同时启用 Marker，请在配置中设置
-> `pdf.docling_mps_enrichment: disable`，让代码/公式能力交给其它引擎或后处理兜底。
+> **Apple Silicon GPU**：Docling 默认的 `CodeFormulaV2` 不支持 MPS。要让 code/formula enrichment 走 GPU，
+> 保持 `pdf.docling_mps_enrichment: granite_mlx`（默认值）；不需要时设为 `disable`。
 
 #### 模型预热（推荐）
 
@@ -93,129 +67,62 @@ uv run --python 3.13 perceives prefetch-models
 # 仅预热部分引擎
 uv run --python 3.13 perceives prefetch-models --engines docling,marker
 
-# 指定 HuggingFace 缓存目录（CI / 共享缓存场景）
+# 指定 HuggingFace 缓存目录（共享缓存场景）
 uv run --python 3.13 perceives prefetch-models --hf-home /shared/hf-cache
 ```
 
-命令会对未安装的引擎输出 `skipped` 并给出 extras 安装提示，不会中断其它引擎；
+不可用的引擎会输出 `skipped`，不中断其它引擎；
 任一引擎 error 退出码为 1，全部 ok/skipped 退出码为 0。
 
 ## 项目结构
 
 ```
-negentropy-perceives/
-├── src/negentropy/perceives/                    # 核心包
-│   ├── __init__.py              # 版本信息（动态读取 pyproject.toml）
-│   ├── __main__.py              # python -m 入口
-│   ├── _logging.py              # 日志配置
-│   ├── config.py                # 配置系统 + 配置验证（NegentropyPerceivesSettings, ConfigValidator）
-│   ├── schemas.py               # 响应模型 + 数据传输对象（Pydantic BaseModel）
-│   ├── sdk.py                   # Python SDK 封装（NegentropyPerceivesClient）
-│   │
-│   ├── apps/                    # 应用入口子包
-│   │   └── app.py               # MCP 服务器入口（main()）
-│   │
-│   ├── scraping/                # 网页抓取引擎子包
-│   │   ├── engine.py            # 核心抓取引擎（WebScraper, HttpScraper, SeleniumScraper）
-│   │   ├── anti_detection.py    # 反检测隐身抓取（AntiDetectionScraper）
-│   │   ├── browser.py           # 浏览器工具（selenium_session, playwright_session, stealth_*, chrome_options）
-│   │   ├── form_handler.py      # 表单处理（FormHandler）
-│   │   └── content_extraction/  # 内容提取（selectors.py, pages.py）
-│   │
-│   ├── pdf/                     # PDF 处理引擎子包
-│   │   ├── processor.py         # 核心 PDF 处理器（多引擎调度）
-│   │   ├── enhanced.py          # 增强 PDF 处理器（PyMuPDF）
-│   │   ├── docling_engine.py    # Docling 引擎（GPU 加速）
-│   │   ├── marker_engine.py     # Marker 引擎（Nougat 模型，学术文档）
-│   │   ├── mineru_engine.py     # MineRU 引擎（深度学习文档结构分析）
-│   │   ├── llm_orchestrator.py  # LLM 编排器（smart 模式多引擎融合）
-│   │   ├── llm_client.py        # LLM 客户端（LiteLLM）
-│   │   ├── math_formula.py      # 数学公式处理
-│   │   ├── device_config.py     # 设备配置（GPU/CPU 调度）
-│   │   ├── hardware.py          # 硬件检测（MPS/CUDA/XPU）
-│   │   ├── figure_text_filter.py # 图文过滤
-│   │   ├── _imports.py          # 内部导入管理
-│   │   └── _sources.py          # 内部数据源管理
-│   │
-│   ├── markdown/                # Markdown 转换子包
-│   │   ├── converter.py         # Markdown 转换器核心
-│   │   ├── formatter.py         # 格式化器（数学公式保护）
-│   │   ├── html_preprocessor.py # HTML 预处理
-│   │   ├── algorithm_detector.py # 算法检测
-│   │   ├── formula_placeholder_resolver.py # 公式占位符解析
-│   │   ├── image_embedder.py    # 图片嵌入
-│   │   └── image_ref_normalizer.py # 图片引用规范化
-│   │
-│   ├── pipeline/                # Pipeline 编排框架（详见 Pipeline 编排框架 章节）
-│   │   ├── base.py              # Stage / StageResult / StageTool 基类
-│   │   ├── competitive.py       # CompetitiveStage（多工具并行竞争）
-│   │   ├── orchestrator.py      # PipelineOrchestrator（Stage 串联编排）
-│   │   ├── scheduler.py         # StageScheduler（降级 / 竞争模式调度）
-│   │   ├── registry.py          # 工具注册与发现（register_tool / get_tool）
-│   │   ├── models.py            # Pipeline 数据模型（PDF / WebPage 通用）
-│   │   ├── convenience.py       # 高级便捷 API（run_pdf_pipeline / run_webpage_pipeline）
-│   │   ├── pdf_stages/          # PDF Pipeline Stages（10 个 Stage）
-│   │   │   ├── preprocessing.py   # 预处理（PDF 加载 + 文档特征检测）
-│   │   │   ├── layout_analysis.py # 版面分析与阅读顺序
-│   │   │   ├── text_extraction.py # 文本提取
-│   │   │   ├── table_extraction.py # 表格提取
-│   │   │   ├── formula_extraction.py # 数学公式提取
-│   │   │   ├── image_extraction.py  # 图片提取
-│   │   │   ├── code_detection.py    # 代码块检测
-│   │   │   ├── asset_bundling.py    # 资源打包
-│   │   │   ├── assembly.py          # 内容组装（Markdown 输出）
-│   │   │   └── quick_scan.py        # 快速扫描
-│   │   └── webpage_stages/      # WebPage Pipeline Stages（9 个 Stage）
-│   │       ├── page_fetching.py          # 页面获取
-│   │       ├── anti_detection.py         # 反检测
-│   │       ├── compliance_check.py       # 合规检查（robots.txt）
-│   │       ├── html_sanitization.py      # HTML 清洗
-│   │       ├── main_content_extraction.py # 主内容提取
-│   │       ├── markdown_conversion.py    # Markdown 转换
-│   │       ├── markdown_formatting.py    # Markdown 格式化
-│   │       ├── rich_elements.py          # 富元素处理（图片、表格等）
-│   │       └── asset_bundling.py         # 资源打包
-│   │
-│   ├── tools/                   # MCP 工具注册子包（3 模块 · 6 个 tool）
-│   │   ├── __init__.py          # 包初始化 + 触发注册
-│   │   ├── _registry.py         # FastMCP app 实例 + 共享服务 + 辅助函数导出
-│   │   ├── _observability.py    # 可观测性辅助（elapsed_ms）
-│   │   ├── _support.py          # 共享类型（ScrapeMethod, PDFMethod, PDFOutputFormat）+ 校验函数
-│   │   ├── extraction.py        # 数据提取工具（discover_links, inspect_page）
-│   │   ├── markdown.py          # Markdown 转换工具（parse_webpage_to_markdown, parse_webpages_to_markdown）
-│   │   └── pdf.py               # PDF 处理工具（parse_pdf_to_markdown, parse_pdfs_to_markdown）
-│   │
-│   ├── infra/                   # 基础设施层
-│   │   ├── parsing.py           # 解析工具（TextCleaner, URLValidator, extract_*）
-│   │   └── resilience.py        # 弹性策略（RateLimiter, RetryManager）
-│   │
-│   └── examples/                # 示例与模板（随包分发）
-│       ├── configs/
-│       │   └── extraction_configs.py  # 领域提取配置模板
-│       ├── mcp/
-│       │   └── basic_usage.py         # MCP 工具调用示例
-│       └── sdk/
-│           └── python_sdk_usage.py    # Python SDK 集成示例
-│
-├── tests/                        # 测试套件（详见 [测试](#测试) 章节）
-│   ├── conftest.py               # 全局共享 Fixture
-│   ├── unit/                     # 单元测试（40+ files）
-│   ├── integration/              # 集成测试（12 files + tooling.py helper）
-│   │   └── tooling.py            # 集成测试共享工具（get_tool_map, build_pdf_tool_kwargs）
-│   └── reports/                  # 测试报告（.gitignore，运行时生成）
-│
-├── scripts/                      # 仓库维护脚本
-│   ├── dev/
-│   │   └── setup.sh              # 环境初始化
-│   └── test/
-│       └── run-tests.sh          # 测试执行（支持 unit/integration/full/coverage 等模式）
-│
-├── docs/                         # 项目文档
-├── .github/workflows/            # CI/CD 配置（ci/release/dependencies/review）
-├── .github/actions/              # 可复用 Composite Action
-│   └── setup-python-uv/action.yml
-└── pyproject.toml                # 项目配置
+apps/perceives/
+├── src/negentropy/perceives/      # 核心包
+│   ├── __init__.py                # 版本信息（读 pyproject.toml）
+│   ├── __main__.py                # python -m 入口
+│   ├── config.py                  # 配置系统（NegentropyPerceivesSettings、ConfigValidator）
+│   ├── config.default.yaml        # 默认配置与 Pipeline 各 Stage 的引擎顺序
+│   ├── models.py                  # 请求与响应模型（Pydantic）
+│   ├── sdk.py                     # Python SDK（NegentropyPerceivesClient）
+│   ├── apps/                      # MCP 服务器入口（app.py 的 main()）
+│   ├── cli/                       # `perceives` 命令行（app.py 加 commands/）
+│   ├── tools/                     # MCP 工具注册（extraction.py、markdown.py、pdf.py 共 6 个 tool）
+│   ├── ops/                       # 三类操作的业务实现（discovery.py、markdown.py、pdf.py）
+│   ├── core/                      # 执行外壳：限时与取消、日志、服务单例、共享类型
+│   ├── pipeline/                  # Pipeline 编排框架（详见下文）
+│   │   ├── base.py                # Stage / StageResult / StageTool 基类
+│   │   ├── orchestrator.py        # PipelineOrchestrator（Stage 串联编排）
+│   │   ├── scheduler.py           # 调度器（降级 / 竞争模式）
+│   │   ├── registry.py            # 工具注册与发现
+│   │   ├── convenience.py         # run_pdf_pipeline / run_webpage_pipeline
+│   │   ├── batch_merge.py         # 长 PDF 分段结果合并
+│   │   ├── models/                # Pipeline 数据模型
+│   │   └── stages/
+│   │       ├── pdf/               # PDF 各 Stage
+│   │       └── webpage/           # 网页各 Stage
+│   ├── pdf/                       # PDF 处理
+│   │   ├── processor.py           # 多引擎调度与降级链
+│   │   ├── engines/               # docling、marker、mineru、opendataloader
+│   │   ├── extraction/            # 表格、图片、公式等提取器
+│   │   ├── hardware/              # 设备检测与配置
+│   │   └── llm/                   # smart 模式的 LLM 编排
+│   ├── scraping/                  # 网页抓取（engine、anti_detection、browser、form_handler）
+│   ├── markdown/                  # HTML 转 Markdown 与后处理
+│   ├── infra/                     # 限速、重试、引擎子进程
+│   └── examples/                  # 随包分发的示例
+├── tests/
+│   ├── unit/                      # 单元测试
+│   ├── integration/               # 集成测试
+│   └── fixtures/                  # 测试样例
+├── scripts/
+│   ├── dev/setup.sh               # 环境初始化
+│   └── test/run-tests.sh          # 测试执行
+├── CHANGELOG.md
+└── pyproject.toml
 ```
+
+本程序的参考文档在仓库根的 `docs/reference/perceives/`。
 
 ## 测试
 
@@ -232,7 +139,7 @@ negentropy-perceives/
 ```
 tests/
 ├── conftest.py                              # 全局共享 Fixture
-├── unit/                                    # 单元测试 (40+ files)
+├── unit/                                    # 单元测试（节选）
 │   ├── conftest.py                          # 120s 超时保护（pytest-timeout signal 模式）
 │   ├── doc_contracts.py                     # 文档契约验证
 │   ├── test_advanced_features.py            # 高级功能向后兼容
@@ -253,7 +160,6 @@ tests/
 │   ├── test_form_handler.py                 # 表单交互
 │   ├── test_formatter_math_protection.py    # 格式化数学公式保护
 │   ├── test_formula_placeholder_resolver.py # 公式占位符解析
-│   ├── test_github_workflows.py             # CI/CD 工作流验证
 │   ├── test_html_math_preservation.py       # HTML 数学公式保留
 │   ├── test_image_ref_normalizer.py         # 图片引用规范化
 │   ├── test_infra_package.py                # 基础设施包
@@ -276,7 +182,7 @@ tests/
 │   ├── test_sdk.py                          # Python SDK
 │   ├── test_tool_registry.py                # 工具注册表
 │   └── test_utils.py                        # 工具类
-├── integration/                             # 集成测试 (12 files)
+├── integration/                             # 集成测试（节选）
 │   ├── conftest.py                          # 集成测试专用 Fixture（含 GPU 感知）
 │   ├── tooling.py                           # 集成测试共享工具（get_tool_map, build_pdf_tool_kwargs）
 │   ├── test_comprehensive_integration.py    # 综合集成 + 性能负载
@@ -303,7 +209,7 @@ tests/
 | **Pipeline 层** | `pipeline/` 编排框架 + PDF/WebPage Stages                                         | ✅        | —        |
 | **核心引擎**    | `scraping`、`anti_detection`、`markdown_converter`                                | ✅        | ✅        |
 | **PDF 引擎**    | `docling`、`marker`、`mineru`、`llm_orchestrator`、`enhanced`                     | ✅        | ✅        |
-| **数据层**      | `schemas`、`config`、`form_handler`                                               | ✅        | ✅        |
+| **数据层**      | `models`、`config`、`form_handler`                                               | ✅        | ✅        |
 | **基础设施**    | `resilience`（RateLimiter, RetryManager）、`parsing`（TextCleaner, URLValidator） | ✅        | —        |
 | **SDK**         | `sdk.py`（NegentropyPerceivesClient）                                             | ✅        | —        |
 
@@ -311,7 +217,7 @@ tests/
 
 #### 快速开始
 
-项目提供测试运行脚本 [`scripts/test/run-tests.sh`](../../../apps/negentropy-perceives/scripts/test/run-tests.sh)：
+项目提供测试运行脚本 [`scripts/test/run-tests.sh`](../../../apps/perceives/scripts/test/run-tests.sh)：
 
 ```bash
 ./scripts/test/run-tests.sh              # 完整测试套件（默认）
@@ -351,16 +257,16 @@ uv run pytest -m "not slow"          # 排除慢速测试
 
 #### 测试配置
 
-所有 pytest 和覆盖率配置集中在 [`pyproject.toml`](../../../apps/negentropy-perceives/pyproject.toml) 中维护：
+所有 pytest 和覆盖率配置集中在 [`pyproject.toml`](../../../apps/perceives/pyproject.toml) 中维护：
 
 - **`[tool.pytest.ini_options]`**：测试发现规则、`addopts` 默认参数、标记定义、异步模式
 - **`[tool.coverage.*]`**：覆盖率源、分支覆盖、排除规则、报告输出路径
 
-> `addopts` 已配置自动生成 HTML、XML、JSON 覆盖率报告与测试报告，无需手动指定 `--cov-report` 或 `--html` 参数。
+> `addopts` 不含覆盖率与报告参数。要 HTML、JSON 报告和覆盖率时用 `run-tests.sh`，它会带上 `--cov`、`--html`、`--json-report`。
 
 ### Fixture 体系
 
-#### 全局 Fixture（[`tests/conftest.py`](../../../apps/negentropy-perceives/tests/conftest.py)）
+#### 全局 Fixture（[`tests/conftest.py`](../../../apps/perceives/tests/conftest.py)）
 
 | Fixture                       | 作用域   | 说明                                          |
 | ----------------------------- | -------- | --------------------------------------------- |
@@ -374,7 +280,7 @@ uv run pytest -m "not slow"          # 排除慢速测试
 | `temp_cache_dir`              | function | `tempfile.TemporaryDirectory` 临时缓存目录    |
 | `mock_http_response`          | function | Mock HTTP 响应（200、text/html）              |
 
-#### 集成测试 Fixture（[`tests/integration/conftest.py`](../../../apps/negentropy-perceives/tests/integration/conftest.py)）
+#### 集成测试 Fixture（[`tests/integration/conftest.py`](../../../apps/perceives/tests/integration/conftest.py)）
 
 | Fixture                       | 作用域   | 说明                                                       |
 | ----------------------------- | -------- | ---------------------------------------------------------- |
@@ -386,51 +292,40 @@ uv run pytest -m "not slow"          # 排除慢速测试
 | `shared_docling_result_ce`    | session  | CE_PDF 的 Docling GPU 转换结果（session 内共享）           |
 | `shared_docling_result_arxiv` | session  | arXiv PDF 前 8 页的 Docling GPU 转换结果（session 内共享） |
 
-集成测试还使用 [`tests/integration/tooling.py`](../../../apps/negentropy-perceives/tests/integration/tooling.py) 提供的共享工具函数：
+集成测试还使用 [`tests/integration/tooling.py`](../../../apps/perceives/tests/integration/tooling.py) 提供的共享工具函数：
 - **`get_tool_map()`**：返回 MCP 工具名称到工具对象的映射
 - **`select_tools()`**：从完整工具映射中选择指定工具
 - **`build_pdf_tool_kwargs()`**：构造 PDF 工具调用参数（含默认值覆盖）
 
 #### Fixture 约定
 
-- 新增全局 fixture 添加到 [`tests/conftest.py`](../../../apps/negentropy-perceives/tests/conftest.py)；集成测试专用 fixture 添加到 [`tests/integration/conftest.py`](../../../apps/negentropy-perceives/tests/integration/conftest.py)
+- 新增全局 fixture 添加到 [`tests/conftest.py`](../../../apps/perceives/tests/conftest.py)；集成测试专用 fixture 添加到 [`tests/integration/conftest.py`](../../../apps/perceives/tests/integration/conftest.py)
 - Mock 对象统一使用 `Mock(spec=TargetClass)` 模式确保接口约束
 - 异步 fixture 使用 `@pytest_asyncio.fixture` 装饰器
-- 单元测试默认 120 秒超时保护（[`tests/unit/conftest.py`](../../../apps/negentropy-perceives/tests/unit/conftest.py)，通过 `pytest-timeout` signal 模式实现）
-
-### 质量门禁
-
-| 指标           | 目标值   |
-| -------------- | -------- |
-| 单元测试通过率 | > 99%    |
-| 集成测试通过率 | > 95%    |
-| 代码覆盖率     | > 95%    |
-| 测试执行时间   | < 5 分钟 |
-
-覆盖率报告自动上传至 Codecov，具体配置参见 `ci.yml` 中的 `coverage` job。CI/CD 工作流的完整文档参见 [CI/CD 与版本管理](#cicd-与版本管理)。
+- 单元测试默认 120 秒超时保护（[`tests/unit/conftest.py`](../../../apps/perceives/tests/unit/conftest.py)，通过 `pytest-timeout` signal 模式实现）
 
 ## MCP 工具开发
 
 ### 分包注册架构
 
-项目采用**分包注册模式**组织 MCP 工具，核心链路如下：
+项目采用**分包注册模式**组织 MCP 工具，工具函数只做参数声明，业务实现在 `ops/`，核心链路如下：
 
 ```
-tools/_registry.py          定义 FastMCP app 实例 + 共享服务
-       ↓                       （web_scraper, markdown_converter, create_pdf_processor 工厂）
-tools/_support.py           共享类型别名（ScrapeMethod, PDFMethod, PDFOutputFormat）+ 校验函数
-tools/_observability.py     导出 elapsed_ms 计时工具
+core/types.py               共享类型（ScrapeMethod, PDFMethod, PDFOutputFormat）+ 校验与计时函数
+core/services.py            共享服务（web_scraper, markdown_converter, create_pdf_processor 工厂）
+       ↓
+tools/_registry.py          定义 FastMCP app 实例，导出上面的类型与服务
        ↓
 tools/extraction.py         用 @app.tool() 注册 2 个工具（discover_links, inspect_page）
 tools/markdown.py           用 @app.tool() 注册 2 个工具（parse_webpage_to_markdown, parse_webpages_to_markdown）
 tools/pdf.py                用 @app.tool() 注册 2 个工具（parse_pdf_to_markdown, parse_pdfs_to_markdown）
-       ↓                       （6 个 tool 分布于 3 个模块）
-tools/__init__.py           导入各子模块 + _registry 公共 API，触发装饰器注册
+       ↓                       （每个工具调用 ops/ 里的同名函数）
+tools/__init__.py           导入各子模块，触发装饰器注册
        ↓
 apps/app.py                 应用入口 main()，从 tools 导入 app 实例
 ```
 
-[`_registry.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/_registry.py) 是中枢，提供 `app` 实例和共享服务（`web_scraper`、`markdown_converter`、`create_pdf_processor` 工厂函数），以及通用辅助函数（`validate_url`、`validate_page_range`、`normalize_extract_config`、`elapsed_ms`）。`_support.py` 定义共享类型枚举（`ScrapeMethod`、`PDFMethod`、`PDFOutputFormat`）与输入校验函数，`_observability.py` 提供计时能力。
+[`_registry.py`](../../../apps/perceives/src/negentropy/perceives/tools/_registry.py) 提供 `app` 实例，并把 `core/` 里的共享服务和辅助函数（`validate_url`、`validate_page_range`、`normalize_extract_config`、`elapsed_ms`）导出给各工具模块。`ops/` 不依赖 MCP，SDK 的 direct 模式和命令行走的是同一份实现。
 
 ### MCP 工具清单
 
@@ -454,72 +349,61 @@ apps/app.py                 应用入口 main()，从 tools 导入 app 实例
 
 ### 开发新工具步骤
 
-以 [`parse_pdf_to_markdown`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py) 为例：
+以 [`parse_pdf_to_markdown`](../../../apps/perceives/src/negentropy/perceives/tools/pdf.py) 为例：
 
 #### 1. 定义响应模型
 
-在 `schemas.py` 中添加 Pydantic 响应模型：
+在 `models.py` 中添加 Pydantic 响应模型：
 
 ```python
 class PDFResponse(BaseModel):
-    """Response model for PDF conversion."""
     success: bool = Field(..., description="操作是否成功")
-    pdf_source: str = Field(..., description="PDF 源路径或 URL")
-    method: str = Field(..., description="使用的处理方法")
-    output_format: str = Field(default="markdown", description="输出格式")
+    pdf_source: str = Field(..., description="PDF源路径或URL")
+    method: str = Field(..., description="使用的转换方法")
+    output_format: str = Field(..., description="输出格式")
     content: Optional[str] = Field(default=None, description="转换后的内容")
     # ... 其他字段
 ```
 
-#### 2. 实现工具函数
+#### 2. 写业务实现
 
-在 `tools/` 下对应模块中实现，通过 `@app.tool()` 注册：
+放在 `ops/` 下对应模块，不依赖 MCP：
 
 ```python
-from ..schemas import PDFResponse
-from ._registry import app, create_pdf_processor, PDFMethod, validate_page_range
+async def parse_pdf_to_markdown(pdf_source: str, *, method: PDFMethod = "auto") -> PDFResponse:
+    ...
+```
+
+#### 3. 注册工具
+
+在 `tools/` 下对应模块用 `@app.tool()` 声明参数，调用 `ops/` 里的实现：
+
+```python
+from ..models import PDFResponse
+from ..ops.pdf import parse_pdf_to_markdown as _parse_pdf
+from ._registry import PDFMethod, app
 
 @app.tool()
 async def parse_pdf_to_markdown(
-    pdf_source: Annotated[str, Field(..., description="PDF 源路径或 URL")],
-    method: Annotated[PDFMethod, Field(default="auto", description="处理方法")],
+    pdf_source: Annotated[str, Field(..., description="PDF 源路径，支持 URL 或本地绝对路径")],
+    method: Annotated[PDFMethod, Field(default="auto", description="PDF 提取方法")] = "auto",
     # ... 更多参数
 ) -> PDFResponse:
-    """Convert a PDF document to Markdown format."""
-    # 参数校验
-    page_range_tuple, page_range_error = validate_page_range(page_range)
-    if page_range_error:
-        return PDFResponse(success=False, ..., error=page_range_error)
-
-    # Pipeline 路径（auto 模式优先尝试）
-    if method == "auto":
-        try:
-            from ..pipeline import run_pdf_pipeline
-            result = await run_pdf_pipeline(source=pdf_source, ...)
-            if result.success:
-                return PDFResponse(success=True, ..., content=result.markdown)
-        except Exception:
-            pass  # 降级到传统路径
-
-    # 传统路径
-    pdf_processor = create_pdf_processor()
-    result = await pdf_processor.process_pdf(pdf_source=pdf_source, method=method, ...)
-    return PDFResponse(success=result.get("success", False), ...)
+    """Parse a PDF document into structured Markdown."""
+    return await _parse_pdf(pdf_source=pdf_source, method=method)
 ```
 
-#### 3. 注册触发
+#### 4. 注册触发
 
-在 [`tools/__init__.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/__init__.py) 中导入新模块：
+新增模块时在 [`tools/__init__.py`](../../../apps/perceives/src/negentropy/perceives/tools/__init__.py) 中导入它：
 
 ```python
 from . import pdf  # noqa: F401  # 触发 @app.tool() 注册
 ```
 
-工具函数统一通过 `tools/` 包导入，无需额外 re-export。
-
 ### 参数设计模式
 
-推荐使用 **Annotated Field 模式**，直接在函数签名中定义参数描述。以 [`tools/markdown.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/markdown.py) 中的 `parse_webpage_to_markdown` 为例：
+推荐使用 **Annotated Field 模式**，直接在函数签名中定义参数描述。以 [`tools/markdown.py`](../../../apps/perceives/src/negentropy/perceives/tools/markdown.py) 中的 `parse_webpage_to_markdown` 为例：
 
 ```python
 @app.tool()
@@ -535,8 +419,8 @@ async def parse_webpage_to_markdown(
 
 ### 开发最佳实践
 
-- **错误处理**：验证输入参数，使用 `_registry.py` 中的 `validate_url()` 和 `_support.py` 中的校验函数，返回结构化错误信息
-- **性能优化**：使用异步编程（`async/await`），利用 `infra/resilience.py` 限速、`_observability.py` 计时
+- **错误处理**：验证输入参数，使用 `core/types.py` 里的 `validate_url()`、`validate_page_range()`，返回结构化错误信息
+- **性能优化**：使用异步编程（`async/await`），利用 `infra/resilience.py` 限速、`core/types.py` 的 `elapsed_ms` 计时
 - **Pipeline 优先**：新工具在 `auto` 模式下应优先尝试 Pipeline 路径，失败后降级到传统路径
 - **架构参考**：系统性能设计详见 [架构设计](./framework.md)
 
@@ -551,7 +435,7 @@ Pipeline 框架是 Negentropy Perceives 的核心编排引擎，将文档处理�
 | `Stage`                                     | `pipeline/base.py`         | Stage 基类，定义统一的 `execute()` 接口          |
 | `StageResult`                               | `pipeline/base.py`         | Stage 执行结果的统一包装（success/output/error） |
 | `StageTool`                                 | `pipeline/base.py`         | Stage 工具协议（鸭子类型接口）                   |
-| `CompetitiveStage`                          | `pipeline/competitive.py`  | 多工具并行竞争 Stage（择优录用）                 |
+| `CompetitiveStage`                          | `pipeline/scheduler.py`    | 多工具并行竞争 Stage（择优录用）                 |
 | `StageScheduler`                            | `pipeline/scheduler.py`    | Stage 调度器（降级 / 竞争模式）                  |
 | `PipelineOrchestrator`                      | `pipeline/orchestrator.py` | Pipeline 编排器（串联多个 Stage）                |
 | `register_tool` / `get_tool`                | `pipeline/registry.py`     | 工具注册与发现                                   |
@@ -589,8 +473,8 @@ Pipeline 由 `config.yaml` 或环境变量驱动：
 | --------- | ------------- | ------------------------------ |
 | Ruff      | Lint + Format | `pyproject.toml` `[tool.ruff]` |
 | MyPy      | 静态类型检查  | `pyproject.toml` `[tool.mypy]` |
-| Bandit    | 安全扫描      | CI `security` job              |
-| pip-audit | 依赖漏洞扫描  | CI `security` job              |
+| Bandit    | 安全扫描      | 开发依赖组，本机手动运行       |
+| pip-audit | 依赖漏洞扫描  | 开发依赖组，本机手动运行       |
 
 ### 测试编码规范
 
@@ -625,189 +509,27 @@ def test_extract_data():
 - **异步测试**：`asyncio_mode = "auto"` 已在 `pyproject.toml` 中配置，异步测试函数**无需**手动添加 `@pytest.mark.asyncio` 装饰器
 - **Mock 规范**：使用 `Mock(spec=TargetClass)` 而非裸 `Mock()`，确保 Mock 对象遵循目标类接口
 - **测试组织**：测试文件与 `src/negentropy/perceives/` 下的源码模块一一镜像
-- **测试标记**：七种标记已在 [`pyproject.toml`](../../../apps/negentropy-perceives/pyproject.toml) 中定义：
+- **测试标记**：七种标记已在 [`pyproject.toml`](../../../apps/perceives/pyproject.toml) 中定义：
   - `unit` / `integration` / `slow` — 测试分类
   - `requires_network` / `requires_browser` — 环境依赖
   - `requires_gpu` — GPU 加速依赖（MPS/CUDA/XPU）
   - `requires_llm` — LLM API 依赖（smart 模式、LLM 编排）
 
-## CI/CD 与版本管理
+## 本机检查与版本号
 
-### 架构概览
-
-![Negentropy Perceives 的 CI/CD 流水线总览：推送与 PR 触发 Perceives CI 五 Job 并行门禁及依赖周改、Claude 审查两条辅助线，版本标签 perceives-v*.*.* 经 workflow_call 复用 CI 验证并构建分发包后进入两阶段发布——GitHub Pre-Release 与 TestPyPI 预发布双通道、production 环境人工审批门禁、Promote 后以 OIDC 可信发布正式上 PyPI。](../../assets/architecture/perceives/development--ci-flow-dark.png)
-
-> 图源（可 diff 文本）：[`development--ci-flow.mmd`](../../assets/mermaid/perceives/development--ci-flow.mmd) · 交互版（下载到本地打开）：[`development--ci-flow.html`](../../assets/architecture/perceives/development--ci-flow.html)
-
-### CI — `ci.yml`
-
-**触发条件：** 推送到 master/main/develop/feature 分支、PR → master/main/develop/feature、`workflow_call`、手动触发
-
-| Job        | 职责                                         |
-| ---------- | -------------------------------------------- |
-| `test`     | 在 Ubuntu / Windows / macOS 上运行 pytest    |
-| `lint`     | ruff lint + format check + mypy 类型检查     |
-| `security` | bandit 静态安全扫描 + pip-audit 依赖漏洞扫描 |
-| `build`    | 构建 wheel 并验证安装                        |
-| `coverage` | 覆盖率报告 + Codecov 上传                    |
-
-支持 `workflow_call`，可被 release.yml 作为验证步骤调用。
-
-### 发布 — `release.yml`（两阶段流程）
-
-**触发条件：** `v*.*.*` 标签推送、Release published（fallback）、手动触发（需指定 version）
-
-**整体流程：** Pre-Release（预发布）→ 人工审批 → Release（正式发布）
-
-| Job                  | 职责                                         | 阶段    | 触发条件                                             |
-| -------------------- | -------------------------------------------- | ------- | ---------------------------------------------------- |
-| `validate`           | 调用 ci.yml 执行完整验证                     | 共享    | 始终                                                 |
-| `build`              | 构建分发包 + twine check                     | 共享    | 始终                                                 |
-| `pre-release-github` | 创建 prerelease Release + 上传 assets        | Phase 1 | 标签推送                                             |
-| `testpypi`           | 发布到 TestPyPI（OIDC）                      | Phase 1 | 标签推送 / 手动                                      |
-| `approval`           | 人工审批门禁（Environment Protection Rules） | Gate    | 标签推送（需 pre-release + testpypi 完成）           |
-| `promote-release`    | 将 prerelease 提升为正式 Release             | Phase 2 | 审批通过                                             |
-| `pypi`               | 发布到 PyPI（OIDC 可信发布）                 | Phase 2 | promote-release 成功 / release published（fallback） |
-| `changelog-update`   | 发布后更新 CHANGELOG                         | Phase 2 | PyPI 发布成功 / release published（fallback）        |
-
-### 依赖管理 — `dependencies.yml`
-
-**触发条件：** 每周一 9:00 UTC、手动触发
-
-| Job      | 职责                                 |
-| -------- | ------------------------------------ |
-| `update` | `uv lock --upgrade` → 测试 → 创建 PR |
-
-### 代码审查 — `review.yml`
-
-**触发条件：** PR opened/synchronize/reopened、推送到 master/main、手动触发
-
-| Job           | 职责                                               |
-| ------------- | -------------------------------------------------- |
-| `pr-review`   | 审查 PR 变更文件，发布 PR 评论                     |
-| `push-review` | 审查推送到主分支的变更，发布 commit 评论或告警摘要 |
-
-**实现方式：**
-
-- 基于官方 `anthropics/claude-code-action@v1`
-- PR 审查启用 `track_progress` 与 sticky comment
-- 审查异常采用"告警但不中断"策略，避免辅助流程将主交付链路打红
-
-### 可复用组件
-
-#### Composite Action: `setup-python-uv`
-
-所有工作流共享的 Python 环境初始化 action。
-
-| 参数             | 默认值 | 说明             |
-| ---------------- | ------ | ---------------- |
-| `python-version` | `3.13` | Python 版本      |
-| `install-dev`    | `true` | 是否安装开发依赖 |
-| `enable-cache`   | `true` | 是否启用 uv 缓存 |
-
-### 环境配置
-
-> 版本创建与发布操作步骤详见 [发布流程](#发布流程两阶段pre-release--release)。
-
-**仓库密钥：**
-
-| Secret               | 用途     | 必需          |
-| -------------------- | -------- | ------------- |
-| `ANTHROPIC_API_KEY`  | 代码审查 | 仅 review.yml |
-| `ANTHROPIC_BASE_URL` | API 端点 | 可选          |
-
-**关键 Action 版本：**
-
-| Action                            | 版本 | 用途               |
-| --------------------------------- | ---- | ------------------ |
-| `actions/checkout`                | v6   | 代码检出           |
-| `astral-sh/setup-uv`              | v7   | uv 安装            |
-| `actions/upload-artifact`         | v7   | 产物上传           |
-| `actions/download-artifact`       | v8   | 产物下载           |
-| `codecov/codecov-action`          | v5   | 覆盖率上传         |
-| `peter-evans/create-pull-request` | v8   | 依赖 PR 创建       |
-| `softprops/action-gh-release`     | v2   | GitHub Release     |
-| `pypa/gh-action-pypi-publish`     | v1   | PyPI/TestPyPI 发布 |
-| `anthropics/claude-code-action`   | v1   | 代码审查           |
-
-**PyPI 可信发布：**
-
-1. PyPI 账户 → 发布 → 添加待发布者
-2. 填写：所有者、仓库名、工作流 `release.yml`、环境 `pypi`
-
-**GitHub 环境：**
-
-| Environment      | 用途                               | Protection Rules                   |
-| ---------------- | ---------------------------------- | ---------------------------------- |
-| `pypi`           | 生产环境 PyPI 发布                 | （可选配置 reviewers）             |
-| `testpypi`       | TestPyPI 预发布                    | （可选）                           |
-| **`production`** | **Pre-Release → Release 审批门禁** | **Required Reviewers（必须配置）** |
-
-> **production 环境配置（首次发布前必须完成）：**
->
-> 1. 进入仓库 Settings → Environments → New environment
-> 2. 名称填 `production`，URL 填 `https://pypi.org/p/negentropy-perceives`
-> 3. 在 Protection rules 中添加 Required reviewers（至少 1 位维护者）
-> 4. 可选：设置等待超时时间（建议 72 小时）、限制 deployment branches
-
-### 发布流程（两阶段：Pre-Release → Release）
-
-> 本节描述手动执行版本发布的完整操作步骤。自动化发布由 `release.yml` 在标签推送时自动触发，采用 **Pre-Release → 人工审批 → Release** 两阶段模式。
-
-#### 前置条件
-
-1. 所有 CI 检查通过（test, lint, security, build）
-2. CHANGELOG.md 已更新，包含当前版本的变更记录
-3. 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/) 规范
-4. GitHub 仓库已配置 `production` 环境（Settings → Environments）并设置 Required Reviewers
-
-#### Phase 1: Pre-Release（预发布）
+本仓库目前没有自动检查，改动靠在本机跑过下面几条再开 PR。都在 `apps/perceives/` 下运行：
 
 ```bash
-# 1. 更新版本号（pyproject.toml 中的 version 字段）
-# 2. 更新 CHANGELOG.md
-# 3. 创建 git tag 并推送
-git tag v<VERSION>
-git push origin v<VERSION>
-# → 自动触发 release.yml Phase 1:
-#   CI 验证 → 构建 → Pre-Release GitHub (prerelease=true) → TestPyPI 发布
-# → 暂停在人工审批门禁
+uv run pytest tests/unit -n auto            # 单元测试
+uv run pytest tests/integration             # 集成测试
+uv run ruff check src tests                 # lint
+uv run ruff format --check src tests        # 格式
+uv run mypy src/negentropy/perceives        # 类型检查
 ```
 
-**Phase 1 完成后，在 GitHub Actions 页面会看到 workflow 暂停在 `approval` job，等待人工审批。**
+单元测试、ruff、mypy 应当全部通过。集成测试会访问真实网页、加载真实模型，部分用例依赖 GPU、浏览器或 LLM API key，缺条件时会跳过或失败，看失败原因是不是本次改动引起的。
 
-#### 人工验证与审批
-
-```bash
-# 4. 在 TestPyPI 上验证预发布版本
-pip install --index-url https://test.pypi.org/simple/ negentropy-perceives==<VERSION>
-
-# 5. 运行冒烟测试确认功能正常
-uv run negentropy-perceives --help
-
-# 6. 在 GitHub Releases 页面检查 Pre-Release 内容和 release notes
-
-# 7. 在 GitHub Actions 页面审批 production 环境
-#    Settings → Environments → production → Approve
-```
-
-**审批前检查清单：**
-
-- [ ] Pre-Release 在 GitHub Releases 页面显示正确
-- [ ] 从 TestPyPI 安装并通过冒烟测试
-- [ ] Release notes 准确无误
-- [ ] CI 日志无关键错误
-
-#### Phase 2: Release（正式发布）
-
-```bash
-# 审批通过后自动执行 release.yml Phase 2:
-#   Promote 正式 Release (prerelease=false) → PyPI 发布 (OIDC) → 更新 CHANGELOG
-```
-
-**无需额外操作——审批通过后全流程自动完成。**
-
-#### 版本号查询
+版本号写在 `apps/perceives/pyproject.toml` 的 `version` 字段，查询：
 
 ```bash
 uv run python -c "from negentropy.perceives import __version__; print(__version__)"
@@ -858,11 +580,6 @@ uv run pytest --durations=0          # 所有测试执行时间
 | **网络**   | 请求超时或连接失败           | `uv run pytest -k "not requires_network"` 或 `uv run pytest --timeout=30`                          |
 | **异步**   | 异步测试挂起或超时           | 确认 `asyncio_mode = "auto"` 已配置；加 `--timeout=60`                                             |
 | **资源**   | 内存不足或执行缓慢           | `uv run pytest -n 1` 串行执行；`rm -rf .pytest_cache/` 清理缓存                                    |
-| **CI/CD**  | 构建失败                     | 检查 CI 日志中的测试/lint 失败                                                                     |
-| **CI/CD**  | 发布失败                     | 验证 PyPI 可信发布配置与环境设置                                                                   |
-| **CI/CD**  | 代码审查未执行               | 验证 `ANTHROPIC_API_KEY` 已配置                                                                    |
-| **CI/CD**  | 审批门禁报错                 | 确认仓库 Settings → Environments → production 已创建并配置 Required Reviewers                      |
-| **CI/CD**  | Pre-Release 后 workflow 停滞 | 正常行为——需在 GitHub Actions 页面手动审批 production 环境                                         |
 
 更多调试命令详见 [用户指南 > 开发者命令速查](./user-guide.md#开发者命令速查)。
 
@@ -874,8 +591,6 @@ uv run pytest --durations=0          # 所有测试执行时间
 - [pytest 文档](https://docs.pytest.org/)
 - [Ruff 文档](https://docs.astral.sh/ruff/)
 - [MyPy 文档](https://mypy.readthedocs.io/)
-- [GitHub Actions 文档](https://docs.github.com/zh/actions)
-- [PyPI Trusted Publishers](https://docs.pypi.org/trusted-publishers/)
 
 ### 工具推荐
 

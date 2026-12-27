@@ -16,7 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### 📚 文档
 
-- **PDF 调优文档矩阵（PR4/4）** — 新增 [docs/agents/pdf-engine-selection.md](docs/agents/pdf-engine-selection.md) 决策图（含 Mermaid 流程图）、[docs/agents/apple-silicon-tuning.md](docs/agents/apple-silicon-tuning.md) Apple M 系列调优指南（含 IEEE 引用）；[docs/agents/knowledge-map.md](docs/agents/knowledge-map.md) 从 WIP 补全为完整索引；[docs/issue.md](docs/issue.md) 新增 [2026-05-17] PR1-4 决策档案。新增 [scripts/benchmark/parse_pdf_bench.py](scripts/benchmark/parse_pdf_bench.py) 端到端基准脚本，输出每 Stage `engine_used` / `elapsed_ms` / `selector_decision`，支持 `--selector` / `--device` / `--method` / `--page-range` 多维对比。
+- **PDF 调优文档矩阵（PR4/4）** — 新增 docs/agents/pdf-engine-selection.md 决策图（含 Mermaid 流程图）、docs/agents/apple-silicon-tuning.md Apple M 系列调优指南（含 IEEE 引用）；docs/agents/knowledge-map.md 从 WIP 补全为完整索引；docs/issue.md 新增 [2026-05-17] PR1-4 决策档案。新增 scripts/benchmark/parse_pdf_bench.py 端到端基准脚本，输出每 Stage `engine_used` / `elapsed_ms` / `selector_decision`，支持 `--selector` / `--device` / `--method` / `--page-range` 多维对比。
 
 ### ✨ 新增
 
@@ -25,6 +25,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **LLM 竞态评审器** — Pipeline 竞争模式新增 `LLMCompetitionJudge`，当多个引擎同时产出成功结果时，通过 LLM 从准确性、结构完整性、格式规范性三个维度进行质量评估并择优。支持 OpenAI API 兼容协议的自定义端点（`llm_api_base_url`），默认使用 `gpt-5.4-mini` 模型。LLM 不可用时自动回退到基于质量信号的启发式评分。评审器通过 `CompetitionJudgeConfig` 配置（strategy / model / temperature / max_tokens），由 `PipelineOrchestrator` 在初始化时延迟加载，不阻塞无 LLM 场景的启动。涉及文件：`pipeline/llm_judge.py`（新增）、`pipeline/scheduler.py`（judge 参数透传）、`pipeline/orchestrator.py`（初始化与注入）、`pdf/llm/client.py`（新增 `api_base_url` 支持）、`config.py`（新增 `llm_api_base_url` 字段）、`config.default.yaml`（默认模型改为 `gpt-5.4-mini`）。
 
 ### 🔧 修复
+
+- **批量转 PDF 时一份落图出错不再连累后面的** — `parse_pdfs_to_markdown` 和 `perceives parse-pdfs`（含 `--remote`）：某一份转完后图写不进去，它的正文照留，原因记在它名下，其余照转，命令行退出码仍不为 0。
+- **长文档分段缺内容时说得出缺哪几页缺什么** — 某段返回了但没有正文、或超时后只用 PyMuPDF 救回文字，都记进 `partial_failures`（带 `missing` 字段），命令行写明页码范围和缺的内容。
 
 - **空白页不再被别页的公式「填满」**：`pymupdf`、`pypdf` 路径的 Docling 公式提取读的是整本 PDF，选到空白页时会交回别页的公式并报成功。所选页面上没有文字、图片、线条时现在不跑公式提取，按正文为空处理。
 - **`image_assets` 的说明对上了实际行为**：清单怎么排、有没有占位按实际转换的引擎算（`auto` 降级到 `mineru` 时同 `mineru`）；图全没落盘时整个字段是 `None`。只改说明，行为没变。

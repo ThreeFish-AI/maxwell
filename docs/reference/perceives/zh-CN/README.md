@@ -1,4 +1,4 @@
-[English](../../README.md) | [简体中文](./README.md)
+[English](../../../../apps/perceives/README.md) | [简体中文](./README.md)
 
 <h1 align="center">Negentropy Perceives</h1>
 
@@ -9,14 +9,13 @@
 
 <p align="center">
   <a href="#quick-start"><img src="https://img.shields.io/badge/Python-3.13+-blue?logo=python&logoColor=white" alt="Python" /></a>
-  <a href="https://github.com/ThreeFish-AI/negentropy-perceives/blob/master/LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License" /></a>
-  <a href="https://pypi.org/project/negentropy-perceives/"><img src="https://img.shields.io/pypi/v/negentropy-perceives?color=orange" alt="PyPI" /></a>
-  <a href="https://github.com/ThreeFish-AI/negentropy-perceives/stargazers"><img src="https://img.shields.io/github/stars/ThreeFish-AI/negentropy-perceives?style=social" alt="Stars" /></a>
+  <a href="../../../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License" /></a>
+  <a href="https://github.com/ThreeFish-AI/maxwell/stargazers"><img src="https://img.shields.io/github/stars/ThreeFish-AI/maxwell?style=social" alt="Stars" /></a>
   <img src="https://img.shields.io/badge/status-alpha-orange?logo=statuspage&logoColor=white" alt="Alpha" />
 </p>
 
 <p align="center">
-  <b>6 MCP Tools</b> · <b>Pipeline 编排</b> · <b>5 引擎 PDF</b> · <b>LLM 智能评估</b>
+  <b>6 MCP Tools</b> · <b>Pipeline 编排</b> · <b>6 引擎 PDF</b> · <b>LLM 智能评估</b>
 </p>
 
 ---
@@ -36,10 +35,21 @@
 
 ### 1. 毫秒级装载
 
+需要 [uv](https://docs.astral.sh/uv/) 和 Python 3.13。从本仓库安装；PyPI 上的 `negentropy-perceives` 发行版不是用这份代码构建的。
+
 ```bash
-# 推荐使用 uv（需要 Python 3.13+）
-uv add negentropy-perceives
+git clone https://github.com/ThreeFish-AI/maxwell.git
+cd maxwell/apps/perceives
+uv sync   # 按锁文件装依赖
 ```
+
+不想克隆，可以直接试：
+
+```bash
+uvx --from "git+https://github.com/ThreeFish-AI/maxwell.git#subdirectory=apps/perceives" negentropy-perceives --help
+```
+
+`uvx` 这条路要下载约 800 MB（落盘约 5 GB，Apple Silicon），而且装的是依赖的最新版，不是锁定版。最新版下 MinerU 引擎（4.x 改了命令行）和 `parse-pdf -m docling` 目前用不了，`auto` 会降级到别的引擎。PDF 引擎在首次使用时还会下载模型。
 
 ### 2. 轰鸣启动引擎
 
@@ -47,7 +57,7 @@ uv add negentropy-perceives
 uv run negentropy-perceives  # 默认监听 localhost:2992，HTTP 模式
 ```
 
-> 💡 **进阶锦囊**: 首次启动时，Negentropy Percevies 会自动生成的配置至 `~/.negentropy/perceives.config.yaml`。里面潜藏着各类高阶玩法的解锁机关。
+> 💡 **进阶锦囊**: 首次启动时，Negentropy Perceives 会自动生成配置到 `~/.negentropy/perceives.config.yaml`。里面潜藏着各类高阶玩法的解锁机关。
 
 ### 3. 见证感知力
 
@@ -61,8 +71,8 @@ async def perceive_world():
             url="https://zh.wikipedia.org/wiki/熵",
         )
         print("====== 萃取原浆 ======")
-        print(result.markdown_content[:250], "......\n")
-        print(f"📊 从噪音中汲取纯净字词: {result.word_count}")
+        print(result.data.markdown_content[:250], "......\n")
+        print(f"📊 从噪音中汲取纯净字词: {result.data.word_count}")
 
 asyncio.run(perceive_world())
 ```
@@ -128,6 +138,7 @@ asyncio.run(perceive_world())
 | 引擎    | 特长                         | GPU 加速         |
 | :------ | :--------------------------- | :--------------- |
 | Docling | AI 布局分析、表格识别        | CUDA / MPS / XPU |
+| OpenDataLoader | 带坐标的版面元素与阅读顺序（需要 Java） | 只用 CPU |
 | MinerU  | 深度学习结构分析，LaTeX 公式 | CUDA / MLX       |
 | Marker  | 学术文档，Nougat 模型        | CUDA             |
 | PyMuPDF | 快速文本提取                 | —                |
@@ -135,7 +146,7 @@ asyncio.run(perceive_world())
 
 </center>
 
-> `auto` 模式按 Docling → MinerU → Marker → PyMuPDF → PyPDF 降级链自动选择。`smart` 模式启用 LLM 编排多引擎并行竞争并择优融合。
+> `auto` 模式按 Docling → OpenDataLoader → MinerU → Marker → PyMuPDF → PyPDF 降级链自动选择。`smart` 模式启用 LLM 编排多引擎并行竞争并择优融合。
 
 ---
 
@@ -157,8 +168,8 @@ asyncio.run(perceive_world())
 | :----------------------------- | :---------------------------------------------------- | :-------------- |
 | [用户指南](../user-guide.md)   | 6 个工具参数详解、MCP Server 配置、SDK 接口、高级场景 | 所有用户        |
 | [架构设计](../framework.md)    | 5 层架构、Pipeline 编排、引擎降级链、Smart 模式       | 架构师 / 贡献者 |
-| [开发指南](../development.md)  | 环境搭建、测试体系、CI/CD、PR 规范                    | 开发者          |
-| [更新日志](../../../../apps/negentropy-perceives/CHANGELOG.md) | 版本历史与变更记录                                    | 所有人          |
+| [开发指南](../development.md)  | 环境搭建、测试体系、本机检查、PR 规范                    | 开发者          |
+| [更新日志](../../../../apps/perceives/CHANGELOG.md) | 版本历史与变更记录                                    | 所有人          |
 
 </center>
 
@@ -169,10 +180,10 @@ asyncio.run(perceive_world())
 万维网页与海量非结构化文本的另一面是噪音深渊，唯有持续的代码演进方可稳步前行。若您手中正握有将混沌拉回秩序的灵感，请务必不吝赐教：
 
 1. 动键盘前，烦请顺路翻转一页 [开发指南](../development.md)
-2. 将您的重磅想法掷向 [Issue](https://github.com/ThreeFish-AI/negentropy-perceives/issues) 或直接提送带有改变战局力量的 [Pull Request](https://github.com/ThreeFish-AI/negentropy-perceives/pulls)
+2. 将您的重磅想法掷向 [Issue](https://github.com/ThreeFish-AI/maxwell/issues) 或直接提送带有改变战局力量的 [Pull Request](https://github.com/ThreeFish-AI/maxwell/pulls)
 
 ---
 
 <p align="center">
-  <a href="../../LICENSE">MIT</a> License, © 2026 <a href="https://github.com/ThreeFish-AI">ThreeFish-AI</a>
+  <a href="../../../../LICENSE">MIT</a> License, © 2026 <a href="https://github.com/ThreeFish-AI">ThreeFish-AI</a>
 </p>

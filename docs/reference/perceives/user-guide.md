@@ -30,10 +30,15 @@ Negentropy Perceives 是一个基于 [FastMCP](https://github.com/jlowin/fastmcp
 
 ### 30 秒上手
 
+需要 [uv](https://docs.astral.sh/uv/) 和 Python 3.13。不克隆仓库，直接从子目录运行：
+
 ```bash
-# 安装并启动（使用 uvx 从 GitHub 安装）
-uvx --with git+https://github.com/ThreeFish-AI/data-negentropy.perceives.git@v0.2.0a1 negentropy-perceives
+uvx --from "git+https://github.com/ThreeFish-AI/maxwell.git#subdirectory=apps/perceives" negentropy-perceives
 ```
+
+要锁定版本的依赖，按[开发指南 · 环境配置](./development.md#环境配置)从源码安装（推荐）。下文的 `uv run …` 命令都在源码目录 `apps/perceives/` 里执行。
+
+`uvx` 装的是依赖的最新版，不按 `uv.lock`：目前 MinerU 引擎（4.x 改了命令行）和 `-m docling` 在这种装法下用不了，`auto` 会降级到别的引擎。首次要下载约 800 MB（Apple Silicon，落盘约 5 GB）。
 
 服务默认以 HTTP 模式启动在 `http://localhost:2992/mcp`。
 
@@ -117,8 +122,8 @@ uv run perceives parse-pdf paper.pdf --remote http://host:2992/mcp -o out/paper.
 
 - 退出码 1，末尾一行写明原因：引擎失败带上错误输出末尾、超时或没有产出，页码超出范围写明全文几页，正文为空会提示可能是扫描件或空白页。`--remote` 连不上、参数被拒、对方没回结构化结果时也是一句原因。
 - `parse-pdf` 这时不写 `-o` 指的文件，也不搬图，原有内容保持原样。
-- `parse-pdfs` 有一份失败就退出码 1：成功的照写，失败的逐份列出原因；一份都没转出来就不写文件。
-- `auto` 转超过 60 页的文档是分段转的。只有一部分段没转出来时，正文照写，退出码 1，并写明缺哪几页。
+- `parse-pdfs` 有一份失败就退出码 1：成功的照写，失败的逐份列出原因；一份都没转出来就不写文件。某一份转完后图写不进 `images/`，这份的正文照留，原因记在它名下，其余照转。
+- `auto` 转超过 60 页的文档是分段转的。有的段没转全时，正文照写，退出码 1，并写明是第几页到第几页、缺的是什么：整段没转出来是“全部内容”，转出来但没有正文是“正文”，超时后只用 PyMuPDF 救回文字的是“图、表格版式、公式版式”。
 
 `parse-pdfs` 的图落在 `results.md` 旁边的 `images/`。几份 PDF 的图撞名而内容不同时，后面那份的图名加 `-2`、`-3`，正文里的引用一起改。
 
@@ -169,7 +174,7 @@ uv cache clean
 find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
 ```
 
-> 完整构建发布流程见[开发指南 · 发布流程](./development.md#发布流程)。
+> 开 PR 前要跑的检查与版本号位置见[开发指南 · 本机检查与版本号](./development.md#本机检查与版本号)。
 
 ### 系统调试与诊断
 
@@ -222,17 +227,21 @@ Negentropy Perceives 采用分层配置系统，按优先级从**高到低**：
 
 ### 方式一：STDIO 传输模式
 
+默认传输模式是 HTTP，走 STDIO 要把 `NEGENTROPY_PERCEIVES_TRANSPORT_MODE` 设为 `stdio`。
+
 ```json
 {
   "mcpServers": {
     "negentropy-perceives": {
-      "command": "uv",
+      "command": "uvx",
       "args": [
-        "run",
-        "--with",
-        "git+https://github.com/ThreeFish-AI/data-negentropy.perceives.git@v0.2.0a1",
+        "--from",
+        "git+https://github.com/ThreeFish-AI/maxwell.git#subdirectory=apps/perceives",
         "negentropy-perceives"
-      ]
+      ],
+      "env": {
+        "NEGENTROPY_PERCEIVES_TRANSPORT_MODE": "stdio"
+      }
     }
   }
 }
@@ -337,7 +346,7 @@ negentropy-perceives
 
 ### Claude Desktop 配置示例
 
-在 `claude_desktop_config.json` 中添加：
+在 `claude_desktop_config.json` 中添加（`--directory` 换成本机源码里的 `apps/perceives` 目录）：
 
 ```json
 {
@@ -346,11 +355,12 @@ negentropy-perceives
       "command": "uv",
       "args": [
         "run",
-        "--with",
-        "git+https://github.com/ThreeFish-AI/data-negentropy.perceives.git@v0.2.0a1",
+        "--directory",
+        "/path/to/maxwell/apps/perceives",
         "negentropy-perceives"
       ],
       "env": {
+        "NEGENTROPY_PERCEIVES_TRANSPORT_MODE": "stdio",
         "NEGENTROPY_PERCEIVES_ENABLE_JAVASCRIPT": "true",
         "NEGENTROPY_PERCEIVES_CONCURRENT_REQUESTS": "8"
       }
@@ -358,11 +368,6 @@ negentropy-perceives
   }
 }
 ```
-
-**注意事项：**
-
-- GitHub 仓库地址：`https://github.com/ThreeFish-AI/data-negentropy.perceives.git`
-- 使用当前最新稳定版本
 
 ### 安全配置建议
 
@@ -489,7 +494,7 @@ async with NegentropyPerceivesClient(
 
 #### LLM 编排（Smart 模式）
 
-`method="smart"` 使用 LLM 编排多引擎并行处理 PDF。需安装可选依赖 `litellm`（`uv pip install litellm`）。
+`method="smart"` 使用 LLM 编排多引擎并行处理 PDF。`litellm` 已是核心依赖，只需配置 LLM API Key。
 
 | 环境变量                                | 类型    | 默认值       | 约束        | 说明                                                                |
 | --------------------------------------- | ------- | ------------ | ----------- | ------------------------------------------------------------------- |
@@ -854,16 +859,17 @@ Negentropy Perceives 提供 **6 个 MCP 工具**，分布在 3 个领域模块�
 
 #### 启用 PDF 引擎（Docling / OpenDataLoader / MinerU / Marker / PyMuPDF）
 
-核心包包含 `PyMuPDF` 与 `Docling`。要让 `layout_analysis` / `table_extraction` / `formula_extraction` / `code_detection` 等 Stage 充分发挥能力（默认已切换为单引擎降级模式，rank=1 默认为 Docling/MinerU），请参照 [开发指南 · 详细环境配置](development.md#详细环境配置) 通过 `all-engines` 或单独 extras 安装可选依赖。
+Docling、MinerU、Marker、OpenDataLoader、PyMuPDF 都是核心依赖，装本程序时一起装好（OpenDataLoader 另需 Java）。默认是单引擎降级模式，各 Stage 从 rank=1 的引擎开始试。
 
-Apple Silicon 上如果希望 Docling 的 code/formula enrichment 也走 GPU 路径，需要安装 `docling-mlx` extra。它与 `marker` / `all-engines` 互斥：`mlx-vlm` 需要 `transformers>=5.1`，而当前 `marker-pdf` 需要 `transformers<5.0`。必须同时使用 Marker 时，可设置 `NEGENTROPY_PERCEIVES_PDF_DOCLING_MPS_ENRICHMENT=disable`，避免 Docling 默认 CodeFormulaV2 静默回 CPU。
+Apple Silicon 上 Docling 默认的 `CodeFormulaV2` 不支持 MPS。`NEGENTROPY_PERCEIVES_PDF_DOCLING_MPS_ENRICHMENT` 默认 `granite_mlx`，让 code/formula enrichment 走 GPU；设为 `disable` 则关掉这项。
 
 服务首次调用 PDF 管线时，日志会打印 `[PDF engines]` 可用性摘要：
 
 ```text
 [PDF engines] docling=ok(docling), mineru=missing, marker=ok(marker_pdf), pymupdf=ok(fitz)
-[PDF engines] 部分引擎未安装：mineru。参考 docs/development.md 的 all-engines extras 指引补齐依赖。
 ```
+
+某个引擎显示 `missing` 说明这个环境里导入不了它，按[开发指南 · 环境配置](./development.md#环境配置)重装依赖。
 
 每个 Stage 启动时打印 `Stage '...' 参与竞争 tools=[...]` 日志：**默认配置下** 该日志只列出单一 rank=1 引擎；启用 `competition_mode: true` 后才会看到多引擎并列竞争。
 
@@ -937,7 +943,7 @@ YAML 采用深度合并（深层差异覆盖），仅显式列出的 Stage 行�
 
 ### Python SDK
 
-[`NegentropyPerceivesClient`](../../../apps/negentropy-perceives/src/negentropy/perceives/sdk.py) 是官方 Python SDK，基于 FastMCP Client 封装，提供类型化便捷方法。
+[`NegentropyPerceivesClient`](../../../apps/perceives/src/negentropy/perceives/sdk.py) 是官方 Python SDK，基于 FastMCP Client 封装，提供类型化便捷方法。
 
 #### 连接服务
 
@@ -1069,7 +1075,7 @@ async def build_link_map(target_url: str):
 
 使用 `method="smart"` 启用 LLM 编排多引擎并行处理，自动择优融合最佳输出。适用于含公式、表格、代码、图像的复杂学术文档——让 AI 帮你挑最好的结果。
 
-**前置条件**：安装 `litellm`（`uv pip install litellm`），并配置 `OPENAI_API_KEY` 或 `NEGENTROPY_PERCEIVES_LLM_API_KEY` 环境变量。
+**前置条件**：配置 `OPENAI_API_KEY` 或 `NEGENTROPY_PERCEIVES_LLM_API_KEY` 环境变量。
 
 ```python
 async def smart_pdf_processing():
@@ -1164,7 +1170,7 @@ PDF 处理（尤其是 Docling 引擎的 OCR、表格识别、公式提取）支
 | Batch Sizes        | 自动优化                | 基于统一内存大小推断（8-32），详见下表                                                                    |
 | OCR 引擎           | macOS Vision 可选       | 自动偏好 `OcrMacOptions`（Apple Vision Framework 原生 OCR）                                               |
 | TableFormer        | 透明回退 CPU            | Docling 内部处理，无需干预                                                                                |
-| 公式降级           | Markdown 正则 + PyMuPDF | 参考 [`math_formula.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/math_formula.py) |
+| 公式降级           | Markdown 正则 + PyMuPDF | 参考 [`math_formula.py`](../../../apps/perceives/src/negentropy/perceives/pdf/math_formula.py) |
 
 > **注意**：公式提取被禁用后，系统自动通过 PyMuPDF 字体分析 + Unicode→LaTeX 映射进行降级补偿，覆盖大部分常见数学公式场景。
 
@@ -1284,6 +1290,6 @@ NEGENTROPY_PERCEIVES_ACCELERATOR_DEVICE=mps negentropy-perceives   # Apple Silic
 | 文档                                           | 内容                      | 适用读者        |
 | ---------------------------------------------- | ------------------------- | --------------- |
 | [架构设计](./framework.md)                     | 系统架构与设计原则        | 架构师 / 贡献者 |
-| [开发指南](./development.md)                   | 环境搭建、编码规范、CI/CD | 开发者          |
+| [开发指南](./development.md)                   | 环境搭建、编码规范、本机检查 | 开发者       |
 | [开发指南 > 测试](./development.md#测试)       | 测试体系与执行方法        | 开发者 / QA     |
 | [用户指南 > MCP Server 配置](#mcp-server-配置) | 环境变量与配置管理        | 运维 / 开发者   |

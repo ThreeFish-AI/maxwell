@@ -94,8 +94,7 @@ title: "Apple Silicon PDF Pipeline 调优指南"
 | `marker_inference_ram_gb` | `0`     | 透传 `INFERENCE_RAM`，建议设为统一内存的 ~50%                              |
 | `marker_num_workers`      | `0`     | 透传 `NUM_WORKERS`，受 `INFERENCE_RAM / VRAM_PER_TASK` 约束                |
 
-启用前建议在样本扫描 PDF 上对比 CPU vs MPS+FP16 的输出质量与耗时
-（原基准脚本 `scripts/benchmark/parse_pdf_bench.py` 已于 2026-09 清减移除，历史版本见 git）。
+启用前建议在样本扫描 PDF 上对比 CPU vs MPS+FP16 的输出质量与耗时。
 
 ## 6. PyMuPDF：多页并行
 
@@ -140,12 +139,12 @@ NEGENTROPY_PERCEIVES_MARKER_INFERENCE_RAM_GB=18 \
 
 ## 关联代码
 
-- 设备探测：[`pdf/hardware/detection.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/hardware/detection.py)
-- Batch 缩放：[`pdf/hardware/device_config.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/hardware/device_config.py)
-- Docling 引擎：[`pdf/engines/docling.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/docling.py)
-- MinerU 引擎：[`pdf/engines/mineru.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py)
-- Marker 引擎：[`pdf/engines/marker.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/marker.py)
-- PyMuPDF 并行：[`pipeline/stages/pdf/text_extraction.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/text_extraction.py)
+- 设备探测：[`pdf/hardware/detection.py`](../../../../apps/perceives/src/negentropy/perceives/pdf/hardware/detection.py)
+- Batch 缩放：[`pdf/hardware/device_config.py`](../../../../apps/perceives/src/negentropy/perceives/pdf/hardware/device_config.py)
+- Docling 引擎：[`pdf/engines/docling.py`](../../../../apps/perceives/src/negentropy/perceives/pdf/engines/docling.py)
+- MinerU 引擎：[`pdf/engines/mineru.py`](../../../../apps/perceives/src/negentropy/perceives/pdf/engines/mineru.py)
+- Marker 引擎：[`pdf/engines/marker.py`](../../../../apps/perceives/src/negentropy/perceives/pdf/engines/marker.py)
+- PyMuPDF 并行：[`pipeline/stages/pdf/text_extraction.py`](../../../../apps/perceives/src/negentropy/perceives/pipeline/stages/pdf/text_extraction.py)
 
 ## 参考文献 (IEEE)
 

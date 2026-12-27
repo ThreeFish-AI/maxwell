@@ -39,8 +39,8 @@ title: "Issue 处理档案"
   在 `asyncio.to_thread + asyncio.gather` 上并发；reading_order 在聚合后
   全局重排保证与串行版本一致。
 - **PR4** 基准测试矩阵 + 文档化：`scripts/benchmark/parse_pdf_bench.py` 端到端基准
-  （该一次性脚本已随 2026-09 熵减清减移除，历史版本见 git）、[docs/agents/pdf-engine-selection.md](agents/pdf-engine-selection.md)
-  决策图、[docs/agents/apple-silicon-tuning.md](agents/apple-silicon-tuning.md)
+  （该一次性脚本已随 2026-09 熵减清减移除，历史版本见 git）、[agents/pdf-engine-selection.md](agents/pdf-engine-selection.md)
+  决策图、[agents/apple-silicon-tuning.md](agents/apple-silicon-tuning.md)
   调优指南、knowledge-map 同步。
 
 ### 后续防范
@@ -49,7 +49,7 @@ title: "Issue 处理档案"
   避免 stage 直接 `init_kwargs={}` 导致 worker 端缓存 miss 与配置不可观测；
 - 新增 Stage 短路特征：仅扩展 `ProfileAwareSelector.SKIPPABLE_STAGES_BY_FEATURE`
   并补对应空 `*Output` 占位（见
-  [pipeline/orchestrator.py:_empty_output_for_stage](../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/orchestrator.py)）；
+  [pipeline/orchestrator.py:_empty_output_for_stage](../../../apps/perceives/src/negentropy/perceives/pipeline/orchestrator.py)）；
 - 新增 selector 规则**必须**带审计 metadata（`selector_decision` 字段）；
 - Marker MPS 是 opt-in（GPL-3.0 + text detection 上游警告），默认仍 CPU，
   启用前在样本扫描 PDF 上验证输出无丢字。
@@ -77,13 +77,13 @@ title: "Issue 处理档案"
 
 ### 根因
 
-1. [src/negentropy/perceives/markdown/html_preprocessor.py](../../../apps/negentropy-perceives/src/negentropy/perceives/markdown/html_preprocessor.py) 第 115-119 行（剥离 `class`/`style`）在去除 style 时同时丢弃了 `style="width:Xpx"` 中的尺寸信息。
+1. [src/negentropy/perceives/markdown/html_preprocessor.py](../../../apps/perceives/src/negentropy/perceives/markdown/html_preprocessor.py) 第 115-119 行（剥离 `class`/`style`）在去除 style 时同时丢弃了 `style="width:Xpx"` 中的尺寸信息。
 2. MarkItDown 内部基于 markdownify，`convert_img` 永远输出 `![alt](src)`，硬性丢弃 HTML 属性 `width`/`height`<sup>[[1]](#ref-markdownify-img)</sup>。
 3. CommonMark 无原生图片尺寸语法<sup>[[2]](#ref-commonmark-images)</sup>；GitHub/Notion/飞书/VSCode 均接受内嵌 HTML `<img>` 作为事实标准（CommonMark spec § 4.6 允许 HTML blocks）<sup>[[3]](#ref-commonmark-html-blocks)</sup>。
 
 ### 处理方式
 
-引入“占位符 + 后处理还原”模式（复用 [formatter.py](../../../apps/negentropy-perceives/src/negentropy/perceives/markdown/formatter.py) 已有的 `_protect_code_blocks`/`_restore_code_blocks` 思路）：
+引入“占位符 + 后处理还原”模式（复用 [formatter.py](../../../apps/perceives/src/negentropy/perceives/markdown/formatter.py) 已有的 `_protect_code_blocks`/`_restore_code_blocks` 思路）：
 
 - **`html_preprocessor.py` 新增** `ImgDimensionRegistry`、`_extract_img_dimensions`、`_register_img_placeholders`：在 `_convert_media_elements` 之后、style 剥离之前遍历 `<img>`，对带尺寸的图片登记 sentinel 并以 `NavigableString(sentinel)` 替换原节点；sentinel 采用 `XIMGPLACEHOLDER<32 hex>ENDX` 纯字母数字格式，规避 markdownify 默认开启的 `escape_asterisks`/`escape_underscores`<sup>[[4]](#ref-markdownify-escape)</sup>。
 - **`formatter.py` 新增** `_restore_image_placeholders` + `preserve_image_dimensions` 开关（默认 `True`）：在 `_basic_cleanup` 之后（避免其 `re.sub(r'\s+style="[^"]*"', "", ...)` 误清）、`_restore_code_blocks` 之前把 sentinel 还原为 `<img src=".." alt=".." [title=".."] [width="X"] [height="Y"] style="max-width:100%;height:auto;" />`，所有文本属性经 `html.escape(quote=True)` 实体化；`style="max-width:100%;height:auto;"` 始终输出以兼顾源尺寸与窄屏自适应（W3C 推荐响应式图片 pattern<sup>[[5]](#ref-whatwg-img)</sup>）。
@@ -95,9 +95,9 @@ title: "Issue 处理档案"
 ### 后续防范
 
 - 任何会改变 MarkItDown 输出形态的预处理改造，必须验证“sentinel 字面量穿透 markdownify”一项（覆盖 `*_` 转义、HTML inline 嵌套、`<a><img>` 包装三种典型路径）。
-- 修改 [formatter.py](../../../apps/negentropy-perceives/src/negentropy/perceives/markdown/formatter.py) `_basic_cleanup` 中的属性剥离正则时，需评估对内嵌 HTML `<img>` 的副作用；当前策略是**先 cleanup 再还原**，回避耦合。
+- 修改 [formatter.py](../../../apps/perceives/src/negentropy/perceives/markdown/formatter.py) `_basic_cleanup` 中的属性剥离正则时，需评估对内嵌 HTML `<img>` 的副作用；当前策略是**先 cleanup 再还原**，回避耦合。
 - 新增 `formatting_options` 开关时遵循“**新行为默认开**，回滚靠 `formatting_options={"...": False}`”的现行约定。
-- 新增图片相关后处理 pass 时，必须同时考虑 Markdown 语法 `![alt](url)` 与 HTML 语法 `<img>` 两种形式，避免 [image_embedder.py](../../../apps/negentropy-perceives/src/negentropy/perceives/markdown/image_embedder.py) 这类只匹配前者的历史正则导致功能盲区。
+- 新增图片相关后处理 pass 时，必须同时考虑 Markdown 语法 `![alt](url)` 与 HTML 语法 `<img>` 两种形式，避免 [image_embedder.py](../../../apps/perceives/src/negentropy/perceives/markdown/image_embedder.py) 这类只匹配前者的历史正则导致功能盲区。
 
 ### 同类问题影响与注意事项
 
@@ -149,7 +149,7 @@ engine_worker.docling.utils.accelerator_utils: MPS is not available in the syste
 - **Docling MPS 策略**：`DoclingEngine` 在 `device=mps` 且 `pdf.docling_mps_enrichment=granite_mlx` 时，将 `code_formula_options` 切换为 `CodeFormulaVlmOptions.from_preset("granite_docling", engine_options=MlxVlmEngineOptions())`。
 - **显式失败**：若策略要求 `granite_mlx` 但环境缺少 `mlx-vlm`，抛出 `DoclingMpsMlxUnavailableError`，提示执行 `uv sync --python 3.13 --extra docling-mlx`，不再让 Docling 静默 CPU。
 - **回退开关**：新增 `pdf.docling_mps_enrichment`，默认 `granite_mlx`；设置为 `disable` 时关闭 Docling code/formula enrichment，让 MinerU/后处理兜底。
-- **依赖建模**：新增 `docling-mlx` extra，并在 [pyproject.toml](../../../apps/negentropy-perceives/pyproject.toml) 中声明它与 `marker` / `all-engines` 冲突；保留 Marker 单独 extra 可用。
+- **依赖建模**：新增 `docling-mlx` extra，并在 [pyproject.toml](../../../apps/perceives/pyproject.toml) 中声明它与 `marker` / `all-engines` 冲突；保留 Marker 单独 extra 可用。
 - **预热复用运行时路径**：`perceives prefetch-models --engines docling` 改为调用 `DoclingEngine()._get_converter()`，覆盖 Granite Docling MLX 模型预热。
 
 ### 后续防范
@@ -177,14 +177,14 @@ engine_worker.docling.utils.accelerator_utils: MPS is not available in the syste
 
 ### 问题描述
 
-PR [#152](https://github.com/ThreeFish-AI/negentropy-perceives/pull/152) 的 `Code Review` workflow 结论为成功，但 `Run Claude PR review` step 失败并由 `github-actions` 留下两条 diff 评论：
+PR #152 的 `Code Review` workflow 结论为成功，但 `Run Claude PR review` step 失败并由 `github-actions` 留下两条 diff 评论：
 
-- [run 25491086039](https://github.com/ThreeFish-AI/negentropy-perceives/actions/runs/25491086039)
-- [run 25491508383](https://github.com/ThreeFish-AI/negentropy-perceives/actions/runs/25491508383)
+- run 25491086039
+- run 25491508383
 
 评论内容为 `Claude encountered an error`，属于 action 级异常提示，不是代码审查发现。
 
-修复 symlink 后，[run 25491978040](https://github.com/ThreeFish-AI/negentropy-perceives/actions/runs/25491978040) 继续暴露第二个外部配置问题：`ANTHROPIC_API_KEY` secret 存在但被 Anthropic API 判定为 `Invalid API key`，同样会触发 sticky error comment。
+修复 symlink 后，run 25491978040 继续暴露第二个外部配置问题：`ANTHROPIC_API_KEY` secret 存在但被 Anthropic API 判定为 `Invalid API key`，同样会触发 sticky error comment。
 
 ### 表因
 
@@ -237,7 +237,7 @@ fi
 
 ### 问题描述
 
-PR [#152](https://github.com/ThreeFish-AI/negentropy-perceives/pull/152) 的 GitHub Actions `Security Audit` Job 失败（[run 25491086046](https://github.com/ThreeFish-AI/negentropy-perceives/actions/runs/25491086046)）。`bandit` 静态扫描通过，失败点集中在 `pip-audit` 依赖漏洞扫描。
+PR #152 的 GitHub Actions `Security Audit` Job 失败（run 25491086046）。`bandit` 静态扫描通过，失败点集中在 `pip-audit` 依赖漏洞扫描。
 
 ### 表因
 
@@ -259,7 +259,7 @@ python-multipart 0.0.26  CVE-2026-42561 0.0.27
 
 ### 处理方式
 
-最小依赖升级：仅执行 `uv lock --upgrade-package pip --upgrade-package python-multipart`，更新 [uv.lock](../../../apps/negentropy-perceives/uv.lock) 中两个受影响包：
+最小依赖升级：仅执行 `uv lock --upgrade-package pip --upgrade-package python-multipart`，更新 [uv.lock](../../../apps/perceives/uv.lock) 中两个受影响包：
 
 - `pip 26.0.1 -> 26.1.1`
 - `python-multipart 0.0.26 -> 0.0.27`
@@ -363,7 +363,7 @@ python-multipart 0.0.26  CVE-2026-42561 0.0.27
 5. **prose_like_cells 偏置**：信号 a 的 `rows>20 + cols<=5` 条件与学术论文真实长表（参数对比 / 消融实验 / 配置清单）严重重叠。
 
 ### 处理方式
-分七条正交战线，详见 commit 与 [docs/development.md](development.md)：
+分七条正交战线，详见 commit 与 [development.md](development.md)：
 
 1. **超时分级**：layout=360s / table=300s / formula=300s / code=120s；顶层 `task_timeout_seconds: 900`；新增 `pdf_stage_timeout_multiplier` 全局倍率；
 2. **早胜取消**：`StageScheduler._run_competition` 新增 `early_win_cancel/min_rank/grace_seconds` 参数；rank=1 工具胜出后 grace 期内取消其余候选；
@@ -421,7 +421,7 @@ python-multipart 0.0.26  CVE-2026-42561 0.0.27
 ## [2026-04-26] CI Security Audit 因新 CVE-2026-3219 阻塞主管线
 
 ### 问题描述
-GitHub Actions 在 `master` 与 `feature/1.x.x` 上的 `CI` workflow 失败（[run 24956281994](https://github.com/ThreeFish-AI/negentropy-perceives/actions/runs/24956281994)）。失败 Job 为 `Security Audit`，失败步骤为 `Run pip-audit vulnerability scan`，致使后续 `Test on macos-latest` / `Test on windows-latest` 因依赖关系被跳过。
+GitHub Actions 在 `master` 与 `feature/1.x.x` 上的 `CI` workflow 失败（run 24956281994）。失败 Job 为 `Security Audit`，失败步骤为 `Run pip-audit vulnerability scan`，致使后续 `Test on macos-latest` / `Test on windows-latest` 因依赖关系被跳过。
 
 ### 表因
 `pip-audit` 在该步骤里以非零码退出，输出：

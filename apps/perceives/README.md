@@ -1,4 +1,4 @@
-[English](./README.md) | [简体中文](../../docs/i18n/zh-CN/README.md)
+[English](./README.md) | [简体中文](../../docs/reference/perceives/zh-CN/README.md)
 
 <h1 align="center">Negentropy Perceives</h1>
 
@@ -9,14 +9,13 @@
 
 <p align="center">
   <a href="#quick-start"><img src="https://img.shields.io/badge/Python-3.13+-blue?logo=python&logoColor=white" alt="Python" /></a>
-  <a href="https://github.com/ThreeFish-AI/negentropy-perceives/blob/master/LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License" /></a>
-  <a href="https://pypi.org/project/negentropy-perceives/"><img src="https://img.shields.io/pypi/v/negentropy-perceives?color=orange" alt="PyPI" /></a>
-  <a href="https://github.com/ThreeFish-AI/negentropy-perceives/stargazers"><img src="https://img.shields.io/github/stars/ThreeFish-AI/negentropy-perceives?style=social" alt="Stars" /></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License" /></a>
+  <a href="https://github.com/ThreeFish-AI/maxwell/stargazers"><img src="https://img.shields.io/github/stars/ThreeFish-AI/maxwell?style=social" alt="Stars" /></a>
   <img src="https://img.shields.io/badge/status-alpha-orange?logo=statuspage&logoColor=white" alt="Alpha" />
 </p>
 
 <p align="center">
-  <b>6 MCP Tools</b> · <b>Pipeline Orchestration</b> · <b>5-Engine PDF Decoding</b> · <b>LLM Smart Evaluation</b>
+  <b>6 MCP Tools</b> · <b>Pipeline Orchestration</b> · <b>6-Engine PDF Decoding</b> · <b>LLM Smart Evaluation</b>
 </p>
 
 ---
@@ -36,10 +35,21 @@ In the vast ecosystem of AI agent projects, the "dirty work" of information perc
 
 ### 1. Millisecond Loading
 
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.13. Install from this repository; the `negentropy-perceives` releases on PyPI were not built from this code.
+
 ```bash
-# We recommend using uv (Python 3.13+ required)
-uv add negentropy-perceives
+git clone https://github.com/ThreeFish-AI/maxwell.git
+cd maxwell/apps/perceives
+uv sync   # installs the locked dependency versions
 ```
+
+To try it without cloning:
+
+```bash
+uvx --from "git+https://github.com/ThreeFish-AI/maxwell.git#subdirectory=apps/perceives" negentropy-perceives --help
+```
+
+The `uvx` route downloads about 800 MB (about 5 GB on disk, Apple Silicon) and resolves the newest dependency releases instead of the locked ones. With those, the MinerU engine (4.x changed its command line) and `parse-pdf -m docling` currently fail, and `auto` falls back to other engines. PDF engines fetch their models on first use.
 
 ### 2. Ignite the Engine
 
@@ -61,8 +71,8 @@ async def perceive_world():
             url="https://en.wikipedia.org/wiki/Entropy",
         )
         print("====== Pure Nectar Extracted ======")
-        print(result.markdown_content[:250], "......\n")
-        print(f"📊 Pure words retrieved from the noise: {result.word_count}")
+        print(result.data.markdown_content[:250], "......\n")
+        print(f"📊 Pure words retrieved from the noise: {result.data.word_count}")
 
 asyncio.run(perceive_world())
 ```
@@ -82,7 +92,7 @@ Add the following to your `claude_desktop_config.json` in Claude Desktop:
 }
 ```
 
-> Supports three transport modes: STDIO (local dev), HTTP (production-recommended), and SSE (compatibility mode). See the [User Guide](../../docs/README.md#mcp-server-配置) for the comprehensive configuration.
+> Supports three transport modes: STDIO (local dev), HTTP (production-recommended), and SSE (compatibility mode). See the [User Guide](../../docs/reference/perceives/user-guide.md#mcp-server-配置) for the comprehensive configuration.
 
 ---
 
@@ -128,6 +138,7 @@ Add the following to your `claude_desktop_config.json` in Claude Desktop:
 | Engine  | Specialty                               | GPU Acceleration |
 | :------ | :-------------------------------------- | :--------------- |
 | Docling | AI layout analysis, table recognition   | CUDA / MPS / XPU |
+| OpenDataLoader | Element boxes and reading order (needs Java) | — (CPU) |
 | MinerU  | Deep learning structure analysis, LaTeX | CUDA / MLX       |
 | Marker  | Academic documents, Nougat model        | CUDA             |
 | PyMuPDF | Lightning-fast text extraction          | —                |
@@ -135,7 +146,7 @@ Add the following to your `claude_desktop_config.json` in Claude Desktop:
 
 </center>
 
-> In `auto` mode, the system cascades through a graceful degradation chain: Docling → MinerU → Marker → PyMuPDF → PyPDF. Activating `smart` mode enlists an LLM to orchestrate a competitive parallel run across engines, ultimately fusing the optimum output.
+> In `auto` mode, the system cascades through a graceful degradation chain: Docling → OpenDataLoader → MinerU → Marker → PyMuPDF → PyPDF. Activating `smart` mode enlists an LLM to orchestrate a competitive parallel run across engines, ultimately fusing the optimum output.
 
 ---
 
@@ -153,12 +164,12 @@ A 5-tier orthogonal architecture: SDK → MCP Tools → Pipeline Orchestration �
 
 <center>
 
-| Document                                   | Content                                                                   | Who is it for             |
-| :----------------------------------------- | :------------------------------------------------------------------------ | :------------------------ |
-| [User Guide](../../docs/README.md)         | Deep dive into 6 tools, MCP Server setup, SDK interfaces, advanced tweaks | All Users                 |
-| [Architecture Design](../../docs/concepts/framework.md) | 5-tier architecture, Pipeline orchestration, engine fallbacks, Smart Mode | Architects / Contributors |
-| [Developer Guide](../../docs/concepts/operations/development.md)   | Environment setup, test framework, CI/CD, PR guidelines                   | Developers                |
-| [Changelog](CHANGELOG.md)                  | Release history and change logs                                           | Everyone                  |
+| Document                                                                 | Content                                                                   | Who is it for             |
+| :----------------------------------------------------------------------- | :------------------------------------------------------------------------ | :------------------------ |
+| [User Guide](../../docs/reference/perceives/user-guide.md)               | Deep dive into 6 tools, MCP Server setup, SDK interfaces, advanced tweaks | All Users                 |
+| [Architecture Design](../../docs/reference/perceives/framework.md)       | 5-tier architecture, Pipeline orchestration, engine fallbacks, Smart Mode | Architects / Contributors |
+| [Developer Guide](../../docs/reference/perceives/development.md)         | Environment setup, test framework, local checks, PR guidelines            | Developers                |
+| [Changelog](CHANGELOG.md)                                                | Release history and change logs                                           | Everyone                  |
 
 </center>
 
@@ -168,11 +179,11 @@ A 5-tier orthogonal architecture: SDK → MCP Tools → Pipeline Orchestration �
 
 Beyond the World Wide Web and massive unstructured texts lies an abyss of noise. Only through relentless code evolution can we forge ahead steadily. If you hold the inspiration to pull chaos back into order, please do not hesitate to share:
 
-1. Before striking your keyboard, flip through the [Developer Guide](../../docs/concepts/operations/development.md) along the way.
-2. Hurl your paradigm-shifting ideas at our [Issues](https://github.com/ThreeFish-AI/negentropy-perceives/issues) or directly submit a [Pull Request](https://github.com/ThreeFish-AI/negentropy-perceives/pulls) armed with game-changing power.
+1. Before striking your keyboard, flip through the [Developer Guide](../../docs/reference/perceives/development.md) along the way.
+2. Hurl your paradigm-shifting ideas at our [Issues](https://github.com/ThreeFish-AI/maxwell/issues) or directly submit a [Pull Request](https://github.com/ThreeFish-AI/maxwell/pulls) armed with game-changing power.
 
 ---
 
 <p align="center">
-  <a href="LICENSE">MIT</a> License, © 2026 <a href="https://github.com/ThreeFish-AI">ThreeFish-AI</a>
+  <a href="../../LICENSE">MIT</a> License, © 2026 <a href="https://github.com/ThreeFish-AI">ThreeFish-AI</a>
 </p>

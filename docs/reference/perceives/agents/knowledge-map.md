@@ -4,14 +4,7 @@ title: "Knowledge Map · 知识索引"
 ---
 # Knowledge Map（知识索引）
 
-本项目所有文档与关键模块的索引入口，按主题分组。文档目录变更时**必须**
-同步更新本表（AGENTS.md 「Knowledge Map」条款）。
-
-## 协作约定
-
-- `AGENTS.md` — 工程行为准则、命令规范、Pre-commit 流程。
-- `browser-validation.md` — 浏览器自动化与登录态约束。
-- `reference-specifications.md` — IEEE 引用规范。
+转换程序参考文档与关键模块的索引入口，按主题分组。文档目录变更时同步更新本表。
 
 ## PDF Pipeline
 
@@ -22,7 +15,7 @@ title: "Knowledge Map · 知识索引"
   调优指南：设备探测、代次缩放、Docling/MinerU/Marker 各引擎的 MPS 策略、
   PyMuPDF 多页并行。
 - [../framework.md](../framework.md) — PDF/Webpage 双 Pipeline 整体架构、
-  10 Stage 流程、5 级引擎降级链。
+  10 Stage 流程、6 级引擎降级链。
 - [../user-guide.md](../user-guide.md) — MCP 工具使用指南。
 - [../issue.md](../issue.md) — 历史 Issue 摘要与教训。
 
@@ -32,10 +25,10 @@ title: "Knowledge Map · 知识索引"
   `test_chip_generation.py`、`test_pymupdf_parallel.py`、
   `test_engine_init_kwargs.py` 等）
 - 集成：`tests/integration/`
-- 运行：[`scripts/test/run-tests.sh`](../../../../apps/negentropy-perceives/scripts/test/run-tests.sh)
+- 运行：[`scripts/test/run-tests.sh`](../../../../apps/perceives/scripts/test/run-tests.sh)
 
 ## 配置
 
-- 默认配置：[`src/negentropy/perceives/config.default.yaml`](../../../../apps/negentropy-perceives/src/negentropy/perceives/config.default.yaml)
-- Settings 定义：[`src/negentropy/perceives/config.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/config.py)
+- 默认配置：[`src/negentropy/perceives/config.default.yaml`](../../../../apps/perceives/src/negentropy/perceives/config.default.yaml)
+- Settings 定义：[`src/negentropy/perceives/config.py`](../../../../apps/perceives/src/negentropy/perceives/config.py)
 - 环境变量前缀：`NEGENTROPY_PERCEIVES_`
