@@ -1,0 +1,43 @@
+%%source: docs/research/cognitive-context/011-horizon-context.md §1 问题与病灶
+%%slug: cognitive-context/horizon-context--problem-to-mechanisms
+%%type: dataflow
+%%derived: archify dataflow v1, authored from source mermaid
+flowchart LR
+    subgraph "三类问题现象"
+        S1["对账崩塌<br/>同一问题两个数：$14.2M 与 $12.8M"]
+        S2["裸问大面积答错<br/>约 25%，独立测得 21%<br/>不知道 amt_ttl_pre_dsc 存什么"]
+        S3["访问控制管不住新提问者<br/>Agent 默认继承用户全部权限"]
+    end
+    RC["语义无人治理<br/>三类现象的共同根源"]
+    subgraph "三个根因"
+        P1["口径散落<br/>没有唯一权威定义处"]
+        P2["执行算错<br/>定义对了，合法 SQL 照样出错数"]
+        P3["访问控制被绕过<br/>策略长在应用层或 BI 层"]
+    end
+    subgraph "定义与执法"
+        M1["M1 语义视图<br/>口径单点 × 查询期重算"]
+        M2["M2 行列级访问策略<br/>查询期由引擎求值"]
+        M3["M3 语义级治理<br/>定义与执法同体"]
+        M6["M6 Agent Identity<br/>会话可识别，权限只减不增"]
+    end
+    subgraph "背书、对账、纳管"
+        M4["M4 应答层验证锚定<br/>人工核验的问答对"]
+        M5["M5 端到端列级血缘<br/>每个数查得出来源链"]
+        M7["M7 标签驱动策略传播<br/>新增敏感列自动纳管"]
+    end
+    SUP["§3.1–§3.3 供给与外达<br/>富化、检索、出口；不承重"]
+    S1 -->|表现| RC
+    S2 -->|表现| RC
+    S3 -->|表现| RC
+    RC -->|根因| P1
+    RC -->|根因| P2
+    RC -->|根因| P3
+    P1 -->|定义对象化| M1
+    P2 -->|查询期重算| M1
+    P3 -->|引擎层生效| M2
+    P3 -->|执法同体| M3
+    P3 -->|权限上界| M6
+    M1 -->|引用仍需背书| M4
+    M4 -->|事后追问| M5
+    M7 -->|标签驱动| M2
+    SUP -->|供给定义| M1

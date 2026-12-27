@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "dataflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "docs/diagrams/horizon-context--problem-to-mechanisms/horizon-context--problem-to-mechanisms.json",
+    "sha256": "3d63ddcbc578dd6443106f4e1bbba9b6adf9c35dec44e494607f19825fe372cf",
+    "bytes": 5828
+  },
+  "artifact": {
+    "path": "docs/assets/architecture/cognitive-context/horizon-context--problem-to-mechanisms.html",
+    "sha256": "98d0e0427610790d694bf0838248159d8e4c92337174802f79a5eabee3f31af6",
+    "bytes": 1223358
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "docs/assets/architecture/cognitive-context/horizon-context--problem-to-mechanisms.finalize.json",
+    "summaryReceipt": "docs/assets/architecture/cognitive-context/horizon-context--problem-to-mechanisms.finalize-summary.json",
+    "browserCheckReceipt": "docs/assets/architecture/cognitive-context/horizon-context--problem-to-mechanisms.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.4.0",
+    "availableVersion": "3.4.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-26T15:45:09.385Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6462,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

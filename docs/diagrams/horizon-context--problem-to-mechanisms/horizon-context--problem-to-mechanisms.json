@@ -1,0 +1,272 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "三类问题现象，一个根源，七个机制",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/cognitive-context/horizon-context--problem-to-mechanisms.html",
+    "legend": {
+      "entries": {
+        "default": {
+          "label": "对应关系"
+        },
+        "emphasis": {
+          "label": "根因到定义机制"
+        },
+        "security": {
+          "label": "访问控制"
+        },
+        "dashed": {
+          "label": "供给（不承重）"
+        },
+        "database": {
+          "label": "定义与账本"
+        }
+      }
+    }
+  },
+  "stages": [
+    {
+      "label": "问题现象"
+    },
+    {
+      "label": "共同根源"
+    },
+    {
+      "label": "三个根因"
+    },
+    {
+      "label": "定义与执法"
+    },
+    {
+      "label": "背书 · 对账 · 纳管"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "s1",
+      "type": "external",
+      "label": "对账崩塌",
+      "sublabel": "两个数：$14.2M 与 $12.8M",
+      "stage": 0
+    },
+    {
+      "id": "s2",
+      "type": "external",
+      "label": "裸问大面积答错",
+      "sublabel": "约 25%，独立测得 21%",
+      "stage": 0,
+      "tag": "看不懂 amt_ttl_pre_dsc"
+    },
+    {
+      "id": "s3",
+      "type": "external",
+      "label": "访问控制管不住",
+      "sublabel": "Agent 默认继承一切权限",
+      "stage": 0
+    },
+    {
+      "id": "rc",
+      "type": "messagebus",
+      "label": "语义无人治理",
+      "sublabel": "三类现象的共同根源",
+      "stage": 1
+    },
+    {
+      "id": "p1",
+      "type": "messagebus",
+      "label": "口径散落",
+      "sublabel": "没有唯一权威定义处",
+      "stage": 2
+    },
+    {
+      "id": "p2",
+      "type": "messagebus",
+      "label": "执行算错",
+      "sublabel": "合法 SQL 照样出错数",
+      "stage": 2
+    },
+    {
+      "id": "p3",
+      "type": "security",
+      "label": "访问控制被绕过",
+      "sublabel": "策略长在应用层或 BI 层",
+      "stage": 2
+    },
+    {
+      "id": "sup",
+      "type": "cloud",
+      "label": "§3.1–§3.3 供给与外达",
+      "sublabel": "富化、检索、出口；不承重",
+      "stage": 3
+    },
+    {
+      "id": "m1",
+      "type": "database",
+      "label": "M1 语义视图",
+      "sublabel": "口径单点 × 查询期重算",
+      "stage": 3
+    },
+    {
+      "id": "m2",
+      "type": "security",
+      "label": "M2 行列级访问策略",
+      "sublabel": "查询期由引擎求值",
+      "stage": 3
+    },
+    {
+      "id": "m3",
+      "type": "security",
+      "label": "M3 语义级治理",
+      "sublabel": "定义与执法同体",
+      "stage": 3
+    },
+    {
+      "id": "m6",
+      "type": "security",
+      "label": "M6 Agent Identity",
+      "sublabel": "会话可识别，权限只减不增",
+      "stage": 3
+    },
+    {
+      "id": "m5",
+      "type": "database",
+      "label": "M5 端到端列级血缘",
+      "sublabel": "每个数查得出来源链",
+      "stage": 4
+    },
+    {
+      "id": "m4",
+      "type": "backend",
+      "label": "M4 应答层验证锚定",
+      "sublabel": "人工核验的问答对",
+      "stage": 4
+    },
+    {
+      "id": "m7",
+      "type": "backend",
+      "label": "M7 标签驱动策略传播",
+      "sublabel": "新增敏感列自动纳管",
+      "stage": 4
+    }
+  ],
+  "flows": [
+    {
+      "id": "s1-rc",
+      "from": "s1",
+      "to": "rc",
+      "label": "表现"
+    },
+    {
+      "id": "s2-rc",
+      "from": "s2",
+      "to": "rc",
+      "label": "表现"
+    },
+    {
+      "id": "s3-rc",
+      "from": "s3",
+      "to": "rc",
+      "label": "表现"
+    },
+    {
+      "id": "rc-p1",
+      "from": "rc",
+      "to": "p1",
+      "label": "根因"
+    },
+    {
+      "id": "rc-p2",
+      "from": "rc",
+      "to": "p2",
+      "label": "根因"
+    },
+    {
+      "id": "rc-p3",
+      "from": "rc",
+      "to": "p3",
+      "label": "根因"
+    },
+    {
+      "id": "p1-m1",
+      "from": "p1",
+      "to": "m1",
+      "label": "定义对象化",
+      "variant": "emphasis"
+    },
+    {
+      "id": "p2-m1",
+      "from": "p2",
+      "to": "m1",
+      "label": "查询期重算",
+      "variant": "emphasis"
+    },
+    {
+      "id": "p3-m2",
+      "from": "p3",
+      "to": "m2",
+      "label": "引擎层生效",
+      "variant": "security"
+    },
+    {
+      "id": "p3-m3",
+      "from": "p3",
+      "to": "m3",
+      "label": "执法同体",
+      "variant": "security"
+    },
+    {
+      "id": "p3-m6",
+      "from": "p3",
+      "to": "m6",
+      "label": "权限上界",
+      "variant": "security"
+    },
+    {
+      "id": "sup-m1",
+      "from": "sup",
+      "to": "m1",
+      "label": "供给定义",
+      "variant": "dashed"
+    },
+    {
+      "id": "m1-m4",
+      "from": "m1",
+      "to": "m4",
+      "label": "引用仍需背书"
+    },
+    {
+      "id": "m4-m5",
+      "from": "m4",
+      "to": "m5",
+      "label": "事后追问"
+    },
+    {
+      "id": "m7-m2",
+      "from": "m7",
+      "to": "m2",
+      "label": "标签驱动"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "一句话结论",
+      "items": [
+        "三类问题现象是「语义无人治理」这一个共同根源的三种表现",
+        "七个机制按「定义→执法→背书→对账→纳管」封住五个面",
+        "§3.1–§3.3 只做供给与外达，不承重"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "数字出处",
+      "items": [
+        "$14.2M 与 $12.8M 是 Snowflake 介绍 Horizon Context 时的开场例子",
+        "约 25% 是 Snowflake 内部产品分析题的准确率",
+        "21% 是 Snowflake 转述的 Anthropic 独立测得，非一手发表"
+      ]
+    }
+  ]
+}

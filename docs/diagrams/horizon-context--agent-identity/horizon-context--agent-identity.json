@@ -1,0 +1,264 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Agent Identity：识别入口、会话权限上界与归因审计",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/cognitive-context/horizon-context--agent-identity.html",
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "识别入口"
+        },
+        "security": {
+          "label": "身份与权限判定"
+        },
+        "database": {
+          "label": "权限与审计记录"
+        },
+        "backend": {
+          "label": "查询"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "entry",
+      "label": "入口打标"
+    },
+    {
+      "id": "bound",
+      "label": "交集上界与审计"
+    },
+    {
+      "id": "ex",
+      "label": "拒绝",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "id",
+    "ceil",
+    "query"
+  ],
+  "nodes": [
+    {
+      "id": "e1",
+      "lane": "entry",
+      "type": "external",
+      "label": "原生 Agent",
+      "col": 0,
+      "yOffset": -105,
+      "width": 190
+    },
+    {
+      "id": "e2",
+      "lane": "entry",
+      "type": "external",
+      "label": "托管 MCP",
+      "col": 0,
+      "yOffset": -35,
+      "width": 190
+    },
+    {
+      "id": "e3",
+      "lane": "entry",
+      "type": "external",
+      "label": "OAuth 接入",
+      "sublabel": "IS_AGENTIC=TRUE",
+      "col": 0,
+      "yOffset": 35,
+      "width": 190
+    },
+    {
+      "id": "e4",
+      "lane": "entry",
+      "type": "external",
+      "label": "SERVICE_AGENT 用户",
+      "col": 0,
+      "yOffset": 105,
+      "width": 190
+    },
+    {
+      "id": "id",
+      "lane": "entry",
+      "type": "security",
+      "label": "识别为 Agent 会话",
+      "sublabel": "四种入口都算",
+      "col": 1,
+      "height": 112
+    },
+    {
+      "id": "user",
+      "lane": "bound",
+      "type": "database",
+      "label": "用户 RBAC",
+      "sublabel": "用户当前权限",
+      "col": 0,
+      "yOffset": -40,
+      "width": 150
+    },
+    {
+      "id": "rss",
+      "lane": "bound",
+      "type": "security",
+      "label": "RSS 允许面",
+      "sublabel": "会话策略声明",
+      "tag": "会话期内锁死",
+      "col": 0,
+      "yOffset": 40,
+      "width": 150
+    },
+    {
+      "id": "ceil",
+      "lane": "bound",
+      "type": "security",
+      "label": "实际权限 = RBAC ∩ RSS",
+      "sublabel": "只减不增",
+      "tag": "每次查询实时求值",
+      "col": 1
+    },
+    {
+      "id": "query",
+      "lane": "bound",
+      "type": "backend",
+      "label": "范围内的查询",
+      "sublabel": "列值由策略管",
+      "tag": "IS_AGENT_ACTIVATED 变严",
+      "col": 2
+    },
+    {
+      "id": "qh",
+      "lane": "bound",
+      "type": "database",
+      "label": "QUERY_HISTORY.agent_type",
+      "sublabel": "哪类 Agent 干的",
+      "col": 3,
+      "yOffset": -40
+    },
+    {
+      "id": "ah",
+      "lane": "bound",
+      "type": "database",
+      "label": "ACCESS_HISTORY.agents_info",
+      "sublabel": "调用链上每一层",
+      "col": 3,
+      "yOffset": 40
+    },
+    {
+      "id": "deny",
+      "lane": "ex",
+      "type": "security",
+      "label": "拒绝",
+      "sublabel": "交集为空",
+      "tag": "既有会话即刻失去",
+      "col": 1
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1-id",
+      "from": "e1",
+      "to": "id",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e2-id",
+      "from": "e2",
+      "to": "id",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e3-id",
+      "from": "e3",
+      "to": "id",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e4-id",
+      "from": "e4",
+      "to": "id",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "id-ceil",
+      "from": "id",
+      "to": "ceil",
+      "label": "受上界约束",
+      "variant": "emphasis"
+    },
+    {
+      "id": "user-ceil",
+      "from": "user",
+      "to": "ceil",
+      "label": "回收即刻生效"
+    },
+    {
+      "id": "rss-ceil",
+      "from": "rss",
+      "to": "ceil",
+      "label": "设上界"
+    },
+    {
+      "id": "ceil-query",
+      "from": "ceil",
+      "to": "query",
+      "label": "范围内放行",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ceil-deny",
+      "from": "ceil",
+      "to": "deny",
+      "label": "交集为空",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "query-qh",
+      "from": "query",
+      "to": "qh",
+      "label": "记类型"
+    },
+    {
+      "id": "query-ah",
+      "from": "query",
+      "to": "ah",
+      "label": "记调用链"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "两层身份治理",
+      "items": [
+        "识别与归因：查询历史记下是哪类 Agent，访问历史记下调用链上每一层 Agent",
+        "会话权限上界：实际权限 = 用户 RBAC ∩ RSS 允许面，只减不增",
+        "分工：RSS 管够得着哪些库哪些操作，策略管范围内哪些列值可见"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "端到端走查",
+      "items": [
+        "管理员设 RSS 后，用户开 Agent 会话",
+        "管理员回收该用户的 orders 权限后，Agent 查 orders 时交集为空，被拒绝",
+        "会话仍活跃、上界仍锁死，其余权限不受牵连"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "已知限制",
+      "items": [
+        "用户自管 RSS（CoCo CLI/Desktop）仍私预",
+        "上界只约束 Agent 活跃期，同一会话的非 Agent 流量不受影响"
+      ]
+    }
+  ]
+}

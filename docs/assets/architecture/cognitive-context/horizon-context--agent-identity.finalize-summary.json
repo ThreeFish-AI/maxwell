@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "docs/diagrams/horizon-context--agent-identity/horizon-context--agent-identity.json",
+    "sha256": "1837eed8befcc1be1e3773fcb5161117e0f0d00c64b8af9412afd349fe2b59e8",
+    "bytes": 5704
+  },
+  "artifact": {
+    "path": "docs/assets/architecture/cognitive-context/horizon-context--agent-identity.html",
+    "sha256": "dfdf0b1528d61e1f29ad85f03caa78de0aaf46467714133acbb4d9cf3d488648",
+    "bytes": 1217180
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "docs/assets/architecture/cognitive-context/horizon-context--agent-identity.finalize.json",
+    "summaryReceipt": "docs/assets/architecture/cognitive-context/horizon-context--agent-identity.finalize-summary.json",
+    "browserCheckReceipt": "docs/assets/architecture/cognitive-context/horizon-context--agent-identity.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.4.0",
+    "availableVersion": "3.4.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-26T15:45:09.385Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3042,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}
