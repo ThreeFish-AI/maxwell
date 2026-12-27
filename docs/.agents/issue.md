@@ -2225,7 +2225,7 @@
   6. **extracting 阶段计数静默**：`maybe_report_chunk_progress` 仅更新 `progress_percent`，未把 `len(all_entities) / len(all_relations)` 累计同步到 `build_run`；resolving 阶段才补 132/152。
   7. **relations_synced 计数虚高**：[`entity_service.sync_relation`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy/src/negentropy/knowledge/graph/entity_service.py) 在端点缺失 / 重复三元组时 **silent return**（非 raise），caller `try: … relations_synced += 1` 把跳过当成功。152 → 143 静默丢失 9 条关系长期不可观测（日志级别 `debug`）。
 - **处理方式**（7 项最小干预正交修复，提交 949d77e1）：
-  1. **PageRank/Community SQL**：[`graph_algorithms.py:200-212`、`454`](https://github.com/ThreeFish-AI/negentropy/blob/dda324d8c/apps/negentropy/src/negentropy/knowledge/graph/graph_algorithms.py#L200-L212) 改为 `CAST(:eid_n AS uuid)` / `CAST(:cid AS uuid)` 占位符级显式 cast；AS 子句仅声明列名。同型扫荡覆盖两处。
+  1. **PageRank/Community SQL**：[`graph_algorithms.py:142-160`、`368-384`](https://github.com/ThreeFish-AI/negentropy/blob/949d77e1c/apps/negentropy/src/negentropy/knowledge/graph/graph_algorithms.py#L142-L160) 改为 `CAST(:eid_n AS uuid)` / `CAST(:cid AS uuid)` 占位符级显式 cast；AS 子句仅声明列名。同型扫荡覆盖两处。
   2. **Leiden 直连**：[`graph_algorithms.py:34-89`](https://github.com/ThreeFish-AI/negentropy/blob/7588019a5/apps/negentropy/src/negentropy/knowledge/graph/graph_algorithms.py) 增 `_run_leiden()` 经由 `igraph + leidenalg.RBConfigurationVertexPartition`；`compute_communities` 替换原 dispatch wrapper 调用；首层 Leiden 失败一次性降级到 Louvain，避免多 resolution 重复触发同型错误。[`pyproject.toml`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy/pyproject.toml) 追加 `igraph>=0.11` hard dep（与 `leidenalg>=0.10` 协同）。
   3. **drop_params 透传**：[`extractors.py:285-340`](https://github.com/ThreeFish-AI/negentropy/blob/7588019a5/apps/negentropy/src/negentropy/knowledge/graph/extractors.py) `call_llm_with_retry` 增可选参数 `extra_kwargs: dict`，幂等设置 `litellm.drop_params = True`，按 `_PROTECTED_KEYS = {"model","messages","temperature","timeout","num_retries","max_retries","max_tokens"}` 过滤外部覆盖；[`community_summarizer.py::_call_llm`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy/src/negentropy/knowledge/graph/community_summarizer.py) 解析 `resolve_llm_config()` 后透传 `extra_kwargs`（caller 显式指定 model 时仅保留 `drop_params` 字段避免凭证错配）。
   4. **Embedding hint**：[`embedding.py::_build_embedding_failure_hint`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy/src/negentropy/knowledge/ingestion/embedding.py) 检测已知"invalid prompts"模式 → 输出含 `NATIVE_GEMINI_BASE_URL` / 切换 openai embedding 建议的 actionable hint，写入 `embedding_request_failed` / `batch_embedding_request_failed` 结构化日志的 `hint` 字段。
@@ -4090,7 +4090,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 
 - **表因**：三集 README 的复现命令写 `--style passionate --ref …/me-1.wav`，而 [VOICE-CLONING.md](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/VOICE-CLONING.md) §5 推荐位已迁至 `sunny`/`sunny-steady` + `me-bright.wav`（PR #1107）——文档间口径分叉且无任何机制提示。
 - **根因**：**无分集声明式配置**。可执行参数以复制粘贴形式散落三份 README，推荐位一迁移，旧命令全部变成「合法但错误」——`{id}.mp3` 单槽位 + 摘要含 style/ref_sha1（tts.py `digest_indextts`），照旧命令跑会把整集克隆音频静默改写成 deprecated 风格（179–228 句、数小时级返工）。
-- **处理方式**：① 每集新增 `pipeline.toml`（episode/narration/tts/render 四节）作为可执行参数唯一来源，README 只留 `pipeline.py tts` 一行；② `pipeline.py` 编排入口从配置装配参数并自动带 `--expect-ref-sha1` 指纹硬校验；③ 新增 `.engine` 音色签名标记 + `--allow-voice-switch` 显式放行（含 `--plan` 路径前置，排期阶段即拦截误重录）；④ `refs.py` + `voices/refs.toml` 指纹清单（只存哈希与生成参数，.gitignore 白名单例外放行）。见 [pipeline README](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/README.md)。
+- **处理方式**：① 每集新增 `pipeline.toml`（episode/narration/tts/render 四节）作为可执行参数唯一来源，README 只留 `pipeline.py tts` 一行；② `pipeline.py` 编排入口从配置装配参数并自动带 `--expect-ref-sha1` 指纹硬校验；③ 新增 `.engine` 音色签名标记 + `--allow-voice-switch` 显式放行（含 `--plan` 路径前置，排期阶段即拦截误重录）；④ `refs.py` + `voices/refs.toml` 指纹清单（只存哈希与生成参数，.gitignore 白名单例外放行）。见 [pipeline README](https://github.com/ThreeFish-AI/negentropy/blob/12ddf1f4f/apps/negentropy-influence/pipeline/README.md)。
 - **后续防范**：**可执行参数不落散文文档，文档只引用配置**。任何「文档里手写命令行参数」的流水线都有同款漂移面；评审时见到 README/文档内联长命令行（含风格/样本/版本等会变参数）应要求收敛到声明式配置。
 - **同类影响与注意**：本类漂移在「推荐位会迁移」的领域（模型档位、样本、API 版本）必然复发；修复时务必同时上「拦截层」（签名/指纹硬失败）而不只改文档——文档改对了，下一次迁移照样分叉。
 
@@ -4155,7 +4155,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 - **表因**：新建 `apps/negentropy-influence/episodes/claude-code-explained-video/video` 后首次 `pnpm install --ignore-workspace`（pnpm 11.17.0）报 `[WARN] The "pnpm" field in package.json is no longer read` + `[ERR_PNPM_IGNORED_BUILDS] Ignored build scripts: esbuild@0.28.1`，与 [I-076](#I-076) 同源（四集视频工程的 `package.json#pnpm.onlyBuiltDependencies` 都是 v10 写法）。
 - **误判与纠正**：起初判定为「首个卡点」，依次尝试 `.npmrc` 的 `only-built-dependencies[]=esbuild`（v11 不读）、`--allow-build` 旗标（11.17 无此旗标）、本地 `pnpm-workspace.yaml` + `allowBuilds`（能消掉报错，但需去掉 `ignore-workspace=true`，否则连本目录的 workspace 文件一起被忽略）。**随后做端到端验证才发现方向错了**：旧写法下 `@esbuild/darwin-arm64` 平台包与二进制**本来就落地**（它是 optionalDependency，不依赖 postinstall），`esbuild.transform()` 正常、既有集 `remotion bundle` 跑到 100% 并产出 `build/`。
 - **根因**：`ERR_PNPM_IGNORED_BUILDS` 只表示「postinstall 被跳过」，**不等于「依赖不可用」**。是否有害取决于该包的 postinstall 是否**承载功能**：esbuild 的 postinstall 只做校验/链接，平台二进制走 optionalDependencies 分发，故跳过无实际后果；而 I-076 里的 `sharp` / `unrs-resolver` 才是真正依赖 postinstall 的。
-- **处理方式**：**撤销全部修改**，把 `.npmrc` 恢复到与另外三集逐字节一致（md5 四集相同），只在 [pipeline/README.md](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/README.md) 新集脚手架清单里留一条说明：这条提示已实测无害、刻意不消音。
+- **处理方式**：**撤销全部修改**，把 `.npmrc` 恢复到与另外三集逐字节一致（md5 四集相同），只在 [pipeline/README.md](https://github.com/ThreeFish-AI/negentropy/blob/12ddf1f4f/apps/negentropy-influence/pipeline/README.md#L161-L166) 新集脚手架清单里留一条说明：这条提示已实测无害、刻意不消音。
 - **后续防范**：
   1. **报错不等于故障——先做端到端验证再动手修**。为消掉一条无害提示而改动「A 档跨集冻结文件」，代价是给隔离基线引入一处纯噪声差异，比那条提示本身更贵。
   2. 判据可复用：遇 `ERR_PNPM_IGNORED_BUILDS`，先查该包的平台二进制是否走 optionalDependencies（走 = 大概率无害），再查功能是否真的可用（`require` + 实际调用 + 端到端构建）。
@@ -4426,7 +4426,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
      工程钉成它自己的 workspace 根。实测：带不带 `--ignore-workspace`，根 lockfile 均零变更，
      嵌套工程正常生成 22 行单文档 lockfile（不含 packageManagerDependencies，故 8 份既有
      lockfile 无需改动）。该文件已登记进
-     [`skeleton.toml`](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/templates/video-skeleton/skeleton.toml)
+     [`skeleton.toml`](https://github.com/ThreeFish-AI/negentropy/blob/c9f8d70236/apps/negentropy-influence/pipeline/templates/video-skeleton/skeleton.toml)
      的 `frozen` 清单受漂移门执法（受门 17→18 文件）；`scaffold.py` 用 `rglob` 全量复制，新集自动继承。
   3. 顺带消除两处**第二事实源**：[`docker/frontend/Dockerfile`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/docker/frontend/Dockerfile) 与
      [`docker/wiki/Dockerfile`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/docker/wiki/Dockerfile) 原为 `corepack prepare pnpm@latest
@@ -4457,7 +4457,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
   1. **升级包管理器后，第一个要验的不是"能不能装"，而是"lockfile 还是不是原来那个 lockfile"**。
      本次 `git status` 只显示"pnpm-lock.yaml modified"——与预期中的变更同名，于是被一眼放过；
      真正该做的是 `git diff --stat` 看量级、并核对 `overrides` / `importers` 等结构性锚点仍在。
-     [`pipeline/README.md`](https://github.com/ThreeFish-AI/vibe-video/blob/b3ad0acce4/pipeline/README.md) 早有"装完检查根
+     [`pipeline/README.md`](https://github.com/ThreeFish-AI/vibe-video/blob/d11db38546/pipeline/README.md#L183) 早有"装完检查根
      lockfile 零变更"的纪律，说明这个危险区**此前已被识别**，只是 v12 把"偶尔"变成了"必然"。
   2. **`latest` dist-tag 未切换＝上游自己说"还不建议默认"**。本次是在 `latest` 仍指向 11.25.0 时
      抢升（12.0.0 发布 6 天内已迭代到 12.2.1），属知情决策；后续同类升级须显式核对
@@ -6143,8 +6143,6 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 - **后续防范**：① 地板写闭区间：上界封在父包认的大版本，0.x 封次版本，litellm、authlib、joserfc、mail-parser 封在修复版所在的小版本线；cross-spawn 必须限 `<8`，8.0.0 已发布而 execa 5 只认 7.x；certifi 例外，版本号是日期、没有大版本，封上界会挡住新的根证书，而且不报错。② 查 GitHub 公告接口时包名大小写要精确，`Authlib` 与 `authlib` 是两批告警，两种写法都要带。③ 在工程目录里 `uv pip install 包==旧版` 会被本工程的 `override-dependencies` 改成新版，做新旧对照要到工程目录外装，装完先看 dist-info 的版本号。④ pnpm 的 override 选择器写 `brace-expansion@^1`，写成 `@1` 会被按行扫锁文件的脚本当成版本 1。⑤ 往 `override-dependencies` 里写或抬一个包，先看上游各自声明的下限，override 比它低时扫描器不会提醒。⑥ GitHub 告警只扫默认分支，开着的清单也不全：自动关掉的（nanoid）和以前手动关过的（transformers 4 条）都不在里面。收尾时拿全部锁文件直接查一遍 OSV，再照 CI 的参数跑一次 pip-audit。⑦ 视频工程的 `pnpm-workspace.yaml` 在 vibe-video 里是逐字节冻结档：要改先定一份标准文本，模板和 30 集一起换，改完在 `apps/negentropy-influence` 下跑它的 `verify_skeleton.py`；只改一边，门会按系列报 `STALE`。⑧ 说一个包「升不了」，要按版本写，还要查父包的最新版。只写包名，同名的另一条大版本线会跟着被放过，zod 4.4.3 和 parse5 8.0.1 就这么漏过一轮；只看锁着的父包，会把上游已经放开的当成卡住，hast-util-from-html 和 hast-util-raw 2026-11-06 就改认 parse5 8 了。
 - **同类问题影响**：没升的高危以上告警还剩 5 条：transformers（#1423，高危）卡在 marker-pdf 1.10.2 的 `transformers<5.0.0`，marker-pdf 2.2.1 已放开 pillow，下一步是跨 marker-pdf 2.x；zod（#1221、#1049，都是高危）剩 3.x 两个版本，3.24.4 卡在 `@ag-ui/client`、`@ag-ui/core` 0.0.47（client 到 1.0.4 才认 4，自家代码也按 3 写），3.25.76 卡在 `@copilotkitnext/core`、`@copilotkitnext/react` 1.51.3（react 到最后一版 1.54.1 还声明 `^3.25.75`，两个包都已弃用）；orjson 一条严重（#1418，`orjson.dumps` 写嵌套数组时会越界写内存）、一条高危（#1419，`orjson.loads` 会认错键名），没有修复版，最新的 3.13.0 也中，后端日志在用它，写 JSON 走的就是 `orjson.dumps`。开着的告警里没有、直接查 OSV 才看到的高危以上还有 6 条，CI 里都已登记豁免：transformers 5 条都是高危，都要跨到 5.x 才甩得掉（4 条的告警以前手动关过：#492、#499、#678、#769），其中 2 条漏洞库没写修复版，只标到 5.0.0-rc0 和 5.8.1 为止；torch 1 条（PYSEC-2026-139，即 CVE-2026-4538，按 CVSS 3.1 是高危 7.8，GitHub 的记录写中危 5.3）抬版本也修不掉：漏洞库的区间标到 2.10.0，只因为报告时最新版就是它；上游的修复 PR（pytorch/pytorch#176791）没合并就关了，2.10.0、2.11.0、2.14.0、2.16.0 四个标签的 `torch/_export/serde/serialize.py` 都还是先用 `weights_only=True` 读，失败就退回 `weights_only=False`，抬上去只是躲出区间，漏洞还在。要用 `torch.export.load` 读一份恶意的 `.pt2` 文件才会中，转换程序的源码和装着的依赖（除 torch 自己）里没有谁调用它。真要抬，torchvision 0.25.0 写死 `torch==2.10.0`，得一起动：只试过 torch 2.14.0 配 torchvision 0.29.0，跟 transformers 4.57.6 在 docling 的 worker 里不兼容，`parse-pdf` 会失败（[I-092](#I-092)），2.11 到 2.13 没试。vibe-video 的骨架模板也在换同一份标准文本，那边的 PR 合并、本机更新之前，新建的集仍会带回旧版本，漂移门也会对 4 个系列各报一条 `STALE video/pnpm-workspace.yaml`（拿换好标准文本的模板副本试过，这 4 条会消）。转换程序 CI 的 pip-audit 变绿靠的是豁免，到时候要撤：pillow 13.1.0 发布后抬地板、删 `CVE-2026-137940`；换到 marker-pdf 2.x、transformers 升到 5.25.0 以上后删 `CVE-2026-145808`（就是 #1423）；litellm 的 `CVE-2026-114612` 豁免已用不上。
 - **处理注意事项**：视频工程里 Remotion 每次启动都会提示 zod 版本不符，`remotion versions` 会以 1 退出，出图不受影响；别照提示执行 `remotion add zod`，那会装回有漏洞的版本。pypdf 7 提取的文本在空格和符号上跟 6 不同（表格同一行的单元格连成一行，误认成 `P` 的求和号变回 `∑`），拿旧文本做逐字比对的地方要重取基准。soupsieve 4 起选择器不再匹配 `<template>` 里的元素，自定义选择器指到那里会取空。microsandbox 迁到新 SDK 后删掉直链。
-
----
 
 <a id="I-280"></a>
 
