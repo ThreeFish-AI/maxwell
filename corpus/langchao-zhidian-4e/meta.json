@@ -1,0 +1,56 @@
+{
+ "slug": "langchao-zhidian-4e",
+ "title": "浪潮之巅 2019（第四版）",
+ "kind": "book",
+ "source_url": null,
+ "original_filename": "General - 浪潮之巅 2019（第四版）.pdf",
+ "published_at": null,
+ "author": null,
+ "added": "2026-06-08",
+ "pages": 939,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 794685,
+ "images": 145,
+ "images_missing": [],
+ "sha256": {
+  "source": "cebbfcda6f95c82f4e162de3ebc302039df153c666a72061c61db722b2194ff9",
+  "doc": "d1f780a4e04c98ba4c863bc0a6e99568640ca055515b5a665913089a86e0ffcd"
+ },
+ "legacy": {
+  "doc_id": "6334c8fa-7d00-4d9f-99fc-48804f476f62",
+  "status": "active",
+  "file_hash": "cebbfcda6f95c82f4e162de3ebc302039df153c666a72061c61db722b2194ff9",
+  "score": 96,
+  "wiki": null
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 939,
+  "patched": [],
+  "patched_parts": [],
+  "gone": [],
+  "look": [],
+  "as_page_image": {
+   "表 7.1": 151,
+   "表 8.1": 191,
+   "表 13.1": 300,
+   "表 15.2": 375,
+   "表 15.3": 376,
+   "表 15.4": 377,
+   "表 15.5": 379,
+   "表 16.1": 411,
+   "表 19.2": 549,
+   "表 22.1": 632,
+   "表 25.1": 703,
+   "表 25.2": 703
+  },
+  "in_pdf_only": {},
+  "garbled": [
+   13436,
+   13440,
+   13448,
+   13450,
+   13460
+  ]
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "slug": "self-harness",
+ "title": "Self-Harness: Harnesses That Improve Themselves",
+ "kind": "paper",
+ "source_url": "https://arxiv.org/abs/2606.09498",
+ "original_filename": "2606.09498v1.pdf",
+ "published_at": "2026-06-08",
+ "author": "Laboratory {zhanghangfan,zhangshao,hushuyue}@pjlab.org.cn",
+ "added": "2026-06-21",
+ "pages": 19,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 57068,
+ "images": 12,
+ "images_missing": [],
+ "sha256": {
+  "source": "065712f5bc1caeed717ad94e68bc0a011420417e86ef9b919ddb5e44e41398ab",
+  "doc": "1256085334693d9e6d9d0460f5f5e54289d49cd22721670217c8d6d6a4b55f18"
+ },
+ "legacy": {
+  "doc_id": "666ea2ee-e817-46e5-9145-f6b6f94bd365",
+  "status": "active",
+  "file_hash": "065712f5bc1caeed717ad94e68bc0a011420417e86ef9b919ddb5e44e41398ab",
+  "score": 100,
+  "wiki": [
+   "harness-engineering/paper/2606-09498v1-pdf"
+  ]
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 19,
+  "patched": [
+   19
+  ],
+  "patched_parts": [
+   2,
+   4,
+   6,
+   14,
+   16
+  ],
+  "gone": [],
+  "look": [],
+  "as_page_image": {},
+  "in_pdf_only": {},
+  "garbled": [
+   57,
+   63,
+   88
+  ]
+ }
+}

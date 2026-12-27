@@ -1,0 +1,26 @@
+{
+ "slug": "controlling-reasoning-effort-in-llms",
+ "title": "Controlling Reasoning Effort in LLMs",
+ "kind": "blog",
+ "source_url": "https://magazine.sebastianraschka.com/p/controlling-reasoning-effort-in-llms",
+ "original_filename": "controlling-reasoning-effort-in-llms.md",
+ "published_at": "2026-07-18",
+ "author": "Sebastion Raschka, PHD",
+ "added": "2026-07-24",
+ "pages": null,
+ "converted_by": "旧库导出",
+ "chars": 42674,
+ "images": 0,
+ "images_missing": [],
+ "sha256": {
+  "source": "7411ec50afd4b3112d35ae54a7921ad2addbac0be779a1364a03d2a26d648c34",
+  "doc": "7411ec50afd4b3112d35ae54a7921ad2addbac0be779a1364a03d2a26d648c34"
+ },
+ "legacy": {
+  "doc_id": "b53eb5f6-ea9d-480e-8673-a281f5bb3ab7",
+  "status": "active",
+  "file_hash": "7411ec50afd4b3112d35ae54a7921ad2addbac0be779a1364a03d2a26d648c34",
+  "score": null,
+  "wiki": null
+ }
+}

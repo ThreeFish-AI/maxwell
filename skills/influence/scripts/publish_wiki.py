@@ -77,7 +77,7 @@ def pages(site): return {f.parent.relative_to(site).as_posix(): f for f in site.
 
 
 def compare(new, live, banned):
-    """整站跟线上比：新增、消失、正文变了的页面；坏图、还从仓库取的图；wiki.json 的 stop 列的字有没有出现。"""
+    """整站跟线上比：新增、消失、正文变了的页面；坏图、还从仓库取的图；stop 列的字（见 stop_words）有没有出现。"""
     a, b = pages(new), pages(live); got = {"new": sorted(a.keys() - b.keys()), "gone": sorted(b.keys() - a.keys()), "changed": [], "lost": [], "remote": [], "traces": [], "images": 0}
     for name, f in sorted(a.items()):
         text, img = page(f); got["images"] += len(img); raw = f.read_text(encoding="utf-8")
@@ -108,8 +108,20 @@ def digest(site, *source):
     return h.hexdigest()[:12]
 
 
+def stop_words():
+    """wiki.json 的 stop 列能公开写的字；stop_local 为真时还要读本机的 data/private-terms-move.json，读不到就停，不能当成没有要查的词。"""
+    site = json.loads((DATA / "wiki.json").read_text()); words = list(site.get("stop", []))
+    if site.get("stop_local"):
+        f = HOME / "data/private-terms-move.json"
+        try: local = json.loads(f.read_text(encoding="utf-8"))["wiki_stop"]
+        except (OSError, ValueError, KeyError, TypeError) as e: raise SystemExit(f"读不到本机的停发词：{f} 的 wiki_stop（{type(e).__name__}），补上再演练")
+        if not isinstance(local, list) or not local or not all(isinstance(w, str) and w.strip() for w in local): raise SystemExit(f"{f} 的 wiki_stop 要是一组非空的词")
+        words += local
+    return words
+
+
 def rehearse(a):
-    banned = json.loads((DATA / "wiki.json").read_text()).get("stop", []); root = pathlib.Path(tempfile.mkdtemp(prefix="wiki-publish-", dir="/private/tmp"))
+    banned = stop_words(); root = pathlib.Path(tempfile.mkdtemp(prefix="wiki-publish-", dir="/private/tmp"))
     try:
         commit = fetch(root, a.source, a.branch, "/*", "!/apps/*", "/apps/negentropy/", "/apps/negentropy-wiki/"); src = root / "src"
         n = wiki_library.build(DATA, HOME / "corpus", root / "library"); shutil.copy(DATA / "removed-ok.txt", root)

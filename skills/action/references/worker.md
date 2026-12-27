@@ -7,12 +7,12 @@
 ```bash
 # 1 立契约，记下指纹。--protect 补上命令里没直接写出来的验收文件
 python3 skills/action/scripts/loop.py new search-esc-clears \
-  --repo data/repos/negentropy --base origin/feature/1.x.x \
+  --repo <本机克隆的路径> --base origin/<基线> \
   --goal '在搜索框里按 Esc 会清空输入' --out '不改搜索结果，不动别的快捷键' \
-  --check '(cd apps/negentropy-ui && pnpm exec vitest run tests/unit/…)' --protect 'apps/negentropy-ui/tests/…'
+  --check '(cd <工程目录> && pnpm exec vitest run tests/unit/…)' --protect '<工程目录>/tests/…'
 
 # 2 建 worktree，放进隔离设置，先判一次，应该不通过
-orca worktree create --repo id:<仓库 id> --name search-esc-clears --base-branch origin/feature/1.x.x --setup run --json
+orca worktree create --repo id:<仓库 id> --name search-esc-clears --base-branch origin/<基线> --setup run --json
 python3 skills/action/scripts/loop.py fence --worktree <路径>
 python3 skills/action/scripts/loop.py judge search-esc-clears --worktree <路径> --digest <指纹>
 
@@ -24,7 +24,7 @@ orca orchestration worker-start --environment local --worktree path:<路径> --a
 orca orchestration send --to dispatch:<id> --subject '<标题>' --body-file <文件>
 ```
 
-`orca repo list` 查仓库 id。验收命令要跑很久，`judge` 加 `--timeout <秒>`，默认 900。worktree 等 PR 合并后再问主人删不删。
+`orca repo list` 查仓库 id。基线每个仓库不一样，别照抄：maxwell、vibe-video、guided-learn 是 `main`，coding-proxy 是 `feature/1.x.x`，skills 是 `master`。验收命令要跑很久，`judge` 加 `--timeout <秒>`，默认 900。PR 合进基线、东西都存好了，用 [patrol.md](patrol.md) 里的 `clean` 清掉 worktree，不用再问。
 
 验收脚本是新写的：放在 `data/checks/<任务>/`，写好先自己试跑，命令里用绝对路径。契约记下它的哈希，谁改了都会判作废。
 
@@ -34,7 +34,7 @@ orca orchestration send --to dispatch:<id> --subject '<标题>' --body-file <文
 
 ```text
 <开头>
-仓库 ThreeFish-AI/<名字>，你在 worktree <路径>，分支从 origin/feature/1.x.x 切出。
+仓库 ThreeFish-AI/<名字>，你在 worktree <路径>，分支从 origin/<基线> 切出。
 背景：<两三句，为什么要改；相关文件和行号，钉提交号>。
 踩坑记录里跟这次有关的：<I-NNN，一句话>。
 
@@ -43,8 +43,8 @@ orca orchestration send --to dispatch:<id> --subject '<标题>' --body-file <文
 <结尾>
 先原样跑一次验收命令，把输出贴进报告，应该是不通过。
 这件事归你做到底：先查清根因和做法再动手，改完自己验过，开好 PR 再交给我审。
-推送前扫两遍，有命中就停下来告诉我，不推：`python3 -B <我的家目录>/skills/influence/scripts/public_check.py --git "$PWD" --base origin/feature/1.x.x`；PR 的标题和正文存成文件，用同一个脚本直接扫那个文件。说有改动没提交，就提交了再扫。
-用 `pr-feature` 照那一份开 PR，跟到检查全绿、没有冲突。不合并，不 rebase，不 force-push。我审出的问题会发给你，改完推到同一个分支。
+推送前扫两遍，有命中就停下来告诉我，不推：`python3 -B <我的家目录>/skills/influence/scripts/public_check.py --git "$PWD" --base origin/<基线>`；PR 的标题和正文存成文件，用同一个脚本直接扫那个文件。说有改动没提交，就提交了再扫。
+用 `pr-feature` 照那一份开 PR，说明合进 <基线>（它默认是 feature/1.x.x），跟到检查全绿、没有冲突。不合并，不 rebase，不 force-push。我审出的问题会发给你，改完推到同一个分支。
 PR 开好、检查全绿交给我审才算交活，写文章、搬家、改文档的也一样；没合进去之前，分支和工作区不删。
 目标之外看见的毛病不改，列进报告。
 只用这个仓库、公开网页和包管理器，别的一律不连，不读 .env 和密钥文件，全仓搜索用 `git grep … -- ':!*secrets.*'`。
@@ -92,6 +92,7 @@ orca orchestration worker-stop --dispatch <id>
 
 - `worker-start` 带着 `failedStage` 失败：别重跑，看 `orca skills get orchestration --reference recovery-and-cleanup`。
 - 额度用完时，本机代理会把请求切给别家模型，谁都看不出来，12-27 凌晨三个 worker 混了两个。看 `cost --worktree` 有没有报「没有价格」的模型。评审混了重派；写代码的混了，看写没写进 diff。
+- 5 小时额度快见底：叫 worker 把做到哪、下一步做什么写进 worktree 的 `.temp/resume.md` 再停，额度清零后照着接着做，不从头来。
 - worker 没报告就停了：先 `orca orchestration worker-show`，确认真的停了再决定续还是换。
 - worker 说验收命令本身错了：我来核实，不让它改。真错了我改，再 `loop.py recheck <任务> --why '<哪里错了>'` 换新指纹，轮次和花费接着算；放宽了哪条，告诉主人。目标或范围变了才重立契约、重新判基线。
 - 活在跑的时候，别动验收会读到的东西。12-26 我中途换了语料库里一篇文章，Wiki 那件的「跟线上一字不差」当场变红。

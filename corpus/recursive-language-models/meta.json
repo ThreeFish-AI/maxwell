@@ -1,0 +1,54 @@
+{
+ "title": "Recursive Language Models",
+ "kind": "paper",
+ "source_url": "https://arxiv.org/abs/2512.24601",
+ "pages": 43,
+ "converted_by": "negentropy-perceives",
+ "slug": "recursive-language-models",
+ "added": "2026-12-26",
+ "chars": 150228,
+ "sha256": {
+  "source": "8567362c22768d9b50d4a4a8d63bb28dda2c2b2051be30d67f70f645170429ca"
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 43,
+  "patched": [
+   1,
+   42
+  ],
+  "patched_parts": [
+   2,
+   3,
+   4,
+   6,
+   16,
+   24,
+   30,
+   31,
+   33,
+   39,
+   40,
+   41
+  ],
+  "gone": [],
+  "look": [],
+  "as_page_image": {},
+  "in_pdf_only": {},
+  "garbled": {}
+ },
+ "redo": [
+  {
+   "date": "2026-12-26",
+   "pages": [
+    34,
+    37
+   ],
+   "engine": "docling",
+   "hit": [
+    0.26,
+    0.99
+   ]
+  }
+ ]
+}

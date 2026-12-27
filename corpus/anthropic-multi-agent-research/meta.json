@@ -1,0 +1,23 @@
+{
+ "title": "How we built our multi-agent research system",
+ "kind": "web",
+ "source_url": "https://www.anthropic.com/engineering/multi-agent-research-system",
+ "published_at": "2025-06-13",
+ "author": null,
+ "converted_by": "trafilatura",
+ "check": {
+  "date": "2026-12-26",
+  "blocks": 43,
+  "kept": 0.95,
+  "lost": [
+   "Written by Jeremy Hadfield, Barry Zhang, Kenneth, Florian Scholz, Jeremy Fox, an",
+   "This work reflects the collective efforts of several teams across Anthropic who "
+  ]
+ },
+ "slug": "anthropic-multi-agent-research",
+ "added": "2026-12-26",
+ "chars": 25368,
+ "sha256": {
+  "source": "441a900a6529720d71a4ecea1b2b3fba9b7386523206db3fc48e3d790123ed58"
+ }
+}

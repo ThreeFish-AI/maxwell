@@ -1,0 +1,44 @@
+{
+ "slug": "skillopt-lite",
+ "title": "SkillOpt-Lite: Better and Faster Agent Self-evolution via One Line of Vibe",
+ "kind": "paper",
+ "source_url": "https://arxiv.org/abs/2607.03451v1",
+ "original_filename": "SkillOpt-Lite: Better and Faster Agent Self-evolution via One Line of Vibe.pdf",
+ "published_at": null,
+ "author": null,
+ "added": "2026-07-20",
+ "pages": 16,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 50705,
+ "images": 5,
+ "images_missing": [],
+ "sha256": {
+  "source": "4e7d36b233673a3793b95e7834e588acf19bcea3b292c7168781a95df792797d",
+  "doc": "c166d7baef17059943c71eaaf93f580917d785738c7a2c677e2c3eeb1b8eca72"
+ },
+ "legacy": {
+  "doc_id": "1011792b-36df-42be-a92d-f39ce8513548",
+  "status": "active",
+  "file_hash": "4e7d36b233673a3793b95e7834e588acf19bcea3b292c7168781a95df792797d",
+  "score": 100,
+  "wiki": [
+   "harness-engineering/paper/skillopt-lite-better-and-faster-agent-self-evolution-via-one-line-of-vibe-pdf"
+  ]
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 16,
+  "patched": [
+   8
+  ],
+  "patched_parts": [
+   7,
+   11
+  ],
+  "gone": [],
+  "look": [],
+  "as_page_image": {},
+  "in_pdf_only": {},
+  "garbled": {}
+ }
+}

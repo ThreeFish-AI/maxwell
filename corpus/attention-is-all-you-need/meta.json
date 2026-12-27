@@ -1,0 +1,49 @@
+{
+ "slug": "attention-is-all-you-need",
+ "title": "Attention Is All You Need",
+ "kind": "paper",
+ "source_url": "https://arxiv.org/abs/1706.03762v7",
+ "original_filename": "Attention Is All You Need.pdf",
+ "published_at": null,
+ "author": null,
+ "added": "2026-06-05",
+ "pages": 15,
+ "converted_by": "negentropy-perceives（旧库导出）",
+ "chars": 43351,
+ "images": 6,
+ "images_missing": [],
+ "sha256": {
+  "source": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697",
+  "doc": "60f542b03ee093bbd0db721e3f0ecffd34aa7fa16cc2aad8ece54b70a0ca55de"
+ },
+ "legacy": {
+  "doc_id": "b7a03660-afc5-40dc-8ef3-8bdea223428e",
+  "status": "active",
+  "file_hash": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697",
+  "score": 99,
+  "wiki": [
+   "harness-engineering/paper/attention-is-all-you-need-pdf"
+  ]
+ },
+ "check": {
+  "date": "2026-12-26",
+  "pages": 15,
+  "patched": [
+   14,
+   15
+  ],
+  "patched_parts": [
+   5,
+   9
+  ],
+  "gone": [],
+  "look": [
+   13
+  ],
+  "as_page_image": {
+   "表 3": 9
+  },
+  "in_pdf_only": {},
+  "garbled": {}
+ }
+}

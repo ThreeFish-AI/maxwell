@@ -1,0 +1,28 @@
+{
+ "slug": "dynamic-workflows-claude-code",
+ "title": "Introducing dynamic workflows | Claude",
+ "kind": "blog",
+ "source_url": "https://claude.com/blog/introducing-dynamic-workflows-in-claude-code",
+ "original_filename": "introducing-dynamic-workflows-in-claude-code.md",
+ "published_at": null,
+ "author": null,
+ "added": "2026-06-05",
+ "pages": null,
+ "converted_by": "旧库导出",
+ "chars": 5870,
+ "images": 0,
+ "images_missing": [],
+ "sha256": {
+  "source": null,
+  "doc": "49e08af82f5b6ba0bebe773a0adf295059dafdd73127d5364b8ee301617c1d2f"
+ },
+ "legacy": {
+  "doc_id": "246eac3e-18dc-43a8-b589-e6a7a76cf8c9",
+  "status": "active",
+  "file_hash": "105215efb45c21326562472f5c3797b74d0341275c4fe46994d20b45d78a32b2",
+  "score": null,
+  "wiki": [
+   "harness-engineering/blog/introducing-dynamic-workflows-in-claude-code-md"
+  ]
+ }
+}
