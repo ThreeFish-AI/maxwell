@@ -77,6 +77,8 @@ async def perceive_world():
 asyncio.run(perceive_world())
 ```
 
+> **PDF 可能没转全，`success` 却是 `true`。** `method` 为 `auto` 时超过 60 页的文档分段转换；`error` 不为空就是缺了内容，缺哪几页看 `enhanced_assets.partial_failures`：`start` 从 0 数，`end` 不含，`missing` 是缺的内容。详见[用户指南 · 没有转全时](../user-guide.md#没有转全时)。
+
 ### 4. 接入 MCP Client
 
 在 Claude Desktop 的 `claude_desktop_config.json` 中添加：

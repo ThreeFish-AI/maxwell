@@ -77,6 +77,8 @@ async def perceive_world():
 asyncio.run(perceive_world())
 ```
 
+> **PDFs can come back incomplete with `success: true`.** Documents over 60 pages are converted in slices when `method` is `auto`; if `success` is true but `error` is not empty, content is missing. `enhanced_assets.partial_failures` lists where: `start` is 0-based, `end` is exclusive, `missing` names what was lost. See [incomplete conversions](../../docs/reference/perceives/user-guide.md#没有转全时).
+
 ### 4. Connect the MCP Client
 
 Add the following to your `claude_desktop_config.json` in Claude Desktop:

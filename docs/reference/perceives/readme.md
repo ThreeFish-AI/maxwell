@@ -24,6 +24,8 @@ uv run perceives parse-pdf paper.pdf -o out/paper.md
 
 正文写进 `out/paper.md`，正文引用的图放在旁边的 `out/images/`。默认 `--method auto`，由程序按降级链挑引擎；只要快速提取文字可以用 `-m pymupdf`。转不出来时退出码是 1，末尾一行写明原因。批量、指定页码、交给另一台机器转换见[用户指南 · 命令行转换](./user-guide.md#命令行转换)。
 
+超过 60 页的文档是分段转的，有的段没转全时命令行退出码 1 并列出缺页。走 SDK 或 MCP 时 `success` 仍是 `true`：`error` 不为空就是没转全，缺哪几页看 `enhanced_assets.partial_failures`（`start` 从 0 数，`end` 不含，`missing` 是缺的内容），详见[用户指南 · 没有转全时](./user-guide.md#没有转全时)。
+
 作为 MCP Server 运行：
 
 ```bash

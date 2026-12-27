@@ -123,7 +123,7 @@ uv run perceives parse-pdf paper.pdf --remote http://host:2992/mcp -o out/paper.
 - 退出码 1，末尾一行写明原因：引擎失败带上错误输出末尾、超时或没有产出，页码超出范围写明全文几页，正文为空会提示可能是扫描件或空白页。`--remote` 连不上、参数被拒、对方没回结构化结果时也是一句原因。
 - `parse-pdf` 这时不写 `-o` 指的文件，也不搬图，原有内容保持原样。
 - `parse-pdfs` 有一份失败就退出码 1：成功的照写，失败的逐份列出原因；一份都没转出来就不写文件。某一份转完后图写不进 `images/`，这份的正文照留，原因记在它名下，其余照转。
-- `auto` 转超过 60 页的文档是分段转的。有的段没转全时，正文照写，退出码 1，并写明是第几页到第几页、缺的是什么：整段没转出来是“全部内容”，转出来但没有正文是“正文”，超时后只用 PyMuPDF 救回文字的是“图、表格版式、公式版式”。
+- `auto` 转超过 60 页的文档是分段转的。有的段没转全时，正文照写，退出码 1，并写明是第几页到第几页、缺的是什么：整段没转出来是“全部内容”，转出来但没有正文是“正文”，超时或两次失败后只用 PyMuPDF 救回文字的是“图、表格版式、公式版式”。重跑会沿用已经存下的分段，只救回文字的段也在内；要重转先删掉 `output/.batch_state/`（在运行命令的目录下，`--remote` 时在启动服务端的目录下）。
 
 `parse-pdfs` 的图落在 `results.md` 旁边的 `images/`。几份 PDF 的图撞名而内容不同时，后面那份的图名加 `-2`、`-3`，正文里的引用一起改。
 
@@ -602,7 +602,7 @@ Negentropy Perceives 提供 **6 个 MCP 工具**，分布在 3 个领域模块�
 所有工具使用强类型的 Pydantic BaseModel 定义返回值：
 
 - **`success`**: `bool` — 操作是否成功
-- **`error`**: `Optional[str]` — 失败时的错误信息
+- **`error`**: `Optional[str]` — 失败时的错误信息。PDF 转换里 `success` 为 `true` 而 `error` 不为空，表示[没有转全](#没有转全时)
 - **`conversion_time`**: `float` — 处理耗时（秒），大部分工具包含此字段
 
 ### 1. discover_links — 链接提取
@@ -856,6 +856,20 @@ Negentropy Perceives 提供 **6 个 MCP 工具**，分布在 3 个领域模块�
 **失败时**：回 `success: false`，`error` 写原因。点名的引擎自己失败（错误输出末尾、超时、没有产出、正文为空各说各的）不会换别的引擎重试，`auto` 才会换下一个。页码超出范围（写明全文几页）、正文去掉空白后为空，同样算失败。
 
 > **引擎门控**：`docling_enabled`、`opendataloader_enabled`、`mineru_enabled`、`marker_enabled` 四个环境变量控制各引擎的可用性（默认均为 `true`）。未安装对应依赖的引擎会自动跳过（`is_available()` 检测），不会报错；如需在已安装环境下显式禁用某引擎，可通过环境变量或 YAML 覆盖为 `false`。
+
+#### 没有转全时
+
+`auto` 转超过 60 页的文档是分段转的。只要有一段转出来了，`success` 就是 `true`；有段缺内容时 `error` 不为空，只看 `success` 会把缺页的正文当成完整的。缺哪几页看 `enhanced_assets.partial_failures`：
+
+```json
+[
+  { "start": 40, "end": 60, "error": "slice [40, 60) kept text only (pymupdf fallback)", "missing": "图、表格版式、公式版式" }
+]
+```
+
+`start` 从 0 数，`end` 不算在内，上例是第 41 到 60 页。`missing` 是缺的内容：整段没转出来是“全部内容”，转出来但没有正文是“正文”，只用 PyMuPDF 救回文字的是“图、表格版式、公式版式”（只列这次要提的那几项）。`parse_pdfs_to_markdown` 把这样的份也计进 `successful_count`，要逐份看 `results[].error`。
+
+转好的分段存在服务端启动目录下的 `output/.batch_state/`（`enhanced_options.output_dir` 给了目录时在那个目录的 `.batch_state/`），再转同一份 PDF 时直接沿用，只救回文字的分段也在内，所以原样重跑补不回缺的图和版式。要重转就删掉这个目录；直接调 MCP 工具 `parse_pdf_to_markdown` 时也可以传 `resume: false`（批量工具、命令行和 SDK 的封装方法没有这个参数）。
 
 #### 启用 PDF 引擎（Docling / OpenDataLoader / MinerU / Marker / PyMuPDF）
 
