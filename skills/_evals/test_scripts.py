@@ -948,9 +948,6 @@ class Wiki(unittest.TestCase):
         f = self.put("p.sh", 'WIKI_PAGES_REPO="${WIKI_PAGES_REPO:-https://github.com/a/b.git}"\nWIKI_PAGES_BRANCH="${WIKI_PAGES_BRANCH:-master}"\nPUSH_URL="$WIKI_PAGES_REPO"\n')
         self.assertEqual(wiki.target(f), ("https://github.com/a/b.git", "master"))
 
-    def test_skip里的认文件名和标题(self):
-        self.put("docs/x/900-draft.md", '---\ntitle: "没写完的草稿"\n---\n正文'); self.assertEqual(wiki.hidden(self.d / "docs", ["900-draft.md"]), ["900-draft", "没写完的草稿"])
-
     def pending(self, **more):
         self.addCleanup(setattr, wiki, "PENDING", wiki.PENDING); wiki.PENDING = self.d / "pending"; self.put("pending/site/index.html")
         s = {"blocked": [], "source": "/没有这个仓库", "branch": "x", "commit": "0" * 40, **more}; s["digest"] = wiki.digest(wiki.PENDING / "site", s["source"], s["branch"], s["commit"])
@@ -979,7 +976,7 @@ class Wiki(unittest.TestCase):
         self.assertNotIn(t, str(e.exception)); self.assertIn("fatal", str(e.exception))
 
     def test_演练报告第一行写明来源_换了来源指纹就变(self):
-        for n in ("skip.txt", "removed-ok.txt"): self.put(f"wiki/{n}", "")
+        self.put("wiki/removed-ok.txt", ""); self.put("wiki/wiki.json", "{}")
         (pathlib.Path(HOME) / "data").mkdir(exist_ok=True); (pathlib.Path(HOME) / "data/private-terms.txt").write_text("某公司\n")
         def fetch(root, source, branch, *dirs, at=None):
             for name, body in {"scripts/publish-wiki-pages.sh": 'WIKI_PAGES_REPO="${WIKI_PAGES_REPO:-https://x/a.git}"\nWIKI_PAGES_BRANCH="${WIKI_PAGES_BRANCH:-master}"\n', ".temp/wiki-pages-rehearsed/index.html": "<main>一样</main>"}.items(): (f := root / "src" / name).parent.mkdir(parents=True); f.write_text(body)
@@ -991,6 +988,7 @@ class Wiki(unittest.TestCase):
             for source, branch in ((wiki.SOURCE, wiki.BRANCH), ("https://example.com/别人的.git", "main")):
                 _, out = quiet(wiki.rehearse, Args(source=source, branch=branch)); first = (self.d / "wiki/pending/report.md").read_text().splitlines()[0]; marks.append(out.split("指纹 ")[1][:12])
                 for text in (first, out): self.assertIn(f"来源 {source} 的 {branch}，提交 ccccccccc", text); self.assertEqual("不是默认来源" in text, source != wiki.SOURCE)
+            self.put("wiki/wiki.json", '{"stop": ["一样"]}'); code, out = quiet(wiki.rehearse, Args(source=wiki.SOURCE, branch=wiki.BRANCH)); self.assertEqual(code, 1); self.assertIn("不能上线：stop 列的字", out)
         self.assertNotEqual(*marks)
 
 

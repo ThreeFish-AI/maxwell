@@ -4,8 +4,8 @@
 
 1. **演练**：`python3 skills/influence/scripts/publish_wiki.py rehearse`，约四分钟，放后台跑。站点和报告进 `data/wiki/pending/`，不推送。
 2. **读报告**：
-   - 说「不能上线」的先解决：缺的图、还从仓库取的图、`skip.txt` 里的进了站。
-   - 扫到的词一处一处看上下文。真是不该公开的就停：先请主人从仓库里拿掉，再重新演练。`data/wiki/skip.txt` 里的不进站，一行一个文件名。
+   - 说「不能上线」的先解决：缺的图、还从仓库取的图、`data/wiki/wiki.json` 的 `stop` 列的字。
+   - 扫到的词一处一处看上下文，拿不准的问主人。
    - 消失的页面，每一个说得出原因。主人点头的才写进 `data/wiki/removed-ok.txt`。
 3. **问主人**：来源和提交、新增哪些、消失哪些、扫到的词怎么处理，附报告。
 4. **推**：主人点头后 `python3 skills/influence/scripts/publish_wiki.py push --digest <指纹>`。推的就是演练过的那一份；这期间文件变过就不推。

@@ -3,7 +3,7 @@
   publish_wiki.py rehearse              演练：构建整站、跟线上对数、扫一遍，放进 data/wiki/pending/，不推送
   publish_wiki.py push --digest 指纹    主人点头后，把 pending 里那一份原样推上去
 
-每条命令都关在系统沙箱里：只准写一个临时目录，做完删掉；看不到主人电脑里的别的文件。
+每条命令都关在系统沙箱里：只准写一个临时目录（做完删掉）和 pnpm 的锁目录；/Users、外接磁盘、临时目录和 Homebrew 的数据目录里，只看得到列出来的几处。
 """
 import argparse, hashlib, html.parser, json, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, urllib.parse
 
@@ -74,25 +74,16 @@ def page(f):
 def pages(site): return {f.parent.relative_to(site).as_posix(): f for f in site.rglob("index.html") if ".git" not in f.parts}
 
 
-def compare(new, live, hidden):
-    """整站跟线上比：新增、消失、正文变了的页面；坏图、还从仓库取的图；skip.txt 里的有没有进站。"""
+def compare(new, live, banned):
+    """整站跟线上比：新增、消失、正文变了的页面；坏图、还从仓库取的图；wiki.json 的 stop 列的字有没有出现。"""
     a, b = pages(new), pages(live); got = {"new": sorted(a.keys() - b.keys()), "gone": sorted(b.keys() - a.keys()), "changed": [], "lost": [], "remote": [], "traces": [], "images": 0}
     for name, f in sorted(a.items()):
         text, img = page(f); got["images"] += len(img); raw = f.read_text(encoding="utf-8")
         if name in b and page(b[name])[0] != text: got["changed"].append(name)
         got["lost"] += [f"{name}  {i}" for i in img if i.startswith("/") and not (new / urllib.parse.unquote(i.lstrip("/").split("?")[0])).is_file()]
         got["remote"] += [f"{name}  {i}" for i in img if re.search(r"github(?:usercontent)?\.com/ThreeFish-AI/negentropy", i)]
-        got["traces"] += [f"{name}  {h}" for h in hidden if h in raw]
+        got["traces"] += [f"{name}  {h}" for h in banned if h in raw]
     return got
-
-
-def hidden(docs, names):
-    """skip.txt 里的不进站：拿文件名和标题去认。"""
-    out = []
-    for n in names:
-        for f in docs.rglob(n):
-            t = re.search(r'(?m)^(?:title:\s*["\']?|#\s+)([^"\'\n]{6,})', f.read_text(encoding="utf-8")); out += [f.stem] + ([t[1].strip()] if t else [])
-    return sorted(set(out))
 
 
 def digest(site, *source):
@@ -103,7 +94,7 @@ def digest(site, *source):
 
 
 def rehearse(a):
-    skip = [x for x in (DATA / "skip.txt").read_text().split() if x]; root = pathlib.Path(tempfile.mkdtemp(prefix="wiki-publish-", dir="/private/tmp"))
+    banned = json.loads((DATA / "wiki.json").read_text()).get("stop", []); root = pathlib.Path(tempfile.mkdtemp(prefix="wiki-publish-", dir="/private/tmp"))
     try:
         commit = fetch(root, a.source, a.branch, "/*", "!/apps/*", "/apps/negentropy/", "/apps/negentropy-wiki/"); src = root / "src"
         n = wiki_library.build(DATA, HOME / "corpus", root / "library"); shutil.copy(DATA / "removed-ok.txt", root)
@@ -112,11 +103,10 @@ def rehearse(a):
             must(boxed(root, "bash", "-c", install, XDG_CACHE_HOME=root / "cache"), "装前端依赖")
         repo, line = target(src / "scripts/publish-wiki-pages.sh"); pages_git = root / "pages.git"  # 线上版本只下一次，演练和比对都用它
         must(boxed(root, "git", "clone", "-q", "--bare", "--depth", "1", "--branch", line, repo, pages_git), "取线上版本")
-        out = must(boxed(root, "bash", src / "scripts/publish-wiki-pages.sh", WIKI_PAGES_REPO=f"file://{pages_git}", WIKI_LIBRARY_DIR=root / "library", WIKI_PAGES_DRY_RUN=1, WIKI_PAGES_REMOVED_OK=root / "removed-ok.txt",
-                         NE_KNOWLEDGE_WIKI_DOCS_SYNC__EXCLUDE_SUFFIXES=json.dumps([".zh.md", *skip])), "演练")
+        out = must(boxed(root, "bash", src / "scripts/publish-wiki-pages.sh", WIKI_PAGES_REPO=f"file://{pages_git}", WIKI_LIBRARY_DIR=root / "library", WIKI_PAGES_DRY_RUN=1, WIKI_PAGES_REMOVED_OK=root / "removed-ok.txt"), "演练")
         site, live = src / ".temp/wiki-pages-rehearsed", root / "live"
         must(boxed(root, "git", "--git-dir", pages_git, "worktree", "add", "-q", "--detach", live, line), "检出线上版本")
-        got = compare(site, live, hidden(src / "docs", skip)); rs = public_check.rules(); new = {*got["new"], *got["changed"]}; hits = []
+        got = compare(site, live, banned); rs = public_check.rules(); new = {*got["new"], *got["changed"]}; hits = []
         for f in sorted((src / "apps/negentropy-wiki/content/entries").glob("*.json")):
             e = json.loads(f.read_text()); where = next((p for p in new if p.endswith("/" + e["entry_slug"]) or p == e["entry_slug"]), None)
             hits += [(bool(where), h) for h in public_check.scan(e["entry_slug"], f"{e['entry_title']}\n{e['markdown_content']}", rs)]
@@ -124,7 +114,7 @@ def rehearse(a):
     finally:
         shutil.rmtree(root, ignore_errors=True)
     mark, size = digest(PENDING / "site", a.source, a.branch, commit), sum(f.stat().st_size for f in (PENDING / "site").rglob("*") if f.is_file()) / 1e6
-    stop = {"找不到的图": got["lost"], "还从仓库取的图": got["remote"], "skip.txt 里的进了站": got["traces"]}; blocked = [k for k, v in stop.items() if v]
+    stop = {"找不到的图": got["lost"], "还从仓库取的图": got["remote"], "stop 列的字": got["traces"]}; blocked = [k for k, v in stop.items() if v]
     (PENDING / "state.json").write_text(json.dumps({"digest": mark, "commit": commit, "source": a.source, "branch": a.branch, "blocked": blocked, "new": got["new"]}, ensure_ascii=False, indent=1))
     came = f"来源 {a.source} 的 {a.branch}，提交 {commit[:9]}" + ("" if (a.source, a.branch) == (SOURCE, BRANCH) else "。不是默认来源，只能看，推不上去")
     lines = [f"# Wiki 演练 {mark}，{came}", "", f"语料库 {n} 篇。整站 {len(pages(PENDING / 'site'))} 页、{got['images']} 张图、{size:.0f} MB。", ""]
