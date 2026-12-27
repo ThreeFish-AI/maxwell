@@ -40,11 +40,11 @@
   "look": [],
   "as_page_image": {},
   "in_pdf_only": {},
-  "garbled": {
-   "732": "Task Horizon temporal depth and recoverability",
-   "836": "𝐼 𝑠 𝑘 = 𝑆 O 𝑠𝑘 (𝑍 𝑠 𝑘; 𝐻 𝑠 𝑘), e 𝑍 𝑠 𝑘 = {(𝑧 𝑖, b ",
-   "860": "Reusing Memory and Experience MemSearcher UI-Mem E",
-   "862": "Staged Mixed Teacher Consolidation"
-  }
+  "garbled": [
+   732,
+   836,
+   860,
+   862
+  ]
  }
 }

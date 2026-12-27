@@ -42,9 +42,9 @@
    "表 8": 22
   },
   "in_pdf_only": {},
-  "garbled": {
-   "5": "Mohamad Abou Ali <sup>1,2,3</sup> · Fadi Dornaika<",
-   "501": "AI Infrastructure dependence R(adanliev 2025)"
-  }
+  "garbled": [
+   5,
+   501
+  ]
  }
 }

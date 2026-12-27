@@ -179,9 +179,18 @@ class Pdf(unittest.TestCase):
         self.assertLess(text.index("图 1 所在的整页"), text.index("Words that fill")); self.assertIn("表 2 所在的整页", text.partition(pdfcheck.PATCH)[2])
         rows = pdfcheck.check(d); self.assertEqual(rows[0][4], []); pdfcheck.record(d, rows)
         self.assertEqual(json.loads((d / "meta.json").read_text())["check"]["as_page_image"], {"图 1": 1, "表 2": 1})
-        self.assertEqual(json.loads((d / "meta.json").read_text())["check"]["garbled"], {})
+        self.assertEqual(json.loads((d / "meta.json").read_text())["check"]["garbled"], [])
         (d / "doc.md").write_text(text + "\nThis sentence was invented by the converter and is nowhere in the file.\n" if pdfcheck.PATCH not in text else text.replace("Words that fill", "Completely invented opening line that the paper never had at all\n\nWords that fill", 1))
         self.assertEqual(len(pdfcheck.garbled(d)), 1)
+
+    @unittest.skipUnless(shutil.which("pdftotext"), "没装 poppler")
+    def test_可能转错字的行_meta只记行号_原文只打在屏幕上(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); page = "Words that really are on the page and long enough to be compared line by line."
+        (d / "source.pdf").write_text(Scan.PDF.format(page)); (d / "meta.json").write_text("{}")
+        (d / "doc.md").write_text(f"{page}\n\nThis sentence was invented by the converter and is nowhere in the file.\n")
+        out = quiet(pdfcheck.record, d, pdfcheck.check(d))[1]; raw = (d / "meta.json").read_text()
+        self.assertNotIn("invented", raw); self.assertEqual(json.loads(raw)["check"]["garbled"], [3])
+        self.assertIn("This sentence was invented by the converter", out)
 
 
 class Loop(unittest.TestCase):

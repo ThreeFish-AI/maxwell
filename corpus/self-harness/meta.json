@@ -42,10 +42,10 @@
   "look": [],
   "as_page_image": {},
   "in_pdf_only": {},
-  "garbled": {
-   "57": "8: (P in (h (j) t), P ho (h (j) t), R (j) t) ← E V",
-   "63": "11: if ∆ (j) in ≥ 0 and ∆ (j) ho ≥ 0 and max(∆ (j)",
-   "88": "11:     if Δ (j) in  ≥ 0 and Δ (j) ho  ≥ 0 and max"
-  }
+  "garbled": [
+   57,
+   63,
+   88
+  ]
  }
 }

@@ -86,10 +86,10 @@
    "图 12": 49
   },
   "in_pdf_only": {},
-  "garbled": {
-   "15": "Mahesh Srinivasan 2 Nipun Mathur 2 Yinglong Xia 2 ",
-   "17": "Pan Lu 3 Lingming Zhang 1 Tong Zhang 1 Hanghang To",
-   "103": "Code for Env. Control State & History"
-  }
+  "garbled": [
+   15,
+   17,
+   103
+  ]
  }
 }
