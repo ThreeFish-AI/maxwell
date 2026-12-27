@@ -528,5 +528,31 @@ class Usage(unittest.TestCase):
         self.assertIn("skills/action/scripts/`", line)
 
 
+class Reading(unittest.TestCase):
+    """精读入库的验收：本机路径，带空格和中文的文件名。"""
+
+    def check(self, files):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME))
+        sh(d, "git", "init", "-q", "-b", "main"); sh(d, "git", "config", "user.email", "t@example.com"); sh(d, "git", "config", "user.name", "t")
+        write(d, {"docs/research/readme.md": "1-x.md\n", "docs/.agents/knowledge-map.md": "1-x.md\n"}); sh(d, "git", "add", "-A"); sh(d, "git", "commit", "-qm", "base"); sh(d, "git", "checkout", "-qb", "work")
+        write(d, {"docs/research/g/1-x.md": "---\ntitle: t\ndescription: d\nsidebar_position: 1\nas-of: 2026-12-28\n---\n正文\n", **files}); sh(d, "git", "add", "-A", "-f"); sh(d, "git", "commit", "-qm", "work")
+        r = subprocess.run([sys.executable, "-I", "-B", str(SKILLS / "internalization/scripts/reading_check.py"), "--number", "1", "--group", "g", "--corpus", "没有", "--base", "main"], cwd=d, capture_output=True, text=True)
+        lines = r.stdout.splitlines()
+        return lambda what: "\n".join(lines[(i := next(n for n, x in enumerate(lines) if what in x)):i + 1 + next((n for n, x in enumerate(lines[i + 1:]) if not x.startswith("        ")), 0)])
+
+    def test_本机路径点名文件(self):
+        said = self.check({"docs/a/说明 一.md": "看 /Users/alice/code/x\n", "docs/a/fig.finalize-summary.json": '{"html": "/home/bob/y.html", "gates": {"a": "pass"}}', "docs/a/url.md": "file:///Users/carol/z\n",
+                           "docs/a/ok.md": "https://example.com/home/page/ 和 /Users/<名字>/、/home/$USER/，还有 ~/x/ 和 ./home/me/\n", "docs/a/blob.bin": b"\x00/Users/dave/x/"})("本机路径")
+        self.assertTrue(said.startswith("不通过"), said)
+        for name in ("说明 一.md", "fig.finalize-summary.json", "url.md"): self.assertIn(name, said)
+        for name in ("ok.md", "blob.bin", "alice"): self.assertNotIn(name, said)
+        self.assertTrue(self.check({"docs/a/ok.md": "正常\n"})("本机路径").startswith("通过"))
+
+    def test_带空格和中文的文件名逐个查到(self):
+        said = self.check({"docs/a/中文 图.finalize-summary.json": '{"gates": {"a": "fail"}}', "docs/a/很大 的图.bin": b"x" * (1400 * 1024), "docs/a/好 图.finalize-summary.json": '{"gates": {"a": "pass"}}'})
+        self.assertIn("中文 图.finalize-summary.json", said("四道门")); self.assertIn("2 张图", said("四道门")); self.assertIn("docs/a/很大 的图.bin", said("1,280 KiB"))
+        self.assertTrue(said("只动了 docs/").startswith("通过"), said("只动了 docs/"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -9,6 +9,7 @@ KEYS = ("title", "description", "sidebar_position", "as-of")
 BIG = 1280 * 1024  # 单个文件的上限，pre-commit 也拦
 PATCH = 800  # guided-learn 给外行补阙留的额度
 MEDIA = (".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".mp4", ".webm", ".mov", ".mkv", ".avi", ".gif", ".apng")  # 音频、视频、动图不进库
+LOCAL = re.compile(r"""(?<![\w.~-])/(?:Users|home)/[^/\s'"`<>{}()|*$\\]+/""")  # 本机路径；网址里的 /home/、<名字> 这样的占位不算
 
 
 def words(text):
@@ -34,14 +35,26 @@ def numbers(body):
     return sorted({n.replace(",", "") for n in re.findall(r"(?<![\w.])\d[\d,]*\.\d+(?!\.\d)|(?<![\w.])\d[\d,]{2,}(?![\d.]*\w)|(?<![\w.])\d+(?=\s?%)", body)})
 
 
+def leaks(root, names):
+    """names 里哪些文本文件写着本机路径。带 NUL 的当二进制不看，软链看它指向哪。"""
+    got = []
+    for n in names:
+        f = root / n
+        data = os.readlink(f).encode() + b"/" if f.is_symlink() else f.read_bytes() if f.is_file() else b""
+        if b"\0" not in data and LOCAL.search(data.decode(errors="replace")): got.append(n)
+    return got
+
+
 def check(root, a, run):
     """逐条给出 (过没过, 说的什么, 细节)。"""
     git = lambda *x: run("git", *x)[1]
     yield not git("status", "--porcelain").strip(), "改动都提交了", git("status", "--short")[:300]
-    changed = git("diff", "--name-only", f"{a.base}...HEAD").split("\n"); changed = [c for c in changed if c]
+    names = lambda *x: [c for c in git("diff", "-z", "--name-only", *x, f"{a.base}...HEAD").split("\0") if c]  # -z：带空格、中文的名字原样给
+    changed = names()
     out = [c for c in changed if not c.startswith("docs/")]
     yield bool(changed) and not out, "只动了 docs/", "、".join(out[:5]) or "一个文件都没改"
-    added = git("diff", "--name-only", "--diff-filter=A", f"{a.base}...HEAD").split()
+    added = names("--no-renames", "--diff-filter=A")
+    local = leaks(root, added); yield not local, "新增的文件里没有本机路径", "、".join(local[:8])
     docs = [c for c in added if re.fullmatch(rf"docs/research/{re.escape(a.group)}/{a.number}-[a-z0-9-]+\.md", c)]
     yield len(docs) == 1, f"docs/research/{a.group}/ 下新增了一篇 {a.number}", str(docs)
     if len(docs) != 1: return
@@ -64,7 +77,7 @@ def check(root, a, run):
         one, two = ([run(sys.executable, "-I", lab, f) for f in flags] for _ in range(2)); said = "".join(o for _, o in one)
         yield len(flags) == 2 and all(c == 0 for c, _ in one), "原型的 --selftest 和 --experiments 都跑得通", said[-400:]
         yield one == two, "原型跑两遍输出一样", ""
-    media = [c for c in git("diff", "-z", "--name-only", "--no-renames", "--diff-filter=A", f"{a.base}...HEAD").split("\0") if c.lower().endswith(MEDIA)]  # -z：中文名不转义
+    media = [c for c in added if c.lower().endswith(MEDIA)]
     yield not media, "没有新加音频、视频和动图", "、".join(media[:8])
     src = HOME / "corpus" / a.corpus
     text = "".join(f.read_text(errors="replace") for f in (src / "source.txt", src / "doc.md") if f.exists()).replace(",", "") + said.replace(",", "")
