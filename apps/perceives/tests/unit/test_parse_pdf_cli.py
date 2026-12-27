@@ -584,6 +584,7 @@ def test_batch_keeps_going_when_images_cannot_be_written(
     )
     assert "落图失败" in first["error"] and "落图失败" in second["error"]
     assert "a.pdf：没有转全" in result.output and "b.pdf：没有转全" in result.output
+    assert ".batch_state" not in result.output  # 图写不进去，删续跑缓存没用
 
 
 @_REMOTE_ONLY
@@ -735,6 +736,8 @@ def test_partial_conversion_writes_the_body_and_exits_nonzero(
     assert result.exit_code == 1, result.output
     assert (tmp_path / "paper.md").read_text("utf-8") == "正文"
     assert "1/4 切片失败" in result.output and "21-40" in result.output
+    # 只救回文字的分段会被续跑沿用，不说删哪个目录就永远补不齐
+    assert "output/.batch_state/" in result.output
 
 
 def test_partial_conversion_says_which_pages_miss_what(

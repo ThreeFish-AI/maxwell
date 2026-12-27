@@ -205,6 +205,11 @@ def report_partial(result: PDFResponse, label: str = "") -> bool:
         for f in failures
     )
     detail = f"，{gaps}" if gaps else ""
+    if failures:
+        detail += (
+            "。重跑会沿用已经存下的分段，只救回文字的段也在内；要重转先删掉 "
+            "output/.batch_state/（在运行命令的目录下，--remote 时在启动服务端的目录下）"
+        )
     typer.secho(f"{label}没有转全：{result.error}{detail}", fg="red", err=True)
     return True
 
