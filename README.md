@@ -51,7 +51,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 |---|---|
 | `doc.md` | 转成 Markdown 的正文，检索和引用都读它 |
 | `meta.json` | 标题、类型、来源网址、收录日期、页数和校验记录 |
-| `source.pdf`、`source.html`、`source.md` | 原件，收的是哪种就是哪种 |
+| `source.pdf`、`source.html`、`source.md` | 原件，有的才带，收的是哪种就是哪种（26 份里 21 份带，放全文的 24 份里 19 份带） |
 | `source.txt` | 从 PDF 抽出的纯文字，页之间是换页符 |
 | `assets/` | 正文里引用的图 |
 | `doc.zh.md` | 中文译文，有的才带 |
@@ -60,7 +60,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 怎么搜：`python3 skills/perception/scripts/kb.py index` 建索引，再 `python3 skills/perception/scripts/kb.py search "上下文 压缩" "context compaction"`，中英文各给一组词，`kb.py show <编号>` 看原段。不建索引也能直接 `grep -rn '词' corpus --include=doc.md`。两本书没有正文，建索引时点名跳过，克隆下来能搜的是 24 份。
 
-原文的版权归各自作者和出版方，来源记在每份的 `meta.json`（有网址的记网址，没有的记原文件名）。MIT 许可只管作者自己写的代码和说明，不包括这些原文。`repo.py` 的 `PUBLIC` 里带着 `corpus`，照搬这套的话你收的材料会一起公开：不想公开就从 `PUBLIC` 里去掉，只许放摘要的写进 `ONLY`。超过 200 页、看过可以放全文的写进 `WHOLE`，两边都没有的长目录 `repo.py` 不推。
+原文的版权归各自作者和出版方，来源记在每份的 `meta.json`（有网址的记网址，没有的记原文件名）。MIT 许可只管作者自己写的代码和说明，不包括这些原文。`repo.py` 的 `PUBLIC` 里带着 `corpus`，照搬这套的话你收的材料会一起公开：不想公开就从 `PUBLIC` 里去掉，只许放摘要的写进 `ONLY`。超过 200 页或 40 万字、看过可以放全文的写进 `WHOLE`，两边都没有的长目录 `repo.py` 不推。
 
 ## 搬到你的 Bot 上
 

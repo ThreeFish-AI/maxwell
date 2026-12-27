@@ -723,10 +723,44 @@ class Repo(unittest.TestCase):
         self.assertNotIn("data/public-ok.txt", self.names())
         self.put("corpus/x/doc.md", "某写法 改过"); self.assertEqual(self.push()[0], 1)
         self.put("corpus/x/doc.md", "某公司"); code, out = self.push(); self.put("data/public-ok.txt", f"{hit(out)}\n"); self.assertEqual(self.push()[0], 1)
-        self.put("corpus/x/doc.md", "干净"); note = lambda: quiet(repo.push, "feat(Bot): 某写法;", [])  # 提交说明里的命中没有 blob 号，登记了也不放
+        odd = "corpus/x/a  自己配的写法  b.md"; self.put("corpus/x/doc.md", "干净"); self.put(odd, "某公司"); code, out = self.push("corpus")  # 文件名冒充不了种类
+        self.put("data/public-ok.txt", next(x for x in out.splitlines() if x.startswith(odd + ":1")) + "\n"); self.assertEqual(self.push("corpus")[0], 1); (self.h / odd).unlink()
+        note = lambda: quiet(repo.push, "feat(Bot): 某写法;", [])  # 提交说明里的命中没有 blob 号，登记了也不放
         self.put("data/public-ok.txt", next(x for x in note()[1].splitlines() if x.startswith("提交说明:")) + "\n"); self.assertEqual(note()[0], 1)
 
+    def shapes(self):
+        f = pathlib.Path(HOME) / "data/private-patterns.txt"; f.write_text("Qx[0-9]{4}\n"); self.addCleanup(f.unlink, missing_ok=True)
+
+    def one_by_one(self, name):
+        """两处同一行、同样长度的命中：要各报一行，只登记一行的话另一处照拦，两行都登记才放行。"""
+        lines = lambda out: [x for x in out.splitlines() if x.startswith(f"{name}:1  ")]
+        code, out = self.push("corpus"); both = lines(out); self.assertEqual((code, len(both)), (1, 2), out)
+        for i in (0, 1):
+            self.put("data/public-ok.txt", both[i] + "\n"); code, out = self.push("corpus"); self.assertEqual((code, lines(out)), (1, [both[1 - i]]), out)
+        self.put("data/public-ok.txt", "".join(x + "\n" for x in both)); self.assertEqual(self.push("corpus")[0], 0); return both
+
+    def test_同一行两处自配写法_放行一处另一处照拦(self):
+        self.shapes(); self.put("corpus/x/doc.md", "Qx1111 和 Qx9999")
+        both = self.one_by_one("corpus/x/doc.md"); self.assertIn("本行第 1 处", both[0]); self.assertIn("本行第 2 处", both[1])
+
+    def test_PDF两种读法里行号列号长度都一样的两处_各认各的(self):
+        self.shapes(); raw = Scan.PDF.format("abcdefgh ijklmno Qx9999").replace("/Root 1 0 R", "/Root 1 0 R/Info 9 0 R").replace("trailer", "9 0 obj<</Title(Qx1111)>>endobj\ntrailer")
+        self.put("corpus/x/source.pdf", raw); both = self.one_by_one("corpus/x/source.pdf")
+        self.assertEqual([re.search(r"读法 (\d+)", x)[1] for x in both], ["1", "2"])
+
+    def test_几种读法里一模一样的同一处只报一次(self):
+        self.shapes(); self.put("corpus/x/doc.md", "Qx1111\n&amp; 别的行"); out = self.push("corpus")[1]
+        self.assertEqual(len([x for x in out.splitlines() if x.startswith("corpus/x/doc.md:1  ")]), 1, out)
+
+    def test_两条自配写法叠在一起_两处都报(self):
+        f = pathlib.Path(HOME) / "data/private-patterns.txt"; f.write_text("abc\nbcdef\n"); self.addCleanup(f.unlink, missing_ok=True)
+        self.put("corpus/x/doc.md", "abcdef"); out = self.push("corpus")[1]; got = [x for x in out.splitlines() if x.startswith("corpus/x/doc.md:1  ")]
+        self.assertEqual(len(got), 2, out); self.assertIn("第 1 列", got[0]); self.assertIn("第 2 列", got[1])
+        f.write_text("[0-9]{4}-[0-9]{4}\n"); self.put("corpus/x/doc.md", "1234-5678-9012"); out = self.push("corpus")[1]  # 同一条写法叠着的两处
+        got = [x for x in out.splitlines() if x.startswith("corpus/x/doc.md:1  ")]; self.assertEqual(len(got), 2, out); self.assertIn("第 6 列", got[1])
+
     def test_署名默认是本Bot的模型_别的模型推能换(self):
+
         self.push(); self.assertIn("Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>", " ".join(self.there("log", "-1", "--format=%B", "main")))
         self.put("SOUL.md", "乙")
         with unittest.mock.patch.dict(os.environ, {"MAXWELL_BY": "Claude Sonnet 5.6"}): self.push()
@@ -762,12 +796,12 @@ class Repo(unittest.TestCase):
     def test_超过200页的新目录_两份名单都没写就停(self):
         page = "<</Type/Page/Parent 2 0 R/MediaBox[0 0 900 200]/Contents 4 0 R/Resources<</Font<</F<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>"
         book = lambda n: f"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[{' '.join(f'{10 + i} 0 R' for i in range(n))}]/Count {n}>>endobj\n" + "".join(f"{10 + i} 0 obj{page}endobj\n" for i in range(n)) + "4 0 obj<</Length 99>>stream\nBT /F 12 Tf 10 100 Td (clean) Tj ET\nendstream endobj\ntrailer<</Root 1 0 R>>\n"
-        for name, body in (("corpus/new/source.pdf", book(201)), ("corpus/web/meta.json", '{"pages": 300}'), ("corpus/web/meta.json", '{"pages": "312 页"}')):
+        for name, body in (("corpus/new/source.pdf", book(201)), ("corpus/web/meta.json", '{"pages": 300}'), ("corpus/web/meta.json", '{"pages": "312 页"}'), ("corpus/web/meta.json", '{"chars": 400001}'), ("corpus/web/meta.json", '{"chars": "五十万"}')):
             self.put(name, body); code, out = self.push("corpus"); d = name.rsplit("/", 1)[0]
-            self.assertEqual((code, self.there("rev-list", "--all")), (1, []), name); self.assertIn(f"超过 200 页：{d}", out)
+            self.assertEqual((code, self.there("rev-list", "--all")), (1, []), name); self.assertIn(f"超过 200 页或 40 万字：{d}", out)
             with unittest.mock.patch.object(repo, "WHOLE", {d}, create=True): self.assertNotIn("超过 200 页", quiet(repo.look)[1])
             (self.h / name).unlink()
-        self.put("corpus/new/source.pdf", book(200)); self.assertEqual(self.push("corpus")[0], 0)
+        self.put("corpus/web/meta.json", '{"chars": 400000}'); self.put("corpus/new/source.pdf", book(200)); self.assertEqual(self.push("corpus")[0], 0)
 
     def test_推之前把树导出来照README跑一遍_跑不通不推(self):
         real = (SKILLS.parent / "README.md").read_text().split("## 收录的原文")[1].split("\n## ")[0]  # 跑的就是这一节写的几条

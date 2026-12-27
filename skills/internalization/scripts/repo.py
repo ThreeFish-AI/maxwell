@@ -6,14 +6,15 @@
   repo.py saw 提交号          有人在 GitHub 上改过，把改动拿回家目录之后记一笔，提交号用 look 打出来的那个
 
 只推 PUBLIC 列的，ONLY 里的目录只推写明的那几样。MEMORY.md、账本、隔离设置和词表不在里面，要加哪样先问主人。
-语料库里超过 LONG 页的目录要在 ONLY（出版社在卖的书）或 WHOLE（看过可以放全文）里，两边都没有就停。
+语料库里超过 LONG 页或 WORDY 字的目录要在 ONLY（出版社在卖的书）或 WHOLE（看过可以放全文）里，两边都没有就停。
 扫描：上次推上去的提交里原样的文件不再扫，扫描规则、词表或这份脚本一变就全部重扫。
 语料库里脚本看不了的图放行：按文件头认得出的图片，和抽出了字、没有附件、链接以外的批注、表单和追加保存旧版本的 PDF（用 PDFKit 和 poppler 查，查不成算没过；书签和链接批注里的字照扫）。
 扩展名是图、内容不是图的当文字扫；别处看不了的照旧拦下。
 看过没问题的命中记在 data/public-ok.txt：只有主人看过、点过头的行才能记进去。照抄打出来的整行，只认「自己配的写法」，文件一变就对不上了，放行时一行一行打出来。
+自己配的写法逐处报，一行一处：放行行里写明哪种读法、本行第几处、第几列。
 推之前把要推的树导出到空目录、HOME 换成临时的，照 README「收录的原文」一节的命令跑一遍，跑不通不推。
 """
-import argparse, datetime as dt, hashlib, json, os, pathlib, re, subprocess, sys, tempfile
+import argparse, collections, datetime as dt, hashlib, json, os, pathlib, re, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve()
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[2] / "influence/scripts")]
@@ -26,11 +27,12 @@ PUBLIC = [".gitignore", "LICENSE", "README.md", "SOUL.md", "skills", ".claude/ag
 ONLY = {"corpus/langchao-zhidian-4e": ("meta.json", "summary.md"), "corpus/agentic-design-patterns": ("meta.json", "summary.md")}  # 出版社在卖的书：目录里只许出现这几样
 PICTURE = re.compile(r"(?i)\.(?:png|jpe?g|gif|webp)$")
 HEADS = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")  # 图的文件头；WEBP 另认
-LONG, WHOLE = 200, {"corpus/understanding-ai-agent-li-bojie"}  # 页数线；超过了、看过可以放全文的
+LONG, WORDY, WHOLE = 200, 400_000, {"corpus/understanding-ai-agent-li-bojie"}  # 页数线、字数线；超过了、看过可以放全文的
 PDFKIT = "ObjC.import('Quartz'); function run() { var d = $.PDFDocument.alloc.initWithData($.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile); if (d.isNil() || d.isEncrypted) return ''; var kinds = {}, words = []; function walk(o) { for (var i = 0; i < o.numberOfChildren; i++) { var c = o.childAtIndex(i); words.push(ObjC.unwrap(c.label)); walk(c); } } if (!d.outlineRoot.isNil()) walk(d.outlineRoot); for (var i = 0; i < d.pageCount; i++) { var a = d.pageAtIndex(i).annotations; for (var j = 0; j < a.count; j++) { var x = a.objectAtIndex(j), t = ObjC.unwrap(x.type); if (t == 'Link') words.push(ObjC.unwrap(x.contents)); else kinds[t] = 1; } } return JSON.stringify([Object.keys(kinds).sort(), words.filter(Boolean)]); }"  # 回 [链接以外的批注种类, 书签标题和链接批注里的字]
 OK, SCANNED = "data/public-ok.txt", "data/repos/maxwell.git/scanned"  # 看过没问题的命中；上次推上去的提交和扫它用的规则。都不进仓库
 ME = {f"GIT_{who}_{k}": v for who in ("AUTHOR", "COMMITTER") for k, v in (("NAME", "ThreeFish-AI"), ("EMAIL", "24806149+ThreeFish-AI@users.noreply.github.com"))}
 LAST = "refs/sync/last"  # 上次推上去的，或者看过的那个提交
+OKABLE = re.compile(rf":\d+  {public_check.QUIET}  （[^（）]*）  blob [0-9a-f]+$")  # 能放行的行从行尾认：文件名里写什么都冒充不了；没带 blob 号的认不出是哪一版
 
 
 def git(*args, ok=(0,), feed=None, raw=False, **env):
@@ -115,20 +117,23 @@ def extras(raw):
 
 
 def unlisted(new):
-    """语料库里超过 LONG 页、ONLY 和 WHOLE 都没写的目录。页数看 PDF 本身和 meta.json 记的；PDF 数不出页数的也算。"""
+    """语料库里超过 LONG 页或 WORDY 字、ONLY 和 WHOLE 都没写的目录。页数看 PDF 本身和 meta.json 记的，字数看 meta.json 的 chars；PDF 数不出页数的也算。"""
     found = set()
     for meta, name in (r.split("\t", 1) for r in git("ls-tree", "-r", "-z", new, "--", "corpus").split("\0") if r):
         folder, leaf = "/".join(name.split("/")[:2]), name.rsplit("/", 1)[-1]
         if folder in ONLY or folder in WHOLE or not (leaf == "meta.json" or leaf.lower().endswith(".pdf")): continue
         raw = git("cat-file", "blob", meta.split()[2], raw=True)
         if leaf == "meta.json":
-            try: said = json.loads(raw).get("pages")
-            except (ValueError, AttributeError): said = None  # 整个读不出的 meta.json 由导出试跑拦
-            try: pages = int(said or 0)
-            except (ValueError, TypeError): pages = LONG + 1  # 记了页数但认不出的当超长
+            try: said = dict(json.loads(raw))
+            except (ValueError, TypeError): said = {}  # 整个读不出的 meta.json 由导出试跑拦
+            sizes = []
+            for key, line in (("pages", LONG), ("chars", WORDY)):
+                try: sizes.append(int(said.get(key) or 0) > line)
+                except (ValueError, TypeError): sizes.append(True)  # 记了但认不出的当超长
+            big = any(sizes)
         else:
-            n = re.search(r"(?m)^Pages:\s+(\d+)", tool(raw, "pdfinfo", "{}")); pages = int(n[1]) if n else LONG + 1
-        if pages > LONG: found.add(folder)
+            n = re.search(r"(?m)^Pages:\s+(\d+)", tool(raw, "pdfinfo", "{}")); big = not n or int(n[1]) > LONG
+        if big: found.add(folder)
     return sorted(found)
 
 
@@ -175,9 +180,13 @@ def scan(new, why):
                 if more: todo.append((at, public_check.Unread(f"{text}；{more}")))
                 else: pictures += 1
             else: todo.append((at, text))
-    found = list(dict.fromkeys(h for where, text in todo for h in public_check.scan(where, text, rules)))  # 同一处几种读法只列一次
+    found, count, known = [], collections.Counter(), collections.defaultdict(set)
+    for where, text in todo:  # 一份文件读得出几种字，就按顺序编读法号
+        which = (str(where), getattr(where, "blob", "")); count[which] += 1
+        found += public_check.scan(where, text, rules, known[which], count[which])
+    found = list(dict.fromkeys(found))  # 别的种类几种读法撞上同一行的照旧只列一次
     seen = set((home.HOME / OK).read_text().splitlines()) if (home.HOME / OK).exists() else set()
-    hits = [h for h in found if h not in seen or f"  {public_check.QUIET}  " not in h or "  blob " not in h]  # 没带 blob 号的认不出是哪一版
+    hits = [h for h in found if h not in seen or not OKABLE.search(h)]
     passed_hits = [h for h in found if h not in hits]
     for n, text in ((skipped, "个文件上次扫过推上去了，原样没动，不再扫"), (pictures, "处图脚本看不了（语料库里的图片和 PDF 里的图），放行"), (len(passed_hits), f"处命中在 {OK} 里，放行：")):
         if n: print(f"{n} {text}")
@@ -202,7 +211,7 @@ def look(why="", named=()):
     added = git("-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", "--diff-filter=A", at, new).splitlines() if at else []
     if added: print(f"新文件 {len(added)} 个（push 时用 --new 点名）：\n" + "\n".join(f"  {public_check.safe(n)}" for n in added))
     if hits := scan(new, why): stop.append("扫到不该公开的：\n" + "\n".join(hits[:40]))
-    if books := unlisted(new): stop.append(f"超过 {LONG} 页：{'、'.join(books)}。先认是不是出版社在卖的书：是就写进 repo.py 的 ONLY 和 .gitignore，看过可以放全文的写进 WHOLE")
+    if books := unlisted(new): stop.append(f"超过 {LONG} 页或 {WORDY // 10000} 万字：{'、'.join(books)}。先认是不是出版社在卖的书：是就写进 repo.py 的 ONLY 和 .gitignore，看过可以放全文的写进 WHOLE")
     for s in stop: print("先别推：" + s)
     missing = sorted(n for n in added if not any(n == x or n.startswith(x.rstrip("/") + "/") for x in named))
     if not stop and why and missing: stop.append("新文件没点名"); print(f"先别推：新文件要用 --new 点到名：{'、'.join(map(public_check.safe, missing))}")

@@ -74,7 +74,7 @@ LOCKED = re.compile(r"(?i)(?:^|/)(?:\.env(?!\.(?:example|sample|template)$)(?:\.
 def secrets():
     """像密钥的写法：上面那些，加自己配的。"""
     own = [x for x in SHAPES.read_text().splitlines() if x.strip() and not x.startswith("#")] if SHAPES.exists() else []
-    return [(k, re.compile(v)) for k, v in SECRETS.items()] + [(QUIET, re.compile("|".join(f"(?:{x})" for x in own), re.I))] * bool(own)
+    return [(k, re.compile(v)) for k, v in SECRETS.items()] + [(QUIET, re.compile(x, re.I)) for x in own]  # 自己配的一条一个规则，叠在一起的两处都报得出
 
 
 def rules():
@@ -94,11 +94,18 @@ def real(value):
 
 
 def hunt(rs, text):
-    """(种类, 命中)，一条规则一条规则地找。"""
-    return ((kind, m) for kind, rx in rs for m in rx.finditer(text) if kind != NAMED or real(m[1]))
+    """(种类, 命中)，一条规则一条规则地找。自己配的写法能放行，少报一处就是放掉一处，叠着的也要找出来。"""
+    for kind, rx in rs:
+        if kind != QUIET:
+            yield from ((kind, m) for m in rx.finditer(text) if kind != NAMED or real(m[1]))
+            continue
+        at = end = 0
+        while at <= len(text) and (m := rx.search(text, at)):
+            if m.end() > end: end = m.end(); yield kind, m  # 比报过的多出字来才另算一处
+            at = m.start() + 1
 
 
-def scan(where, text, rs):
+def scan(where, text, rs, known=None, reading=0):
     blob, where = getattr(where, "blob", ""), safe(where)
     tail = f"  blob {blob}" if blob else ""
     if text is None:
@@ -107,12 +114,19 @@ def scan(where, text, rs):
     if isinstance(text, Unread):
         yield f"{where}{UNREAD}{text}，请主人看{tail}"
         return
-    seen = set()
-    for kind, m in hunt(rs, text):
+    seen, nth, known = set(), collections.Counter(), set() if known is None else known
+    for kind, m in sorted(hunt(rs, text), key=lambda x: x[1].start() if x[0] == QUIET else -1):  # 自己配的按出现先后编号
         n = text.count("\n", 0, m.start()) + 1
-        if (n, kind) not in seen:
-            seen.add((n, kind))
-            yield f"{where}  {kind}（内容不显示）" if where.startswith("https://") else f"{where}:{n}  {kind}  {f'（{len(m.group(0))} 个字符，不显示）' if kind in SECRETS or kind == QUIET else m.group(0)}{tail}"
+        key, at = (n, kind), ""
+        if kind == QUIET:  # 能放行，所以逐处报，认一处不带出另一处
+            start = text.rfind("\n", 0, m.start()) + 1; key = (n, m.start() - start + 1, m[0])
+        if key not in seen:
+            seen.add(key)
+            if kind == QUIET:  # 放行行里写明哪种读法、本行第几处、第几列
+                end = text.find("\n", m.start()); same = (*key, text[start:len(text) if end < 0 else end]); nth[n] += 1
+                if same in known: continue  # 别的读法里同一列、同样的字、整行也一样：就是那一处
+                known.add(same); at = f"，读法 {reading}" * bool(reading) + f"，本行第 {nth[n]} 处，第 {key[1]} 列"
+            yield f"{where}  {kind}（内容不显示）" if where.startswith("https://") else f"{where}:{n}  {kind}  {f'（{len(m.group(0))} 个字符{at}，不显示）' if kind in SECRETS or kind == QUIET else m.group(0)}{tail}"
 
 
 def unescaped(line):

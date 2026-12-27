@@ -20,7 +20,7 @@ description: 收录 PDF 和网页进语料库、精读一份材料、记住偏�
 
 `IN` 指 `python3 skills/internalization/scripts/intake.py`。
 
-1. **先认是不是在售的书**：出版社在卖的书（新版、中译本也算），公开仓库只放 `meta.json` 和自己写的 `summary.md`。是的话，先把 `corpus/<名字>` 写进 `scripts/repo.py` 的 `ONLY`，`.gitignore` 照那两本的写法加上，再往下走。超过 200 页、`ONLY` 和 `WHOLE` 都没写的目录，`repo.py` 不推；确认不是在售的书，写进 `WHOLE`。
+1. **先认是不是在售的书**：出版社在卖的书（新版、中译本也算），公开仓库只放 `meta.json` 和自己写的 `summary.md`。是的话，先把 `corpus/<名字>` 写进 `scripts/repo.py` 的 `ONLY`，`.gitignore` 照那两本的写法加上，再往下走。超过 200 页或 40 万字、`ONLY` 和 `WHOLE` 都没写的目录，`repo.py` 不推；确认不是在售的书，写进 `WHOLE`。
 2. **转换**：`IN pdf <路径或网址> --slug 名字`，或 `IN web <网址> --slug 名字`。名字用小写英文，写机构或作者加主题，比如 `anthropic-context-engineering`。PDF 每 40 页要一到八分钟，超过 40 页就放后台跑，一次只跑一份。只转来源可信的 PDF。
 3. **看核对结果**：缺的页和段落自动用 PDF 原文补在正文末尾，丢的图和表存成整页图片贴在题注后面。报「要看」的页，打开 PDF 对应页比一遍。报「缺页」「扫描版」，或网页只剩外壳，照 [references/fidelity.md](references/fidelity.md) 救：缺页先 `IN redo 名字 --pages 11-16`，只重跑坏的几页。报「可能转错字」的行记在 `meta.json`，不用改，引用时 `KB cite` 会再对一遍 PDF。网页再抽读开头、中间、结尾各一段：旧库收过一篇 X 帖子，存下来的是登录墙外壳，一直没人发现。
 4. **入库**：`IN add 名字 --ask "中文问法" "english terms"`。问法写主人平时真会问的那种，不抄标题。
