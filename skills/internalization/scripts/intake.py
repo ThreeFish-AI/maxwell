@@ -4,20 +4,25 @@
   intake.py web <网址> --slug 名字 [--title 标题] [--html 浏览器存下来的网页]
   intake.py redo 名字 --pages 11-16 [--engine docling]
   intake.py add 名字 --ask "中文问法" "english terms" [--replace]
+  intake.py tools [--install]        转换环境装没装好；--install 照 apps/perceives/uv.lock 装
 
 pdf、web、redo 只写进暂存区 data/staging/<名字>/ 并打印核对结果；add 才搬进 corpus/。
 redo 只重跑几页、接回原位：挨个试引擎取最好的，伤到别的页就不换；已入库的先抄一份到暂存区再改。
 PDF 每 40 页转一段，排队跑：一段一到几分钟，内存峰值约 3.6 GB。只转可信来源的 PDF。
+转换程序跑家目录 apps/perceives/src 的代码，它要的包装在家目录外（默认 ~/.local/share/attention/perceives/，MAXWELL_PERCEIVES_ENV 换地方）。
 """
 import argparse, datetime as dt, hashlib, html.parser, json, os, pathlib, re, shutil, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve()
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[2] / "perception/scripts")]
 sys.dont_write_bytecode = True
-import kb, pdfcheck, web
+import kb, pdfcheck, sandbox, web
 
 STAGING = kb.DATA / "staging"
-ENGINE = kb.REPO / "apps/negentropy-perceives"
+PERCEIVES = kb.HOME / "apps/perceives"
+ENV = pathlib.Path(os.environ.get("MAXWELL_PERCEIVES_ENV") or "~/.local/share/attention/perceives").expanduser()  # 里面是 .venv、python 和 lock.sha256
+INSTALL = "python3 skills/internalization/scripts/intake.py tools --install"
+CLI = "import sys; sys.path.insert(0, sys.argv.pop(1)); from negentropy.perceives.cli.app import app; sys.argv[0] = 'perceives'; app()"
 KEEP = ("PATH", "HOME", "TMPDIR", "LANG", "HF_HOME")
 PROXIES = ("HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY")  # 大小写两种写法都认、都给
 STEP = 40
@@ -40,14 +45,93 @@ def picture(data):
     return next((ext for ext, head in PICTURES if re.match(head, data, re.S | re.I)), None)
 
 
-def engine(*args, timeout):
-    """借用 negentropy-perceives 已经装好的环境，不改它。它会在当前目录留一个 output 文件夹，所以放到临时目录里跑。
-    环境变量只给用得上的几个，key 不带；代理地址里有密码的也不带。没有套沙箱。"""
+def env_problem(home=None):
+    """转换环境缺什么，装好了回 None。home 换个家目录查（自检用）。"""
+    lock = (home or kb.HOME) / "apps/perceives/uv.lock"
+    if not lock.is_file(): return f"没有 {lock}，转换程序的代码不在家目录里"
+    stamp = ENV / "lock.sha256"
+    if not ((ENV / ".venv/bin/python").exists() and stamp.is_file()): return f"PDF 转换器的环境没装好（{ENV}），跑：{INSTALL}"
+    if stamp.read_text().strip() != hashlib.sha256(lock.read_bytes()).hexdigest(): return f"PDF 转换器的环境跟 apps/perceives/uv.lock 对不上，跑：{INSTALL}"
+
+
+def relink(new, root):
+    """venv 里指向解释器的软链和 pyvenv.cfg 写的是临时文件夹 new，挪到 root 以后改过来。"""
+    old = f"{new}/"
+    for top in (root / ".venv", root / "python"):
+        for f in top.rglob("*"):
+            if f.is_symlink() and (to := os.readlink(f)).startswith(old):
+                f.unlink(); f.symlink_to(f"{root}/{to.removeprefix(old)}")
+    cfg = root / ".venv/pyvenv.cfg"
+    cfg.write_text(cfg.read_text().replace(old, f"{root}/"))
+
+
+def install():
+    """照 apps/perceives/uv.lock 装转换环境。装依赖会执行别人的代码（有几个包要现场编译），所以跟简报工具一样关在系统沙箱里。
+    沙箱只写得到 ENV/.new-*：装全了先挪到正式位置，在外面改路径、记 lock.sha256，不在沙箱写得到的地方动笔。半路失败删掉半成品，原来那份照用。"""
+    uv = pathlib.Path(shutil.which("uv") or sys.exit("先装好 uv")).resolve()
+    lock = (PERCEIVES / "uv.lock").read_bytes()
+    if ENV.is_symlink(): sys.exit(f"{ENV} 是软链接，不往里装。用 MAXWELL_PERCEIVES_ENV 指到实在的文件夹")
+    ENV.mkdir(parents=True, exist_ok=True)
+    root = ENV.resolve()
+    stamp = root / "lock.sha256"
+
+    def check_stamp():  # 记号要独占新建：那个位置只能空着，或是上次写的普通文件
+        if stamp.is_symlink() or stamp.exists() and not stamp.is_file(): sys.exit(f"{stamp} 是软链接或不是普通文件，停下了。删掉它再装")
+
+    check_stamp()
+    for stale in (*root.glob(".new-*"), *root.glob(".old-*")): shutil.rmtree(stale, ignore_errors=True)  # 上次被掐断留下的
+    new, old = (pathlib.Path(tempfile.mkdtemp(prefix=p, dir=root)) for p in (".new-", ".old-"))  # old 放原来那份，沙箱写不到
+    env = {"HOME": str(new / "home"), "TMPDIR": str(new / "tmp"), "PATH": f"{uv.parent}:/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "en_US.UTF-8", "UV_NO_CONFIG": "1",
+           "UV_PYTHON_INSTALL_DIR": str(new / "python"), "UV_PYTHON_PREFERENCE": "only-managed", "UV_CACHE_DIR": str(new / "cache"), "UV_PROJECT_ENVIRONMENT": str(new / ".venv")}
+    steps = ([uv, "venv", "--relocatable", "--python", "3.13", new / ".venv"],
+             [uv, "sync", "--project", PERCEIVES, "--frozen", "--no-dev", "--no-install-project", "--compile-bytecode", "--python", "3.13"])
+    try:
+        for d in ("home", "tmp"): (new / d).mkdir()
+        for cmd in steps:
+            r = sandbox.run(cmd, 3600, env, new, new / "home", read=(new, uv.parent, PERCEIVES))
+            if r.returncode: sys.exit(f"没装成，半成品删掉了，原来那份照用：{r.stderr.strip()[-600:]}")
+        odd = [x for x in (new, new / ".venv", new / "python", new / ".venv/pyvenv.cfg") if x.is_symlink() or not x.exists()]  # 装进来的代码能在 new 里放软链接
+        if odd: sys.exit(f"装出来的 {odd[0].relative_to(root)} 是软链接或根本没有，半成品删掉了，原来那份照用")
+        check_stamp()
+        moved = []
+        try:
+            for name in ("lock.sha256", ".venv", "python"):  # 原来那份整套挪开，记号先走：换到一半断了，算没装
+                if os.path.lexists(root / name): (root / name).rename(old / name)
+            for name in (".venv", "python"):
+                (new / name).rename(root / name); moved.append(name)
+            relink(new, root)
+            try:
+                with open(stamp, "x") as f: f.write(hashlib.sha256(lock).hexdigest() + "\n")
+            except FileExistsError:
+                check_stamp(); raise
+        except BaseException:
+            for name in moved: shutil.rmtree(root / name, ignore_errors=True)
+            for name in ("python", ".venv", "lock.sha256"):
+                if os.path.lexists(old / name) and not os.path.lexists(root / name): (old / name).rename(root / name)
+            raise
+    finally:
+        for d in (new, old): shutil.rmtree(d, ignore_errors=True)
+
+
+def tools(a):
+    if a.install: install()
+    why = env_problem()
+    print(why or f"PDF 转换器的环境装好了：{ENV}")
+    return 1 if why else 0
+
+
+def engine(tool, *args, timeout):
+    """用装好的环境跑：tool 是 python，或 perceives（它没装进环境，从 apps/perceives/src 跑）。不写 .pyc。
+    它会在当前目录留一个 output 文件夹，所以放到临时目录里跑。环境变量只给用得上的几个，key 不带；代理地址里有密码的也不带。跑的时候没有套沙箱。"""
+    if why := env_problem(): raise SystemExit(why)
+    venv = ENV / ".venv"
     env = {k: v for k, v in os.environ.items() if k in KEEP}
     for k in PROXIES:
         if (v := os.environ.get(k) or os.environ.get(k.lower())) and "@" not in v: env[k] = env[k.lower()] = v
+    env |= {"PATH": f"{venv}/bin:{env.get('PATH') or os.defpath}", "VIRTUAL_ENV": str(venv), "PYTHONDONTWRITEBYTECODE": "1"}  # 它按名字找 mineru 命令
+    boot = ["-I", "-B", "-c", CLI, str(PERCEIVES / "src")] if tool == "perceives" else ["-B"]
     with tempfile.TemporaryDirectory() as cwd:
-        return subprocess.run(["uv", "run", "--no-sync", "--project", str(ENGINE), *args], capture_output=True, text=True, timeout=timeout, cwd=cwd, env=env)
+        return subprocess.run([str(venv / "bin/python"), *boot, *args], capture_output=True, text=True, timeout=timeout, cwd=cwd, env=env)
 
 
 def open_stage(slug):
@@ -317,5 +401,6 @@ if __name__ == "__main__":
         else: q.add_argument("--html")
     q = s.add_parser("redo"); q.add_argument("slug"); q.add_argument("--pages", required=True); q.add_argument("--engine", choices=METHODS)
     q = s.add_parser("add"); q.add_argument("slug"); q.add_argument("--ask", nargs="+", required=True); q.add_argument("--force", metavar="原因"); q.add_argument("--replace", action="store_true")
+    q = s.add_parser("tools"); q.add_argument("--install", action="store_true")
     a = p.parse_args()
-    sys.exit({"pdf": from_pdf, "web": from_web, "redo": redo, "add": add}[a.cmd](a) or 0)
+    sys.exit({"pdf": from_pdf, "web": from_web, "redo": redo, "add": add, "tools": tools}[a.cmd](a) or 0)

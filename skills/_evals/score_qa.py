@@ -5,18 +5,19 @@
 题目和参考答案在 questions.jsonl（测试时压成 .gz，免得被搜到）；答卷在 data/evals/tasks/<名字>/{skill,base}.md；
 data/evals/cases/<名字>.ids 是第几题对应哪个编号。
 """
-import gzip, json, pathlib, re, subprocess, sys
+import gzip, json, pathlib, re, sys
 
-HERE = pathlib.Path(__file__).resolve().parent; HOME = HERE.parents[1]
-REPO, REF = HOME / "data/repos/negentropy", "origin/feature/1.x.x"
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "perception/scripts")); sys.dont_write_bytecode = True
+import kb  # 原文从哪读跟它一处
+
+HOME = kb.HOME
 squash = lambda t: re.sub(r"[\s*`_|>\\]+|[「」“”‘’\"']", "", t).lower()
 
 
 def texts():
-    for f in (HOME / "corpus").glob("*/doc.md"): yield f.parent.name, squash(f.read_text())
-    git = lambda *x: subprocess.run(["git", "-C", str(REPO), *x], capture_output=True, text=True).stdout
-    for f in git("ls-tree", "-r", "--name-only", REF, "docs/research", "docs/.agents/issue.md").splitlines():
-        if f.endswith(".md"): yield f, squash(git("show", f"{REF}:{f}"))
+    for f in kb.CORPUS.glob("*/doc.md"): yield f.parent.name, squash(f.read_text())
+    for name, f in kb.notes().items(): yield name, squash(f.read_text("utf-8", "replace"))
 
 
 if __name__ == "__main__":

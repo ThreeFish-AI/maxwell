@@ -1,5 +1,5 @@
 """脚本自测：python3 -I test_scripts.py。全用临时目录，不碰真的语料库和仓库。"""
-import contextlib, datetime as dt, http.server, importlib.util, io, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, threading, types, unittest, unittest.mock, urllib.request
+import contextlib, datetime as dt, hashlib, http.server, importlib.util, io, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, threading, types, unittest, unittest.mock, urllib.request
 
 HOME = tempfile.mkdtemp(prefix="maxwell-test-")
 os.environ["MAXWELL_HOME"] = HOME
@@ -81,7 +81,6 @@ class Kb(unittest.TestCase):
         d.mkdir(parents=True, exist_ok=True)
         (d / "doc.md").write_text("# 上下文压缩\n\n" + "压缩会把 1,234 个 token 减到 56%。The agent writes notes to a scratch file.\n" + "补足长度。" * 60)
         (d / "meta.json").write_text(json.dumps({"slug": "demo", "title": "演示文档", "source_url": "https://example.com/a"}))
-        kb.REPO = pathlib.Path("/nonexistent")
         quiet(kb.index)
 
     def test_没有正文的目录跳过并点名_别的照建(self):
@@ -125,13 +124,49 @@ class Kb(unittest.TestCase):
         self.build(); self.assertEqual(self.cite("它说「压缩能省下九成。」[k1]")[0], 1); self.assertEqual(self.cite("它说“压缩能省下九成。剩下的不动。”。[k1]")[0], 1)
         for text, want in (("前一句。它说「甲。乙！」[k1]。", "它说「甲。乙！」"), ("前一句。它说「甲。乙」。[k1]", "它说「甲。乙」。"), ("一。二「甲。[k2] 乙」三 [k1]", "二「甲。 乙」三"), ("没配对的「引号。后一句 [k1]", "后一句")): self.assertEqual(list(kb.claims(text))[-1], ("k1", want), text)
 
-    def test_仓库里没有精读或踩坑记录_跳过说一声(self):
-        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); sh(d, "git", "init", "-q"); git = lambda *a: sh(d, "git", "-c", "user.name=t", "-c", "user.email=t@example.com", *a)
-        with unittest.mock.patch.object(kb, "REPO", d):
-            for name, text, src, says in (("README.md", "x", set(), ("精读没进索引", "踩坑记录没进索引")), ("docs/research/甲[1].md", "# 甲\n\n正文\n", {"research"}, ("踩坑记录没进索引",)), ("docs/.agents/issue.md", "# 表\n\n## I-001：题\n\n正文\n", {"issue", "research"}, ()), ("docs/research/甲[1].md", None, {"issue"}, ("精读没进索引",))):
-                (d / name).parent.mkdir(parents=True, exist_ok=True); (d / name).write_text(text) if text else (d / name).unlink(); git("add", "-A"); git("commit", "-qm", "x"); git("update-ref", f"refs/remotes/{kb.BRANCH}", "HEAD"); err = io.StringIO()
-                with contextlib.redirect_stderr(err): self.assertEqual({x[0] for x in kb.sources()} - {"corpus"}, src, name)
-                for x in ("精读没进索引", "踩坑记录没进索引"): self.assertEqual(x in err.getvalue(), x in says, name)
+    NOTE, BOOK = "docs/research/g/001-x.md", "docs/.agents/issue.md"
+
+    def home_docs(self, **files):
+        """家目录里的 docs/：路径 → 内容，None 是删掉。测完连同同步仓库一起删。"""
+        for d in (kb.HOME / "docs", kb.HOME / "data/repos"): self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        for name, text in files.items():
+            f = kb.HOME / name; f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text) if text is not None else f.unlink()
+
+    def rows(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err): got = [x for x in kb.sources() if x[0] != "corpus"]
+        return got, err.getvalue()
+
+    def test_家目录里没有精读或踩坑记录_跳过说一声(self):
+        note, book = "docs/research/甲[1].md", self.BOOK
+        for files, src, says in (({}, set(), ("精读没进索引", "踩坑记录没进索引")), ({note: "# 甲\n\n正文\n"}, {"research"}, ("踩坑记录没进索引",)),
+                                 ({book: "# 表\n\n## I-001：题\n\n正文\n"}, {"issue", "research"}, ()), ({note: None}, {"issue"}, ("精读没进索引",))):
+            self.home_docs(**files); got, err = self.rows()
+            self.assertEqual({x[0] for x in got}, src, files)
+            for x in ("精读没进索引", "踩坑记录没进索引"): self.assertEqual(x in err, x in says, (files, x))
+
+    def test_读家目录的文件_不读提交过的版本_链接指到maxwell(self):
+        self.home_docs(**{self.NOTE: "---\ntitle: 甲\n---\n没提交过的正文\n", self.BOOK: "# 表\n\n## I-001：题\n\n正文\n"})
+        url = "https://github.com/ThreeFish-AI/maxwell/blob/{}/docs/{}"
+        def links(): return {x[0]: (x[3], x[5]) for x in self.rows()[0]}
+        got = links(); self.assertEqual(got["research"][0], url.format("main", "research/g/001-x.md")); self.assertIn("没提交过的正文", got["research"][1])
+        self.assertEqual(got["issue"][0], url.format("main", ".agents/issue.md#I-001"))
+        repo = kb.HOME / "data/repos/maxwell.git"; git = lambda *a: subprocess.run(["git", "--git-dir", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com", *a], capture_output=True, text=True, check=True).stdout.strip()
+        sh(kb.HOME, "git", "init", "-q", "--bare", str(repo)); self.assertIn("/blob/main/", links()["research"][0], "有仓库没有这条引用")
+        head = git("commit-tree", git("hash-object", "-w", "-t", "tree", "/dev/null"), "-m", "x"); git("update-ref", "refs/sync/base", head)
+        got = links(); self.assertEqual((got["research"][0], got["issue"][0]), (url.format(head, "research/g/001-x.md"), url.format(head, ".agents/issue.md#I-001")))
+
+    def test_docs改过status说旧了(self):
+        self.home_docs(**{self.NOTE: "# 甲\n\n正文\n", self.BOOK: "# 表\n\n## I-001：题\n\n正文\n"}); self.build()
+        fresh = lambda: quiet(kb.cmd_status, Args())[1].strip().splitlines()[-1] == "索引是新的"
+        self.assertTrue(fresh())
+        for files in ({self.NOTE: "# 甲\n\n改过\n"}, {self.BOOK: "# 表\n\n## I-001：题\n\n改过\n"}, {"docs/research/g/002-y.md": "# 乙\n"}, {"docs/research/g/002-y.md": None}):
+            old = {f: (kb.HOME / f).stat().st_mtime for f in files if (kb.HOME / f).exists()}
+            self.home_docs(**files)
+            for f, t in old.items():
+                if (kb.HOME / f).exists(): os.utime(kb.HOME / f, (t - 100, t - 100))  # 换成更早的时间也算改过
+            self.assertFalse(fresh(), files); quiet(kb.index); self.assertTrue(fresh(), files)
 
     def test_数字对不上要提醒(self):
         self.build()
@@ -592,6 +627,15 @@ class Home(unittest.TestCase):
         with unittest.mock.patch.object(home.shutil, "which", lambda t: None if t in ("node", "lychee", "pdftoppm") else t): ok, text = home.tools()
         self.assertFalse(ok); self.assertIn("pdftoppm、node、lychee", text)
         with unittest.mock.patch.object(home, "run", lambda *a: types.SimpleNamespace(returncode=1, stdout="", stderr="还没有索引，先跑 kb.py index\n")): self.assertEqual(home.index(), (False, "语料库还没有索引，先跑 kb.py index"))
+
+    def test_转换环境查新位置_没装和锁文件对不上都点名(self):
+        lock = self.d / "apps/perceives/uv.lock"; lock.parent.mkdir(parents=True); lock.write_text("锁"); env = self.d / "env"
+        with unittest.mock.patch.object(home.shutil, "which", lambda t: t), unittest.mock.patch.object(intake, "ENV", env):
+            ok, text = home.tools(); self.assertFalse(ok); self.assertIn("PDF 转换器的环境没装", text)
+            (env / ".venv/bin").mkdir(parents=True); (env / ".venv/bin/python").symlink_to(sys.executable); (env / "lock.sha256").write_text(hashlib.sha256(b"old").hexdigest())
+            ok, text = home.tools(); self.assertFalse(ok); self.assertIn("对不上", text); self.assertIn("tools --install", text)
+            (env / "lock.sha256").write_text(hashlib.sha256("锁".encode()).hexdigest() + "\n")
+            self.assertEqual(home.tools(), (True, "要用的程序都在"))
 
     def test_自检抓得到放松的隔离和语法错(self):
         (self.d / ".claude").mkdir(); (self.d / "data").mkdir(exist_ok=True); must, now, local = self.d / "data/settings-must.json", self.d / ".claude/settings.json", self.d / ".claude/settings.local.json"
@@ -1158,7 +1202,7 @@ class Place(unittest.TestCase):
     """主人定的：资产都收在家目录。脚本和说明里点到的外部路径只许是下面几处，多一处就算散出去了。"""
     OK = (".claude/projects",  # 只读：算 worker 花了多少
           "Documents/video", "Library/Application",  # 只读：视频成片和配音素材的原件
-          ".local/share/attention",  # 只放简报那两个第三方工具的程序
+          ".local/share/attention",  # 只放程序：简报那两个第三方工具、收 PDF 的转换环境
           ".local/share/uv/python")  # 只读：简报第三方工具用的 Python
 
     def test_家目录外只碰说好的几处(self):
@@ -1366,19 +1410,114 @@ class Web(unittest.TestCase):
 
 
 class Convert(unittest.TestCase):
-    """借用的转换程序：只给几个环境变量，哪一段没转出来就当空的，不耽误别的段。"""
-    def test_不带key_代理带密码的也不给(self):
+    """PDF 和网页的转换程序：家目录里的代码，装在家目录外的环境。只给几个环境变量，哪一段没转出来就当空的，不耽误别的段。"""
+    def env(self, lock="锁", stamp=None):
+        """假的转换环境，python 指到跑测试的这个解释器。stamp 是装的时候记的那份锁文件。"""
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)).resolve(); app = intake.PERCEIVES; app.mkdir(parents=True, exist_ok=True); (app / "uv.lock").write_text(lock)
+        self.addCleanup(shutil.rmtree, app.parent, ignore_errors=True)
+        (d / ".venv/bin").mkdir(parents=True); (d / ".venv/bin/python").symlink_to(sys.executable); (d / "lock.sha256").write_text(hashlib.sha256((stamp or lock).encode()).hexdigest() + "\n")
+        patch = unittest.mock.patch.object(intake, "ENV", d); patch.start(); self.addCleanup(patch.stop)
+        return d
+
+    def given(self, env, clear=False):
+        """engine() 给子进程的环境变量。"""
         got = {}
-        with unittest.mock.patch.dict(os.environ, {"X_API" + "_KEY": "1", "HTTPS_PROXY": "http://u:p@h:1", "HTTP_PROXY": "http://h:1", "PATH": "/a@b/bin"}), unittest.mock.patch.object(intake.subprocess, "run", lambda *a, **k: got.update(k["env"])): intake.engine("x", timeout=1)
-        self.assertEqual((got["HTTP_PROXY"], got["PATH"], got["HOME"]), ("http://h:1", "/a@b/bin", os.environ["HOME"])); self.assertLessEqual(set(got), {*intake.KEEP, *intake.PROXIES, *map(str.lower, intake.PROXIES)}); self.assertNotIn("HTTPS_PROXY", got)
+        with unittest.mock.patch.dict(os.environ, env, clear=clear), unittest.mock.patch.object(intake.subprocess, "run", lambda *a, **k: got.update(k["env"])): intake.engine("x", timeout=1)
+        return got
+
+    def test_不带key_代理带密码的也不给(self):
+        d = self.env(); got = self.given({"X_API" + "_KEY": "1", "HTTPS_PROXY": "http://u:p@h:1", "HTTP_PROXY": "http://h:1", "PATH": "/a@b/bin"})
+        self.assertEqual((got["HTTP_PROXY"], got["PATH"], got["HOME"], got["VIRTUAL_ENV"]), ("http://h:1", f"{d}/.venv/bin:/a@b/bin", os.environ["HOME"], f"{d}/.venv"))
+        self.assertLessEqual(set(got), {*intake.KEEP, *intake.PROXIES, *map(str.lower, intake.PROXIES), "VIRTUAL_ENV", "PYTHONDONTWRITEBYTECODE"}); self.assertNotIn("HTTPS_PROXY", got)
 
     def test_小写的代理变量也认_两种写法都给(self):
-        got = {}
-        with unittest.mock.patch.dict(os.environ, {"https_proxy": "http://h:1", "http_proxy": "http://u:p@h:1"}, clear=True), unittest.mock.patch.object(intake.subprocess, "run", lambda *a, **k: got.update(k["env"])): intake.engine("x", timeout=1)
-        self.assertEqual(got, {"HTTPS_PROXY": "http://h:1", "https_proxy": "http://h:1"})
+        self.env(); got = self.given({"https_proxy": "http://h:1", "http_proxy": "http://u:p@h:1"}, clear=True)
+        self.assertEqual({k: v for k, v in got.items() if "proxy" in k.lower()}, {"HTTPS_PROXY": "http://h:1", "https_proxy": "http://h:1"})
+
+    def test_跑家目录里的代码_命令行工具找得到_不写pyc(self):
+        d = self.env(); cli = intake.PERCEIVES / "src/negentropy/perceives/cli"; cli.mkdir(parents=True)
+        for x in (cli, cli.parent, cli.parent.parent): (x / "__init__.py").write_text("")
+        (cli / "app.py").write_text("import shutil, sys\ndef app(): print(__file__, shutil.which('mineru'), *sys.argv[1:])")
+        (d / ".venv/bin/mineru").write_text("#!/bin/sh\n"); (d / ".venv/bin/mineru").chmod(0o755)
+        r = intake.engine("perceives", "parse-pdf", "甲.pdf", timeout=60)
+        self.assertEqual(r.stdout.split(), [str(cli / "app.py"), str(d / ".venv/bin/mineru"), "parse-pdf", "甲.pdf"], r.stderr)
+        self.assertEqual(intake.engine("python", "-I", "-c", "print(1)", timeout=60).stdout, "1\n")
+        self.assertEqual(list(intake.PERCEIVES.rglob("*.pyc")), [])
+
+    def test_环境没装或跟锁文件对不上_tools退出1说怎么装_也不开跑(self):
+        d = self.env(); tools = lambda: quiet(intake.tools, Args(install=False))
+        self.assertEqual(tools()[0], 0)
+        (intake.PERCEIVES / "uv.lock").write_text("换了"); code, out = tools(); self.assertEqual(code, 1); self.assertIn("对不上", out); self.assertIn("tools --install", out)
+        with self.assertRaisesRegex(SystemExit, "对不上"): intake.engine("x", timeout=1)
+        (intake.PERCEIVES / "uv.lock").write_text("锁"); (d / ".venv/bin/python").unlink(); code, out = tools(); self.assertEqual(code, 1); self.assertIn("没装", out); self.assertIn("tools --install", out)
+        with self.assertRaisesRegex(SystemExit, "没装"): intake.engine("x", timeout=1)
+
+    FAKE_UV = """#!/bin/sh
+set -e
+say() { printf '%s\\n' "$*" >> "$UV_PROJECT_ENVIRONMENT/calls"; }
+case "$1" in
+venv) py="$UV_PYTHON_INSTALL_DIR/cpython-3.13/bin"; for last; do :; done; mkdir -p "$py" "$last/bin" "$UV_CACHE_DIR"
+      printf '#!/bin/sh\\n' > "$py/python3.13"; chmod +x "$py/python3.13"; ln -s "$py/python3.13" "$last/bin/python"; echo "home = $py" > "$last/pyvenv.cfg"; say "$@" ;;
+sync) say "$@"; env >> "$UV_PROJECT_ENVIRONMENT/calls"
+      if touch "@OUT/leak" 2>/dev/null; then exit 9; fi
+      if [ -f "@OUT/../bin/link" ]; then ln -sfn "@OUT/../precious" "$UV_PROJECT_ENVIRONMENT/pyvenv.cfg"; fi
+      if [ -f "@OUT/../bin/fail" ]; then echo "装到一半坏了" >&2; exit 1; fi ;;
+esac
+"""
+
+    def installer(self):
+        """假的 uv。返回 (临时目录, 环境目录, 装一次)。"""
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)).resolve(); (d / "bin").mkdir(); out = d / "outside"; out.mkdir()
+        (d / "bin/uv").write_text(self.FAKE_UV.replace("@OUT", str(out))); (d / "bin/uv").chmod(0o755)
+        app = intake.PERCEIVES; app.mkdir(parents=True, exist_ok=True); (app / "uv.lock").write_text("锁"); self.addCleanup(shutil.rmtree, app.parent, ignore_errors=True)
+        env = d / "env"; secret = {"X_API" + "_KEY": "1", "PATH": f"{d}/bin:{os.environ['PATH']}"}
+        def install(at=env):
+            with unittest.mock.patch.object(intake, "ENV", at), unittest.mock.patch.dict(os.environ, secret): return quiet(intake.tools, Args(install=True))
+        return d, env, install
+
+    def test_装在沙箱里_装全了才换上去_半路失败原来那份照用(self):
+        d, env, install = self.installer(); out, app = d / "outside", intake.PERCEIVES
+        code, said = install(); self.assertEqual(code, 0, said); self.assertEqual(list(out.iterdir()), [], "沙箱外写不进去")
+        self.assertEqual(sorted(p.name for p in env.iterdir()), [".venv", "lock.sha256", "python"])
+        self.assertEqual(os.readlink(env / ".venv/bin/python"), str(env / "python/cpython-3.13/bin/python3.13")); self.assertEqual((env / ".venv/pyvenv.cfg").read_text(), f"home = {env}/python/cpython-3.13/bin\n")
+        self.assertEqual((env / "lock.sha256").read_text().strip(), hashlib.sha256("锁".encode()).hexdigest())
+        calls = (env / ".venv/calls").read_text(); first, second = [x.split() for x in calls.splitlines() if x.startswith(("venv ", "sync "))]
+        self.assertLessEqual({"--relocatable", "--python", "3.13"}, set(first)); self.assertLessEqual({"--frozen", "--no-dev", "--no-install-project", "--compile-bytecode", str(app)}, set(second))
+        given = dict(x.split("=", 1) for x in calls.splitlines() if "=" in x)
+        self.assertEqual(given["UV_PYTHON_PREFERENCE"], "only-managed"); self.assertNotIn("X_API" + "_KEY", given)
+        for k in ("HOME", "TMPDIR", "UV_CACHE_DIR", "UV_PYTHON_INSTALL_DIR"): self.assertTrue(given[k].startswith(f"{env}/.new-"), (k, given[k]))
+        (env / ".venv/old").write_text("原来那份"); (d / "bin/fail").write_text("")
+        with self.assertRaisesRegex(SystemExit, "装到一半坏了"): install()
+        self.assertEqual(sorted(p.name for p in env.iterdir()), [".venv", "lock.sha256", "python"]); self.assertEqual((env / ".venv/old").read_text(), "原来那份")
+        with unittest.mock.patch.object(intake, "ENV", env): self.assertEqual(quiet(intake.tools, Args(install=False))[0], 0)
+        (d / "bin/fail").unlink(); self.assertEqual(install()[0], 0); self.assertFalse((env / ".venv/old").exists(), "装全了换成新的")
+
+    def test_记号被软链接占着或环境目录是软链接就停_不顺着写出去(self):
+        d, env, install = self.installer(); stamp = env / "lock.sha256"; precious = d / "precious"; precious.write_bytes(b"keep\n")
+        def plant(): stamp.unlink(missing_ok=True); stamp.symlink_to(precious)
+        def stops():
+            with self.assertRaisesRegex(SystemExit, "lock.sha256 是软链接"): install()
+            self.assertEqual(precious.read_bytes(), b"keep\n"); self.assertEqual([p.name for p in env.glob(".*") if p.name != ".venv"], [], "半成品删掉了")
+        env.mkdir(); plant(); stops(); self.assertEqual([p.name for p in env.iterdir()], ["lock.sha256"], "装之前就停")
+        stamp.unlink(); self.assertEqual(install()[0], 0); (env / ".venv/old").write_text("原来那份")
+        run, relink = intake.sandbox.run, intake.relink
+        def during(cmd, *a, **k):
+            r = run(cmd, *a, **k)
+            if cmd[1] == "sync": plant()
+            return r
+        for name, fake in (("sandbox.run", during), ("relink", lambda *a: (relink(*a), plant()))):  # 装的当中冒出来；写记号前一刻冒出来
+            stamp.unlink(missing_ok=True); self.assertEqual(install()[0], 0); (env / ".venv/old").write_text("原来那份")
+            with unittest.mock.patch(f"intake.{name}", fake): stops()
+            self.assertEqual((env / ".venv/old").read_text(), "原来那份", name)
+        stamp.unlink(); self.assertEqual(install()[0], 0); (env / ".venv/old").write_text("原来那份"); (d / "bin/link").write_text("")  # 装进来的代码自己放软链接
+        with self.assertRaisesRegex(SystemExit, "pyvenv.cfg 是软链接"): install()
+        self.assertEqual(precious.read_bytes(), b"keep\n"); self.assertEqual((env / ".venv/old").read_text(), "原来那份")
+        link = d / "linked"; (d / "real").mkdir(); link.symlink_to(d / "real")
+        with self.assertRaisesRegex(SystemExit, "软链接"): install(link)
+        self.assertEqual(list((d / "real").iterdir()), [])
 
     def test_一段没写出文件就当空的_打出原因_记进blank(self):
-        pdf = pathlib.Path(tempfile.mkdtemp(dir=HOME)) / "a.pdf"; pdf.write_bytes(b"%PDF-x"); intake.STAGING.mkdir(parents=True, exist_ok=True)
+        self.env(); pdf = pathlib.Path(tempfile.mkdtemp(dir=HOME)) / "a.pdf"; pdf.write_bytes(b"%PDF-x"); intake.STAGING.mkdir(parents=True, exist_ok=True)
         def engine(*a, timeout):
             if (at := a[a.index("--page-start") + 1]) == "40": return types.SimpleNamespace(returncode=1, stdout="", stderr="转换失败，没有写：超时")
             if at == "80": raise subprocess.TimeoutExpired("x", timeout)

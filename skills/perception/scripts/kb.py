@@ -7,7 +7,7 @@
   kb.py show 123 [--around 1]                看某一段全文，前后各带几段
   kb.py cite 草稿.md [--render]               核对草稿里的引用；--render 输出换好链接的成稿
 """
-import argparse, collections, datetime as dt, html, io, json, math, os, pathlib, re, sqlite3, subprocess, sys, tarfile, unicodedata
+import argparse, collections, datetime as dt, hashlib, html, json, math, os, pathlib, re, sqlite3, subprocess, sys, unicodedata
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -16,9 +16,9 @@ import web
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])  # Bot 的家目录，按脚本自己的位置算，目录改名不受影响
 CORPUS, DATA = HOME / "corpus", HOME / "data"
 DB = DATA / "index/kb.sqlite"
-REPO = HOME / "data/repos/negentropy"  # 指到本机克隆的软链，只读
-BRANCH = "origin/feature/1.x.x"
-WEB = "https://github.com/ThreeFish-AI/negentropy/blob"
+BOOK = "docs/.agents/issue.md"  # 踩坑记录；精读在 docs/research/。都读家目录里现在的文件
+REPO = HOME / "data/repos/maxwell.git"  # 推送脚本的本地仓库，只用它认链接钉到哪个提交
+WEB = "https://github.com/ThreeFish-AI/maxwell/blob"
 SIZE = 1400  # 一段的目标字符数
 WEAK = 0.47  # 最好的一段按词的分量只盖住这么多，就提示偏弱。40 题实测：没答案的 10 题有 9 题在线下，有答案的 30 题有 7 题也在线下，所以只提示、不下结论
 CJK = r"㐀-䶿一-鿿豈-﫿"
@@ -117,8 +117,26 @@ def page_finder(pdf):
     return find
 
 
-def git(*args):
-    return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, check=True).stdout
+def commit():
+    """链接钉到哪个提交：上次跟 GitHub 同步到的那个（refs/sync/base）；没有就指到 main。"""
+    try:
+        return subprocess.run(["git", "--git-dir", str(REPO), "rev-parse", "--verify", "--quiet", "refs/sync/base^{commit}"], capture_output=True, check=True).stdout.decode().strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return "main"
+
+
+def notes():
+    """精读和踩坑记录：{家目录里的路径: 文件}。软链不跟。"""
+    got = {f.relative_to(HOME).as_posix(): f for f in [*(HOME / "docs/research").rglob("*.md"), HOME / BOOK] if f.is_file() and not f.is_symlink()}
+    return dict(sorted(got.items()))
+
+
+def fingerprint():
+    """这些文件现在的样子。增删改、换成更早时间的版本，都会变。"""
+    h = hashlib.sha256()
+    for name, f in notes().items():
+        h.update(name.encode() + b"\0" + hashlib.sha256(f.read_bytes()).digest())
+    return h.hexdigest()
 
 
 def front(text):
@@ -131,7 +149,7 @@ def front(text):
 
 
 def sources():
-    """产出 (来源, 编号, 标题, 链接, 日期, 正文, 找页码的函数)。语料库读文件夹；精读和经验读仓库已推送的分支，不碰工作区。"""
+    """产出 (来源, 编号, 标题, 链接, 日期, 正文, 找页码的函数)。语料库、精读和经验都读家目录里的文件。"""
     bodiless = []  # 只放了元数据和摘要的书
     for meta in sorted(CORPUS.glob("*/meta.json")):
         if not (meta.parent / "doc.md").exists():
@@ -142,20 +160,12 @@ def sources():
                (meta.parent / "doc.md").read_text(), page_finder(meta.parent / "source.pdf"))
     if bodiless:
         print(f"没有正文 doc.md，没进索引：{'、'.join(bodiless)}", file=sys.stderr)
-    try:
-        head = git("rev-parse", BRANCH).decode().strip()
-    except (subprocess.CalledProcessError, FileNotFoundError) as e:
-        print(f"读不到仓库 {REPO} 的 {BRANCH}，精读和经验没进索引：{e}", file=sys.stderr)
-        return
-    none, book = lambda text: None, "docs/.agents/issue.md"
-    names = [n for n in git("ls-tree", "-r", "-z", "--name-only", BRANCH, "--", "docs/research", book).decode().split("\0") if n.endswith(".md")]
-    for what, here in (("docs/research，精读", any(n != book for n in names)), (f"{book}，踩坑记录", book in names)):
-        if not here: print(f"{BRANCH} 里没有 {what}没进索引", file=sys.stderr)
-    if not names: return
-    tar = tarfile.open(fileobj=io.BytesIO(git("--literal-pathspecs", "archive", BRANCH, "--", *names)))
-    files = {m.name: tar.extractfile(m).read().decode("utf-8", "replace") for m in tar if m.isfile()}
-    issues = files.pop(book, "")
-    for name in sorted(files):
+    head, files, none = commit(), notes(), lambda text: None
+    for what, here in (("docs/research，精读", any(n != BOOK for n in files)), (f"{BOOK}，踩坑记录", BOOK in files)):
+        if not here: print(f"家目录里没有 {what}没进索引", file=sys.stderr)
+    files = {name: f.read_text("utf-8", "replace") for name, f in files.items()}
+    issues = files.pop(BOOK, "")
+    for name in files:
         info, text = front(files[name])
         h1 = re.search(r"^#\s+(.+)", re.sub(r"^```.*?^```", "", text, flags=re.S | re.M), re.M)
         title = info.get("title") or (re.sub(r"[*_`]+", "", h1.group(1)).strip() if h1 else pathlib.Path(name).stem)
@@ -164,11 +174,12 @@ def sources():
     for block in re.split(r"(?m)^(?=## I-\d+)", issues)[1:]:
         title = re.sub(r"[*_`]+", "", block.splitlines()[0][3:]).strip()
         num = re.match(r"I-\d+", title).group(0)
-        yield "issue", num, title, f"{WEB}/{head}/docs/.agents/issue.md#{num}", "", block, none
+        yield "issue", num, title, f"{WEB}/{head}/{BOOK}#{num}", "", block, none
 
 
 def index():
     DB.parent.mkdir(parents=True, exist_ok=True)
+    seen, head = fingerprint(), commit()  # 建到一半又改了，下次 status 会说旧了
     tmp = DB.with_suffix(".new")
     tmp.unlink(missing_ok=True)
     con = sqlite3.connect(tmp)
@@ -182,15 +193,11 @@ def index():
             n += 1
             con.execute("insert into chunk values(?,?,?,?,?,?,?,?,?,?)", (n, src, doc, title, url, date, heading, ord_, find(body), body))
             con.execute("insert into fts(rowid,title,heading,body) values(?,?,?,?)", (n, grams(title), grams(heading), grams(html.unescape(body))))
-    try:
-        when = git("log", "-1", "--format=%h %cs", BRANCH).decode().strip()
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        when = "没读到"
-    con.executemany("insert into info values(?,?)", [("built", dt.datetime.now().isoformat(timespec="seconds")), ("docs", json.dumps(docs)), ("chunks", str(n)), ("repo", when)])
+    con.executemany("insert into info values(?,?)", [("built", dt.datetime.now().isoformat(timespec="seconds")), ("docs", json.dumps(docs)), ("chunks", str(n)), ("repo", head), ("notes", seen)])
     con.commit()
     con.close()
     tmp.replace(DB)
-    print(f"索引建好：{dict(docs)}，{n} 段，{DB.stat().st_size / 1e6:.0f} MB，仓库版本 {when}")
+    print(f"索引建好：{dict(docs)}，{n} 段，{DB.stat().st_size / 1e6:.0f} MB，链接指到 {head[:9]}")
 
 
 def db():
@@ -307,13 +314,10 @@ def cmd_show(a):
 def cmd_status(a):
     info = dict(db().execute("select k, v from info").fetchall())
     newest = max((p.stat().st_mtime for p in CORPUS.glob("*/doc.md")), default=0)
-    stale = newest > DB.stat().st_mtime
-    try:
-        head = git("log", "-1", "--format=%h %cs", BRANCH).decode().strip()
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        head = "没读到"
-    print(f"{info['docs']}，{info['chunks']} 段，建于 {info['built']}，仓库版本 {info['repo']}（现在是 {head}）")
-    print("索引旧了，先跑 kb.py index" if stale or head != info["repo"] else "索引是新的")
+    head = commit()
+    stale = newest > DB.stat().st_mtime or head != info["repo"] or fingerprint() != info.get("notes")
+    print(f"{info['docs']}，{info['chunks']} 段，建于 {info['built']}，链接指到 {info['repo'][:9]}（现在是 {head[:9]}）")
+    print("索引旧了，先跑 kb.py index" if stale else "索引是新的")
 
 
 # ---------- 引用核对 ----------
