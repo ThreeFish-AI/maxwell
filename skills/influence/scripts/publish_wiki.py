@@ -34,6 +34,7 @@ SHUT = """(deny lsopen)(deny appleevent-send)(deny job-creation)(deny user-prefe
 
 def boxed(root, *cmd, read=(), write=(), **env):
     """在沙箱里跑：只准写 root 和 pnpm 的锁目录，家目录里只看得到列出来的几处。失败就停，把最后几行带出来。"""
+    real_dir(root, "临时目录")  # 可写范围按解析后的路径开；上一条命令要是把 root 换成软链接，这一条就能写到链接指的地方
     q = lambda ps: " ".join(f'(subpath {json.dumps(str(p))})' for p in ps)
     profile = f'(version 1)(allow default){SHUT}(allow network-outbound {q([root.resolve()])})(deny file-write*)(allow file-write* {q([root.resolve(), "/dev/null", "/dev/fd", LOCKS, *write])})(deny file-read-data {q([USER])})(allow file-read-data {q([root.resolve(), LOCKS, *READ, *read])})'
     e = {"HOME": root / "home", "TMPDIR": root / "tmp", "PATH": PATH, "LANG": "en_US.UTF-8", "CI": "1", "GIT_TERMINAL_PROMPT": "0", "NEXT_TELEMETRY_DISABLED": "1", "XDG_CACHE_HOME": USER / "Library/Caches", "UV_CACHE_DIR": root / "uv", "COREPACK_HOME": USER / ".cache/node/corepack", **env}
@@ -44,6 +45,16 @@ def boxed(root, *cmd, read=(), write=(), **env):
         out = p.communicate()[0]; return subprocess.CompletedProcess(cmd, p.returncode, out)
     except BaseException:  # 中途被停，连它带出来的子进程一起停
         os.killpg(p.pid, signal.SIGKILL); raise
+
+
+def real_dir(path, what):
+    """沙箱里跑过的代码能把自己写得到的目录换成软链接。沙箱外要照着它建目录、读它、挪它之前先认。"""
+    if path.is_symlink(): raise SystemExit(f"停下：{what} {path} 成了软链接")
+
+
+def no_links(site):
+    """站点本身和里面都不许有软链接：静态站点不该有，沙箱外的代码顺着它会读到、写到别处。"""
+    if bad := [site] if site.is_symlink() else sorted(f for f in site.rglob("*") if f.is_symlink()): raise SystemExit("站点里有软链接，停下：" + "、".join("站点目录本身" if f == site else f.relative_to(site).as_posix() for f in bad[:10]))
 
 
 def must(r, what, token=""):
@@ -175,21 +186,32 @@ def rehearse(a):
     try:
         commit = fetch(root, a.source, a.branch, "/*", "!/apps/*", "/apps/wiki/", "!/corpus/"); src = root / "src"  # 语料库用家目录的，不检出
         if mine: same_as_home(root)
-        n = wiki_library.build(DATA, HOME / "corpus", root / "library"); shutil.copy(DATA / "removed-ok.txt", root)
+        real_dir(root, "临时目录"); n = wiki_library.build(DATA, HOME / "corpus", root / "library"); shutil.copy(DATA / "removed-ok.txt", root)  # 这时还没装依赖，沙箱里跑过的只有 git
         install = "cd src/apps/wiki && pnpm install --frozen-lockfile --ignore-scripts"
         if boxed(root, "bash", "-c", f"{install} --offline --frozen-store --store-dir '{USER}/Library/pnpm/store'").returncode:  # 本机缓存不全，就下载到临时目录
             must(boxed(root, "bash", "-c", install, XDG_CACHE_HOME=root / "cache"), "装前端依赖")
         script = src / "apps/wiki/scripts/publish-wiki-pages.sh"; repo, line = target(script); pages_git = root / "pages.git"  # 线上版本只下一次，演练和比对都用它
         must(boxed(root, "git", "clone", "-q", "--bare", "--depth", "1", "--branch", line, repo, pages_git), "取线上版本")
         out = must(boxed(root, "bash", script, WIKI_PAGES_REPO=f"file://{pages_git}", WIKI_LIBRARY_DIR=root / "library", WIKI_PAGES_DRY_RUN=1, WIKI_PAGES_REMOVED_OK=root / "removed-ok.txt"), "演练")
-        site, live = src / ".temp/wiki-pages-rehearsed", root / "live"
+        live = root / "live"
         must(boxed(root, "git", "--git-dir", pages_git, "worktree", "add", "-q", "--detach", live, line), "检出线上版本")
-        if mine: images_as_home(site)
-        got = compare(site, live, banned); hits, unread = sweep(src / "apps/wiki/content", {*got["new"], *got["changed"]}, public_check.rules())
-        only, built = summaries(), pages(site)  # 只放摘要的，推上去就公开了，推之前查
-        over = [f"{n}  {why}" for n, s in only.items() if (why := overfull(built[n].read_text(encoding="utf-8"), s) if n in built else "站点里没有这一页")]
-        (site / STAMP).write_text(digest(site))  # 放在算指纹之前，跟着一起推；同样的内容标记一样，换一张图就变
-        shutil.rmtree(PENDING, ignore_errors=True); PENDING.mkdir(parents=True); shutil.move(site, PENDING / "site")
+        # 站点先挪进 pending/：沙箱里的进程够不着那里，挪完再查、再读、再写
+        rehearsed = src / ".temp/wiki-pages-rehearsed"
+        real_dir(root, "临时目录"); real_dir(src, "源码目录"); real_dir(rehearsed.parent, "站点的上一级目录")
+        shutil.rmtree(PENDING, ignore_errors=True); PENDING.mkdir(parents=True); site = PENDING / "site"; os.rename(rehearsed, site)  # 同一个卷上改名，链接照原样挪，不跟
+        try:
+            no_links(site)
+            if mine: images_as_home(site)
+            got = compare(site, live, banned); content = src / "apps/wiki/content"; real_dir(content, "生成的内容目录")
+            hits, unread = sweep(content, {*got["new"], *got["changed"]}, public_check.rules())
+            only, built = summaries(), pages(site)  # 只放摘要的，推上去就公开了，推之前查
+            over = [f"{n}  {why}" for n, s in only.items() if (why := overfull(built[n].read_text(encoding="utf-8"), s) if n in built else "站点里没有这一页")]
+            stamp = digest(site)  # 放在算指纹之前，跟着一起推；同样的内容标记一样，换一张图就变
+            try:
+                with open(site / STAMP, "x") as f: f.write(stamp)
+            except FileExistsError: raise SystemExit(f"站点里已经有 {STAMP}，停下：这个名字只给标记文件用")
+        except BaseException:  # 别留一份没有 state.json 的半成品
+            shutil.rmtree(PENDING, ignore_errors=True); raise
     finally:
         shutil.rmtree(root, ignore_errors=True)
     mark, size = digest(PENDING / "site", a.source, a.branch, commit), sum(f.stat().st_size for f in (PENDING / "site").rglob("*") if f.is_file()) / 1e6
@@ -212,7 +234,7 @@ def push(a):
     token = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True).stdout.strip() if not a.target else ""
     root = pathlib.Path(tempfile.mkdtemp(prefix="wiki-publish-", dir="/private/tmp"))
     try:
-        fetch(root, s["source"], s["branch"], "/apps/wiki/scripts/", at=s["commit"]); shutil.copy(DATA / "removed-ok.txt", root)
+        fetch(root, s["source"], s["branch"], "/apps/wiki/scripts/", at=s["commit"]); real_dir(root, "临时目录"); shutil.copy(DATA / "removed-ok.txt", root)  # 只跑过 git，沙箱里还没有别的代码
         script = root / "src/apps/wiki/scripts/publish-wiki-pages.sh"
         env = {"WIKI_PAGES_REPO": a.target} if a.target else {"WIKI_PAGES_TOKEN": token}
         print(must(boxed(root, "bash", script, read=[PENDING], write=[a.target.removeprefix("file://")] if a.target else [], WIKI_PAGES_OUT_DIR=PENDING / "site", WIKI_PAGES_REMOVED_OK=root / "removed-ok.txt", **env), "推送", token).strip().splitlines()[-1])
@@ -234,25 +256,31 @@ def record(s, repo):
 
 
 def live(a):
-    """先认标记文件：线上换成了推的这一份，才逐个网址查内容、首页标题、一张图和只放摘要的页。回 0 都对，1 有不对的或没连上，3 线上还没换成。"""
+    """先认标记文件：线上换成了推的这一份，才逐个网址查内容、首页标题、一张图和只放摘要的页。回 0 都对，1 有不对的、没连上或服务端出错，3 线上还没换成。"""
     try: s = json.loads((DATA / "last-push.json").read_text())
     except (OSError, ValueError): raise SystemExit("还没有推过：data/wiki/last-push.json 读不到")
     def get(path, again=True):
-        """回 (内容, 状态码, 连不上的原因)，只有一样有。没拿到状态码的是连接问题，重试一次。"""
+        """回 (内容, 状态码, 连不上的原因)，只有一样有。没拿到状态码的是连接问题，429 和 5xx 是服务端暂时出错，都重试一次。"""
         try: return web.get(s["site"] + path, timeout=20), "", ""
         except OSError as e:
-            if code := getattr(e, "code", None): return b"", str(code), ""
-            return get(path, False) if again else (b"", "", str(e))
+            code = getattr(e, "code", None)
+            if again and (not code or busy(code)): return get(path, False)
+            return (b"", str(code), "") if code else (b"", "", str(e))
+    busy = lambda code: int(code) == 429 or int(code) >= 500
     at = lambda n: "" if n == "." else urllib.parse.quote(f"{n}/")
     mark, code, lost = get(STAMP)
     if lost: print(f"没连上 {s['site']}（{lost}）。这不说明发坏了，多半是本机网络，过一会儿再跑"); return 1
+    if code and code != "404": print(f"取不到标记文件（{code}）：{s['site']}{STAMP}\n{'服务端暂时出错，过一会儿再跑' if busy(code) else '看站点仓库的 Pages 设置'}。进度看 {s['repo'].removesuffix('.git')}/actions"); return 1
     # 标记对不上或没有，就是 GitHub 还没换上；这时的 404 和旧内容都不算坏
     if code or mark.decode("utf-8", "replace") != s["stamp"]:
         print(f"线上还没换成推的这一份（{f'标记文件 {code}' if code else '标记还是别的'}）：{s['site']}\nGitHub 推完要过几分钟才换上，这不算坏了，过一会儿再跑。进度看 {s['repo'].removesuffix('.git')}/actions；一直这样就查之后是不是又推过别的"); return 3
     with concurrent.futures.ThreadPoolExecutor(16) as ex: got = dict(zip(s["pages"], ex.map(lambda n: get(at(n)), s["pages"])))
-    bad = [f"打不开（{code}）：{s['site']}{at(n)}" for n, (_, code, _) in got.items() if code]
+    bad = [f"打不开（{code}）：{s['site']}{at(n)}" for n, (_, code, _) in got.items() if code and not busy(code)]
     down = [f"{s['site']}{at(n)}（{why}）" for n, (_, _, why) in got.items() if why]
-    bad += [f"内容跟推的不一样：{s['site']}{at(n)}" for n, (body, code, why) in got.items() if not code and not why and hashlib.sha256(body).hexdigest() != s["pages"][n]]
+    sick = [f"{s['site']}{at(n)}（{code}）" for n, (_, code, _) in got.items() if code and busy(code)]
+    stale = any(code == "404" for _, code, _ in got.values())  # 缓存里的旧页或 404
+    differ = [f"内容跟推的不一样：{s['site']}{at(n)}" for n, (body, code, why) in got.items() if not code and not why and hashlib.sha256(body).hexdigest() != s["pages"][n]]
+    bad += differ; stale = stale or bool(differ)
     title = ""
     if "." in got and not any(got["."][1:]):
         title = html.unescape(m[1]).strip() if (m := re.search(r"<title[^>]*>([^<]*)</title>", got["."][0].decode("utf-8", "replace"))) else ""
@@ -260,6 +288,7 @@ def live(a):
     if s["image"]:
         body, code, why = get(s["image"])
         if why: down.append(f"{s['site']}{s['image']}（{why}）")
+        elif code and busy(code): sick.append(f"{s['site']}{s['image']}（{code}）")
         elif code or not picture(body): bad.append(f"图打不开（{code or '不是图片'}）：{s['site']}{s['image']}")
     for name, summary in s["summaries"].items():
         if name not in got: bad.append(f"只放摘要的那页推的时候就没有：{s['site']}{at(name)}"); continue
@@ -267,6 +296,8 @@ def live(a):
         if not code and not why and (over := overfull(body.decode("utf-8", "replace"), summary)): bad.append(f"不是只有摘要（{over}）：{s['site']}{at(name)}")
     said = [f"线上有 {len(bad)} 处不对（指纹 {s['digest']}）：", *(f"- {x}" for x in bad)] if bad else []
     if down: said += [f"没连上 {len(down)} 个（重试过一次还不行，多半是网络，过一会儿再跑，不算发坏了）：", *(f"- {x}" for x in down)]
+    if sick: said += [f"服务端暂时出错 {len(sick)} 个（重试过一次还不行，过一会儿再跑，不算发坏了）：", *(f"- {x}" for x in sick)]
+    if stale and dt.datetime.now().astimezone() - dt.datetime.fromisoformat(s["at"]) < dt.timedelta(minutes=15): said.append("刚推完不到 15 分钟，个别页面旧的或 404 可能是缓存还没过期，过 10 分钟再跑")
     if said: print("\n".join(said)); return 1
     print(f"线上查好了，是指纹 {s['digest']}（提交 {s['commit'][:9]}）那一份：{len(got)} 页都打得开、内容一致，首页标题是「{title}」，抽查的图打得开，只放摘要的 {len(s['summaries'])} 页没带全文\n{s['site']}")
 
