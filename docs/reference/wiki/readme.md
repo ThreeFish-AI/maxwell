@@ -1,6 +1,6 @@
 # Wiki 运维索引
 
-> Negentropy Wiki 是纯静态（`output: export`）站点，由文章目录和本仓 `docs/` 两部分文件生成，不连数据库。本页为部署、发布与设计的阅读入口。
+> Maxwell Wiki 是纯静态（`output: export`）站点，由文章目录和本仓 `docs/` 两部分文件生成，不连数据库。本页为部署、发布与设计的阅读入口。
 
 ---
 

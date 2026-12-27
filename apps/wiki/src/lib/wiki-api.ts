@@ -60,7 +60,7 @@ export function graphHref(pubSlug: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// 保留一级目录「Negentropy」（来自仓库 docs/，由导出脚本合成进内容包）
+// 保留一级目录「Maxwell」（来自仓库 docs/，由导出脚本合成进内容包）
 //
 // 单一事实源：slug / 首页 / 标签文案集中于此，供 Header 左侧保留标签与首页卡片
 // 共享，避免散落的字符串字面量漂移。与导出器的 ``WikiDocsSyncSettings.reserved_slug``
@@ -77,7 +77,10 @@ export const RESERVED_DOCS_INDEX_SLUG = "readme";
 export const RESERVED_DOCS_HOME = entryHref(RESERVED_DOCS_SLUG, RESERVED_DOCS_INDEX_SLUG);
 
 /** 保留一级目录的头部标签文案。 */
-export const RESERVED_DOCS_LABEL = "Negentropy";
+export const RESERVED_DOCS_LABEL = "Maxwell";
+
+/** 站点名：页头品牌和浏览器标签页标题都用它。 */
+export const SITE_NAME = `${RESERVED_DOCS_LABEL} Wiki`;
 
 /** 判定某 publication slug 是否为保留 docs 目录（用于首页右区过滤等）。 */
 export function isReservedDocsSlug(slug: string | null | undefined): boolean {
@@ -85,7 +88,7 @@ export function isReservedDocsSlug(slug: string | null | undefined): boolean {
 }
 
 /**
- * WikiHeader 左侧「Negentropy」保留标签的渲染输入。
+ * WikiHeader 左侧「Maxwell」保留标签的渲染输入。
  *
  * 始终为**纯链接**（无下拉）：点击直达保留 docs 首页（`/negentropy/readme`），
  * 其二级目录由进入后的左栏完整文档树承载，而非顶栏下拉。
@@ -98,7 +101,7 @@ export interface ReservedDocsTab {
 }
 
 /**
- * 派生左侧「Negentropy」保留标签的 Header 渲染输入（单一事实源）。
+ * 派生左侧「Maxwell」保留标签的 Header 渲染输入（单一事实源）。
  *
  * - `reservedExists=false` → `undefined`（保留 pub 不存在，不渲染标签）；
  * - 否则恒纯链接，`active = isReserved`（身处保留 pub 时标签高亮）。
@@ -155,7 +158,7 @@ export interface HeaderNav {
  * 其余 pub 第一层逐项归 `topNav`（携带 pubSlug）。
  *
  * 该模型与当前路由无关，使顶栏在任意页面呈现一致的一级菜单集合：
- * 「Negentropy」（左，纯链接）与各动态 pub 的一级菜单恒并存。
+ * 「Maxwell」（左，纯链接）与各动态 pub 的一级菜单恒并存。
  */
 export function buildHeaderNav(
   pubNavTrees: { slug: string; items: WikiNavTreeItem[] }[],
@@ -348,7 +351,7 @@ export interface WikiSidebarView {
 /**
  * 单一事实源：按 `fullTree` 派生左栏侧边导航视图。
  *
- * - `fullTree=true`（保留 pub「Negentropy」）：采用**经典文档全树侧栏**——左栏渲染
+ * - `fullTree=true`（保留 pub「Maxwell」）：采用**经典文档全树侧栏**——左栏渲染
  *   整棵 nav 树（README + 各二级目录容器），不切片到「当前 section」；品牌头回退
  *   publication.name（`catalogName=null`），落地页不另渲染独立「🏠 首页」
  *   （`indexEntry=null`，由全树中的索引页节点承载，杜绝重复）。

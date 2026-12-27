@@ -43,7 +43,7 @@ class WikiDocsSyncSettings(BaseSettings):
         description="保留 Publication 的 slug（站内一级目录路由前缀 /<slug>/...）。",
     )
     reserved_name: str = Field(
-        default="Negentropy",
+        default="Maxwell",
         description="保留 Publication 显示名（首页卡片 / 头部标签）。",
     )
     reserved_description: str | None = Field(

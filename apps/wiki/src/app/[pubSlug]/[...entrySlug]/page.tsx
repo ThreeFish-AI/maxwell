@@ -8,6 +8,7 @@ import {
   pubHref,
   resolveSectionView,
   resolveSidebarView,
+  SITE_NAME,
   type WikiEntry,
   type WikiEntryContent,
   type WikiNavTreeItem,
@@ -65,7 +66,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const navResult = publication ? await wikiApi.getNavTree(publication.id) : null;
   const item = findNavItem(navResult?.nav_tree?.items ?? [], slug);
   return {
-    title: `${slug} — ${pubSlug}`,
+    title: `${slug} — ${SITE_NAME}`,
     description: item?.entry_description || item?.entry_title || slug,
   };
 }
@@ -175,7 +176,7 @@ export default async function WikiEntryPage({ params }: Props) {
     />
   );
 
-  // 顶栏全局模型：左侧「Negentropy」纯链接，右区恒列各动态 pub 一级菜单（全页并存）。
+  // 顶栏全局模型：左侧「Maxwell」纯链接，右区恒列各动态 pub 一级菜单（全页并存）。
   const headerNav = await loadHeaderNav();
   const reservedTab = buildReservedDocsTab({
     reservedExists: headerNav.reservedExists,

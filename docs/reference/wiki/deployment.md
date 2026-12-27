@@ -1,8 +1,8 @@
 ---
 sidebar_position: 1
-title: "Negentropy Wiki 独立部署与内容同步指引"
+title: "Maxwell Wiki 独立部署与内容同步指引"
 ---
-# Negentropy Wiki 独立部署与内容同步指引
+# Maxwell Wiki 独立部署与内容同步指引
 
 > **适用对象**：部署 Wiki 站点（`apps/wiki/`）、把内容发到线上的工程师与运营。
 >

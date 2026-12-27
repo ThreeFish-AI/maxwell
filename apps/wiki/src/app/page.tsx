@@ -60,7 +60,7 @@ export default async function WikiHomePage() {
   }[] = [];
 
   for (const { pub, items } of navTrees) {
-    // 保留一级目录「Negentropy」不进右区卡片：它由左侧保留标签 + 领衔卡片单独承载，
+    // 保留一级目录「Maxwell」不进右区卡片：它由左侧保留标签 + 领衔卡片单独承载，
     // 避免「左侧保留标签」与「右区普通卡片」双重出现。
     if (isReservedDocsSlug(pub.slug)) continue;
     if (items.length > 0) {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { WikiNavTree } from "./WikiNavTree";
-import { entryHref, type WikiNavTreeItem } from "@/lib/wiki-api";
+import { entryHref, RESERVED_DOCS_LABEL, type WikiNavTreeItem } from "@/lib/wiki-api";
 
 /**
  * Wiki 侧边栏 — 统一 Publication 首页与文档详情页的左栏渲染。
@@ -43,7 +43,7 @@ export function WikiSidebar({
       {/* eslint-disable-next-line @next/next/no-img-element -- next.config.ts 已设 images.unoptimized，next/image 在此无优化收益 */}
       <img
         src="/logo.png"
-        alt="Negentropy"
+        alt={RESERVED_DOCS_LABEL}
         className="wiki-sidebar-logo"
       />
       <span className="wiki-sidebar-title">{title}</span>
@@ -67,7 +67,7 @@ export function WikiSidebar({
                 {/* eslint-disable-next-line @next/next/no-img-element -- next.config.ts 已设 images.unoptimized，next/image 在此无优化收益 */}
                 <img
                   src="/logo.png"
-                  alt="Negentropy"
+                  alt={RESERVED_DOCS_LABEL}
                   className="wiki-sidebar-logo"
                 />
                 <span className="wiki-sidebar-title">{catalogName}</span>
@@ -78,7 +78,7 @@ export function WikiSidebar({
               {/* eslint-disable-next-line @next/next/no-img-element -- next.config.ts 已设 images.unoptimized，next/image 在此无优化收益 */}
               <img
                 src="/logo.png"
-                alt="Negentropy"
+                alt={RESERVED_DOCS_LABEL}
                 className="wiki-sidebar-logo"
               />
               <span className="wiki-sidebar-title">{publication.name}</span>

@@ -4,6 +4,8 @@ import {
   findFirstDocumentSlug,
   graphHref,
   isContainerItem,
+  RESERVED_DOCS_LABEL,
+  SITE_NAME,
   type HeaderTopNavItem,
   type ReservedDocsTab,
   type WikiNavTreeItem,
@@ -14,7 +16,7 @@ import {
  *
  * - Server Component（仅 `<Link>`，零客户端状态）；保持 SSG 友好。
  * - 右区 `topNav` 是全站稳定模型（跨多个非保留 pub，每项带自身 pubSlug），与当前
- *   路由无关，使各动态一级菜单恒并存；左侧「Negentropy」保留标签承载保留 pub 二级目录。
+ *   路由无关，使各动态一级菜单恒并存；左侧「Maxwell」保留标签承载保留 pub 二级目录。
  * - tab 跳转目标：DOCUMENT 直链；CONTAINER → DFS 找首个后代 DOCUMENT；无文档则禁用。
  * - 有 children 的 CONTAINER 项渲染为 CSS-only 下拉菜单。
  * - `topNav` 为空且无保留标签/图谱标签时早返回 `null`，避免渲染空壳。
@@ -38,7 +40,7 @@ interface WikiHeaderProps {
   /** 当前激活的第一层 slug，配合 activePubSlug 定位右区高亮项。 */
   activeTopSlug?: string;
   headerSlot?: React.ReactNode;
-  /** 左侧「Negentropy」保留标签（纯链接，无下拉；二级目录由进入后的左栏全树承载）。 */
+  /** 左侧「Maxwell」保留标签（纯链接，无下拉；二级目录由进入后的左栏全树承载）。 */
   reservedTab?: ReservedDocsTab;
   graphTab?: WikiHeaderGraphTab;
   searchBox?: React.ReactNode;
@@ -67,14 +69,14 @@ export function WikiHeader({
           {/* eslint-disable-next-line @next/next/no-img-element -- next.config.ts 已设 images.unoptimized */}
           <img
             src="/logo.png"
-            alt="Negentropy"
+            alt={RESERVED_DOCS_LABEL}
             className="wiki-header-logo"
             width={28}
             height={28}
           />
-          <span className="wiki-header-name">Negentropy Wiki</span>
+          <span className="wiki-header-name">{SITE_NAME}</span>
         </Link>
-        {/* LEFT: 保留一级目录「Negentropy」（最左）+ Knowledge Graph */}
+        {/* LEFT: 保留一级目录「Maxwell」（最左）+ Knowledge Graph */}
         {(reservedTab?.show || graphTab?.show) && (
           <nav className="wiki-header-tabs wiki-header-tabs--left" aria-label="特色导航">
             {reservedTab?.show && (
@@ -83,7 +85,7 @@ export function WikiHeader({
                 className={`wiki-header-tab${reservedTab.active ? " active" : ""}`}
                 aria-current={reservedTab.active ? "page" : undefined}
               >
-                {reservedTab.label ?? "Negentropy"}
+                {reservedTab.label ?? RESERVED_DOCS_LABEL}
               </Link>
             )}
             {graphTab?.show && (

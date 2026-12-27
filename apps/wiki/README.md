@@ -1,4 +1,4 @@
-# Negentropy Wiki
+# Maxwell Wiki
 
 一个知识库的发布站点（Next.js 16 / React 19），**纯静态导出**（`output: export`），运行时不需要服务端、后端和数据库，可由任意静态托管提供服务。线上地址：<https://threefish-ai.github.io/>。
 
