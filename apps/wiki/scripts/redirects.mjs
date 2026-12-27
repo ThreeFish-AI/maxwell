@@ -38,8 +38,10 @@ const splitTarget = (value) => {
 /** 读表：一个对象，键和值都是站内绝对路径。写错的地方一次列全。 */
 export async function loadRedirects(file) {
   let table;
+  let text;
   try {
-    table = JSON.parse(await readFile(file, "utf8"));
+    text = await readFile(file, "utf8");
+    table = JSON.parse(text);
   } catch (err) {
     throw new Error(`跳转表读不出来：${file}（${err.message}）`);
   }
@@ -49,6 +51,12 @@ export async function loadRedirects(file) {
   const seen = new Set();
   const wrong = [];
   const rows = [];
+  // JSON.parse 对原样写两遍的键只留最后一个，要从原文里数。后面带冒号的字符串只有键。
+  const written = new Set();
+  for (const [, from] of text.matchAll(/"((?:[^"\\]|\\.)*)"\s*:/g)) {
+    if (written.has(from)) wrong.push(`同一个旧网址写了两次：${from}`);
+    written.add(from);
+  }
   for (const [from, to] of Object.entries(table)) {
     const key = trimSlash(from);
     if (typeof to !== "string" || badPath(key) || key === "/") {
