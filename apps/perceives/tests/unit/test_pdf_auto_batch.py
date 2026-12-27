@@ -823,7 +823,14 @@ def test_default_constants_are_documented_values() -> None:
 # ---------------------------------------------------------------------------
 
 
-def _run_batch(monkeypatch, tmp_path, results, pdf_source="/tmp/fake.pdf", pages=61):
+def _run_batch(
+    monkeypatch,
+    tmp_path,
+    results,
+    pdf_source="/tmp/fake.pdf",
+    pages=61,
+    extract=True,
+):
     log = _PipelineCallLog()
     monkeypatch.setattr(
         "negentropy.perceives.pipeline.run_pdf_pipeline", log.make_stub(results)
@@ -834,9 +841,9 @@ def _run_batch(monkeypatch, tmp_path, results, pdf_source="/tmp/fake.pdf", pages
             output_format="markdown",
             total_pages=pages,
             batch_size=20,
-            extract_images=True,
-            extract_tables=True,
-            extract_formulas=True,
+            extract_images=extract,
+            extract_tables=extract,
+            extract_formulas=extract,
             embed_images=False,
             output_dir=str(tmp_path),
             start_time=0.0,
@@ -846,17 +853,39 @@ def _run_batch(monkeypatch, tmp_path, results, pdf_source="/tmp/fake.pdf", pages
     return response, log
 
 
+def _stub_fallback_engine(monkeypatch) -> None:
+    """只换掉兜底用的引擎，``_fallback_slice_lightweight`` 照真的跑。"""
+
+    class Engine:
+        async def process_pdf(self, **_):
+            return {"success": True, "markdown": "救回的文字", "word_count": 5}
+
+    monkeypatch.setattr(pdf_ops, "create_pdf_processor", lambda **_: Engine())
+
+
+def _third_slice_needs_fallback():
+    """61 页分 4 段，第 3 段连试两次都失败。"""
+    return [
+        _ok_pipeline_result(markdown="第一段"),
+        _ok_pipeline_result(markdown="第二段"),
+        _failed_pipeline_result(),
+        _failed_pipeline_result(),
+        _ok_pipeline_result(markdown="第四段"),
+    ]
+
+
+def _gaps(response):
+    return [
+        (gap["start"], gap["end"], gap["missing"])
+        for gap in response.enhanced_assets["partial_failures"]
+    ]
+
+
 def test_incomplete_slices_are_listed_with_what_is_missing(
     monkeypatch, tmp_path
 ) -> None:
     """成功却没正文、或只靠 pymupdf 救回文字的段，以前都不提示缺页。"""
-
-    async def text_only(**_):
-        return PipelineResult(
-            success=True, markdown="救回的文字", engines_used=["pymupdf-fallback"]
-        )
-
-    monkeypatch.setattr(pdf_ops, "_fallback_slice_lightweight", text_only)
+    _stub_fallback_engine(monkeypatch)
 
     response, _ = _run_batch(
         monkeypatch,
@@ -872,10 +901,33 @@ def test_incomplete_slices_are_listed_with_what_is_missing(
 
     assert response.success and "救回的文字" in response.content
     assert response.error == "partial success: 2/4 切片不完整"
-    assert [
-        (gap["start"], gap["end"], gap["missing"])
-        for gap in response.enhanced_assets["partial_failures"]
-    ] == [(20, 40, "正文"), (40, 60, "图、表格版式、公式版式")]
+    assert _gaps(response) == [(20, 40, "正文"), (40, 60, "图、表格版式、公式版式")]
+
+
+def test_fallback_slice_loses_nothing_when_nothing_was_asked_for(
+    monkeypatch, tmp_path
+) -> None:
+    """图、表格、公式都没让提，只救回文字就算转全了。"""
+    _stub_fallback_engine(monkeypatch)
+
+    response, _ = _run_batch(
+        monkeypatch, tmp_path, _third_slice_needs_fallback(), extract=False
+    )
+
+    assert "救回的文字" in response.content
+    assert response.error is None
+    assert _gaps(response) == []
+
+
+def test_resumed_fallback_slice_is_still_reported(monkeypatch, tmp_path) -> None:
+    """续跑读的是存下的分段，只救回文字的那段还得照样点名。"""
+    _stub_fallback_engine(monkeypatch)
+    _run_batch(monkeypatch, tmp_path, _third_slice_needs_fallback())
+
+    response, log = _run_batch(monkeypatch, tmp_path, [])
+
+    assert log.calls == []
+    assert _gaps(response) == [(40, 60, "图、表格版式、公式版式")]
 
 
 def test_document_of_blank_slices_is_a_failure(monkeypatch, tmp_path) -> None:
