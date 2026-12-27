@@ -29,7 +29,7 @@ sidebar_position: 2
 
 脚本是 [intake.py](../../../skills/internalization/scripts/intake.py)。`pdf`、`web`、`redo` 只写进暂存区、打印核对结果，`add` 才搬进语料库。
 
-- **转换**。PDF 跑的是本仓 `apps/perceives/` 的代码（[说明](../../reference/perceives/readme.md)），每 40 页一段；要的包装在家目录外。改了代码直接影响收录，改了 `uv.lock` 要按 README [「搬到你的 Bot 上」](../../../README.md#搬到你的-bot-上) 第 3 步重装。网页用正文抽取工具，图片按内容认。
+- **转换**。PDF 跑的是家目录 `apps/perceives/` 的代码（[说明](../../reference/perceives/readme.md)），每 40 页一段；要的包装在家目录外。改了代码直接影响收录，改了 `uv.lock` 要按 README [「搬到你的 Bot 上」](../../../README.md#搬到你的-bot-上) 第 3 步重装。网页用正文抽取工具，图片按内容认。
 - **逐页核对**。[pdfcheck.py](../../../skills/internalization/scripts/pdfcheck.py) 拿 PDF 自带的文字跟转出来的比：缺页缺段用原文补在文末，丢的图表存成整页图片，对不上的页点名让人看。
 - **过闸**。空页、扫描版、单词粘成一串、有页补不上、整页没转出来超过一成、网页正文留下不到七成，任何一条就停，要你点头并写明原因才放行。
 - **查重**。同一份原件或同一个网址收过就不再收。
