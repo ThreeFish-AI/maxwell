@@ -95,7 +95,7 @@ export default async function WikiHomePage() {
     homeCards.unshift({
       title: RESERVED_DOCS_LABEL,
       href: RESERVED_DOCS_HOME,
-      description: reservedPub.description || "收录和写的精读、它们的图，和两个工具的说明",
+      description: reservedPub.description || "Maxwell 的说明、收录和写的精读和它们的图，以及两个工具的说明",
       Icon: getPublicationIcon(reservedPub.name),
     });
   }

@@ -455,6 +455,19 @@ export function findNavItem(items: WikiNavTreeItem[], slug: string): WikiNavTree
 }
 
 /**
+ * 条目是目录时返回它的导航节点，否则 null。
+ * 源文件丢了的条目（`orphaned`，或树里记的是文章）不算目录，页面照旧说失效。
+ */
+export function findDirectory(
+  items: WikiNavTreeItem[],
+  entry: Pick<WikiEntry, "entry_slug" | "document_id" | "status">,
+): WikiNavTreeItem | null {
+  if (entry.document_id !== null || entry.status === "orphaned") return null;
+  const node = findNavItem(items, entry.entry_slug);
+  return node && isContainerItem(node) ? node : null;
+}
+
+/**
  * 将 catch-all 路由参数合并为完整 entry slug。
  *
  * entry_slug 使用 Materialized Path（可能包含 `/`），

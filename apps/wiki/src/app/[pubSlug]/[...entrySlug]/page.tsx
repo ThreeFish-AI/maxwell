@@ -1,5 +1,6 @@
 import {
   buildReservedDocsTab,
+  findDirectory,
   findNavItem,
   graphHref,
   isReservedDocsSlug,
@@ -28,6 +29,7 @@ import { buildBreadcrumbPath } from "@/lib/wiki-api";
 import { MarkdownRenderer } from "@/components/markdown/MarkdownRenderer";
 import { WikiBreadcrumb } from "@/components/WikiBreadcrumb";
 import { WikiArticleMeta } from "@/components/WikiArticleMeta";
+import { WikiDirectory } from "@/components/WikiDirectory";
 import { WikiFooter } from "@/components/home/WikiFooter";
 import Link from "next/link";
 import { Metadata } from "next";
@@ -54,7 +56,7 @@ interface Props {
   params: Promise<{ pubSlug: string; entrySlug: string[] }>;
 }
 
-type LoadStatus = "ok" | "missing" | "pending" | "orphaned";
+type LoadStatus = "ok" | "missing" | "pending" | "orphaned" | "directory";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { pubSlug, entrySlug } = await params;
@@ -75,6 +77,7 @@ export default async function WikiEntryPage({ params }: Props) {
   let publication: WikiPublication | null = null;
   let navItems: WikiNavTreeItem[] = [];
   let content: WikiEntryContent | null = null;
+  let directory: WikiNavTreeItem | null = null;
   let status: LoadStatus = "missing";
 
   try {
@@ -90,7 +93,10 @@ export default async function WikiEntryPage({ params }: Props) {
         (e) => e.entry_slug === slug,
       );
       if (entry) {
-        if (entry.status === "orphaned" || entry.document_id === null) {
+        directory = findDirectory(navItems, entry);
+        if (directory) {
+          status = "directory";
+        } else if (entry.status === "orphaned" || entry.document_id === null) {
           status = "orphaned";
         } else {
           content = await wikiApi.getEntryContent(entry.id);
@@ -145,7 +151,7 @@ export default async function WikiEntryPage({ params }: Props) {
   const isReserved = isReservedDocsSlug(pubSlug);
   const sectionView = resolveSectionView(navItems, slug);
   const hasAnyEntry = sectionView.headerItems.length > 0;
-  const breadcrumbItems = status === "ok"
+  const breadcrumbItems = status === "ok" || status === "directory"
     ? buildBreadcrumbPath(navItems, slug)
     : [];
 
@@ -207,7 +213,15 @@ export default async function WikiEntryPage({ params }: Props) {
       toc={hasToc ? <WikiToc headings={headings} /> : undefined}
       footer={<WikiFooter />}
     >
-      {status === "pending" ? (
+      {directory ? (
+        <>
+          {showBreadcrumb && <WikiBreadcrumb items={breadcrumbItems} pubSlug={pubSlug} />}
+          <header className="wiki-doc-header">
+            <h1 className={showBreadcrumb ? "sr-only" : "wiki-doc-title"}>{directory.entry_title}</h1>
+          </header>
+          <WikiDirectory pubSlug={pubSlug} item={directory} />
+        </>
+      ) : status === "pending" ? (
         <>
           <header className="wiki-doc-header">
             <h1 className="wiki-doc-title">

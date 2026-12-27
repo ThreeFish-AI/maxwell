@@ -54,8 +54,6 @@ def docs_tree(tmp_path: Path) -> Path:
 
 
 def _cfg(docs: Path, **kw) -> WikiDocsSyncSettings:
-    # 样例树里用了 concepts/，默认收录的只有 reference 和 research，这里显式加上。
-    kw.setdefault("include_dirs", ["concepts", "reference", "research"])
     return WikiDocsSyncSettings(docs_root=str(docs), **kw)
 
 
@@ -99,7 +97,7 @@ def test_resolve_docs_root_explicit_and_missing(tmp_path: Path, docs_tree: Path)
 
 
 def test_default_include_dirs():
-    assert WikiDocsSyncSettings().include_dirs == ["reference", "research"]
+    assert WikiDocsSyncSettings().include_dirs == ["concepts", "reference", "research"]
 
 
 def test_build_disabled_returns_none(docs_tree: Path):
