@@ -1,0 +1,278 @@
+.wiki-markdown-body {
+  font-size: 1em;
+  line-height: 1.7;
+  overflow-wrap: break-word;
+}
+
+/* 正文首元素（剥离标题后的首个 <p>/<h2> 等）不再叠加顶部 margin，
+   避免其与上方元信息栏之间产生额外留白（原首行 H1 的 1.5em 是间隙主因）。 */
+.wiki-markdown-body > :first-child {
+  margin-top: 0;
+}
+
+.wiki-markdown-body :is(h1, h2, h3, h4, h5, h6) {
+  scroll-margin-top: 4.5rem;
+}
+
+/* 段落 */
+.wiki-markdown-body p {
+  margin: 0.25rem 0;
+  line-height: 1.75;
+}
+.wiki-markdown-body p + * {
+  margin-top: 0.75rem;
+}
+
+/* 列表 */
+.wiki-markdown-body ul {
+  list-style-type: disc;
+  padding-left: 1.25rem;
+  margin: 0.5rem 0;
+}
+.wiki-markdown-body ol {
+  list-style-type: decimal;
+  padding-left: 1.25rem;
+  margin: 0.5rem 0;
+}
+.wiki-markdown-body li {
+  margin-bottom: 0.25rem;
+  line-height: 1.625;
+}
+.wiki-markdown-body li > p {
+  margin-bottom: 0.25rem;
+}
+.wiki-markdown-body input[type="checkbox"] {
+  margin-right: 0.4em;
+  vertical-align: middle;
+}
+
+/* 链接 */
+.wiki-markdown-body a {
+  color: var(--wiki-link-color);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+.wiki-markdown-body a:hover {
+  color: var(--wiki-link-hover-color);
+}
+
+/* 表格 */
+.wiki-markdown-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.92em;
+}
+.wiki-markdown-body thead {
+  background: var(--wiki-bg-secondary);
+}
+.wiki-markdown-body tbody tr:nth-child(even) {
+  background: var(--wiki-bg-secondary);
+}
+.wiki-markdown-body th,
+.wiki-markdown-body td {
+  border: 1px solid var(--wiki-border);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+.wiki-markdown-body th {
+  font-weight: 600;
+}
+
+/* 图片 */
+.wiki-markdown-body img {
+  border-radius: var(--wiki-radius);
+  max-width: 100%;
+  height: auto;
+  margin: 0.75rem 0;
+  cursor: zoom-in; /* 暗示可单击放大；具体交互由 ZoomableImage 承载 */
+}
+
+/* 引用块 */
+.wiki-markdown-body blockquote {
+  border-left: 4px solid var(--wiki-border);
+  padding-left: 1rem;
+  margin: 0.75rem 0;
+  color: var(--wiki-text-secondary);
+}
+
+/* 分隔线 */
+.wiki-markdown-body hr {
+  border: none;
+  border-top: 1px solid var(--wiki-border);
+  margin: 1rem 0;
+}
+
+/* Callout / Admonition */
+.wiki-callout {
+  padding: 0.75rem 1rem;
+  margin: 1em 0;
+  border-radius: var(--wiki-radius);
+  border-left: 4px solid var(--wiki-accent);
+  font-size: 0.95em;
+  line-height: 1.6;
+}
+.wiki-callout-title {
+  font-weight: 600;
+  margin-bottom: 0.25em;
+}
+.wiki-callout-note { border-left-color: var(--wiki-accent); background: var(--wiki-note-bg); }
+.wiki-callout-tip { border-left-color: var(--wiki-success-text); background: var(--wiki-success-bg); }
+.wiki-callout-warn { border-left-color: var(--wiki-warn-border); background: var(--wiki-warn-bg); }
+.wiki-callout-danger { border-left-color: var(--wiki-danger-border); background: var(--wiki-danger-bg); }
+
+/* Code block enhancements */
+.wiki-code-block {
+  position: relative;
+}
+.wiki-code-block .wiki-code-lang {
+  position: absolute;
+  top: 0.5rem;
+  right: 3.5rem;
+  font-size: 0.72em;
+  padding: 0.1em 0.5em;
+  border-radius: 4px;
+  background: var(--wiki-border);
+  color: var(--wiki-text-secondary);
+  font-family: var(--wiki-code-font);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.wiki-code-copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  background: transparent;
+  border: 1px solid var(--wiki-border);
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75em;
+  color: var(--wiki-text-secondary);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.wiki-code-copy:hover {
+  background: var(--wiki-bg-secondary);
+  color: var(--wiki-text);
+}
+
+/* Anchor heading */
+.wiki-anchor-heading {
+  position: relative;
+}
+.wiki-anchor-heading .wiki-anchor-link {
+  position: absolute;
+  left: -1.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--wiki-text-secondary);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  text-decoration: none;
+  font-size: 0.85em;
+}
+.wiki-anchor-heading:hover .wiki-anchor-link {
+  opacity: 1;
+}
+
+/* Mermaid diagram */
+.wiki-mermaid-diagram {
+  position: relative;
+  margin: 1rem 0;
+}
+.wiki-mermaid-diagram > div {
+  overflow-x: auto;
+  background: var(--wiki-bg);
+  padding: 1rem;
+  border-radius: var(--wiki-radius);
+  border: 1px solid var(--wiki-border);
+}
+.wiki-mermaid-error {
+  padding: 1rem;
+  border: 1px solid var(--wiki-danger-border);
+  background: var(--wiki-danger-bg);
+  border-radius: var(--wiki-radius);
+  margin: 1rem 0;
+}
+.wiki-mermaid-error-title {
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+  color: var(--wiki-danger-text);
+}
+.wiki-mermaid-error-code {
+  white-space: pre-wrap;
+  font-size: 0.85em;
+  font-family: var(--wiki-code-font);
+}
+
+/* === Mermaid 深色主题可读性修复（全图类型）===
+   Mermaid 固定以浅色 default 主题渲染（MermaidDiagram.tsx 硬编码 theme:"default"），
+   深色背景下默认 #333 连线/箭头/关系连接符、以及浮于画布的文字（时序消息）几乎不可见，
+   #ffffde 子图框突兀。此处仅在深色主题下覆写「默认主题」的线条/箭头/表面/浮动文字色。
+   作者通过 classDef/style/linkStyle 设定的配色被 Mermaid 以内联 `…!important` 输出，
+   优先级高于此处外部 !important，故逐图自定义色原样保留；浅色模式不受影响。
+   注：节点/实体/参与者/便签等「浅底盒子」内的文字本就可读，刻意不予改动（避免浅底浅字）。
+   选择器均为实测确认：flowchart/ER/state/sequence 四类已实机覆盖。 */
+
+/* (1) 显式深色 */
+[data-color-scheme="dark"] .wiki-mermaid-diagram svg
+  :is(.flowchart-link, .edgePath > .path, .relationshipLine, .transition, .messageLine0, .messageLine1) {
+  stroke: rgba(234, 238, 246, 0.62) !important; /* flowchart/ER/state/sequence 连线 */
+}
+[data-color-scheme="dark"] .wiki-mermaid-diagram svg :is(.marker, .arrowheadPath, .arrowMarkerPath),
+[data-color-scheme="dark"] .wiki-mermaid-diagram svg marker :is(path, circle, polygon, line) {
+  fill: rgba(234, 238, 246, 0.62) !important; /* 各类箭头 / 关系端点标记 */
+  stroke: rgba(234, 238, 246, 0.62) !important;
+}
+[data-color-scheme="dark"] .wiki-mermaid-diagram svg .cluster rect {
+  fill: var(--wiki-bg-secondary) !important; /* 子图框 #ffffde→深表面 */
+  stroke: rgba(234, 244, 250, 0.18) !important;
+}
+[data-color-scheme="dark"] .wiki-mermaid-diagram svg :is(.cluster-label, .cluster) :is(text, span) {
+  fill: var(--wiki-text) !important; /* 子图标题 #333→浅色 */
+  color: var(--wiki-text) !important;
+}
+[data-color-scheme="dark"] .wiki-mermaid-diagram svg .messageText {
+  fill: var(--wiki-text) !important; /* 时序消息文字（浮于透明画布） */
+}
+[data-color-scheme="dark"] .wiki-mermaid-diagram svg[aria-roledescription="stateDiagram"] circle {
+  fill: var(--wiki-text) !important; /* 状态图 起止节点实心点 */
+  stroke: var(--wiki-text) !important;
+}
+
+/* (2) 跟随系统深色（无显式属性时） */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-scheme="light"]) .wiki-mermaid-diagram svg
+    :is(.flowchart-link, .edgePath > .path, .relationshipLine, .transition, .messageLine0, .messageLine1) {
+    stroke: rgba(234, 238, 246, 0.62) !important;
+  }
+  :root:not([data-color-scheme="light"]) .wiki-mermaid-diagram svg :is(.marker, .arrowheadPath, .arrowMarkerPath),
+  :root:not([data-color-scheme="light"]) .wiki-mermaid-diagram svg marker :is(path, circle, polygon, line) {
+    fill: rgba(234, 238, 246, 0.62) !important;
+    stroke: rgba(234, 238, 246, 0.62) !important;
+  }
+  :root:not([data-color-scheme="light"]) .wiki-mermaid-diagram svg .cluster rect {
+    fill: var(--wiki-bg-secondary) !important;
+    stroke: rgba(234, 244, 250, 0.18) !important;
+  }
+  :root:not([data-color-scheme="light"]) .wiki-mermaid-diagram svg :is(.cluster-label, .cluster) :is(text, span) {
+    fill: var(--wiki-text) !important;
+    color: var(--wiki-text) !important;
+  }
+  :root:not([data-color-scheme="light"]) .wiki-mermaid-diagram svg .messageText {
+    fill: var(--wiki-text) !important;
+  }
+  :root:not([data-color-scheme="light"]) .wiki-mermaid-diagram svg[aria-roledescription="stateDiagram"] circle {
+    fill: var(--wiki-text) !important;
+    stroke: var(--wiki-text) !important;
+  }
+}
+
+/* Responsive table container */
+.wiki-responsive-table {
+  margin: 1rem 0;
+  overflow-x: auto;
+  border-radius: var(--wiki-radius);
+  border: 1px solid var(--wiki-border);
+}

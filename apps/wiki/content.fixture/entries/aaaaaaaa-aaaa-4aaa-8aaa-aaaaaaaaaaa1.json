@@ -1,0 +1,12 @@
+{
+  "entry_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+  "document_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+  "entry_slug": "harness-engineering/getting-started",
+  "entry_title": "开始使用",
+  "markdown_content": "# 开始使用\n\n欢迎使用 **Negentropy Wiki**——一个纯静态、可独立部署的知识库发布站点。\n\n## 它是如何工作的\n\n1. 作者在文章目录和仓库的 `docs/` 里写 Markdown；\n2. `sync-wiki-content.sh` 把它们**生成为静态内容包** `content/`；\n3. `next build` 读取本地文件，烘焙为**纯静态 HTML**；\n4. `publish-wiki-pages.sh` 先演练，看过之后把这一份推到 GitHub Pages。\n\n> 站点运行时**不依赖服务端和数据库**，可由任意静态托管提供服务。\n\n## 架构示意\n\n下图展示 wiki 内容从文件到静态页面的链路（图片打包进站点的 `public/assets/`）：\n\n![wiki 内容烘焙链路示意图](/assets/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1/fixture-fig.png)\n\n## 代码示例\n\n```ts\n// 构建期从内容包读取（content-source.ts）\nconst pub = await wikiApi.findPublicationBySlug(\"wiki\");\n```\n\n| 优势 | 说明 |\n| --- | --- |\n| 独立部署 | 运行时不需要后端和数据库 |\n| 纯静态 | CDN 友好 |\n\n下一节：[Sinestesia of Cognition](/wiki/sinestesia-of-cognition/)。",
+  "document_filename": "getting-started.md",
+  "author_name": "ThreeFish",
+  "author_url": "https://github.com/ThreeFish-AI",
+  "source_url": "https://github.com/ThreeFish-AI/maxwell",
+  "published_at": "2026-06-20T00:00:00Z"
+}

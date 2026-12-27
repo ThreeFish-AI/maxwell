@@ -1,0 +1,177 @@
+.wiki-layout {
+  display: grid;
+  grid-template-columns: var(--wiki-sidebar-width) minmax(0, 1fr) var(--wiki-toc-width);
+  min-height: 100vh;
+  /* 居中的最大宽度容器：宽屏下两侧留白，对齐 SquareDocs（内容不紧贴浏览器边缘） */
+  max-width: var(--wiki-layout-max-width);
+  margin-inline: auto;
+}
+
+.wiki-layout[data-toc="collapsed"] {
+  grid-template-columns: var(--wiki-sidebar-width) minmax(0, 1fr) var(--wiki-toc-rail-width);
+}
+
+.wiki-layout[data-toc="none"] {
+  grid-template-columns: var(--wiki-sidebar-width) minmax(0, 1fr);
+}
+
+.wiki-sidebar {
+  /* 与正文同底色（无底色差异），仅以一条细竖线分隔左栏与中栏（对齐 SquareDocs） */
+  background: var(--wiki-sidebar-bg);
+  border-right: 1px solid var(--wiki-border);
+  position: sticky;
+  top: 0;
+  /* grid item 钉顶：对齐 .wiki-toc-aside 的正确 sticky 实践（sticky grid item 需显式
+     align-self:start 钉顶而非默认 stretch）。脱粘下边界 = 直接父 .wiki-layout 的 content
+     box 底；footer 现作为 .wiki-layout 的兄弟置于其外（见 WikiLayoutShell.tsx 与
+     home-footer.css），故该边界 = footer 顶部，滚到页底时左右栏底边停在页脚上沿不遮盖。 */
+  align-self: start;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 1.5rem 1rem;
+  min-width: 0;
+}
+.wiki-layout[data-header] .wiki-sidebar {
+  top: var(--wiki-header-height);
+  height: calc(100vh - var(--wiki-header-height));
+}
+
+.wiki-main {
+  max-width: var(--wiki-content-max-width);
+  width: 100%;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+  min-width: 0;
+}
+
+.wiki-toc-aside {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--wiki-bg);
+}
+.wiki-layout[data-header] .wiki-toc-aside {
+  top: var(--wiki-header-height);
+  height: calc(100vh - var(--wiki-header-height));
+}
+
+/* ---- Mobile navigation ---- */
+.wiki-mobile-hamburger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: var(--wiki-text);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+}
+.wiki-mobile-hamburger:hover {
+  background: var(--wiki-bg-secondary);
+}
+
+.wiki-mobile-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 40;
+  animation: fade-in 0.15s ease;
+}
+
+.wiki-mobile-drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 85vw;
+  max-width: 320px;
+  background: var(--wiki-sidebar-bg);
+  border-right: 1px solid var(--wiki-border);
+  z-index: 45;
+  transform: translateX(-100%);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow-y: auto;
+  padding: 1rem;
+}
+.wiki-mobile-drawer.open {
+  transform: translateX(0);
+}
+
+.wiki-mobile-drawer-header {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
+}
+.wiki-mobile-drawer-close {
+  border: none;
+  background: transparent;
+  color: var(--wiki-text-secondary);
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: 4px;
+  font-size: 1.2em;
+}
+.wiki-mobile-drawer-close:hover {
+  color: var(--wiki-text);
+  background: var(--wiki-bg-secondary);
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 768px) {
+  .wiki-layout,
+  .wiki-layout[data-toc="collapsed"],
+  .wiki-layout[data-toc="none"] {
+    grid-template-columns: 1fr;
+  }
+  .wiki-mobile-hamburger {
+    display: inline-flex;
+  }
+  .wiki-sidebar {
+    display: none;
+  }
+  .wiki-main {
+    padding: 1.5rem 1.25rem;
+  }
+  .wiki-toc-aside {
+    display: none;
+  }
+}
+
+/* Home variant: full-width single column（Hero 需全幅出血，不受容器约束） */
+/*
+ * 首页最底层背景与页脚同色（`var(--wiki-footer-bg)`：浅色=白、深色=深）—— 仅首页布局命中
+ *（`:has()` 作用域隔离，内容页不受影响）。高视口短内容时，页脚下方余白与页脚无缝同色，
+ * 两套主题皆无色带回归（浅色全白自洽 / 深色全深）。
+ */
+#wiki-root:has(.wiki-layout--home) {
+  min-height: 100vh;
+  background: var(--wiki-footer-bg);
+}
+
+/*
+ * 不再强制撑满视口：显式 `min-height: 0` 覆写基类 `.wiki-layout` 的 `min-height: 100vh`
+ *（首页元素同时持有 `wiki-layout wiki-layout--home` 两个类）。高度回归内容自适应——
+ * 卡片区上下间隙由 `.home-cards-section` 的对称 padding 决定（各 48px），页脚紧随其后。
+ * 显式声明 body 同色背景（`var(--wiki-bg)`），与 `#wiki-root` 底色一致，浅/深皆自洽。
+ */
+.wiki-layout--home {
+  display: block;
+  max-width: 100%;
+  min-height: 0;
+  background: var(--wiki-bg);
+}
+.wiki-main--home {
+  max-width: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}

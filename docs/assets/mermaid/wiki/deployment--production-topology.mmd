@@ -1,0 +1,26 @@
+%% source: docs/reference/wiki/deployment.md §1.1（代码：apps/wiki/scripts/publish-wiki-pages.sh、apps/wiki/scripts/sync-wiki-content.sh、apps/wiki/exporter/export_wiki_files.py）
+%% slug: wiki/deployment--production-topology
+%% type: architecture
+%% derived: docs/assets/architecture/wiki/deployment--production-topology.html
+flowchart LR
+    library["文章目录<br/>WIKI_LIBRARY_DIR"]
+    host["自己的托管<br/>Docker · nginx · CDN"]
+    preview["本地预览<br/>serve out/ · :3092"]
+    pages["GitHub Pages<br/>threefish-ai.github.io"]
+    subgraph g0["一份仓库克隆：除临时目录外只写这里"]
+        gen["检查并生成<br/>export_wiki_files.py"]
+        content["content/<br/>发布边界 · 不入 git"]
+        docs["docs/<br/>已提交并推送的文档"]
+        build["构建站点<br/>next build · pagefind"]
+        out["out/<br/>静态页面与搜索索引"]
+        publish["推送站点<br/>publish-wiki-pages.sh"]
+    end
+    library -->|"文章、图、图谱"| gen
+    docs -->|"文章和图"| gen
+    gen -->|"全部通过才写"| content
+    content -->|"构建只读它"| build
+    build -->|"输出"| out
+    out -->|"整份站点"| publish
+    publish -->|"备份后推送"| pages
+    out -->|"本机打开"| preview
+    out -->|"打包或上传"| host

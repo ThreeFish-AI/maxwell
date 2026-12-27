@@ -1,0 +1,69 @@
+/* Wiki 页脚 —— 浅色主题与页面同色自洽（贴 Squaredops：纯白 + 发丝线 + 低噪深字）；
+   深色 themes.css 覆写为深色。全站统一（首页 / 内容页同款）。 */
+.wiki-footer {
+  background: var(--wiki-footer-bg);
+  color: var(--wiki-footer-text);
+  border-top: 1px solid var(--wiki-footer-border); /* 发丝线分隔正文↔页脚 */
+  /*
+   * Footer 渲染在 .wiki-layout 之外、作为其兄弟节点（父为全宽的 #wiki-root，见
+   * WikiLayoutShell.tsx）——使左 .wiki-sidebar / 右 .wiki-toc-aside 的 sticky 脱粘
+   * 下边界（= 直接父 .wiki-layout 的 content box 底）精确落在 footer 顶部，滚到页底时
+   * 左右栏底边停在页脚上边界，绝不遮盖页脚（对齐 Docusaurus / VitePress / Stripe Docs）。
+   *
+   * #wiki-root 全宽无 max-width/padding，footer 作为 block 默认撑满视口，无需 full-bleed
+   * 出血计算（旧 width:100vw + 负 margin 在 Windows 经典滚动条下会被 body overflow-x:clip
+   * 硬切右端并整体左移，已移除）。内容居中由 .wiki-footer-inner 的 max-width:1200px 承担。
+   */
+}
+
+.wiki-footer-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0.625rem clamp(1rem, 3vw, 2rem) 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2rem clamp(2.5rem, 6vw, 5rem);
+}
+
+.wiki-footer-col-title {
+  font-size: 0.95em;
+  font-weight: 700;
+  color: var(--wiki-footer-text);
+  margin-bottom: 0.75rem;
+}
+
+.wiki-footer-col-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.wiki-footer-col-links li {
+  margin-bottom: 0.4rem;
+}
+
+.wiki-footer-link {
+  font-size: 0.88em;
+  color: var(--wiki-footer-text-secondary);
+  text-decoration: none;
+  transition: color 0.12s ease;
+}
+.wiki-footer-link:hover {
+  color: var(--wiki-footer-text);
+}
+
+.wiki-footer-bottom {
+  flex-basis: 100%;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--wiki-footer-border);
+  font-size: 0.82em;
+  color: var(--wiki-footer-text-secondary);
+  text-align: center;
+}
+
+/* Responsive — flex 的 wrap + 居中已天然处理窄屏换行与居中堆叠，仅需收紧间距 */
+@media (max-width: 768px) {
+  .wiki-footer-inner {
+    gap: 1.5rem clamp(1.5rem, 5vw, 3rem);
+  }
+}

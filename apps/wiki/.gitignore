@@ -1,0 +1,7 @@
+.next/
+out/
+content/
+public/assets/
+node_modules/
+next-env.d.ts
+.temp/

@@ -1,0 +1,148 @@
+/* Wiki 知识图谱页样式 ------------------------------------------------------
+ *
+ * 图谱页使用全宽布局（variant="home"），canvas 占满 viewport 宽度。
+ * Sigma 渲染依赖容器有显式高度才能绘制；高度通过 viewport - header 解决。
+ */
+
+.wiki-graph-page {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* 图谱画布容器：铺满 header 以下的整个视口高度。
+ *
+ * 高度公式复用 layout.css 中 .wiki-sidebar / .wiki-toc-aside 的既有模式
+ * （height: calc(100vh - var(--wiki-header-height))），以 --wiki-header-height
+ * 为单一事实源，杜绝魔数；box-sizing: border-box（base.css）保证 1px 边框计入
+ * 高度，故 overflow: hidden 下不会撑出滚动条。版本/统计由 WikiGraphRenderer 的
+ * 左上角浮层徽标承载，不再占用独立的页头条带。 */
+.wiki-graph-canvas-wrap {
+  height: calc(100vh - var(--wiki-header-height));
+  width: 100%;
+  position: relative;
+  border: 1px solid var(--wiki-border);
+  border-radius: 8px;
+  background: var(--wiki-bg-secondary);
+  overflow: hidden;
+}
+
+.wiki-graph-canvas-wrap > div {
+  height: 100%;
+  width: 100%;
+}
+
+/* 客户端组件的根/容器：用真实 height 撑开，不再依赖 Tailwind h-full */
+.wiki-graph-canvas-root {
+  position: relative;
+  height: 100%;
+  width: 100%;
+}
+
+.wiki-graph-canvas-stage {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+}
+
+.wiki-graph-canvas-overlay {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+  font-size: 12px;
+  z-index: 2;
+}
+
+.wiki-graph-badge {
+  background: rgba(24, 24, 27, 0.75);
+  color: #fafafa;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.wiki-graph-badge-warn {
+  background: rgba(245, 158, 11, 0.9);
+}
+
+.wiki-graph-empty,
+.wiki-graph-error,
+.wiki-graph-loading {
+  padding: 2rem;
+  border: 1px dashed var(--wiki-border);
+  border-radius: 8px;
+  background: var(--wiki-bg-secondary);
+}
+
+.wiki-error-detail {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  background: rgba(255, 0, 0, 0.04);
+  border-left: 3px solid rgba(255, 0, 0, 0.4);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* 渲染器切换 ----------------------------------------------------------------
+ *
+ * WikiGraphRenderer 的根容器撑满 .wiki-graph-canvas-wrap（其 > div 已置 100%
+ * 宽高），承载右上角分段切换器浮层与当前渲染器画布。切换器锚定右上角，与左上角
+ * 既有统计 overlay（.wiki-graph-canvas-overlay）分列两侧、互不遮挡。
+ */
+
+.wiki-graph-render-root {
+  position: relative;
+  height: 100%;
+  width: 100%;
+}
+
+/* 分段切换器：右上角的药丸分段 */
+.wiki-graph-toolbar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--wiki-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--wiki-bg);
+  box-shadow: var(--wiki-shadow);
+}
+
+.wiki-graph-render-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0.3rem 0.62rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--wiki-text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, background 0.12s ease;
+}
+
+.wiki-graph-render-btn + .wiki-graph-render-btn {
+  border-left: 1px solid var(--wiki-border);
+}
+
+.wiki-graph-render-btn:hover {
+  color: var(--wiki-text);
+  background: var(--wiki-bg-secondary);
+}
+
+/* SquareDocs 风格：激活态为 accent 药丸高亮，对齐 .wiki-header-tab.active */
+.wiki-graph-render-btn.active {
+  color: var(--wiki-accent);
+  background: var(--wiki-primary-light);
+  font-weight: 600;
+}

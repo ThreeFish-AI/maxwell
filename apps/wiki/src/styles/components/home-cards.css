@@ -1,0 +1,75 @@
+/* 首页卡片网格 */
+.home-cards-section {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 3rem clamp(1rem, 3vw, 2rem) 0.75rem;
+}
+
+.home-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5rem;
+}
+
+.home-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1.75rem;
+  background: var(--wiki-surface);
+  border: 1px solid var(--wiki-border);
+  border-radius: var(--wiki-card-radius);
+  box-shadow: var(--wiki-card-shadow);
+  text-decoration: none;
+  color: inherit;
+  transition: box-shadow 0.25s ease, border-color 0.2s ease;
+}
+.home-card:hover {
+  border-color: var(--wiki-accent);
+  box-shadow: var(--wiki-card-shadow), 0 6px 18px rgba(20, 16, 40, 0.08);
+}
+
+.home-card--disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.home-card--disabled:hover {
+  border-color: var(--wiki-border);
+  box-shadow: var(--wiki-card-shadow);
+}
+
+.home-card-icon {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 1rem;
+  color: var(--wiki-accent);
+}
+
+.home-card-title {
+  font-size: 1.15em;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: var(--wiki-text);
+}
+
+.home-card-desc {
+  font-size: 0.88em;
+  line-height: 1.6;
+  color: var(--wiki-text-secondary);
+  margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .home-cards-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .home-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .home-cards-section {
+    padding: 2rem 1.25rem 0.5rem;
+  }
+}

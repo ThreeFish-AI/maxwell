@@ -1,0 +1,32 @@
+%% source: docs/reference/wiki/design/knowledge-graph.md §数据流（代码：apps/wiki/exporter/export_wiki_files.py、apps/wiki/src/lib/content-source.ts、apps/wiki/src/components/WikiGraphRenderer.tsx）
+%% slug: wiki/kg--build-pipeline
+%% type: workflow
+%% derived: docs/assets/architecture/wiki/kg--build-pipeline.html
+flowchart LR
+    subgraph g0["生成内容包"]
+        snapshot["graph.json<br/>文章目录里的快照"]
+        copy["原样复制<br/>export_wiki_files.py"]
+        pack["内容包里的图谱<br/>publications/&lt;slug&gt;/"]
+    end
+    subgraph g1["Wiki 构建"]
+        read["读图谱<br/>content-source.ts"]
+        page["图谱页<br/>[pubSlug]/graph/page.tsx"]
+    end
+    subgraph g2["浏览器"]
+        render["WikiGraphRenderer<br/>默认 d3-force，另有 4 种"]
+        reader["读者<br/>拖拽、缩放、换渲染器"]
+        article["文章页<br/>entry_slugs 的第一篇"]
+    end
+    subgraph g3["没有图谱时"]
+        halt["停止生成<br/>缺了 graph.json"]
+        empty["空图提示<br/>这一组没有图谱"]
+    end
+    snapshot -->|"发布时"| copy
+    copy -->|"不改内容"| pack
+    pack -->|"next build"| read
+    read -->|"节点和边"| page
+    page -->|"props 下传"| render
+    render -->|"交互渲染"| reader
+    copy -.->|"文件不存在"| halt
+    page -.->|"status 是 no_kg"| empty
+    reader -->|"点节点"| article
