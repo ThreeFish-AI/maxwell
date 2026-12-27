@@ -45,11 +45,13 @@ python3 skills/internalization/scripts/home.py diff <时间戳>
 
 ## 踩坑记录和经验回流
 
-做事时踩到新坑，让干活的 worker 在合并之前、同一个 PR 里登记进 [踩坑记录](../../.agents/issue.md)。出方案之前先搜它：
+做事时踩到新坑，让干活的 worker 在合并之前、同一个 PR 里登记进 [踩坑记录](../../.agents/issue.md)。出方案之前先搜旧的：
 
 ```bash
 python3 skills/perception/scripts/kb.py search "<中文词>" "<english terms>" --src issue
 ```
+
+这条命令读的还是 negentropy 那份记录；新登记在本仓的，直接打开 `docs/.agents/issue.md` 查。
 
 写着「已完成」的坑也先看代码再用，可能已经变了。
 

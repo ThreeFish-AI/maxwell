@@ -13,10 +13,11 @@ sidebar_position: 5
 直接说：「收一下这篇 `<网址或本地路径>`」。它走 `internalization`，依次做这几步：
 
 1. 先认是不是在售的书。出版社在卖的书，公开仓库里只放元数据和自己写的摘要。
-2. 转成 Markdown。PDF 每 40 页一段，一段一到八分钟，超过 40 页的放后台跑。只转来源可信的 PDF。
-3. 逐页核对。缺的页和段落用 PDF 原文补在文末，丢的图表存成整页图片。
-4. 用你平时会问的话入库并当场搜一次。
-5. 拿它的主要结论跟旧资料对一遍，讲同一件事、说法打架或已被取代的写进答复。
+2. 问你能不能公开全文，点头才写进 [public-corpus.txt](../../../skills/internalization/public-corpus.txt)；没点头的只留本机，照样能搜。
+3. 转成 Markdown。PDF 每 40 页一段，一段一到八分钟，超过 40 页的放后台跑。只转来源可信的 PDF。
+4. 逐页核对。缺的页和段落用 PDF 原文补在文末，丢的图表存成整页图片。
+5. 用你平时会问的话入库并当场搜一次。
+6. 拿它的主要结论跟旧资料对一遍，讲同一件事、说法打架或已被取代的写进答复。
 
 背后用到的命令（占位换成实际值）：
 
@@ -63,7 +64,7 @@ python3 skills/perception/scripts/kb.py show <编号> --around 1
 1. 先照上面收录原文，精读里的数字都要能回到它。
 2. 加载外部技能 `guided-learn`，它管通读、讲解、外行测试和定稿。
 3. 成稿进仓库的 [研究库](../../research/readme.md)（`docs/research/`），先告诉你落在哪个目录、编号几号，点头后派 worker 开 PR。规矩见 [research-library.md](../../../skills/internalization/references/research-library.md)。
-4. PR 合进去后重建索引（`python3 skills/perception/scripts/kb.py index`），再搜一次它的标题（`python3 skills/perception/scripts/kb.py search "<标题>" --src research`），搜得到才算进了库。线上站点不会自动更新，要发布得单独走一遍演练和确认，见 [报告、配图、视频、翻译、发布](reports-and-publishing.md)。
+4. 合进本仓就算入了库。眼下索引读的是 negentropy 仓库里的 `docs/research/`，新合进本仓的搜不到，直接打开文件看。线上站点不会自动更新，要发布得单独走一遍演练和确认，见 [报告、配图、视频、翻译、发布](reports-and-publishing.md)。
 
 ## 怎么知道成了
 

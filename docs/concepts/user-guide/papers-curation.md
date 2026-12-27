@@ -28,7 +28,7 @@ python3 -I skills/daily-brief/scripts/brief.py collect
 两种办法：
 
 - **改偏好**：直接说「以后多看 `<主题>`、少看 `<主题>`」，它记进记忆，挑条目时对照。
-- **改来源**：新闻来源列在 [horizon.json](../../../data/brief/config/horizon.json)。加一个订阅源、把某个关掉，都改这里；它是公开文件，改完按 [改它自己](../operations/development.md) 那页同步到仓库。
+- **改来源**：新闻来源列在 [horizon.json](../../../data/brief/config/horizon.json)。加一个订阅源、把某个关掉，都改这里；它是公开文件，改完按 [改它自己](../operations/development.md) 那页同步到仓库，推的时候要用 `--new` 点名。
 
 ## 问近 30 天大家怎么说
 

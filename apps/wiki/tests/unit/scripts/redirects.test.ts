@@ -98,7 +98,10 @@ describe("redirects", () => {
 
   it("构建前那一步缺一个目标页就以退出码 1 停下", () => {
     const table: Record<string, string> = JSON.parse(readFileSync(path.join(wikiRoot, "redirects.json"), "utf8"));
-    const goals = [...new Set(Object.values(table).map((to) => to.split("#")[0]))];
+    // 表里的写法脚本会归一（段落、尾斜杠），这里照着归一。
+    const goals = [...new Set(Object.values(table).map((to) => to.split("#")[0].replace(/(?<=.)\/+$/, "")))];
+    // 首页和 publication 根不管内容包里有没有都算真页面，缺页那次要挑一个带子路径的。
+    const dropped = goals.find((url) => url.split("/").length > 2)!;
     const check = (present: string[]) => {
       const pubs: Record<string, { entry_slug_to_id: Record<string, string> }> = {};
       for (const [pub, ...slug] of present.map((url) => url.slice(1).split("/"))) {
@@ -112,9 +115,9 @@ describe("redirects", () => {
     };
 
     expect(check(goals).status).toBe(0);
-    const missing = check(goals.slice(1));
+    const missing = check(goals.filter((url) => url !== dropped));
     expect(missing.status).toBe(1);
-    expect(missing.stderr).toContain(`要去的页不存在：${goals[0]}`);
+    expect(missing.stderr).toContain(`要去的页不存在：${dropped}`);
   }, 30_000);
 
   it("package.json 的两个钩子：构建前查表，搜索索引建完再写跳转页", () => {

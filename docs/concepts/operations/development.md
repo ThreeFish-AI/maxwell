@@ -12,7 +12,7 @@ sidebar_position: 1
 
 生效的是 Maxwell 家目录里的那一份。GitHub 仓库只存历史和备份，本机没有第二份工作目录。改规矩就改家目录，命令也从那里跑。
 
-网站程序、转换程序和这些说明页在仓库里，走 PR 改，见 [长任务怎么跑](../subsystems/039-the-routine-system.md)。
+网站程序和这些说明页走 PR 改，见 [长任务怎么跑](../subsystems/039-the-routine-system.md)。收 PDF 实际跑的是 negentropy 那份克隆里的 `apps/negentropy-perceives`；本仓的 `apps/perceives/` 是搬过来的同一套代码，改它不影响收录。
 
 ## 目录各放什么
 
@@ -49,24 +49,27 @@ python3 skills/internalization/scripts/home.py snap --why '<改什么>'
 
 ## 推到 GitHub
 
-同步只推清单里的东西：`.gitignore`、`LICENSE`、`README.md`、`SOUL.md`、`skills/`、`.claude/agents`、简报来源配置、图标和 `corpus/`。记忆、账本、隔离设置和词表不推。
+除了视频，家目录的内容都推：规矩、技能、脚本、点过头的语料，也包括 `MEMORY.md`、`memory/`（Orca 自动写的 `journal/` 除外）、`data/`、`docs/` 和 `apps/`。所以记忆会公开，不想公开的事别往 `MEMORY.md` 和 `memory/` 里写。
+
+不推的有这几类：密钥和词表、隔离设置、索引和会话记录、压缩包、视频成片和配音、简报采集的原始数据、你扣下的、没点过头的语料。`corpus/` 只推 [public-corpus.txt](../../../skills/internalization/public-corpus.txt) 里列的。
 
 ```bash
 python3 skills/internalization/scripts/repo.py look
-python3 skills/internalization/scripts/repo.py push --why '<type(Topic): 中文摘要;>' --new <新文件或目录>
+python3 skills/internalization/scripts/repo.py push --why '<type(Topic): 中文摘要;>' --new <文件或目录>
 ```
 
-`look` 列改动、新文件单独列出、扫一遍，不推。先把结果给你看，你点头才 `push` 到工作分支，之后开 PR；扫描没命中是前提，不代替点头。超过 200 页的语料目录要在脚本里登记（在售的书只放摘要，看过可以放全文的另列），没登记不推。推之前它会把要推的树导出来、按 README 的命令跑一遍，跑不通不推。
+`data/`、`memory/`、`MEMORY.md` 里新增和改过的文件每次都要用 `--new` 点名，别处只有新文件要点名。`look` 列改动、点出要点名的、扫一遍，不推。先把结果给你看，你点头才 `push` 到工作分支，之后开 PR；扫描没命中是前提，不代替点头。超过 200 页或 40 万字的语料目录要在脚本里登记，没登记不推。推之前它会把要推的树导出来、按 README 的命令跑一遍，跑不通不推。
 
 ## 有人在 GitHub 上改过
 
-先把改动拿回家目录，再记一笔：
+改动合进 `main` 以后，先看会写什么、删什么，再拿回家目录：
 
 ```bash
-python3 skills/internalization/scripts/repo.py saw <提交号>
+python3 skills/internalization/scripts/repo.py pull --look
+python3 skills/internalization/scripts/repo.py pull
 ```
 
-提交号用 `look` 打出来的那个。对不上就说明中间又有人改过，把新的改动也看一遍。
+两边都改过、改得不一样的，它一个都不写，把文件列出来。只有你自己手工处理过了，才用 `repo.py saw <提交号>` 记一笔。
 
 ## 怎么知道成了
 
