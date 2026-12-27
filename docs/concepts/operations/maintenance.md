@@ -1,0 +1,71 @@
+---
+title: 日常维护
+description: 自检、留底和退回、花费和额度、用哪个模型、磁盘，以及换电脑怎么恢复。
+sidebar_position: 2
+---
+
+# 日常维护
+
+这一页讲让 Maxwell 一直好用要盯哪几样。长期跑着它、或准备换电脑的人看。
+
+## 自检
+
+```bash
+python3 skills/internalization/scripts/home.py doctor
+```
+
+逐样打「好」或「要看」，有要看的退出码 1。平时一两秒，网络慢时半分钟。它查这些：
+
+| 项 | 什么时候要看 |
+|---|---|
+| 磁盘 | 不到 20 GB，转 PDF 和发布 Wiki 会失败 |
+| 索引 | 比语料库旧 |
+| 记忆大小 | `MEMORY.md` 超过 150 行或 25 KB |
+| 脚本 | 有语法错 |
+| 隔离设置 | 必备清单里的项缺了或被改松 |
+| 要用的程序和简报工具 | 找不到，或版本跟钉住的不一样 |
+| `gh` 登录、周额度 | 没登录，或周额度用到 95% |
+| 定时 | 停了，或过点没跑 |
+| 临时目录和留底 | 有留下超过一小时的大临时目录，或最近一份留底超过 8 天 |
+
+「要看」的每条会写怎么办。隔离设置被改松时，它会先停下读外部网页。
+
+## 留底和退回
+
+```bash
+python3 skills/internalization/scripts/home.py snap --why '<改什么>'
+python3 skills/internalization/scripts/home.py diff <时间戳>
+python3 skills/internalization/scripts/home.py restore <时间戳> <文件>
+```
+
+留底收规矩、技能、记忆、设置和账本，跳过缓存和看起来是密钥的文件，留最近 30 份。`restore` 动手前会把现在的也存一份。`MEMORY.md` 里要去掉的行得用 `orca bot memory forget`。
+
+## 花费和额度
+
+- 看额度：`orca account list --json` 里 `result.rateLimits.claude` 的 5 小时和周用量。
+- 长任务花费：`python3 skills/action/scripts/loop.py cost <任务名> --worktree <路径>`，默认每件上限 40 美元。
+- 额度用到 97% 时定时巡检自己跳过；周额度接近 95% 时自检点名，先做快完的和便宜的。
+
+## 用哪个模型
+
+以 [SOUL.md](../../../SOUL.md) 的写法为准：主会话 Claude Code 加 Opus 5.6 加 max，worker 用 Sonnet 5.6 加 max，派活时写明；周额度可以用到 100%，不自己降档。照搬时换成你自己的选择。花费记录出现没见过的模型，说明请求被换了模型。
+
+## 磁盘
+
+转 PDF 和发布 Wiki 吃磁盘和内存，PDF 每 40 页的内存峰值约 3.6 GB。自检会点名留下的大临时目录。脚本和会话的临时文件放系统临时目录下的一个文件夹里，做完删掉。
+
+## 换电脑怎么恢复
+
+仓库里有的部分可以直接拿回来：规矩、技能、脚本、简报来源和收录的原文。仓库里没有的要你自己备份：`MEMORY.md` 和专题笔记、账本、隔离设置、扫描词表、`data/` 里的其余东西。留底也只在本机。
+
+恢复时按 README 的 [「搬到你的 Bot 上」](../../../README.md#搬到你的-bot-上) 走一遍，再放回自己备份的部分，然后：
+
+```bash
+python3 skills/perception/scripts/kb.py index
+python3 -I skills/daily-brief/scripts/brief.py tools --install
+python3 -I skills/_evals/run.py
+python3 skills/internalization/scripts/home.py snap --why '<换电脑后的第一份>'
+python3 skills/internalization/scripts/home.py doctor
+```
+
+自检没有「要看」、脚本测试全过，就算恢复好了。定时要重新建，做法见 [定时和巡检](../user-guide/skills-scheduling.md)。

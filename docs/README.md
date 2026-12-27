@@ -6,6 +6,7 @@
 
 | 要找什么 | 去哪 |
 | :--- | :--- |
+| Maxwell 怎么用、怎么设计 | [说明总览](./concepts/readme.md)，想装一个先看[快速上手](./concepts/user-guide/quickstart.md) |
 | 按主题找精读 | [研究索引](./research/readme.md) |
 | 研究结论跟 negentropy 的实现怎么对应 | [机制映射汇总](./research/mapping-negentropy.md) |
 | 网站程序和转换程序的说明 | [参考索引](./reference/readme.md) |
