@@ -38,6 +38,7 @@ title: "Negentropy Wiki 独立部署与内容同步指引"
 | --- | --- | --- |
 | 静态产物 | `apps/wiki/out/` | `next build`（`output: export`）输出，含全部预渲染 HTML |
 | 搜索索引 | `out/pagefind/` | `postbuild`（`pagefind --site out`）生成，**必须随 `out/` 一起部署**，否则全文搜索失效 |
+| 跳转页 | `out/<旧网址>/index.html` | 同一个 `postbuild`，索引建完再写（见 [§3.7](#37-跳转表旧网址转到新页)） |
 | 真实内容（构建输入） | `apps/wiki/content/` | 由 `sync-wiki-content.sh` 生成，**整体 gitignored** |
 | fixture（构建兜底） | `apps/wiki/content.fixture/` | 开发种子，**入 git**；`content/` 缺失时构建自动回退（见 [§1 内容根解析](#1-架构前提)） |
 
@@ -45,7 +46,7 @@ title: "Negentropy Wiki 独立部署与内容同步指引"
 
 ```bash
 (cd apps/wiki && pnpm install --frozen-lockfile)
-(cd apps/wiki && pnpm build)      # next build（export）+ postbuild pagefind
+(cd apps/wiki && pnpm build)      # next build（export），前后各查一次、写一次跳转页
 ```
 
 ### 2.2 通用静态托管（直接托管 `out/`）
@@ -210,7 +211,7 @@ WIKI_PAGES_OUT_DIR=.temp/wiki-pages-rehearsed WIKI_PAGES_REMOVED_OK=<清单文�
 
 #### 会停的情况
 
-都停在推送站点之前，表里前四种停在构建之前；最后一种只在真推时出现。脚本以非零退出码结束，并列出具体是哪个文件、哪张图、哪个网址。
+都停在推送站点之前，表里前五种停在构建之前；最后一种只在真推时出现。脚本以非零退出码结束，并列出具体是哪个文件、哪张图、哪个网址。
 
 | 情况 | 报错里的关键一句 | 怎么办 |
 | --- | --- | --- |
@@ -218,6 +219,7 @@ WIKI_PAGES_OUT_DIR=.temp/wiki-pages-rehearsed WIKI_PAGES_REMOVED_OK=<清单文�
 | `docs/` 里有没提交的草稿 | `docs/ 里有没提交的文件，发布会把它们一起公开` | 提交，或者挪出 `docs/`。`docs/` 是直接扫磁盘收的，没进 git 的、被 `.gitignore` 挡住的 `.md` 都会被发上公网 |
 | `docs/` 有没推送的提交 | `docs/ 有没推送的提交` | 先推送。页面上指向源码的链接钉在最后一个改 `docs/` 的提交上，没推送就是一批 404 |
 | 文章里的图打不开 | `N 处图片上线后打不开`，每行是 `文章 → 图片地址` | 补图或改地址。文件名大小写也要一致；站外的图不查，但指向本仓库或旧仓 `negentropy` 的 GitHub 地址算打不开 |
+| 跳转表写错了 | `跳转表写错了`，下面逐条点名网址 | 改 [`redirects.json`](../../../apps/wiki/redirects.json)，见 [§3.7](#37-跳转表旧网址转到新页) |
 | 少了一篇文章 | `没确认过、这次会消失的` | 不该删就把文章放回去；该删就写进清单 |
 | 消失的网址跟清单对不上 | 同上，另有 `清单里有、这次没消失的` | 逐条核对。只有数量相同不算对上 |
 | 备份分支推不上去 | `备份分支 … 推不上去，站点没动` | 看上面 git 的报错，查 push 权限和分支保护规则；确认不要备份时加 `WIKI_PAGES_BACKUP=0` |
@@ -263,6 +265,21 @@ cd "$T/maxwell"
   WIKI_PAGES_OUT_DIR="$T/old-site" WIKI_PAGES_REMOVED_OK=<清单文件> ./apps/wiki/scripts/publish-wiki-pages.sh
   ```
 
+### 3.7 跳转表：旧网址转到新页
+
+[`apps/wiki/redirects.json`](../../../apps/wiki/redirects.json) 记着搬走的网址：键是旧网址，值是要去的页面，都写带前导斜杠的站内路径，值可以带 `#段落`。挪或删一篇文章时，加一条 `旧网址 → 新网址`，旧链接就不会断。
+
+`pnpm build` 会用它两次，代码在 [`redirects.mjs`](../../../apps/wiki/scripts/redirects.mjs)：
+
+- **构建前查表**：要去的页不存在，或者键是一个真页面的网址（跳转页会盖掉它），停下来点名。
+- **搜索索引建完后写页**：给每个旧网址写一个 `index.html`，会自动跳转，也放了能点的链接，并且标了 `noindex`。站内搜索里没有这些页。
+
+几点注意：
+
+- 只认一跳：值指到另一条旧网址会按「要去的页不存在」停下，直接写最终的页面。
+- `#段落` 原样带过去，不查它在不在；写错了只是落在页首。锚点是标题转小写、去掉标点、空格换成连字符。
+- 用仓库里的样例内容（`content.fixture/`）构建时跳过这张表。
+
 ---
 
 ## 4. 配置参考
@@ -289,7 +306,7 @@ cd "$T/maxwell"
 
 | 后缀 | 默认 | 说明 |
 | --- | --- | --- |
-| `INCLUDE_DIRS` | `["reference","research"]` | 收录的一级子目录；`docs/README.md` 作首页 |
+| `INCLUDE_DIRS` | `["concepts","reference","research"]` | 收录的一级子目录；`docs/README.md` 作首页 |
 | `EXCLUDE_DIR_NAMES` | `["zh-CN"]` | 任意层级按目录名排除 |
 | `EXCLUDE_SUFFIXES` | `[".zh.md"]` | 按文件名结尾排除，默认不发 `.zh.md` 结尾的译本。临时不发某一篇，就把它的文件名加进来，`.zh.md` 要一起写上，漏写译本就会被发出去 |
 | `GITHUB_REF` | 最后一个改 `docs/` 的提交 | 页面上指向源码的链接用哪个版本 |
