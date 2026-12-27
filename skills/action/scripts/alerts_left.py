@@ -3,15 +3,26 @@
 
 清单怎么存见 references/presets.md。还有没修的就退出 1；没有修复版的、放行清单里点了名的只列出来，留给主人定。
 """
-import collections, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, subprocess, sys, tempfile, time
+import collections, concurrent.futures as cf, datetime as dt, functools, json, os, pathlib, re, subprocess, sys, tempfile, time, tomllib
 
 RANK = {"low": 0, "medium": 1, "high": 2, "critical": 3}
 NAME = {"critical": "严重", "high": "高危", "medium": "中", "low": "低"}
 JQ = '.[] | [.number, .security_advisory.severity, .dependency.package.ecosystem, .dependency.package.name, .dependency.manifest_path, .security_vulnerability.vulnerable_version_range, (.security_vulnerability.first_patched_version.identifier // "无"), .created_at[0:10]] | @tsv'
 
 
+# 只有从这两处来的包，名字才能发给外面的漏洞库
+PYPI = ("https://pypi.org/simple", "https://pypi.org/simple/")
+NPM = re.compile(r"https?://registry\.npmjs\.org(/|$)")
+REGISTRY = re.compile(r"""(?m)^[ \t]*(?:(@[^\s:=]+):)?registry[ \t]*=[ \t]*["']?([^\s"'#;]+)""")  # .npmrc 里只认这种行
+PHASE = {"dev": 0, "a": 1, "alpha": 1, "b": 2, "beta": 2, "c": 3, "rc": 3, "pre": 3, "preview": 3, "post": 5, "rev": 5, "r": 5}
+
+
 def ver(s):
-    return ([int(x) for x in re.findall(r"\d+", re.split(r"[-+]|[ab]\d|rc", s)[0])] + [0] * 4)[:4]
+    """版本号拿来比大小：(正式版号, 阶段, 序号)。预发布排在正式版前面，post 排在后面，+ 后面的不算。"""
+    m = re.match(r"\s*v?(\d+(?:\.\d+)*)[-._]?([a-z]*)[-._]?(\d*)", s.split("+")[0].lower())
+    if not m: return [0] * 4, 4, 0
+    release, tag, n = m.groups()
+    return ([int(x) for x in release.split(".")] + [0] * 4)[:4], PHASE.get(tag, 0) if tag or n else 4, int(n or 0)  # 认不得的后缀当预发布
 
 
 def hit(v, rng):
@@ -23,12 +34,51 @@ def hit(v, rng):
     return True
 
 
+def registries(path, root):
+    """锁文件所在目录往上到 root 的 .npmrc 里指 registry 的行：{scope 或空串: 地址}，近的盖远的。别的行不看。"""
+    d, root = pathlib.Path(path).resolve().parent, pathlib.Path(root).resolve()
+    dirs = [d, *(p for p in d.parents if p.is_relative_to(root))]
+    return dict(x for d in reversed(dirs) if (d / ".npmrc").is_file() for x in REGISTRY.findall((d / ".npmrc").read_text(errors="replace")))
+
+
+def packages(path, root="."):
+    """锁文件里的包：{(名字, 版本, 公开吗)}。公开指从 pypi.org、npm 默认源来的；本项目自己的、私有源的、git 和网址来的都不算。
+    一个包都认不出来就停下：认不出不等于干净。"""
+    path = pathlib.Path(path); text = path.read_text(errors="replace")
+    if path.name == "uv.lock":
+        try: data = tomllib.loads(text)
+        except tomllib.TOMLDecodeError: data = {}
+        out = {(p["name"].lower(), p.get("version", ""), p.get("source", {}).get("registry") in PYPI) for p in data.get("package", [])}
+        seen = out or "version" in data and not any(isinstance(x, dict) for v in data.values() if isinstance(v, list) for x in v)  # 后半是真的空
+    else:
+        rules, listed, entries = registries(path, root), {}, 0
+        for section in ("packages", "snapshots"):  # 来源写在 packages 里；只在 snapshots 里出现的也算装着
+            for part in re.findall(rf"(?ms)^{section}:\n(.*?)(?=^\S|\Z)", text):
+                for entry in re.split(r"(?m)^  (?=\S)", part)[1:]:
+                    head, _, body = entry.partition("\n"); entries += 1
+                    key = head.rstrip().removesuffix(" {}").removesuffix(":").strip("'\"").removeprefix("/").split("(")[0]
+                    if not (m := re.match(r"(?:([^@/\s]+)/)?((?:@[^/@\s]+/)?[^@/\s]+)@(\S+)$", key)): continue
+                    host, name, ref = m.groups()  # host 是旧写法里写在包名前面的别处的源
+                    url = re.search(r"\btarball: ?([^\s,}]+)", body)
+                    source = url[1] if url else rules.get(name.split("/")[0] if name[0] == "@" else "", rules.get("", "https://registry.npmjs.org/"))
+                    listed.setdefault((name.lower(), ref), bool(not host and ref[0].isdigit() and not re.search(r"\b(directory|repo): ", body) and NPM.match(source)))
+        out = {(*key, public) for key, public in listed.items()}
+        seen = out if entries else re.search(r"(?m)^lockfileVersion:", text) and not re.search(r"(?m)^ +version: (?!link:|file:)", text)
+        out |= {(name.lower(), ref, False) for name, ref in re.findall(r"(?m)^ +'?([^\s':]+)'?:\n +specifier: .*\n +version: '?((?:link|file):[^\s']*)", text)}
+    if not seen: sys.exit(f"{path} 里一个包都认不出来，没法查（格式变了或文件坏了）")
+    return out
+
+
 def locked(path):
     """锁文件里每个包的全部版本。"""
-    text, out = path.read_text(), collections.defaultdict(set)
-    pat = r'\[\[package\]\]\nname = "([^"]+)"\nversion = "([^"]+)"' if path.name == "uv.lock" else r"(?m)^  '?((?:@[^/\s]+/)?[^@\s'/]+)@(\d[^:()'\s]*)"
-    for name, v in re.findall(pat, text): out[name.lower()].add(v)
+    out = collections.defaultdict(set)
+    for name, v, _ in packages(path):
+        if v[:1].isdigit(): out[name].add(v)
     return out
+
+
+def unasked(names):
+    return f"没问 {len(names)} 个（本项目自己的、私有源的、git 和网址来的，名字不发出去）：{'、'.join(sorted(names))}"
 
 
 def norm(pkg, eco):
@@ -93,17 +143,24 @@ def api(path, *more):
 
 
 def lockfiles_of(repo, into):
-    """默认分支上的锁文件取到 into 里，不克隆。"""
+    """默认分支上的锁文件取到 into 里，不克隆。pnpm 的连同往上到仓库根的 .npmrc，只留指 registry 的那几行。"""
     text, bad = api(f"repos/{repo}/git/trees/HEAD?recursive=1")
     if bad: return [] if "empty" in bad else sys.exit(bad)  # 空仓库没有文件
     got = json.loads(text)
     if got["truncated"]: sys.exit("文件太多，清单没读全")
-    out = []
-    for x in got["tree"]:
-        if x["type"] != "blob" or pathlib.PurePosixPath(x["path"]).name not in ("uv.lock", "pnpm-lock.yaml"): continue
-        body, bad = api(f"repos/{repo}/git/blobs/{x['sha']}", "-H", "Accept: application/vnd.github.raw+json")
-        if bad: sys.exit(f"{x['path']} 没取到：{bad}")
-        f = pathlib.Path(into, str(len(out)), pathlib.PurePosixPath(x["path"]).name); f.parent.mkdir(); f.write_text(body); out.append((str(f), x["path"]))
+    out, blobs = [], {x["path"]: x["sha"] for x in got["tree"] if x["type"] == "blob"}
+    @functools.cache
+    def fetch(path):
+        body, bad = api(f"repos/{repo}/git/blobs/{blobs[path]}", "-H", "Accept: application/vnd.github.raw+json")
+        if bad: sys.exit(f"{path} 没取到：{bad}")
+        return body
+    for path in blobs:
+        p = pathlib.PurePosixPath(path)
+        if p.name not in ("uv.lock", "pnpm-lock.yaml"): continue
+        f = pathlib.Path(into, str(len(out)), p.name); f.parent.mkdir(); f.write_text(fetch(path)); out.append((str(f), path))
+        if p.name == "pnpm-lock.yaml":
+            found = [x for up in reversed(p.parents) if (rc := str(up / ".npmrc")) in blobs for x in REGISTRY.findall(fetch(rc))]
+            (f.parent / ".npmrc").write_text("".join(f"{scope}{':' if scope else ''}registry={url}\n" for scope, url in found))
     return out
 
 
@@ -114,15 +171,20 @@ def one(repo, today):
     if "Dependabot alerts are" not in bad: sys.exit(f"没读到 {repo} 的告警：{bad}")
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import osv_left
     with tempfile.TemporaryDirectory(prefix="alerts-left-") as d:
-        names = dict(lockfiles_of(repo, d))
+        names, skipped = dict(lockfiles_of(repo, d)), set()
         if not names: return []
-        left, stuck, _, _ = osv_left.scan(list(names), "high")
+        try: left, stuck, _, _ = osv_left.scan(list(names), "high", root=d, skipped=skipped)
+        except SystemExit as e:
+            why = str(e)
+            for local, path in names.items(): why = why.replace(local, path)  # 说仓库里的路径
+            sys.exit(why)
     same = collections.defaultdict(list)
     for sev, pkg, v, fix, i, f in left + stuck: same[pkg, v].append((RANK[sev], sev, fix, i, names[f]))
     out = [f"{repo} 按 {len(names)} 份锁文件查，高危以上 {len(same)} 个包" + ("：" if same else "")]
     for (pkg, v), rows in sorted(same.items(), key=lambda kv: (-max(kv[1])[0], kv[0])):
         fixes, where = {r[2] for r in rows}, sorted({r[4] for r in rows}); best = max(fixes - {"无"}, key=ver, default="")
         out.append(f"  {NAME[max(rows)[1]]} {pkg} {v}，" + (f"升到 {best}" + ("，还剩没有修复版的" if "无" in fixes else "") if best else "没有修复版") + f"，{len({r[3] for r in rows})} 条，在 {where[0]}" + (f" 等 {len(where)} 个锁文件" if len(where) > 1 else ""))
+    if skipped: out.append(f"  {unasked(skipped)}")
     return out
 
 

@@ -1,5 +1,5 @@
 """几处小毛病的自测：python3 -I test_small_fixes.py。全用临时目录，不碰真的语料库和仓库。"""
-import contextlib, datetime as dt, hashlib, importlib.util, io, json, os, pathlib, shutil, subprocess, sys, tempfile, types, unittest, unittest.mock
+import contextlib, datetime as dt, hashlib, importlib.util, io, json, os, pathlib, runpy, shutil, subprocess, sys, tempfile, types, unittest, unittest.mock
 
 HOME = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-fix-")).resolve(); os.environ["MAXWELL_HOME"] = str(HOME)
 sys.dont_write_bytecode = True
@@ -355,6 +355,177 @@ class Extra(TestCase):
         for n in ("sub/ruff.toml", ".ruff.toml", "lychee.toml", "deep/er/.lychee.toml", ".lycheeignore", "vitest.workspace.ts", "apps/x/vitest.workspace.json", "other/Ruff.toml"):
             f = self.wt / n; write(self.wt, {n: "x"}); code, out = self.judge(); self.assertEqual(code, 3, (n, out)); self.assertIn(n, out); f.unlink()
         self.assertEqual(self.judge()[0], 0)
+
+
+alerts = mod("action/scripts/alerts_left.py")
+osv = mod("action/scripts/osv_left.py")
+
+PYPI = 'registry = "https://pypi.org/simple"'
+EMPTY_PNPM = "lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n"
+
+
+def uv_lock(*packages):
+    return 'version = 1\nrequires-python = ">=3.12"\n\n' + "".join(f'[[package]]\nname = "{n}"\nversion = "{v}"\nsource = {{ {s} }}\n\n' for n, v, s in packages)
+
+
+def pnpm_lock(*entries, importers="  .: {}\n"):
+    """entries：(键, resolution)。"""
+    return f"lockfileVersion: '9.0'\n\nimporters:\n\n{importers}\npackages:\n\n" + "".join(f"  {k}:\n    resolution: {{{r}}}\n\n" for k, r in entries) + "snapshots: {}\n"
+
+
+def run_osv(files, *args, vulns=None, info=None, pages=None):
+    """临时目录里放好 files 跑一遍 osv_left.py，网络换成现成的答案。回 (退出码, 输出, 发出去的包名)。"""
+    d, asked, out = pathlib.Path(tempfile.mkdtemp(dir=HOME)), [], io.StringIO()
+    write(d, files)
+
+    def urlopen(req, timeout=None):
+        if req.data is None: return io.BytesIO(json.dumps(info[req.full_url.rsplit("/", 1)[1]]).encode())
+        answers = []
+        for q in json.loads(req.data)["queries"]:
+            name, token = q["package"]["name"], q.get("page_token")
+            asked.append(name)
+            if pages and name in pages: got, more = pages[name][token]
+            else: got, more = (vulns or {}).get(name, []), None
+            answers.append({"vulns": [{"id": i} for i in got], **({"next_page_token": more} if more else {})})
+        return io.BytesIO(json.dumps({"results": answers}).encode())
+
+    with contextlib.chdir(d), unittest.mock.patch("urllib.request.urlopen", urlopen), unittest.mock.patch.object(sys, "argv", ["osv_left.py", *args]), contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        try: runpy.run_path(str(SKILLS / "action/scripts/osv_left.py"), run_name="__main__"); code = 0
+        except SystemExit as e:
+            code = e.code
+            if isinstance(code, str): print(code); code = 1
+    return int(code or 0), out.getvalue(), sorted(asked)
+
+
+def advisory(name, eco="PyPI", fix="9.0.0", severity="HIGH", **more):
+    return {"database_specific": {"severity": severity}, "affected": [{"package": {"ecosystem": eco, "name": name}, "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": fix}]}]}], **more}
+
+
+class Private(unittest.TestCase):
+    """只把公开包的名字发出去。"""
+
+    def test_uv_只问_pypi_的(self):
+        lock = uv_lock(("public-one", "1.0", PYPI), ("own-project", "0.1", 'editable = "."'), ("own-virtual", "0.1", 'virtual = "."'), ("own-dir", "0.1", 'directory = "lib"'),
+                       ("secret-index", "2.0", 'registry = "https://pkgs.example.com/simple"'), ("from-git", "1.0", 'git = "https://example.com/r.git#abc"'), ("from-url", "1.0", 'url = "https://example.com/x.tar.gz"'))
+        code, out, asked = run_osv({"uv.lock": lock})
+        self.assertEqual((code, asked), (0, ["public-one"]), out)
+        line = next(x for x in out.splitlines() if x.startswith("没问"))
+        for name in ("own-project", "own-virtual", "own-dir", "secret-index", "from-git", "from-url"): self.assertIn(name, line)
+        self.assertNotIn("public-one", line)
+
+    def test_pnpm_本地_私有源_git_网址的都不问(self):
+        lock = pnpm_lock(("'@myco/thing@1.0.0'", "integrity: sha512-x"), ("'@babel/core@7.29.7'", "integrity: sha512-x"),
+                         ("own-tarball@1.0.0", "integrity: sha512-x, tarball: https://npm.example.com/own-tarball/-/own-tarball-1.0.0.tgz"),
+                         ("js-yaml@4.3.1", "integrity: sha512-x, tarball: https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.1.tgz"),
+                         ("filedep@file:../filedep", "directory: ../filedep, type: directory"), ("urldep@https://codeload.github.com/a/b/tar.gz/abc", "tarball: https://codeload.github.com/a/b/tar.gz/abc"),
+                         ("gitdep@git+ssh://git@github.com/a/c.git#abc", "commit: abc, repo: git@github.com:a/c.git, type: git"),
+                         importers="  .:\n    dependencies:\n      linked-pkg:\n        specifier: workspace:*\n        version: link:packages/linked-pkg\n")
+        rc = "# registry=https://commented.example.com/\n@myco:registry=https://npm.myco.example/\n//npm.myco.example/:_authToken=${PLACEHOLDER}\nalways-auth=true\n"
+        code, out, asked = run_osv({"pnpm-lock.yaml": lock, ".npmrc": rc})
+        self.assertEqual((code, asked), (0, ["@babel/core", "js-yaml"]), out)
+        line = next(x for x in out.splitlines() if x.startswith("没问"))
+        for name in ("@myco/thing", "own-tarball", "filedep", "urldep", "gitdep", "linked-pkg"): self.assertIn(name, line)
+        for secret in ("authToken", "PLACEHOLDER", "npm.myco.example", "always-auth"): self.assertNotIn(secret, out)
+
+    def test_npmrc_从锁文件目录往上找_近的盖远的(self):
+        lock = pnpm_lock(("'@a/x@1.0.0'", "integrity: sha512-x"), ("'@b/y@1.0.0'", "integrity: sha512-x"), ("plain@1.0.0", "integrity: sha512-x"))
+        files = {"apps/web/pnpm-lock.yaml": lock, ".npmrc": "@a:registry=https://one.example/\n@b:registry=https://two.example/\n", "apps/.npmrc": '@a:registry="https://registry.npmjs.org"\n'}
+        self.assertEqual(run_osv(files)[2], ["@a/x", "plain"])
+        self.assertEqual(run_osv({**files, "apps/web/.npmrc": "registry = https://mirror.example/\n"})[2], ["@a/x"], "默认源指到别处，没有单独指回来的 scope 都不问")
+
+    def test_每周那段从仓库取_npmrc(self):
+        lock = pnpm_lock(("'@myco/thing@1.0.0'", "integrity: sha512-x"), ("'@web/own@1.0.0'", "integrity: sha512-x"), ("next@16.2.1", "integrity: sha512-x"))
+        files = {"web/app/pnpm-lock.yaml": lock, ".npmrc": "@myco:registry=https://npm.myco.example/\n//npm.myco.example/:_authToken=${PLACEHOLDER}\n", "web/.npmrc": "@web:registry=https://npm.web.example/\n", "other/.npmrc": "registry=https://no.example/\n"}
+        paths, fetched, asked = list(files), [], []
+        tree = json.dumps({"truncated": False, "tree": [{"type": "blob", "path": p, "sha": str(n)} for n, p in enumerate(paths)]})
+        def api(path, *more):
+            if "/dependabot/" in path: return "", "gh: Dependabot alerts are disabled for this repository. (HTTP 403)"
+            if "/git/trees/" in path: return tree, ""
+            fetched.append(paths[int(path.rsplit("/", 1)[1])]); return files[fetched[-1]], ""
+        def ask(path, body=None):
+            asked.extend(q["package"]["name"] for q in body["queries"]); return {"results": [{} for _ in body["queries"]]}
+        with unittest.mock.patch.object(alerts, "api", api), unittest.mock.patch.object(osv, "ask", ask): rows = "\n".join(alerts.one("me/x", dt.date(2026, 12, 27)))
+        self.assertEqual(asked, ["next"]); self.assertNotIn("other/.npmrc", fetched)
+        self.assertIn("没问", rows); self.assertIn("@myco/thing", rows); self.assertIn("@web/own", rows); self.assertNotIn("authToken", rows)
+
+
+class Unread(unittest.TestCase):
+    """认不出的锁文件不算干净。"""
+
+    def test_一个包都认不出就停下点名(self):
+        for name, text in (("pnpm-lock.yaml", "lockfileVersion: 5.4\n\npackages:\n\n  /next/16.2.1:\n    resolution: {integrity: sha512-x}\n"), ("pnpm-lock.yaml", "改版以后完全另一种写法\n"),
+                           ("uv.lock", 'version = 1\n\n[[distribution]]\nname = "x"\nversion = "1"\n'), ("uv.lock", "这不是 TOML [[[\n")):
+            code, out, asked = run_osv({name: text})
+            self.assertEqual((code != 0, asked), (True, []), (text, out)); self.assertIn(name, out); self.assertNotIn("Traceback", out)
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); write(d, {"pnpm-lock.yaml": "lockfileVersion: 5.4\n\npackages:\n\n  /next/16.2.1:\n    dev: false\n", "list.tsv": ""})
+        r = subprocess.run([sys.executable, "-I", "-B", str(SKILLS / "action/scripts/alerts_left.py"), "list.tsv"], cwd=d, capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0); self.assertIn("pnpm-lock.yaml", r.stderr)
+
+    def test_真的没有依赖的不算(self):
+        code, out, asked = run_osv({"pnpm-lock.yaml": EMPTY_PNPM, "api/uv.lock": 'version = 1\nrequires-python = ">=3.12"\n'})
+        self.assertEqual((code, asked), (0, []), out)
+
+    def test_带开头斜杠的旧写法认得出(self):
+        text = "lockfileVersion: '6.0'\n\npackages:\n\n  /next@16.2.1:\n    resolution: {integrity: sha512-x}\n\n  /@babel/core@7.29.7(supports-color@8.1.1):\n    resolution: {integrity: sha512-x}\n"
+        code, out, asked = run_osv({"pnpm-lock.yaml": text})
+        self.assertEqual((code, asked), (0, ["@babel/core", "next"]), out)
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); (d / "pnpm-lock.yaml").write_text(text)
+        self.assertEqual(dict(alerts.locked(d / "pnpm-lock.yaml")), {"next": {"16.2.1"}, "@babel/core": {"7.29.7"}})
+
+
+class Vulns(unittest.TestCase):
+    """重复登记、预发布版、分页。"""
+
+    def test_PYSEC_只有对应的_GHSA_也报了同一个版本才略过(self):
+        lock = uv_lock(("a", "1.0", PYPI), ("b", "1.0", PYPI), ("c", "1.0", PYPI), ("c", "2.0", PYPI), ("d", "1.0", PYPI))
+        vulns = {"a": ["PYSEC-a"], "b": ["PYSEC-b"], "d": ["PYSEC-d", "GHSA-d"]}
+        info = {"PYSEC-a": advisory("a", aliases=["GHSA-missing"]), "PYSEC-b": advisory("b", aliases=["GHSA-elsewhere"]), "GHSA-elsewhere": advisory("z"),
+                "PYSEC-d": advisory("d", aliases=["GHSA-d"]), "GHSA-d": advisory("d"), "PYSEC-c": advisory("c", aliases=["GHSA-c"]), "GHSA-c": advisory("c")}
+        vulns.update({"z": ["GHSA-elsewhere"]}); lock += f'[[package]]\nname = "z"\nversion = "1.0"\nsource = {{ {PYPI} }}\n'
+        pages = {"c": {None: (["PYSEC-c"], "2"), "2": (["GHSA-c"], None)}}
+        code, out, _ = run_osv({"uv.lock": lock}, vulns=vulns, info=info, pages=pages)
+        self.assertEqual(code, 1, out)
+        for want in ("PYSEC-a", "PYSEC-b", "GHSA-d", "GHSA-c"): self.assertIn(want, out)
+        self.assertNotIn("PYSEC-d", out); self.assertNotIn("PYSEC-c", out)
+
+    def test_GHSA_只报了别的版本(self):
+        lock = uv_lock(("c", "1.0", PYPI), ("c", "2.0", PYPI))
+        def urlopen(req, timeout=None):
+            if req.data is None:
+                i = req.full_url.rsplit("/", 1)[1]; return io.BytesIO(json.dumps(advisory("c", aliases=["GHSA-c"] if i == "PYSEC-c" else [])).encode())
+            return io.BytesIO(json.dumps({"results": [{"vulns": [{"id": "PYSEC-c"}] + ([{"id": "GHSA-c"}] if q["version"] == "2.0" else [])} for q in json.loads(req.data)["queries"]]}).encode())
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); (d / "uv.lock").write_text(lock)
+        with unittest.mock.patch("urllib.request.urlopen", urlopen): left = osv.scan([str(d / "uv.lock")], "high")[0]
+        self.assertEqual(sorted((r[2], r[4]) for r in left), [("1.0", "PYSEC-c"), ("2.0", "GHSA-c")])
+
+    def test_分页跟到底(self):
+        lock = uv_lock(("a", "1.0", PYPI), ("b", "1.0", PYPI))
+        pages = {"a": {None: ([], "p2"), "p2": (["GHSA-1"], "p3"), "p3": (["GHSA-2"], None)}}
+        code, out, asked = run_osv({"uv.lock": lock}, pages=pages, info={"GHSA-1": advisory("a"), "GHSA-2": advisory("a")})
+        self.assertEqual((code, asked), (1, ["a", "a", "a", "b"]), out); self.assertIn("GHSA-1", out); self.assertIn("GHSA-2", out)
+
+    def test_预发布版不算已修(self):
+        for v, rng, want in (("2.0.0rc1", "< 2.0.0", True), ("2.0.0-rc.1", "< 2.0.0", True), ("2.0.0.dev1", "< 2.0.0", True), ("1.0.0-canary.3", "< 1.0.0", True), ("2.0.0", "< 2.0.0", False),
+                             ("2.0.0.post1", "< 2.0.0", False), ("2.0.0.post1", "< 2.0.1", True), ("2.0.0+local.1", "< 2.0.0", False), ("2.0.0rc1", ">= 2.0.0rc2", False), ("2.0.0b2", "< 2.0.0rc1", True)):
+            self.assertEqual(alerts.hit(v, rng), want, (v, rng))
+        order = ["1.0.dev0", "1.0a1", "1.0b1", "1.0rc1", "1.0rc2", "1.0", "1.0.post1", "1.0.1"]
+        self.assertEqual(sorted(order[::-1], key=alerts.ver), order)
+        code, out, _ = run_osv({"uv.lock": uv_lock(("a", "2.0.0rc1", PYPI))}, vulns={"a": ["GHSA-1"]}, info={"GHSA-1": advisory("a", fix="2.0.0")})
+        self.assertEqual(code, 1, out); self.assertIn("2.0.0rc1 → 2.0.0", out)
+
+
+class Usage(unittest.TestCase):
+    def test_帮助和认不得的级别不联网(self):
+        for flag in ("--help", "-h"):
+            code, out, asked = run_osv({"uv.lock": uv_lock(("a", "1.0", PYPI))}, flag)
+            self.assertEqual((code, asked), (0, []), out); self.assertIn("osv_left.py [", out)
+        code, out, asked = run_osv({"uv.lock": uv_lock(("a", "1.0", PYPI))}, "urgent")
+        self.assertEqual((code != 0, asked, len(out.strip().splitlines())), (True, [], 1), out); self.assertIn("urgent", out)
+
+    def test_依赖升级的保护护住整个脚本目录(self):
+        text = (SKILLS / "action/references/presets.md").read_text()
+        line = next(x for x in text.split("## 依赖和安全升级")[1].splitlines() if x.startswith("- **保护**"))
+        self.assertIn("skills/action/scripts/`", line)
 
 
 if __name__ == "__main__":

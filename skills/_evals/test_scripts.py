@@ -464,7 +464,7 @@ class Decide(unittest.TestCase):
 
 
 class Alerts(unittest.TestCase):
-    UV = '[[package]]\nname = "pyasn1"\nversion = "0.6.1"\n\n[[package]]\nname = "aiohttp"\nversion = "3.14.2"\n'
+    UV = "".join(f'[[package]]\nname = "{n}"\nversion = "{v}"\nsource = {{ registry = "https://pypi.org/simple" }}\n\n' for n, v in (("pyasn1", "0.6.1"), ("aiohttp", "3.14.2")))
     PNPM = "packages:\n\n  '@babel/core@7.29.7':\n    resolution: {}\n\n  js-yaml@4.3.1:\n    resolution: {}\n\n  js-yaml@5.4.2:\n    resolution: {}\n\nsnapshots:\n\n  next@16.2.1(react@19.2.1):\n    dependencies: {}\n"
     ROWS = ["9\thigh\tnpm\tjs-yaml\tpnpm-lock.yaml\t>= 4.0.0, < 4.3.2\t4.3.2\t2026-12-22",
             "8\tcritical\tpip\tPyAsn1\tapi/uv.lock\t<= 0.6.1\t0.6.2\t2026-12-22",

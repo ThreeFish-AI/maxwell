@@ -34,7 +34,7 @@ gh api 'repos/ThreeFish-AI/<仓库>/dependabot/alerts?state=open&per_page=100' -
 - **目标**：锁文件里高危以上、不跨大版本就能修的，一条不剩。只能跨大版本才修得掉的，写进 `<检查>/waive.tsv`（编号、锁文件、版本、理由），交主人定。写到版本：同一个包常有几条大版本线，12-26 我只写了编号，zod 3 的理由把能升的 zod 4.4.3 也放过去了。
 - **不做**：不动清单外的包；能不跨大版本就不跨；不改业务代码；豁免只写理由，加不加由主人定。
 - **验收**：`python3 -I <家>/skills/action/scripts/osv_left.py high --except <检查>/waive.tsv && (cd <工程> && uv lock --check) && <原有测试>`。前端把中间那段换成 `pnpm install --frozen-lockfile --lockfile-only`；要连数据库的后端，原有测试换成 `uv run --frozen python -c "import …"`，把升了的包和工程自己的包都 import 一遍。
-- **保护**：`<检查>`，`osv_left.py`。CI 里的豁免名单在 `.github/`，契约自动护着。
+- **保护**：`<检查>`，整个 `<家>/skills/action/scripts/`（`osv_left.py` 引着 `alerts_left.py`）。CI 里的豁免名单在 `.github/`，契约自动护着。
 
 翻过的车：
 
