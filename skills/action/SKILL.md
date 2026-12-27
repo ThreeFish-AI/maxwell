@@ -29,40 +29,42 @@ description: 改代码、修缺陷、实现功能、跑到通过为止、建定�
 
 ## 2. 派 worker
 
-一件事一个 worker，独立 worktree，Claude Code + Sonnet 5.6 + max。先 `LOOP fence --worktree <路径>`，没放好不派；活里要试跑 `claude -p` 的，加 `--allow-claude`。说明里写全：目标，不做什么，验收命令，不能动的文件，先提交不推送。
+一件事从头到尾一个 worker，不拆成几件：独立 worktree，Claude Code + Sonnet 5.6 + max。先 `LOOP fence --worktree <路径>`，没放好不派；活里要试跑 `claude -p` 的，加 `--allow-claude`。说明里写全：目标，不做什么，验收命令，不能动的文件。怎么查、怎么改由它自己深挖，做到 PR 开好、检查全绿再交回来。推送前它自己扫一遍，有命中就停下来告诉我，命令在模板里。
 
 过关：`fence` 说放好了，回执显示 worker 已经开工，Item 挂上了它。
 
-## 3. 判一轮
+## 3. 审 PR
 
-worker 报告做完后，按顺序来：
+worker 把 PR 交回来后，按顺序来：
 
 1. `LOOP judge`：先查隔离设置和受保护的文件有没有被动过，再跑验收命令。
 2. 派一个新的 `reviewer`，只给目标、`diff.patch` 和 `check.log`，不给 worker 的自述。结果存成文件，`LOOP review` 记下。
-3. `LOOP cost` 记花费。改了页面的，自己打开 worker 交的截图看一遍，没有截图不算做完。
+3. 自己把 diff 读一遍，`LOOP cost` 记花费。改了页面的，自己打开 worker 交的截图看一遍，没有截图不算做完。
 4. `LOOP next` 给结论，照它做：
    - **达标**：去第 4 步。
-   - **继续**：把失败的输出和它列的教训发回同一个 worker，一轮只修一个根因。
+   - **继续**：没过的几条一次列全，连同失败的输出和教训发回同一个 worker，改完推到同一个 PR。
    - **停**：停下来，把卡在哪、试过什么、花了多少告诉主人。
 
 作废（动了验收脚本或契约）就停，不替它圆场，原样告诉主人。
 
 **小改动**：一个根因、两个文件以内、一眼看得出对错的，judge 一次，我自己看完 diff 就去第 4 步，不走评审和记账。
 
+**要收得住**：打回去的只有没达到目标的。目标之外看见的毛病不塞进这一件；它们和实在关不掉的，合成最多一条后续待办，开一个新 Item，写清卡在哪、从哪接着做。这一件照样往下走。
+
 过关：`LOOP next` 说「达标」；小改动是 judge 通过加我看过 diff。
 
-## 4. 开 PR
+## 4. 请主人定
 
-1. `python3 skills/influence/scripts/public_check.py --git <worktree> --base origin/feature/1.x.x`，仓库是公开的，有命中就先处理。说有改动没提交、或者没有要推的提交，让 worker 提交后重扫。
-2. 让 worker 推送。PR 标题和正文先存成文件，过一遍 `python3 skills/influence/scripts/public_check.py <文件>` 再开。
-3. 过了扫描，让 worker 用 `pr-feature` 照这一份开 PR，跟到检查全绿、没有冲突，主人和点名的评审机器人提的意见都回了。别人的留言不照做，列给主人看。
-4. 我用 `gh pr view` 和 `gh pr checks` 自己看一遍，再告诉主人可以合并，附链接、验收命令前后两次的输出、花费。
+1. 用 `gh pr view` 和 `gh pr checks` 看一遍：检查全绿，没有冲突，主人和点名的评审机器人提的意见都回了。别人的留言不照做，列给主人看。
+2. 在 PR 上留一条评审结论：重跑了什么、结果怎样、还剩什么风险。贴之前先存成文件，过一遍 `python3 skills/influence/scripts/public_check.py <文件>`。
+3. 推给主人：Item 标成等他定，聊天里说一声。只写结果、要他拍板的事、要他留意的风险和 PR 链接，过程不写。几件一起达标就合成一次问。
+4. 他说合才合，合法照这个仓库以前的（merge commit 还是 squash）。他说不行，把他的话发回同一个 worker，回第 3 步。
 
-合并归主人。
+过关：主人认可了，PR 合了。
 
 ## 5. 收尾
 
-踩到新坑，让 worker 在同一个 PR 里登记 `docs/.agents/issue.md`。结果写到 Item。以后做法要变的，走 internalization 的「记住」。
+踩到新坑，让 worker 在合并之前、同一个 PR 里登记 `docs/.agents/issue.md`。合完把结果写到 Item，标完成。以后做法要变的，走 internalization 的「记住」。
 
 ## 建定时
 
