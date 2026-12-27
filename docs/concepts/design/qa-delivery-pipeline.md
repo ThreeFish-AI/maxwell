@@ -21,7 +21,7 @@ python3 skills/influence/scripts/public_check.py <文件或目录>
 python3 skills/influence/scripts/public_check.py --git <worktree> --base origin/<基线>
 ```
 
-查三类东西：常见的密钥和令牌写法（含私钥、带密码的连接串、写死的密码）；内部措辞；你自己配的词表 `data/private-terms.txt`（必须有，没有就停）和正则 `data/private-patterns.txt`（可以没有）。命中只报位置和类型，不打印密钥本身。
+查三类东西：常见的密钥和令牌写法（含私钥、带密码的连接串、写死的密码）；内部措辞；你自己配的词表 `data/private-terms.txt`（必须有，没有就停）和正则 `data/private-patterns.txt`（可以没有），本机 `data/private-notes.md` 里列的项目名（两个词以上的）也拦。命中只报位置和类型，不打印密钥本身。
 
 `--git` 一个提交一个提交地看，加了又删的也算；没有要推的提交或者有没提交的改动，退出码非 0。`--published` 扫本机已 fetch 到的各分支现在的文件，`--history` 扫整段历史。
 
