@@ -4,7 +4,7 @@
 
 ## 1. 目标与范围
 
-让 [`negentropy-perceives.parse_pdf_to_markdown`](../../apps/perceives/src/negentropy/perceives/tools/pdf.py) 与 [`negentropy-ui` Document View](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy-ui/app/knowledge/documents/[corpusId]/[documentId]/page.tsx) 联合，把学术 PDF（双栏、含图表、公式、代码、目录、参考文献）转换为 Markdown 后达到一比一还原 — 段落顺序、字号层级、图片尺寸、表格列对齐、公式 LaTeX、代码块、引用列表都与源 PDF 对应。
+让 [`negentropy-perceives.parse_pdf_to_markdown`](../../apps/perceives/src/negentropy/perceives/tools/pdf.py) 与 [`negentropy-ui` Document View](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy-ui/app/knowledge/documents/%5BcorpusId%5D/%5BdocumentId%5D/page.tsx) 联合，把学术 PDF（双栏、含图表、公式、代码、目录、参考文献）转换为 Markdown 后达到一比一还原 — 段落顺序、字号层级、图片尺寸、表格列对齐、公式 LaTeX、代码块、引用列表都与源 PDF 对应。
 
 回归基线 PDF 与对照 PDF 见 [issue.md I-094](./issue.md)。
 
@@ -136,7 +136,7 @@ R9 新增两条链路（commit [`530ee730`](#) + [`cb0d1000`](#)）：
 | [`ops/pdf.py`](../../apps/perceives/src/negentropy/perceives/ops/pdf.py) | `_run_batched_pipeline` 分批串行调度 + 单切片重试 1 次 + `error_partial` 标记 | 保留原单次路径作为默认回退；超阈值（默认 60 页）才启用 |
 | [`pipeline/batch_merge.py`](../../apps/perceives/src/negentropy/perceives/pipeline/batch_merge.py) **新增 555 行** | `split_page_ranges` / `dedupe_image_assets` / `rewrite_image_refs_in_markdown` / `boundary_figure_caption_rescue` / `merge_slice_markdowns` | 跨切片资产 `(filename, sha256)` 双键去重 + 同名异内容重命名 `b{i}_{原名}` + boundary marker HTML 注释 |
 | `ops/pdf.py` checkpoint | 切片完成立即落 `<output_dir>/.batch_state/{sha1[:12]}/slice_{i}.{json,markdown.txt}` | **基于 PDF 内容 SHA-1 keyed 目录**（不用文件名 stem），跨调用 resume 真正工作 |
-| [`DocumentDetailPage`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy-ui/app/knowledge/documents/[corpusId]/[documentId]/page.tsx) + [`PipelineRunDetailPanel`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy-ui/features/knowledge/components/PipelineRunDetailPanel.tsx) | 失败 / partial 状态下按钮文案动态切换为 "Continue (resume)"，Pipelines Runs 详情面板增加 "Continue →" 跳转链接 | refresh_markdown 接口天然幂等，按钮调用同端点即触发 perceives auto_batch 的 resume 路径 |
+| [`DocumentDetailPage`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy-ui/app/knowledge/documents/%5BcorpusId%5D/%5BdocumentId%5D/page.tsx) + [`PipelineRunDetailPanel`](https://github.com/ThreeFish-AI/negentropy/blob/291b2f864c/apps/negentropy-ui/features/knowledge/components/PipelineRunDetailPanel.tsx) | 失败 / partial 状态下按钮文案动态切换为 "Continue (resume)"，Pipelines Runs 详情面板增加 "Continue →" 跳转链接 | refresh_markdown 接口天然幂等，按钮调用同端点即触发 perceives auto_batch 的 resume 路径 |
 
 **实测效果**：482 页 PDF 切 13 batch × 40 页串行；首次跑 + 3 次中途崩溃 + 4
 次 Continue resume 累计 25 min 完成；commit `cb0d1000` 后（perceives 启动改
