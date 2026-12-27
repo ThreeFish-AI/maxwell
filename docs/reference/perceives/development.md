@@ -81,7 +81,7 @@ apps/perceives/
 ├── src/negentropy/perceives/      # 核心包
 │   ├── __init__.py                # 版本信息（读 pyproject.toml）
 │   ├── __main__.py                # python -m 入口
-│   ├── config.py                  # 配置系统（NegentropyPerceivesSettings、ConfigValidator）
+│   ├── config.py                  # 配置系统（NegentropyPerceivesSettings）
 │   ├── config.default.yaml        # 默认配置与 Pipeline 各 Stage 的引擎顺序
 │   ├── models.py                  # 请求与响应模型（Pydantic）
 │   ├── sdk.py                     # Python SDK（NegentropyPerceivesClient）
@@ -210,7 +210,7 @@ tests/
 | **核心引擎**    | `scraping`、`anti_detection`、`markdown_converter`                                | ✅        | ✅        |
 | **PDF 引擎**    | `docling`、`marker`、`mineru`、`llm_orchestrator`、`enhanced`                     | ✅        | ✅        |
 | **数据层**      | `models`、`config`、`form_handler`                                               | ✅        | ✅        |
-| **基础设施**    | `resilience`（RateLimiter, RetryManager）、`parsing`（TextCleaner, URLValidator） | ✅        | —        |
+| **基础设施**    | `resilience`（RateLimiter, RetryManager）、`parsing`（clean_text, validate_url） | ✅        | —        |
 | **SDK**         | `sdk.py`（NegentropyPerceivesClient）                                             | ✅        | —        |
 
 ### 测试执行

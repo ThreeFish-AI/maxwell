@@ -21,7 +21,7 @@ Negentropy Perceives 是基于 [FastMCP](https://github.com/jlowin/fastmcp) 框�
 
 - **分层解耦**：5 层架构（含 SDK 层），各层职责正交，降低模块间耦合
 - **延迟加载**：重量级依赖（PyMuPDF、Docling 等）按需导入，降低启动开销
-- **可观测性**：内置请求计量、错误分类和执行计时（`core/types.py` 的 `elapsed_ms`）
+- **可观测性**：结构化日志和执行计时（`core/types.py` 的 `elapsed_ms`）
 - **弹性设计**：指数退避重试、频率限速和内存缓存
 - **策略模式**：抓取方法自动选择、PDF 引擎动态降级链
 - **Pipeline 编排**：Stage 化管线框架，支持降级/竞争模式、并行组执行和配置驱动
@@ -236,7 +236,6 @@ Pipeline 的 Stage 配置完全由 [`config.default.yaml`](../../../apps/perceiv
 | ---------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `RateLimiter`    | [`infra/resilience.py`](../../../apps/perceives/src/negentropy/perceives/infra/resilience.py) | 时间间隔限速器：记录上次请求时间，间隔不足时 `asyncio.sleep`                             |
 | `RetryManager`   | [`infra/resilience.py`](../../../apps/perceives/src/negentropy/perceives/infra/resilience.py) | 指数退避重试：`base_delay × backoff_factor^attempt`（全局配置：max=3, factor=2.0）       |
-| `record_error()` | [`tools/_registry.py`](../../../apps/perceives/src/negentropy/perceives/tools/_registry.py)   | 字符串匹配分类器：按关键字匹配为 timeout/connection/not_found/forbidden/anti_bot/unknown |
 
 ### 缓存流程
 
@@ -246,7 +245,7 @@ Pipeline 的 Stage 配置完全由 [`config.default.yaml`](../../../apps/perceiv
 
 ### 错误处理
 
-`record_error()` 通过字符串匹配将异常分类为网络层（timeout/connection）、协议层（not_found/forbidden）、反爬层（anti_bot）和未知错误。`RetryManager` 对所有可重试错误应用统一的指数退避策略（3 次重试，退避因子 2.0）。
+可重试的操作由 `RetryManager` 按指数退避处理（默认最多重试 3 次，退避因子 2.0）。工具调用失败时返回 `success: false` 和一句原因。
 
 ## 配置系统
 
@@ -271,8 +270,7 @@ Pipeline 的 Stage 配置完全由 [`config.default.yaml`](../../../apps/perceiv
 
 | 模块                                                                     | 类/函数                        | 功能                                                             |
 | ------------------------------------------------------------------------ | ------------------------------ | ---------------------------------------------------------------- |
-| [`infra/parsing.py`](../../../apps/perceives/src/negentropy/perceives/infra/parsing.py)       | `URLValidator` / `TextCleaner` | URL 校验/规范化、文本清理、邮箱/电话提取                         |
-| [`config.py`](../../../apps/perceives/src/negentropy/perceives/config.py)                     | `ConfigValidator`              | 提取配置字典校验（已合并至 config 模块）                         |
+| [`infra/parsing.py`](../../../apps/perceives/src/negentropy/perceives/infra/parsing.py)       | `validate_url()` / `clean_text()` | URL 校验/规范化、文本清理、邮箱/电话提取                         |
 | [`scraping/browser.py`](../../../apps/perceives/src/negentropy/perceives/scraping/browser.py) | `build_chrome_options()`       | 共享 Chrome 选项构建器（User-Agent、headless、proxy 等统一配置） |
 
 ## 公共导入路径
