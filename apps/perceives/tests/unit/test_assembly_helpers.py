@@ -3,8 +3,8 @@
 锁定关键回归契约：
 
 1. ``_image_to_markdown``：PDF 管线图片须输出内嵌 HTML ``<img>``，并优先采用
-   ``bbox``（PDF 点坐标）作为展示尺寸，与 UI ``DocumentMarkdownRenderer``
-   的 ``parsePixelValue()`` 直接对接，避免历史上「原始像素分辨率被当作
+   ``bbox``（PDF 点坐标）作为展示尺寸，与渲染端
+   按像素值读取的约定直接对接，避免历史上「原始像素分辨率被当作
    展示宽度，小图被放大到容器宽」的回归。
 2. ``_formula_text_signature`` / ``_text_block_matches_formula``：检测
    PyMuPDF 把 LaTeX 视觉渲染区抽成"字符流文本"产生的冗余文本块，

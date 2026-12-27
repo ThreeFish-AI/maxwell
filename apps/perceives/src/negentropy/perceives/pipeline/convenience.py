@@ -89,8 +89,7 @@ def _serialize_stage_result(result: StageResult) -> Dict[str, Any]:
           原因 (如 ``profile:no_tables`` / ``profile:scanned``)
         - ``selector_skipped``: True 表示该 Stage 被 selector 短路跳过
 
-    供基准脚本 (``scripts/benchmark/parse_pdf_*``) 与 MCP 调用方观测 Pipeline
-    端到端的时延分布与路由决策, 实现严格循证的性能调优。
+    供 MCP 调用方观测 Pipeline 端到端的时延分布与路由决策, 实现严格循证的性能调优。
     """
     metadata = getattr(result, "metadata", None) or {}
     return {

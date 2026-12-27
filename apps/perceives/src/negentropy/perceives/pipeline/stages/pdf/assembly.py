@@ -3964,7 +3964,7 @@ def _image_to_markdown(
     1. **优先使用 ``bbox``**（PDF 点坐标计算的显示宽高，与 PDF 原版视觉一致）：
        - PDF 点（72pt = 1in）按 96/72 = 4/3 ≈ 1.333 系数映射为 CSS 像素
          （PDF 标准 DPI 72 vs HTML/CSS 默认 96，标准 web rendering 等价）；
-       - 这是 UI 中 ``DocumentImage`` 期望的「展示尺寸」语义，与 PDF 中视觉布局保持比例；
+       - 这是渲染端期望的「展示尺寸」语义，与 PDF 中视觉布局保持比例；
        - 同时配合响应式样式 ``max-width:100%;height:auto;`` 适配窄屏；
     2. 退化路径：当 ``bbox`` 缺失时回退到 ``image.width``/``image.height``
        （引擎报告的栅格像素分辨率，已是 px 单位无需再换算）；
@@ -3973,9 +3973,7 @@ def _image_to_markdown(
     高分辨率原图始终由 ``src`` 指向的资源端点提供（不丢失清晰度），
     属性中的 ``width``/``height`` 仅约束 UI 展示尺寸，避免小图被放大、大图被拉伸。
 
-    UI 端契约对齐：``apps/negentropy-ui/features/knowledge/components/
-    DocumentMarkdownRenderer.tsx`` 中 ``DocumentImage`` 通过 ``parsePixelValue()``
-    读取 ``width``/``height`` 像素值约束 ``max-width``。
+    渲染端按 ``width``/``height`` 的像素值约束 ``max-width``。
     """
     # alt_override 非 None 时直接采用（含空串）：同页同 caption 的拆分子图
     # （如 Figure 2 左右子图均被赋同一完整 caption）由调用方传 "" 去重，避免

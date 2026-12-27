@@ -1550,7 +1550,7 @@ class MarkdownFormatter:
         匹配模式（按行）：
             ![<alt>](<url>)\n\n<text>\n
         当 ``<text>`` 去前后空格后与 ``<alt>`` 去前后空格后相同，则删除
-        ``<text>`` 行（保留图片行与其后空行）。UI 渲染时 ``DocumentImage``
+        ``<text>`` 行（保留图片行与其后空行）。渲染端
         会用 alt 作为 figcaption；若 markdown 里又写一遍同样的段落，
         figcaption 会重复出现。
 

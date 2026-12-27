@@ -8,12 +8,12 @@ green/warn/red 清单 + PDF 页↔wiki 流式内容锚点对齐索引。仅 ``vi
 设计（Orthogonal Decomposition）：
 - 本模块只做**确定性结构对照**（PyMuPDF 页结构 + Playwright DOM 探针 + 指纹对齐），
   不做视觉语义判定（CC vision 职责）。产出 JSON，由 CC 读 ``program-checks.json`` 决定看哪些页。
-- 对照对象 = 真实 wiki 页（``--wiki-url``，由 ``patrol_wiki_env`` 起的 ``next dev`` 服务），
+- 对照对象 = 真实 wiki 页（``--wiki-url``，一个 ``next dev`` 服务上的页面），
   与 inner loop 渲染栈一致（非旧 ``_fidelity_render`` 的 Python-Markdown 近似栈）。
 - 维度（V1）：text（指纹对齐）/ table（计数对比）/ formula（KaTeX 渲染错误）/ image（计数 +
   naturalWidth=0 断图）/ code（计数对比）/ toc（标题层级）。阈值保守（假阴性优于假阳性）。
 
-CLI（CC 经 ``uv run --project apps/negentropy-perceives python -m
+CLI（CC 经 ``uv run --project apps/perceives python -m
 negentropy.perceives.tools.patrol_page_check`` 调用，产物路径 JSON 打印）::
 
     uv run python -m negentropy.perceives.tools.patrol_page_check \\
@@ -23,7 +23,6 @@ negentropy.perceives.tools.patrol_page_check`` 调用，产物路径 JSON 打印
 References:
 [1] PyMuPDF, *Page Analysis*, ``page.get_text("blocks")`` / ``find_tables()`` / ``get_toc()``。
 [2] Microsoft, *Playwright*, ``page.evaluate`` DOM 探针。
-[3] AGENTS.md · 浏览器验证协议（本地 headless，B 类，不跳同意屏 / 不模拟登录）。
 """
 
 from __future__ import annotations

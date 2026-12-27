@@ -1,15 +1,15 @@
 """fidelity_render — PDF 高保真巡检的视觉对比底座。
 
-把源 PDF 与候选 Markdown 渲染为**可比对的光栅图像**，供 NegentropyEngine（Claude Code 会话）
-的视觉能力逐页/逐模块比对、评分：
+把源 PDF 与候选 Markdown 渲染为**可比对的光栅图像**，供具备视觉能力的会话
+逐页/逐模块比对、评分：
 
 - 源 PDF 每页 → PNG（PyMuPDF ``page.get_pixmap``，perceives 已依赖 ``pymupdf``）。
 - 候选 Markdown → 独立 HTML（Python-Markdown 的 tables/fenced_code/codehilite/toc 扩展 +
-  KaTeX 自动渲染 + 最小 CSS，尽量贴合 ``DocumentMarkdownRenderer`` 栈）→ headless Chromium
+  KaTeX 自动渲染 + 最小 CSS，尽量贴合常见的 Markdown 渲染栈）→ headless Chromium
   全页截图为 PNG（``playwright``，perceives 已依赖）。
 
 设计取舍（Orthogonal Decomposition）：
-- 本模块只做「文本/文件 → 图像」的确定性渲染，不做「比对/评分」（那是 ContemplationFaculty
+- 本模块只做「文本/文件 → 图像」的确定性渲染，不做「比对/评分」（那是调用方
   的视觉职责）。返回路径，由调用方读图后用视觉模型比对。
 - 渲染对网络**不硬依赖**：KaTeX 经 CDN best-effort 加载，离线时数学公式回退为 ``$...$`` 原文
   （结构仍可比对），契合巡检「本地 headless、免鉴权」的安全红线。
@@ -23,7 +23,6 @@ CLI（巡检会话经 ``uv run`` 调用，产物路径打印为 JSON 便于解�
 References:
 [1] PyMuPDF, *Page Rendering*, ``fitz.Page.get_pixmap``.
 [2] Microsoft, *Playwright*, headless Chromium screenshot.
-[3] AGENTS.md · 浏览器验证协议（本地 headless，不跳同意屏 / 不模拟登录）。
 """
 
 from __future__ import annotations
@@ -161,7 +160,7 @@ def render_pdf_page_index(
 
 
 # ---------------------------------------------------------------------------
-# Markdown → 独立 HTML（尽量贴合 DocumentMarkdownRenderer 栈）
+# Markdown → 独立 HTML（尽量贴合常见的 Markdown 渲染栈）
 # ---------------------------------------------------------------------------
 
 _HTML_TEMPLATE = """<!DOCTYPE html>
@@ -268,8 +267,8 @@ async def render_page_pairs(
 
     **Legacy / 离线降级**：候选 Markdown 经 Python-Markdown 近似渲染，与真实 wiki 栈
     （react-markdown + remark/rehype）系统性不同（公式/Mermaid/figure/figcaption/图片尺寸/
-    代码高亮假阳性）。巡检 inner loop 优先走真实 wiki 渲染栈（``patrol_wiki_env`` +
-    Playwright 截 ``next dev`` 真页）；仅当 wiki dev server 不可用时（``wiki_render_available=False``）
+    代码高亮假阳性）。巡检 inner loop 优先走真实 wiki 渲染栈（Playwright 截
+    ``next dev`` 真页）；仅当 wiki dev server 不可用时（``wiki_render_available=False``）
     回退本路径，并标记本轮降级。
 
     Returns:

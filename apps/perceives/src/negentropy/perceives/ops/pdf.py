@@ -66,7 +66,7 @@ def _engine_image_assets(
 ) -> Optional[List[ImageAssetModel]]:
     """把引擎落盘的图整理成 ``image_assets``：第 i 项对应正文第 i 处引用。
 
-    主应用按次序给图命名，少一项后面全错位。所以同一张图引用几次就列几次，
+    调用方按次序给图命名，少一项后面全错位。所以同一张图引用几次就列几次，
     引用了却没有文件的留一项 ``image_path`` 为空的占位；没被引用的排在最后。
     """
     from ..markdown.image_ref_normalizer import referenced_image_names

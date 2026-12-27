@@ -1042,7 +1042,7 @@ class TestMinerUConvertWithFakeCommand:
     async def test_mcp_client_gets_images_in_reference_order(
         self, tmp_path: Path
     ) -> None:
-        """主应用按次序给图命名：第 i 项必须是正文第 i 处引用的那张。"""
+        """调用方按次序给图命名：第 i 项必须是正文第 i 处引用的那张。"""
         from fastmcp import Client
 
         from negentropy.perceives.tools import app

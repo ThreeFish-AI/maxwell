@@ -2,7 +2,7 @@
 
 # selenium 仅在真正发起浏览器抓取时才需要：模块级导入会把 ~30-50s 的 selenium 冷启动
 # 代价强加到 perceives 进程启动链路（WebScraper 在 core/services.py 导入期即被实例化），
-# 拖慢 cli.sh 健康检查预算。故下沉到方法体内首次调用时再导入（Python import 缓存后续零成本）。
+# 服务要多等这几十秒才能应答。故下沉到方法体内首次调用时再导入（Python import 缓存后续零成本）。
 # `from __future__ import annotations` 使 webdriver.Chrome 等注解变惰性字符串，
 # 移除模块级 webdriver 导入后不在类定义/实例化期被求值。
 from __future__ import annotations

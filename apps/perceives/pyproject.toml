@@ -62,7 +62,7 @@ dependencies = [
     # --- PDF 表格补充引擎 ---
     "camelot-py>=0.11.0",  # 表格提取补充引擎（需系统级 ghostscript）
     # --- LLM 编排（Smart 模式） ---
-    "litellm>=1.101.3,<1.102.0",  # 告警 #1417/#1110：1.101.0 修 GHSA-237m，但 1.101.0 到 1.101.2 又被 GHSA-7hp6 命中，故从 1.101.3 起；与 apps/negentropy 同一条线，封在 1.101
+    "litellm>=1.101.3,<1.102.0",  # 告警 #1417/#1110：1.101.0 修 GHSA-237m，但 1.101.0 到 1.101.2 又被 GHSA-7hp6 命中，故从 1.101.3 起；封在 1.101
     # --- CLI ---
     "typer>=0.21.2",  # docling 2.140 要求 typer>=0.19.0,<0.27.0（0.21.2 为本项目自设地板）
     "rich>=15.0.0",
@@ -76,9 +76,9 @@ dependencies = [
 ]
 
 [project.urls]
-"Source Code" = "https://github.com/ThreeFish-AI/negentropy-perceives"
-"User Guide" = "https://github.com/ThreeFish-AI/negentropy-perceives/blob/master/docs/user-guide.md"
-"Bug Tracker" = "https://github.com/ThreeFish-AI/negentropy-perceives/issues"
+"Source Code" = "https://github.com/ThreeFish-AI/maxwell/tree/main/apps/perceives"
+"User Guide" = "https://github.com/ThreeFish-AI/maxwell/blob/main/docs/reference/perceives/user-guide.md"
+"Bug Tracker" = "https://github.com/ThreeFish-AI/maxwell/issues"
 
 [project.scripts]
 negentropy-perceives = "negentropy.perceives.apps.app:main"
