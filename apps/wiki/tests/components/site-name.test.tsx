@@ -11,11 +11,14 @@ vi.mock("next/font/google", () => ({ Inter: () => ({ variable: "", className: ""
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 process.env.WIKI_CONTENT_DIR = path.resolve(testDir, "../../content.fixture");
 
+// 模块在加载时就读上面的环境变量，所以不能静态 import。放在顶层加载，转译耗时不算进单条测试的时限。
+const { metadata } = await import("@/app/layout");
+const { generateMetadata } = await import("@/app/[pubSlug]/[...entrySlug]/page");
+const { WikiHeader } = await import("@/components/WikiHeader");
+const { buildReservedDocsTab } = await import("@/lib/wiki-api");
+
 describe("站名", () => {
   it("标签页标题用 Maxwell Wiki，没有旧站名", async () => {
-    const { metadata } = await import("@/app/layout");
-    const { generateMetadata } = await import("@/app/[pubSlug]/[...entrySlug]/page");
-
     expect(metadata.title).toBe("Maxwell Wiki — 知识库发布站点");
     for (const pubSlug of ["negentropy", "wiki"]) {
       const entrySlug = pubSlug === "wiki" ? ["harness-engineering", "getting-started"] : ["concepts", "overview"];
@@ -25,10 +28,7 @@ describe("站名", () => {
     }
   });
 
-  it("页头的站名、栏目名和图片说明里没有旧站名", async () => {
-    const { WikiHeader } = await import("@/components/WikiHeader");
-    const { buildReservedDocsTab } = await import("@/lib/wiki-api");
-
+  it("页头的站名、栏目名和图片说明里没有旧站名", () => {
     const { container } = render(
       <WikiHeader reservedTab={buildReservedDocsTab({ reservedExists: true, isReserved: true })} />,
     );
