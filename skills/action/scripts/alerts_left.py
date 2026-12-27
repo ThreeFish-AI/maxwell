@@ -14,15 +14,17 @@ JQ = '.[] | [.number, .security_advisory.severity, .dependency.package.ecosystem
 PYPI = ("https://pypi.org/simple", "https://pypi.org/simple/")
 NPM = re.compile(r"https?://registry\.npmjs\.org(/|$)")
 REGISTRY = re.compile(r"""(?m)^[ \t]*(?:(@[^\s:=]+):)?registry[ \t]*=[ \t]*["']?([^\s"'#;]+)""")  # .npmrc 里只认这种行
+# pnpm-workspace.yaml 里指源的键。有「scope 到地址」「地址到设置」几种写法，不猜，见到就停
+SOURCED = re.compile(r"""(?m)(?:^[ \t]*(?:-[ \t]+)?|[{,][ \t]*)["']?(?:(?:@[^\s"':]+:)?registry|registries|namedRegistries)["']?[ \t]*:""")
 PHASE = {"dev": 0, "a": 1, "alpha": 1, "b": 2, "beta": 2, "c": 3, "rc": 3, "pre": 3, "preview": 3, "post": 5, "rev": 5, "r": 5}
 
 
 def ver(s):
-    """版本号拿来比大小：(正式版号, 阶段, 序号)。预发布排在正式版前面，post 排在后面，+ 后面的不算。"""
-    m = re.match(r"\s*v?(\d+(?:\.\d+)*)[-._]?([a-z]*)[-._]?(\d*)", s.split("+")[0].lower())
-    if not m: return [0] * 4, 4, 0
-    release, tag, n = m.groups()
-    return ([int(x) for x in release.split(".")] + [0] * 4)[:4], PHASE.get(tag, 0) if tag or n else 4, int(n or 0)  # 认不得的后缀当预发布
+    """版本号拿来比大小：(epoch, 正式版号, 阶段, 序号)。预发布排在正式版前面，post 排在后面，+ 后面的不算。"""
+    m = re.match(r"\s*v?(?:(\d+)!)?(\d+(?:\.\d+)*)[-._]?([a-z]*)[-._]?(\d*)", s.split("+")[0].lower())
+    if not m: return 0, [0] * 4, 4, 0
+    epoch, release, tag, n = m.groups()
+    return int(epoch or 0), ([int(x) for x in release.split(".")] + [0] * 4)[:4], PHASE.get(tag, 0) if tag or n else 4, int(n or 0)  # 认不得的后缀当预发布
 
 
 def hit(v, rng):
@@ -34,10 +36,17 @@ def hit(v, rng):
     return True
 
 
+def unparsed(name):
+    sys.exit(f"{name} 里写了包源（registry、registries 或 namedRegistries），这种写法还不解析：停下不查，一个包名也没发")
+
+
 def registries(path, root):
-    """锁文件所在目录往上到 root 的 .npmrc 里指 registry 的行：{scope 或空串: 地址}，近的盖远的。别的行不看。"""
+    """锁文件所在目录往上到 root 的 .npmrc 里指 registry 的行：{scope 或空串: 地址}，近的盖远的。别的行不看。
+    同一段路上的 pnpm-workspace.yaml 里写了源的，停下。"""
     d, root = pathlib.Path(path).resolve().parent, pathlib.Path(root).resolve()
     dirs = [d, *(p for p in d.parents if p.is_relative_to(root))]
+    for f in (p / "pnpm-workspace.yaml" for p in dirs):
+        if f.is_file() and SOURCED.search(f.read_text(errors="replace")): unparsed(f.relative_to(root) if f.is_relative_to(root) else f)
     return dict(x for d in reversed(dirs) if (d / ".npmrc").is_file() for x in REGISTRY.findall((d / ".npmrc").read_text(errors="replace")))
 
 
@@ -51,17 +60,22 @@ def packages(path, root="."):
         out = {(p["name"].lower(), p.get("version", ""), p.get("source", {}).get("registry") in PYPI) for p in data.get("package", [])}
         seen = out or "version" in data and not any(isinstance(x, dict) for v in data.values() if isinstance(v, list) for x in v)  # 后半是真的空
     else:
-        rules, listed, entries = registries(path, root), {}, 0
+        if v := re.search(r"(?m)^lockfileVersion:[ \t]*'?(5[.\d]*)", text): sys.exit(f"{path} 是 lockfileVersion {v[1]}（pnpm 7 及更早写的），这种认不了：用新版 pnpm 重新生成再查")
+        rules, listed, entries, odd = registries(path, root), {}, 0, []
         for section in ("packages", "snapshots"):  # 来源写在 packages 里；只在 snapshots 里出现的也算装着
             for part in re.findall(rf"(?ms)^{section}:\n(.*?)(?=^\S|\Z)", text):
                 for entry in re.split(r"(?m)^  (?=\S)", part)[1:]:
                     head, _, body = entry.partition("\n"); entries += 1
                     key = head.rstrip().removesuffix(" {}").removesuffix(":").strip("'\"").removeprefix("/").split("(")[0]
-                    if not (m := re.match(r"(?:([^@/\s]+)/)?((?:@[^/@\s]+/)?[^@/\s]+)@(\S+)$", key)): continue
+                    if not (m := re.match(r"(?:([^@/\s]+)/)?((?:@[^/@\s]+/)?[^@/\s]+)@(.+)$", key)):
+                        if own := re.search(r"(?m)^    name: *'?([^\s'\"]+)", body): listed.setdefault((own[1].lower(), key), False)  # git 来的旧写法，名字写在条目里
+                        else: odd.append(key)
+                        continue
                     host, name, ref = m.groups()  # host 是旧写法里写在包名前面的别处的源
                     url = re.search(r"\btarball: ?([^\s,}]+)", body)
                     source = url[1] if url else rules.get(name.split("/")[0] if name[0] == "@" else "", rules.get("", "https://registry.npmjs.org/"))
                     listed.setdefault((name.lower(), ref), bool(not host and ref[0].isdigit() and not re.search(r"\b(directory|repo): ", body) and NPM.match(source)))
+        if odd: sys.exit(f"{path} 里有 {len(odd)} 条认不出（{'、'.join(odd[:3])}），没法查（格式变了或文件坏了）")
         out = {(*key, public) for key, public in listed.items()}
         seen = out if entries else re.search(r"(?m)^lockfileVersion:", text) and not re.search(r"(?m)^ +version: (?!link:|file:)", text)
         out |= {(name.lower(), ref, False) for name, ref in re.findall(r"(?m)^ +'?([^\s':]+)'?:\n +specifier: .*\n +version: '?((?:link|file):[^\s']*)", text)}
@@ -159,6 +173,8 @@ def lockfiles_of(repo, into):
         if p.name not in ("uv.lock", "pnpm-lock.yaml"): continue
         f = pathlib.Path(into, str(len(out)), p.name); f.parent.mkdir(); f.write_text(fetch(path)); out.append((str(f), path))
         if p.name == "pnpm-lock.yaml":
+            for up in p.parents:
+                if (ws := str(up / "pnpm-workspace.yaml")) in blobs and SOURCED.search(fetch(ws)): unparsed(ws)
             found = [x for up in reversed(p.parents) if (rc := str(up / ".npmrc")) in blobs for x in REGISTRY.findall(fetch(rc))]
             (f.parent / ".npmrc").write_text("".join(f"{scope}{':' if scope else ''}registry={url}\n" for scope, url in found))
     return out

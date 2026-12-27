@@ -527,6 +527,31 @@ class Private(unittest.TestCase):
         for name in ("@myco/thing", "own-tarball", "filedep", "urldep", "gitdep", "linked-pkg"): self.assertIn(name, line)
         for secret in ("authToken", "PLACEHOLDER", "npm.myco.example", "always-auth"): self.assertNotIn(secret, out)
 
+    def test_git_来的旧写法列进没问(self):
+        text = ("lockfileVersion: '6.0'\n\npackages:\n\n  /next@16.2.1:\n    resolution: {integrity: sha512-x}\n\n  github.com/acme/secret-lib/0123abc:\n"
+                "    resolution: {tarball: https://codeload.github.com/acme/secret-lib/tar.gz/0123abc}\n    name: secret-lib\n    version: 1.0.0\n    dev: false\n")
+        code, out, asked = run_osv({"pnpm-lock.yaml": text})
+        self.assertEqual((code, asked), (0, ["next"]), out); self.assertIn("secret-lib", next(x for x in out.splitlines() if x.startswith("没问")))
+
+    def test_pnpm_workspace_里写了源就停(self):
+        lock = pnpm_lock(("'@myco/thing@1.0.0'", "integrity: sha512-x"), ("next@16.2.1", "integrity: sha512-x"))
+        for body in ("registries:\n  '@myco': https://npm.myco.example/\n", "registry: https://npm.myco.example/\n", "namedRegistries:\n  work: https://npm.myco.example/\n",
+                     "packages:\n  - apps/*\nsettings: {registries: {default: https://npm.myco.example/}}\n", '"@myco:registry": https://npm.myco.example/\n'):
+            code, out, asked = run_osv({"apps/web/pnpm-lock.yaml": lock, "pnpm-workspace.yaml": body})
+            self.assertEqual((code != 0, asked), (True, []), (body, out)); self.assertIn("pnpm-workspace.yaml", out); self.assertNotIn("myco.example", out)
+        self.assertEqual(run_osv({"pnpm-lock.yaml": lock, "pnpm-workspace.yaml": "packages:\n  - apps/*\n# registry: https://old.example/\nstrictDepBuilds: true\n"})[2], ["@myco/thing", "next"])
+
+    def test_每周那段见到_workspace_里的源算没查成(self):
+        files = {"web/pnpm-lock.yaml": pnpm_lock(("next@16.2.1", "integrity: sha512-x")), "pnpm-workspace.yaml": "registries:\n  '@myco': https://npm.myco.example/\n"}
+        paths, asked = list(files), []
+        tree = json.dumps({"truncated": False, "tree": [{"type": "blob", "path": p, "sha": str(n)} for n, p in enumerate(paths)]})
+        def api(path, *more):
+            if "/dependabot/" in path: return "", "gh: Dependabot alerts are disabled for this repository. (HTTP 403)"
+            return (tree, "") if "/git/trees/" in path else (files[paths[int(path.rsplit("/", 1)[1])]], "")
+        with unittest.mock.patch.object(alerts, "api", api), unittest.mock.patch.object(osv, "ask", lambda *a: asked.append(a)):
+            with self.assertRaisesRegex(SystemExit, "^pnpm-workspace.yaml "): alerts.one("me/x", dt.date(2026, 12, 27))
+        self.assertEqual(asked, [])
+
     def test_npmrc_从锁文件目录往上找_近的盖远的(self):
         lock = pnpm_lock(("'@a/x@1.0.0'", "integrity: sha512-x"), ("'@b/y@1.0.0'", "integrity: sha512-x"), ("plain@1.0.0", "integrity: sha512-x"))
         files = {"apps/web/pnpm-lock.yaml": lock, ".npmrc": "@a:registry=https://one.example/\n@b:registry=https://two.example/\n", "apps/.npmrc": '@a:registry="https://registry.npmjs.org"\n'}
@@ -560,6 +585,13 @@ class Unread(unittest.TestCase):
         d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); write(d, {"pnpm-lock.yaml": "lockfileVersion: 5.4\n\npackages:\n\n  /next/16.2.1:\n    dev: false\n", "list.tsv": ""})
         r = subprocess.run([sys.executable, "-I", "-B", str(SKILLS / "action/scripts/alerts_left.py"), "list.tsv"], cwd=d, capture_output=True, text=True)
         self.assertNotEqual(r.returncode, 0); self.assertIn("pnpm-lock.yaml", r.stderr)
+
+    def test_有一条认不出就停(self):
+        peer = "  /react-dom/18.2.0_react@18.2.0:\n    resolution: {integrity: sha512-x}\n"  # 单这一条，键的样子跟「别处的源」分不开
+        v5 = "lockfileVersion: 5.4\n\npackages:\n\n  /minimist/1.2.0:\n    resolution: {integrity: sha512-x}\n\n" + peer
+        for text, said in ((v5, "新版 pnpm"), ("lockfileVersion: 5.4\n\npackages:\n\n" + peer, "新版 pnpm"), (pnpm_lock(("next@16.2.1", "integrity: sha512-x"), ("odd/key/1.0.0", "integrity: sha512-x")), "odd/key/1.0.0")):
+            code, out, asked = run_osv({"pnpm-lock.yaml": text})
+            self.assertEqual((code != 0, asked), (True, []), out); self.assertIn("pnpm-lock.yaml", out); self.assertIn(said, out)
 
     def test_真的没有依赖的不算(self):
         code, out, asked = run_osv({"pnpm-lock.yaml": EMPTY_PNPM, "api/uv.lock": 'version = 1\nrequires-python = ">=3.12"\n'})
@@ -612,6 +644,11 @@ class Vulns(unittest.TestCase):
         self.assertEqual(sorted(order[::-1], key=alerts.ver), order)
         code, out, _ = run_osv({"uv.lock": uv_lock(("a", "2.0.0rc1", PYPI))}, vulns={"a": ["GHSA-1"]}, info={"GHSA-1": advisory("a", fix="2.0.0")})
         self.assertEqual(code, 1, out); self.assertIn("2.0.0rc1 → 2.0.0", out)
+
+
+    def test_带_epoch_的先比_epoch(self):
+        for v, rng, want in (("1!2.0", "< 1!2.5", True), ("1!2.5", "< 1!2.5", False), ("1!2.0", "< 2.5", False), ("2.5", "< 1!1.0", True), ("1!1.0", ">= 1!0.9", True)):
+            self.assertEqual(alerts.hit(v, rng), want, (v, rng))
 
 
 class Usage(unittest.TestCase):

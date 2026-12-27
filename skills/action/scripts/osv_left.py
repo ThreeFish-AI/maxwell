@@ -3,7 +3,8 @@
 跟 alerts_left.py 的分工：告警只扫默认分支，那边修好了、这个分支的新文件又带进来的，它看不见。
 这里不看告警开没开，只看眼前的锁文件。中了就退出 1；没有修复版的、放行清单里点了名的只列出来。
 放行清单一行一条：GHSA 编号<TAB>锁文件<TAB>版本，几个就用逗号隔开<TAB>理由。写到版本：同一个包在一份锁文件里常有几条大版本线，一条卡住了，另一条可能升得动。
-只把 pypi.org 和 npm 默认源来的包名和版本发给 api.osv.dev，别的单列一行「没问」。私有 scope 要写在仓库的 .npmrc 里才会跳过。
+只把 pypi.org 和 npm 默认源来的包名和版本发给 api.osv.dev，别的单列一行「没问」。私有 scope 要写在仓库的 .npmrc 里才会跳过；
+源写在 pnpm-workspace.yaml 里的（registry、registries、namedRegistries）还不解析，停下不查。
 """
 import collections, concurrent.futures as cf, json, pathlib, sys, urllib.request
 
