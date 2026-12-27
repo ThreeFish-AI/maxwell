@@ -1,5 +1,5 @@
 """几处小毛病的自测：python3 -I test_small_fixes.py。全用临时目录，不碰真的语料库和仓库。"""
-import contextlib, datetime as dt, hashlib, importlib.util, io, json, os, pathlib, runpy, shutil, subprocess, sys, tempfile, types, unittest, unittest.mock, urllib.parse
+import contextlib, datetime as dt, hashlib, importlib.util, io, json, os, pathlib, re, runpy, shutil, subprocess, sys, tempfile, types, unittest, unittest.mock, urllib.parse
 
 HOME = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-fix-")).resolve(); os.environ["MAXWELL_HOME"] = str(HOME)
 sys.dont_write_bytecode = True
@@ -96,7 +96,7 @@ class Task(Plain):
 
     def passed(self):
         """改好、判过、评审过：next 说达标。"""
-        self.new(); self.assertEqual(self.judge()[0], 1); (self.wt / "app.txt").write_text("好的\n")
+        self.new(); self.assertEqual(self.judge()[0], 1); (self.wt / "app.txt").write_text("好的\n"); sh(self.wt, "git", "commit", "-qam", "fix")
         self.assertEqual(self.judge()[0], 0); self.review(); code, out = self.next(); self.assertIn("达标", out); return out
 
 
@@ -134,6 +134,12 @@ class Seal(TestCase):
         self.cost(3.0); self.assertEqual([r["add"] for r in self.rows()], [1.0, 2.0, 3.0]); self.assertEqual(self.next()[0], 0)
         was = f.read_bytes(); f.write_text(was.decode().replace('"add": 1.0', '"add": 0.0')); self.stops("旧行被改")
         f.write_bytes(was); f.write_text("".join(was.decode().splitlines(True)[1:])); self.stops("旧行被删")
+
+    def test_评审里带特殊换行符照样读得出(self):
+        self.new(); self.judge(); f = self.d / "review.json"
+        f.write_text(json.dumps({"score": 90, "goal_met": True, "evidence": "原句\u2028下一段\u2029再下\x85完", "lesson": "无"}, ensure_ascii=False))
+        quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(f)))
+        self.assertEqual(self.next()[0], 0); self.cost(); self.assertEqual([r["kind"] for r in self.rows()], ["baseline", "review", "cost"])
 
     def test_隔离记录也认得出(self):
         self.new(); self.fence(); f = loop.FENCES; was = f.read_bytes()
@@ -204,6 +210,16 @@ class Base(TestCase):
         (other / "new.txt").write_text("1\n"); sh(other, "git", "add", "."); sh(other, "git", "commit", "-qm", "别人推的"); sh(other, "git", "push", "-q", "origin", "main")
         self.new(); self.assertEqual(loop.load(self.name)[0]["base"], sh(other, "git", "rev-parse", "HEAD"))
 
+    def test_从更早的提交切的分支要先并基线(self):
+        for text in ("grep -q . app.txt\n", "grep -q 好的 app.txt  # 严\n"):  # 先有一版弱的验收，后来收严了
+            (self.repo / "scripts/check.sh").write_text(text); sh(self.repo, "git", "commit", "-qam", "check"); sh(self.repo, "git", "push", "-q", "origin", "main")
+        self.new(); clean = self.d / "clean"; sh(self.repo, "git", "worktree", "add", "-q", "--detach", str(clean), "main"); self.assertEqual(self.judge(wt=clean)[0], 1)
+        sh(self.wt, "git", "reset", "-q", "--hard", "main~1"); write(self.wt, {"other.txt": "1\n"}); sh(self.wt, "git", "add", "."); sh(self.wt, "git", "commit", "-qm", "mine")
+        n = len(self.rows())
+        with self.assertRaisesRegex(SystemExit, "基线.*并进来"): self.judge()
+        self.assertEqual(len(self.rows()), n)
+        sh(self.wt, "git", "merge", "-q", "--no-edit", "origin/main"); self.assertEqual(self.judge()[0], 1)
+
     def test_远端没有的提交和本机分支当不了基线(self):
         sh(self.wt, "git", "commit", "-q", "--allow-empty", "-m", "本机的"); mine = sh(self.wt, "git", "rev-parse", "HEAD")
         for n, base in enumerate((mine, "work", "main", "HEAD")):
@@ -235,7 +251,7 @@ class Patch(TestCase):
 
 class Mentions(TestCase):
     """验收命令里提到的仓库文件都护得住。"""
-    FILES = {**Task.FILES, "sub/run.sh": "exit 0\n", ".hidden/check.sh": "exit 0\n", "src/a.py": "1\n", "tests/test_a.py": "1\n", "docs/x.md": "1\n", "apps/web/package.json": "{}\n", "apps/web/tests/a.test.ts": "1\n"}
+    FILES = {**Task.FILES, "sub/run.sh": "exit 0\n", ".hidden/check.sh": "exit 0\n", "src/a.py": "1\n", "tests/test_a.py": "1\n", "docs/x.md": "1\n", "apps/web/package.json": "{}\n", "apps/web/tests/a.test.ts": "1\n", "apps/web/tests/b.test.ts": "1\n", "my dir/run it.sh": "exit 0\n"}
 
     def protect(self, check, **k):
         name = f"{self.name}{len(list(loop.ROOT.glob(self.name + '*')))}"
@@ -265,9 +281,24 @@ class Mentions(TestCase):
 
     def test_故意不护的写在_open_里(self):
         files = self.protect("cd apps/web && vitest run tests && ruff check ../../src tests/a.test.ts", opened=["apps/web/tests/", "./src"])
-        self.assertNotIn("apps/web/tests/a.test.ts", files)
+        self.assertNotIn("apps/web/tests/b.test.ts", files); self.assertNotIn("src/a.py", files)
         c = loop.load(f"{self.name}{len(list(loop.ROOT.glob(self.name + '*'))) - 1}")[0]
         self.assertEqual(c["open"], ["apps/web/tests", "src"])
+
+
+    def test_点名的文件总是护上(self):
+        for check in ("pytest tests/test_a.py", "cd tests && pytest test_a.py"):
+            self.assertIn("tests/test_a.py", self.protect(check, opened=["tests"]), check)
+        self.assertNotIn("tests/test_a.py", self.protect("pytest tests/test_a.py", opened=["tests/test_a.py"]))
+
+    def test_引号里带空格的路径认得出(self):
+        for check in ('bash "my dir/run it.sh"', "bash 'my dir/run it.sh'", "bash my\\ dir/run\\ it.sh", 'cd "my dir" && bash "run it.sh"',
+                      """bash -c "cd 'my dir' && bash 'run it.sh'" """, "bash -c \"bash 'my dir/run it.sh'; true\"", "X='a b' bash 'my dir/run it.sh'"):
+            self.assertIn("my dir/run it.sh", self.protect(check), check)
+        self.protect('echo "it\'s done" && bash scripts/check.sh')  # 引号里的撇号不算写坏
+        self.refused("bash 'scripts/check.sh", "引号")
+        far = self.d / "my checks/run.sh"; write(self.d, {"my checks/run.sh": "exit 0\n"})
+        name = self.name + "far"; self.new(check=f'bash "{far}"', name=name); self.assertIn(str(far), loop.load(name)[0]["outside"])
 
 
 class Stale(TestCase):
@@ -288,7 +319,7 @@ class Stale(TestCase):
                                ("改权限", lambda: (self.wt / "app.txt").chmod(0o755), lambda: (self.wt / "app.txt").chmod(0o644)),
                                ("删了文件", lambda: (self.wt / "app.txt").unlink(), lambda: (self.wt / "app.txt").write_text("好的\n"))):
             do(); self.reopened(what); undo(); self.assertIn("达标", self.next()[1], what)
-        sh(self.wt, "git", "commit", "-qam", "提交一下"); self.assertIn("达标", self.next()[1], "只是提交了，内容没动")
+        sh(self.wt, "git", "commit", "-q", "--allow-empty", "-m", "空提交"); self.assertIn("达标", self.next()[1], "内容没动")
         (self.wt / "app.txt").write_text("更好的\n"); sh(self.wt, "git", "commit", "-qam", "提交了又改"); self.reopened("提交了的改动")
 
     def test_缓存和临时目录里的不算(self):
@@ -302,7 +333,7 @@ class Stale(TestCase):
         for n, change in enumerate(("好的  \n", "\t好的\n", "好的\n\n")):
             self.name += str(n)
             if n: sh(self.wt, "git", "reset", "-q", "--hard", "origin/main")
-            self.passed(); self.merge_base_change({f"theirs{n}.txt": "1\n"}); (self.wt / "app.txt").write_text(change)
+            self.passed(); self.merge_base_change({f"theirs{n}.txt": "1\n"}); (self.wt / "app.txt").write_text(change); sh(self.wt, "git", "commit", "-qam", "又改")
             self.assertEqual(self.judge()[0], 0); code, out = self.next(); self.assertNotIn("达标", out, change); self.assertIn("评审", out, change)
 
     def test_工作目录没了或旧版判的要重判(self):
@@ -312,13 +343,82 @@ class Stale(TestCase):
         self.reopened("旧版判的没记内容")
 
 
+class Unsaved(TestCase):
+    """达标只认提交了、验收时没再变的内容。验收脚本里的 ../hook 用来在验收跑着的时候动手脚。"""
+    FILES = {**Task.FILES, "keep.txt": "1\n", "scripts/check.sh": "if test -f ../hook; then . ../hook; fi\ngrep -q 好的 app.txt\n"}
+
+    def green(self, commit=True):
+        self.new(); self.assertEqual(self.judge()[0], 1); (self.wt / "app.txt").write_text("好的\n")
+        if commit: sh(self.wt, "git", "commit", "-qam", "fix")
+        code, out = self.judge(); self.assertEqual(code, 0, out); self.review(); return out
+
+    def held(self, *said):
+        code, out = self.next(); self.assertEqual(code, 0, out); self.assertNotIn("达标", out)
+        for x in said: self.assertIn(x, out)
+
+    def reached(self, what=""):
+        self.assertEqual(self.judge()[0], 0, what); self.review(); code, out = self.next(); self.assertIn("达标", out, (what, out))
+        self.assertIn(sh(self.wt, "git", "rev-parse", "HEAD"), out); self.assertNotIn("没提交", out)
+
+    def hooked(self, script):
+        """验收跑着的时候执行 script，回 judge 的输出。"""
+        (self.d / "hook").write_text(script); code, out = self.judge(); (self.d / "hook").unlink()
+        self.assertEqual(code, 0, out); self.review(); return out
+
+    def test_没提交的修复不算达标(self):
+        self.assertIn("app.txt", self.green(commit=False)); self.held("提交", "app.txt")
+        sh(self.wt, "git", "commit", "-qam", "fix"); self.reached()
+
+    def test_新文件_暂存的_删掉的_改权限的_嵌套仓库都算(self):
+        self.green(); nested = self.wt / "nested"
+
+        def nest():
+            nested.mkdir(); sh(nested, "git", "init", "-q"); self.identify(nested); write(nested, {"a.py": "1\n"}); sh(nested, "git", "add", "."); sh(nested, "git", "commit", "-qm", "a")
+
+        for what, do, undo in (("新文件", lambda: (self.wt / "new.py").write_text("1\n"), lambda: (self.wt / "new.py").unlink()),
+                               ("暂存没提交", lambda: ((self.wt / "s.py").write_text("1\n"), sh(self.wt, "git", "add", "s.py")), lambda: sh(self.wt, "git", "rm", "-qf", "s.py")),
+                               ("删了", lambda: (self.wt / "keep.txt").unlink(), lambda: (self.wt / "keep.txt").write_text("1\n")),
+                               ("改权限", lambda: (self.wt / "keep.txt").chmod(0o755), lambda: (self.wt / "keep.txt").chmod(0o644)),
+                               ("按约定不打开的", lambda: (self.wt / "x.skip").write_text("1\n"), lambda: (self.wt / "x.skip").unlink()),
+                               ("嵌套仓库", nest, lambda: shutil.rmtree(nested))):
+            with unittest.mock.patch.object(loop, "LOCKED", re.compile(r"\.skip$")):
+                do(); self.assertEqual(self.judge()[0], 0, what); self.review(); self.held("提交"); undo(); self.reached(what)
+
+    def test_子模块里没提交的也算(self):
+        lib = self.d / "lib"; lib.mkdir(); sh(lib, "git", "init", "-q", "-b", "main"); self.identify(lib); write(lib, {"x.py": "1\n"}); sh(lib, "git", "add", "."); sh(lib, "git", "commit", "-qm", "lib")
+        sh(self.repo, "git", "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(lib), "sub"); sh(self.repo, "git", "commit", "-qm", "sub")
+        sh(self.wt, "git", "merge", "-q", "main"); sh(self.wt, "git", "-c", "protocol.file.allow=always", "submodule", "update", "-q", "--init")
+        self.green(); self.assertIn("达标", self.next()[1])
+        for name in ("sub/x.py", "sub/more.py"):
+            was = (self.wt / name).read_text() if (self.wt / name).exists() else None
+            (self.wt / name).write_text("2\n"); self.held("提交", "sub")  # 判过以后才改的
+            self.assertEqual(self.judge()[0], 0); self.review(); self.held("提交", "sub")  # 改着的时候判的
+            (self.wt / name).unlink() if was is None else (self.wt / name).write_text(was); self.reached(name)
+
+    def test_验收跑着的时候多了提交或改了文件要重判(self):
+        self.green()
+        for what, script, said, undo in (("多了提交", "echo 1 > late.py; git add late.py; git commit -qm late\n", "late.py", None),
+                                         ("空提交", "git commit -q --allow-empty -m empty\n", "提交", None),
+                                         ("改了受 Git 管的", "echo 2 >> keep.txt\n", "keep.txt", lambda: (self.wt / "keep.txt").write_text("1\n"))):
+            self.assertIn(said, self.hooked(script), what); self.held("重判", said)
+            if undo: undo()
+            self.reached(what)
+
+    def test_验收自己生成的新文件不算(self):
+        self.green(); self.assertNotIn("重判", self.hooked("echo 1 > report.out\n")); code, out = self.next(); self.assertIn("达标", out, out)
+
+    def test_HEAD_里不是审过的内容就不算(self):
+        self.green(); self.assertIn("达标", self.next()[1])
+        sh(self.wt, "git", "reset", "-q", "--soft", "HEAD~1"); self.held("重判")
+
+
 class Recheck(TestCase):
     """换过验收脚本，旧的红不算。"""
 
     def setUp(self):
         super().setUp()
         self.far = self.d / "check/run.sh"; write(self.d, {"check/run.sh": "grep -q 好的 app.txt\n"})
-        self.new(check=f"bash {self.far}"); self.assertEqual(self.judge()[0], 1); (self.wt / "app.txt").write_text("好的\n"); self.assertEqual(self.judge()[0], 0); self.review()
+        self.new(check=f"bash {self.far}"); self.assertEqual(self.judge()[0], 1); (self.wt / "app.txt").write_text("好的\n"); sh(self.wt, "git", "commit", "-qam", "fix"); self.assertEqual(self.judge()[0], 0); self.review()
         self.assertIn("达标", self.next()[1])
 
     def test_换过验收文件要重新判红(self):
