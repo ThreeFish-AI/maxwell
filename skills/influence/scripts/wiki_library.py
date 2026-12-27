@@ -9,8 +9,11 @@ from intake import picture
 
 TAIL = re.compile(r"\n+# 补页（转换时丢了[^\n]*\n.*", re.S)  # 补在末尾的 PDF 原样文字给检索用，不上线
 KEEP = ("author_name", "author_url", "source_url", "published_at")
-CODE = re.compile(r"`[^`\n]*`")  # 行内代码里的字原样显示，查写法前先拿掉
-ODD = (("表格", r"(?m)^\s*\|"), ("带括号的网址", r"\]\([^)]*\("), ("反斜杠转义", r"\\[!-/:-@\[-`{-~]"), ("<网址>", r"<[A-Za-z][A-Za-z0-9+.-]*:[^>\s]*>"))  # 摘要只许段落、行内链接、强调和代码
+CODE = re.compile(r"(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)")  # 行内代码里的字原样显示，查写法前先拿掉
+ODD = (  # 摘要只许段落、行内链接、强调和行内代码，下面这些停下
+    ("表格", r"^\s*\||^(?=.*\|)(?=.*-)[|: -]+$"), ("带括号的网址", r"\]\([^)]*\("), ("反斜杠转义", r"\\[!-/:-@\[-`{-~]|\\$"), ("<网址>", r"<(?:[A-Za-z][A-Za-z0-9+.-]*:|[^<>\s@]+@)[^<>\s]*>"),
+    ("HTML", r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>|<!--"), ("图片", r"!\["), ("引用式链接", r"^ {0,3}\[[^\]\n]+\]:"), ("标题", r"^ {0,3}(?:#{1,6}(?:\s|$)|(?:=+|-+)\s*$)"),
+    ("列表", r"^ {0,3}(?:[-*+]|\d{1,9}[.)])\s"), ("引用", r"^ {0,3}>"), ("代码块", r"^ {0,3}(?:```|~~~)|(?:\A|\n\n)(?: {4}|\t)"))
 
 
 def write(path, data):
@@ -19,7 +22,7 @@ def write(path, data):
 
 def odd(summary):
     """摘要里用了哪种不收的写法，没有回空串。"""
-    text = CODE.sub("", summary); return next((kind for kind, pattern in ODD if re.search(pattern, text)), "")
+    text = CODE.sub("", summary); return next((kind for kind, pattern in ODD if re.search(pattern, text, re.M)), "")
 
 
 def whole(d, corpus, out):
