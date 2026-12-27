@@ -7,7 +7,7 @@
 - **验收在 worktree 里就能判。** 要合并、部署之后才看得见的，另列一行交给主人。写进验收的话，这一轮怎么跑都不会绿。
 - **立契约前，把命令用 `&&` 连着的每一段在没改过的代码上单独跑一遍**：该红的那段红，其余的绿。连着跑会断在第一段，后面的环境没装好也看不出来。在 worktree 根目录跑，工程在子目录的包一层 `(cd <工程> && …)`。
 - **没改就绿的命令测不到东西。** 旧预设的 `pytest -x -q` 和 `ruff check` 基线就是绿的；`ruff check --select ALL` 基线有 37,275 处，永远红。报错和文档里叫人跑的核对命令也一样，先在没修好的状态下跑一遍：vibe-video 的 `tts --plan` 没修好也回「待合成 0 句」，12-26 我让人拿它对账，写错了。
-- **要 worker 改的文件别写进验收命令**：命令里出现的仓库文件会被 `LOOP new` 护住，一改就作废。包进 `<检查>` 里的脚本。
+- **要 worker 改的文件别写进验收命令**：命令里从仓库根写起的文件会被 `LOOP new` 护住，一改就作废。包进 `<检查>` 里的脚本。
 - **目标是一份清单的，说明里补一句「整份清单算一个根因，一轮做完」**，`LOOP new` 只会印「每一轮只解决一个根因」。
 - **coding-proxy 的 `tests/test_copilot.py:589` 真连 GitHub Copilot**，主人又常开着代理。测试和服务套上 `<家>/data/checks/trial-split/box.sh`（临时 HOME，断外网），那一条用 `--deselect` 放过。
 - **negentropy 后端的测试一启动就连本机 PostgreSQL**（`tests/conftest.py:40`）。测纯函数这样跑：`NE_DB_URL=postgresql+asyncpg://127.0.0.1:1/x_test uv run pytest --noconftest -o addopts= <文件>`。`--noconftest` 把改连测试库的那层隔离也关掉了，所以地址要指到一个连不上的，漏 mock 的地方会报错，不会写进真库。非连不可的先问主人；整套后端测试看 PR 上的 Backend Test Suite。
@@ -89,7 +89,7 @@ exit $bad
 
 ## 结构熵减
 
-主人说「梳理一下」「清掉死代码」「拆开这个大文件」。方法在 `preening-substrate`，worker 加载它；它要的独立盲审由评审来做，说明里写明别另派。契约只管验收。没点名的先审全仓：分头找，换没参与找的子代理逐条反驳，活下来的分批，主人点头一批立一份契约。样板：`<家>/data/evals/tasks/repo-audit/report.md`。
+主人说「梳理一下」「清掉死代码」「拆开这个大文件」。方法在 `preening-substrate`，worker 加载它；它要的独立盲审由评审来做，说明里写明别另派。契约只管验收。没点名的先审全仓：分头找，换没参与找的 worker 逐条反驳（开法见 [worker.md](worker.md)），活下来的分批，主人点头一批立一份契约。样板：`<家>/data/evals/tasks/repo-audit/report.md`。
 
 - **目标**：点名的符号删掉，或 `<大文件>` 拆到多少行以内，外部行为不变。删一类东西就写「这一类剩 0 个」：12-26 清 coding-proxy 只查点名的，漏了 9 处照样绿。
 - **不做**：不改行为，路上发现的缺陷单开一件。

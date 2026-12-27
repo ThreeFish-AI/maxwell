@@ -33,7 +33,7 @@ description: 收录 PDF 和网页进语料库、精读一份材料、记住偏�
 2. 加载 `guided-learn`，它管通读、讲解、外行测试和定稿，照它做。
 3. 成稿进 negentropy 仓库的研究库，算写仓库：先告诉主人会落在哪个目录、编号几号，点头后按 `action` 的规矩派 worker 开 PR。编号、要同步改的文件和图片大小见 [references/research-library.md](references/research-library.md)。
 
-过关：PR 可以合并；合并后 `KB index`，用平时的问法搜得到（`KB` 见 perception）。
+过关：PR 可以合并；合并后先在 `data/repos/negentropy` 里 `git fetch origin`，再 `KB index`，用平时的问法搜得到（`KB` 见 perception）。
 
 ## 记住
 

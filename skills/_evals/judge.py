@@ -5,14 +5,16 @@
 成品默认取 data/evals/tasks/<名字>/{skill,base}.md。结果写进同一个文件夹的 judge.json。
 主人关心什么、喜欢什么样的文字，写在本机的 data/evals/who.md，评审照它判；没有就不提。
 """
-import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, subprocess, tempfile
+import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, subprocess, sys, tempfile
 
 HOME = pathlib.Path(__file__).resolve().parents[2]
 WHO = HOME / "data/evals/who.md"
+sys.path.insert(0, str(HOME / "skills/action/scripts")); sys.dont_write_bytecode = True
+import loop
 
 
 def one(a, flip):
-    box = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-judge-")); shutil.copytree(HOME / ".claude/agents", box / ".claude/agents"); shutil.copy(HOME / ".claude/settings.json", box / ".claude/settings.json")  # 不在家目录里评，免得翻到草稿认出是谁写的
+    box = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-judge-")); shutil.copytree(HOME / ".claude/agents", box / ".claude/agents"); (box / ".claude/settings.json").write_bytes(loop.rules())  # 不在家目录里评，免得翻到草稿认出是谁写的
     order = ["skill", "base"][:: -1 if flip else 1]; names = {}
     for label, tag in zip("甲乙", order):
         src = pathlib.Path(a.files[["skill", "base"].index(tag)]) if a.files else HOME / f"data/evals/tasks/{a.name}/{tag}.md"

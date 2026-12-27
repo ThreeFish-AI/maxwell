@@ -1,6 +1,6 @@
 """整篇翻译的两头：切块和核对。中间的翻译由会话逐块做。只用标准库。
 
-  translate.py split corpus/某篇 [--lang zh]   把 doc.md 切到 data/staging/translate-某篇/source/，一字不丢
+  translate.py split corpus/某篇 [--lang zh]   把 doc.md 切到 data/staging/translate-某篇/<语言>/source/（默认 zh），一字不丢
   translate.py join  corpus/某篇 [--lang zh]   逐块核对，代码块按原文写回，全过才拼成 corpus/某篇/doc.zh.md
 """
 import argparse, collections, datetime as dt, json, os, pathlib, re, shutil, sys

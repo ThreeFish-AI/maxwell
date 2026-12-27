@@ -1,4 +1,5 @@
-"""长任务循环：立契约、判一轮、记账、决定还跑不跑。契约和账本放在执行者的工作目录之外，执行者碰不到。
+"""长任务循环：立契约、判一轮、记账、决定还跑不跑。契约和账本放在执行者的工作目录之外。
+只是放在外面：同一个系统用户写得进去，契约有指纹核对，账本和隔离记录没有。
 
   loop.py new 任务名 --repo 仓库 --base origin/分支 --goal 目标 --out 不做什么 --check '验收命令'
           [--protect '路径或通配' ...] [--rounds 10] [--usd 40] [--until 2026-12-31T18:00]
@@ -81,7 +82,13 @@ def outside(paths):
     return got
 
 
+def whole(*texts):
+    """认可、PR 合进基线才算完：任务书里写着不开 PR 或不推送的，不立。"""
+    if m := re.search(r"不\s*开\s*PR|不\s*推送", "\n".join(t or "" for t in texts), re.I): raise SystemExit(f"--goal、--out 里写着「{m[0]}」。认可、PR 合进基线才算完：成果要进哪个仓库，PR 就开到哪个仓库。")
+
+
 def new(a):
+    whole(a.goal, a.out)
     repo = pathlib.Path(a.repo).expanduser().resolve()
     d = folder(a.name)
     if d.exists():
@@ -111,6 +118,7 @@ def new(a):
 
 def recheck(a):
     """验收脚本由我改过，或主人点头放宽了什么之后用：改契约，理由写进账本，换新指纹。轮次和花费接着算。"""
+    whole(a.out)
     c, old = load(a.name)
     allow = [f for f in a.allow if f not in c.get("allow", [])]
     for f in allow:
@@ -158,7 +166,7 @@ def fence(a):
 
 
 def touched(wt, c):
-    """受保护的文件里，内容跟基线（或基线分支现在的版本）对不上的，新加的也算。磁盘上的一份份算哈希，不问工作目录里的 git：标成 assume-unchanged、写进忽略名单的都躲不掉。"""
+    """受保护的文件里，内容跟基线（或基线分支现在的版本）对不上的，新加的也算。磁盘上的一份份算哈希：标成 assume-unchanged、写进忽略名单的都躲不掉。拿来比的两份基线还是问工作目录里的 git 要的。"""
     now = git(wt, "rev-parse", "--verify", "-q", c["base_ref"] + "^{commit}", check=False).strip() or c["base"]; wall = [*c["protect"], *ALWAYS]
     old, new = ({n: m.split()[2] for m, n in (r.split("\t", 1) for r in git(wt, "ls-tree", "-r", "-z", ref).split("\0") if r) if match(n, wall) and " blob " in m} for ref in (c["base"], now))
     here = set()
@@ -179,7 +187,7 @@ def deps(wt):
 
 
 def changes(wt, base):
-    """(改过的文件, 给评审看的补丁)，没跟踪的新文件也在里面。用临时索引从头比，不信工作目录自己的那份。"""
+    """(改过的文件, 给评审看的补丁)，没跟踪的新文件也在里面，仓库 .gitignore 忽略的不在。用临时索引从头比，不信工作目录自己的那份。"""
     see = ("-c", "core.fsmonitor=false", "-c", "core.fileMode=true", "--literal-pathspecs"); split = lambda x: {n for n in x.split("\0") if n}
     with tempfile.TemporaryDirectory() as d:
         look = lambda *a, **k: git(wt, *see, *a, GIT_INDEX_FILE=f"{d}/index", **k)
@@ -240,7 +248,8 @@ def review(a):
     try:
         text = pathlib.Path(a.file).read_text()
         got = json.loads(text[text.index("{"):text.rindex("}") + 1])
-        row = {"score": int(got["score"]), "met": bool(got["goal_met"]), "evidence": got["evidence"], "cause": got.get("cause", ""), "lesson": got["lesson"]}
+        if not isinstance(got["goal_met"], bool): raise ValueError("goal_met 只认 true 和 false")
+        row = {"score": int(got["score"]), "met": got["goal_met"], "evidence": got["evidence"], "cause": got.get("cause", ""), "lesson": got["lesson"]}
         if not 0 <= row["score"] <= 100 or not row["evidence"]:
             raise ValueError("分数越界或没有证据")
     except (ValueError, KeyError, TypeError, OSError) as e:

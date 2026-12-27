@@ -2,17 +2,19 @@
 
   public_check.py 文件或目录 ...                             内容和文件名都扫
   public_check.py --git 仓库 --base origin/feature/1.x.x     只看这次要推送的：新增的行、文件名、提交说明、提交人。没有要推的提交或者有没提交的改动，退出码非 0
-  public_check.py --published 仓库                          查已经公开的：本机上次 fetch 到的 origin 各分支现在的文件、文件名和分支名（不替你 fetch），不含历史提交
+  public_check.py --published 仓库                          查已经公开的：本机上次 fetch 到的 origin 各分支现在的文件、文件名和分支名（不替你 fetch），不含历史提交；没有 origin 引用就扫本机分支，会说一声
   public_check.py --recent ThreeFish-AI                     每周巡查：名下公开仓库从上次看到的地方起新推送的内容，分支、tag 和 PR 都算；上次以后改过的 Issue、PR 和留言也看，第一次看近 8 天
-  public_check.py --history ThreeFish-AI[/仓库]              整段历史：每个分支、tag 和 PR 的全部提交，fork 只看比上游多出来的。慢，公开前或者改了规则以后跑一次
+                                                           第一次跑只记下分支的位置，以前的提交没看，退出码非 0
+  public_check.py --history ThreeFish-AI[/仓库]              整段历史：每个分支、tag 和 PR 的全部提交，fork 只看比上游多出来的。慢，改了规则以后跑一次；只看得到公开的仓库
+                                                           被 force-push 掉、不在任何分支、tag 和 PR 上的提交看不到，GitHub 上按提交号可能仍打得开
 
---git、--recent 和 --history 一个提交一个提交地看，加了又删的也算。命中写成「文件@提交:行号」，用 git show 提交:文件 翻到那一行。Issue 和留言命中只给网址，内容不显示。
+--git、--recent 和 --history 一个提交一个提交地看，加了又删的也算。命中写成「文件@提交:行号」，后面跟 blob 号，用 git cat-file -p <blob 号> 看内容，不把别人起的文件名写进命令。Issue 和留言命中只给网址，内容不显示。
 PDF 扫文字、属性和链接地址，里面的图不看，会点名；--recent 和 --history 里的 PDF 不打开，只点名。
 
 自己配的放在 Bot 家目录，不进任何仓库：data/private-terms.txt 一行一个词，必须有；
 data/private-patterns.txt 一行一条正则，可以没有，命中了不显示原文。
 """
-import argparse, collections, concurrent.futures as cf, functools, itertools, json, math, os, pathlib, random, re, string, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
+import argparse, collections, concurrent.futures as cf, functools, html, itertools, json, math, os, pathlib, random, re, string, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])
 TERMS, SHAPES = HOME / "data/private-terms.txt", HOME / "data/private-patterns.txt"
@@ -29,12 +31,12 @@ SECRETS = {
     "npm 或 PyPI token": r"\b(?:npm_[A-Za-z0-9]{34,}|pypi-[A-Za-z0-9_-]{40,})",
     "Stripe key": r"\b[srp]k_live_[A-Za-z0-9]{16,}",
     "别的模型和搜索服务的 key": r"\b(?:hf_[A-Za-z0-9]{30,}|tvly-[A-Za-z0-9-]{20,}|pplx-[A-Za-z0-9]{30,}|gsk_[A-Za-z0-9]{40,}|xai-[A-Za-z0-9]{40,}|r8_[A-Za-z0-9]{30,})",
-    "私钥": r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    "私钥": r"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----",
     "JWT": r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.",
-    "带密码的连接串": r"\b[a-z][a-z0-9+]{2,20}://[^\s:@/]+:[^\s:@/$<{]{4,}@",
+    "带密码的连接串": r"\b[a-z][a-z0-9+]{2,20}://[^\s:@/]*:[^\s:@/$<{]{4,}@",
     "写死的密码或 token": r"(?i)\b(?:api[_-]?key|secret|token|passw(?:or)?d)(?![A-Za-z0-9_])[\"']?\s*[:=]\s*[\"'][A-Za-z0-9_\-/+=.]{16,}[\"']",
     # 名字前后带别的词、不加引号的也认：SERVICE_API_KEY、DB_PASSWORD、client_secret。值还要过 real() 那一关
-    NAMED: r"(?i)(?:api[_-]?key|secret|token|passw(?:or)?d|access[_-]?key|credential|authorization|auth[_-]?key|webhook)[a-z0-9_]{0,30}[\"'`]?\s{0,4}(?::=|=>|[:=,(>])\s{0,4}[\"'`(]{0,2}(?:(?:bearer|basic)\s+)?[\"'`]?([a-z0-9_\-/+=.]{16,200})",
+    NAMED: r"(?i)(?:api[ _-]?key|secret|token|passw(?:or)?d|access[_-]?key|credential|authorization|auth[_-]?key|webhook|密码|密钥|口令|令牌)[a-z0-9_]{0,30}(?:\\?[\"'`])?(?:\s{0,4}(?::=|=>|[:=,(>：|])\s{0,4}|\s{1,4})(?:\\?[\"'`(]){0,2}(?:(?:bearer|basic)\s+)?(?:\\?[\"'`])?([a-z0-9_\-/+=.]{16,200})",
 }
 # 中英文混排，边界只认 ASCII；前面是下划线的也算开头
 SECRETS = {k: v.replace(r"\b", r"(?<![A-Za-z0-9])") for k, v in SECRETS.items()}
@@ -42,7 +44,7 @@ FAKE = re.compile(r"(?i)example|fake|dummy|placeholder|your|xxx|test|sample|mock
 # 有的字放进方括号，免得这份脚本自己被扫出来
 INSIDE = r"(?i)仅限?内[部]|我[司]|(?a:\binternal[- ]onl[y]\b|\bconfidentia[l]\b)"
 QUIET = "自己配的写法"
-EMBED = re.compile(r"(?i)data:imag[e]/")  # 嵌在字里的图。放进方括号，免得点到这份脚本自己
+EMBED = re.compile(r'(?i)data:imag[e]/|"imag[e]/(?:png|jpe?g|gif|webp)"\s*:\s*\[?\s*"[a-z0-9+/]{64}')  # 嵌在字里的图，和笔记本的输出图。放进方括号，免得点到这份脚本自己
 BIG = 5_000_000
 SKIP = {".git", "node_modules", ".venv", "__pycache__", ".next"}  # 依赖、缓存和 git 自己的目录，不进去，只点名
 BINARY = re.compile(r"(?i)\.(?:png|jpe?g|gif|webp|avif|heic|bmp|tiff?|ico|icns|woff2?|ttf|otf|eot|mp[34]|m4a|wav|mov|webm|zip|gz|tgz|bz2|xz|7z|rar|wasm)$")
@@ -52,6 +54,17 @@ USUAL = re.compile(r"[\t\n\r -~\u2010-\u2027\u3000-\u303f\u4e00-\u9fff\uff00-\uf
 
 class Unread(str):
     """这份没扫，里面写为什么。"""
+
+
+class At(str):
+    """提交里的一份文件：打出来的位置，带着它的 blob 号。"""
+    blob = ""
+
+
+def safe(name):
+    """位置里的文件名可能是别人起的：换行和看不见的控制字符转义，太长的截掉中间。"""
+    name = re.sub(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2066-\u2069\udc80-\udcff]", lambda m: f"\\u{ord(m[0]):04x}", name)
+    return name if len(name) <= 200 else f"{name[:150]}…{name[-49:]}"
 
 
 # 按约定这些文件不打开，只报名字
@@ -86,18 +99,26 @@ def hunt(rs, text):
 
 
 def scan(where, text, rs):
+    blob, where = getattr(where, "blob", ""), safe(where)
+    tail = f"  blob {blob}" if blob else ""
     if text is None:
         yield f"{where}  不能打开的文件  请主人自己看"
         return
     if isinstance(text, Unread):
-        yield f"{where}{UNREAD}{text}，自己打开看"
+        yield f"{where}{UNREAD}{text}，请主人看{tail}"
         return
     seen = set()
     for kind, m in hunt(rs, text):
         n = text.count("\n", 0, m.start()) + 1
         if (n, kind) not in seen:
             seen.add((n, kind))
-            yield f"{where}  {kind}（内容不显示）" if where.startswith("https://") else f"{where}:{n}  {kind}  {f'（{len(m.group(0))} 个字符，不显示）' if kind in SECRETS or kind == QUIET else m.group(0)}"
+            yield f"{where}  {kind}（内容不显示）" if where.startswith("https://") else f"{where}:{n}  {kind}  {f'（{len(m.group(0))} 个字符，不显示）' if kind in SECRETS or kind == QUIET else m.group(0)}{tail}"
+
+
+def unescaped(line):
+    """\\u、百分号和 HTML 转义还原成原来的字，还原出来的换行当空格，行号不变。"""
+    line = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), line)
+    return html.unescape(urllib.parse.unquote(line)).replace("\n", " ")
 
 
 def reads(raw):
@@ -108,13 +129,16 @@ def reads(raw):
         run = lambda *c: subprocess.run(c, input=raw, capture_output=True, timeout=120).stdout
         try: about, body = b"".join(run("pdfinfo", "-enc", "UTF-8", x, "-") for x in ("-custom", "-meta", "-url")), run("pdftotext", "-enc", "UTF-8", "-", "-")
         except (OSError, subprocess.TimeoutExpired): about = body = b""
-        return [clean(x.decode(errors="replace")) for x in (about, body) if x.strip()], ("PDF 里面的图没看" if body.strip() else "PDF 里抽不出字，里面的图没看") + "，批注和附件也没看"
+        got = [clean(x.decode(errors="replace")) for x in (about, body) if x.strip()]
+        got += [y for x in got if (y := re.sub(r"(?<=[\u4e00-\u9fff])\s*\n\s*(?=[\u4e00-\u9fff])", "", x)) != x]  # 换行处断开的词接上再扫一遍
+        return got, ("PDF 里面的图没看" if body.strip() else "PDF 里抽不出字，里面的图没看") + "，批注和附件也没看"
     why, got = "", [clean(raw.decode(errors="replace"))]
     if "\ufffd" in got[0] or b"\0" in raw:
         for name in ("utf-16-le", "utf-16-be", "gb18030"):
             try: got.append(clean(raw.decode(name)))
             except UnicodeDecodeError: pass
         if all(len(USUAL.sub("", x)) > len(x) / 10 for x in got): why = "不是中英文的文本，或者是 Office、压缩一类的文件"
+    got += [y for x in got if (y := "\n".join(map(unescaped, x.split("\n")))) != x]
     return got, why or ("里面嵌了图，图没看" if any(map(EMBED.search, got)) else "")
 
 
@@ -194,14 +218,15 @@ def pushed(repo, commits, others=False):
         for commit, mine in rows.items():
             was = {x for _, old, _ in mine for i in old for one in lines(i)[0] for x in one}
             for name, _, new in mine:
-                had, where, (got, why) = seen.setdefault(name, set()), f"{name}@{commit[:9]}", lines(new)
+                had, where, (got, why) = seen.setdefault(name, set()), At(f"{name}@{commit[:9]}"), lines(new)
+                where.blob = new
                 left = [["" if x in was or x in had else x for x in one] for one in got]; had.update(*left)
                 yield from ((where, "\n".join(one)) for one in left if any(one))
                 if new and why: yield where, Unread(why)
 
 
 def shut(url):
-    """GitHub 停用的仓库，内容谁也取不到。API 里的 disabled 照样写着 false，取分支时回的那句话才说得清。"""
+    """停用的仓库取不到内容，跳过。"""
     try: urllib.request.urlopen(f"{url}/info/refs?service=git-upload-pack", timeout=20).close()
     except urllib.error.HTTPError as e: return b" is disabled" in e.read(500)
     except OSError: pass
@@ -233,8 +258,9 @@ def ahead(owner, name, tip):
     """fork 的这个起点比上游主分支多出来的提交。比不出来（上游没了，或者没有共同的历史）回 None。"""
     gh = lambda *a: subprocess.run(["gh", "api", *a], capture_output=True, text=True, timeout=60)
     up = gh(f"repos/{owner}/{name}", "--jq", ".parent.owner.login").stdout.strip()
-    r = gh("--paginate", f"repos/{owner}/{name}/compare/{up}:HEAD...{tip}", "--jq", ".commits[].sha")
-    return r.stdout.split() if up and r.returncode == 0 else None
+    r = gh("--paginate", f"repos/{owner}/{name}/compare/{up}:HEAD...{tip}?per_page=100", "--jq", '"n\\(.total_commits)", .commits[].sha')
+    rows = r.stdout.split(); shas = [x for x in rows if x[0] != "n"]
+    return shas if up and r.returncode == 0 and rows and rows[0] == f"n{len(shas)}" else None  # 没取全就当比不出来，从头看
 
 
 def here(repo, ids):
@@ -277,6 +303,7 @@ def recent(owner, whole=False):
     if only: repos = {n: r for n, r in repos.items() if n == only} or sys.exit(f"{owner} 名下没有公开的 {only}，没扫")
     if whole: control()
     old = {} if whole else json.loads(SEEN.read_text()) if SEEN.exists() else None; was = old or {}
+    recent.first = old is None
     def each(f, names, ahead=None):
         def one(n):
             try: return f(n)
@@ -288,7 +315,7 @@ def recent(owner, whole=False):
         todo = [] if old is None else [n for n in repos if n not in bad and now[n] != was.get(n)]
         for n, got in each(lambda n: fresh(owner, n, *repos[n], now[n], was.get(n) or {}), todo, 2 if whole else None):  # 整段历史很占内存，一次只提前取两个
             yield from ((f"{n}/{where}", text) for where, text in got or [])
-    print(f"公开仓库 {len(repos)} 个，" + ("第一次跑，只记下现在的位置" if old is None else f"从头看了 {len(todo)} 个" if whole else f"有新推送的 {len(todo)} 个：{'、'.join(todo) or '无'}") + "".join(f"\n没看成 {n}：{why}" for n, why in bad.items()))
+    print(f"公开仓库 {len(repos)} 个，" + (f"第一次跑，只记下现在的位置。以前的提交没看，先跑一次 --history {owner}" if old is None else f"从头看了 {len(todo)} 个" if whole else f"有新推送的 {len(todo)} 个：{'、'.join(todo) or '无'}") + "".join(f"\n没看成 {n}：{why}" for n, why in bad.items()))
     recent.now, recent.bad = {n: was.get(n) if n in bad else now[n] for n in repos if n not in bad or n in was}, bad
 
 
@@ -318,7 +345,9 @@ def talk(owner):
 def published(repo):
     """同一份内容在几个分支上都有的，只扫一次。文件名和分支名也扫。"""
     blobs, names = {}, set()
-    refs = git(repo, "for-each-ref", "--format=%(refname)", "refs/remotes/origin").split() or git(repo, "for-each-ref", "--format=%(refname)", "refs/heads").split()
+    refs = git(repo, "for-each-ref", "--format=%(refname)", "refs/remotes/origin").split()
+    if not refs:
+        print("没有 origin 的引用，扫的是本机分支，不代表已经公开的内容"); refs = git(repo, "for-each-ref", "--format=%(refname)", "refs/heads").split()
     for ref in refs:
         for row in filter(None, git(repo, "ls-tree", "-r", "-z", "-l", ref).split("\0")):
             meta, name = row.split("\t", 1); _, kind, blob, size = meta.split(); names.add(name)
@@ -376,4 +405,4 @@ if __name__ == "__main__":
         print(f"有 {len(left)} 份没扫" + (f"，其中{MEDIA} {pics} 份" if pics else "") + "：" * (len(left) > pics)); show([h for h in left if not pics or MEDIA not in h], len(left) if a.all or a.recent else 60)
     if a.recent:  # 结果打出来了才往前挪，中途断了下次重看
         SEEN.parent.mkdir(parents=True, exist_ok=True); SEEN.write_text(json.dumps(recent.now, indent=1)); TALK.write_text(json.dumps(talk.now, indent=1))
-    sys.exit(1 if hits or (left and not out) or (a.recent or a.history) and recent.bad else 0)
+    sys.exit(1 if hits or (left and not out) or (a.recent or a.history) and recent.bad or a.recent and recent.first else 0)

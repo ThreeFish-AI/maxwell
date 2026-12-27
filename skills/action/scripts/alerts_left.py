@@ -1,5 +1,5 @@
 """告警清单里，还有哪些在这个工作目录的锁文件里没修掉。在仓库根跑：alerts_left.py 清单.tsv [low|medium|high|critical] [--except 放行.tsv]
-每周汇总，在哪跑都行：alerts_left.py --week ThreeFish-AI/negentropy，不写仓库名就把名下每个公开的仓库都看一遍，不到一分钟
+每周汇总，在哪跑都行：alerts_left.py --week ThreeFish-AI/negentropy，不写仓库名就把名下每个公开、不是 fork 的仓库看一遍，不到一分钟
 
 清单怎么存见 references/presets.md。还有没修的就退出 1；没有修复版的、放行清单里点了名的只列出来，留给主人定。
 """

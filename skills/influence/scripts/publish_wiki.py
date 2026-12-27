@@ -1,4 +1,5 @@
-"""发布 Wiki：文章只从家目录的 corpus/ 取，推到 negentropy 发布脚本指向的站点仓库。
+"""发布 Wiki：语料库的文章只从家目录的 corpus/ 按白名单取，推到 negentropy 发布脚本指向的站点仓库。
+negentropy 仓库 docs/ 里的文章由它的导出脚本一起带上，不过白名单。
 
   publish_wiki.py rehearse              演练：构建整站、跟线上对数、扫一遍，放进 data/wiki/pending/，不推送
   publish_wiki.py push --digest 指纹    主人点头后，把 pending 里那一份原样推上去
@@ -13,13 +14,13 @@ HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).res
 DATA, PENDING, USER = HOME / "data/wiki", HOME / "data/wiki/pending", pathlib.Path.home()
 SOURCE, BRANCH = "https://github.com/ThreeFish-AI/negentropy.git", "feature/1.x.x"
 LOCAL = (HOME / "data/repos/negentropy").resolve()  # 只读：借它已有的 git 对象，少下 700 MB
-READ = [USER / p for p in (".nvm", ".local/bin", ".local/share/uv", "Library/pnpm", "Library/Caches/pnpm", ".cache/node/corepack")] + [LOCAL / ".git"]
+READ = [USER / p for p in (".nvm", ".local/bin", ".local/share/uv", "Library/pnpm", "Library/Caches/pnpm", ".cache/node/corepack")]
 NODE = max((USER / ".nvm/versions/node").glob("v24.*/bin"), key=lambda p: [int(x) for x in re.findall(r"\d+", p.parent.name)], default=USER / ".local/bin")  # nvm 里最新的 24
 LOCKS = pathlib.Path(f"/private/tmp/pnpm-store-operation-locks-{os.getuid()}")  # pnpm 装依赖前在这里拿锁，读和写缺一样都装不了
 PATH = f"{NODE}:{USER}/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 
-SHUT = """(deny lsopen)(deny appleevent-send)(deny job-creation)
+SHUT = """(deny lsopen)(deny appleevent-send)(deny job-creation)(deny user-preference-read)(deny user-preference-write)
 (deny mach-lookup (global-name-prefix "com.apple.pasteboard") (global-name-prefix "com.apple.windowserver"))
 (deny network-outbound (remote unix-socket) (remote ip "localhost:*"))(allow network-outbound (literal "/private/var/run/mDNSResponder"))
 (deny file-read-data (subpath "/Users") (subpath "/Volumes") (subpath "/private/tmp") (subpath "/private/var/tmp") (subpath "/private/var/folders") (subpath "/opt/homebrew/var") (subpath "/usr/local/var"))"""  # 不许叫系统在沙箱外面另开程序；剪贴板、屏幕、本机的端口、别的程序的 socket 和临时文件都碰不到，只留查域名的。brief.py 里也有一份
@@ -46,7 +47,8 @@ def must(r, what, token=""):
 
 
 def fetch(root, source, branch, *dirs, at=None):
-    must(boxed(root, "git", "clone", "-q", "--no-checkout", "--single-branch", "--branch", branch, "--reference-if-able", LOCAL, source, root / "src"), "克隆 negentropy ")
+    # 只有这一条读得到本机克隆的 .git；--dissociate 把借来的对象抄过来，之后装依赖和构建都不用再读它
+    must(boxed(root, "git", "clone", "-q", "--no-checkout", "--single-branch", "--branch", branch, "--reference-if-able", LOCAL, "--dissociate", source, root / "src", read=[LOCAL / ".git"]), "克隆 negentropy ")
     must(boxed(root, "git", "-C", root / "src", "sparse-checkout", "set", "--no-cone", *dirs), "挑目录"); must(boxed(root, "git", "-C", root / "src", "checkout", "-q", at or branch), "检出")
     return must(boxed(root, "git", "-C", root / "src", "rev-parse", "HEAD"), "读提交号").strip()
 
@@ -86,6 +88,19 @@ def compare(new, live, banned):
     return got
 
 
+def sweep(content, new, rs):
+    """要上站的内容整个扫一遍：回 (扫到的 [(在哪类, 一条)], 没扫的)。在哪类：新上线或改过的页面、线上本来就有的页面、页面以外。"""
+    hits, left = [], []
+    def add(kind, where, text):
+        for h in public_check.scan(where, text, rs): left.append(h) if public_check.UNREAD in h else hits.append((kind, h))
+    for f in sorted((content / "entries").glob("*.json")):
+        e = json.loads(f.read_text()); where = any(p.endswith("/" + e["entry_slug"]) or p == e["entry_slug"] for p in new)  # 作者、网址、摘要这些字段也会上站
+        add("新" if where else "旧", e["entry_slug"], "\n".join(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False) for v in e.values()))
+    for where, text in public_check.files([content]):
+        if pathlib.Path(where).parent != content / "entries": add("外", where.removeprefix(f"{content.parent}/"), text)
+    return hits, left
+
+
 def digest(site, *source):
     """主人点头认的是这一份站点，连同它从哪个仓库、哪个分支、哪个提交来：push 要照着那个提交里的脚本推。"""
     h = hashlib.sha256(json.dumps(source).encode())
@@ -106,10 +121,7 @@ def rehearse(a):
         out = must(boxed(root, "bash", src / "scripts/publish-wiki-pages.sh", WIKI_PAGES_REPO=f"file://{pages_git}", WIKI_LIBRARY_DIR=root / "library", WIKI_PAGES_DRY_RUN=1, WIKI_PAGES_REMOVED_OK=root / "removed-ok.txt"), "演练")
         site, live = src / ".temp/wiki-pages-rehearsed", root / "live"
         must(boxed(root, "git", "--git-dir", pages_git, "worktree", "add", "-q", "--detach", live, line), "检出线上版本")
-        got = compare(site, live, banned); rs = public_check.rules(); new = {*got["new"], *got["changed"]}; hits = []
-        for f in sorted((src / "apps/negentropy-wiki/content/entries").glob("*.json")):
-            e = json.loads(f.read_text()); where = next((p for p in new if p.endswith("/" + e["entry_slug"]) or p == e["entry_slug"]), None)
-            hits += [(bool(where), h) for h in public_check.scan(e["entry_slug"], f"{e['entry_title']}\n{e['markdown_content']}", rs)]
+        got = compare(site, live, banned); hits, unread = sweep(src / "apps/negentropy-wiki/content", {*got["new"], *got["changed"]}, public_check.rules())
         shutil.rmtree(PENDING, ignore_errors=True); PENDING.mkdir(parents=True); shutil.move(site, PENDING / "site")
     finally:
         shutil.rmtree(root, ignore_errors=True)
@@ -118,7 +130,7 @@ def rehearse(a):
     (PENDING / "state.json").write_text(json.dumps({"digest": mark, "commit": commit, "source": a.source, "branch": a.branch, "blocked": blocked, "new": got["new"]}, ensure_ascii=False, indent=1))
     came = f"来源 {a.source} 的 {a.branch}，提交 {commit[:9]}" + ("" if (a.source, a.branch) == (SOURCE, BRANCH) else "。不是默认来源，只能看，推不上去")
     lines = [f"# Wiki 演练 {mark}，{came}", "", f"语料库 {n} 篇。整站 {len(pages(PENDING / 'site'))} 页、{got['images']} 张图、{size:.0f} MB。", ""]
-    for k, v in ({"新增的页面": got["new"], "消失的页面": got["gone"], "正文变了的页面": got["changed"]} | stop | {"扫到的词，在这次新上线或改过的页面里": [h for x, h in hits if x], "扫到的词，线上本来就有的页面里": [h for x, h in hits if not x]}).items():
+    for k, v in ({"新增的页面": got["new"], "消失的页面": got["gone"], "正文变了的页面": got["changed"]} | stop | {"扫到的词，在这次新上线或改过的页面里": [h for x, h in hits if x == "新"], "扫到的词，线上本来就有的页面里": [h for x, h in hits if x == "旧"], "扫到的词，在页面以外的内容里": [h for x, h in hits if x == "外"], "没扫的": unread}).items():
         lines += [f"## {k} {len(v)}", "", *(f"- {x}" for x in v), ""]
     (PENDING / "report.md").write_text("\n".join(lines))
     print(f"演练好了，没有推送。指纹 {mark}\n{came}\n新增 {len(got['new'])}、消失 {len(got['gone'])}、正文变了 {len(got['changed'])}；扫到 {len(hits)} 处要逐条看\n" + (f"不能上线：{'、'.join(blocked)}\n" if blocked else "") + f"报告：{PENDING}/report.md")

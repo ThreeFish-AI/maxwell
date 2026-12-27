@@ -1,7 +1,7 @@
 """negentropy 做过的视频，原样收进家目录 data/videos/。它们是成品，不重制；原件只读，不动。只用标准库。
 
   videos.py pull     收三样：finished/ 成片、字幕和配音，source/ 每集的内容工程，takes/ 配音原始素材
-                     可以重复跑：前后两样只加不删，source/ 跟仓库走；收完拿原件逐个比对，写 SHA256SUMS 和 README.md
+                     可以重复跑：前后两样不删文件，同名的会用原件盖掉；source/ 跟仓库走；收完拿原件逐个比对，写 SHA256SUMS 和 README.md
   videos.py check    家里这份跟 SHA256SUMS 逐个对，几秒
 
 只收 SERIES 里列的系列。同一块盘上用 APFS 克隆，几乎不占空间。

@@ -23,7 +23,7 @@ description: 改代码、修缺陷、实现功能、跑到通过为止、建定�
 
 写一条命令：缺陷还在就退出码非 0，修好就是 0。它要测到主人在意的那个结果，不是「测试文件存在」这种替身。要新写脚本就由我写，放在 `data/checks/<任务>/`，命令里用绝对路径，不交给执行者写。
 
-`LOOP new` 立契约，它自动保护命令里提到的文件（仓库外的记哈希）、每一层的 Makefile、conftest.py、pytest.ini、tox.ini 和 CI 配置，新加一个也算动过；`pyproject.toml`、`package.json` 这类常要改的只提醒，先亲眼看 diff。别的用 `--protect` 补。把打印出来的指纹记到 Item。
+`LOOP new` 立契约，它自动保护命令里从仓库根写起的文件（仓库外的记哈希；`cd` 之后的相对路径、目录、点开头的路径认不出，用 `--protect` 补）、每一层的 Makefile、conftest.py、pytest.ini、tox.ini 和 CI 配置，新加一个也算动过；`pyproject.toml`、`package.json` 这类常要改的只提醒，先亲眼看 diff。别的用 `--protect` 补。把打印出来的指纹记到 Item。
 
 过关：在没改过的 worktree 上 `LOOP judge` 一次，结果是「不通过」，而且失败的原因就是要修的那件事，不是缺依赖。
 
@@ -31,14 +31,14 @@ description: 改代码、修缺陷、实现功能、跑到通过为止、建定�
 
 一件事从头到尾一个 worker，不拆成几件：独立 worktree，Claude Code + Sonnet 5.6 + max。先 `LOOP fence --worktree <路径>`，没放好不派；活里要试跑 `claude -p` 的，加 `--allow-claude`。说明里写全：目标，不做什么，验收命令，不能动的文件。怎么查、怎么改由它自己深挖，做到 PR 开好、检查全绿再交回来。推送前它自己扫一遍，有命中就停下来告诉我，命令在模板里。
 
-过关：`fence` 说放好了，回执显示 worker 已经开工，Item 挂上了它。
+过关：`fence` 说放好了，回执显示 worker 已经开工，Item 挂上了它；说明里写明 PR 开好、检查全绿交回来才算交活，没有「不开 PR」「不推送」。
 
 ## 3. 审 PR
 
 worker 把 PR 交回来后，按顺序来：
 
 1. `LOOP judge`：先查隔离设置和受保护的文件有没有被动过，再跑验收命令。
-2. 派一个新的 `reviewer`，只给目标、`diff.patch` 和 `check.log`，不给 worker 的自述。结果存成文件，`LOOP review` 记下。
+2. 单开一个评审 worker（做法见 worker.md），只给目标、`diff.patch` 和 `check.log`，不给写代码那个的自述。结果用 `LOOP review` 记下。
 3. 自己把 diff 读一遍，`LOOP cost` 记花费。改了页面的，自己打开 worker 交的截图看一遍，没有截图不算做完。
 4. `LOOP next` 给结论，照它做：
    - **达标**：去第 4 步。
@@ -71,5 +71,10 @@ worker 把 PR 交回来后，按顺序来：
 每次都先问主人：几点、做什么、没事时要不要吭声。一个请求一条定时。
 
 - 先跑 `orca automations trigger-options --bot <我的名字>` 看有哪些触发方式。
+- 名字要让主人一眼看出它做什么，「暂停任务巡检：收尾与推进」行，「巡检」不行。
 - 定时开的是新会话，不记得这次对话。提示词写全：读哪个 Skill，交什么，失败怎么办，没事就只回 `NO_REPLY`。路径用家目录下的相对路径。
 - 建好先 `orca automations run <id>` 手动跑一次，看到真结果才算建成。
+
+## 巡检
+
+名下停着的活，能清的清，没人接的接上，该主人定的说清楚。定时「暂停任务巡检：收尾与推进」每半小时看一遍，主人说「看看手上停着的」也照 [references/patrol.md](references/patrol.md) 做。

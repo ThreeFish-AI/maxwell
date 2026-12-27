@@ -18,7 +18,8 @@ import kb, pdfcheck, web
 
 STAGING = kb.DATA / "staging"
 ENGINE = kb.REPO / "apps/negentropy-perceives"
-KEEP = ("PATH", "HOME", "TMPDIR", "LANG", "HF_HOME", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY")
+KEEP = ("PATH", "HOME", "TMPDIR", "LANG", "HF_HOME")
+PROXIES = ("HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY")  # 大小写两种写法都认、都给
 STEP = 40
 SLOW = 15  # mineru 一页约 30 秒，转换器给它一段 600 秒，超时就是空的
 CUT = "import sys, fitz; src, out, a, b = sys.argv[1:]; d = fitz.open(); d.insert_pdf(fitz.open(src), from_page=int(a), to_page=int(b) - 1); d.save(out)"
@@ -42,7 +43,9 @@ def picture(data):
 def engine(*args, timeout):
     """借用 negentropy-perceives 已经装好的环境，不改它。它会在当前目录留一个 output 文件夹，所以放到临时目录里跑。
     环境变量只给用得上的几个，key 不带；代理地址里有密码的也不带。没有套沙箱。"""
-    env = {k: v for k, v in os.environ.items() if k in KEEP and not (k.endswith("PROXY") and "@" in v)}
+    env = {k: v for k, v in os.environ.items() if k in KEEP}
+    for k in PROXIES:
+        if (v := os.environ.get(k) or os.environ.get(k.lower())) and "@" not in v: env[k] = env[k.lower()] = v
     with tempfile.TemporaryDirectory() as cwd:
         return subprocess.run(["uv", "run", "--no-sync", "--project", str(ENGINE), *args], capture_output=True, text=True, timeout=timeout, cwd=cwd, env=env)
 

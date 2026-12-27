@@ -21,7 +21,7 @@ description: 把想清楚的东西讲给人听：报告、配图、数据图、�
 | 架构、流程、时序、状态图 | `archify`，过它的 `finalize --quality showcase` |
 | 数据图 | `dataviz` |
 | 把一份材料给外行讲透 | `internalization` 的精读 |
-| 科普视频 | `vibe-video`，做法和规矩只认它。觉得它缺什么、错什么，去它的仓库 `ThreeFish-AI/vibe-video` 走 `rsi` 开 PR，这里不另写。negentropy 做过的 30 集是成品，原样存在 `data/videos/`（先看里面的 `README.md`），不重制，主人点名哪一集才动；新片交付后跑 `python3 skills/influence/scripts/videos.py pull` 收进来 |
+| 科普视频 | `vibe-video`，做法和规矩只认它。觉得它缺什么、错什么，去它的仓库 `ThreeFish-AI/vibe-video` 走 `rsi` 开 PR，这里不另写。negentropy 做过的 30 集是成品，原样存在 `data/videos/`（先看里面的 `README.md`），不重制，主人点名哪一集才动；新片交付后跑 `python3 skills/influence/scripts/videos.py pull` 收进来（只收脚本里 `SERIES` 列的系列和开场片，新系列先加进去） |
 | 一段配音 | `vibe-tts` |
 | 整篇翻译 | 先读 [references/translate.md](references/translate.md) |
 | 改掉 AI 腔 | `humanizer` |
@@ -43,7 +43,7 @@ description: 把想清楚的东西讲给人听：报告、配图、数据图、�
 
 ## 4. 换个人读
 
-给一份正式的报告或长文，派一个新的 `reviewer`，只给成稿和第 1 步那三个问题，让它照文章回答。答错或答不上来的地方改文章，改完换新的再问一次。
+给一份正式的报告或长文，单开一个评审 worker（做法见 [worker.md](../action/references/worker.md)），只给成稿和第 1 步那三个问题，让它照文章回答。答错或答不上来的地方改文章，改完换新的再问一次。
 
 过关：三个问题都答对。短消息、单张图不走这步。
 

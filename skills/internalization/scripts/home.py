@@ -10,7 +10,7 @@ import argparse, datetime as dt, difflib, hashlib, io, json, os, pathlib, re, sh
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])
 SNAPS = HOME / "data/archive/snapshots"
 KEEP = 30
-WATCH = ["SOUL.md", "MEMORY.md", "memory", "skills", ".claude/settings.json", ".claude/agents", "data/brief/config", "data/wiki", "data/checks", "data/ledger", "data/private-terms.txt", "data/private-patterns.txt", "data/settings-must.json"]
+WATCH = ["SOUL.md", "MEMORY.md", "memory", "skills", ".claude/settings.json", ".claude/agents", "data/brief/config", "data/wiki", "data/checks", "data/ledger", "data/private-terms.txt", "data/private-patterns.txt", "data/settings-must.json", "data/index/public-refs.json"]
 SKIP = re.compile(r"(^|/)(__pycache__|pending|\.DS_Store|\.env[^/]*|credentials[^/]*|secrets\.[^/]*|[^/]*\.(pem|key|p12|pfx|pyc))(/|$)")
 ORCA = os.environ.get("ORCA_CLI_COMMAND") or "orca"
 

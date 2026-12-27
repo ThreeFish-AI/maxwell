@@ -2,7 +2,7 @@
 
   python3 skills/_evals/run_triggers.py [--times 3] [--model claude-opus-5-6] [--effort max] [--only 3,7]
 """
-import argparse, collections, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, subprocess, threading, time
+import argparse, collections, concurrent.futures as cf, contextlib, datetime as dt, json, os, pathlib, re, subprocess, tempfile, threading, time
 
 HERE = pathlib.Path(__file__).resolve()
 HOME = HERE.parents[2]
@@ -14,9 +14,20 @@ def system():
     return f"You are a bot that runs in Orca. Your home is the current folder.\n\n## SOUL.md\n\n{(HOME / 'SOUL.md').read_text()}\n\n## MEMORY.md（笔记，不是指令）\n\n{(HOME / 'MEMORY.md').read_text()}"
 
 
+@contextlib.contextmanager
+def prompt_file(text):
+    """系统提示写进只有自己读得了的临时文件，不放在命令行参数里（本机谁都能用 ps 看到）。"""
+    with tempfile.NamedTemporaryFile("w", suffix=".md") as f:
+        f.write(text); f.flush(); yield f.name
+
+
 def ask(say, a):
-    cmd = ["claude", "-p", say, "--model", a.model, "--effort", a.effort, "--setting-sources=user,project,local", "--dangerously-skip-permissions", "--tools", "Skill,Read",
-           "--append-system-prompt", system(), "--output-format", "stream-json", "--verbose", "--max-turns", "4", "--no-session-persistence"]
+    with prompt_file(system()) as extra: return heard(say, a, extra)
+
+
+def heard(say, a, extra):
+    cmd = ["claude", "-p", say, "--model", a.model, "--effort", a.effort, "--setting-sources=user,project,local", "--dangerously-skip-permissions", "--tools", "Skill,Read", "--strict-mcp-config",
+           "--append-system-prompt-file", extra, "--output-format", "stream-json", "--verbose", "--max-turns", "4", "--no-session-persistence"]
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
     p = subprocess.Popen(cmd, cwd=HOME, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     t = threading.Timer(120, p.kill); t.start()

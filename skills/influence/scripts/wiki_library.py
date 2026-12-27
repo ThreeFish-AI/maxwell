@@ -22,7 +22,8 @@ def whole(d, corpus, out):
         f = (home / m[2]).resolve()
         if not f.is_relative_to((home / "assets").resolve()): raise SystemExit(f"{d['corpus']} 引用的图不在它自己的 assets/ 里：{m[2]}")
         if not f.is_file(): raise SystemExit(f"{d['corpus']} 引用的图不在：{m[2]}")
-        if not picture(f.read_bytes()): raise SystemExit(f"{d['corpus']} 引用的不是图片：{m[2]}")
+        if not (kind := picture(f.read_bytes())): raise SystemExit(f"{d['corpus']} 引用的不是图片：{m[2]}")
+        if kind == ".svg" or f.suffix.lower() == ".svg": raise SystemExit(f"{d['corpus']} 引用了 SVG：{m[2]}。SVG 能带脚本，不上站，先转成 PNG")
         used.add(f); return f"{m[1]}/assets/{key}/{f.name}{m[3]}"
     body = TAIL.sub("\n", (home / "doc.md").read_text())
     body = re.sub(r"(!\[[^\]]*\]\()(assets/[^)\s]+)([)\s])", local, body); body = re.sub(r'(<img[^>]+src=")(assets/[^"]+)(")', local, body)
