@@ -31,20 +31,6 @@ echo "✅ uv found"
 echo "📦 Installing dependencies (including dev group)..."
 uv sync --group dev
 
-# Install git pre-commit hooks
-echo "🪝 Installing pre-commit hooks..."
-uv run pre-commit install
-echo "✅ Pre-commit hooks installed"
-
-# Copy environment configuration if it doesn't exist
-if [ ! -f .env ]; then
-    echo "📝 Creating environment configuration..."
-    [ -f .env.example ] && cp -n .env.example .env 2>/dev/null || echo "skip: .env.example 不存在"
-    echo "✏️  Please edit .env file to configure your settings"
-else
-    echo "ℹ️  .env file already exists"
-fi
-
 # Install playwright browsers if playwright is available
 echo "🌐 Setting up browser dependencies..."
 if uv run python -c "import playwright" 2>/dev/null; then
@@ -57,11 +43,9 @@ fi
 echo "✅ Setup complete!"
 echo ""
 echo "Next steps:"
-echo "1. Edit .env file with your configuration"
-echo "2. Run: uv run negentropy-perceives"
+echo "1. Run: uv run negentropy-perceives"
 echo ""
 echo "For development:"
 echo "- Format code: uv run ruff format src/negentropy/perceives/ tests/"
 echo "- Run tests: uv run pytest"
 echo "- Type check: uv run mypy src/negentropy/perceives/"
-echo "- Run all pre-commit checks: uv run pre-commit run --all-files"
