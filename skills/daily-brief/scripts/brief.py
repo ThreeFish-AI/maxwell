@@ -1,5 +1,5 @@
 """每日简报的采集脚本：status（今天要出什么）、collect（每日候选）、hot（近 30 天热点）、ask（查一个话题）、done（检查并登记已报）、tools（对第三方工具的版本）。"""
-import argparse, concurrent.futures as cf, contextlib, datetime as dt, gzip, html, io, json, os, pathlib, re, shutil, signal, socket, subprocess, sys, urllib.parse
+import argparse, concurrent.futures as cf, contextlib, datetime as dt, errno, gzip, html, io, json, os, pathlib, re, shutil, signal, socket, stat, subprocess, sys, urllib.parse
 
 sys.dont_write_bytecode = True
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / s / "scripts") for s in ("perception", "influence")]
@@ -97,13 +97,17 @@ def isolated(cmd, timeout, cwd=None, read=(), write=(), **extra):
 
 
 def theirs(path, root):
-    """第三方工具写的、或它报出来的文件。可能是软链，解开后不在给它写的目录里就不读。
-    工具跑的时候能把自己写得进的目录换成软链，读之前从 root 到 BOX 再查一遍。"""
-    for d in [BOX, *(x for x in (root, *root.parents) if x.is_relative_to(BOX))]:
-        if d.is_symlink(): raise RuntimeError(f"{d.name}/ 换成了软链，没读")
-    p = pathlib.Path(path).resolve()
-    if not (p.is_relative_to(root.resolve()) and p.is_file()): raise RuntimeError(f"工具给的文件不在 {root.name}/ 里，没读")
-    return p.read_text()
+    """第三方工具写的、或它报出来的文件。工具跑的时候能把自己写得进的目录换成软链，所以路径上任何一层是软链就打不开（O_NOFOLLOW_ANY）。
+    BOX 上面那几层它改不动，先解开，家目录本身挂在软链下面不误伤。"""
+    box = BOX.parent.resolve() / BOX.name
+    p = pathlib.Path(path)
+    if p.is_relative_to(BOX): p = box / p.relative_to(BOX)
+    if ".." in p.parts or not p.is_relative_to(box / root.relative_to(BOX)): raise RuntimeError(f"工具给的文件不在 {root.name}/ 里，没读")
+    try: fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW_ANY | os.O_NONBLOCK)
+    except OSError as e: raise RuntimeError("工具给的文件这条路上换成了软链，没读" if e.errno == errno.ELOOP else f"工具给的文件打不开（{e.strerror}），没读")
+    with open(fd) as f:
+        if not stat.S_ISREG(os.fstat(fd).st_mode): raise RuntimeError("工具给的不是普通文件，没读")
+        return f.read()
 
 
 def horizon(hours):
@@ -351,15 +355,15 @@ def scanner():
 def private_hits(raw):
     """公开扫描的规则，加 private-notes 里的公司项目名。回（[(行号, 类别)]，没查哪几样），不带命中的字。"""
     pc, skipped = scanner(), []
-    names = pc.noted_names()
+    names = [pc.readings(n) for n in pc.noted_names()]
     # 项目名不进这份规则：链接地址里的不查，下面单独按去掉链接的正文查
-    if pc.NOTES.exists() or pc.TERMS.exists(): rules = pc.rules(named=False)  # 自己的家目录：词表缺了就停
-    else: rules = [*pc.secrets(named=False), ("不该公开的措辞", re.compile(pc.INSIDE))]; skipped.append("没查词表：没有 data/private-terms.txt")
+    if pc.NOTES.exists() or pc.TERMS.exists(): rules = pc.rules(named_too=False)  # 自己的家目录：词表缺了就停
+    else: rules = [*pc.secrets(False), ("不该公开的措辞", re.compile(pc.INSIDE))]; skipped.append("没查词表：没有 data/private-terms.txt")
     if not pc.NOTES.exists(): skipped.append("没查项目名：没有 data/private-notes.md")
     line = lambda t, m: t.count("\n", 0, m.start()) + 1
     hits = {(line(t, m), kind) for t in pc.reads(raw)[0] for kind, m in pc.hunt(rules, t)}
     prose = URL.sub("", raw.decode(errors="replace")).encode()  # 链接地址里的不查项目名：第三方网址里常有这类词
-    hits |= {(line(t, m), "公司项目名") for t in map(pc.plain, pc.reads(prose)[0]) for rx in map(pc.name_rx, names) for m in rx.finditer(t)}
+    hits |= {(pc.lineno(m), "公司项目名") for t in pc.reads(prose)[0] for bare in [pc.plain(t)] for rx in names for m in pc.named(rx, t, bare)}
     return sorted(hits), skipped
 
 

@@ -41,7 +41,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 | [data/brief/config/](data/brief/config/horizon.json) | 每日简报的新闻来源 |
 | [corpus/](corpus/) | 收录的原文，见下一节 |
 
-除了视频，家目录里的内容都进这个仓库（[repo.py](skills/internalization/scripts/repo.py)）：原文、记忆 `MEMORY.md`、`data/`、`memory/`。下面几类不进：密钥和扫描词表、隔离设置、会话记录（`.jsonl`，手写的评测题和自己的账本除外）和压缩包、`data/brief/sandbox/`（采集的原始数据）、主人扣下的（名单只在本机）、没点过头的语料。扫描命中的一律不推，看不了的图和大文件要主人看过才放行。合进 main 的改动只能用 `repo.py pull` 拿回家，`docs/`、`apps/` 也走它：两边都改过的文件，合好后用 `--mine` 点名留家里的。`repo.py saw` 只认状态（PR 关了、分支没了、main 被倒回、别人往分支上推过），分支上别人改过、家里又不一样的文件同样要用 `--mine` 逐个点名。
+除了视频，家目录里的内容都进这个仓库（[repo.py](skills/internalization/scripts/repo.py)）：原文、记忆 `MEMORY.md`、`data/`、`memory/`。下面几类不进：密钥和扫描词表、隔离设置、会话记录（`.jsonl`，手写的评测题和自己的账本除外）和压缩包、`data/brief/sandbox/`（采集的原始数据）、主人扣下的（名单只在本机）、没点过头的语料。扫描命中的一律不推，看不了的图和大文件要主人看过才放行。合进 main 的改动只能用 `repo.py pull` 拿回家，`docs/`、`apps/` 也走它：两边都改过的文件，合好后用 `--mine` 点名留家里的；没拿回家之前 `repo.py push` 不推。`repo.py saw` 只认状态（PR 关了、分支没了、main 被倒回、别人往分支上推过），分支上别人改过、家里又不一样的文件同样要用 `--mine` 逐个点名。换电脑时把 `data/` 下 `private-` 开头的几份一起带走。
 
 ## 收录的原文
 

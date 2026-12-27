@@ -370,9 +370,10 @@ class Loop(unittest.TestCase):
 
     def test_不要不用别无需这些写法也拦_不推主分支和命中不推放行(self):
         for text in ("不要开 PR", "不用开 PR", "别开 PR", "无需开 PR", "不必开 PR", "不要提 PR", "不提 PR", "不要推送", "别推送", "无需推送", "不推送，只提交",
-                     "命中与否都不推送", "扫到扫不到都不推送", "不管有没有命中都不推送", "不推送到主分支和任何其他分支", "不推送到 main 以及工作分支", "不推送到 main 、任何分支"):
+                     "命中与否都不推送", "扫到扫不到都不推送", "不管有没有命中都不推送", "不推送到主分支和任何其他分支", "不推送到 main 以及工作分支", "不推送到 main 、任何分支",
+                     "不推送到 main 分支和任何其他分支", "不推送到主分支（工作分支也一样）", "不推送到 main 分支、功能分支", "不推送到 maintenance 分支", "扫到扫不到的话不推送", "扫到与否，一律不推送到任何地方"):
             with self.assertRaisesRegex(SystemExit, "PR 就开到哪个仓库", msg=text): loop.whole("改好", text)
-        for text in ("不推送到 main，一律走 PR", "不要推送到主分支", "扫到命中不推送", "扫到密钥就不推送", "命中了就不推送", "扫到时不推送", "分别开 PR", "不得不开 PR 时照开", "要不要开 PR 等主人定", "开 PR 推送到工作分支"):
+        for text in ("不推送到 main，一律走 PR", "不要推送到主分支", "扫到命中不推送", "扫到密钥就不推送", "命中了就不推送", "扫到时不推送", "扫到密钥不推送", "有命中的先不推送", "扫到密钥一律不推送", "不推送到 main 分支", "不推送到 master。", "分别开 PR", "不得不开 PR 时照开", "要不要开 PR 等主人定", "开 PR 推送到工作分支"):
             loop.whole("改好", text)
 
 
@@ -1620,7 +1621,7 @@ class Brief(unittest.TestCase):
         box = pathlib.Path(tempfile.mkdtemp(dir=HOME)); raw, tmp = box / "horizon", box / "tmp"; raw.mkdir(); tmp.mkdir()
         outside = box / "outside.json"; outside.write_text(json.dumps({"nominations": [{"heuristic_name": "外面的", "engagement_by_source": {}, "sources": []}], "items": []}))
         (raw / "ok.json").write_text("[]"); (raw / "link.json").symlink_to(outside)
-        with unittest.mock.patch.object(brief, "RAW", raw), unittest.mock.patch.object(brief, "TMP", tmp):
+        with unittest.mock.patch.object(brief, "BOX", box), unittest.mock.patch.object(brief, "RAW", raw), unittest.mock.patch.object(brief, "TMP", tmp):
             for artifact, ok in ((raw / "ok.json", True), (outside, False), (raw / "link.json", False), (pathlib.Path("/dev/zero"), False)):
                 back = types.SimpleNamespace(returncode=0, stdout=json.dumps({"data": {"artifact": str(artifact)}}), stderr="")
                 with unittest.mock.patch.object(brief, "isolated", lambda *a, **k: back):
@@ -1667,6 +1668,8 @@ class Brief(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "软链"): brief.theirs(root / ("f.json" if root.name == "sub" else "sub/f.json"), root)
         (d / "box2").symlink_to(d / "else")
         with unittest.mock.patch.object(brief, "BOX", d / "box2"), self.assertRaisesRegex(RuntimeError, "软链"): brief.theirs(d / "box2/sub/f.json", d / "box2/sub")
+        (d / "over").symlink_to(d); (d / "real/tmp").mkdir(parents=True); (d / "real/tmp/f.json").write_text("自己的")  # BOX 上面是软链不算事
+        with unittest.mock.patch.object(brief, "BOX", d / "over/real"): self.assertEqual(brief.theirs(d / "over/real/tmp/f.json", d / "over/real/tmp"), "自己的")
 
     def test_代理大小写都认_不接终端_超时整组停(self):
         d = pathlib.Path(tempfile.mkdtemp(dir=HOME)).resolve(); got = {}; stopped = []

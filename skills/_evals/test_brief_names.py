@@ -1,5 +1,5 @@
 """简报登记前那道检查：公开扫描和公司项目名。名字和词全是现编的。python3 -I test_brief_names.py"""
-import contextlib, importlib.util, io, os, pathlib, sys, tempfile, types, unittest, unittest.mock
+import contextlib, importlib.util, io, os, pathlib, re, sys, tempfile, types, unittest, unittest.mock
 
 HOME = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-test-"))
 os.environ["MAXWELL_HOME"] = str(HOME)
@@ -82,6 +82,42 @@ class BriefNames(unittest.TestCase):
 
     def test_复数和加粗在简报里也拦(self):
         for s in ("Zorblat Tide Tables", "Wickers", "Zorblat **Tide** Table", "Ｗｉｃｋｅｒ"): self.assertEqual(self.done(f"跟 {s} 有关。")[0], 1, s)
+
+    def test_记号把名字和旁边的字粘住也拦_简报和全仓一样(self):
+        """上一版拦得住的一种不少；每一种都是洗过以后会跟旁边粘成一个词的。"""
+        pc = brief.scanner(); rules = pc.rules()
+        stuck = ["Zorblat Tide Table™ 上线", "①Wicker 上线", "接入 Wicker¹ 了", "Wicker² 版", "Wicker℠ 服务", "Wickerª 版", "½Wicker", "the`Wicker` 接口", "Wicker`api` 接口",
+                 "the\u200bWicker", "Wicker\u200bapi", "v2**Wicker**", "**Wicker**v2"]
+        for s in stuck:
+            with self.subTest(s):
+                self.assertEqual(self.done(f"跟 {s} 有关。")[0], 1); got = list(pc.scan("x.md", s, rules)); self.assertEqual(len(got), 1, got); self.assertIn("自己配的写法", got[0])
+        self.assertEqual(len(list(pc.scan("x.md", "还有 **Wicker** 那边", rules))), 1, "原文报过的那一行，洗过的那份不再报")
+
+    def test_名字中间的长短横_链接和引用折行也认(self):
+        pc = brief.scanner(); rules = pc.rules()
+        for s in ("Zorblat\u2013Tide\u2013Table", "Zorblat\u2011Tide Table", "Zorblat\u2014Tide Table", "Zorblat [Tide](https://example.org/x) Table", "> Zorblat Tide\n> Table", "> > Zorblat Tide\n> > Table"):
+            with self.subTest(s):
+                self.assertEqual(len(list(pc.scan("x.md", s, rules))), 1); self.assertEqual(self.done(f"跟 {s} 有关。")[0], 1)
+
+    def test_清单里的名字自带全角或兼容字符_原样和半角都对得上(self):
+        NOTES.write_text("- 公开词：云帆系统Ⅱ、潮汐平台²、ＡＢ中台、Kiln！X。\n"); pc = brief.scanner(); rules = pc.rules()
+        for s in ("云帆系统Ⅱ", "云帆系统II", "潮汐平台²", "潮汐平台2", "ＡＢ中台", "AB中台", "Kiln！X", "Kiln!X"):
+            with self.subTest(s):
+                self.assertEqual(self.done(f"跟 {s} 有关。")[0], 1); self.assertTrue(list(pc.scan("x.md", f"跟 {s} 有关", rules)))
+
+    def test_上一版拦得住的写法_现在一种不少(self):
+        """上一版只拿原文比。名字前后换着拼，凡是那样比得上的，现在一样比得上。"""
+        def before(name):
+            words = name.split()
+            body = re.escape(name) if len(words) == 1 else r"(?i:" + r"[\s_-]*".join(map(re.escape, words)) + ")"
+            if len(words) > 1 and words[-1].endswith("s"): body = body[:-1] + "?)"
+            return re.compile(f"(?<![A-Za-z0-9]){body}(?![A-Za-z0-9])")
+        pc, edges, old = brief.scanner(), ["", " ", "™", "①", "¹", "²", "℠", "ª", "½", "`", "*", "**", "_", "\u200b", "\u00ad", "（", "。", "中", "-", "[", "](x)", "> ", "Ａ", "１"], 0
+        for name in ("Wicker", "Zorblat Tide Table", "Glim Kilns"):
+            was, now = before(name), pc.readings(name)
+            for s in (f"{a}{name}{b}" for a in edges for b in edges):
+                if was.search(s): old += 1; self.assertTrue(pc.named(now, s, pc.plain(s)), ascii(s))
+        self.assertGreater(old, 1000, "对照本身得真的比到东西")
 
     def test_清单里的项目名一个不漏(self):
         note = "- 公开词：Zorblat Tide Table（潮汐表、养蜂（中蜂））、Wicker(weaving, reeds)、Glim Kilns。后面的话不算。\n别的行。\n"

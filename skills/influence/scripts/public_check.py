@@ -89,18 +89,33 @@ def project_names(note):
 
 
 def name_rx(name):
-    """单独一个词的容易误伤：大小写一致、整词才算。几个词的不分大小写，连着写、用连字符或下划线也认。
-    末尾多一个 s 照认；几个词的、末词本来带 s 的，不带也认（单个词去掉 s 常是另一个词，不认）。拿去比之前先过 plain()。"""
+    """单独一个词的容易误伤：大小写一致、整词才算。几个词的不分大小写，连着写、用连字符（含各种长短横）或下划线也认。
+    末尾多一个 s 照认；几个词的、末词本来带 s 的，不带也认（单个词去掉 s 常是另一个词，不认）。比洗过的那份正文时，名字也先过 plain()。"""
     words = name.split()
     if len(words) > 1: words[-1] = re.sub(r"(?<=..)[sS]$", "", words[-1])
-    body = r"[\s_-]*".join(map(re.escape, words))
+    body = r"[\s_\-\u2010-\u2015]*".join(map(re.escape, words))
     return re.compile(f"(?<![A-Za-z0-9])(?:{body if len(words) == 1 else f'(?i:{body})'})(?i:s)?(?![A-Za-z0-9])")
 
 
 def plain(text):
-    """比项目名之前：全角转半角，去掉零宽字符和加粗、代码记号。下划线夹在词中间的留着。行数不变。"""
-    text = unicodedata.normalize("NFKC", text)
+    """项目名的另一种读法：链接换成链接文字，去掉行首引用记号、零宽字符和加粗、代码记号，全角转半角。下划线夹在词中间的留着。行数不变。"""
+    text = re.sub(r"\[([^\[\]\n]*)\]\([^()\s]*\)", r"\1", re.sub(r"(?m)^[ \t]*(?:>[ \t]*)+", "", unicodedata.normalize("NFKC", text)))
     return re.sub(r"[*`\u00ad\u200b-\u200f\u2060\ufeff]|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])", "", text)
+
+
+def readings(name):
+    """一个项目名两种比法：原名比原文，洗过的名字比洗过的正文。记号会把名字和旁边的字粘成一个词，所以原文这一遍不能省。"""
+    return name_rx(name), name_rx(plain(name))
+
+
+def lineno(m):
+    return m.string.count("\n", 0, m.start()) + 1
+
+
+def named(rx, text, bare):
+    """一个项目名在 text（原文）和 bare（plain 过的）里的命中。洗过的那份只补原文那一行没报到的，免得一处报两行。"""
+    got = list(rx[0].finditer(text)); told = {lineno(m) for m in got}
+    return got + [m for m in rx[1].finditer(bare) if lineno(m) not in told]
 
 
 def noted_names():
@@ -113,19 +128,19 @@ def noted_names():
     return names
 
 
-def secrets(named=True):
-    """像密钥的写法：上面那些，加自己配的和公司项目名（named 为假不带项目名，调用的人自己查）。单个词的误伤了逐行记进 public-ok.txt 放行。"""
+def secrets(named_too=True):
+    """像密钥的写法：上面那些，加自己配的和公司项目名（named_too 为假不带项目名，调用的人自己查）。单个词的误伤了逐行记进 public-ok.txt 放行。"""
     own = [x for x in SHAPES.read_text().splitlines() if x.strip() and not x.startswith("#")] if SHAPES.exists() else []
-    return [(k, re.compile(v)) for k, v in [*SECRETS.items(), (NAMED, OLDER), (NAMED, SPACED)]] + [(QUIET, re.compile(x, re.I)) for x in own] + [(Name(), name_rx(n)) for n in (noted_names() if named else [])]  # 自己配的一条一个规则，叠在一起的两处都报得出
+    return [(k, re.compile(v)) for k, v in [*SECRETS.items(), (NAMED, OLDER), (NAMED, SPACED)]] + [(QUIET, re.compile(x, re.I)) for x in own] + [(Name(), readings(n)) for n in (noted_names() if named_too else [])]  # 自己配的一条一个规则，叠在一起的两处都报得出
 
 
-def rules(named=True):
+def rules(named_too=True):
     if not TERMS.exists():
         raise SystemExit(f"没有词表 {TERMS}，先建好再扫")
     words = [w.strip() for w in TERMS.read_text().splitlines() if w.strip() and not w.startswith("#")]
     if not words:
         raise SystemExit("词表是空的")
-    return [*secrets(named), ("不该公开的措辞", re.compile(INSIDE)), (WORDS, re.compile("|".join(map(re.escape, words)), re.I))]
+    return [*(secrets() if named_too else secrets(False)), ("不该公开的措辞", re.compile(INSIDE)), (WORDS, re.compile("|".join(map(re.escape, words)), re.I))]
 
 
 def real(value):
@@ -136,7 +151,7 @@ def real(value):
 
 
 class Name(str):
-    """项目名那几条规则的种类：打出来、放行都跟「自己配的写法」一样，只是比之前先过 plain()。"""
+    """项目名那几条规则的种类：打出来、放行都跟「自己配的写法」一样，只是原文和 plain() 过的两份都比。"""
     def __new__(cls): return super().__new__(cls, QUIET)
 
 
@@ -146,7 +161,7 @@ def hunt(rs, text):
     for kind, rx in rs:
         if isinstance(kind, Name):
             bare = plain(text) if bare is None else bare
-            yield from ((QUIET, m) for m in rx.finditer(bare))  # 行号照原文，列号照 plain() 过的
+            yield from ((QUIET, m) for m in named(rx, text, bare))  # 行号照原文，列号照命中所在的那份
             continue
         if kind != QUIET:
             yield from ((kind, m) for m in rx.finditer(text) if kind != NAMED or real(m[1]))
