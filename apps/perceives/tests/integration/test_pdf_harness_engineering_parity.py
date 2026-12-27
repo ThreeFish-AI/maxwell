@@ -20,6 +20,7 @@ import re
 from pathlib import Path
 
 import pytest
+import pytest_asyncio
 
 PDF_PATH = Path(os.environ.get("PERCEIVES_PARITY_PDF", ""))
 SIGNATURE_PATH = (
@@ -54,7 +55,7 @@ def expected_signature() -> dict:
     return json.loads(SIGNATURE_PATH.read_text(encoding="utf-8"))
 
 
-@pytest.fixture(scope="module")
+@pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def pipeline_result():
     """运行完整 Pipeline 并返回结果。仅运行一次，模块内多测共享。"""
     from negentropy.perceives.pipeline.convenience import run_pdf_pipeline
