@@ -1,31 +1,27 @@
 """negentropy 做过的视频，原样收进家目录 data/videos/。它们是成品，不重制；原件只读，不动。只用标准库。
 
-  videos.py pull     收三样：finished/ 成片、字幕和配音，source/ 每集的内容工程，takes/ 配音原始素材
-                     可以重复跑：前后两样不删文件，同名的会用原件盖掉；source/ 跟仓库走；收完拿原件逐个比对，写 SHA256SUMS 和 README.md
+  videos.py pull     收两样：finished/ 成片、字幕和配音，takes/ 配音原始素材
+                     可以重复跑：不删文件，同名的会用原件盖掉；收完拿原件逐个比对，写 SHA256SUMS 和 README.md
+                     source/ 是每集内容工程的正本，pull 只从它认集名，不动它
   videos.py check    家里这份跟 SHA256SUMS 逐个对，几秒
 
 只收 SERIES 里列的系列。同一块盘上用 APFS 克隆，几乎不占空间。
 """
-import concurrent.futures as cf, datetime as dt, hashlib, io, json, os, pathlib, re, shutil, subprocess, sys, tarfile
+import concurrent.futures as cf, datetime as dt, hashlib, json, os, pathlib, re, subprocess, sys
 
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])
 OUT = HOME / "data/videos"
-REPO = HOME / "data/repos/negentropy"  # 指到本机克隆的软链，只读
-REF, TREE = "origin/feature/1.x.x", "apps/negentropy-influence"
 FILMS = pathlib.Path(os.environ.get("VIBE_VIDEO_DELIVER_ROOT") or "~/Documents/video").expanduser()
 TAKES = pathlib.Path(os.environ.get("VIBE_VIDEO_TTS_STORE") or "~/Library/Application Support/vibe-video/tts-store").expanduser()
 RENAMED = {"horizon-context": "拆解 Horizon Context：含义怎么治理、答案怎么可信"}  # 改过标题的集，成片还叫旧名字
 SERIES = ("agent-infra", "claude-code-chapters", "claude-code-explained", "context-layer", "self-evolution", "统一开场.mp4")
 
 
-def git(*args):
-    return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, check=True).stdout
-
-
 def episodes():
-    """仓库历史里出现过的集目录名，改过名的也算。"""
-    log = git("log", REF, "--format=", "--name-only", "--", "apps/*influence*", "apps/*video*").decode()
-    return {m[1] for m in re.finditer(r"(?m)/([^/\n]+)/(?:narration\.md|storyboard\.md|pipeline\.toml|video/package\.json)$", log)}
+    """source/ 里的集目录名（有旁白、分镜或画面工程的），加上收过素材的名字：改过名的旧系列不在 source/ 里。"""
+    rels = (f.relative_to(OUT / "source").as_posix() for f in (OUT / "source").rglob("*"))
+    named = {m[1] for r in rels if (m := re.search(r"(?:^|/)([^/]+)/(?:narration\.md|storyboard\.md|pipeline\.toml|video/package\.json)$", r))}
+    return named | {p.name for p in (OUT / "takes").glob("*")}
 
 
 def takes():
@@ -67,15 +63,7 @@ def pull():
             else:
                 want, have = digests(src), digests(dst)
                 wrong += [f"{kind}/{n}/{f}" for f, h in want.items() if have.get(f) != h]
-    commit = git("rev-parse", REF).decode().strip()
-    with tarfile.open(fileobj=io.BytesIO(git("archive", commit, TREE))) as t:
-        blobs = {m.name[len(TREE) + 1:]: t.extractfile(m).read() for m in t if m.isfile()}
-    shutil.rmtree(OUT / "source", ignore_errors=True)
-    for name, body in blobs.items():
-        f = OUT / "source" / name
-        f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_bytes(body)
-    for f in OUT.rglob(".DS_Store"): f.unlink()
+    for f in [*(OUT / "finished").rglob(".DS_Store"), *(OUT / "takes").rglob(".DS_Store")]: f.unlink()
     if wrong: sys.exit("跟原件不一样，没写清单：\n" + "\n".join(wrong[:20]))
     have = digests(OUT)
     have = {k: v for k, v in have.items() if k not in ("SHA256SUMS", "README.md")}
@@ -86,12 +74,12 @@ def pull():
     nofilm, notake = ("、".join(f"《{x}》" for x in g) or "没有" for g in gaps(have))
     (OUT / "README.md").write_text(f"""# negentropy 做过的视频
 
-成品，原样留存，不重制。主人点名要改哪一集，再按 `vibe-video` 去原仓改，改完重跑 `python3 skills/influence/scripts/videos.py pull`。
+成品，原样留存，不重制。主人点名要改哪一集，按 `vibe-video` 改 `source/` 里的工程，改完重跑 `python3 skills/influence/scripts/videos.py pull`。
 
 | 目录 | 是什么 | 从哪来 | 多少 |
 |---|---|---|---|
 | `finished/` | {films} 个视频，连同字幕和配音，各版本都在 | 本机的视频交付目录 | {row["finished"][0]} 个文件，{row["finished"][1]:,.0f} MB |
-| `source/` | 每集的取证、策划、逐字稿、分镜、画面源码，加实拍项目和分集表 `series.json` | negentropy 仓库 `{TREE}`，提交 `{commit[:9]}` | {row["source"][0]} 个文件，{row["source"][1]:,.0f} MB |
+| `source/` | 每集的取证、策划、逐字稿、分镜、画面源码，加实拍项目和分集表 `series.json` | 原来在 negentropy 仓库 `apps/negentropy-influence`，现在这份是正本 | {row["source"][0]} 个文件，{row["source"][1]:,.0f} MB |
 | `takes/` | 每句旁白合成出来的原始素材，按集目录名放；改过名的集，新名字是指到旧目录的软链 | vibe-video 的本机素材库 | {row["takes"][0]} 个文件，{row["takes"][1]:,.0f} MB |
 
 归档目录里没有成片的集：{nofilm}。素材库里没有配音素材的集：{notake}。

@@ -29,7 +29,7 @@ PATH = f"{NODE}:{USER}/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbi
 SHUT = """(deny lsopen)(deny appleevent-send)(deny job-creation)(deny user-preference-read)(deny user-preference-write)
 (deny mach-lookup (global-name-prefix "com.apple.pasteboard") (global-name-prefix "com.apple.windowserver"))
 (deny network-outbound (remote unix-socket) (remote ip "localhost:*"))(allow network-outbound (literal "/private/var/run/mDNSResponder"))
-(deny file-read-data (subpath "/Users") (subpath "/Volumes") (subpath "/private/tmp") (subpath "/private/var/tmp") (subpath "/private/var/folders") (subpath "/opt/homebrew/var") (subpath "/usr/local/var"))"""  # 不许叫系统在沙箱外面另开程序；剪贴板、屏幕、本机的端口、别的程序的 socket 和临时文件都碰不到，只留查域名的。brief.py 里也有一份
+(deny file-read-data (subpath "/Users") (subpath "/Volumes") (subpath "/private/tmp") (subpath "/private/var/tmp") (subpath "/private/var/folders") (subpath "/opt/homebrew/var") (subpath "/usr/local/var"))"""  # 不许叫系统在沙箱外面另开程序；剪贴板、屏幕、本机的端口、别的程序的 socket 和临时文件都碰不到，只留查域名的。sandbox.py 里也有一份
 
 
 def boxed(root, *cmd, read=(), write=(), **env):

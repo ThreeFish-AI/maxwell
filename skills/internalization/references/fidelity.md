@@ -52,20 +52,24 @@ IN redo <名字> --pages 8 --engine mineru
 
 ## 5. 改转换程序
 
-同一种毛病在三篇以上出现，或者每次都要手工补，才值得改。它在 negentropy 仓库的 `apps/negentropy-perceives`，算写仓库：先给主人方案，点头后走 `action`。旧巡检 57 条任务花了 970 美元，过线 16 篇，摊下来一篇约 60 美元，所以一次只修一种毛病。
+同一种毛病在三篇以上出现，或者每次都要手工补，才值得改。它在 `ThreeFish-AI/maxwell` 的 `apps/perceives`，算写仓库：先给主人方案，点头后走 `action`。旧巡检 57 条任务花了 970 美元，过线 16 篇，摊下来一篇约 60 美元，所以一次只修一种毛病。
 
-**验收命令**：在 `data/checks/<任务>/check.sh` 写两组，要修的页，加至少三篇本来就好的（防止改好这篇、弄坏别篇）：
+**验收命令**：在 `data/checks/<任务>/check.sh` 写两组，要修的页，加至少三篇本来就好的（防止改好这篇、弄坏别篇）。在 maxwell 的工作区根目录跑，转的是工作区里的代码，环境用装好的那份：
 
 ```bash
 set -e
+E=${MAXWELL_PERCEIVES_ENV:-$HOME/.local/share/attention/perceives}/.venv
+run() { PATH="$E/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD/apps/perceives/src" "$E/bin/python" -c 'from negentropy.perceives.cli.app import app; app()' "$@"; }
 one() {  # PDF 起始页 结束页
   d=$(mktemp -d); ln -s "$1" "$d/source.pdf"
-  uv run --project apps/negentropy-perceives perceives parse-pdf "$1" --page-start $(($2-1)) --page-end "$3" -m auto -o "$d/doc.md"
+  run parse-pdf "$1" --page-start $(($2-1)) --page-end "$3" -m auto -o "$d/doc.md"
   python3 <家目录>/skills/internalization/scripts/pdfcheck.py "$d" --pages "$2-$3"
 }
 one <家目录>/corpus/<坏的那篇>/source.pdf 11 16
 one <家目录>/corpus/<好的那篇>/source.pdf 1 10
 ```
+
+改到 `uv.lock` 的，先照它另装一份：`MAXWELL_HOME=$PWD MAXWELL_PERCEIVES_ENV=<临时目录> python3 -I <家目录>/skills/internalization/scripts/intake.py tools --install`，再让 `E` 指过去。
 
 有一页没转出来、丢了图表，或阅读顺序低于 0.85，就退出 1；补页不算数。先在没改过的 worktree 上跑一遍：坏的那篇应该是红的，好的那几篇本来就绿才放进来。0.85 只拿几篇试过：串栏的 0.79，正常的 0.96，有一篇好论文整篇只有 0.82。
 
