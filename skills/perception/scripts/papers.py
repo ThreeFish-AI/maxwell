@@ -39,10 +39,11 @@ def hugging(q, days):
 
 
 def arxiv(q, days):
-    """用搜索页，不用 API：API 常回 429。日期取首次提交日。"""
-    words = f'"{q}"' if " " in q else q
+    """用搜索页，不用 API：API 常回 429。日期取首次提交日。超过一年的按起止日期搜。"""
+    words, today = f'"{q}"' if " " in q else q, dt.date.today()
+    span = {"date-filter_by": "past_12"} if days <= 365 else {"date-filter_by": "date_range", "date-from_date": str(today - dt.timedelta(days=days)), "date-to_date": str(today + dt.timedelta(days=1))}
     page = get("https://arxiv.org/search/advanced?" + urllib.parse.urlencode({
-        "advanced": "", "terms-0-operator": "AND", "terms-0-term": words, "terms-0-field": "abstract", "date-filter_by": "past_12",
+        "advanced": "", "terms-0-operator": "AND", "terms-0-term": words, "terms-0-field": "abstract", **span,
         "date-date_type": "submitted_date_first", "abstracts": "show", "size": 100, "order": "-submitted_date"}))
     out = []
     for item in re.split(r'<li class="arxiv-result">', page)[1:]:

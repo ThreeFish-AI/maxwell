@@ -1,5 +1,5 @@
 """几处小毛病的自测：python3 -I test_small_fixes.py。全用临时目录，不碰真的语料库和仓库。"""
-import contextlib, datetime as dt, hashlib, importlib.util, io, json, os, pathlib, runpy, shutil, subprocess, sys, tempfile, types, unittest, unittest.mock
+import contextlib, datetime as dt, hashlib, importlib.util, io, json, os, pathlib, runpy, shutil, subprocess, sys, tempfile, types, unittest, unittest.mock, urllib.parse
 
 HOME = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-fix-")).resolve(); os.environ["MAXWELL_HOME"] = str(HOME)
 sys.dont_write_bytecode = True
@@ -619,6 +619,25 @@ class Cite(unittest.TestCase):
     def test_抽不出文字的归到要看(self):
         for n, pdf in enumerate((tiny_pdf(""), b"%PDF-1.4\n broken", tiny_pdf("7"))):
             code, out = self.cite(f"blank{n}.pdf", pdf, "cuts context use by 56 percent"); self.assertEqual(code, 0, out); self.assertIn("要看：", out); self.assertIn("抽不出文字", out); self.assertNotIn("不对：", out)
+
+
+papers = mod("perception/scripts/papers.py")
+
+
+class Papers(unittest.TestCase):
+    """--days 超过一年时 arXiv 也按这个天数搜。"""
+
+    def asked(self, days):
+        urls = []
+        with unittest.mock.patch.object(papers, "get", lambda url, *x, **k: urls.append(url) or ("" if "arxiv.org" in url else "[]")):
+            quiet(papers.search, "agent memory", days, 5)
+        return {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(next(u for u in urls if "arxiv.org" in u)).query).items()}
+
+    def test_超过一年按起止日期搜(self):
+        for days in (30, 365):
+            self.assertEqual(self.asked(days)["date-filter_by"], "past_12")
+        q, today = self.asked(900), dt.date.today()
+        self.assertEqual((q["date-filter_by"], q["date-from_date"], q["date-to_date"]), ("date_range", str(today - dt.timedelta(days=900)), str(today + dt.timedelta(days=1))))
 
 
 if __name__ == "__main__":
