@@ -685,6 +685,10 @@ class Reading(unittest.TestCase):
         for name in ("ok.md", "blob.bin", "alice"): self.assertNotIn(name, said)
         self.assertTrue(self.check({"docs/a/ok.md": "正常\n"})("本机路径").startswith("通过"))
 
+    def test_汉字紧挨着的路径也认得出(self):
+        said = self.check({"docs/a/紧挨.md": "见/Users/alice/code/x/的脚本，路径是/home/bob/y/。\n"})("本机路径")
+        self.assertTrue(said.startswith("不通过"), said); self.assertIn("紧挨.md", said)
+
     def test_带空格和中文的文件名逐个查到(self):
         said = self.check({"docs/a/中文 图.finalize-summary.json": '{"gates": {"a": "fail"}}', "docs/a/很大 的图.bin": b"x" * (1400 * 1024), "docs/a/好 图.finalize-summary.json": '{"gates": {"a": "pass"}}'})
         self.assertIn("中文 图.finalize-summary.json", said("四道门")); self.assertIn("2 张图", said("四道门")); self.assertIn("docs/a/很大 的图.bin", said("1,280 KiB"))

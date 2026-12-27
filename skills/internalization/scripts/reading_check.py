@@ -9,7 +9,7 @@ KEYS = ("title", "description", "sidebar_position", "as-of")
 BIG = 1280 * 1024  # 单个文件的上限，pre-commit 也拦
 PATCH = 800  # guided-learn 给外行补阙留的额度
 MEDIA = (".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".mp4", ".webm", ".mov", ".mkv", ".avi", ".gif", ".apng")  # 音频、视频、动图不进库
-LOCAL = re.compile(r"""(?<![\w.~-])/(?:Users|home)/[^/\s'"`<>{}()|*$\\]+/""")  # 本机路径；网址里的 /home/、<名字> 这样的占位不算
+LOCAL = re.compile(r"""(?<![A-Za-z0-9_.~-])/(?:Users|home)/[^/\s'"`<>{}()|*$\\]+/""")  # 本机路径；网址里的 /home/、<名字> 这样的占位不算
 
 
 def words(text):
