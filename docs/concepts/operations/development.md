@@ -58,7 +58,7 @@ python3 skills/internalization/scripts/repo.py look
 python3 skills/internalization/scripts/repo.py push --why '<type(Topic): 中文摘要;>' --new <文件或目录>
 ```
 
-`data/`、`memory/`、`MEMORY.md` 里新增和改过的文件每次都要用 `--new` 点名，别处只有新文件要点名。这三处第一次推还要过一份清点名单，只认你认过的：名单外的、清点以后改过的，列出来停下。`look` 列改动、点出要点名的、扫一遍，不推。先把结果给你看，你点头才 `push` 到工作分支，之后开 PR；扫描没命中是前提，不代替点头。超过 200 页或 40 万字的语料目录要在脚本里登记，没登记不推。推之前它会把要推的树导出来、按 README 的命令跑一遍，跑不通不推。
+`data/`、`memory/`、`MEMORY.md` 里新增和改过的文件每次都要用 `--new` 点名，别处只有新文件要点名。这三处第一次推还要过一份清点名单 `data/drafts/maxwell/data-releasable.tsv`（每行 blob 号、Tab、路径），只认你认过的：名单外的、清点以后改过的，列出来停下。`look` 列改动、点出要点名的、扫一遍，不推。先把结果给你看，你点头才 `push` 到工作分支，之后开 PR；扫描没命中是前提，不代替点头。超过 200 页或 40 万字的语料目录要在脚本里登记，没登记不推。推之前它会把要推的树导出来、按 README 的命令跑一遍，跑不通不推。
 
 ## 有人在 GitHub 上改过
 

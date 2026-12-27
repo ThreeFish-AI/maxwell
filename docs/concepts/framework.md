@@ -19,7 +19,7 @@ sidebar_position: 1
 | Orca | 开会话和 worker，侧栏里看得见、插得上话；定时、事项和 Bot 记忆 |
 | Claude Code | 跑模型、读技能和隔离设置 |
 
-家目录之外只留三样，都不算它的资产：简报用的两个第三方工具的程序、收 PDF 用的转换环境（删了都能重装），和要改的仓库。模型这一层按 [SOUL.md](../../SOUL.md) 现在的写法：主会话用 Claude Code、Opus 5.6、max，worker 用 Sonnet 5.6、max。照搬时换成你自己的选择。
+家目录之外只留这几样，都不算它的资产：简报用的两个第三方工具的程序、收 PDF 用的转换环境（这两项删了能重装），和要改的仓库。模型这一层按 [SOUL.md](../../SOUL.md) 现在的写法：主会话用 Claude Code、Opus 5.6、max，worker 用 Sonnet 5.6、max。照搬时换成你自己的选择。
 
 怎么读这张表：改了家目录里的规矩，之后的会话就照新的做；GitHub 上的那一份要靠同步才跟上，见 [改它自己](operations/development.md)。
 
