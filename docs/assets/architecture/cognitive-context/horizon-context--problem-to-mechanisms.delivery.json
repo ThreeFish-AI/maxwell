@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "353a2b7e-1c4a-4e27-a655-88e69be49152",
+  "status": "current",
+  "command": "deliver",
+  "type": "dataflow",
+  "input": "docs/diagrams/horizon-context--problem-to-mechanisms/horizon-context--problem-to-mechanisms.json",
+  "output": "docs/assets/architecture/cognitive-context/horizon-context--problem-to-mechanisms.html",
+  "specification": {
+    "sha256": "3d63ddcbc578dd6443106f4e1bbba9b6adf9c35dec44e494607f19825fe372cf",
+    "bytes": 5828
+  },
+  "artifact": {
+    "sha256": "98d0e0427610790d694bf0838248159d8e4c92337174802f79a5eabee3f31af6",
+    "bytes": 1223358
+  }
+}

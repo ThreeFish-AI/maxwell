@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "docs/diagrams/context-layer--read-pipeline/context-layer--read-pipeline.json",
+    "sha256": "90f2cc741eebf720495f83248a1a324857aa5a3655700dd932fd93903a74c604",
+    "bytes": 7054
+  },
+  "artifact": {
+    "path": "docs/assets/architecture/cognitive-context/context-layer--read-pipeline.html",
+    "sha256": "94c2cf37f09d026882e613b3e40c8b8c41463e5cb455447c2f270a67d8df9204",
+    "bytes": 1220888
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "docs/assets/architecture/cognitive-context/context-layer--read-pipeline.finalize.json",
+    "summaryReceipt": "docs/assets/architecture/cognitive-context/context-layer--read-pipeline.finalize-summary.json",
+    "browserCheckReceipt": "docs/assets/architecture/cognitive-context/context-layer--read-pipeline.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "3b9c869c63a1f74e41541bb5e36b2cdd257fec34",
+    "count": 13
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.4.0",
+    "availableVersion": "3.4.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-26T15:45:09.385Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 5264,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

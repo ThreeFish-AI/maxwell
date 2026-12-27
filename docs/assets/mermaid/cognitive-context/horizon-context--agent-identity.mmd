@@ -1,0 +1,34 @@
+%%source: docs/research/cognitive-context/011-horizon-context.md §2 M6 · Agent Identity
+%%slug: cognitive-context/horizon-context--agent-identity
+%%type: workflow
+%%derived: archify workflow v2, authored from source mermaid
+flowchart LR
+    subgraph "入口打标"
+        E1["原生 Agent"]
+        E2["托管 MCP"]
+        E3["OAuth<br/>IS_AGENTIC=TRUE"]
+        E4["SERVICE_AGENT 用户"]
+    end
+    ID["识别为 Agent 发起的会话"]
+    subgraph "交集上界"
+        USER["用户当前权限<br/>RBAC"]
+        RSS["Restricted Session Scope<br/>会话策略声明允许做什么<br/>会话期内锁死"]
+        CEIL{"实际权限 = RBAC ∩ RSS 允许面<br/>只减不增，每次查询实时求值"}
+        DENY["交集为空则拒绝<br/>回收后既有会话即刻失去"]
+        POL["范围内的列值由策略管<br/>IS_AGENT_ACTIVATED：见到 Agent 就变严"]
+    end
+    subgraph "双审计视图"
+        QH["QUERY_HISTORY.agent_type<br/>哪类 Agent 干的"]
+        AH["ACCESS_HISTORY.agents_info<br/>调用链上每一层 Agent"]
+    end
+    E1 --> ID
+    E2 --> ID
+    E3 --> ID
+    E4 --> ID
+    ID -->|受上界约束| CEIL
+    USER -->|回收即刻生效| CEIL
+    RSS -->|只减不增| CEIL
+    CEIL -->|交集为空| DENY
+    CEIL -->|范围内放行| POL
+    POL -->|记类型| QH
+    POL -->|记调用链| AH

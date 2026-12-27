@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "6c932834-65b8-494e-b387-c4ab0e5ee859",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "docs/diagrams/context-layer--ingest-pipeline/context-layer--ingest-pipeline.json",
+  "output": "docs/assets/architecture/cognitive-context/context-layer--ingest-pipeline.html",
+  "specification": {
+    "sha256": "6c3a8d193ebb2c0cdaa401b539e836cfc7325a5c7589d973269b6a5b30218f28",
+    "bytes": 7742
+  },
+  "artifact": {
+    "sha256": "aec4a3b35a83cfcf9de83094798901e4a11908accb661dcfe9d1798ec173ad1f",
+    "bytes": 1213527
+  }
+}
