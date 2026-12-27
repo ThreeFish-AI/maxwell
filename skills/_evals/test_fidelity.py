@@ -27,10 +27,9 @@ def md(*pages, head=True):
 
 
 def run(engines, **kw):
-    """引擎换成现成的答案：{引擎名: 正文}，没列的当作转换失败。"""
+    """引擎换成现成的答案：{引擎名: 正文}，没列的当作没转出来。"""
     def fake(pdf, start, end, assets, method="auto"):
-        if method not in engines: raise SystemExit("引擎没装")
-        return engines[method]
+        return engines.get(method, "")
     real, intake.convert = intake.convert, fake; out = io.StringIO()
     try:
         with contextlib.redirect_stdout(out): code = intake.redo(types.SimpleNamespace(**{"engine": None, **kw}))
@@ -81,7 +80,7 @@ class Redo(unittest.TestCase):
         live = paper("pics", md(1, 2) + "\n\n![](assets/fig_p3_1.png)\n\n" + md(4, 5)); (live / "assets/fig_p3_1.png").write_bytes(b"old"); (live / "assets/fig_p5_1.png").write_bytes(b"other page")
         def run_engine(*args, **_):
             out = pathlib.Path(args[-1]); (out.parent / "images").mkdir(); (out.parent / "images/img_p2_0.png").write_bytes(b"new"); out.write_text(md(3, head=False) + '\n\n<img src="./images/img_p2_0.png" alt="img_p2_0.png" />\n')
-            return types.SimpleNamespace(stderr="", returncode=0)
+            return types.SimpleNamespace(stdout="", stderr="", returncode=0)
         real, intake.engine = intake.engine, run_engine
         try:
             with contextlib.redirect_stdout(io.StringIO()): code = intake.redo(types.SimpleNamespace(slug="pics", pages="3", engine="docling"))
@@ -113,7 +112,7 @@ class Redo(unittest.TestCase):
 
 
 class Mineru(unittest.TestCase):
-    """MinerU 的结束页算在内，转换器没减一；一段给 600 秒，超时吐空文件。"""
+    """MinerU 的结束页算在内，转换器没减一；一段给 600 秒，超时就是空的。"""
 
     def test_先切出那几页再转_图的页码照原文_没交出来的图不留死链(self):
         calls, box = [], pathlib.Path(tempfile.mkdtemp(dir=HOME)); intake.STAGING.mkdir(parents=True, exist_ok=True)
@@ -121,7 +120,7 @@ class Mineru(unittest.TestCase):
             calls.append(args)
             if "parse-pdf" in args:
                 out = pathlib.Path(args[-1]); (out.parent / "images").mkdir(); (out.parent / "images/img_p0_1.png").write_bytes(b"x"); out.write_text("![](images/img_p0_1.png)\n\n![](images/lost.jpg)\n<img src=\"./images/lost2.png\" alt=\"x\" />")
-            return types.SimpleNamespace(stderr="", returncode=0)
+            return types.SimpleNamespace(stdout="", stderr="", returncode=0)
         real, intake.engine = intake.engine, run_engine
         try: text = intake.convert(pathlib.Path("whole.pdf"), 7, 8, box, "mineru")
         finally: intake.engine = real

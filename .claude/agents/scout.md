@@ -1,7 +1,7 @@
 ---
 name: scout
 description: 只读调研员。perception 遇到大范围查资料时派出，一次一个子问题，交一份带原话和链接的短摘要。
-tools: WebSearch, WebFetch, Read, Grep, Glob
+tools: WebSearch, WebFetch
 model: claude-opus-5-6
 effort: max
 ---

@@ -10,7 +10,7 @@ HERE = pathlib.Path(__file__).resolve()
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or HERE.parents[3])
 sys.path[:0] = [str(HERE.parents[2] / "influence/scripts")]
 sys.dont_write_bytecode = True
-from public_check import SECRETS
+from public_check import hunt, secrets
 
 STATUS = re.compile(r"正在|进行中|待办|还没做|下一步|稍后|已派|等你回复|TODO", re.I)
 RELATIVE = re.compile(r"今天|明天|昨天|刚刚|刚才|上周|下周|本周|这几天|最近几天")
@@ -56,9 +56,8 @@ def find(a):
 
 def check(a):
     bad, look = [], []
-    for kind, rx in SECRETS.items():
-        if re.search(rx, a.line):
-            bad.append(f"像是{kind}，不能写进记忆")
+    for kind in dict.fromkeys(k for k, _ in hunt(secrets(), a.line)):
+        bad.append(f"像密钥（{kind}），不能写进记忆")
     if m := RELATIVE.search(a.line):
         bad.append(f"有相对日期「{m.group(0)}」，换成具体日期")
     if m := STATUS.search(a.line):

@@ -33,7 +33,7 @@ description: 收录 PDF 和网页进语料库、精读一份材料、记住偏�
 2. 加载 `guided-learn`，它管通读、讲解、外行测试和定稿，照它做。
 3. 成稿进 negentropy 仓库的研究库，算写仓库：先告诉主人会落在哪个目录、编号几号，点头后按 `action` 的规矩派 worker 开 PR。编号、要同步改的文件和图片大小见 [references/research-library.md](references/research-library.md)。
 
-过关：PR 可以合并；合并后 `KB index`，用平时的问法搜得到（`KB` 见 perception）。
+过关：PR 可以合并；合并后先在 `data/repos/negentropy` 里 `git fetch origin`，再 `KB index`，用平时的问法搜得到（`KB` 见 perception）。
 
 ## 记住
 
@@ -59,7 +59,7 @@ description: 收录 PDF 和网页进语料库、精读一份材料、记住偏�
 
 每周例行把论文、记忆、公开仓库、安全告警、体检五件一起做，照 [references/weekly.md](references/weekly.md)。只整理记忆就做下面这步。
 
-先跑 `python3 skills/internalization/scripts/home.py doctor`，约 2 秒，「要看」的先处理。
+先跑 `python3 skills/internalization/scripts/home.py doctor`，「要看」的先处理。
 
 `MEMO weekly` 列出路径失效、互相重复、太久没更新、太长的行。逐条给建议：改、并、删还是留，一句理由。主人点头的才动手，不自动删。
 

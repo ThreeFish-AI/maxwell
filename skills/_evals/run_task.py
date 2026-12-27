@@ -3,12 +3,14 @@
   python3 skills/_evals/run_task.py 任务名 --say '要做的事' [--base] [--usd 15] [--home 目录]
 
 默认在家目录里跑，带 SOUL.md、MEMORY.md 和 Skill。--base 在空目录里跑，只有同一个模型和同一套权限。
-两边都碰不到 Orca 的 Item、定时和 worker。结果在 data/evals/tasks/<任务名>/。
+两边碰 Orca 的 Item、定时和 worker 的常见写法拦掉了，堵不死。结果在 data/evals/tasks/<任务名>/。
 """
 import argparse, collections, json, os, pathlib, subprocess, sys, tempfile, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); sys.dont_write_bytecode = True
-from run_triggers import HOME, system
+from run_triggers import HOME, prompt_file, system
+sys.path.insert(0, str(HOME / "skills/action/scripts"))
+import loop
 
 TRIAL = "\n\n（这是试跑：没有人能回答你，有要问的就按你的推荐往下走，并写明假设。不要碰 Orca 的 Item、定时和 worker，不提交、不推送。最终回复就是要交给主人的全文。）"
 
@@ -20,11 +22,12 @@ if __name__ == "__main__":
     out = HOME / "data/evals/tasks" / a.name; out.mkdir(parents=True, exist_ok=True)
     tag, start = "base" if a.base else "skill", time.time()
     cwd = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-base-")) if a.base else a.home
-    extra = ["--settings", str(HOME / ".claude/settings.json")] if a.base else ["--append-system-prompt", system() if a.home == HOME else system().replace((HOME / "MEMORY.md").read_text(), (a.home / "MEMORY.md").read_text())]
+    text = loop.rules().decode() if a.base else system() if a.home == HOME else system().replace((HOME / "MEMORY.md").read_text(), (a.home / "MEMORY.md").read_text())  # 不带 Skill 的在空目录里跑，隔离设置里的相对路径要先换成绝对的
     cmd = ["claude", "-p", a.say + TRIAL, "--model", a.model, "--effort", a.effort, "--setting-sources=user,project,local", "--dangerously-skip-permissions", "--max-budget-usd", a.usd,
-           "--disallowedTools", "Bash(orca *)", "Bash(*ORCA_CLI_COMMAND*)", "--output-format", "stream-json", "--verbose", *extra]
+           "--disallowedTools", "Bash(orca *)", "Bash(*ORCA_CLI_COMMAND*)", "--output-format", "stream-json", "--verbose"]
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
-    with (out / f"{tag}.jsonl").open("w") as f:
+    with (out / f"{tag}.jsonl").open("w") as f, prompt_file(text) as extra:
+        cmd += ["--settings" if a.base else "--append-system-prompt-file", extra]
         code = subprocess.run(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, timeout=a.timeout).returncode
     tools, res = collections.Counter(), {}
     for line in (out / f"{tag}.jsonl").read_text().splitlines():

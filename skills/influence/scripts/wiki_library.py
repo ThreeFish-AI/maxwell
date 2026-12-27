@@ -1,5 +1,11 @@
-"""把白名单里的文章从语料库取出来，排成 negentropy 发布脚本能读的目录。白名单外的一篇都不带。"""
-import json, pathlib, re, shutil
+"""把白名单里的文章从语料库取出来，排成 negentropy 发布脚本能读的目录。白名单外的一篇都不带。
+
+白名单 wiki.json 的 docs 里，每条写一样：license 是许可，写了才放全文；summary 是摘要，写了就只放摘要和原文链接。两样都没有就停。
+"""
+import json, pathlib, re, shutil, sys
+
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / p) for p in ("internalization/scripts", "perception/scripts")]
+from intake import picture
 
 TAIL = re.compile(r"\n+# 补页（转换时丢了[^\n]*\n.*", re.S)  # 补在末尾的 PDF 原样文字给检索用，不上线
 KEEP = ("author_name", "author_url", "source_url", "published_at")
@@ -9,23 +15,33 @@ def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True); path.write_text(json.dumps(data, ensure_ascii=False))
 
 
-def article(d, corpus, out):
+def whole(d, corpus, out):
+    """全文，连用到的图。"""
     home, key, used = corpus / d["corpus"], d["document_id"], set()
-    def local(m):
-        f = home / m[2]
+    def local(m):  # 正文是从网上收来的，路径不能信：只认这一篇 assets/ 里的，还得真是图片
+        f = (home / m[2]).resolve()
+        if not f.is_relative_to((home / "assets").resolve()): raise SystemExit(f"{d['corpus']} 引用的图不在它自己的 assets/ 里：{m[2]}")
         if not f.is_file(): raise SystemExit(f"{d['corpus']} 引用的图不在：{m[2]}")
+        if not (kind := picture(f.read_bytes())): raise SystemExit(f"{d['corpus']} 引用的不是图片：{m[2]}")
+        if kind == ".svg" or f.suffix.lower() == ".svg": raise SystemExit(f"{d['corpus']} 引用了 SVG：{m[2]}。SVG 能带脚本，不上站，先转成 PNG")
         used.add(f); return f"{m[1]}/assets/{key}/{f.name}{m[3]}"
     body = TAIL.sub("\n", (home / "doc.md").read_text())
     body = re.sub(r"(!\[[^\]]*\]\()(assets/[^)\s]+)([)\s])", local, body); body = re.sub(r'(<img[^>]+src=")(assets/[^"]+)(")', local, body)
     for f in used:
         (out / "assets" / key).mkdir(parents=True, exist_ok=True); shutil.copy2(f, out / "assets" / key / f.name)
-    head = {"title": d["title"], "sidebar_position": d["position"], "id": d["entry_id"], "document_id": key, "source_file": d["path"].rsplit("/", 1)[1], **{k: d[k] for k in KEEP if d.get(k)}}
+    return body
+
+
+def article(d, corpus, out):
+    body = f"# {d['title']}\n\n{d['summary']}\n\n[读原文]({d['source_url']})" if d.get("summary") else whole(d, corpus, out)
+    head = {"title": d["title"], "sidebar_position": d["position"], "id": d["entry_id"], "document_id": d["document_id"], "source_file": d["path"].rsplit("/", 1)[1], **{k: d[k] for k in KEEP if d.get(k)}}
     (out / (d["path"] + ".md")).write_text("---\n" + "\n".join(f"{k}: {json.dumps(v, ensure_ascii=False)}" for k, v in head.items()) + "\n---\n" + body.strip("\n") + "\n")
 
 
 def build(data, corpus, out):
     """data 里放 wiki.json 和 graph.json。返回篇数；少一篇、少一张图都停。"""
     site, g = (json.loads((data / n).read_text()) for n in ("wiki.json", "graph.json"))
+    if bad := [d["corpus"] for d in site["docs"] if not (d.get("license") or d.get("summary") and d.get("source_url"))]: raise SystemExit(f"wiki.json 里这 {len(bad)} 条没写许可 license，也没写摘要 summary 和原文网址，先补上：{'、'.join(bad)}")
     write(out / "_publication_.json", {"name": "Wiki", "theme": "docs", "description": None, "published_at": "2026-09-24T14:49:01Z", **site["pub"]})
     for d in site["dirs"]: write(out / d["path"] / "_category_.json", {k: d[k] for k in ("label", "position")})
     for d in site["docs"]: article(d, corpus, out)

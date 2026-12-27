@@ -9,37 +9,45 @@ pdf、web、redo 只写进暂存区 data/staging/<名字>/ 并打印核对结果
 redo 只重跑几页、接回原位：挨个试引擎取最好的，伤到别的页就不换；已入库的先抄一份到暂存区再改。
 PDF 每 40 页转一段，排队跑：一段一到几分钟，内存峰值约 3.6 GB。只转可信来源的 PDF。
 """
-import argparse, datetime as dt, hashlib, html.parser, json, os, pathlib, re, shutil, subprocess, sys, tempfile, urllib.parse, urllib.request
+import argparse, datetime as dt, hashlib, html.parser, json, os, pathlib, re, shutil, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve()
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[2] / "perception/scripts")]
 sys.dont_write_bytecode = True
-import kb, pdfcheck
+import kb, pdfcheck, web
 
 STAGING = kb.DATA / "staging"
 ENGINE = kb.REPO / "apps/negentropy-perceives"
+KEEP = ("PATH", "HOME", "TMPDIR", "LANG", "HF_HOME")
+PROXIES = ("HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY")  # 大小写两种写法都认、都给
 STEP = 40
-SLOW = 15  # mineru 一页约 30 秒，转换器给它一段 600 秒，超时就吐一个空文件
+SLOW = 15  # mineru 一页约 30 秒，转换器给它一段 600 秒，超时就是空的
 CUT = "import sys, fitz; src, out, a, b = sys.argv[1:]; d = fitz.open(); d.insert_pdf(fitz.open(src), from_page=int(a), to_page=int(b) - 1); d.save(out)"
 ENGINES = ("docling", "auto", "pymupdf")  # 只重跑几页时按这个顺序试；整篇一律 auto
 METHODS = (*ENGINES, "mineru", "pypdf")
-UA = {"User-Agent": "Mozilla/5.0 (personal reading archive)", "Accept": "*/*"}
+PICTURES = ((".png", rb"\x89PNG\r\n\x1a\n"), (".jpg", rb"\xff\xd8\xff"), (".gif", rb"GIF8[79]a"), (".webp", rb"RIFF.{4}WEBP"), (".avif", rb".{4}ftypavi[fs]"),
+            (".svg", rb"(?:\xef\xbb\xbf)?\s*(?:<\?xml[^>]*>\s*)?(?:<!--.*?-->\s*|<!DOCTYPE\s+svg[^>]*>\s*)*<svg[\s>]"))
 
 
 def fetch(url, limit):
-    if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
-        raise SystemExit("只收 http 和 https 网址")
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
-        data = r.read(limit + 1)
-    if len(data) > limit:
-        raise SystemExit(f"文件超过 {limit // 1_000_000} MB，没下载")
-    return data
+    """只取公网上的，见 web.py。"""
+    try: return web.get(url, 60, limit)
+    except OSError as e: raise SystemExit(f"没下载 {url}：{e}")
+
+
+def picture(data):
+    """看内容认图片，回扩展名；不是图片回 None。网址写着 .png，回来的可能是个网页。"""
+    return next((ext for ext, head in PICTURES if re.match(head, data, re.S | re.I)), None)
 
 
 def engine(*args, timeout):
-    """借用 negentropy-perceives 已经装好的环境，不改它。它会在当前目录留一个 output 文件夹，所以放到临时目录里跑。"""
+    """借用 negentropy-perceives 已经装好的环境，不改它。它会在当前目录留一个 output 文件夹，所以放到临时目录里跑。
+    环境变量只给用得上的几个，key 不带；代理地址里有密码的也不带。没有套沙箱。"""
+    env = {k: v for k, v in os.environ.items() if k in KEEP}
+    for k in PROXIES:
+        if (v := os.environ.get(k) or os.environ.get(k.lower())) and "@" not in v: env[k] = env[k.lower()] = v
     with tempfile.TemporaryDirectory() as cwd:
-        return subprocess.run(["uv", "run", "--no-sync", "--project", str(ENGINE), *args], capture_output=True, text=True, timeout=timeout, cwd=cwd)
+        return subprocess.run(["uv", "run", "--no-sync", "--project", str(ENGINE), *args], capture_output=True, text=True, timeout=timeout, cwd=cwd, env=env)
 
 
 def open_stage(slug):
@@ -54,15 +62,16 @@ def open_stage(slug):
 
 
 def convert(pdf, start, end, assets, method="auto"):
-    """转第 start + 1 到 end 页，返回正文，图放进 assets。"""
+    """转第 start + 1 到 end 页，返回正文，图放进 assets。没转出来就回空的，把转换器说的原因打出来。"""
     with tempfile.TemporaryDirectory(dir=STAGING) as tmp:
         out, src, lo, hi = pathlib.Path(tmp) / "doc.md", pdf, start, end
         if method == "mineru":  # MinerU 的结束页算在内，转换器没减一，会多转一页：先把这几页切成单独的 PDF
             src, lo, hi = pathlib.Path(tmp) / "cut.pdf", 0, end - start
             engine("python", "-I", "-c", CUT, str(pdf), str(src), str(start), str(end), timeout=60)
-        r = engine("perceives", "parse-pdf", str(src), "--page-start", str(lo), "--page-end", str(hi), "-m", method, "-o", str(out), timeout=1500)
+        try: r = engine("perceives", "parse-pdf", str(src), "--page-start", str(lo), "--page-end", str(hi), "-m", method, "-o", str(out), timeout=1500); why = (r.stderr or r.stdout).strip()[-300:] or f"退出码 {r.returncode}"
+        except subprocess.TimeoutExpired: why = "超过 25 分钟"
         if not out.exists():
-            raise SystemExit(f"第 {start + 1} 到 {end} 页没转出来：{r.stderr.strip()[-300:]}")
+            print(f"第 {start + 1} 到 {end} 页转换器没交出来：{why}"); return ""
         name = lambda s: re.sub(r"img_p(\d+)_(?=\d)", lambda m: f"fig_p{int(m[1]) + 1 + start - lo}_{method[0]}", s)  # docling 的图从第 0 页数起，统一成 fig_p<页码>_
         for f in (out.parent / "images").glob("*"):
             shutil.move(f, assets / name(f.name))
@@ -139,10 +148,8 @@ def redo(a):
     try:
         for method in [a.engine] if a.engine else ENGINES:
             work = twin(d, method); (work / "assets").mkdir(exist_ok=True)
-            try:
-                new = convert(d / "source.pdf", first - 1, last, work / "assets", method)
-            except SystemExit as e:
-                print(f"  {method}：{e}"); continue
+            new = convert(d / "source.pdf", first - 1, last, work / "assets", method)
+            if not new: print(f"  {method}：没转出来"); continue
             rest = pdfcheck.unpatch(tail, first, last)
             (work / "doc.md").write_text("\n".join([*lines[:i], "", new, "", *lines[j:]]).strip() + "\n" + (f"\n{mark}{rest}" if rest else ""))
             text = (work / "doc.md").read_text()
@@ -233,10 +240,10 @@ def from_web(a):
             break
         try:
             data = fetch(url, 8_000_000)
-        except (OSError, SystemExit):
+        except SystemExit:
             continue
-        ext = pathlib.PurePosixPath(urllib.parse.urlsplit(url).path).suffix.lower()
-        name = f"img_{i}{ext if ext in ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg') else '.img'}"
+        if not (ext := picture(data)): continue
+        name = f"img_{i}{ext}"
         (d / "assets" / name).write_bytes(data)
         md = md.replace(url, f"assets/{name}")
     title = a.title or got["title"] or a.slug

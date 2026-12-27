@@ -23,12 +23,12 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 模型说「好了」不算，下面几样由脚本判：
 
-- **验收先红后绿**：[loop.py](skills/action/scripts/loop.py) 动手前立契约，同一条命令改之前要不通过，改之后要通过，没红过的不算达标。中间谁动过验收文件，这一轮作废。
-- **引用逐条对原文**：[kb.py](skills/perception/scripts/kb.py) 的 `cite` 按编号和网址抓原文，引文有一处对不上就不出成稿，没找到的数字逐条列给人看。
+- **验收先红后绿**：[loop.py](skills/action/scripts/loop.py) 动手前立契约，同一条命令改之前要不通过，改之后要通过，没红过的不算达标。中间谁动过验收文件，或者新加了 `pytest.ini`、`conftest.py` 这些左右得了结果的文件，这一轮作废。自动护住的只有命令里从仓库根写起的文件，`cd` 进子目录再写的要用 `--protect` 补；`pyproject.toml`、`package.json` 一类只提醒；验收脚本由自己改过、`recheck` 换指纹的，之前那次红照样算数。依赖目录不查，判定里会写明，以 CI 为准。
+- **引用对原文**：[kb.py](skills/perception/scripts/kb.py) 的 `cite` 按编号和网址抓原文。引用标记前那一句里四个字以上的引文对不上，就不出成稿；没找到的数字列给人看。没带标记的引文不比，网页读不全的只列出来让人看。
 - **转坏的 PDF 认得出来**：[pdfcheck.py](skills/internalization/scripts/pdfcheck.py) 拿 PDF 自带的文字逐页比，缺页、缺段先用原文补上，再点名哪几页要人看。
-- **公开前扫一遍**：[public_check.py](skills/influence/scripts/public_check.py) 认密钥格式和自己配的词表，命中就停，密钥不打印。这个仓库自己也过这道闸，没有例外，见 [repo.py](skills/internalization/scripts/repo.py)。
-- **发布 Wiki 关在系统沙箱里**：[publish_wiki.py](skills/influence/scripts/publish_wiki.py) 只写得进一个临时目录。先演练给人看，点过头的是哪一份就只推哪一份。
-- **第三方采集工具碰不到登录态**：[brief.py](skills/daily-brief/scripts/brief.py) 把它们关在系统沙箱里，单独的 HOME，不带密钥和其他环境变量，只写得进一个文件夹；版本钉在提交号上。
+- **公开前扫一遍**：[public_check.py](skills/influence/scripts/public_check.py) 认常见的密钥写法和自己配的词表，推送前一个提交一个提交地看，命中就停，密钥不打印。推送前和按路径扫时，图片、压缩包这类扫不了的逐个点名，不算扫过；查已经公开的仓库时这类只报个数，`--all` 才列名字。PDF 里的图和嵌在文件里的图看不了，会点名；`--recent` 和 `--history` 里的 PDF 不打开，只点名。这个仓库自己也过这道闸，见 [repo.py](skills/internalization/scripts/repo.py)。
+- **第三方采集工具关在系统沙箱里**：[brief.py](skills/daily-brief/scripts/brief.py) 给它们单独的 HOME，环境变量只传代理那几个。平时在家目录、外接磁盘、临时目录和 Homebrew 的数据目录里，只读得到它们自己的程序、uv 装的 Python、数据和新闻来源的配置，只写得进一个文件夹；剪贴板、屏幕、系统设置、别的程序的 socket（查域名的除外）和本机端口（代理那个除外，代理肯转的话经它连得到本机别的端口）碰不到，也不能叫系统在沙箱外面另开程序。安装也在沙箱里，版本钉在提交号上，出简报前先核对。
+- **不替网页去碰内网**：[web.py](skills/perception/scripts/web.py) 取网页时只连公网地址，跳转的每一跳都查，本机和内网一律不取。
 
 ## 目录
 
@@ -36,28 +36,41 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 |---|---|
 | [SOUL.md](SOUL.md) | 身份、路由表、哪些事能直接做、哪些要先问 |
 | [skills/](skills/) | 六个技能，每个一份 `SKILL.md`，细节在 `references/`，脚本在 `scripts/` |
-| [skills/_evals/](skills/_evals/README.md) | 脚本测试、检索题、触发测试，还有带技能和不带技能的对照 |
-| [.claude/agents/](.claude/agents/) | 两个只读子代理：scout 查资料，reviewer 评审 |
+| [skills/_evals/](skills/_evals/README.md) | 脚本测试、触发测试、检索题，还有带技能和不带技能的对照。检索题要换成自己的材料才能跑 |
+| [.claude/agents/](.claude/agents/) | scout（查资料）和 reviewer（评审）两份做法，单开 worker 时照着做，评测脚本也用 |
 | [data/brief/config/](data/brief/config/horizon.json) | 每日简报的新闻来源 |
 
-没放进来的：记忆 `MEMORY.md`，收录的原文 `corpus/`，草稿、报告和账本，隔离设置 `.claude/settings.json`，扫描用的词表。它们是私人的，或者只对那一台电脑有意义。
+没放进来的：记忆 `MEMORY.md`，收录的原文 `corpus/`，草稿、报告和账本，跑过的验收样板（`data/checks/`、`data/evals/`），隔离设置和它的用例，扫描用的词表。它们是私人的，或者只对那一台电脑有意义。
 
 ## 搬到你的 Bot 上
 
-只在 macOS 27、Python 3.15 上跑过。简报、发布 Wiki 和收视频的脚本用了 `sandbox-exec` 和 APFS 克隆，换系统要改。
+只在 macOS 27、Python 3.15 上跑过。简报、发布 Wiki 和收视频的脚本用了 `sandbox-exec` 和 APFS 克隆，换系统要改。发布 Wiki（`publish_wiki.py`）是给作者自己的站点写的，用不上可以整个不管。
 
 1. 在 Orca 里新建一个 Bot，把这里的内容拷进它的家目录。`MEMORY.md` 用 Orca 给你建的那份。
-2. 装好 `uv`、`git`、`gh`、`pnpm`、Node 24 和 `pdftotext`（在 poppler 里）。
-3. 克隆 [negentropy](https://github.com/ThreeFish-AI/negentropy)，在 `apps/negentropy-perceives` 里跑 `uv sync`：收 PDF 和网页都借它的环境。再把 `data/repos/negentropy` 做成指到这份克隆的软链。
-4. 技能里点到的外部技能要自己装：`guided-learn`、`archify`、`vibe-video`、`vibe-tts`、`dataviz`、`humanizer`、`review-once`、`rsi`、`diagnosing-bugs`、`preening-substrate`、`testing-enhance`。没装的，用到那一步会停。
-5. 改掉写死的：`SOUL.md` 里的名字和仓库；`grep -rn 'ThreeFish-AI\|feature/1.x.x' skills` 列出来的仓库名和分支。
-6. 建 `data/private-terms.txt`，一行一个不能公开的词。没有它，扫描会停下来，不会放行。
-7. 建 `.claude/settings.json`，把不想让 Bot 碰的连接器、目录和命令挡掉。
-8. `python3 -I skills/daily-brief/scripts/brief.py tools --install`，装简报用的两个第三方工具。
-9. `python3 -I skills/_evals/run.py` 跑一遍脚本测试，十几秒，不花钱。
+2. 装好 `python3`（要 3.14 以上，作者用 3.15；macOS 命令行工具带的 3.9 跑不了）、`uv`、`git`、`gh`、`pnpm`、Node 24、`lychee` 和 poppler（要它的 `pdftotext`、`pdfinfo` 和 `pdftoppm`），用 `gh auth login` 登录。代理软件要关掉假地址模式（fake-ip）：域名解析到 198.18 开头的话，收网页、核引用和简报都会失败。网页要浏览器才读得出来的，用隔离的 Playwright：`claude mcp add -s user playwright -- npx @playwright/mcp@0.0.88 --isolated`。
+3. `git clone -b feature/1.x.x https://github.com/ThreeFish-AI/negentropy`，默认分支是旧的，别用。在它的 `apps/negentropy-perceives` 里跑 `uv sync`：收 PDF 和网页都借它的环境，这一步没有套沙箱，只收信得过的 PDF。再把 `data/repos/negentropy` 做成指到这份克隆的软链。
+4. 技能里点到的外部技能要自己装，没装的用到那一步会停。它们等于给 Bot 的指令，照括号里的版本装，跟作者在用的一样，要升先看改了什么：
+   - 作者的，每个一个仓库：[guided-learn](https://github.com/ThreeFish-AI/guided-learn)（`221227f`）、[vibe-video](https://github.com/ThreeFish-AI/vibe-video)（`53c1f2a`）、[vibe-tts](https://github.com/ThreeFish-AI/vibe-tts)（`321d1e2`）、[review-once](https://github.com/ThreeFish-AI/review-once)（`28b78f5`）、[rsi](https://github.com/ThreeFish-AI/rsi)（`b68a580`）；`pr-feature` 和 `preening-substrate` 在 [skills](https://github.com/ThreeFish-AI/skills)（`10a6eb3`）里。
+   - 别人的：[archify](https://github.com/tt-a1i/archify)（v3.4.0）、[humanizer](https://github.com/blader/humanizer)（`3e5f816`），`diagnosing-bugs` 在 [mattpocock/skills](https://github.com/mattpocock/skills)（v1.3.2）里。`dataviz` 是 Claude Code 自带的。
+   - 没公开的：`testing-enhance`、`tidy`、`veracity-attestation` 是作者本机的三条命令。补测试和整理文档时用到，换成你自己的，或者从 [presets.md](skills/action/references/presets.md) 里去掉。
+5. 改掉写死的：`SOUL.md` 里的名字、仓库和家目录；`grep -rn 'ThreeFish-AI\|feature/1.x.x\|bots/attention\|share/attention' skills` 列出来的仓库名、分支和目录，只借它转 PDF 的话，`kb.py` 和 `intake.py` 里的 negentropy 就是第 3 步那份克隆，不用改；想搜自己的精读和踩坑记录，改 `kb.py` 的 `REPO`、`BRANCH`、`WEB`，同时把 `intake.py` 的 `ENGINE` 单独指到第 3 步那份克隆（现在它跟着 `kb.REPO` 走），`skills/internalization/SKILL.md` 里「成稿进 negentropy 仓库」那一步也换成你的仓库；要收自己的视频，改 `videos.py` 的 `SERIES`；`skills/internalization/scripts/repo.py` 里的 `ME`（提交人和邮箱，邮箱前面那串数字是账号 ID，一起换，不换的话提交会记在作者账号名下）；`data/brief/config/horizon.json` 里的新闻来源。
+6. 建 `data/private-terms.txt`，一行一个不能公开的词。没有它，扫描会停下来，不会放行。不好用词写的，写成正则放 `data/private-patterns.txt`，一行一条，可以没有。
+7. 建 `.claude/settings.json`，把不想让 Bot 碰的连接器、目录和命令挡掉，上面两个词表也别让它读。再把其中必须有的抄进 `data/settings-must.json`，写法一样，自检拿它逐条对，少一条就报。`./` 开头的路径按 Bot 的家目录算，派 worker 前 `loop.py fence` 会换成绝对路径再放过去。最小的一份：
+
+   ```json
+   {
+     "disableClaudeAiConnectors": true,
+     "permissions": {"deny": ["Read(./data/private-terms.txt)", "Read(./data/private-patterns.txt)", "Read(~/.ssh/**)"]}
+   }
+   ```
+8. `python3 -I skills/daily-brief/scripts/brief.py tools --install`，装简报用的两个第三方工具，两分钟左右。
+9. `python3 skills/perception/scripts/kb.py index` 建索引，还没收录东西也能建。
+10. `python3 -I skills/_evals/run.py` 跑一遍脚本测试，一两分钟，不花钱。
+11. 先跑一次 `python3 skills/influence/scripts/public_check.py --history <你的 GitHub 账号>` 把以前推过的看一遍（每周例行第一次只记位置，以前的不看；仓库多要跑很久），再建三条定时：工作日早上的每日简报，每周一次的每周例行，每半小时一次的巡检。跟 Bot 说一声就行，做法在 [action](skills/action/SKILL.md) 的「建定时」；三条的提示词分别指到 `daily-brief`、[weekly.md](skills/internalization/references/weekly.md) 和 [patrol.md](skills/action/references/patrol.md)，巡检的前置检查是 `python3 skills/action/scripts/patrol.py gate`。
+12. `python3 skills/internalization/scripts/home.py snap` 存第一份留底，再跑 `python3 skills/internalization/scripts/home.py doctor` 自检，它会点名缺哪个程序、索引建没建、`gh` 登没登录、定时开没开。外部技能和 Playwright 它不查。
 
 ## 来历和许可
 
-前身是 [negentropy](https://github.com/ThreeFish-AI/negentropy) 里的一核五翼：一个主 Agent 带五个专职 Agent。这里收成一个会话加六个技能，不再要常驻后端和 PostgreSQL。
+前身是 [negentropy](https://github.com/ThreeFish-AI/negentropy) 里的一核五翼：一个主 Agent 带五个专职 Agent。这里收成一个会话加六个技能，资料存成文件，不用常驻后端和数据库。
 
 [MIT](LICENSE)。

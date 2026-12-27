@@ -3,15 +3,18 @@
   python3 skills/_evals/judge.py papers --ask '当时让做的事' [--files skill.png base.png]
 
 成品默认取 data/evals/tasks/<名字>/{skill,base}.md。结果写进同一个文件夹的 judge.json。
+主人关心什么、喜欢什么样的文字，写在本机的 data/evals/who.md，评审照它判；没有就不提。
 """
-import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, subprocess, tempfile
+import argparse, concurrent.futures as cf, json, os, pathlib, re, shutil, subprocess, sys, tempfile
 
 HOME = pathlib.Path(__file__).resolve().parents[2]
-WHO = "主人最关心 AI Agent、上下文工程和能直接拿来用的东西；个人项目有 negentropy（Agent 系统和知识库）、coding-proxy（Claude Code 的多厂商代理）、几个写作和视频技能。喜欢结论先行、精简准确、带数字和链接、没核实就写没核实；不喜欢套话、破折号和硬凑。"
+WHO = HOME / "data/evals/who.md"
+sys.path.insert(0, str(HOME / "skills/action/scripts")); sys.dont_write_bytecode = True
+import loop
 
 
 def one(a, flip):
-    box = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-judge-")); shutil.copytree(HOME / ".claude/agents", box / ".claude/agents"); shutil.copy(HOME / ".claude/settings.json", box / ".claude/settings.json")  # 不在家目录里评，免得翻到草稿认出是谁写的
+    box = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-judge-")); shutil.copytree(HOME / ".claude/agents", box / ".claude/agents"); (box / ".claude/settings.json").write_bytes(loop.rules())  # 不在家目录里评，免得翻到草稿认出是谁写的
     order = ["skill", "base"][:: -1 if flip else 1]; names = {}
     for label, tag in zip("甲乙", order):
         src = pathlib.Path(a.files[["skill", "base"].index(tag)]) if a.files else HOME / f"data/evals/tasks/{a.name}/{tag}.md"
@@ -20,7 +23,7 @@ def one(a, flip):
 
 要求原文：{a.ask}
 
-{WHO}
+{WHO.read_text().strip() if WHO.exists() else ''}
 
 成品在 {box}，文件名是「甲」「乙」。先把两份都完整读完。两份的作者、花的时间和工具你都不知道，也不用猜。别去翻 ~/.orca 下面的草稿和测试记录。
 按这几条评：要求逐条做到没有；主人看完能不能直接用；有没有自相矛盾、夸大、说不清出处的话；读起来费不费劲。篇幅长不加分。

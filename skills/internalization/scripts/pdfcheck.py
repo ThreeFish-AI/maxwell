@@ -3,7 +3,7 @@
   pdfcheck.py <文件夹>            里面要有 source.pdf、doc.md，图在 assets/fig_p<页码>_*.png
   pdfcheck.py <文件夹> --patch    缺的页和段落原样补到 doc.md 末尾，丢的图表把那一整页存成图片贴在题注后面，再核对一遍
   pdfcheck.py <文件夹> -v         列出每一页的命中率
-  pdfcheck.py <文件夹> --pages 11-16   只看这几页，有一页不过或阅读顺序乱了就退出 1，什么都不写。改转换程序时拿它当验收
+  pdfcheck.py <文件夹> --pages 11-16   只看这几页，有一页不过或阅读顺序乱了就退出 1，不改 doc.md（source.txt 没有或比 PDF 旧时会现抽一份写进文件夹）。改转换程序时拿它当验收
 """
 import bisect, collections, concurrent.futures as cf, datetime as dt, json, pathlib, re, subprocess, sys, unicodedata
 
