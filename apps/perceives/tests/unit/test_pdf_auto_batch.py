@@ -846,6 +846,38 @@ def _run_batch(monkeypatch, tmp_path, results, pdf_source="/tmp/fake.pdf", pages
     return response, log
 
 
+def test_incomplete_slices_are_listed_with_what_is_missing(
+    monkeypatch, tmp_path
+) -> None:
+    """成功却没正文、或只靠 pymupdf 救回文字的段，以前都不提示缺页。"""
+
+    async def text_only(**_):
+        return PipelineResult(
+            success=True, markdown="救回的文字", engines_used=["pymupdf-fallback"]
+        )
+
+    monkeypatch.setattr(pdf_ops, "_fallback_slice_lightweight", text_only)
+
+    response, _ = _run_batch(
+        monkeypatch,
+        tmp_path,
+        [
+            _ok_pipeline_result(markdown="第一段"),
+            _ok_pipeline_result(markdown="<!-- Page 21 -->\n"),
+            _failed_pipeline_result(),
+            _failed_pipeline_result(),
+            _ok_pipeline_result(markdown="第四段"),
+        ],
+    )
+
+    assert response.success and "救回的文字" in response.content
+    assert response.error == "partial success: 2/4 切片不完整"
+    assert [
+        (gap["start"], gap["end"], gap["missing"])
+        for gap in response.enhanced_assets["partial_failures"]
+    ] == [(20, 40, "正文"), (40, 60, "图、表格版式、公式版式")]
+
+
 def test_document_of_blank_slices_is_a_failure(monkeypatch, tmp_path) -> None:
     """以前切片之间的分批注释让它看着有正文，原文件被几行注释盖掉、退出码 0。"""
     path = tmp_path / "blank.pdf"

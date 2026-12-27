@@ -195,13 +195,17 @@ def save_images(
 
 
 def report_partial(result: PDFResponse, label: str = "") -> bool:
-    """成功却带着说明，是有切片没转出来：说清缺哪几页。返回有没有缺。"""
+    """成功却带着说明，是有东西没转出来：说清哪几页缺什么。返回有没有缺。"""
     if not (result.success and result.error):
         return False
     failures = (result.enhanced_assets or {}).get("partial_failures") or []
-    pages = "、".join(f"第 {f['start'] + 1}-{f['end']} 页" for f in failures)
-    missing = f"，缺{pages}" if pages else ""
-    typer.secho(f"{label}没有转全：{result.error}{missing}", fg="red", err=True)
+    gaps = "；".join(
+        # 旧服务端只列整段失败的，不带 missing
+        f"第 {f['start'] + 1}-{f['end']} 页缺{f.get('missing') or '全部内容'}"
+        for f in failures
+    )
+    detail = f"，{gaps}" if gaps else ""
+    typer.secho(f"{label}没有转全：{result.error}{detail}", fg="red", err=True)
     return True
 
 

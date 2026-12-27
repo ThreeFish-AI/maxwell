@@ -737,6 +737,25 @@ def test_partial_conversion_writes_the_body_and_exits_nonzero(
     assert "1/4 切片失败" in result.output and "21-40" in result.output
 
 
+def test_partial_conversion_says_which_pages_miss_what(
+    convert: AsyncMock, parse_pdf: Callable[..., Result], tmp_path: Path
+) -> None:
+    gaps = [
+        {"start": 20, "end": 40, "error": "x", "missing": "正文"},
+        {"start": 40, "end": 60, "error": "y", "missing": "图、表格版式、公式版式"},
+    ]
+    convert.return_value = _response(
+        error="partial success: 2/4 切片不完整",
+        enhanced_assets={"partial_failures": gaps},
+    )
+
+    result = parse_pdf("-o", str(tmp_path / "paper.md"))
+
+    assert result.exit_code == 1, result.output
+    assert "第 21-40 页缺正文" in result.output
+    assert "第 41-60 页缺图、表格版式、公式版式" in result.output
+
+
 def test_partial_conversion_in_a_batch_exits_nonzero(
     convert: AsyncMock, perceives: Callable[..., Result], tmp_path: Path
 ) -> None:

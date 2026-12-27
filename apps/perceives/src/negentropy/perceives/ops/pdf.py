@@ -528,6 +528,8 @@ async def _run_batched_pipeline(
           实现 checkpoint。``resume=True`` 时跳过已完成切片。
         - 单切片失败重试 1 次（同参再调）；二次失败标记 ``error_partial`` 写入
           ``partial_failures``，继续后续切片。
+        - 切片返回了结果但缺内容（正文是空的，或只靠 pymupdf 救回文字）同样写入
+          ``partial_failures``，``missing`` 说明缺什么。
         - 跨切片合并通过 :mod:`pipeline.batch_merge` 完成（资产去重、boundary
           marker、Figure caption 救援）。
         - 所有切片均失败时返回 ``PDFResponse(success=False, ...)``；至少 1 切片
@@ -652,6 +654,32 @@ async def _run_batched_pipeline(
         completed[i] = slice_result
         _save_slice_checkpoint(checkpoint_dir, i, page_start, page_end, slice_result)
 
+    # 拿到了结果却缺内容的切片。要赶在首页标题守卫之前认，免得补上的标题让空段看着有正文
+    lost_by_fallback = "、".join(
+        name
+        for name, wanted in (
+            ("图", extract_images),
+            ("表格版式", extract_tables),
+            ("公式版式", extract_formulas),
+        )
+        if wanted
+    )
+    missing: Dict[Tuple[int, int], str] = {}
+    for result, (page_start, page_end) in zip(completed, slice_ranges):
+        if result is None:
+            continue
+        if not has_body(result.markdown):
+            lost, why = "正文", "returned an empty body"
+        elif lost_by_fallback and "pymupdf-fallback" in (result.engines_used or []):
+            lost, why = lost_by_fallback, "kept text only (pymupdf fallback)"
+        else:
+            continue
+        missing[(page_start, page_end)] = lost
+        partial_failures.append(
+            (page_start, page_end, f"slice [{page_start}, {page_end}) {why}")
+        )
+    partial_failures.sort()
+
     # 首页标题守卫：docling 在全量批次中偶发丢弃首页标题/作者/摘要块（p1 单独跑
     # pymupdf 可完整产出）。对 page0 切片用 pymupdf page0 原文补回缺失前导内容，
     # 覆盖 checkpoint resume 与新跑两条路径（resume 会跳过 _execute_slice_with_retry）。
@@ -706,6 +734,20 @@ async def _run_batched_pipeline(
         if supplemented != merged.markdown:
             merged.markdown = supplemented
 
+    # 整本都没有正文时由 fail_if_blank 按扫描件、空白页报一次，不逐段列
+    if not has_body(merged.markdown):
+        partial_failures = [
+            f for f in partial_failures if missing.get((f[0], f[1])) != "正文"
+        ]
+    failures = [
+        {"start": s, "end": e, "error": err, "missing": missing.get((s, e), "全部内容")}
+        for s, e, err in partial_failures
+    ]
+    if failures:
+        merged.metadata["partial_failures"] = failures
+    else:
+        merged.metadata.pop("partial_failures", None)
+
     image_assets_out = [
         ImageAssetModel(
             filename=a.filename,
@@ -728,9 +770,7 @@ async def _run_batched_pipeline(
         "engines_used": merged.engines_used,
         "stage_breakdown": merged.stage_results,
         "batched": merged.metadata.get("batched", {}),
-        "partial_failures": [
-            {"start": s, "end": e, "error": err} for s, e, err in partial_failures
-        ],
+        "partial_failures": failures,
     }
 
     return PDFResponse(
@@ -746,7 +786,7 @@ async def _run_batched_pipeline(
         enhanced_assets=enhanced_assets,
         image_assets=image_assets_out,
         error=(
-            f"partial success: {len(partial_failures)}/{len(slice_ranges)} 切片失败"
+            f"partial success: {len(partial_failures)}/{len(slice_ranges)} 切片不完整"
             if partial_failures
             else None
         ),
