@@ -257,7 +257,7 @@ def _log_pdf_engines_summary_once() -> None:
     if missing:
         logger.info(
             "[PDF engines] 部分引擎未安装：%s。"
-            "安装可选依赖以获得完整能力：uv sync --extra all-engines",
+            "它们都是核心依赖，重装依赖即可（源码安装：在 apps/perceives 目录运行 uv sync）",
             ", ".join(missing),
         )
     logger.info(

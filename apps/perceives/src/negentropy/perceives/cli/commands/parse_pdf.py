@@ -198,17 +198,28 @@ def report_partial(result: PDFResponse, label: str = "") -> bool:
     """成功却带着说明，是有东西没转出来：说清哪几页缺什么。返回有没有缺。"""
     if not (result.success and result.error):
         return False
-    failures = (result.enhanced_assets or {}).get("partial_failures") or []
+    assets = result.enhanced_assets or {}
+    failures = assets.get("partial_failures") or []
+    # 旧服务端只列整段失败的，不带 missing
+    lost = [f.get("missing") or "全部内容" for f in failures]
     gaps = "；".join(
-        # 旧服务端只列整段失败的，不带 missing
-        f"第 {f['start'] + 1}-{f['end']} 页缺{f.get('missing') or '全部内容'}"
-        for f in failures
+        f"第 {f['start'] + 1}-{f['end']} 页缺{what}" for f, what in zip(failures, lost)
     )
     detail = f"，{gaps}" if gaps else ""
-    if failures:
+    # 整段失败的、没有正文的不进续跑目录；只救回文字的进了，原样重跑会直接沿用
+    unsaved = {"全部内容", "正文"}
+    if unsaved.intersection(lost):
         detail += (
-            "。重跑会沿用已经存下的分段，只救回文字的段也在内；要重转先删掉 "
-            "output/.batch_state/（在运行命令的目录下，--remote 时在启动服务端的目录下）"
+            "。缺全部内容、缺正文的段没有存下来，原样再跑一次会重转，"
+            "不保证补得上（扫描页没装 OCR，重转还是空的）"
+        )
+    if set(lost) - unsaved:
+        where = assets.get("batch_state_dir") or (
+            "启动服务端的目录下 output/.batch_state/ 里这份 PDF 的子目录"
+        )
+        detail += (
+            "。只靠 PyMuPDF 救回文字的段已经存下，重跑会直接沿用；"
+            f"要重转先删掉 {where}（--remote 时在服务端上）"
         )
     typer.secho(f"{label}没有转全：{result.error}{detail}", fg="red", err=True)
     return True

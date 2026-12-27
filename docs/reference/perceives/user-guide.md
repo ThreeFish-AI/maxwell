@@ -869,7 +869,7 @@ Negentropy Perceives 提供 **6 个 MCP 工具**，分布在 3 个领域模块�
 
 `start` 从 0 数，`end` 不算在内，上例是第 41 到 60 页。`missing` 是缺的内容：整段没转出来是“全部内容”，转出来但没有正文是“正文”，只用 PyMuPDF 救回文字的是“图、表格版式、公式版式”（只列这次要提的那几项）。`parse_pdfs_to_markdown` 把这样的份也计进 `successful_count`，要逐份看 `results[].error`。
 
-转好的分段存在服务端启动目录下的 `output/.batch_state/`（`enhanced_options.output_dir` 给了目录时在那个目录的 `.batch_state/`），再转同一份 PDF 时直接沿用，只救回文字的分段也在内，所以原样重跑补不回缺的图和版式。要重转就删掉这个目录；直接调 MCP 工具 `parse_pdf_to_markdown` 时也可以传 `resume: false`（批量工具、命令行和 SDK 的封装方法没有这个参数）。
+转好的分段按 PDF 内容存进各自的续跑目录 `output/.batch_state/<指纹>/`（在服务端启动目录下；`enhanced_options.output_dir` 给了目录时在那个目录里），完整路径见 `enhanced_assets.batch_state_dir`，再转同一份 PDF 时直接沿用。缺“全部内容”和缺“正文”的段没有存下来，原样重跑会重转，不保证补得上（扫描页没装 OCR，重转还是空的）。只用 PyMuPDF 救回文字的段存下来了，原样重跑补不回缺的图和版式；要重转就删掉这份 PDF 的续跑目录，直接调 MCP 工具 `parse_pdf_to_markdown` 时也可以传 `resume: false`（批量工具、命令行和 SDK 的封装方法没有这个参数）。
 
 #### 启用 PDF 引擎（Docling / OpenDataLoader / MinerU / Marker / PyMuPDF）
 
