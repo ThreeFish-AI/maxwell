@@ -9,7 +9,7 @@ title: "Knowledge Map · 知识索引"
 ## PDF Pipeline
 
 - [pdf-engine-selection.md](./pdf-engine-selection.md) — Adaptive Engine
-  Selection 决策图（PR #163）：`DocumentCharacteristics` 驱动的 Stage 短路
+  Selection 决策图：`DocumentCharacteristics` 驱动的 Stage 短路
   与 tool 重排。
 - [apple-silicon-tuning.md](./apple-silicon-tuning.md) — Apple M 系列 GPU
   调优指南：设备探测、代次缩放、Docling/MinerU/Marker 各引擎的 MPS 策略、

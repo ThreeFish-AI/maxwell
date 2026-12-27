@@ -5,7 +5,7 @@ title: "PDF 引擎选择决策图"
 # PDF 引擎选择决策图
 
 本文档可视化 `parse_pdf_to_markdown` Pipeline 在 **Adaptive Engine Selection**
-（PR #163, PR2）下，各 Stage 的运行时引擎路由策略。决策结果会写入
+下，各 Stage 的运行时引擎路由策略。决策结果会写入
 `StageResult.metadata.selector_decision`，便于审计与调优。
 
 > **TL;DR**：`quick_scan` 产出的 `DocumentCharacteristics`（`is_scanned` /
