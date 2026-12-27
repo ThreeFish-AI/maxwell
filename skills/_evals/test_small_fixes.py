@@ -554,5 +554,72 @@ class Reading(unittest.TestCase):
         self.assertTrue(said("只动了 docs/").startswith("通过"), said("只动了 docs/"))
 
 
+intake = mod("internalization/scripts/intake.py")
+kb, pdfcheck = intake.kb, intake.pdfcheck
+
+# 假的 pdftotext、pdftoppm：记下拿到的环境变量，照样交出点东西
+POPPLER = """#!/bin/sh
+/usr/bin/env > "{log}.${{0##*/}}.$$"
+for last; do :; done
+case "$0" in
+  *pdftoppm) : > "$last.jpg" ;;
+  *) if [ "$last" = - ]; then printf 'arXiv:2401.00001\\f'; else printf 'one page of text\\f' > "$last"; fi ;;
+esac
+"""
+
+
+def tiny_pdf(*lines):
+    body = " ".join(f"({x}) Tj 0 -14 Td" for x in lines)
+    return ("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 900 400]/Contents 4 0 R/Resources<</Font<</F<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>endobj\n"
+            f"4 0 obj<</Length {len(body) + 30}>>stream\nBT /F 12 Tf 10 300 Td {body} ET\nendstream endobj\ntrailer<</Root 1 0 R>>\n").encode()
+
+
+class Poppler(unittest.TestCase):
+    """打开外来 PDF 的程序只拿 PATH 和 LANG。"""
+
+    def test_三处都只带_PATH_和_LANG(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME))
+        for tool in ("pdftotext", "pdftoppm"): write(d, {f"bin/{tool}": POPPLER.format(log=d / "env")}); (d / "bin" / tool).chmod(0o755)
+        (d / "source.pdf").write_bytes(b"%PDF-1.4")
+        a = types.SimpleNamespace(src=str(d / "source.pdf"), engine="docling", slug="env-only", url=None, title=None)
+        stubs = {kb: {}, intake: {"convert": lambda *x: "# T", "finish": lambda *x: None}, pdfcheck: {"captions": lambda pages: {"图 1": (1, "标题")}}}
+        with unittest.mock.patch.dict(os.environ, {"PATH": f"{d}/bin:{os.environ['PATH']}", "LANG": "en_US.UTF-8", "FIX_PLANTED": "1", "HTTPS_PROXY": "http://127.0.0.1:1"}):
+            self.assertEqual(kb.pdf_pages(d / "source.pdf"), ["one page of text"])
+            (d / "doc.md").write_text("图 1 标题\n"); pdfcheck_photo = pdfcheck.photo
+            with unittest.mock.patch.multiple(pdfcheck, **stubs[pdfcheck]): pdfcheck_photo(d, [(1, 0, 0, 0, ["图 1"])])
+            with unittest.mock.patch.multiple(intake, **stubs[intake]), unittest.mock.patch.multiple(pdfcheck, check=lambda d: [], patch=lambda *x: ([], []), photo=lambda *x: {}, record=lambda *x: None, report=lambda *x: None):
+                quiet(intake.from_pdf, a)
+        logs = list(d.glob("env.*"))
+        self.assertEqual({f.name.split(".")[1] for f in logs}, {"pdftotext", "pdftoppm"}); self.assertGreaterEqual(len(logs), 4)
+        for f in logs:
+            keys = {x.split("=", 1)[0] for x in f.read_text().splitlines()} - {"PWD", "SHLVL", "_", "OLDPWD"}
+            self.assertEqual(keys, {"PATH", "LANG"}, f.name)
+
+
+class Cite(unittest.TestCase):
+    """引的链接打开是 PDF。"""
+
+    @classmethod
+    def setUpClass(cls):
+        quiet(kb.index)
+
+    def cite(self, url, pdf, quote):
+        f = pathlib.Path(tempfile.mkdtemp(dir=HOME)) / "draft.md"; f.write_text(f"它说「{quote}」[https://example.com/{url}]。\n")
+        with unittest.mock.patch.object(kb.web, "get", lambda *x, **k: pdf):
+            return quiet(kb.cmd_cite, types.SimpleNamespace(file=str(f), render=False))
+
+    PAPER = tiny_pdf("The agent cuts context use by 56 per-", "cent in long tasks and still keeps its plan.", "It holds when x < 5 and y > 3 for every run we tried.")
+
+    def test_引对的不报不对_编的不当对的(self):
+        for n, quote in enumerate(("cuts context use by 56 percent in long tasks", "x < 5 and y > 3 for every run", "keeps its plan. It holds when")):
+            code, out = self.cite(f"ok{n}.pdf", self.PAPER, quote); self.assertEqual((code, "不对：" in out, "要看：" in out), (0, False, False), (quote, out))
+        for n, quote in enumerate(("cuts context use by 90 percent in long tasks", "the agent forgets its plan", "……！？。，")):
+            code, out = self.cite(f"made{n}.pdf", self.PAPER, quote); self.assertEqual(code, 1, (quote, out)); self.assertIn("没有这句原文", out)
+
+    def test_抽不出文字的归到要看(self):
+        for n, pdf in enumerate((tiny_pdf(""), b"%PDF-1.4\n broken", tiny_pdf("7"))):
+            code, out = self.cite(f"blank{n}.pdf", pdf, "cuts context use by 56 percent"); self.assertEqual(code, 0, out); self.assertIn("要看：", out); self.assertIn("抽不出文字", out); self.assertNotIn("不对：", out)
+
+
 if __name__ == "__main__":
     unittest.main()
