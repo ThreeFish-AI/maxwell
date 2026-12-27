@@ -4,6 +4,7 @@ from unittest import mock
 
 HOME = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-patrol-")); os.environ["MAXWELL_HOME"] = str(HOME)
 sys.dont_write_bytecode = True
+os.environ["GIT_CONFIG_GLOBAL"] = "/dev/null"  # 不用跑测试那个人的 git 设置：开着签名、钩子时提交会失败
 spec = importlib.util.spec_from_file_location("patrol", pathlib.Path(__file__).resolve().parents[1] / "action/scripts/patrol.py")
 patrol = importlib.util.module_from_spec(spec); spec.loader.exec_module(patrol)
 (HOME / "bot.json").write_text('{"id": "b1", "name": "Bot"}'); (HOME / "data/ledger").mkdir(parents=True)

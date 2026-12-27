@@ -640,5 +640,13 @@ class Papers(unittest.TestCase):
         self.assertEqual((q["date-filter_by"], q["date-from_date"], q["date-to_date"]), ("date_range", str(today - dt.timedelta(days=900)), str(today + dt.timedelta(days=1))))
 
 
+class Signing(unittest.TestCase):
+    def test_开着坏掉的提交签名_巡检自测照样过(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); write(d, {".gitconfig": "[commit]\n\tgpgsign = true\n[tag]\n\tgpgsign = true\n[gpg]\n\tprogram = /usr/bin/false\n"})
+        env = {**{k: v for k, v in os.environ.items() if k not in ("GIT_CONFIG_GLOBAL", "XDG_CONFIG_HOME")}, "HOME": str(d)}
+        r = subprocess.run([sys.executable, "-I", "-B", str(SKILLS / "_evals/test_patrol.py")], env=env, capture_output=True, text=True, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+
+
 if __name__ == "__main__":
     unittest.main()
