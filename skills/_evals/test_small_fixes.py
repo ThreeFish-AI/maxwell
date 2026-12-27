@@ -597,6 +597,8 @@ class Unread(unittest.TestCase):
         for text, said in ((v5, "新版 pnpm"), ("lockfileVersion: 5.4\n\npackages:\n\n" + peer, "新版 pnpm"), (pnpm_lock(("next@16.2.1", "integrity: sha512-x"), ("odd/key/1.0.0", "integrity: sha512-x")), "odd/key/1.0.0")):
             code, out, asked = run_osv({"pnpm-lock.yaml": text})
             self.assertEqual((code != 0, asked), (True, []), out); self.assertIn("pnpm-lock.yaml", out); self.assertIn(said, out)
+        code, out, asked = run_osv({"uv.lock": uv_lock(("a", "1.0", PYPI)) + '[[package]]\nversion = "1.0"\n'})
+        self.assertEqual((code != 0, asked), (True, []), out); self.assertIn("uv.lock", out); self.assertNotIn("Traceback", out)
 
     def test_真的没有依赖的不算(self):
         code, out, asked = run_osv({"pnpm-lock.yaml": EMPTY_PNPM, "api/uv.lock": 'version = 1\nrequires-python = ">=3.12"\n'})

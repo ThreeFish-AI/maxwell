@@ -57,7 +57,9 @@ def packages(path, root="."):
     if path.name == "uv.lock":
         try: data = tomllib.loads(text)
         except tomllib.TOMLDecodeError: data = {}
-        out = {(p["name"].lower(), p.get("version", ""), p.get("source", {}).get("registry") in PYPI) for p in data.get("package", [])}
+        listed = data.get("package", [])
+        if any(not isinstance(p, dict) or "name" not in p for p in listed): sys.exit(f"{path} 里有认不出的条目（没有 name），没法查（格式变了或文件坏了）")
+        out = {(p["name"].lower(), p.get("version", ""), p.get("source", {}).get("registry") in PYPI) for p in listed}
         seen = out or "version" in data and not any(isinstance(x, dict) for v in data.values() if isinstance(v, list) for x in v)  # 后半是真的空
     else:
         if v := re.search(r"(?m)^lockfileVersion:[ \t]*'?(5[.\d]*)", text): sys.exit(f"{path} 是 lockfileVersion {v[1]}（pnpm 7 及更早写的），这种认不了：用新版 pnpm 重新生成再查")
