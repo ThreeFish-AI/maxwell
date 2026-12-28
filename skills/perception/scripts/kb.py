@@ -426,9 +426,13 @@ def from_pdf(data):
 
 
 def across(pages, quote):
-    """引文跨了两页：上页末尾、下页开头各去掉至多三行（页码、页眉页脚），接起来有这句。"""
-    lines = [[loose(x) for x in p.split("\n") if x.strip()] for p in pages]
-    return any(quote in "".join(a[:len(a) - i] + b[j:]) for a, b in zip(lines, lines[1:]) for i in range(4) for j in range(4))
+    """引文跨了两页：上页末尾、下页开头各去掉至多三行（多半是页码、页眉页脚，也可能是正文），接起来有这句。
+    回去掉的那几行，接不起来回 None。"""
+    rows = [[x.strip() for x in p.split("\n") if x.strip()] for p in pages]
+    for a, b in zip(rows, rows[1:]):
+        x, y = [loose(t) for t in a], [loose(t) for t in b]
+        for i, j in sorted(((i, j) for i in range(min(3, len(a)) + 1) for j in range(min(3, len(b)) + 1)), key=sum):  # 去得越少越好
+            if quote in "".join(x[:len(x) - i] + y[j:]): return a[len(a) - i:] + b[:j]
 
 
 def page(url, cache={}):
@@ -484,8 +488,8 @@ def cmd_cite(a):
             flat, fold, pages = got
         for q in re.findall(r"「([^」]{4,})」|“([^”]{4,})”", claim):
             q = q[0] or q[1]
-            if fold(q) and fold(q) not in flat and across(pages, fold(q)):
-                soft.append(f"{where} 这句跨了页，中间隔着页眉页码，翻 PDF 核对：「{q[:60]}」")
+            if fold(q) and fold(q) not in flat and (gap := across(pages, fold(q))) is not None:
+                soft.append(f"{where} 这句跨了页，中间去掉了：{' / '.join(x[:60] for x in gap) or '没有整行'}。翻 PDF 核对，去掉的可能是正文：「{q[:60]}」")
             elif not fold(q) or fold(q) not in flat:
                 bad.append(f"{where} 里没有这句原文：「{q[:60]}」")
             elif tag.startswith("k") and not in_pdf(r, q):

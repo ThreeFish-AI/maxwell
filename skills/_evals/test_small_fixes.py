@@ -816,6 +816,8 @@ class Cite(unittest.TestCase):
     def test_跨页的引文归到要看(self):
         for n, quote in enumerate(("never forgets it while it works", "keeps a plan and never forgets it")):
             code, out = self.cite(f"cross{n}.pdf", self.PAGES, quote); self.assertEqual((code, "不对：" in out), (0, False), out); self.assertIn("要看：", out); self.assertIn("跨了页", out)
+            for said in ("中间去掉了", "Preprint. Under review."): self.assertIn(said, out)
+            self.assertNotIn("页眉页码", out)
         for n, quote in enumerate(("never forgets its plan while it works", "keeps a plan and forgets it", "tool calls forgets it while")):
             code, out = self.cite(f"crossmade{n}.pdf", self.PAGES, quote); self.assertEqual(code, 1, (quote, out)); self.assertIn("没有这句原文", out)
 
