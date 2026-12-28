@@ -288,6 +288,11 @@ class Mentions(TestCase):
         self.assertEqual(subprocess.run(["bash", "-n", "-c", cmd]).returncode, 0)
         with self.assertRaisesRegex(SystemExit, "引号不成对"): self.protect(cmd)
 
+    def test_大括号展开里套引号的切不动就停下(self):
+        cmd = 'x="${y:-"a #b"}"; bash scripts/check.sh # it\'s fine'  # 剥注释会连 check.sh 一起丢
+        self.assertEqual(subprocess.run(["bash", "-n", "-c", cmd]).returncode, 0)
+        with self.assertRaisesRegex(SystemExit, "引号不成对"): self.protect(cmd)
+
     def refused(self, check, *named):
         name = self.name + "x"
         with self.assertRaises(SystemExit, msg=check) as e: self.new(check=check, name=name)
