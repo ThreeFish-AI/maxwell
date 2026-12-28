@@ -132,11 +132,16 @@ jobs:
           prune-cache: true # 整包缓存有 3.8 GB，恢复比重新下载还慢
           cache-dependency-glob: uv.lock # 相对 working-directory
       - run: uv sync --locked
+      - name: 数一下不在 CI 里跑的（验证用）
+        run: |
+          for m in slow requires_network; do
+            echo "== $m"; uv run pytest --collect-only -q -m "$m" | grep -E '::|collected|selected' | sed -E 's/::.*//' | sort | uniq -c
+          done
       - name: 测试
         env:
           NEGENTROPY_PERCEIVES_ENABLE_JAVASCRIPT: "false"
           # 跳过的上限：缺 PDF、要 GPU 或 macOS、要联网的那些。多跳一条就红，是哪几条看日志里的 SKIPPED 行
-          MAX_SKIPS: ${{ matrix.os == 'ubuntu-latest' && 24 || 16 }}
+          MAX_SKIPS: ${{ matrix.os == 'ubuntu-latest' && 23 || 16 }}
         shell: bash # 带 pipefail，pytest 没过照样红
         run: |
           uv run pytest -v --tb=short -n auto --timeout=300 -m "not slow" --cov=negentropy.perceives --cov-report=term | tee "$RUNNER_TEMP/pytest.log"
