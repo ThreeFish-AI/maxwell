@@ -88,6 +88,18 @@ def git(*args, ok=(0,), feed=None, raw=False, literal=True, **env):
     return r.stdout if raw else r.stdout.decode(errors="replace").strip()
 
 
+@contextlib.contextmanager
+def blobs():
+    """起一个 git cat-file --batch，回一个按 blob 号取内容的函数：读多少份都只这一个进程。"""
+    with subprocess.Popen(["git", "--git-dir", str(home.HOME / "data/repos/maxwell.git"), "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as p:
+        def get(sha):
+            p.stdin.write(f"{sha}\n".encode()); p.stdin.flush()
+            head = p.stdout.readline().split()
+            if len(head) != 3: sys.exit(f"取不到 {sha}，停")
+            return p.stdout.read(int(head[2]) + 1)[:-1]
+        yield get
+
+
 def ref(name):
     return git("rev-parse", "-q", "--verify", name, ok=(0, 1))
 
@@ -462,32 +474,33 @@ def scan(new, why, kept=frozenset(), public={}):
     rules, done, cleared, books, stuck = public_check.rules(), passed(), set(noted(CLEARED)), shingles(), set()
     rows = [(m.split()[2], int(m.split()[3]), n) for m, n in (r.split("\t", 1) for r in git("ls-tree", "-r", "-l", "-z", new).split("\0") if r)]
     todo, quoted, skipped, pictures, waved = [("提交说明", why)], [], 0, 0, 0
-    for i, size, name in rows:
-        if name in kept: continue
-        label = public_check.At(f"文件名 {public_check.cover(name, rules)}"); label.blob = i; todo.append((label, name))  # 文件名逐个扫，带着指纹和 blob 号，能按整行放行
-        if name in public: stuck.add((str(label), i))  # main 上同路径已经有了，名字收不回
-        if (name, i) in done: skipped += 1; continue
-        where, corpus, start = public_check.At(name), name.startswith("corpus/"), len(todo); where.blob = i
-        published = public.get(name, ("", ""))[1] == i  # main 上本来就公开着的原样文件
-        if published: stuck.add((name, i))
-        seen_ok = i in cleared or published
-        get = lambda: git("cat-file", "blob", i, raw=True)
-        for at, text in public_check.entry(where, 0 if corpus or seen_ok else size, get):
-            unread = isinstance(text, public_check.Unread)
-            if (corpus or seen_ok) and unread and text == public_check.MEDIA and PICTURE.search(at):
-                raw = get()
-                if raw.startswith(HEADS) or raw[:4] == b"RIFF" and raw[8:12] == b"WEBP": pictures += 1
-                else:  # 扩展名是图，内容不是
-                    got, odd = public_check.reads(raw); todo += [(at, x) for x in got] + [(at, public_check.Unread(odd))] * bool(odd)
-            elif seen_ok and unread: waved += 1
-            elif corpus and unread and text.startswith("PDF 里面的图没看"):
-                more, words = extras(get()); todo.append((at, words))
-                if more: todo.append((at, public_check.Unread(f"{text}；{more}")))
-                else: pictures += 1
-            else: todo.append((at, text))
-        if books and name not in SUMMARIES:
-            most = max((copied(t, books) for _, t in todo[start:] if t is not None and not isinstance(t, public_check.Unread)), default=0)
-            if most >= TIMES: quoted.append((f"{show(name)}  跟在售的书连着 {WINDOW} 字以上一样的有 {most} 处", (name, i)))
+    with blobs() as read:
+        for i, size, name in rows:
+            if name in kept: continue
+            label = public_check.At(f"文件名 {public_check.cover(name, rules)}"); label.blob = i; todo.append((label, name))  # 文件名逐个扫，带着指纹和 blob 号，能按整行放行
+            if name in public: stuck.add((str(label), i))  # main 上同路径已经有了，名字收不回
+            if (name, i) in done: skipped += 1; continue
+            where, corpus, start = public_check.At(name), name.startswith("corpus/"), len(todo); where.blob = i
+            published = public.get(name, ("", ""))[1] == i  # main 上本来就公开着的原样文件
+            if published: stuck.add((name, i))
+            seen_ok = i in cleared or published
+            get = lambda: read(i)
+            for at, text in public_check.entry(where, 0 if corpus or seen_ok else size, get):
+                unread = isinstance(text, public_check.Unread)
+                if (corpus or seen_ok) and unread and text == public_check.MEDIA and PICTURE.search(at):
+                    raw = get()
+                    if raw.startswith(HEADS) or raw[:4] == b"RIFF" and raw[8:12] == b"WEBP": pictures += 1
+                    else:  # 扩展名是图，内容不是
+                        got, odd = public_check.reads(raw); todo += [(at, x) for x in got] + [(at, public_check.Unread(odd))] * bool(odd)
+                elif seen_ok and unread: waved += 1
+                elif corpus and unread and text.startswith("PDF 里面的图没看"):
+                    more, words = extras(get()); todo.append((at, words))
+                    if more: todo.append((at, public_check.Unread(f"{text}；{more}")))
+                    else: pictures += 1
+                else: todo.append((at, text))
+            if books and name not in SUMMARIES:
+                most = max((copied(t, books) for _, t in todo[start:] if t is not None and not isinstance(t, public_check.Unread)), default=0)
+                if most >= TIMES: quoted.append((f"{show(name)}  跟在售的书连着 {WINDOW} 字以上一样的有 {most} 处", (name, i)))
     found, count, known = [], collections.Counter(), collections.defaultdict(set)
     for where, text in todo:  # 一份文件读得出几种字，就按顺序编读法号
         which = (str(where), getattr(where, "blob", "")); count[which] += 1
@@ -888,12 +901,9 @@ def prune(name):
 def write(files):
     """名字 → (模式, blob 号) 逐个写进家目录：先写到同步仓库里的临时文件再挪过去，断在哪个文件上都不会留下半个。"""
     part = home.HOME / "data/repos/maxwell.git/pull.part"
-    with subprocess.Popen(["git", "--git-dir", str(home.HOME / "data/repos/maxwell.git"), "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as p:
+    with blobs() as get:
         for name, (mode, sha) in files.items():
-            p.stdin.write(f"{sha}\n".encode()); p.stdin.flush()
-            head = p.stdout.readline().split()
-            if len(head) != 3: sys.exit(f"取不到 {sha}，停")
-            data, target = p.stdout.read(int(head[2]) + 1)[:-1], home.HOME / name
+            data, target = get(sha), home.HOME / name
             bits = target.stat().st_mode & 0o777 if target.is_file() else 0o644
             part.write_bytes(data); part.chmod(bits | 0o111 if mode == "100755" else bits & ~0o111)
             target.parent.mkdir(parents=True, exist_ok=True); os.replace(part, target)
