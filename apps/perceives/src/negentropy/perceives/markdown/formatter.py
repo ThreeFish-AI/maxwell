@@ -978,7 +978,6 @@ class MarkdownFormatter:
 
         用于 :mod:`ops.pdf` 各返回路径对最终 markdown 的轻量后处理。
         """
-        return markdown_content  # 验证用：故意跳过全部处理
         try:
             # 全局围栏平衡安全网：合并路径已逐切片平衡，但单次（非 auto_batch）路径
             # 及任何残余奇偶失衡在此兜底闭合，确保下游 _format_code_blocks 的语言
