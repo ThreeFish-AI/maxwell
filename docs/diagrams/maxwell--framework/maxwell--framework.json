@@ -356,31 +356,40 @@
       "from": "home",
       "to": "worker",
       "variant": "emphasis",
-      "label": "谁开工谁加载：规矩、技能、记忆"
+      "label": "按任务说明读主技能"
     },
     {
       "id": "use_main",
       "from": "home",
       "to": "main",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "label": "开在家目录：规矩、技能、记忆自动带上"
     },
     {
       "id": "use_reviewer",
       "from": "home",
       "to": "reviewer",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "label": "照角色卡"
     },
     {
       "id": "use_timed",
       "from": "home",
       "to": "timed",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "label": "同样自动带上"
     },
     {
       "id": "save",
       "from": "main",
       "to": "home",
       "label": "收工写回：知识、教训、账本"
+    },
+    {
+      "id": "save_timed",
+      "from": "timed",
+      "to": "home",
+      "label": "写回"
     },
     {
       "id": "push",
@@ -398,7 +407,7 @@
       "variant": "dashed",
       "fromSide": "right",
       "toSide": "right",
-      "label": "拉：合进主线的改动"
+      "label": "拿回：合进主线的改动（手工）"
     }
   ],
   "boundaries": [

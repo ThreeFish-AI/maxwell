@@ -36,10 +36,11 @@ flowchart TB
     reviewer -->|"分数和证据"| main
     main -->|"5 审过了，问你合不合"| you
     you -->|"6 点头才合"| repo
-    home ==>|"谁开工谁加载：规矩、技能、记忆"| worker
-    home ==> main
-    home ==> reviewer
-    home ==> timed
+    home ==>|"按任务说明读主技能"| worker
+    home ==>|"开在家目录：规矩、技能、记忆自动带上"| main
+    home ==>|"照角色卡"| reviewer
+    home ==>|"同样自动带上"| timed
+    timed -->|"写回"| home
     main -->|"收工写回：知识、教训、账本"| home
     home -.->|"推：能公开的部分"| github
-    github -.->|"拉：合进主线的改动"| home
+    github -.->|"拿回：合进主线的改动（手工）"| home
