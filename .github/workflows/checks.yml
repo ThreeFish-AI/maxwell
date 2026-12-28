@@ -103,7 +103,8 @@ jobs:
           git init -q --bare data/repos/maxwell.git
           git -C data/repos/maxwell.git fetch -q "$GITHUB_WORKSPACE" refs/remotes/origin/main:refs/remotes/origin/main
       - name: 脚本测试
-        run: python3 -I skills/_evals/run.py --max-skips 0
+        # 机器只有 3 个核，#12 之后一个用例一个进程，多开几个才不贴着 15 分钟
+        run: python3 -I -X cpu_count=6 skills/_evals/run.py --max-skips 0
 
   perceives-test:
     name: 转换程序·测试 (${{ matrix.os }})
