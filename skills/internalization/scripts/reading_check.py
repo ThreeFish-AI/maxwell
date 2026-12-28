@@ -1,13 +1,14 @@
-"""精读入库的验收：在 negentropy 的工作目录里跑，约半分钟。只查机器看得准的；讲得对不对、外行懂不懂，由评审看。
+"""精读入库的验收：在 maxwell 的工作目录里跑，约半分钟。只查机器看得准的；讲得对不对、外行懂不懂，由评审看。
 
-  reading_check.py --number 263 --group self-evolution --corpus <语料库里的名字> [--limit 10000] [--base origin/feature/1.x.x]
+  reading_check.py --number 263 --group self-evolution --corpus <语料库里的名字> [--limit 10000] [--base origin/main]
 """
-import argparse, json, pathlib, re, subprocess, sys
+import argparse, json, os, pathlib, re, subprocess, sys
 
-HOME = pathlib.Path(__file__).resolve().parents[3]
+HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])
 KEYS = ("title", "description", "sidebar_position", "as-of")
 BIG = 1280 * 1024  # 单个文件的上限，pre-commit 也拦
 PATCH = 800  # guided-learn 给外行补阙留的额度
+MEDIA = (".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".mp4", ".webm", ".mov", ".mkv", ".avi", ".gif", ".apng")  # 音频、视频、动图不进库
 
 
 def words(text):
@@ -38,8 +39,8 @@ def check(root, a, run):
     git = lambda *x: run("git", *x)[1]
     yield not git("status", "--porcelain").strip(), "改动都提交了", git("status", "--short")[:300]
     changed = git("diff", "--name-only", f"{a.base}...HEAD").split("\n"); changed = [c for c in changed if c]
-    out = [c for c in changed if not (c.startswith("docs/") or c == "CHANGELOG.md")]
-    yield bool(changed) and not out, "只动了 docs/ 和 CHANGELOG.md", "、".join(out[:5]) or "一个文件都没改"
+    out = [c for c in changed if not c.startswith("docs/")]
+    yield bool(changed) and not out, "只动了 docs/", "、".join(out[:5]) or "一个文件都没改"
     added = git("diff", "--name-only", "--diff-filter=A", f"{a.base}...HEAD").split()
     docs = [c for c in added if re.fullmatch(rf"docs/research/{re.escape(a.group)}/{a.number}-[a-z0-9-]+\.md", c)]
     yield len(docs) == 1, f"docs/research/{a.group}/ 下新增了一篇 {a.number}", str(docs)
@@ -51,8 +52,8 @@ def check(root, a, run):
     todo = [m for m in ("TODO", "待补", "草稿警示") if m in body]; yield not todo, "没有留下占位和草稿警示", "、".join(todo)
     gone = [u for u in links(body) if not (path.parent / u).exists()]; yield not gone, "相对链接都指得到文件", "、".join(gone[:8])
     big = [c for c in added if (root / c).is_file() and (root / c).stat().st_size > BIG]; yield not big, "没有超过 1,280 KiB 的文件", "、".join(big)
-    miss = [f for f in ("docs/research/readme.md", "docs/.agents/knowledge-map.md", "CHANGELOG.md") if path.name not in (root / f).read_text()]
-    yield not miss, "三处登记都有它", "没有：" + "、".join(miss)
+    miss = [f for f in ("docs/research/readme.md", "docs/.agents/knowledge-map.md") if path.name not in (root / f).read_text()]
+    yield not miss, "两处登记都有它", "没有：" + "、".join(miss)
     figs = [root / c for c in added if c.endswith(".finalize-summary.json")]
     red = [f.name for f in figs if set((json.loads(f.read_text()).get("gates") or {"": ""}).values()) != {"pass"}]
     yield bool(figs) and not red, f"{len(figs)} 张图，四道门全过", "、".join(red) or "一张图都没有"
@@ -63,8 +64,8 @@ def check(root, a, run):
         one, two = ([run(sys.executable, "-I", lab, f) for f in flags] for _ in range(2)); said = "".join(o for _, o in one)
         yield len(flags) == 2 and all(c == 0 for c, _ in one), "原型的 --selftest 和 --experiments 都跑得通", said[-400:]
         yield one == two, "原型跑两遍输出一样", ""
-    for cmd in ("scripts/check_media_assets.py --check", "apps/negentropy-influence/scripts/check_series.py"):
-        code, o = run("uv", "run", "--no-project", *cmd.split()); yield code == 0, "仓库自己的检查：" + cmd.split()[0].split("/")[-1], o[-300:]
+    media = [c for c in git("diff", "-z", "--name-only", "--no-renames", "--diff-filter=A", f"{a.base}...HEAD").split("\0") if c.lower().endswith(MEDIA)]  # -z：中文名不转义
+    yield not media, "没有新加音频、视频和动图", "、".join(media[:8])
     src = HOME / "corpus" / a.corpus
     text = "".join(f.read_text(errors="replace") for f in (src / "source.txt", src / "doc.md") if f.exists()).replace(",", "") + said.replace(",", "")
     yield bool(text), "语料库里有原文", str(src)
@@ -74,7 +75,7 @@ def check(root, a, run):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--number", required=True); p.add_argument("--group", required=True); p.add_argument("--corpus", required=True); p.add_argument("--limit", type=int, default=10000); p.add_argument("--base", default="origin/feature/1.x.x")
+    p.add_argument("--number", required=True); p.add_argument("--group", required=True); p.add_argument("--corpus", required=True); p.add_argument("--limit", type=int, default=10000); p.add_argument("--base", default="origin/main")
     a = p.parse_args(); root = pathlib.Path.cwd(); bad = []
 
     def run(*cmd):

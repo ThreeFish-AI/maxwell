@@ -97,9 +97,13 @@ def name_rx(name):
     return re.compile(f"(?<![A-Za-z0-9])(?:{body if len(words) == 1 else f'(?i:{body})'})(?i:s)?(?![A-Za-z0-9])")
 
 
-def plain(text):
-    """项目名的另一种读法：链接换成链接文字，去掉行首引用记号、零宽字符和加粗、代码记号，全角转半角。下划线夹在词中间的留着。行数不变。"""
-    text = re.sub(r"\[([^\[\]\n]*)\]\([^()\s]*\)", r"\1", re.sub(r"(?m)^[ \t]*(?:>[ \t]*)+", "", unicodedata.normalize("NFKC", text)))
+LINK = re.compile(r"\[([^\[\]\n]*)\]\([^()\s]*\)")
+
+
+def plain(text, links=True):
+    """项目名的另一种读法：去掉行首引用记号、零宽字符和加粗、代码记号，全角转半角；links 时链接换成链接文字。下划线夹在词中间的留着。行数不变。"""
+    text = re.sub(r"(?m)^[ \t]*(?:>[ \t]*)+", "", unicodedata.normalize("NFKC", text))
+    if links: text = LINK.sub(r"\1", text)
     return re.sub(r"[*`\u00ad\u200b-\u200f\u2060\ufeff]|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])", "", text)
 
 
@@ -108,14 +112,27 @@ def readings(name):
     return name_rx(name), name_rx(plain(name))
 
 
-def lineno(m):
-    return m.string.count("\n", 0, m.start()) + 1
+def starts(text):
+    """每行从哪开始。"""
+    return [0, *(i + 1 for i, c in enumerate(text) if c == "\n")]
 
 
-def named(rx, text, bare):
-    """一个项目名在 text（原文）和 bare（plain 过的）里的命中。洗过的那份只补原文那一行没报到的，免得一处报两行。"""
-    got = list(rx[0].finditer(text)); told = {lineno(m) for m in got}
-    return got + [m for m in rx[1].finditer(bare) if lineno(m) not in told]
+def passes(text):
+    """项目名要比的三份：原文、去记号、再拆链接。"""
+    bare = plain(text, links=False)
+    return text, bare, LINK.sub(r"\1", bare)
+
+
+def named(rx, views):
+    """一个项目名在三份里的命中。比中的地方从原文起就挖掉（换成不算字母数字的占位符，换行照留），后面的读法比出来的就是别处：
+    同一处只报一次，别处逐处报，放行一处带不过另一处。"""
+    text, bare, unlinked = views
+    blank = lambda m: "\ufffc" + "\n" * m[0].count("\n")
+    first = list(rx[0].finditer(text))
+    if first: bare = plain(rx[0].sub(blank, text), links=False); unlinked = LINK.sub(r"\1", bare)
+    second = list(rx[1].finditer(bare))
+    if second: unlinked = LINK.sub(r"\1", rx[1].sub(blank, bare))
+    return first + second + list(rx[1].finditer(unlinked))
 
 
 def noted_names():
@@ -157,11 +174,11 @@ class Name(str):
 
 def hunt(rs, text):
     """(种类, 命中)，一条规则一条规则地找。自己配的写法能放行，少报一处就是放掉一处，叠着的也要找出来。"""
-    bare = None
+    views = None
     for kind, rx in rs:
         if isinstance(kind, Name):
-            bare = plain(text) if bare is None else bare
-            yield from ((QUIET, m) for m in named(rx, text, bare))  # 行号照原文，列号照命中所在的那份
+            views = passes(text) if views is None else views
+            yield from ((QUIET, m) for m in named(rx, views))  # 行号照原文，列号照命中所在的那份
             continue
         if kind != QUIET:
             yield from ((kind, m) for m in rx.finditer(text) if kind != NAMED or real(m[1]))
@@ -183,17 +200,17 @@ def scan(where, text, rs, known=None, reading=0):
         yield f"{where}{UNREAD}{text}，请主人看{tail}"
         return
     seen, nth, known = set(), collections.Counter(), set() if known is None else known
-    lines, whole = functools.cache(lambda t: [0, *(i + 1 for i, c in enumerate(t) if c == "\n")]), {}  # 每行从哪开始；每行的指纹（长行上几万处命中，只算一次）
-    def place(m):  # 项目名是在 plain() 过的那份上比的，行和列照命中所在的那一份算
-        starts = lines(m.string); n = bisect.bisect_right(starts, m.start())
-        return n, m.start() - starts[n - 1] + 1
+    lines, whole = functools.cache(starts), {}  # 每行从哪开始；每行的指纹（长行上几万处命中，只算一次）
+    def place(m):  # 项目名可能是在洗过、挖过的那份上比中的，行和列照命中所在的那一份算
+        at = lines(m.string); n = bisect.bisect_right(at, m.start())
+        return n, m.start() - at[n - 1] + 1
     for kind, m in sorted(hunt(rs, text), key=lambda x: place(x[1]) if x[0] == QUIET else (0, 0)):  # 自己配的按出现先后编号
         n, col = place(m)
-        key, at, shown = (n, col, m[0]) if kind == QUIET else (n, kind), "", kind  # 自己配的能放行，所以逐处报，认一处不带出另一处
+        key, at, shown = (n, col, m[0], m.string) if kind == QUIET else (n, kind), "", kind  # 自己配的能放行，所以逐处报，认一处不带出另一处；不同读法的列号对不到一起，各算各的
         if key not in seen:
             seen.add(key)
             if kind == QUIET:  # 放行行里写明哪种读法、本行第几处、第几列
-                if (m.string, n) not in whole: starts = lines(m.string); whole[m.string, n] = hashlib.sha256(m.string[starts[n - 1]:starts[n] - 1 if n < len(starts) else len(m.string)].encode(errors="surrogatepass")).digest()
+                if (m.string, n) not in whole: begin = lines(m.string); whole[m.string, n] = hashlib.sha256(m.string[begin[n - 1]:begin[n] - 1 if n < len(begin) else len(m.string)].encode(errors="surrogatepass")).digest()
                 same = (n, col, hashlib.sha256(m[0].encode(errors="surrogatepass")).digest(), whole[m.string, n]); nth[n] += 1
                 if same in known: continue  # 别的读法里同一列、同样的字、整行也一样：就是那一处
                 known.add(same); at = f"，读法 {reading}" * bool(reading) + f"，本行第 {nth[n]} 处，第 {col} 列"

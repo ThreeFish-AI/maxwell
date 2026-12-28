@@ -64,16 +64,16 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 ## 搬到你的 Bot 上
 
-只在 macOS 27、Python 3.15 上跑过。简报、发布 Wiki 和收视频的脚本用了 `sandbox-exec` 和 APFS 克隆，换系统要改。发布 Wiki（`publish_wiki.py`）是给作者自己的站点写的，用不上可以整个不管。
+只在 macOS 27、Python 3.15 上跑过。简报、发布 Wiki、装转换环境和收视频的脚本用了 `sandbox-exec` 和 APFS 克隆，换系统要改。发布 Wiki（`publish_wiki.py`）是给作者自己的站点写的，用不上可以整个不管。
 
 1. 在 Orca 里新建一个 Bot，把这里的内容拷进它的家目录。`MEMORY.md` 用 Orca 给你建的那份。
 2. 装好 `python3`（要 3.14 以上，作者用 3.15；macOS 命令行工具带的 3.9 跑不了）、`uv`、`git`、`gh`、`pnpm`、Node 24、`lychee` 和 poppler（要它的 `pdftotext`、`pdfinfo`、`pdfdetach` 和 `pdftoppm`），用 `gh auth login` 登录。代理软件要关掉假地址模式（fake-ip）：域名解析到 198.18 开头的话，收网页、核引用和简报都会失败。网页要浏览器才读得出来的，用隔离的 Playwright：`claude mcp add -s user playwright -- npx @playwright/mcp@0.0.88 --isolated`。
-3. `git clone -b feature/1.x.x https://github.com/ThreeFish-AI/negentropy`，默认分支是旧的，别用。在它的 `apps/negentropy-perceives` 里跑 `uv sync`：收 PDF 和网页都借它的环境，这一步没有套沙箱，只收信得过的 PDF。再把 `data/repos/negentropy` 做成指到这份克隆的软链。
+3. `python3 -I skills/internalization/scripts/intake.py tools --install`，装 PDF 和网页转换用的环境：照 `apps/perceives/uv.lock` 装在家目录外的 `~/.local/share/attention/perceives/`（`MAXWELL_PERCEIVES_ENV` 换地方），约 2.6 GB，模型第一次用到时下载。装依赖会执行别人的代码，安装关在系统沙箱里；转换时没有套沙箱，只收信得过的 PDF。
 4. 技能里点到的外部技能要自己装，没装的用到那一步会停。它们等于给 Bot 的指令，照括号里的版本装，跟作者在用的一样，要升先看改了什么：
    - 作者的，每个一个仓库：[guided-learn](https://github.com/ThreeFish-AI/guided-learn)（`221227f`）、[vibe-video](https://github.com/ThreeFish-AI/vibe-video)（`53c1f2a`）、[vibe-tts](https://github.com/ThreeFish-AI/vibe-tts)（`321d1e2`）、[review-once](https://github.com/ThreeFish-AI/review-once)（`28b78f5`）、[rsi](https://github.com/ThreeFish-AI/rsi)（`b68a580`）；`pr-feature` 和 `preening-substrate` 在 [skills](https://github.com/ThreeFish-AI/skills)（`10a6eb3`）里。
    - 别人的：[archify](https://github.com/tt-a1i/archify)（v3.4.0）、[humanizer](https://github.com/blader/humanizer)（`3e5f816`），`diagnosing-bugs` 在 [mattpocock/skills](https://github.com/mattpocock/skills)（v1.3.2）里。`dataviz` 是 Claude Code 自带的。
    - 没公开的：`testing-enhance`、`tidy`、`veracity-attestation` 是作者本机的三条命令。补测试和整理文档时用到，换成你自己的，或者从 [presets.md](skills/action/references/presets.md) 里去掉。
-5. 改掉写死的：`SOUL.md` 里的名字、仓库和家目录；`grep -rn 'ThreeFish-AI\|feature/1.x.x\|bots/attention\|share/attention' skills` 列出来的仓库名、分支和目录，只借它转 PDF 的话，`kb.py` 和 `intake.py` 里的 negentropy 就是第 3 步那份克隆，不用改；想搜自己的精读和踩坑记录，改 `kb.py` 的 `REPO`、`BRANCH`、`WEB`，同时把 `intake.py` 的 `ENGINE` 单独指到第 3 步那份克隆（现在它跟着 `kb.REPO` 走），`skills/internalization/SKILL.md` 里成稿往 `ThreeFish-AI/maxwell` 写的那一步也换成你的仓库；要收自己的视频，改 `videos.py` 的 `SERIES`；`skills/internalization/scripts/repo.py` 里的 `ME`（提交人和邮箱，邮箱前面那串数字是账号 ID，一起换，不换的话提交会记在作者账号名下）；`data/brief/config/horizon.json` 里的新闻来源。
+5. 改掉写死的：`SOUL.md` 里的名字、仓库和家目录；`grep -rn 'ThreeFish-AI\|feature/1.x.x\|bots/attention\|share/attention' skills` 列出来的仓库名、分支和目录（精读和踩坑记录的链接指到哪个仓库在 `kb.py` 的 `WEB`）；要收自己的视频，改 `videos.py` 的 `SERIES`；`skills/internalization/scripts/repo.py` 里的 `ME`（提交人和邮箱，邮箱前面那串数字是账号 ID，一起换，不换的话提交会记在作者账号名下）；`data/brief/config/horizon.json` 里的新闻来源。
 6. 建 `data/private-terms.txt`，一行一个不能公开的词。没有它，扫描会停下来，不会放行。不好用词写的，写成正则放 `data/private-patterns.txt`，一行一条，可以没有。还要 `data/private-notes.md`，里面一行「公开词：项目名（公开说法）、…。」：有词表没有它，扫描同样停。
 7. 建 `.claude/settings.json`，把不想让 Bot 碰的连接器、目录和命令挡掉，上面两个词表也别让它读。再把其中必须有的抄进 `data/settings-must.json`，写法一样，自检拿它逐条对，少一条就报。`./` 开头的路径按 Bot 的家目录算，派 worker 前 `loop.py fence` 会换成绝对路径再放过去。最小的一份：
 

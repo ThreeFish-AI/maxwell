@@ -1,5 +1,5 @@
 """简报登记前那道检查：公开扫描和公司项目名。名字和词全是现编的。python3 -I test_brief_names.py"""
-import contextlib, importlib.util, io, os, pathlib, re, sys, tempfile, types, unittest, unittest.mock
+import contextlib, importlib.util, io, os, pathlib, re, sys, tempfile, types, unicodedata, unittest, unittest.mock
 
 HOME = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-test-"))
 os.environ["MAXWELL_HOME"] = str(HOME)
@@ -91,7 +91,7 @@ class BriefNames(unittest.TestCase):
         for s in stuck:
             with self.subTest(s):
                 self.assertEqual(self.done(f"跟 {s} 有关。")[0], 1); got = list(pc.scan("x.md", s, rules)); self.assertEqual(len(got), 1, got); self.assertIn("自己配的写法", got[0])
-        self.assertEqual(len(list(pc.scan("x.md", "还有 **Wicker** 那边", rules))), 1, "原文报过的那一行，洗过的那份不再报")
+        self.assertEqual(len(list(pc.scan("x.md", "还有 **Wicker** 那边", rules))), 1, "原文报过的那一处，洗过的那份不再报")
 
     def test_名字中间的长短横_链接和引用折行也认(self):
         pc = brief.scanner(); rules = pc.rules()
@@ -105,19 +105,29 @@ class BriefNames(unittest.TestCase):
             with self.subTest(s):
                 self.assertEqual(self.done(f"跟 {s} 有关。")[0], 1); self.assertTrue(list(pc.scan("x.md", f"跟 {s} 有关", rules)))
 
-    def test_上一版拦得住的写法_现在一种不少(self):
-        """上一版只拿原文比。名字前后换着拼，凡是那样比得上的，现在一样比得上。"""
-        def before(name):
+    def test_前两版拦得住的写法_现在一种不少(self):
+        """两版对照：原名直接比原文的，和原名比洗过的正文的（不拆链接）。名字前后换着拼，它们比得上的现在一样比得上。"""
+        def rx(name):
             words = name.split()
-            body = re.escape(name) if len(words) == 1 else r"(?i:" + r"[\s_-]*".join(map(re.escape, words)) + ")"
-            if len(words) > 1 and words[-1].endswith("s"): body = body[:-1] + "?)"
-            return re.compile(f"(?<![A-Za-z0-9]){body}(?![A-Za-z0-9])")
-        pc, edges, old = brief.scanner(), ["", " ", "™", "①", "¹", "²", "℠", "ª", "½", "`", "*", "**", "_", "\u200b", "\u00ad", "（", "。", "中", "-", "[", "](x)", "> ", "Ａ", "１"], 0
-        for name in ("Wicker", "Zorblat Tide Table", "Glim Kilns"):
-            was, now = before(name), pc.readings(name)
-            for s in (f"{a}{name}{b}" for a in edges for b in edges):
-                if was.search(s): old += 1; self.assertTrue(pc.named(now, s, pc.plain(s)), ascii(s))
+            if len(words) > 1: words[-1] = re.sub(r"(?<=..)[sS]$", "", words[-1])
+            body = r"[\s_-]*".join(map(re.escape, words))
+            return re.compile(f"(?<![A-Za-z0-9])(?:{body if len(words) == 1 else f'(?i:{body})'})(?i:s)?(?![A-Za-z0-9])")
+        def washed(text):
+            return re.sub(r"[*`\u00ad\u200b-\u200f\u2060\ufeff]|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])", "", unicodedata.normalize("NFKC", text))
+        pc, old = brief.scanner(), 0
+        edges = ["", " ", "™", "①", "¹", "℠", "½", "`", "**", "_", "\u200b", "中", "-", "> ", "１", "[v2](u)", "[API](u)", "[文](u)", "[", "](x)"]
+        for name, spelled in (("Wicker", ["Wicker", "Wick**er**", "Wick\u200ber", "Ｗｉｃｋｅｒ"]), ("Zorblat Tide Table", ["Zorblat Tide Table", "Zorblat **Tide** Table"]), ("Glim Kilns", ["Glim Kilns", "Glim Kiln"])):
+            was, now = rx(name), pc.readings(name)
+            for s in (f"{a}{body}{b}" for body in spelled for a in edges for b in edges):
+                if was.search(s) or was.search(washed(s)): old += 1; self.assertTrue(pc.named(now, pc.passes(s)), ascii(s))
         self.assertGreater(old, 1000, "对照本身得真的比到东西")
+
+    def test_同一行两处_放行一处带不过另一处(self):
+        pc = brief.scanner(); rules = pc.rules()
+        for s in ("Wicker 一处，另一处 Wick**er**", "Wick**er** 一处，另一处 Wicker", "Wicker 一处，另一处 Wick\u200ber", "Wicker 一处，另一处 Ｗｉｃｋｅｒ",
+                  "Zorblat Tide Table 一处，另一处 Zorblat [Tide](u) Table", "[API](u)Zorblat **Tide** Table，还有 Zorblat Tide Table", "Wicker，[x](docs/Wick*er.md)", "**Wicker** Wick**er**"):
+            with self.subTest(s):
+                got = list(pc.scan("x.md", s, rules)); self.assertEqual(len(got), 2, got); self.assertEqual(len(set(got)), 2, "两处打出来的行不能一样，放行才认得出是哪一处")
 
     def test_清单里的项目名一个不漏(self):
         note = "- 公开词：Zorblat Tide Table（潮汐表、养蜂（中蜂））、Wicker(weaving, reeds)、Glim Kilns。后面的话不算。\n别的行。\n"

@@ -170,9 +170,10 @@ def fence():
 
 def tools():
     gone = [t for t in ("uv", "git", "gh", "pdftotext", "pdftoppm", "pnpm", "node", "lychee") if not shutil.which(t)]
-    engine = HOME / "data/repos/negentropy/apps/negentropy-perceives/.venv"
-    if not engine.is_dir(): gone.append("PDF 转换器的环境")
-    return not gone, "要用的程序都在" if not gone else "找不到：" + "、".join(gone)
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); sys.dont_write_bytecode = True
+    import intake
+    said = (["找不到：" + "、".join(gone)] if gone else []) + [why for why in [intake.env_problem(HOME)] if why]
+    return not said, "；".join(said) or "要用的程序都在"
 
 
 def brief():
