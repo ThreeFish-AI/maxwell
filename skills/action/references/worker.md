@@ -43,7 +43,7 @@ orca orchestration send --to dispatch:<id> --subject '<标题>' --body-file <文
 
 <结尾>
 先原样跑一次验收命令，把输出贴进报告，应该是不通过。
-分支要包含基线提交，切错了先把 origin/<基线> 并进来。交活前改动全部提交推上去：没提交的不算达标。
+分支要包含基线提交，切错了先把 origin/<基线> 并进来。交活前改动全部提交推上去（只 `git add` 不算）：没提交的不算达标。验收命令生成的文件别提交进库。
 这件事归你做到底：先查清根因和做法再动手，改完自己验过，开好 PR 再交给我审。
 推送前扫两遍，有命中就停下来告诉我，不推：`python3 -B <我的家目录>/skills/influence/scripts/public_check.py --git "$PWD" --base origin/<基线>`；PR 的标题和正文存成文件，用同一个脚本直接扫那个文件。说有改动没提交，就提交了再扫。
 用 `pr-feature` 照那一份开 PR，说明合进 <基线>（它默认是 feature/1.x.x），跟到检查全绿、没有冲突。不合并，不 rebase，不 force-push。我审出的问题会发给你，改完推到同一个分支。

@@ -31,9 +31,11 @@ ALWAYS = [f"**/{n}" for n in ("Makefile", "GNUmakefile", "conftest.py", "pytest.
 OWN = (".claude", ".context", ".conductor")  # Claude Code 和 Orca 自己放东西的地方，没提交的不算改动
 AWAY = {".git", "node_modules", "__pycache__", ".temp", *OWN}  # 依赖、缓存和临时文件不查。依赖目录里改一行也能让验收变绿，judge 会写明
 VENV = {".venv", "venv", "env"}
+QUIET = AWAY - {".temp"}  # 点名忽略名单里的文件时，依赖、缓存和工具目录里的不列
 NEWONLY = [f"**/{n}" for n in ("ruff.toml", ".ruff.toml", "lychee.toml", ".lychee.toml", ".lycheeignore", "vitest.workspace.*")]  # 改原有的是正经活，新冒出来的会左右验收
 GIT = {"GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": os.devnull, "GIT_TERMINAL_PROMPT": "0"}  # 不认 replace 和 grafts（改得了历史和内容），连远端不停下来要口令
 SWAY = re.compile(r"(?:^|/)(?:pyproject\.toml|setup\.cfg|package\.json|(?:vite|vitest|jest|playwright)\.config\.\w+)$")  # 也左右得了验收，可正经的活常要改，只提醒
+LATE = "验收途中冒出来、没进提交的："
 FENCES, FENCE = ROOT / "fences.jsonl", ".claude/settings.local.json"  # 每个工作目录放的是哪一份，记在执行者的工作目录之外
 AGENTS = ("codex", "gemini", "opencode", "codebuddy", "trae-cli", "pi", "agy")
 STARTS = ("agent launch", "agent send", "claude-teams", "terminal create", "terminal send", "terminal split", "worktree create", "automations create", "automations edit", "automations run", "bot create", "bot new-chat", "orchestration worker-start", "orchestration dispatch")
@@ -210,7 +212,8 @@ SEPS = "();<>|&\n"  # 命令里的操作符
 
 
 def words(text):
-    """照 shell 去掉引号切开，操作符单列。引号不成对抛 ValueError。"""
+    """照 shell 切掉注释、去掉引号切开，操作符单列。引号不成对抛 ValueError。"""
+    text = re.sub(r"""(\\.|'[^']*'|"(?:\\.|[^"\\])*")|(?<![^\s;&|()<>])#[^\n]*""", lambda m: m[1] or "", text, flags=re.S)  # 引号里、词中间的 # 不是注释
     lex = shlex.shlex(text, posix=True, punctuation_chars=SEPS)
     lex.whitespace, lex.whitespace_split, lex.commenters = " \t\r", True, ""
     return list(lex)
@@ -395,12 +398,12 @@ SEE = ("-c", "core.fsmonitor=false", "-c", "core.fileMode=true", "--literal-path
 
 @contextlib.contextmanager
 def scratch(wt, head):
-    """临时索引，从提交 head 起，不信工作目录自己的那份。回 (在它上面跑 git 的函数, 没跟踪的新文件, 其中按约定不打开的)。仓库 .gitignore 忽略的和 Orca、Claude Code 放的不算。"""
+    """临时索引，从提交 head 起，不信工作目录自己的那份。回 (在它上面跑 git 的函数, 没跟踪的新文件, 其中按约定不打开的)。忽略名单里的和 Orca、Claude Code 放的不算。"""
     names = lambda x: {n for n in x.split("\0") if n}
     with tempfile.TemporaryDirectory() as d:
         look = lambda *a, **k: git(wt, *SEE, *a, GIT_INDEX_FILE=f"{d}/index", **k)
         look("read-tree", head); have = names(look("ls-files", "-z"))
-        new = names(git(wt, *SEE, "ls-files", "-z", "--cached", "--others", "--exclude-per-directory=.gitignore", *(f"--exclude=/{x}/" for x in OWN))) - have
+        new = names(git(wt, *SEE, "ls-files", "-z", "--cached", "--others", "--exclude-standard", *(f"--exclude=/{x}/" for x in OWN))) - have
         yield look, new, {n for n in new if LOCKED.search(n)}
 
 
@@ -408,9 +411,9 @@ def add(wt, look, names, *how):
     if names := sorted(n for n in names if (wt / n).is_symlink() or (wt / n).is_file()): look("add", *how, "-f", "--pathspec-from-file=-", "--pathspec-file-nul", feed="\0".join(names))
 
 
-def changes(wt, base, tree, shut=(), nested=()):
+def changes(wt, base, tree, shut=(), nested=(), away=()):
     """(改过的文件, 给评审看的补丁)：base 跟记下的那棵树比，评审看的和记下的是同一份。没跟踪的新文件已经在树里。
-    .gitattributes 说不看的文本照样写内容，二进制只写一行；树里装不下的（按约定不打开的、子模块里面的）只写名字。"""
+    .gitattributes 说不看的文本照样写内容，二进制只写一行；树里装不下的（按约定不打开的、子模块里面的、缓存和临时目录里的）只写名字。"""
     diff = (*SEE, "diff", "--no-renames", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none")
     nothing = git(wt, "hash-object", "-t", "tree", os.devnull).strip()  # 属性从空树读：是不是二进制按内容认
     stat = [r.split("\t", 2) for r in git(wt, "--attr-source=" + nothing, *diff, "--numstat", "-z", base, tree).split("\0") if r]
@@ -418,13 +421,33 @@ def changes(wt, base, tree, shut=(), nested=()):
     patch = "".join(git(wt, *diff, "--text", base, tree, "--", *text[i:i + 1000]) for i in range(0, len(text), 1000))
     patch += "".join(f"二进制文件，内容不列：{path}\n" for added, _, path in stat if added == "-") + "".join(f"新文件，按约定不打开：{n}\n" for n in sorted(shut))
     patch += "".join(f"子模块或嵌套仓库里有没提交的，内容不列：{n}\n" for n in sorted(nested))
+    patch += "".join(f"缓存、临时目录里的新文件，内容不列：{n}\n" for n in sorted(away)[:100]) + (f"缓存、临时目录里的新文件一共 {len(away)} 个，只列前 100 个\n" if len(away) > 100 else "")
     return sorted({path for *_, path in stat} | set(shut) | set(nested)), patch
 
 
-def unlisted(wt):
-    """没跟踪、没忽略的文件，缓存和临时目录里的不算。"""
-    got = git(wt, "ls-files", "-z", "--others", "--exclude-per-directory=.gitignore").split("\0")
-    return {n for n in got if n and not AWAY.intersection(n.split("/")[:-1])}
+def unlisted(wt, out=AWAY):
+    """没跟踪、没忽略的文件，out 这些目录里的不算。"""
+    got = git(wt, "ls-files", "-z", "--others", "--exclude-standard").split("\0")
+    return {n for n in got if n and not out.intersection(n.split("/")[:-1])}
+
+
+def ignored(wt):
+    """(忽略名单里的文件, 其中只有本机名单忽略的)。本机名单指 .git/info/exclude 和全局那份。依赖、缓存和工具目录里的不列。"""
+    def names(how):
+        got = {n for n in git(wt, *SEE, "ls-files", "-z", "--others", "--ignored", how).split("\0") if n}
+        venvs = tuple(n.removesuffix("pyvenv.cfg") for n in got if n.endswith("/pyvenv.cfg") and n.split("/")[-2] in VENV)
+        return {n for n in got if not QUIET.intersection(n.split("/")[:-1]) and not n.startswith(venvs)}
+    every = names("--exclude-standard")
+    return every, every - names("--exclude-per-directory=.gitignore")
+
+
+def tracked(wt, rev):
+    return set(git(wt, "ls-tree", "-r", "-z", "--name-only", rev).split("\0"))
+
+
+def staged(wt, rev):
+    """索引里有、提交 rev 里没有的文件：git add 了没提交的。"""
+    return set(git(wt, *SEE, "ls-files", "-z").split("\0")) - tracked(wt, rev)
 
 
 def digests(wt, names):
@@ -434,10 +457,12 @@ def digests(wt, names):
 
 
 def snapshot(wt, head, skip=()):
-    """工作目录现在的内容，跟提交 head 比：(树号, 指纹, 没提交的, 其中在子模块和嵌套仓库里的, 按约定不打开的新文件)。动一个字指纹就变。
-    缓存、临时目录里的新文件和 skip 里的不算，按约定不打开的只看大小和时间。"""
+    """工作目录现在的内容，跟提交 head 比：(树号, 指纹, 没提交的, 其中在子模块和嵌套仓库里的, 按约定不打开的新文件, 缓存和临时目录里的新文件)。
+    动一个字指纹就变。缓存、临时目录里的新文件和 skip 里的不算进内容，按约定不打开的只看大小和时间。"""
     with scratch(wt, head) as (look, new, shut):
-        new = {n for n in new if n not in skip and not AWAY.intersection(n.split("/")[:-1])}
+        new = {n for n in new if n not in skip}
+        away = {n for n in new if AWAY.intersection(n.split("/")[:-1])}
+        new, away = new - away, {n for n in away if (AWAY - {".git", *OWN}).intersection(n.split("/")[:-1])}
         look("add", "-u"); add(wt, look, new - shut); look("update-index", "-q", "--refresh", check=False)
         tree = look("write-tree").strip()
         shut &= new
@@ -445,11 +470,11 @@ def snapshot(wt, head, skip=()):
         names = lambda cmd, *a: {n for n in look(cmd, "--name-only", "-z", "--ignore-submodules=none", *a).split("\0") if n}
         nested = names("diff-files", "--diff-filter=d") | {n.rstrip("/") for n in new if n.endswith("/")}  # add 之后还对不上的只有子模块里面；稀疏检出没放出来的不算
         loose = names("diff-index", "--cached", head) | nested | shut
-    return tree, hashlib.sha256(json.dumps([tree, seen]).encode()).hexdigest(), loose, nested, shut
+    return tree, hashlib.sha256(json.dumps([tree, seen]).encode()).hexdigest(), loose, nested, shut, away
 
 
 def some(names):
-    names = sorted(names)
+    names = sorted(names, key=lambda n: (n.startswith(".") or "/." in n, n))  # 点开头的多是缓存，排后面
     return "、".join(names[:8]) + (f" 等 {len(names)} 个" if len(names) > 8 else "")
 
 
@@ -459,12 +484,11 @@ def holds(repo, old, new):
 
 
 def moved_during(wt, was, head, tree, end):
-    """验收跑着的时候变了的受 Git 管的文件。没跟踪的不算，验收自己生成的就在里面。"""
+    """验收跑着的时候 (内容变了的受 Git 管的文件, 新提交改过的文件)。没跟踪的不算，验收自己生成的就在里面。"""
     got = git(wt, "diff-tree", "-r", "-z", "--no-renames", "--ignore-submodules=none", "--name-status", was, tree).split("\0")  # 状态、路径交替
-    kept = set(git(wt, "ls-tree", "-r", "-z", "--name-only", head).split("\0"))
-    moved = {n for _, n in zip(got[::2], got[1::2]) if n in kept}
-    if end != head: moved |= set(git(wt, "diff", "--no-renames", "--ignore-submodules=none", "--name-only", "-z", head, end).split("\0")) - {""}
-    return moved
+    kept = tracked(wt, head)
+    since = git(wt, "diff", "--no-renames", "--ignore-submodules=none", "--name-only", "-z", head, end).split("\0") if end != head else []
+    return {n for _, n in zip(got[::2], got[1::2]) if n in kept}, set(since) - {""}
 
 
 def reused(wt, rows, merged, tree):
@@ -508,7 +532,10 @@ def judge(a):
         return 3
     head = git(wt, "rev-parse", "HEAD").strip()  # 只记一次：分叉点、内容、补丁、收尾比对都认它
     if not holds(wt, c["base"], head):  # 从更早的提交切出来的：那时的验收可能还没收严
-        raise SystemExit(f"工作分支里没有契约记的基线提交 {c['base'][:9]}。先把基线分支并进来再判，这一轮不占轮次。")
+        how = "先把基线分支并进来再判"
+        if git(wt, "rev-parse", "--is-shallow-repository").strip() == "true": how = "这是浅克隆，看不到那个提交：git fetch --unshallow 以后再判"
+        elif not holds(wt, c["base"], now): how = "基线分支改写过，现在的提交里也没有它，并进来没用：要重新立契约"
+        raise SystemExit(f"工作分支里没有契约记的基线提交 {c['base'][:9]}。{how}。这一轮不占轮次。")
     merged = git(wt, "merge-base", now, head, check=False).strip()
     if not merged or merged != now and not holds(wt, c["base"], merged): merged = c["base"]  # 远端改写过历史的，分叉点不能比基线旧
     bad = touched(wt, c, now, merged)
@@ -518,12 +545,13 @@ def judge(a):
         return 3
     had, known = unlisted(wt), {k: v for r in rows for k, v in r.get("made", {}).items()}
     skip = {n for n, h in digests(wt, had & known.keys()).items() if known[n] == h}  # 以前几轮验收生成、之后没人动过的
-    before, _, loose, nested, shut = snapshot(wt, head, skip)  # 先记下内容，补丁从记下的这棵树出
-    names, patch = changes(wt, merged, before, shut, nested)
+    before, _, loose, nested, shut, away = snapshot(wt, head, skip)  # 先记下内容，补丁从记下的这棵树出
+    names, patch = changes(wt, merged, before, shut, nested, away)
     first = not names  # 一个文件都没改，这是在判基线，不占轮次
     d = folder(a.name) / ("baseline" if first else f"round-{n:02d}")
     d.mkdir(parents=True, exist_ok=True)
     (d / "diff.patch").write_text(patch)
+    added, unseen = staged(wt, head), ignored(wt)[0] | unlisted(wt, QUIET)  # 验收跑之前就在的
     wipe(wt)
     try:
         r = subprocess.run(["/bin/bash", "-c", c["check"]], cwd=wt, capture_output=True, text=True, timeout=a.timeout, env={**os.environ, **BROWSER})
@@ -534,13 +562,22 @@ def judge(a):
     after = touched(wt, c, now, merged)
     result = "作废" if after else "通过" if code == 0 else "不通过"
     end, more = git(wt, "rev-parse", "HEAD").strip(), {}
-    if made := digests(wt, unlisted(wt) - had | skip): more["made"] = made
+    fresh = unlisted(wt) - had
+    if made := digests(wt, fresh | skip): more["made"] = made
+    now_ignored, local = ignored(wt)
+    late = {n for r in rows for n in r.get("late", [])} | skip | (now_ignored | unlisted(wt, QUIET)) - unseen  # 以前几轮冒出来、这次还在的也算
+    late = {n for n in late if (wt / n).exists() or (wt / n).is_symlink()} - tracked(wt, end)
+    if late: more["late"] = sorted(late)
+    if extra := late | local: more["extra"] = some(extra)  # 分不出是谁写的，不拦，点名
     if not first:
         now_tree, state, *_ = snapshot(wt, end, skip)
-        moved = moved_during(wt, before, head, now_tree, end)
+        edited, committed = moved_during(wt, before, head, now_tree, end)
+        moved = edited | committed | staged(wt, end) - added
         held = [f"判的时候有没提交的改动（{some(loose)}）：先提交（不该进库的删掉或写进 .gitignore）再判一次"] * bool(loose)
         if moved or end != head: held.append("验收跑着的时候" + (f"这些变了（{some(moved)}）" if moved else "多了提交") + "：重判一次")
-        more.update(worktree=str(wt), base=merged, tree=before, state=state, **({"held": "；".join(held)} if held else {}), **({"skip": sorted(skip)} if skip else {}))
+        if again := edited & set(next((r for r in reversed(rows) if r["kind"] == "judge"), {}).get("edited", [])):
+            held.append(f"{some(again)} 每次验收都在改，像是验收命令生成的：拿出库（git rm --cached，再写进 .gitignore），或找主人换验收命令")
+        more.update(worktree=str(wt), base=merged, tree=before, state=state, **({"edited": sorted(edited)} if edited else {}), **({"held": "；".join(held)} if held else {}), **({"skip": {n: made.get(n) for n in skip}} if skip else {}))
         if held: print(f"这一轮说不了达标。{more['held']}")
         if (same := reused(wt, rows, merged, before)) is not None:
             more["same_as"] = same
@@ -548,6 +585,7 @@ def judge(a):
     note(a.name, kind="baseline" if first else "judge", round=0 if first else n, result=result, exit=code, changed=len(names), commit=end[:12], why="验收过程改了受保护文件" if after else None, **more)
     tail = "\n".join(out.strip().splitlines()[-15:])
     if deps(wt): print("依赖目录没查，以 CI 为准")
+    if "extra" in more: print(LATE + more["extra"])
     if first:
         print(f"基线：{result}（退出码 {code}）。" + ("没改就通过，说明验收没测到点上，重写命令。" if result == "通过" else "看一眼失败的原因是不是要修的那件事，不是就先修环境或命令。") + f"\n{tail}")
     else:
@@ -651,6 +689,8 @@ def decide(c, rows, now):
             return "停", f"分数来回摆动：{scores[-4:]}"
         if max(scores[-3:]) <= max(scores[:-3]):
             return "停", f"最近 3 轮没超过之前的最高分 {max(scores[:-3])}"
+    if last["result"] == "通过" and "held" in last:  # 这一轮注定说不了达标，评审先不用做
+        return "继续", f"第 {last['round']} 轮{last['held']}"
     if last["result"] == "通过" and (not got or got["result"] == "未评"):
         return "继续", "验收命令过了，还差评审：开新会话评一次"
     return "继续", f"第 {last['round']} 轮{last['result']}" + (f"，评审 {got['score']} 分" if got and got["result"] == "已评" else "") + f"，已花 {usd:.2f} 美元"
@@ -665,11 +705,12 @@ def still(rows, why):
     if not (wt / ".git").exists(): return "继续", f"第 {n} 轮的工作目录不在了（{wt}）：重判一次"
     if "held" in last: return "继续", f"第 {n} 轮{last['held']}"
     head = git(wt, "rev-parse", "HEAD").strip()  # 只读一次：核的和打出来的是同一个提交
-    _, state, _, nested, _ = snapshot(wt, head, set(last.get("skip", ())))
+    skip = last.get("skip", {}); same = digests(wt, skip)
+    _, state, _, nested, *_ = snapshot(wt, head, {n for n, h in skip.items() if same.get(n) == h})  # 以前验收生成的，内容没再动才跳
     if state != last["state"]: return "继续", f"第 {n} 轮判过以后工作目录的内容变了：重判一次"
     if nested: return "继续", f"子模块或嵌套仓库里有没提交的改动（{some(nested)}）：先提交再判一次"
     if git(wt, "rev-parse", head + "^{tree}").strip() != last["tree"]: return "继续", f"HEAD 里的内容跟第 {n} 轮判过的不一样：提交好再重判一次"
-    return "达标", f"{why}。审过的提交 {head}"
+    return "达标", f"{why}。审过的提交 {head}" + (f"\n{LATE}{last['extra']}" if "extra" in last else "")
 
 
 def next_(a):

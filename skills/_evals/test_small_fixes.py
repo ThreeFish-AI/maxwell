@@ -259,6 +259,10 @@ class Mentions(TestCase):
         self.new(check=check, name=name, **k)
         return loop.load(name)[0]["protect"]
 
+    def test_注释里有撇号的命令认得出(self):
+        self.assertIn("scripts/check.sh", self.protect("bash scripts/check.sh  # don't skip"))
+        self.assertNotIn("src/a.py", self.protect("bash scripts/check.sh # 不跑 src/a.py"))
+
     def refused(self, check, *named):
         name = self.name + "x"
         with self.assertRaises(SystemExit, msg=check) as e: self.new(check=check, name=name)
@@ -441,6 +445,68 @@ class Unsaved(TestCase):
     def test_HEAD_里不是审过的内容就不算(self):
         self.green(); self.assertIn("达标", self.next()[1])
         sh(self.wt, "git", "reset", "-q", "--soft", "HEAD~1"); self.held("重判")
+
+    def listed(self, out):
+        return "".join(x for x in out.splitlines() if x.startswith("验收途中冒出来、没进提交的："))
+
+    def fix(self):
+        self.new(); self.assertEqual(self.judge()[0], 1); (self.wt / "app.txt").write_text("好的\n"); sh(self.wt, "git", "commit", "-qam", "fix")
+
+    def patch(self):
+        return (loop.folder(self.name) / "round-01/diff.patch").read_text()
+
+    def test_验收途中只_git_add_的要重判(self):
+        self.green(); self.assertIn("重判", self.hooked("echo 1 > extra.py; git add extra.py\n")); self.held("重判", "extra.py")
+
+    def test_验收途中冒出来的没跟踪和忽略的单列一行(self):
+        write(self.repo, {".gitignore": "ignored/\nnode_modules/\n"}); sh(self.repo, "git", "add", "-A"); sh(self.repo, "git", "commit", "-qm", "ignore"); sh(self.wt, "git", "merge", "-q", "main")
+        write(self.wt, {"ignored/old.txt": "1\n"}); self.green()
+        line = self.listed(self.hooked("echo 1 > extra.py; mkdir -p node_modules ignored; echo 1 > node_modules/m.js; echo 1 > ignored/late.py\n"))
+        for n in ("extra.py", "ignored/late.py"): self.assertIn(n, line)
+        for n in ("old.txt", "m.js"): self.assertNotIn(n, line)
+        for _ in range(2):  # 这一次和下一轮：还在就还列
+            code, out = self.next(); self.assertIn("达标", out); self.assertEqual(self.listed(out), line)
+            self.assertEqual(self.judge()[0], 0); self.review()
+
+    def test_本机忽略名单里的笔记不算改动_只点名(self):
+        (self.repo / ".git/info/exclude").write_text("notes.md\n"); (self.d / "global").write_text("memo.md\n"); sh(self.repo, "git", "config", "core.excludesFile", str(self.d / "global"))
+        write(self.wt, {"notes.md": "笔记甲\n", "memo.md": "笔记乙\n"}); self.new()
+        code, out = self.judge(); self.assertIn("基线：不通过", out)
+        (self.wt / "app.txt").write_text("好的\n"); sh(self.wt, "git", "commit", "-qam", "fix"); self.assertEqual(self.judge()[0], 0); self.review()
+        code, out = self.next(); self.assertIn("达标", out)
+        for n in ("notes.md", "memo.md"): self.assertIn(n, self.listed(out))
+        self.assertNotIn("笔记", self.patch())
+
+    def test_判过以后改了以前生成的文件要重判(self):
+        (self.d / "hook").write_text("echo x >> report.out\n"); self.green(); self.assertIn("达标", self.next()[1])
+        (self.wt / "report.out").write_text("手改的\n"); self.held("重判")
+
+    def test_每次验收都改同一个受管文件_提示像是验收生成的(self):
+        self.fix(); (self.d / "hook").write_text("echo 2 >> keep.txt\n")
+        self.assertNotIn("git rm --cached", self.judge()[1])
+        sh(self.wt, "git", "commit", "-qam", "report"); out = self.judge()[1]; self.assertIn("git rm --cached", out); self.assertIn("keep.txt", out)
+
+    def test_注定说不了达标的不催评审(self):
+        self.new(); self.assertEqual(self.judge()[0], 1); (self.wt / "app.txt").write_text("好的\n"); self.assertEqual(self.judge()[0], 0)
+        code, out = self.next(); self.assertIn("先提交", out); self.assertNotIn("评审", out)
+
+    def test_缓存和临时目录里的新文件补丁里只列名字(self):
+        self.fix(); write(self.wt, {".temp/notes.md": "里面的话\n"}); self.assertEqual(self.judge()[0], 0); self.review()
+        self.assertIn(".temp/notes.md", self.patch()); self.assertNotIn("里面的话", self.patch()); self.assertIn("达标", self.next()[1])
+
+
+class Behind(TestCase):
+    """基线提交不在工作分支里：提示要走得通。"""
+    REMOTE = True
+
+    def test_浅克隆提示_unshallow(self):
+        self.new(); self.merge_base_change({"more.txt": "1\n"}); thin = self.d / "thin"
+        sh(self.d, "git", "clone", "-q", "--depth=1", f"file://{self.bare}", str(thin)); sh(thin, "git", "remote", "set-url", "origin", str(self.bare))
+        with self.assertRaisesRegex(SystemExit, "git fetch --unshallow"): self.judge(wt=thin)
+
+    def test_远端基线改写过要重新立契约(self):
+        self.new(); sh(self.repo, "git", "commit", "--amend", "-qm", "rewritten"); sh(self.repo, "git", "push", "-qf", "origin", "main"); sh(self.wt, "git", "reset", "-q", "--hard", "main")
+        with self.assertRaisesRegex(SystemExit, "重新立契约"): self.judge()
 
 
 class Recheck(TestCase):

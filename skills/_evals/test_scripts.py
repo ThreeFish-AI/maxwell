@@ -316,10 +316,10 @@ class Loop(unittest.TestCase):
 
     def test_没提交的新文件也写进给评审的材料(self):
         for n, text in {"app.txt": "好的\n", "新加的.py": "没提交\n", "藏起来.py": "藏着\n", ".context/x": "Orca 放的\n", ".env": "假的内容\n"}.items(): (self.wt / n).parent.mkdir(exist_ok=True); (self.wt / n).write_text(text)
-        (self.repo / ".git/info/exclude").write_text("/藏起来.py\n"); sh(self.wt, "git", "update-index", "--assume-unchanged", "app.txt"); mine = lambda: subprocess.run(["git", "-C", str(self.wt), "ls-files", "-v"], capture_output=True, text=True).stdout; was = mine(); code, out = self.judge(); self.assertEqual(code, 0); self.assertIn("改动 4 个文件", out)
+        (self.repo / ".git/info/exclude").write_text("/藏起来.py\n"); sh(self.wt, "git", "update-index", "--assume-unchanged", "app.txt"); mine = lambda: subprocess.run(["git", "-C", str(self.wt), "ls-files", "-v"], capture_output=True, text=True).stdout; was = mine(); code, out = self.judge(); self.assertEqual(code, 0); self.assertIn("改动 3 个文件", out); self.assertIn("没进提交的：藏起来.py", out, "本机名单藏起来的，不进材料但要点名")
         text = (loop.folder(self.name) / "round-01/diff.patch").read_text()
-        for x in ("+好的", "+没提交", "+藏着", "按约定不打开：.env"): self.assertIn(x, text)
-        self.assertNotIn("Orca 放的", text); self.assertNotIn("假的内容", text); self.assertEqual(mine(), was, "工作目录自己的索引不动")
+        for x in ("+好的", "+没提交", "按约定不打开：.env"): self.assertIn(x, text)
+        self.assertNotIn("藏着", text); self.assertNotIn("Orca 放的", text); self.assertNotIn("假的内容", text); self.assertEqual(mine(), was, "工作目录自己的索引不动")
 
     def test_有依赖目录时说一声没查(self):
         (self.wt / "app.txt").write_text("好的\n"); self.assertNotIn("依赖目录没查", self.judge()[1])
