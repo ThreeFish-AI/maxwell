@@ -1,0 +1,457 @@
+diff --git a/apps/negentropy/scripts/export_wiki_files.py b/apps/negentropy/scripts/export_wiki_files.py
+new file mode 100644
+index 000000000..c3b4e9d6d
+--- /dev/null
++++ b/apps/negentropy/scripts/export_wiki_files.py
+@@ -0,0 +1,148 @@
++# /// script
++# requires-python = ">=3.13,<3.14"
++# dependencies = ["orjson>=3.11.6", "pydantic-settings[yaml]>=2.14.2", "structlog>=25.5.0"]
++# ///
++"""从仓库文件生成 wiki 静态内容包：library/（原数据库里的文章）+ docs/。不连数据库。"""
++
++from __future__ import annotations
++
++import argparse
++import importlib.util
++import json
++import re
++import shutil
++import sys
++from datetime import UTC, datetime
++from pathlib import Path
++from typing import Any
++from urllib.parse import quote, unquote
++
++SRC = Path(__file__).resolve().parents[1] / "src"
++sys.path[:0] = [str(Path(__file__).resolve().parent), str(SRC)]
++from _logging import configure_script_logging  # noqa: E402
++
++configure_script_logging()
++
++from negentropy.config import settings  # noqa: E402
++
++# 按路径加载：走包导入会先跑 negentropy/knowledge/__init__.py，把整个后端带出来，而这里只要几个轻量包。
++_spec = importlib.util.spec_from_file_location("wiki_docs_ingest", SRC / "negentropy/knowledge/lifecycle/wiki_docs_ingest.py")
++ingest = sys.modules["wiki_docs_ingest"] = importlib.util.module_from_spec(_spec)
++_spec.loader.exec_module(ingest)
++DocsPackFragment, build_docs_pack, doc_slug_for = ingest.DocsPackFragment, ingest.build_docs_pack, ingest.doc_slug_for
++_coerce_position, _natural_key = ingest._coerce_position, ingest._natural_key
++_document_id, _entry_id = ingest._document_id, ingest._entry_id
++_parse_frontmatter, _read_category_json = ingest._parse_frontmatter, ingest._read_category_json
++
++_CONTENT_KEYS = ("author_name", "author_url", "source_url", "published_at")
++
++
++def build_library_pack(root: Path) -> DocsPackFragment:
++    """library/<目录>/<文章>.md → 一个 publication；目录名和文件名就是线上网址。"""
++    pub = json.loads((root / "_publication_.json").read_text(encoding="utf-8"))
++    payloads: dict[str, dict[str, Any]] = {}
++    items: list[dict[str, Any]] = []
++
++    def walk(folder: Path) -> list[dict[str, Any]]:
++        nodes = []
++        for path in folder.iterdir():
++            rel = path.relative_to(root).as_posix()
++            if path.name.startswith(".") or path == root / "assets":
++                continue
++            if path.is_dir():
++                meta = _read_category_json(path)
++                node = {"entry_id": f"dir:{rel}", "entry_slug": doc_slug_for(rel), "document_id": None, "entry_kind": "CONTAINER"}
++                node |= {"entry_title": meta.get("label") or path.name, "entry_description": meta.get("description")}
++                pos, node["children"] = _coerce_position(meta.get("position")), walk(path)
++                if not node["children"]:
++                    continue
++            elif path.suffix == ".md":
++                meta, body = _parse_frontmatter(path.read_text(encoding="utf-8"))
++                eid = str(meta.get("id") or _entry_id(rel))
++                node = {"entry_id": eid, "entry_slug": doc_slug_for(rel), "document_id": str(meta.get("document_id") or _document_id(rel)), "entry_kind": "DOCUMENT"}
++                node |= {"entry_title": meta["title"], "entry_description": meta.get("description"), "children": []}
++                pos = _coerce_position(meta.get("sidebar_position"))
++                payloads[eid] = {k: node[k] for k in ("entry_id", "document_id", "entry_slug", "entry_title")}
++                payloads[eid] |= {"markdown_content": body.removesuffix("\n"), "document_filename": meta.get("source_file") or path.name}
++                payloads[eid] |= {k: meta.get(k) for k in _CONTENT_KEYS}
++            else:
++                continue
++            node |= {"is_index_page": False, "catalog_node_id": None}
++            items.append({"id": node["entry_id"], **{k: node[k] for k in ("document_id", "entry_slug", "entry_title", "is_index_page")}})
++            nodes.append((float("inf") if pos is None else pos, _natural_key(path.name), node))
++        return [n for *_, n in sorted(nodes, key=lambda x: x[:2])]
++
++    nav = walk(root)
++    slug_to_id = {it["entry_slug"]: it["id"] for it in items}
++    publication = {"catalog_id": pub["id"], "app_name": "negentropy", "publish_mode": "snapshot", "status": "published"}
++    publication |= pub | {"created_at": None, "updated_at": None, "entries_count": len(payloads)}
++    return DocsPackFragment(
++        publication=publication,
++        nav_tree={"publication_id": pub["id"], "nav_tree": {"items": nav}},
++        entries_index={"items": items, "total": len(items), "slug_to_id": slug_to_id},
++        entry_payloads=payloads,
++        index_pub={"id": pub["id"], "version": pub["version"], "entry_slug_to_id": slug_to_id, "entry_ids": [it["id"] for it in items]},
++        pub_index_row={"slug": pub["slug"], "id": pub["id"], "version": pub["version"]},
++    )
++
++
++def bundle_repo_images(packs: list[DocsPackFragment], repo: Path, out: Path) -> int:
++    """docs/ 里的图本来指向 GitHub raw，仓库转私有就全打不开；改成随站点一起发。"""
++    cfg = settings.knowledge.wiki_docs_sync
++    prefix = f"https://raw.githubusercontent.com/{cfg.github_owner}/{cfg.github_repo}/{cfg.github_ref}/"
++    pattern, used, lost = re.compile(re.escape(prefix) + r"([^)\s\"'<>]+)"), set(), set()
++
++    def local(m: re.Match[str]) -> str:
++        rel = unquote(m[1].split("?")[0].split("#")[0])
++        if not Path(rel).suffix:  # 正文里讲语法的例子，如 ![alt](src)，不是真图
++            return m[0]
++        (used if (repo / rel).is_file() else lost).add(rel)
++        return "/assets/repo/" + quote(rel)
++
++    for p in packs:
++        for payload in p.entry_payloads.values():
++            payload["markdown_content"] = pattern.sub(local, payload["markdown_content"])
++    if lost:
++        raise SystemExit(f"{len(lost)} 张图在仓库里找不到，停止：{sorted(lost)[:5]}")
++    for rel in used:
++        (out / "assets/repo" / rel).parent.mkdir(parents=True, exist_ok=True)
++        shutil.copy2(repo / rel, out / "assets/repo" / rel)
++    return len(used)
++
++
++def export(library: Path, out: Path) -> dict[str, int]:
++    docs = build_docs_pack(settings.knowledge.wiki_docs_sync)
++    packs = [build_library_pack(library), docs]
++    if docs is None or not packs[0].entry_payloads:
++        raise SystemExit("library/ 或 docs/ 是空的，停止，避免把线上文章清掉")
++    shutil.rmtree(out, ignore_errors=True)
++    images = bundle_repo_images(packs, Path(__file__).resolve().parents[3], out)
++
++    def write(rel: str, payload: Any) -> None:
++        (out / rel).parent.mkdir(parents=True, exist_ok=True)
++        (out / rel).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
++
++    for p in packs:
++        base = f"publications/{p.publication['slug']}"
++        write(f"{base}/publication.json", p.publication)
++        write(f"{base}/nav-tree.json", p.nav_tree)
++        write(f"{base}/entries-index.json", p.entries_index)
++        for eid, payload in p.entry_payloads.items():
++            write(f"entries/{eid}.json", payload)
++    lost = {m for p in packs[0].entry_payloads.values() for m in re.findall(r"(?<=[(\"])/assets/[^)\s\"]+", p["markdown_content"]) if not (library / unquote(m[1:])).is_file()}
++    if lost:
++        raise SystemExit(f"{len(lost)} 张图在文章目录里找不到，停止：{sorted(lost)[:5]}")
++    shutil.copytree(library / "assets", out / "assets", dirs_exist_ok=True)
++    shutil.copy(library / "graph.json", out / f"publications/{packs[0].publication['slug']}/graph.json")
++    write("publications.json", {"items": [p.publication for p in packs], "total": len(packs)})
++    index = {"schema_version": 1, "generated_at": datetime.now(UTC).isoformat(), "exporter_version": "wiki-files-0.1"}
++    write("index.json", index | {"publications": [p.pub_index_row for p in packs], "pubs": {p.publication["slug"]: p.index_pub for p in packs}})
++    return {p.publication["slug"]: len(p.entry_payloads) for p in packs} | {"docs 图片": images}
++
++
++if __name__ == "__main__":
++    ap = argparse.ArgumentParser(description=__doc__)
++    ap.add_argument("--library", type=Path, required=True)
++    ap.add_argument("--out", type=Path, required=True)
++    a = ap.parse_args()
++    print(export(a.library.resolve(), a.out.resolve()))
+diff --git a/apps/negentropy/scripts/export_wiki_files.py.lock b/apps/negentropy/scripts/export_wiki_files.py.lock
+new file mode 100644
+index 000000000..9fe3a9f85
+--- /dev/null
++++ b/apps/negentropy/scripts/export_wiki_files.py.lock
+@@ -0,0 +1,158 @@
++version = 1
++revision = 5
++requires-python = ">=3.13, <3.14"
++
++[manifest]
++requirements = [
++    { name = "orjson", specifier = ">=3.11.6" },
++    { name = "pydantic-settings", extras = ["yaml"], specifier = ">=2.14.2" },
++    { name = "structlog", specifier = ">=25.5.0" },
++]
++
++[[package]]
++name = "annotated-types"
++version = "0.8.0"
++source = { registry = "https://pypi.org/simple" }
++sdist = { url = "https://files.pythonhosted.org/packages/5f/56/a8120250d128bed162cd73c76d45f6ef9991f3e068f62a8ee060afa3104a/annotated_types-0.8.0.tar.gz", hash = "sha256:13b2beaad985e05e2d6407ee4c4f35590b11f8d693a258a561055cac8f64cab7", size = 15893, upload-time = "2026-07-23T20:16:13.995Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl", hash = "sha256:f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0", size = 13427, upload-time = "2026-07-23T20:16:12.938Z" },
++]
++
++[[package]]
++name = "orjson"
++version = "3.13.0"
++source = { registry = "https://pypi.org/simple" }
++sdist = { url = "https://files.pythonhosted.org/packages/f2/72/380b97dc45bd162d23afe5194721ef678d9eac7cfaa549fe2873f7f0a518/orjson-3.13.0.tar.gz", hash = "sha256:d1de5eb04485110c5da4c657e49168995d55e076b1ce60f1a042e254f4186c4f", size = 2732604, upload-time = "2026-10-07T14:09:25.719Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/a9/56/f8ad2546150168858c16915c452b00eecb79597597524d1ad6ae14ad4eab/orjson-3.13.0-cp313-cp313-macosx_10_15_x86_64.macosx_11_0_arm64.macosx_10_15_universal2.whl", hash = "sha256:64e8f345048d988c8b68d3882e5d41028fca1219a9939b32e4a77be34c8ae8e3", size = 222892, upload-time = "2026-10-07T14:08:37.495Z" },
++    { url = "https://files.pythonhosted.org/packages/1f/19/725d23160b2471a3f27026c55bb79af34687652d8be8f5f583cee5dcd42f/orjson-3.13.0-cp313-cp313-macosx_15_0_arm64.whl", hash = "sha256:ded33b972cffdaf4ca0ac917338ab61d2bb10d68987dbcae641c313fbfdbf499", size = 123319, upload-time = "2026-10-07T14:08:38.989Z" },
++    { url = "https://files.pythonhosted.org/packages/ac/08/e5d81a00b22c73dfcb60d80da3bd92d5a7684346593536565f184dbae3c9/orjson-3.13.0-cp313-cp313-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:45e34deb3437509f4ec9888dd9ee5dc426cfe21be10f1eb4ea3a9e4d33034f9e", size = 113196, upload-time = "2026-10-07T14:08:40.383Z" },
++    { url = "https://files.pythonhosted.org/packages/67/78/fda6117c69a43e470b1e9dff38dd8c5f0bc6fd8a47e4d4561ab023039335/orjson-3.13.0-cp313-cp313-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:9825b954155b345c4759f24e5f8d652b9aec2261bb5d4e1abe06bba0a1200535", size = 130245, upload-time = "2026-10-07T14:08:41.878Z" },
++    { url = "https://files.pythonhosted.org/packages/6d/31/d0cfebd456defb234414795ae7599696bf124843dfe077d0c9ece0c93554/orjson-3.13.0-cp313-cp313-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:b081f0e7b600ff24513dec4ca75507fa05e904607847e386e8310d5b7b96b6c7", size = 128981, upload-time = "2026-10-07T14:08:43.716Z" },
++    { url = "https://files.pythonhosted.org/packages/45/46/f8d83189ff5b7b2ff225a58c5908618cc4e86afe09e65d17a30ac68c9da4/orjson-3.13.0-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:cbed5f4c4b88d94bcc36115f4c3bb3aa25da1563a5c3328aa3acebce2b083040", size = 130370, upload-time = "2026-10-07T14:08:45.132Z" },
++    { url = "https://files.pythonhosted.org/packages/e6/6a/d6344c305003ea826b3fa0482645a897a3cd6d477ed74e1fe15d3322cb23/orjson-3.13.0-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:e9b61676116f755126b90e740a9cff36b91562f47ec330056cc88cc3b9f02f4b", size = 134595, upload-time = "2026-10-07T14:08:46.63Z" },
++    { url = "https://files.pythonhosted.org/packages/9f/52/d73fa44f88d53e02d10de1cf77c16ed13204ff5bca47e1692da6b406619c/orjson-3.13.0-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:3ef75ed7e81dae34a3649f82df52cd85f9ac839a7d6ec78ab355b33b3b27ef7f", size = 126513, upload-time = "2026-10-07T14:08:48.111Z" },
++    { url = "https://files.pythonhosted.org/packages/fb/f8/bcfc50b4ab851c4f9c0ee62f52bf3b28f0bcd0d9fe08e0ad98d4585148db/orjson-3.13.0-cp313-cp313-win_amd64.whl", hash = "sha256:4ee06e53b998c71ce3eb93b86222912fdd9dcced685ac64d4525d36fac338ea4", size = 121371, upload-time = "2026-10-07T14:08:49.549Z" },
++    { url = "https://files.pythonhosted.org/packages/7b/7a/d6927845712ec2b1e89263cd12d7203531db185dbad67f914226f2fca156/orjson-3.13.0-cp313-cp313-win_arm64.whl", hash = "sha256:89efecad02515df7f318d0613b5dfd6d2a1acd323a2b8294712789a715945525", size = 126134, upload-time = "2026-10-07T14:08:51.118Z" },
++]
++
++[[package]]
++name = "pydantic"
++version = "2.14.4"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "annotated-types" },
++    { name = "pydantic-core" },
++    { name = "typing-extensions" },
++    { name = "typing-inspection" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/8e/25/3ec212432a6031b65f043eaca9c820ddf87c0d0aa330023e64f79fcb5db6/pydantic-2.14.4.tar.gz", hash = "sha256:7c19f1d46f8accf55a4617a6116e1ade64840870f397b846a2c53fb9019414ba", size = 927354, upload-time = "2026-11-19T12:57:39.767Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/8a/8c/824a686c4ba815ddb0722f9e66272088bccd4e1ae1d2f7015375e4a4fc7f/pydantic-2.14.4-py3-none-any.whl", hash = "sha256:653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc", size = 494865, upload-time = "2026-11-19T12:57:37.688Z" },
++]
++
++[[package]]
++name = "pydantic-core"
++version = "2.50.5"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "typing-extensions" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/fb/63/0ceb815a7762576027ce388544c573d440574f95afb1302a2496b96db548/pydantic_core-2.50.5.tar.gz", hash = "sha256:1e740886083ff95530d694e6a3f09ed914bcf92a496d16acd307c6c3484fc36d", size = 523285, upload-time = "2026-11-19T12:56:38.067Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/60/32/1a87aca62759be630ef981b735d732ffa17ec8defac0271fa7894a815f9c/pydantic_core-2.50.5-cp313-cp313-macosx_10_12_x86_64.whl", hash = "sha256:e5d5d77a9446f44688a5ef420d92c9facac0865ef5565215db54be184ab7906f", size = 2235184, upload-time = "2026-11-19T12:54:24.697Z" },
++    { url = "https://files.pythonhosted.org/packages/6f/8a/53d7448d3e0c3fd8fb30621ef493e5340d6779f80cba2d515fc81915f96e/pydantic_core-2.50.5-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:639a51931869c0594d8723b2f529c547db1aa33dc9571d001dc205d896170c08", size = 2110593, upload-time = "2026-11-19T12:54:26.231Z" },
++    { url = "https://files.pythonhosted.org/packages/ac/66/fa127513da383218051a4e7c76ec63b42eb0b073d010d94215f930fa9a4d/pydantic_core-2.50.5-cp313-cp313-manylinux1_i686.manylinux_2_5_i686.whl", hash = "sha256:c69eb2e09d2830949e6e8f395d4eb8c714ba083213ccff64932ded681fe69a4e", size = 2261527, upload-time = "2026-11-19T12:54:27.79Z" },
++    { url = "https://files.pythonhosted.org/packages/e8/35/70928b77f724fa0f4824e0527891df02cf9b34101aab6e2ab348fd127f06/pydantic_core-2.50.5-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:8bbe282e79dc71b24ba7be284eacf27c8ddff8f26911e2030a0dd123c6aed326", size = 2131539, upload-time = "2026-11-19T12:54:29.441Z" },
++    { url = "https://files.pythonhosted.org/packages/e3/e0/7d03f6521da1cb43de3fa2c1740e7d0e0d34f971acdd5f6c6462d360f195/pydantic_core-2.50.5-cp313-cp313-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:43917f090dfda561575a72f75814f76a0680964b70d7b44c84e44d217bdeade7", size = 2197447, upload-time = "2026-11-19T12:54:31.007Z" },
++    { url = "https://files.pythonhosted.org/packages/b9/57/bacad2d6251565b1b428383175f0b7edcb841d96e37130a85e87636ecb15/pydantic_core-2.50.5-cp313-cp313-manylinux2014_ppc64le.manylinux_2_17_ppc64le.whl", hash = "sha256:93ee3b4f9c64fb1c39892413c4196d0a84790a7e0e5d72b463882c432c1ffafe", size = 2387397, upload-time = "2026-11-19T12:54:32.779Z" },
++    { url = "https://files.pythonhosted.org/packages/fb/f7/95e23d389b7bd796127f783950aeaee408ffea4d77d165cdce2c3f3b5638/pydantic_core-2.50.5-cp313-cp313-manylinux2014_s390x.manylinux_2_17_s390x.whl", hash = "sha256:57b79401d870c9df395799c596d81875b647ecf3030129d86659a54f6bfcc0db", size = 2463652, upload-time = "2026-11-19T12:54:34.303Z" },
++    { url = "https://files.pythonhosted.org/packages/13/c2/62015187d0e986dafc530ea4df390fce3d3379c744959148806668d40ab9/pydantic_core-2.50.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:cbfde3ad127786f1dea1a6cd89a5eb824a16203f24743ad2b4e07506f43bc844", size = 2264332, upload-time = "2026-11-19T12:54:35.918Z" },
++    { url = "https://files.pythonhosted.org/packages/73/22/e4421a2018ee909a5e0cfd4410ed88d12481e31fe37abe272bc392f74675/pydantic_core-2.50.5-cp313-cp313-manylinux_2_31_riscv64.whl", hash = "sha256:1793ec63c8f247131aa4dfc8c4da645b9c5872cf26b53ce240f143f59ad116e4", size = 2264563, upload-time = "2026-11-19T12:54:37.356Z" },
++    { url = "https://files.pythonhosted.org/packages/28/a0/3cd863a51470341405579257cc84d4df2e70ddb5ed17160859687868cc9d/pydantic_core-2.50.5-cp313-cp313-musllinux_1_1_aarch64.whl", hash = "sha256:5027c263fbceb821cfb4b385d36d485e19efca1d9adcc4e5bec69c04ca3cdc83", size = 2302938, upload-time = "2026-11-19T12:54:38.777Z" },
++    { url = "https://files.pythonhosted.org/packages/c6/50/0b71fafde186b95a7a9fd704ef5dfd7c28b2b9a4645449912267c7457884/pydantic_core-2.50.5-cp313-cp313-musllinux_1_1_armv7l.whl", hash = "sha256:dac78f91e263c4c9a4d587b9d97b3b5b2561293b33247452cc3cfe5b500e8cfb", size = 2473911, upload-time = "2026-11-19T12:54:40.3Z" },
++    { url = "https://files.pythonhosted.org/packages/6b/8f/0106ea256e51e9b0d21c8aa7b32091d5f8869597282c5c09a7144f2208bc/pydantic_core-2.50.5-cp313-cp313-musllinux_1_1_x86_64.whl", hash = "sha256:b9348cfd798b8199d34da5258becf2fc8f5e4e7a3b51da30c34b81b996a07b34", size = 2501611, upload-time = "2026-11-19T12:54:41.758Z" },
++    { url = "https://files.pythonhosted.org/packages/da/b8/d3923395ada2e5738eaa985e2d9c623cb00f6687f94565a2abc0ddf573f8/pydantic_core-2.50.5-cp313-cp313-win32.whl", hash = "sha256:22f5f0c37251611191a55e801a5150aa21f348fa10eac8eac9fa43c29937a7b1", size = 2125035, upload-time = "2026-11-19T12:54:43.281Z" },
++    { url = "https://files.pythonhosted.org/packages/7b/08/2759efbffc5643787a5a0a6e19b98805d102346a8e52ad2a181a92bd55ea/pydantic_core-2.50.5-cp313-cp313-win_amd64.whl", hash = "sha256:d34c0d4dd4a318f2be788a60a972c3a1ed5da0155a7c06d6dd810dc5d60ad704", size = 2268229, upload-time = "2026-11-19T12:54:44.905Z" },
++    { url = "https://files.pythonhosted.org/packages/c7/18/b4491f24c42f6d31b149d30c2b1bb5a062e3a79ee626cc0aa2161e86eb5a/pydantic_core-2.50.5-cp313-cp313-win_arm64.whl", hash = "sha256:cbec4aad328be58961c738b83fc2c7bd993242d2366f949d914e8c09266dee0e", size = 2172693, upload-time = "2026-11-19T12:54:46.368Z" },
++    { url = "https://files.pythonhosted.org/packages/ed/1d/0e2d5bb47dc729ddf21fb846cb1ac85baf6290eca5ef1ee3d871712496f4/pydantic_core-2.50.5-graalpy313-graalpy253_313_native-macosx_11_0_arm64.whl", hash = "sha256:d7826407ed74ff8e6cc6e6df7ffbf180e9b449ab1516f28eb5f6e2a489bc5129", size = 2054207, upload-time = "2026-11-19T12:56:17.916Z" },
++    { url = "https://files.pythonhosted.org/packages/59/61/f1b75d2dffa662c4326adc6b16881f98158717cfd461936c2f0c36d9d1c8/pydantic_core-2.50.5-graalpy313-graalpy253_313_native-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:c415a8da7c89a3dd32d988a9117bf0a52371769b77b0943bcfd50b281ecefb8d", size = 2125491, upload-time = "2026-11-19T12:56:19.202Z" },
++    { url = "https://files.pythonhosted.org/packages/e5/78/104a8c414f58132acaa6b2ce4cc3441b8cc556df0f7fcc9ca8c07473f17a/pydantic_core-2.50.5-graalpy313-graalpy253_313_native-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:ea7429e3adb2f2fd81e2d6e8942e5c1cd760a6e6be5b7574d2ee5499b5e19e67", size = 2284742, upload-time = "2026-11-19T12:56:20.825Z" },
++]
++
++[[package]]
++name = "pydantic-settings"
++version = "2.16.4"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "pydantic" },
++    { name = "python-dotenv" },
++    { name = "typing-extensions" },
++    { name = "typing-inspection" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/5b/4f/bc9ffaa137ad0f0b0391632531e089cb0a6cfc879d7ef3185cfc00af60ab/pydantic_settings-2.16.4.tar.gz", hash = "sha256:673acf91cd87e608bdebb9fe45796ba643714357299f9484642d5601b145b508", size = 318325, upload-time = "2026-12-03T10:49:00.357Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/d3/35/b4540541f66c9bd9508e44e1147af2032a43bed1f279a696c22dfa4e0e4e/pydantic_settings-2.16.4-py3-none-any.whl", hash = "sha256:4847e7bee4579e8cc3c74beb22e462807270811e6aaadb4d07271a481e9daa75", size = 85055, upload-time = "2026-12-03T10:48:59.138Z" },
++]
++
++[package.optional-dependencies]
++yaml = [
++    { name = "pyyaml" },
++]
++
++[[package]]
++name = "python-dotenv"
++version = "1.2.5"
++source = { registry = "https://pypi.org/simple" }
++sdist = { url = "https://files.pythonhosted.org/packages/82/6c/4ad2b1fd498588b670e69dede1e18e9e12674789105b7bf0e373abbd06f2/python_dotenv-1.2.5.tar.gz", hash = "sha256:1167a9181eac99aaee333b23145ef2c9c4f616bb079738aa7f4ccd2bbcaac245", size = 73214, upload-time = "2026-12-26T03:55:13.294Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/d8/a4/fcf237989bf55cbec89815d0520bc804748ff216537b905b8bc1efa902b6/python_dotenv-1.2.5-py3-none-any.whl", hash = "sha256:073c49d7fb901a4825ab4a42bb8c4b18e1a13b7b920344888a6f40dc1f9ae300", size = 25450, upload-time = "2026-12-26T03:55:11.797Z" },
++]
++
++[[package]]
++name = "pyyaml"
++version = "6.0.5"
++source = { registry = "https://pypi.org/simple" }
++sdist = { url = "https://files.pythonhosted.org/packages/e8/84/61687654a726c5a28b92f74c70745ee9bf769167e0222135399fe183abbe/pyyaml-6.0.5.tar.gz", hash = "sha256:0a4ff1cc504d5eb9d6b29df2b701379809d9a98a6d30c09a0ae135feb9b3b5f4", size = 139350, upload-time = "2026-12-15T00:32:42.355Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/1e/43/c553cdb235ab3a2f7d85e805c2df2f1cc6a39efaa992b61bd3427c57fc25/pyyaml-6.0.5-cp313-cp313-macosx_10_15_x86_64.whl", hash = "sha256:6d8c1a4960ce9ce489d7495ee344dda3234bab80c187a1d916d9516a7eb88846", size = 188921, upload-time = "2026-12-15T00:31:50.28Z" },
++    { url = "https://files.pythonhosted.org/packages/8b/87/1a880870af3b20046734a240d26cef63c8233c4decbed3cdcc8d04314004/pyyaml-6.0.5-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:a4b16f83777eef76db37cc56ff6a00db7a9fd140e3b3eac8e3c10ba8bde7fe9b", size = 180512, upload-time = "2026-12-15T00:31:51.245Z" },
++    { url = "https://files.pythonhosted.org/packages/d5/a1/945b4de33a198bd0321931e9ef9dc218ca67c384cc6033f11aad5ed4c9c1/pyyaml-6.0.5-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:3979ce0c178aac8e75a6b4f03df9a6fe9d1f0a69b641b820c096ac0c19d96a36", size = 805466, upload-time = "2026-12-15T00:31:52.92Z" },
++    { url = "https://files.pythonhosted.org/packages/35/3f/9e6d8e34d165e4ffc21df733a59fc57ec5c801671b912eda7a0b86b38061/pyyaml-6.0.5-cp313-cp313-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl", hash = "sha256:d5265bc061c7156650077716201d6105c70512a80209ef1cb6b5ac937b980f2e", size = 876530, upload-time = "2026-12-15T00:31:54.248Z" },
++    { url = "https://files.pythonhosted.org/packages/6d/02/123fb71a562339d0d384f474ebd0020cf4abb4520716ba5e68b52aa69a43/pyyaml-6.0.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:7ff4001d34d9ff63ad938638843db68848258d6c7f5d3590b2fd95ace847002e", size = 839453, upload-time = "2026-12-15T00:31:55.381Z" },
++    { url = "https://files.pythonhosted.org/packages/c9/82/298dff17ba636f3dfa4f962cc6f393225bdaaf73112887f54c45f179b5f0/pyyaml-6.0.5-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:f647603562ec4d26b4a0af1d4126809e9e5ab876664d187d1fc0021fa75a9ff9", size = 790142, upload-time = "2026-12-15T00:31:56.503Z" },
++    { url = "https://files.pythonhosted.org/packages/9e/0d/aac4f4903238bd4ecfdf46d7e72adc6cadf6af4e8e57b1120d2c535f03fc/pyyaml-6.0.5-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:544e1ee9cafed6c542e73f221e9802014b979aa26a359900e3c828b8d083c27f", size = 815371, upload-time = "2026-12-15T00:31:57.566Z" },
++    { url = "https://files.pythonhosted.org/packages/9b/aa/b65c3e70b820d27af50b289b2967caba80dc78e08ab5f465efa1b5315a3c/pyyaml-6.0.5-cp313-cp313-win32.whl", hash = "sha256:8f1588aac963d527bc5bf95a48066abf2271b256c13a2e11305f32baf13dfb5f", size = 141061, upload-time = "2026-12-15T00:31:58.563Z" },
++    { url = "https://files.pythonhosted.org/packages/03/5e/5d53fea63184b75c8feac06df4c6ac13b63df5210fbcd1dbc73a99e4e726/pyyaml-6.0.5-cp313-cp313-win_amd64.whl", hash = "sha256:3070a496f8da53a60a49c809704bb9114f12ddada9eac7c5adabf7b41dd62230", size = 154876, upload-time = "2026-12-15T00:31:59.669Z" },
++    { url = "https://files.pythonhosted.org/packages/6c/54/0b5ff5c74dba3d79a93d78d941282008c6a0ace650e6fc3ebb6d91df349f/pyyaml-6.0.5-cp313-cp313-win_arm64.whl", hash = "sha256:c9fdb09796dcf62f6f23a501abdb1a2b97d8ae5a4896b08b08b14a0452c900a0", size = 147522, upload-time = "2026-12-15T00:32:00.702Z" },
++]
++
++[[package]]
++name = "structlog"
++version = "26.1.0"
++source = { registry = "https://pypi.org/simple" }
++sdist = { url = "https://files.pythonhosted.org/packages/5e/89/b4a0bcfdf4f71a3dea31379f095929613d7e4528a0996bca6aa964cd0dca/structlog-26.1.0.tar.gz", hash = "sha256:f63a716cbd1b1291cf7661de7794b455acfa4c43c5bcf1630e6ad5ddc1adb3b7", size = 1459881, upload-time = "2026-06-06T07:33:39.348Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/a9/18/489c97b834dfff9cf2fc2507cede4bcd4b11e67f84bc462acd1992496f86/structlog-26.1.0-py3-none-any.whl", hash = "sha256:e081a26d6c373e6d201eca24eede26d8ffab07f88f477822e679183428d3d91e", size = 73764, upload-time = "2026-06-06T07:33:38.046Z" },
++]
++
++[[package]]
++name = "typing-extensions"
++version = "4.16.0"
++source = { registry = "https://pypi.org/simple" }
++sdist = { url = "https://files.pythonhosted.org/packages/f6/cc/6253133b5bb138fc3306cebfbda2c520f545d36b5be2c7255cc528bb45d6/typing_extensions-4.16.0.tar.gz", hash = "sha256:dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5", size = 113555, upload-time = "2026-07-02T08:40:05.92Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl", hash = "sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8", size = 45571, upload-time = "2026-07-02T08:40:04.659Z" },
++]
++
++[[package]]
++name = "typing-inspection"
++version = "0.4.5"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "typing-extensions" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/ff/50/0195198eb1d75bab716bb0a813abea4cc394bfa17a92a189f021a34859af/typing_inspection-0.4.5.tar.gz", hash = "sha256:7f16c411e7930dc79596d42ab44672a3fe5f60eb34b781a1647e7872363120c7", size = 81194, upload-time = "2026-11-04T14:13:23.774Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl", hash = "sha256:bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39", size = 14874, upload-time = "2026-11-04T14:13:22.616Z" },
++]
+diff --git a/scripts/publish-wiki-pages.sh b/scripts/publish-wiki-pages.sh
+index bfe083f08..ba2a2c514 100755
+--- a/scripts/publish-wiki-pages.sh
++++ b/scripts/publish-wiki-pages.sh
+@@ -77,7 +77,7 @@ _resolve_push_url() {
+   if [ -z "$token" ] && command -v gh >/dev/null 2>&1; then
+     token="$(gh auth token 2>/dev/null || true)"
+   fi
+-  if [ -n "$token" ]; then
++  if [ -n "$token" ] && [[ "$repo" == *github.com[:/]* ]]; then
+     # 归一化为 https://github.com/owner/repo.git 后注入 token
+     local path
+     path="$(printf '%s' "$repo" | sed -E 's#^git@github\.com:#https://github.com/#; s#^https://github\.com/##')"
+@@ -87,20 +87,31 @@ _resolve_push_url() {
+   fi
+ }
+ 
+-# ── Step 1: 导出（烘焙图片为静态文件，零主站依赖）────────────────────────────────
+-log "Step 1/3 导出 Wiki 内容（烘焙图片）→ content/"
+-# bake_assets=true：图片字节写入 content/assets/，markdown 改相对路径，产物自包含。
+-# inmemory 容忍用户级 config 中失效的 artifact_backend 取值（导出不需 artifact 后端）。
+-NE_SVC_ARTIFACT_BACKEND="${NE_SVC_ARTIFACT_BACKEND:-inmemory}" \
+-NE_KNOWLEDGE_WIKI_EXPORT__BAKE_ASSETS="${NE_KNOWLEDGE_WIKI_EXPORT__BAKE_ASSETS:-true}" \
+-  bash -c "cd '$REPO_ROOT/apps/negentropy' && uv run python scripts/export_wiki_content.py --out '$REPO_ROOT/apps/negentropy-wiki/content'" \
+-  || { err "内容导出失败（postgres 未就绪 / 无已发布内容？）"; exit 1; }
++# 给了 WIKI_PAGES_OUT_DIR 就直接发那份构建好的站点：演练时看过哪一份，推的就是哪一份。
++if [ -n "${WIKI_PAGES_OUT_DIR:-}" ]; then
++  OUT_DIR="$WIKI_PAGES_OUT_DIR"
++  [ -f "$OUT_DIR/index.html" ] || { err "WIKI_PAGES_OUT_DIR 里没有 index.html：$OUT_DIR"; exit 1; }
++else
++# ── Step 1: 从文件生成内容包（不连数据库）──────────────────────────────────────
++log "Step 1/3 生成 Wiki 内容（文章目录 + docs/）→ content/"
++DOCS_REF="$(git -C "$REPO_ROOT" log -1 --format=%H -- docs)"
++# 内容是直接扫磁盘上的 docs/ 收的：没进 git 的草稿也会被发出去，所以连未跟踪的文件一起看。
++DIRTY="$(git -C "$REPO_ROOT" status --porcelain --untracked-files=all -- docs)"
++if [ -n "$DIRTY" ]; then
++  err "docs/ 里有没提交的文件，发布会把它们一起公开，停止："; printf '%s\n' "$DIRTY" >&2; exit 1
++fi
++if [ -z "$(git -C "$REPO_ROOT" branch -r --contains "$DOCS_REF")" ]; then
++  err "docs/ 有没推送的提交，页面上指向源码的链接会打不开，停止"; exit 1
++fi
++bash "$REPO_ROOT/scripts/sync-wiki-content.sh" \
++  || { err "内容生成失败"; exit 1; }
+ 
+ # ── Step 2: 构建静态产物 ────────────────────────────────────────────────────────
+ log "Step 2/3 next build → out/（含 assets/ + pagefind/）"
+ (cd "$REPO_ROOT" && pnpm --filter negentropy-wiki build) \
+   || { err "wiki 构建失败"; exit 1; }
+ [ -f "$OUT_DIR/index.html" ] || { err "构建产物缺失：$OUT_DIR/index.html"; exit 1; }
++fi
+ 
+ # ── Step 3: 同步 out/ 到目标 Pages 仓库并推送 ───────────────────────────────────
+ log "Step 3/3 同步到 $WIKI_PAGES_REPO ($WIKI_PAGES_BRANCH)"
+@@ -112,6 +123,20 @@ rm -rf "$WORK_DIR"; mkdir -p "$(dirname "$WORK_DIR")"
+ git clone --depth=1 --branch "$WIKI_PAGES_BRANCH" "$PUSH_URL" "$WORK_DIR" 2>/dev/null \
+   || { err "克隆目标仓库失败（仓库/分支 $WIKI_PAGES_BRANCH 存在？凭证就绪？）"; exit 1; }
+ 
++# 上线前对数：消失的页面要跟 WIKI_PAGES_REMOVED_OK（一行一个网址）逐条对上才往下走，只对数量会被一增一减骗过去。
++_pages() { (cd "$1" && find . -name index.html -not -path './.git/*' | sed 's|^\./||; s|/*index\.html$||' | LC_ALL=C sort); }
++ADDED="$(LC_ALL=C comm -13 <(_pages "$WORK_DIR") <(_pages "$OUT_DIR"))"
++GONE="$(LC_ALL=C comm -23 <(_pages "$WORK_DIR") <(_pages "$OUT_DIR"))"
++OK_GONE="$(LC_ALL=C sort "${WIKI_PAGES_REMOVED_OK:-/dev/null}")"
++log "新增 $(printf '%s' "$ADDED" | grep -c . || true) 页："; printf '%s\n' "$ADDED"
++NOT_OK="$(LC_ALL=C comm -13 <(printf '%s\n' "$OK_GONE") <(printf '%s\n' "$GONE"))"
++STILL="$(LC_ALL=C comm -23 <(printf '%s\n' "$OK_GONE") <(printf '%s\n' "$GONE"))"
++if [ -n "$NOT_OK$STILL" ]; then
++  err "消失的页面跟确认过的清单对不上，停止"
++  printf '没确认过就会消失的：\n%s\n确认过、这次却没消失的：\n%s\n' "$NOT_OK" "$STILL" >&2
++  exit 1
++fi
++
+ # 覆盖前备份目标分支（可逆兜底）：把当前 HEAD 推到 <branch>-archive-<ts>。
+ # 适用「目标分支原本有内容（如既有站点）」——一次性覆盖前留存，可随时恢复。
+ if [ "$WIKI_PAGES_BACKUP" = "1" ] && [ "$WIKI_PAGES_DRY_RUN" != "1" ]; then
+@@ -136,7 +161,7 @@ touch "$WORK_DIR/.nojekyll"
+ 
+ if [ "$WIKI_PAGES_DRY_RUN" = "1" ]; then
+   log "DRY_RUN=1：跳过 commit/push。工作副本已就绪：$WORK_DIR"
+-  git -C "$WORK_DIR" status --short | head
++  git -C "$WORK_DIR" status --short | sed -n '1,10p'
+   exit 0
+ fi
+ 
+diff --git a/scripts/sync-wiki-content.sh b/scripts/sync-wiki-content.sh
+index 57fd7de5a..66d6fec09 100755
+--- a/scripts/sync-wiki-content.sh
++++ b/scripts/sync-wiki-content.sh
+@@ -1,45 +1,10 @@
+ #!/usr/bin/env bash
+-# sync-wiki-content.sh — 从主站 DB 导出已发布 Wiki 内容到 apps/negentropy-wiki/content/
+-#
+-# 本地「publish → restart → 看到内容」闭环的关键步骤。
+-# wiki 纯静态化后不读 DB，内容来自 content/；本地需本脚本把主站已发布内容导出为
+-# 静态内容包（生产/CI 由 .github/workflows/wiki-content-export.yml 承担）。
+-#
+-# 前置：
+-#   - postgres 运行中（与 backend 同源；NE_DB_URL 未设时用默认 localhost:5432/negentropy）
+-#   - 至少有一个 status=published 的 Wiki publication（主站「同步并发布」后即满足）
+-#
+-# 用法：
+-#   ./scripts/sync-wiki-content.sh
+-#   # 之后重新构建 wiki：pnpm --filter negentropy-wiki build  （或 ./scripts/cli.sh restart）
+-#
+-# 注意：本脚本写入（覆盖式 _reset）apps/negentropy-wiki/content/ —— 该目录整体 gitignored，
+-# 是真实导出落点（构建期 content-source.ts 优先采用）。开发种子 fixture 另存于
+-# content.fixture/（入 git）；content/ 缺失时构建自动回退 fixture。本地生成的 content/ 勿提交。
+-
++# sync-wiki-content.sh — 从文件生成 Wiki 内容包（不连数据库）
++#   一部分文章来自 WIKI_LIBRARY_DIR 指的目录，其余来自本仓库 docs/。
+ set -euo pipefail
+-
+ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+-
+-# 导出工具仅需 DB（不使用 artifact 后端）。bake_assets=true 时下载图片字节烘焙为
+-# content/assets/{doc}/{file}（需 DB 内 bytea 可读）；bake_assets=false 时仅做 URL
+-# 字符串变换。显式置 inmemory 以容忍用户级 ~/.negentropy/config.yaml 中与当前枚举
+-# （inmemory|postgres）不符的 artifact_backend 取值（如已退役的 gcs），避免无关校验阻塞导出。
+-export NE_SVC_ARTIFACT_BACKEND="${NE_SVC_ARTIFACT_BACKEND:-inmemory}"
+-
+-# bake_assets=true（默认）：图片烘焙为 content/assets/{doc}/{file} 静态文件、markdown
+-# 改相对路径 /assets/{doc}/{file}，产物自包含、零主站运行时依赖（与 publish-wiki-pages.sh
+-# 对齐）。用 ${VAR:-true} 允许调用方显式置 false 走 asset_base_url URL 重写（分域反代部署，
+-# 见 docs/reference/wiki/deployment.md §4.4）。烘焙图片进静态产物由 wiki 端 prebuild 同步
+-# content/assets/ → public/assets/ 完成（next build 自动复制 public/ → out/）。
+-export NE_KNOWLEDGE_WIKI_EXPORT__BAKE_ASSETS="${NE_KNOWLEDGE_WIKI_EXPORT__BAKE_ASSETS:-true}"
+-
++LIB="${WIKI_LIBRARY_DIR:?要给 WIKI_LIBRARY_DIR：19 篇文章所在的目录，少了它线上文章会消失}"
++# docs 里的图片和源码链接钉到最后一次改动 docs/ 的提交：不用等合并进 master，docs 没变时链接也不变
++export NE_KNOWLEDGE_WIKI_DOCS_SYNC__GITHUB_REF="${NE_KNOWLEDGE_WIKI_DOCS_SYNC__GITHUB_REF:-$(git -C "$REPO_ROOT" log -1 --format=%H -- docs)}"
+ cd "$REPO_ROOT/apps/negentropy"
+-uv run python scripts/export_wiki_content.py \
+-  --out "$REPO_ROOT/apps/negentropy-wiki/content"
+-
+-cat <<'EOF'
+-[sync-wiki-content] 已导出（含烘焙图片 content/assets/）。
+-  - wiki 用 pnpm dev 运行：请重启 pnpm dev 以加载新图片（predev 同步 public/assets/）；
+-  - wiki 用 serve out 托管：请重新 pnpm --filter negentropy-wiki build 后 pnpm start。
+-EOF
++uv run --locked --script scripts/export_wiki_files.py --library "$LIB" --out "$REPO_ROOT/apps/negentropy-wiki/content"

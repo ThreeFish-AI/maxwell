@@ -1,0 +1,845 @@
+ci:media-assets-consistency
+ci:memory-eval
+ci:negentropy-backend-tests
+ci:negentropy-dependency-review
+ci:negentropy-docker-validate
+ci:negentropy-perceives-ci
+ci:negentropy-perceives-dependencies
+ci:negentropy-perceives-release
+ci:negentropy-perceives-review
+ci:negentropy-release
+ci:negentropy-ui-tests
+ci:negentropy-wiki-tests
+ci:reusable-negentropy-backend-quality
+ci:reusable-negentropy-docker
+ci:reusable-negentropy-ui-quality
+ci:reusable-negentropy-wiki-quality
+ci:twin-files-consistency
+ci:version-consistency
+ci:wiki-content-export
+doc:design/0001-conversation-architecture-refactor.md
+doc:design/0002-ui-interaction-enhancements.md
+doc:design/browser-automation-mcp-integration.md
+doc:design/docker-release-pipeline.md
+doc:design/knowledge-base-platform-adr-0001-data-model.md
+doc:design/knowledge-base-platform-adr-0002-bm25-engine.md
+doc:design/knowledge-base-platform-gap-analysis.md
+doc:design/knowledge-base-platform-implementation.md
+doc:design/knowledge-base-platform.md
+doc:design/observability-genai.md
+doc:design/qa-delivery-pipeline.md
+doc:design/self-evolving-agents.md
+doc:design/skills.md
+doc:design/sso.md
+doc:operations/codebase-entropy-reduction-2026-09.md
+doc:operations/development.md
+doc:operations/docker-operations.md
+doc:operations/engineering-changelog.md
+doc:operations/local-llm-ollama.md
+doc:subsystems/025-the-memory-system.md
+doc:subsystems/026-memory-whitepaper.md
+doc:subsystems/035-the-knowledge-base.md
+doc:subsystems/036-the-knowledge-graph.md
+doc:subsystems/037-federated-kg.md
+doc:subsystems/038-claude-code-integration.md
+doc:subsystems/039-the-routine-system.md
+doc:subsystems/040-routine-multi-agent-faculty.md
+doc:subsystems/041-human-machine-interaction-transcript.md
+influence:.influence-root
+influence:.vibe-video-root
+influence:README.md
+influence:episodes/.gitkeep
+influence:episodes/agent-infra
+influence:episodes/claude-code-harness
+influence:episodes/context-layer
+influence:episodes/self-evolution
+influence:live/apple-watch-ultra-4-unboxing
+influence:scripts/tests
+influence:series-assets/claude-code-harness
+influence:series.json
+influence:series.md
+influence:source-map/.gitkeep
+influence:source-map/claude-code-chapters.md
+influence:source-map/claude-code-chapters.toml
+influence:vibe-video.toml
+influence:voices/README.md
+influence:voices/refs.toml
+job:agent_inspection
+job:cache_warm
+job:claude_code
+job:evolution_inspector
+job:longitudinal_recheck
+job:memory_automation
+job:pdf_fidelity_patrol
+job:pgvector_check
+job:pipeline_watchdog
+job:routine_inspector
+job:session_title_inspect
+job:skill_invoke
+job:tool_stats_aggregate
+mcp:discover_links
+mcp:inspect_page
+mcp:parse_pdf_to_markdown
+mcp:parse_pdfs_to_markdown
+mcp:parse_webpage_to_markdown
+mcp:parse_webpages_to_markdown
+mod:agents/_citation_protocol.py
+mod:agents/_dynamic_instruction.py
+mod:agents/_dynamic_model.py
+mod:agents/_dynamic_tools.py
+mod:agents/_model.py
+mod:agents/_root_override.py
+mod:agents/agent.py
+mod:agents/approval.py
+mod:agents/definitions/agent_factory.py
+mod:agents/definitions/harness_materializer.py
+mod:agents/definitions/registry.py
+mod:agents/faculties/action.py
+mod:agents/faculties/contemplation.py
+mod:agents/faculties/influence.py
+mod:agents/faculties/internalization.py
+mod:agents/faculties/perception.py
+mod:agents/pipelines/standard.py
+mod:agents/skill_scheduler.py
+mod:agents/skills_injector.py
+mod:agents/tools/action.py
+mod:agents/tools/claude_code.py
+mod:agents/tools/common.py
+mod:agents/tools/contemplation.py
+mod:agents/tools/hybrid_planner.py
+mod:agents/tools/influence.py
+mod:agents/tools/ingest.py
+mod:agents/tools/internalization.py
+mod:agents/tools/memory.py
+mod:agents/tools/paper.py
+mod:agents/tools/paper_hunter.py
+mod:agents/tools/paper_kg_pipeline.py
+mod:agents/tools/perception.py
+mod:agents/tools/registry.py
+mod:agents/tools/semantic_scholar.py
+mod:agents/tools/skill_registry.py
+mod:agents/tools/skill_resources.py
+mod:auth/api.py
+mod:auth/deps.py
+mod:auth/middleware.py
+mod:auth/rbac.py
+mod:auth/service.py
+mod:auth/tokens.py
+mod:config/_base.py
+mod:config/agents.py
+mod:config/app.py
+mod:config/auth.py
+mod:config/database.py
+mod:config/environment.py
+mod:config/evolution.py
+mod:config/knowledge.py
+mod:config/llm.py
+mod:config/logging.py
+mod:config/memory.py
+mod:config/model_resolver.py
+mod:config/observability.py
+mod:config/pricing/litellm_catalog.py
+mod:config/routine.py
+mod:config/search.py
+mod:config/services.py
+mod:config/task_registry.py
+mod:config/yaml_loader.py
+mod:db/session.py
+mod:engine/adapters/postgres
+mod:engine/api.py
+mod:engine/bootstrap.py
+mod:engine/claude_code/models.py
+mod:engine/claude_code/service.py
+mod:engine/consolidation/fact_extractor.py
+mod:engine/consolidation/llm_fact_extractor.py
+mod:engine/consolidation/memory_summarizer.py
+mod:engine/consolidation/pipeline
+mod:engine/consolidation/pipeline/steps
+mod:engine/consolidation/reflection_generator.py
+mod:engine/consolidation/reflection_worker.py
+mod:engine/eval/attack_generator.py
+mod:engine/eval/attribution.py
+mod:engine/eval/eval_tool_context.py
+mod:engine/eval/runner.py
+mod:engine/eval/safety_seed.py
+mod:engine/eval/seed.py
+mod:engine/evolution/canary.py
+mod:engine/evolution/decision.py
+mod:engine/evolution/eval_runner.py
+mod:engine/evolution/handlers
+mod:engine/evolution/orchestrator.py
+mod:engine/evolution/proposer.py
+mod:engine/evolution/queries.py
+mod:engine/evolution/weights.py
+mod:engine/factories/artifacts.py
+mod:engine/factories/credential.py
+mod:engine/factories/memory.py
+mod:engine/factories/runner.py
+mod:engine/factories/session.py
+mod:engine/governance/conflict_resolver.py
+mod:engine/governance/content_validator.py
+mod:engine/governance/memory.py
+mod:engine/governance/pii
+mod:engine/governance/pii_detector.py
+mod:engine/governance/reflection_dedup.py
+mod:engine/lifecycle.py
+mod:engine/observability/health_checker.py
+mod:engine/observability/memory_metrics.py
+mod:engine/observability/tool_telemetry.py
+mod:engine/relevance/rocchio_reweighter.py
+mod:engine/routine/bus.py
+mod:engine/routine/decision.py
+mod:engine/routine/evaluator.py
+mod:engine/routine/faculty_bridge.py
+mod:engine/routine/memory_extractor.py
+mod:engine/routine/orchestrator.py
+mod:engine/routine/patrol_memory.py
+mod:engine/routine/patrol_prompt.py
+mod:engine/routine/patrol_wiki_env.py
+mod:engine/routine/phase.py
+mod:engine/routine/plan_review_hook.py
+mod:engine/routine/plan_reviewer.py
+mod:engine/routine/pr_status.py
+mod:engine/routine/prompt_builder.py
+mod:engine/routine/runner.py
+mod:engine/routine/streaming_persister.py
+mod:engine/routine/trajectory.py
+mod:engine/routine/workspace.py
+mod:engine/sandbox/base.py
+mod:engine/sandbox/mcp.py
+mod:engine/sandbox/microsandbox_runner.py
+mod:engine/schedulers/async_scheduler.py
+mod:engine/schedulers/handlers
+mod:engine/schedulers/registry.py
+mod:engine/sessions_api.py
+mod:engine/summarization.py
+mod:engine/title_inspector.py
+mod:engine/tools/memory_tools.py
+mod:engine/utils/action_intent.py
+mod:engine/utils/json_extract.py
+mod:engine/utils/model_config.py
+mod:engine/utils/query_intent.py
+mod:engine/utils/subprocess_env.py
+mod:engine/utils/token_counter.py
+mod:interface/agent_presets.py
+mod:interface/agents_api.py
+mod:interface/api.py
+mod:interface/builtin_tools_api.py
+mod:interface/definitions_api.py
+mod:interface/execution.py
+mod:interface/mcp_api.py
+mod:interface/mcp_client.py
+mod:interface/mcp_config_resolver.py
+mod:interface/models_api.py
+mod:interface/permissions.py
+mod:interface/permissions_api.py
+mod:interface/repository_api.py
+mod:interface/routine_api.py
+mod:interface/scheduler_api.py
+mod:interface/skills_api.py
+mod:interface/stats_api.py
+mod:interface/task_models_api.py
+mod:interface/tool_resolver.py
+mod:knowledge/_http_range.py
+mod:knowledge/_shared.py
+mod:knowledge/api.py
+mod:knowledge/api_helpers.py
+mod:knowledge/cancellation.py
+mod:knowledge/cleanup.py
+mod:knowledge/constants.py
+mod:knowledge/dao.py
+mod:knowledge/exceptions.py
+mod:knowledge/graph/canonical_linker.py
+mod:knowledge/graph/community_summarizer.py
+mod:knowledge/graph/context_builder.py
+mod:knowledge/graph/entity_resolver.py
+mod:knowledge/graph/entity_service.py
+mod:knowledge/graph/extraction_schema.py
+mod:knowledge/graph/extraction_validator.py
+mod:knowledge/graph/extractors.py
+mod:knowledge/graph/global_search.py
+mod:knowledge/graph/graph_algorithms.py
+mod:knowledge/graph/metrics.py
+mod:knowledge/graph/provenance.py
+mod:knowledge/graph/quality.py
+mod:knowledge/graph/repository.py
+mod:knowledge/graph/service.py
+mod:knowledge/graph/strategy.py
+mod:knowledge/graph/temporal_resolver.py
+mod:knowledge/ingestion/chunking.py
+mod:knowledge/ingestion/content.py
+mod:knowledge/ingestion/embedding.py
+mod:knowledge/ingestion/extraction.py
+mod:knowledge/ingestion/source_dao.py
+mod:knowledge/ingestion/source_tracking.py
+mod:knowledge/lifecycle/catalog_assignment_dao.py
+mod:knowledge/lifecycle/catalog_dao.py
+mod:knowledge/lifecycle/catalog_node_dao.py
+mod:knowledge/lifecycle/catalog_service.py
+mod:knowledge/lifecycle/corpus_engine.py
+mod:knowledge/lifecycle/slug.py
+mod:knowledge/lifecycle/wiki_dao.py
+mod:knowledge/lifecycle/wiki_docs_ingest.py
+mod:knowledge/lifecycle/wiki_export_service.py
+mod:knowledge/lifecycle/wiki_graph_service.py
+mod:knowledge/lifecycle/wiki_redeploy.py
+mod:knowledge/lifecycle/wiki_service.py
+mod:knowledge/lifecycle/wiki_tree.py
+mod:knowledge/lifecycle_schemas.py
+mod:knowledge/mcp_server.py
+mod:knowledge/retrieval/citation_search.py
+mod:knowledge/retrieval/repository.py
+mod:knowledge/retrieval/reranking.py
+mod:knowledge/retrieval/unified_search.py
+mod:knowledge/routes/admin.py
+mod:knowledge/routes/catalog.py
+mod:knowledge/routes/chunks.py
+mod:knowledge/routes/corpus.py
+mod:knowledge/routes/documents.py
+mod:knowledge/routes/graph.py
+mod:knowledge/routes/graph_progress.py
+mod:knowledge/routes/ingest.py
+mod:knowledge/routes/library.py
+mod:knowledge/routes/pipelines.py
+mod:knowledge/routes/provenance.py
+mod:knowledge/routes/search.py
+mod:knowledge/routes/sources.py
+mod:knowledge/routes/unified_search.py
+mod:knowledge/routes/wiki.py
+mod:knowledge/routes/wiki_graph.py
+mod:knowledge/schemas.py
+mod:knowledge/service.py
+mod:knowledge/translation/service.py
+mod:knowledge/translation/splitter.py
+mod:knowledge/translation/validation.py
+mod:knowledge/types.py
+mod:logging/core.py
+mod:logging/formatters.py
+mod:logging/interceptors.py
+mod:logging/io.py
+mod:logging/sinks.py
+mod:models/action.py
+mod:models/agent.py
+mod:models/base.py
+mod:models/builtin_tool.py
+mod:models/definition.py
+mod:models/eval_suite.py
+mod:models/evolution.py
+mod:models/internalization.py
+mod:models/knowledge_runtime.py
+mod:models/mcp.py
+mod:models/mcp_runtime.py
+mod:models/model_config.py
+mod:models/observability.py
+mod:models/perception.py
+mod:models/plugin.py
+mod:models/plugin_common.py
+mod:models/pulse.py
+mod:models/repository.py
+mod:models/routine.py
+mod:models/scheduled_task.py
+mod:models/security.py
+mod:models/skill.py
+mod:models/state.py
+mod:models/storage.py
+mod:models/task_model_setting.py
+mod:models/tool_telemetry.py
+mod:models/vendor_config.py
+mod:storage/exceptions.py
+mod:storage/postgres_client.py
+mod:storage/protocol.py
+mod:storage/service.py
+mod:storage/uri.py
+package:agents-chat-core
+page:ui/app/(home)/dashboard/page.tsx
+page:ui/app/(home)/studio/page.tsx
+page:ui/app/admin/page.tsx
+page:ui/app/admin/roles/page.tsx
+page:ui/app/dev-transcript/page.tsx
+page:ui/app/interface/agents/page.tsx
+page:ui/app/interface/definitions/page.tsx
+page:ui/app/interface/mcp/page.tsx
+page:ui/app/interface/models/page.tsx
+page:ui/app/interface/page.tsx
+page:ui/app/interface/repositories/page.tsx
+page:ui/app/interface/routine/[id]/page.tsx
+page:ui/app/interface/routine/page.tsx
+page:ui/app/interface/routine/templates/page.tsx
+page:ui/app/interface/scheduler/page.tsx
+page:ui/app/interface/skills/page.tsx
+page:ui/app/interface/task-models/page.tsx
+page:ui/app/interface/tools/page.tsx
+page:ui/app/knowledge/apis/page.tsx
+page:ui/app/knowledge/base/page.tsx
+page:ui/app/knowledge/catalog/page.tsx
+page:ui/app/knowledge/documents/[corpusId]/[documentId]/page.tsx
+page:ui/app/knowledge/documents/page.tsx
+page:ui/app/knowledge/graph/page.tsx
+page:ui/app/knowledge/page.tsx
+page:ui/app/knowledge/pipelines/page.tsx
+page:ui/app/knowledge/wiki/page.tsx
+page:ui/app/memory/audit/page.tsx
+page:ui/app/memory/conflicts/page.tsx
+page:ui/app/memory/core-blocks/page.tsx
+page:ui/app/memory/facts/page.tsx
+page:ui/app/memory/insights/page.tsx
+page:ui/app/memory/overview/page.tsx
+page:ui/app/memory/page.tsx
+page:ui/app/memory/timeline/page.tsx
+page:ui/app/page.tsx
+page:wiki/src/app/[pubSlug]/[...entrySlug]/page.tsx
+page:wiki/src/app/[pubSlug]/graph/page.tsx
+page:wiki/src/app/[pubSlug]/page.tsx
+page:wiki/src/app/page.tsx
+perceives:apps
+perceives:cli
+perceives:cli/commands
+perceives:core
+perceives:examples/configs
+perceives:examples/mcp
+perceives:examples/sdk
+perceives:infra
+perceives:markdown
+perceives:ops
+perceives:pdf
+perceives:pdf/engines
+perceives:pdf/extraction
+perceives:pdf/hardware
+perceives:pdf/llm
+perceives:pipeline
+perceives:pipeline/models
+perceives:pipeline/stages
+perceives:pipeline/stages/pdf
+perceives:pipeline/stages/webpage
+perceives:pipeline/stages/webpage/rich_elements
+perceives:scraping
+perceives:scraping/content_extraction
+perceives:tools
+preset:code_quality_audit
+preset:documentation_enhancement
+preset:preening_substrate
+preset:test_enhancement
+route:auth/api.py:GET /admin/permissions
+route:auth/api.py:GET /admin/roles
+route:auth/api.py:GET /admin/users
+route:auth/api.py:GET /google/callback
+route:auth/api.py:GET /google/login
+route:auth/api.py:GET /me
+route:auth/api.py:GET /status
+route:auth/api.py:GET /users/{user_id}
+route:auth/api.py:PATCH /users/{user_id}/roles
+route:auth/api.py:POST /logout
+route:engine/api.py:DELETE /associations/{association_id}
+route:engine/api.py:DELETE /core-blocks
+route:engine/api.py:GET 
+route:engine/api.py:GET /audit/history
+route:engine/api.py:GET /conflicts
+route:engine/api.py:GET /core-blocks
+route:engine/api.py:GET /dashboard
+route:engine/api.py:GET /facts
+route:engine/api.py:GET /facts/{fact_id}/history
+route:engine/api.py:GET /health
+route:engine/api.py:GET /metrics
+route:engine/api.py:GET /proactive/{user_id}
+route:engine/api.py:GET /retrieval/metrics
+route:engine/api.py:GET /{memory_id}/associations
+route:engine/api.py:POST /associations
+route:engine/api.py:POST /audit
+route:engine/api.py:POST /conflicts/{conflict_id}/resolve
+route:engine/api.py:POST /core-blocks
+route:engine/api.py:POST /facts/search
+route:engine/api.py:POST /proactive/{user_id}
+route:engine/api.py:POST /retrieval/feedback
+route:engine/api.py:POST /search
+route:engine/api.py:POST /self-edit/delete
+route:engine/api.py:POST /self-edit/search
+route:engine/api.py:POST /self-edit/update
+route:engine/api.py:POST /self-edit/write
+route:engine/sessions_api.py:PATCH /apps/{app_name}/users/{user_id}/sessions/{session_id}/title
+route:engine/sessions_api.py:POST /apps/{app_name}/users/{user_id}/sessions/{session_id}/approval_response
+route:engine/sessions_api.py:POST /apps/{app_name}/users/{user_id}/sessions/{session_id}/archive
+route:engine/sessions_api.py:POST /apps/{app_name}/users/{user_id}/sessions/{session_id}/delete
+route:engine/sessions_api.py:POST /apps/{app_name}/users/{user_id}/sessions/{session_id}/unarchive
+route:interface/agents_api.py:DELETE /agents/{agent_id}
+route:interface/agents_api.py:GET /agents
+route:interface/agents_api.py:GET /agents/templates/negentropy
+route:interface/agents_api.py:GET /agents/{agent_id}
+route:interface/agents_api.py:PATCH /agents/reorder
+route:interface/agents_api.py:PATCH /agents/{agent_id}
+route:interface/agents_api.py:POST /agents
+route:interface/agents_api.py:POST /agents/sync/negentropy
+route:interface/builtin_tools_api.py:DELETE /tools/{tool_id}
+route:interface/builtin_tools_api.py:GET /tools
+route:interface/builtin_tools_api.py:GET /tools/available
+route:interface/builtin_tools_api.py:GET /tools/{tool_id}
+route:interface/builtin_tools_api.py:PATCH /tools/reorder
+route:interface/builtin_tools_api.py:PATCH /tools/{tool_id}
+route:interface/builtin_tools_api.py:POST /tools
+route:interface/builtin_tools_api.py:POST /tools/{tool_id}:test
+route:interface/definitions_api.py:DELETE /{def_id}
+route:interface/definitions_api.py:GET 
+route:interface/definitions_api.py:GET /{def_id}
+route:interface/definitions_api.py:POST 
+route:interface/definitions_api.py:PUT /{def_id}
+route:interface/mcp_api.py:DELETE /mcp/servers/{server_id}
+route:interface/mcp_api.py:GET /mcp/runs/{run_id}
+route:interface/mcp_api.py:GET /mcp/servers
+route:interface/mcp_api.py:GET /mcp/servers/{server_id}
+route:interface/mcp_api.py:GET /mcp/servers/{server_id}/resource-templates
+route:interface/mcp_api.py:GET /mcp/servers/{server_id}/runs
+route:interface/mcp_api.py:GET /mcp/servers/{server_id}/tools
+route:interface/mcp_api.py:PATCH /mcp/servers/reorder
+route:interface/mcp_api.py:PATCH /mcp/servers/{server_id}
+route:interface/mcp_api.py:PATCH /mcp/servers/{server_id}/tools/{tool_id}
+route:interface/mcp_api.py:POST /mcp/servers
+route:interface/mcp_api.py:POST /mcp/servers/{server_id}/tools:execute
+route:interface/mcp_api.py:POST /mcp/servers/{server_id}/tools:load
+route:interface/mcp_api.py:POST /mcp/servers/{server_id}/trial-assets
+route:interface/models_api.py:DELETE /configs/{config_id}
+route:interface/models_api.py:DELETE /vendor-configs/{vendor}
+route:interface/models_api.py:GET /configs
+route:interface/models_api.py:GET /vendor-configs
+route:interface/models_api.py:PATCH /configs/{config_id}
+route:interface/models_api.py:POST /configs
+route:interface/models_api.py:POST /ping
+route:interface/models_api.py:POST /ping-embedding
+route:interface/models_api.py:PUT /vendor-configs/{vendor}
+route:interface/permissions_api.py:DELETE /{plugin_type}/{plugin_id}/permissions/{user_id}
+route:interface/permissions_api.py:GET /{plugin_type}/{plugin_id}/permissions
+route:interface/permissions_api.py:POST /{plugin_type}/{plugin_id}/permissions
+route:interface/repository_api.py:DELETE /{repository_id}
+route:interface/repository_api.py:GET 
+route:interface/repository_api.py:GET /{repository_id}
+route:interface/repository_api.py:PATCH /reorder
+route:interface/repository_api.py:PATCH /{repository_id}
+route:interface/repository_api.py:POST 
+route:interface/repository_api.py:POST /inspect
+route:interface/routine_api.py:DELETE /{routine_id}
+route:interface/routine_api.py:GET 
+route:interface/routine_api.py:GET /kpis
+route:interface/routine_api.py:GET /stream
+route:interface/routine_api.py:GET /templates
+route:interface/routine_api.py:GET /{routine_id}
+route:interface/routine_api.py:GET /{routine_id}/iterations
+route:interface/routine_api.py:GET /{routine_id}/iterations/{iteration_id}/events
+route:interface/routine_api.py:POST 
+route:interface/routine_api.py:POST /{routine_id}/cancel
+route:interface/routine_api.py:POST /{routine_id}/cleanup-worktree
+route:interface/routine_api.py:POST /{routine_id}/iterations/{iteration_id}/approve
+route:interface/routine_api.py:POST /{routine_id}/iterations/{iteration_id}/reject
+route:interface/routine_api.py:POST /{routine_id}/pause
+route:interface/routine_api.py:POST /{routine_id}/restart
+route:interface/routine_api.py:POST /{routine_id}/resume
+route:interface/routine_api.py:POST /{routine_id}/start
+route:interface/routine_api.py:POST /{routine_id}/sync-pr
+route:interface/routine_api.py:PUT /{routine_id}
+route:interface/scheduler_api.py:DELETE /tasks/{task_id}
+route:interface/scheduler_api.py:GET /executions
+route:interface/scheduler_api.py:GET /handlers
+route:interface/scheduler_api.py:GET /handlers/{handler_kind}/source
+route:interface/scheduler_api.py:GET /kpis
+route:interface/scheduler_api.py:GET /stats
+route:interface/scheduler_api.py:GET /stream
+route:interface/scheduler_api.py:GET /tasks
+route:interface/scheduler_api.py:GET /tasks/{task_id}
+route:interface/scheduler_api.py:POST /tasks
+route:interface/scheduler_api.py:POST /tasks/{task_id}/run
+route:interface/scheduler_api.py:POST /tasks/{task_id}/toggle
+route:interface/scheduler_api.py:PUT /tasks/{task_id}
+route:interface/skills_api.py:DELETE /skills/{skill_id}
+route:interface/skills_api.py:DELETE /skills/{skill_id}/schedules/{schedule_id}
+route:interface/skills_api.py:GET /skills
+route:interface/skills_api.py:GET /skills/templates
+route:interface/skills_api.py:GET /skills/{skill_id}
+route:interface/skills_api.py:GET /skills/{skill_id}/schedules
+route:interface/skills_api.py:GET /skills/{skill_id}/versions
+route:interface/skills_api.py:PATCH /skills/reorder
+route:interface/skills_api.py:PATCH /skills/{skill_id}
+route:interface/skills_api.py:POST /skills
+route:interface/skills_api.py:POST /skills/from-template
+route:interface/skills_api.py:POST /skills/{skill_id}/invoke
+route:interface/skills_api.py:POST /skills/{skill_id}/schedules
+route:interface/skills_api.py:POST /skills/{skill_id}/schedules/{schedule_id}/run
+route:interface/skills_api.py:POST /skills/{skill_id}/versions
+route:interface/stats_api.py:GET /stats
+route:interface/task_models_api.py:DELETE /settings/{task_key}
+route:interface/task_models_api.py:DELETE /{task_key}
+route:interface/task_models_api.py:GET 
+route:interface/task_models_api.py:GET /registry
+route:interface/task_models_api.py:GET /settings
+route:interface/task_models_api.py:PUT /settings/{task_key}
+route:interface/task_models_api.py:PUT /{task_key}
+route:knowledge/routes/admin.py:POST /base/{corpus_id}/admin/cleanup-orphans
+route:knowledge/routes/catalog.py:DELETE /catalogs/{catalog_id}
+route:knowledge/routes/catalog.py:DELETE /catalogs/{catalog_id}/entries/{entry_id}
+route:knowledge/routes/catalog.py:DELETE /catalogs/{catalog_id}/entries/{entry_id}/documents/{document_id}
+route:knowledge/routes/catalog.py:GET /catalogs
+route:knowledge/routes/catalog.py:GET /catalogs/{catalog_id}
+route:knowledge/routes/catalog.py:GET /catalogs/{catalog_id}/documents
+route:knowledge/routes/catalog.py:GET /catalogs/{catalog_id}/entries
+route:knowledge/routes/catalog.py:GET /catalogs/{catalog_id}/entries/{entry_id}
+route:knowledge/routes/catalog.py:GET /catalogs/{catalog_id}/entries/{entry_id}/documents
+route:knowledge/routes/catalog.py:GET /catalogs/{catalog_id}/tree
+route:knowledge/routes/catalog.py:PATCH /catalogs/{catalog_id}
+route:knowledge/routes/catalog.py:PATCH /catalogs/{catalog_id}/entries/{entry_id}
+route:knowledge/routes/catalog.py:POST /catalogs
+route:knowledge/routes/catalog.py:POST /catalogs/{catalog_id}/entries
+route:knowledge/routes/catalog.py:POST /catalogs/{catalog_id}/entries/{entry_id}/documents
+route:knowledge/routes/chunks.py:GET /base/{corpus_id}/documents/{document_id}/chunks
+route:knowledge/routes/chunks.py:GET /base/{corpus_id}/documents/{document_id}/chunks/{chunk_id}
+route:knowledge/routes/chunks.py:PATCH /base/{corpus_id}/documents/{document_id}/chunks/{chunk_id}
+route:knowledge/routes/chunks.py:POST /base/{corpus_id}/documents/{document_id}/chunks/{chunk_id}/regenerate-family
+route:knowledge/routes/corpus.py:DELETE /base/{corpus_id}
+route:knowledge/routes/corpus.py:GET /base
+route:knowledge/routes/corpus.py:GET /base/{corpus_id}
+route:knowledge/routes/corpus.py:GET /base/{corpus_id}/knowledge
+route:knowledge/routes/corpus.py:GET /base/{corpus_id}/quality
+route:knowledge/routes/corpus.py:GET /base/{corpus_id}/suggestions
+route:knowledge/routes/corpus.py:GET /base/{corpus_id}/versions
+route:knowledge/routes/corpus.py:PATCH /base/{corpus_id}
+route:knowledge/routes/corpus.py:POST /base
+route:knowledge/routes/corpus.py:POST /base/{corpus_id}/versions
+route:knowledge/routes/documents.py:DELETE /base/{corpus_id}/documents/{document_id}
+route:knowledge/routes/documents.py:GET /base/{corpus_id}/documents
+route:knowledge/routes/documents.py:GET /base/{corpus_id}/documents/{document_id}
+route:knowledge/routes/documents.py:GET /base/{corpus_id}/documents/{document_id}/assets/{asset_name:path}
+route:knowledge/routes/documents.py:GET /base/{corpus_id}/documents/{document_id}/download
+route:knowledge/routes/documents.py:GET /documents
+route:knowledge/routes/documents.py:PATCH /base/{corpus_id}/documents/{document_id}
+route:knowledge/routes/documents.py:POST /base/{corpus_id}/documents/{document_id}/refresh-markdown
+route:knowledge/routes/documents.py:POST /base/{corpus_id}/documents/{document_id}/refresh_markdown
+route:knowledge/routes/documents.py:POST /base/{corpus_id}/documents/{document_id}/reset-patrol
+route:knowledge/routes/documents.py:POST /documents/translate
+route:knowledge/routes/graph.py:DELETE /base/{corpus_id}/graph
+route:knowledge/routes/graph.py:GET /base/{corpus_id}/graph
+route:knowledge/routes/graph.py:GET /base/{corpus_id}/graph/entities
+route:knowledge/routes/graph.py:GET /base/{corpus_id}/graph/entities/{entity_id}
+route:knowledge/routes/graph.py:GET /base/{corpus_id}/graph/history
+route:knowledge/routes/graph.py:GET /base/{corpus_id}/graph/metrics
+route:knowledge/routes/graph.py:GET /base/{corpus_id}/graph/quality
+route:knowledge/routes/graph.py:GET /base/{corpus_id}/graph/stats
+route:knowledge/routes/graph.py:GET /base/{corpus_id}/graph/subgraph
+route:knowledge/routes/graph.py:GET /base/{corpus_id}/graph/timeline
+route:knowledge/routes/graph.py:GET /graph
+route:knowledge/routes/graph.py:POST /base/{corpus_id}/graph/build
+route:knowledge/routes/graph.py:POST /base/{corpus_id}/graph/global_search
+route:knowledge/routes/graph.py:POST /base/{corpus_id}/graph/multi_hop_reason
+route:knowledge/routes/graph.py:POST /base/{corpus_id}/graph/runs/{run_id}/cancel
+route:knowledge/routes/graph.py:POST /base/{corpus_id}/graph/search
+route:knowledge/routes/graph.py:POST /graph
+route:knowledge/routes/graph.py:POST /graph/neighbors
+route:knowledge/routes/graph.py:POST /graph/path
+route:knowledge/routes/graph_progress.py:GET /base/{corpus_id}/graph/build-runs/latest
+route:knowledge/routes/graph_progress.py:GET /base/{corpus_id}/graph/build-runs/latest/progress/stream
+route:knowledge/routes/ingest.py:POST /base/{corpus_id}/ingest
+route:knowledge/routes/ingest.py:POST /base/{corpus_id}/ingest_document
+route:knowledge/routes/ingest.py:POST /base/{corpus_id}/ingest_file
+route:knowledge/routes/ingest.py:POST /base/{corpus_id}/ingest_url
+route:knowledge/routes/library.py:DELETE /documents/{document_id}
+route:knowledge/routes/library.py:GET /documents/{document_id}
+route:knowledge/routes/library.py:GET /documents/{document_id}/assets/{asset_name:path}
+route:knowledge/routes/library.py:GET /documents/{document_id}/download
+route:knowledge/routes/library.py:PATCH /documents/{document_id}
+route:knowledge/routes/library.py:POST /documents/import_file
+route:knowledge/routes/library.py:POST /documents/import_url
+route:knowledge/routes/library.py:POST /documents/{document_id}/refresh-markdown
+route:knowledge/routes/library.py:POST /documents/{document_id}/refresh_markdown
+route:knowledge/routes/library.py:POST /documents/{document_id}/reset-patrol
+route:knowledge/routes/pipelines.py:GET /pipelines
+route:knowledge/routes/pipelines.py:GET /pipelines/overview
+route:knowledge/routes/pipelines.py:GET /stats
+route:knowledge/routes/pipelines.py:POST /pipelines
+route:knowledge/routes/pipelines.py:POST /pipelines/{run_id}/cancel
+route:knowledge/routes/pipelines.py:POST /pipelines/{run_id}/retry
+route:knowledge/routes/provenance.py:GET /documents/{document_id}/source
+route:knowledge/routes/provenance.py:GET /sources
+route:knowledge/routes/provenance.py:GET /sources/{source_id}
+route:knowledge/routes/search.py:POST /base/{corpus_id}/search
+route:knowledge/routes/sources.py:POST /base/{corpus_id}/archive_source
+route:knowledge/routes/sources.py:POST /base/{corpus_id}/delete_source
+route:knowledge/routes/sources.py:POST /base/{corpus_id}/documents/{document_id}/archive
+route:knowledge/routes/sources.py:POST /base/{corpus_id}/documents/{document_id}/rebuild
+route:knowledge/routes/sources.py:POST /base/{corpus_id}/documents/{document_id}/replace
+route:knowledge/routes/sources.py:POST /base/{corpus_id}/documents/{document_id}/sync
+route:knowledge/routes/sources.py:POST /base/{corpus_id}/documents/{document_id}/unarchive
+route:knowledge/routes/sources.py:POST /base/{corpus_id}/rebuild_source
+route:knowledge/routes/sources.py:POST /base/{corpus_id}/replace_source
+route:knowledge/routes/sources.py:POST /base/{corpus_id}/sync_source
+route:knowledge/routes/unified_search.py:POST /unified/feedback
+route:knowledge/routes/unified_search.py:POST /unified/search
+route:knowledge/routes/wiki.py:DELETE /wiki/entries/{entry_id}/annotations/{annotation_id}
+route:knowledge/routes/wiki.py:DELETE /wiki/entries/{entry_id}/comments/{comment_id}
+route:knowledge/routes/wiki.py:DELETE /wiki/publications/{pub_id}
+route:knowledge/routes/wiki.py:GET /wiki/documents/{document_id}/assets/{filename}
+route:knowledge/routes/wiki.py:GET /wiki/entries/{entry_id}/annotations
+route:knowledge/routes/wiki.py:GET /wiki/entries/{entry_id}/comments
+route:knowledge/routes/wiki.py:GET /wiki/entries/{entry_id}/content
+route:knowledge/routes/wiki.py:GET /wiki/entries/{entry_id}/stats
+route:knowledge/routes/wiki.py:GET /wiki/publications
+route:knowledge/routes/wiki.py:GET /wiki/publications/{pub_id}
+route:knowledge/routes/wiki.py:GET /wiki/publications/{pub_id}/entries
+route:knowledge/routes/wiki.py:GET /wiki/publications/{pub_id}/nav-tree
+route:knowledge/routes/wiki.py:PATCH /wiki/entries/{entry_id}/annotations/{annotation_id}
+route:knowledge/routes/wiki.py:PATCH /wiki/entries/{entry_id}/comments/{comment_id}
+route:knowledge/routes/wiki.py:PATCH /wiki/publications/{pub_id}
+route:knowledge/routes/wiki.py:POST /wiki/entries/{entry_id}/annotations
+route:knowledge/routes/wiki.py:POST /wiki/entries/{entry_id}/comments
+route:knowledge/routes/wiki.py:POST /wiki/entries/{entry_id}/view
+route:knowledge/routes/wiki.py:POST /wiki/publications
+route:knowledge/routes/wiki.py:POST /wiki/publications/{pub_id}/publish
+route:knowledge/routes/wiki.py:POST /wiki/publications/{pub_id}/sync-from-catalog
+route:knowledge/routes/wiki.py:POST /wiki/publications/{pub_id}/unpublish
+route:knowledge/routes/wiki_graph.py:GET /wiki/entries/{entry_id}/graph
+route:knowledge/routes/wiki_graph.py:GET /wiki/publications/{pub_id}/graph
+route:knowledge/routes/wiki_graph.py:GET /wiki/publications/{pub_id}/graph/entities
+route:knowledge/routes/wiki_graph.py:GET /wiki/publications/{pub_id}/graph/entities/{entity_id}
+script:apps/negentropy-influence/scripts/check_series.py
+script:apps/negentropy-influence/scripts/pipeline.py
+script:apps/negentropy-influence/scripts/tempo_audio.py
+script:apps/negentropy-ui/scripts/sign-dev-cookie.mjs
+script:apps/negentropy-ui/scripts/start-production.mjs
+script:apps/negentropy-wiki/scripts/sync-assets.mjs
+script:apps/negentropy/scripts/_db.py
+script:apps/negentropy/scripts/_logging.py
+script:apps/negentropy/scripts/backfill_blob_objects.py
+script:apps/negentropy/scripts/backfill_memory_embeddings.py
+script:apps/negentropy/scripts/cleanup_orphan_chunks.py
+script:apps/negentropy/scripts/export_wiki_content.py
+script:apps/negentropy/scripts/find_dup_arxiv_ids.py
+script:apps/negentropy/scripts/force_reset_db.py
+script:apps/negentropy/scripts/init_test_db.py
+script:scripts/build-wiki-local.sh
+script:scripts/capture-arch-diagram.mjs
+script:scripts/capture-arch-media.mjs
+script:scripts/check_media_assets.py
+script:scripts/check_twin_files.py
+script:scripts/ci-start-pgvector.sh
+script:scripts/cli.sh
+script:scripts/media-assets.toml
+script:scripts/publish-wiki-pages.sh
+script:scripts/sync-wiki-content.sh
+script:scripts/sync_versions.py
+skill:batch-processor
+skill:code-review
+skill:doc-review
+skill:doc-translator
+skill:document-translate
+skill:heartfelt
+skill:markdown-formatter
+skill:pdf-fidelity-restore
+skill:pdf-reader
+skill:web-translator
+skill:zh-translator
+table:adk_artifacts
+table:agent_versions
+table:agents
+table:app_states
+table:blob_objects
+table:builtin_tool_versions
+table:builtin_tools
+table:consolidation_jobs
+table:corpus
+table:corpus_versions
+table:credentials
+table:definitions
+table:doc_catalog_entries
+table:doc_catalogs
+table:doc_sources
+table:eval_cases
+table:eval_results
+table:eval_runs
+table:eval_suites
+table:events
+table:evolution_proposals
+table:facts
+table:kg_community_summaries
+table:kg_cross_corpus_bridge
+table:kg_entities
+table:kg_entity_alias
+table:kg_entity_canonical
+table:kg_entity_mentions
+table:kg_relations
+table:knowledge
+table:knowledge_documents
+table:knowledge_feedback
+table:knowledge_graph_runs
+table:knowledge_pipeline_runs
+table:mcp_resource_templates
+table:mcp_servers
+table:mcp_tool_run_events
+table:mcp_tool_runs
+table:mcp_tools
+table:mcp_trial_assets
+table:memories
+table:memory_associations
+table:memory_audit_logs
+table:memory_automation_configs
+table:memory_config_versions
+table:memory_conflicts
+table:memory_core_blocks
+table:memory_retrieval_logs
+table:memory_summaries
+table:model_configs
+table:plugin_permissions
+table:repositories
+table:routine_iteration_events
+table:routine_iterations
+table:routines
+table:scheduled_tasks
+table:skill_schedules
+table:skill_versions
+table:skills
+table:task_executions
+table:task_model_settings
+table:threads
+table:tool_executions
+table:tool_invocations
+table:tool_stats_daily
+table:tools
+table:traces
+table:user_states
+table:vendor_configs
+table:wiki_entry_annotations
+table:wiki_entry_comments
+table:wiki_entry_views
+table:wiki_publication_entries
+table:wiki_publication_snapshots
+table:wiki_publications
+table:wiki_slug_redirects
+template:document_translate
+template:paper_hunter
+template:paper_hunter_v02
+template:pdf_fidelity_restore
+tool:analyze_context
+tool:canonicalize_tool_name
+tool:clear_tool_progress
+tool:configure_planner
+tool:create_plan
+tool:emit_tool_progress
+tool:enqueue_kg_build
+tool:execute_code
+tool:expand_skill
+tool:fetch_paper_citations
+tool:fetch_papers
+tool:fetch_skill_resource
+tool:get_current_timestamp
+tool:get_knowledge_service
+tool:get_planner
+tool:ingest_paper
+tool:ingest_to_corpus
+tool:invoke_claude_code
+tool:list_available_skills
+tool:log_activity
+tool:publish_content
+tool:read_file
+tool:resolve_tool_names
+tool:save_to_memory
+tool:search_knowledge_base
+tool:search_knowledge_graph_global
+tool:search_knowledge_graph_with_papers
+tool:search_papers
+tool:search_web
+tool:send_notification
+tool:tool_name
+tool:update_knowledge_graph
+tool:write_file

@@ -1,0 +1,45 @@
+把 a67fca467 的 apps/negentropy-perceives 单独搬到 apps/perceives，借原来装好的环境跑单测：过 2022，跳过 11，没过 42，另有 test_scripts.py::TestRunTestsScript::test_unknown_option_exits_nonzero 会现场装依赖，没等到结果。
+没过的都不是转换代码：使用手册、CI 工作流在仓库外层没一起搬；test_config 那项读到了本机配置。
+
+ERROR tests/unit/test_docs_configuration.py::TestConfigGroupCompleteness::test_all_fields_in_tables
+ERROR tests/unit/test_docs_configuration.py::TestEnvVarConsistency::test_doc_covers_all_code_env_vars
+ERROR tests/unit/test_docs_configuration.py::TestEnvVarConsistency::test_doc_env_vars_exist_in_code
+ERROR tests/unit/test_docs_user_guide.py::TestCommandsEnvVarAccuracy::test_no_nonexistent_env_vars
+ERROR tests/unit/test_docs_user_guide.py::TestCommandsNoRedundancy::test_no_pytest_commands
+ERROR tests/unit/test_docs_user_guide.py::TestCommandsNoRedundancy::test_no_setup_sh_execution
+ERROR tests/unit/test_docs_user_guide.py::TestCommandsNoRedundancy::test_no_uv_build_command
+ERROR tests/unit/test_docs_user_guide.py::TestCommandsNoRedundancy::test_no_uv_sync_commands
+ERROR tests/unit/test_docs_user_guide.py::TestDeveloperCommandsSection::test_dependency_management_commands_present
+ERROR tests/unit/test_docs_user_guide.py::TestDeveloperCommandsSection::test_diagnostic_commands_present
+ERROR tests/unit/test_docs_user_guide.py::TestDeveloperCommandsSection::test_has_command_section[\u4ee3\u7801\u8d28\u91cf\u68c0\u67e5]
+ERROR tests/unit/test_docs_user_guide.py::TestDeveloperCommandsSection::test_has_command_section[\u670d\u52a1\u5668\u542f\u52a8]
+ERROR tests/unit/test_docs_user_guide.py::TestDeveloperCommandsSection::test_has_command_section[\u7cfb\u7edf\u8c03\u8bd5\u4e0e\u8bca\u65ad]
+ERROR tests/unit/test_docs_user_guide.py::TestDeveloperCommandsSection::test_has_command_section[\u9879\u76ee\u4f9d\u8d56\u7ba1\u7406]
+ERROR tests/unit/test_docs_user_guide.py::TestDeveloperCommandsSection::test_has_command_section[\u9879\u76ee\u7ef4\u62a4]
+ERROR tests/unit/test_docs_user_guide.py::TestDeveloperCommandsSection::test_server_start_commands_present
+ERROR tests/unit/test_docs_user_guide.py::TestFrontmatter::test_has_frontmatter
+ERROR tests/unit/test_docs_user_guide.py::TestMcpToolCompleteness::test_all_tools_documented
+ERROR tests/unit/test_docs_user_guide.py::TestMcpToolCompleteness::test_tool_numbers_continuous
+ERROR tests/unit/test_docs_user_guide.py::TestOrthogonalityConstraints::test_has_cross_reference_to_development
+ERROR tests/unit/test_docs_user_guide.py::TestOrthogonalityConstraints::test_has_env_var_reference_section
+ERROR tests/unit/test_docs_user_guide.py::TestOrthogonalityConstraints::test_no_dev_install_commands
+ERROR tests/unit/test_docs_user_guide.py::TestOrthogonalityConstraints::test_no_git_clone_instructions
+ERROR tests/unit/test_docs_user_guide.py::TestRelativeLinks::test_all_relative_links_resolve
+ERROR tests/unit/test_docs_user_guide.py::TestSectionNumberContinuity::test_advanced_scenarios_numbering_continuous
+ERROR tests/unit/test_docs_user_guide.py::TestSectionNumberContinuity::test_faq_numbering_continuous
+ERROR tests/unit/test_docs_user_guide.py::TestSectionStructure::test_has_required_sections
+ERROR tests/unit/test_docs_user_guide.py::TestSectionStructure::test_no_redundant_section[\u4f7f\u7528\u6280\u5de7]
+ERROR tests/unit/test_docs_user_guide.py::TestSectionStructure::test_no_redundant_section[\u6700\u4f73\u5b9e\u8df5]
+ERROR tests/unit/test_docs_user_guide.py::TestSectionStructure::test_no_redundant_section[\u914d\u7f6e\u8be6\u89e3]
+ERROR tests/unit/test_docs_user_guide.py::test_page_range_says_end_page_is_not_included
+FAILED tests/unit/test_config.py::TestBuildSettings::test_build_with_defaults_only
+FAILED tests/unit/test_docs_user_guide.py::TestDocExists::test_user_guide_doc_exists
+FAILED tests/unit/test_github_workflows.py::TestDependenciesWorkflowLocalization::test_dependency_pr_metadata_is_chinese
+FAILED tests/unit/test_github_workflows.py::TestReviewWorkflow::test_does_not_reference_secrets_directly_in_if
+FAILED tests/unit/test_github_workflows.py::TestReviewWorkflow::test_non_blocking_failure_policy_is_present
+FAILED tests/unit/test_github_workflows.py::TestReviewWorkflow::test_removes_legacy_cli_loop
+FAILED tests/unit/test_github_workflows.py::TestReviewWorkflow::test_review_permissions_include_oidc
+FAILED tests/unit/test_github_workflows.py::TestReviewWorkflow::test_uses_official_claude_action
+FAILED tests/unit/test_github_workflows.py::TestWorkflowActionVersions::test_codecov_v5_uses_plural_files_input
+FAILED tests/unit/test_github_workflows.py::TestWorkflowActionVersions::test_dependencies_workflow_uses_latest_pr_action
+FAILED tests/unit/test_github_workflows.py::TestWorkflowActionVersions::test_setup_uv_uses_v5_or_later
