@@ -1416,6 +1416,18 @@ if __name__ == "__main__":
         for _ in range(2):  # 有新提交的这次，和之后没有新推送的那次
             code, out = run(); self.assertEqual(code, 1, out); self.assertIn("以前有命中的：one（1 处）", out)
 
+    def test_整段历史_换了词表规则或脚本_记过的作废(self):
+        h, commit, run = self.account(); commit({"a.txt": "现编词甲，Marigold Abacus，zq-734219。\n"}); said = "扫描规则换过了"
+        code, out = run(); self.assertEqual(code, 0, out); code, out = run(); self.assertEqual(code, 0, out); self.assertNotIn(said, out); self.assertIn("没有新推送", out)
+        for name, body in (("private-terms.txt", "某公司\n现编词甲\n"), ("private-patterns.txt", "zq-[0-9]{6}\n"), ("private-notes.md", NOTE.replace("。", "、Marigold Abacus。"))):
+            f = h / "data" / name; old = f.read_text() if f.exists() else None; f.write_text(body)
+            code, out = run(); self.assertEqual(code, 1, out); self.assertIn(said, out); self.assertIn("one/a.txt@", out)
+            f.unlink() if old is None else f.write_text(old); code, out = run(); self.assertEqual(code, 0, out)
+        record = (h / "data/index/public-history.json").read_text(); self.assertRegex(json.loads(record)["x/one"]["rules"], r"^[0-9a-f]{64}$")
+        for raw in ("某公司", "现编词甲", "zq-", "Zorblat", "ghp_"): self.assertNotIn(raw, record)
+        newer = h / "public_check.py"; newer.write_text(SCAN.read_text() + "\n# 升级过的脚本\n")  # 脚本自带的规则也算在指纹里
+        code, out = run(newer); self.assertEqual(code, 0, out); self.assertIn(said, out)
+
     def test_停用的仓库跳过_不点名(self):
         import public_check as pc
         no = types.SimpleNamespace(returncode=128, stdout="", stderr="要登录")
