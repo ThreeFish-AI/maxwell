@@ -1,0 +1,36 @@
+%% source: docs/concepts/subsystems/035-the-knowledge-base.md 从原件到入库到引用核对
+%% slug: maxwell/maxwell--knowledge-flow
+%% type: workflow
+%% derived: docs/assets/architecture/maxwell/maxwell--knowledge-flow.html
+flowchart LR
+    subgraph g0["收录"]
+        source["PDF 或网页<br/>一份材料"]
+        convert["转成 Markdown<br/>先进暂存区"]
+        check["逐页核对补缺<br/>对原文字，缺了补"]
+    end
+    subgraph g1["语料库和索引"]
+        add[("入库<br/>一篇一个文件夹")]
+        index[("建索引<br/>几秒重建")]
+    end
+    subgraph g2["检索和答复"]
+        search["检索<br/>中英各一组词"]
+        draft["写答复<br/>引文带段落编号"]
+        cite["核对引文<br/>按编号抓原文"]
+        final["出成稿<br/>页码或小节链接"]
+    end
+    subgraph g3["停下来"]
+        wait["停下等你点头<br/>空页、扫描版等"]
+        reject["不出成稿<br/>引文对不上"]
+    end
+    source -->|"收下"| convert
+    convert -->|"比对"| check
+    check -->|"过闸"| add
+    add -->|"重建"| index
+    index -->|"提问时"| search
+    search -->|"最像的段落"| draft
+    draft -->|"交稿"| cite
+    cite -->|"对得上"| final
+    check -.->|"过不了"| wait
+    wait -.->|"写明原因放行"| add
+    cite -.->|"对不上"| reject
+    reject -.->|"改引文"| draft

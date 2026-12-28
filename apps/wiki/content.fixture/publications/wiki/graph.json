@@ -5,7 +5,7 @@
   "nodes": [
     {
       "id": "ent-wiki",
-      "label": "Negentropy Wiki",
+      "label": "Maxwell Wiki",
       "type": "CONCEPT",
       "importance": 0.95,
       "community_id": 1,

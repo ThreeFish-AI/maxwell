@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "docs/diagrams/maxwell--task-loop/maxwell--task-loop.json",
+    "sha256": "4062ee19e52f947e4d1ea62ca019bddf7bd89f877efdda37b9333148a562c7aa",
+    "bytes": 5146
+  },
+  "artifact": {
+    "path": "docs/assets/architecture/maxwell/maxwell--task-loop.html",
+    "sha256": "5444dce6238c6358302b12fc019b2e5f20afdc28bf03c6f908b9a974d6ae1a91",
+    "bytes": 1222385
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4736,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

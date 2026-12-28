@@ -4,7 +4,7 @@
       "id": "d0c00000-0000-4000-8000-000000000001",
       "document_id": "d0c00000-0000-4000-8000-0000000000a1",
       "entry_slug": "readme",
-      "entry_title": "Negentropy 用户手册",
+      "entry_title": "Maxwell 用户手册",
       "is_index_page": true
     },
     {
@@ -18,7 +18,7 @@
       "id": "d0c00000-0000-4000-8000-000000000003",
       "document_id": "d0c00000-0000-4000-8000-0000000000a3",
       "entry_slug": "concepts/overview",
-      "entry_title": "认识 Negentropy",
+      "entry_title": "认识 Maxwell",
       "is_index_page": false
     },
     {

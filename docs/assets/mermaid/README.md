@@ -1,6 +1,6 @@
 # Mermaid 文本源索引
 
-> 这里是精读、网站程序参考文档和转换程序参考文档用图的 Mermaid 文本源，一张图一个 `.mmd`。
+> 这里是精读、Maxwell 说明、网站程序参考文档和转换程序参考文档用图的 Mermaid 文本源，一张图一个 `.mmd`。
 > 链路：`<分类>/<slug>.mmd` → 用 archify 生成 `docs/assets/architecture/<分类>/<slug>.html` → 用 [`capture-arch-diagram.mjs`](../../.agents/capture-arch-diagram.mjs) 采集 `<slug>-dark.png` 和 `<slug>-light.png`，文档内嵌用暗色 PNG。
 >
 > **范围**：下表与本目录下的 `.mmd` 一一对应。研究文档里直接写的 mermaid 代码块原地渲染，不在这条链路里。
@@ -189,3 +189,11 @@
 | [deployment--local-build](./wiki/deployment--local-build.mmd) | [wiki/deployment.md §3.5b](../../reference/wiki/deployment.md) | workflow | ✓ | done | 两次运行两条泳道：第一次演练，通过就另存一份，第二次推的就是它；正文列七种会停的情况，图上画出前六种，归到「内容不对」和「网址对不上」两个出口；candidate JSON 入 docs/diagrams/deployment--local-build/ |
 | [kg--build-pipeline](./wiki/kg--build-pipeline.mmd) | [wiki/design/knowledge-graph.md 数据流](../../reference/wiki/design/knowledge-graph.md) | workflow | ✓ | done | graph.json 从文章目录到浏览器；缺文件停止生成，no_kg 显示空图提示；candidate JSON 入 docs/diagrams/kg--build-pipeline/ |
 | [publishing--user-flow](./wiki/publishing--user-flow.mmd) | [wiki/user-guide/publishing.md §8.2](../../reference/wiki/user-guide/publishing.md) | workflow | ✓ | done | 编辑视角：改文件、演练、核对网址（该删的带上清单再演练）、推演练过的那一份，附回滚回路；candidate JSON 入 docs/diagrams/publishing--user-flow/ |
+
+### maxwell/（Maxwell 说明）
+
+| slug | 源文档锚点 | 类型 | 产物 | 状态 | 备注 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| [maxwell--framework](./maxwell/maxwell--framework.mmd) | [整体架构](../../concepts/framework.md) | architecture | ✓ | done | 整张只讲一件事：你经 Orca 跟主会话说话，主会话分派六个技能、另开 worker，资料在家目录，GitHub 仓库存历史；candidate JSON 入 docs/diagrams/maxwell--framework/ |
+| [maxwell--task-loop](./maxwell/maxwell--task-loop.mmd) | [长任务怎么跑](../../concepts/subsystems/039-the-routine-system.md) | workflow | ✓ | done | 一件事的闭环：验收先红，worker 改完由程序判，单开评审，达标才交给你合；停和作废单列一道；candidate JSON 入 docs/diagrams/maxwell--task-loop/ |
+| [maxwell--knowledge-flow](./maxwell/maxwell--knowledge-flow.mmd) | [知识库怎么设计](../../concepts/subsystems/035-the-knowledge-base.md) | workflow | ✓ | done | 收一份材料到引文核对：转换、逐页核对、入库、索引、检索、核对引文；两处停下来的出口；candidate JSON 入 docs/diagrams/maxwell--knowledge-flow/ |

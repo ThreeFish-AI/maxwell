@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "docs/diagrams/maxwell--knowledge-flow/maxwell--knowledge-flow.json",
+    "sha256": "8a40cac0ca3353fd2b6c59eaed0093a38a6123c00d27ae0b28be27319bddbedc",
+    "bytes": 3727
+  },
+  "artifact": {
+    "path": "docs/assets/architecture/maxwell/maxwell--knowledge-flow.html",
+    "sha256": "233981924197e89ebe9e65bd7e20acc3f091cb9e3e52b5385283291aa5a0f278",
+    "bytes": 1222069
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4091,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

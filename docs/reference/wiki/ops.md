@@ -1,8 +1,8 @@
 ---
 sidebar_position: 2
-title: "Negentropy Wiki 运维指引"
+title: "Maxwell Wiki 运维指引"
 ---
-# Negentropy Wiki 运维指引
+# Maxwell Wiki 运维指引
 
 > **适用对象**：维护 Wiki 站点的工程师。部署、发布和回滚见 [`deployment.md`](./deployment.md)，本页只讲站点本身。命令都在仓库根目录跑。
 
@@ -51,7 +51,7 @@ Wiki 站点的程序在 `apps/wiki/`（Next.js 16 / React 19），是**纯静态
 (cd apps/wiki && pnpm dev)      # http://localhost:3092，热重载
 ```
 
-`dev` 读 `apps/wiki/content/`，没有它时读仓库里的样例内容。要看构建产物（含全文搜索），用 [`deployment.md` §3.5](./deployment.md#35-本地预览)。测试和 lint：
+`dev` 读 `apps/wiki/content/`，没有它时读仓库里的样例内容。要看构建产物（含全文搜索），用 [`deployment.md` §3.5](./deployment.md#35-本地预览)。测试和 lint（PR 改到网站时 GitHub 会自动跑这两条、导出器和发布脚本的测试，再用样例内容构建一次）：
 
 ```bash
 (cd apps/wiki && pnpm test)

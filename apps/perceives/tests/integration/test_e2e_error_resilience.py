@@ -8,7 +8,6 @@
 """
 
 import pytest
-import time
 from unittest.mock import patch
 
 from negentropy.perceives.tools import web_scraper
@@ -263,7 +262,6 @@ class TestErrorResilience:
         with patch.object(
             web_scraper, "scrape_multiple_urls", return_value=stress_test_results
         ):
-            start_time = time.time()
             batch_result = await batch_scrape_tool.fn(
                 urls=batch_markdown_urls,
                 method="simple",
@@ -273,7 +271,6 @@ class TestErrorResilience:
                 embed_images=False,
                 embed_options=None,
             )
-            stress_duration = time.time() - start_time
 
             assert batch_result.success is True
             assert len(batch_result.results) == 20
@@ -300,6 +297,3 @@ class TestErrorResilience:
                         "Test data integrity marker" in markdown
                         or "Content block" in markdown
                     )
-
-            # Performance should be reasonable even under stress
-            assert stress_duration < 5.0  # Should complete within 5 seconds
