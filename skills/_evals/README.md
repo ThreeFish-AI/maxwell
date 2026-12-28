@@ -10,7 +10,7 @@ PR 改到 `skills/`、推进 `main` 时，GitHub 的[自动检查](../../.github
 
 | 改了什么 | 跑什么 | 要多久 | 2026-12-27 的结果 |
 |---|---|---|---|
-| 任何脚本 | `python3 -I skills/_evals/run.py` | 一两分钟 | 全过 |
+| 任何脚本 | `python3 -I skills/_evals/run.py` | 三到七分钟，机器越忙越久 | 全过 |
 | `kb.py` 或索引 | `python3 skills/_evals/run_search.py` | 几秒 | 有答案的 30 题全部排进前三，第 1 名 17 题；没答案的 10 题有 9 题提示了查不到（输出在 `data/evals/search-2026-12-27.txt`） |
 | `.claude/settings.json` | `python3 skills/_evals/run_isolation.py` | 半分钟，会用一点额度 | 该拦的 11 条全拦，该放的 4 条全放，没有多出来的工具（输出在 `data/evals/isolation-2026-12-27.txt`） |
 | 描述、`SOUL.md` 的路由表 | `python3 skills/_evals/run_triggers.py`，用 `--only` 分两半同时跑 | 一分钟，会用额度 | 21 句各 3 次，63 次全对 |

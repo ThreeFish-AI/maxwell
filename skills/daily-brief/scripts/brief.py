@@ -1,8 +1,8 @@
 """每日简报的采集脚本：status（今天要出什么）、collect（每日候选）、hot（近 30 天热点）、ask（查一个话题）、done（检查并登记已报）、tools（对第三方工具的版本）。"""
-import argparse, concurrent.futures as cf, datetime as dt, gzip, html, io, json, os, pathlib, re, shutil, signal, socket, subprocess, sys, urllib.parse
+import argparse, bisect, concurrent.futures as cf, datetime as dt, errno, functools, gzip, html, io, json, os, pathlib, re, shutil, signal, socket, stat, subprocess, sys, urllib.parse
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "perception/scripts"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[2] / s / "scripts") for s in ("perception", "influence")]
 import web
 import sandbox
 
@@ -24,6 +24,7 @@ SHUT = sandbox.SHUT
 PLATFORMS = "hackernews,v2ex,juejin,github,polymarket"
 HOPS = ("techmeme.com", "news.ycombinator.com", "news.google.com", "aihot.news", "vectorwire.ai", "wikipedia.org", "trendshift.io")  # 只是入口，不算一手来源
 HN_WORDS = ["AI", "LLM", "Claude", "OpenAI", "Anthropic", "Gemini", "agent", "MCP", "DeepSeek", "Codex"]
+URL = re.compile(r"https?://[\w\-.~:/?#@!$&*+=%]+", re.I | re.A)  # 只认网址里常见的半角字，紧跟着的中文和括号外的字不算进去
 
 
 def drop_dead_proxy():
@@ -69,7 +70,7 @@ def plain(text, n):
 def isolated(cmd, timeout, cwd=None, read=(), write=(), **extra):
     """第三方工具的安装和运行都只在这里启动：单独的 HOME，不带密钥和其他环境变量；关在系统沙箱里，只写得进 BOX。
     /Users、外接磁盘、临时目录和 Homebrew 的数据目录里只读得到它自己要用的几处；系统和 /Library 里的读得到。安装时多开 read 和 write 那几处。"""
-    for d in (BOX, *write):  # 这些目录工具自己改得动，换成软链就等于自己挑放行哪里
+    for d in (BOX, BOX / "home", TMP, RAW, *write):  # 这些目录工具自己改得动，换成软链就等于自己挑放行哪里
         if d.is_symlink(): sys.exit(f"{d} 是软链，停。看清指到哪里、怎么来的，删掉再跑")
     py = PY.resolve()  # 软链也在工具改得动的地方，只认这两处
     if not (py.is_relative_to(BASE.resolve()) or py.is_relative_to(UVPY.resolve())): sys.exit(f"{PY} 指到 {py}，不在 {BASE} 和 {UVPY} 里，停。删掉 {BASE}/horizon 重装")
@@ -81,10 +82,17 @@ def isolated(cmd, timeout, cwd=None, read=(), write=(), **extra):
 
 
 def theirs(path, root):
-    """第三方工具写的、或它报出来的文件。可能是软链，解开后不在给它写的目录里就不读。"""
-    p = pathlib.Path(path).resolve()
-    if not (p.is_relative_to(root.resolve()) and p.is_file()): raise RuntimeError(f"工具给的文件不在 {root.name}/ 里，没读")
-    return p.read_text()
+    """第三方工具写的、或它报出来的文件。工具跑的时候能把自己写得进的目录换成软链，所以路径上任何一层是软链就打不开（O_NOFOLLOW_ANY）。
+    BOX 上面那几层它改不动，先解开，家目录本身挂在软链下面不误伤。"""
+    box = BOX.parent.resolve() / BOX.name
+    p = pathlib.Path(path)
+    if p.is_relative_to(BOX): p = box / p.relative_to(BOX)
+    if ".." in p.parts or not p.is_relative_to(box / root.relative_to(BOX)): raise RuntimeError(f"工具给的文件不在 {root.name}/ 里，没读")
+    try: fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW_ANY", 0x20000000) | os.O_NONBLOCK)
+    except OSError as e: raise RuntimeError("工具给的文件这条路上换成了软链，没读" if e.errno == errno.ELOOP else f"工具给的文件打不开（{e.strerror}），没读")
+    with open(fd) as f:
+        if not stat.S_ISREG(os.fstat(fd).st_mode): raise RuntimeError("工具给的不是普通文件，没读")
+        return f.read()
 
 
 def horizon(hours):
@@ -323,8 +331,38 @@ def ask(a):
     print(f"结果文件：{f}（{f.stat().st_size // 1024} KB，请读完整个文件）")
 
 
+def scanner():
+    """公开扫描那份脚本。用到才引：它出问题不连累采集。"""
+    import public_check
+    return public_check
+
+
+def private_hits(raw):
+    """公开扫描的规则，加 private-notes 里的公司项目名。回（[(行号, 类别)]，没查哪几样），不带命中的字。"""
+    pc, skipped = scanner(), []
+    names = [pc.readings(n) for n in pc.noted_names()]
+    # 项目名不进这份规则：链接地址里的不查，下面单独按去掉链接的正文查
+    if pc.NOTES.exists() or pc.TERMS.exists(): rules = pc.rules(named_too=False)  # 自己的家目录：词表缺了就停
+    else: rules = [*pc.secrets(False), ("不该公开的措辞", re.compile(pc.INSIDE))]; skipped.append("没查词表：没有 data/private-terms.txt")
+    if not pc.NOTES.exists(): skipped.append("没查项目名：没有 data/private-notes.md")
+    line = lambda t, m: t.count("\n", 0, m.start()) + 1
+    hits = {(line(t, m), kind) for t in pc.reads(raw)[0] for kind, m in pc.hunt(rules, t)}
+    prose = URL.sub("", raw.decode(errors="replace")).encode()  # 链接地址里的不查项目名：第三方网址里常有这类词
+    lines = functools.cache(pc.starts)
+    for t in pc.reads(prose)[0]:
+        views = pc.passes(t)
+        hits |= {(bisect.bisect_right(lines(m.string), m.start()), "公司项目名") for rx in names for m in pc.named(rx, views)}
+    return sorted(hits), skipped
+
+
 def done(a):
     f = pathlib.Path(a.brief); text = f.read_text(); problems = []
+    hits, skipped = private_hits(f.read_bytes())
+    for why in skipped: print(why)
+    if hits:  # 到这里就停：后面的提示会引正文原话
+        print("还不能发，这几行有不能公开的内容（不打印原文）：\n" + "\n".join(f"- 第 {n} 行：{kind}" for n, kind in hits))
+        if any(kind == "公司项目名" for _, kind in hits): print("公司的事换成公开说法，对照 data/private-notes.md")
+        return 1
     links = list(dict.fromkeys(re.findall(r"\]\((https?://[^)\s]+)\)", text)))
     items = re.split(r"(?m)^(?=\d+\. )", re.split(r"(?m)^#+ *近 30 天", text)[0])[1:]
     if len(items) > 10: problems.append(f"有 {len(items)} 条，最多 10 条")

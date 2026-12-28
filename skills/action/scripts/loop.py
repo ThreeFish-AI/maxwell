@@ -119,9 +119,16 @@ def outside(paths):
     return got
 
 
+# 不开 PR、不推送的说法。(?<!…) 挡掉「分别开 PR」「不得不开」「要不要开」这种
+NOPR = re.compile(r"(?i)(?:(?<!不得)不|(?<!要)不要|不用|不必|无需|无须|不需要?|(?<![分特级区差个类])别)\s*(?:(?:开|提)\s*(?:个|一个|新的|任何)?\s*PR|推送)")
+# 正当的写法只认这一种：不推主分支，目标后面紧接标点或句尾（「和别的分支」「（工作分支也一样）」不算）
+FINE = re.compile(r"""(?ix) (?:不要|不用|无需|别|不) \s* 推送 \s* (?:到|至)? \s* (?: (?<![a-z])(?:main|master)(?![a-z]) | 主分支|主干|主线|基线 )
+    (?:\s*分支)? \s* 上? (?= \s* (?:[，,。；;！!？?：:\n）)]|$) )""")
+
+
 def whole(*texts):
     """认可、PR 合进基线才算完：任务书里写着不开 PR 或不推送的，不立。"""
-    if m := re.search(r"不\s*开\s*PR|不\s*推送", "\n".join(t or "" for t in texts), re.I): raise SystemExit(f"--goal、--out 里写着「{m[0]}」。认可、PR 合进基线才算完：成果要进哪个仓库，PR 就开到哪个仓库。")
+    if m := NOPR.search(FINE.sub(" ", "\n".join(t or "" for t in texts))): raise SystemExit(f"--goal、--out 里写着「{m[0]}」。认可、PR 合进基线才算完：成果要进哪个仓库，PR 就开到哪个仓库。只想说改动别直接进主分支，写「不推送到主分支」。")
 
 
 def anon(text):
