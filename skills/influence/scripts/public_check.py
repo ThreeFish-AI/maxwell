@@ -458,8 +458,13 @@ def keep(path, data):
     path.parent.mkdir(parents=True, exist_ok=True); tmp = path.with_suffix(".tmp"); tmp.write_text(json.dumps(data, indent=1)); os.replace(tmp, path)
 
 
-def recent(owner, whole=False, again=False):
-    """一个仓库给一次：(仓库名, 要扫的几段, 现在的分支和 tag)。上次见过的只看新提交；没见过的仓库从头看，它对外人就是新的。第一次跑只记下现在的位置。
+def recent(owner, whole=False):
+    """要扫的几段，不分仓库连着给。"""
+    for _, rows, _ in by_repo(owner, whole): yield from rows
+
+
+def by_repo(owner, whole=False, again=False):
+    """一个仓库给一次：(仓库名, 要扫的几段, 现在的分支和 tag)，看到了什么记在 recent 的属性上。上次见过的只看新提交；没见过的仓库从头看，它对外人就是新的。第一次跑只记下现在的位置。
     whole 是整段历史，扫到哪另记一份（recent.done），again 不认记过的；owner 可以写成 账号/仓库。哪个仓库没看成就点名，它的位置不往前挪，下次接着看，不耽误别的。"""
     owner, _, only = owner.partition("/"); repos, bad = public_repos(owner), {}
     if only: repos = {n: r for n, r in repos.items() if n == only} or sys.exit(f"{owner} 名下没有公开的 {only}，没扫")
@@ -559,9 +564,8 @@ if __name__ == "__main__":
     if sum(map(bool, (a.git, a.paths, a.published, a.recent, a.history))) != 1 or bool(a.git) != bool(a.base):
         p.error("五选一：给路径；给 --git 和 --base；给 --published；给 --recent；给 --history")
     rules()
-    def online():  # 名下公开仓库：提交；--recent 接着看 Issue 和留言
-        got = itertools.chain.from_iterable(rows for _, rows, _ in recent(a.recent))
-        return itertools.chain(got, talk(a.recent))
+    def online():  # 名下公开仓库：提交，接着看 Issue 和留言
+        return itertools.chain(recent(a.recent), talk(a.recent))
     def show(rows, top):
         if rows: print("\n".join(rows[:top]) + (f"\n……还有 {len(rows) - top} 处，加 --all 全部列出" if len(rows) > top else ""))
     def report(n, hits, left):
@@ -573,7 +577,7 @@ if __name__ == "__main__":
             print(f"有 {len(left)} 份没扫" + (f"，其中{MEDIA} {pics} 份" if pics else "") + "：" * (len(left) > pics)); show([h for h in left if not pics or MEDIA not in h], len(left) if every else 60)
     if a.history:  # 一个仓库扫完就打、就记
         owner, found = a.history.partition("/")[0], 0
-        for name, rows, tips_ in recent(a.history, True, a.again):
+        for name, rows, tips_ in by_repo(a.history, True, a.again):
             if name in recent.bad: continue
             n, hits, left = sift(rows); found += len(hits)
             late, old = [], signal.signal(signal.SIGINT, lambda *_: late.append(1))  # 打到记完之间按 Ctrl-C，记完再停

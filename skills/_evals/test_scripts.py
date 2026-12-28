@@ -1322,7 +1322,7 @@ if any(x.startswith("users/") for x in sys.argv): print(json.dumps(["a", "file:/
             for text in ("干净\n", "某公司\n", "干净\n"): (pathlib.Path(d) / "a.md").write_text(text); sh(d, "git", "add", "."); sh(d, "git", *self.WHO, "commit", "-qm", "x")
             url = f"file://{d}"; pc.SEEN.write_text(json.dumps({"one": pc.tips(url)}))
             with unittest.mock.patch.object(pc, "public_repos", lambda o: {"one": (url, False), "two": (url, False)}), contextlib.redirect_stdout(io.StringIO()):
-                look = lambda *a: [h.split("@")[0] for _, rows, _ in pc.recent(*a) for t in rows for h in pc.scan(*t, pc.rules())]
+                look = lambda *a: [h.split("@")[0] for t in pc.recent(*a) for h in pc.scan(*t, pc.rules())]
                 self.assertEqual(look("x"), ["two/a.md"], "看过的不再看"); self.assertEqual(look("x/one", True), ["one/a.md"], "加了又删的，历史里还在")
                 with self.assertRaisesRegex(SystemExit, "没有公开的 三"): look("x/三", True)
                 for broken in ([], [r for r in pc.secrets() if r[0] != pc.NAMED]):
