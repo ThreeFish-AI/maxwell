@@ -6,7 +6,7 @@ sidebar_position: 0
 
 # 说明总览
 
-这里是 Maxwell 的说明。Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot：本体是一个家目录，会话是临时工位，六个技能谁开工谁加载。这一页帮你找到该看哪一页。
+这里是 Maxwell 的说明。Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot：本体是一个家目录，会话是临时工位，六个技能谁都用得上。这一页帮你找到该看哪一页。
 
 ## 按你是谁看
 

@@ -8,7 +8,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 ## 六个技能
 
-技能是公用的，谁开工谁加载：主会话、干活的 worker、定时的固定对话用同一份。派出去的一件活，由一个 worker 拿一个主技能做到底。分工和角色对照见 [整体架构](docs/concepts/framework.md)。
+技能是公用的，谁都用得上：主会话、干活的 worker、定时的固定对话用同一份。派出去的一件活，由一个 worker 拿一个主技能做到底。分工和角色对照见 [整体架构](docs/concepts/framework.md)。
 
 | 技能 | 什么时候用 | 交什么 |
 |---|---|---|

@@ -19,7 +19,7 @@ sidebar_position: 1
 | 路径 | 是什么 |
 |---|---|
 | `SOUL.md` | 身份、路由表、权限 |
-| `skills/` | 六个公用技能和评测，各会话都从这里加载 |
+| `skills/` | 六个公用技能和评测，各会话用的都是这一份 |
 | `corpus/` | 收录的原文 |
 | `data/` | 索引、简报、草稿、报告、账本和存档 |
 | `MEMORY.md`、`memory/` | 记忆和专题笔记 |
@@ -64,7 +64,7 @@ python3 skills/internalization/scripts/repo.py push --why '<type(Topic): 中文�
 
 ## 有人在 GitHub 上改过
 
-合进 `main` 的改动只能用 `repo.py pull` 拿回家。每次有东西合进 `main`，下次推之前先 pull 一次，自己的 PR 刚合掉也一样。先看会写什么、删什么，再拿：
+合进 `main` 的改动只能用 `repo.py pull` 拿回家。每次有东西合进 `main`，下次推之前先 pull 一次，自己的 PR 刚合掉也一样。`repo.py pull` 还没进主线，要等推送脚本那个改动合了才能跑，在那之前手工拿。先看会写什么、删什么，再拿：
 
 ```bash
 python3 skills/internalization/scripts/repo.py pull --look

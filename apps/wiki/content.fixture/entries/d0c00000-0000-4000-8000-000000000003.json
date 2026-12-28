@@ -3,7 +3,7 @@
   "document_id": "d0c00000-0000-4000-8000-0000000000a3",
   "entry_slug": "concepts/overview",
   "entry_title": "认识 Maxwell",
-  "markdown_content": "# 认识 Maxwell\n\nMaxwell 是跑在 Orca 里的个人 Bot：本体是一个家目录，会话是临时工位，六个技能谁开工谁加载。\n\n本页为保留一级目录下 `concepts/` 容器中的样本文档。返回 [手册首页](/negentropy/readme)。",
+  "markdown_content": "# 认识 Maxwell\n\nMaxwell 是跑在 Orca 里的个人 Bot：本体是一个家目录，会话是临时工位，六个技能谁都用得上。\n\n本页为保留一级目录下 `concepts/` 容器中的样本文档。返回 [手册首页](/negentropy/readme)。",
   "document_filename": "overview.md",
   "author_name": null,
   "author_url": null,
