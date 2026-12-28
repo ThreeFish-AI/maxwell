@@ -212,11 +212,16 @@ SEPS = "();<>|&\n"  # 命令里的操作符
 
 
 def words(text):
-    """照 shell 切掉注释、去掉引号切开，操作符单列。引号不成对抛 ValueError。"""
-    text = re.sub(r"""(\\.|'[^']*'|"(?:\\.|[^"\\])*")|(?<![^\s;&|()<>])#[^\n]*""", lambda m: m[1] or "", text, flags=re.S)  # 引号里、词中间的 # 不是注释
-    lex = shlex.shlex(text, posix=True, punctuation_chars=SEPS)
-    lex.whitespace, lex.whitespace_split, lex.commenters = " \t\r", True, ""
-    return list(lex)
+    """照 shell 去掉引号切开，操作符单列；注释里的词也算点名，宁可多护。
+    引号不成对，又没有 $(、反引号、反斜杠的，多半是注释里有撇号：剥掉注释再切一次。还切不动抛 ValueError。"""
+    def split(t):
+        lex = shlex.shlex(t, posix=True, punctuation_chars=SEPS)
+        lex.whitespace, lex.whitespace_split, lex.commenters = " \t\r", True, ""
+        return list(lex)
+    try: return split(text)
+    except ValueError:
+        if any(x in text for x in ("$(", "`", "\\")): raise  # 引号套得进几层、# 有没有被转义，这时认不准哪个是注释
+        return split(re.sub(r"""(\\.|'[^']*'|"(?:\\.|[^"\\])*")|(?<![^\s;&|()<>])#[^\n]*""", lambda m: m[1] or "", text, flags=re.S))
 
 
 def inner(word):

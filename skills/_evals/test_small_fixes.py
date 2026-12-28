@@ -1,5 +1,5 @@
 """几处小毛病的自测：python3 -I test_small_fixes.py。全用临时目录，不碰真的语料库和仓库。"""
-import atexit, contextlib, datetime as dt, hashlib, importlib.util, io, json, os, pathlib, re, runpy, shutil, subprocess, sys, tempfile, types, unittest, unittest.mock, urllib.parse
+import atexit, contextlib, datetime as dt, hashlib, importlib.util, io, json, os, pathlib, re, runpy, shlex, shutil, subprocess, sys, tempfile, types, unittest, unittest.mock, urllib.parse
 
 HOME = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-fix-")).resolve(); os.environ["MAXWELL_HOME"] = str(HOME)
 atexit.register(shutil.rmtree, HOME, ignore_errors=True)  # 临时家目录跑完就删
@@ -261,7 +261,32 @@ class Mentions(TestCase):
 
     def test_注释里有撇号的命令认得出(self):
         self.assertIn("scripts/check.sh", self.protect("bash scripts/check.sh  # don't skip"))
-        self.assertNotIn("src/a.py", self.protect("bash scripts/check.sh # 不跑 src/a.py"))
+        self.assertIn("src/a.py", self.protect("bash scripts/check.sh # 不跑 src/a.py"), "注释里提到的也算，宁可多护")
+
+    def test_引号和井号怎么套_点名的一个不少(self):
+        run = "bash scripts/check.sh"
+        cases = [(f'x="$(echo "a #b")"; {run}', ()), (f'test -z "$(grep -n "  # TODO" src/a.py)" && {run}', ("src/a.py",)), (f'v=`echo "a #b"`; {run}', ()),
+                 (f"echo a\\ #b; {run}", ()), (f"echo a\\\n#b; {run}", ()), (f"echo ${{#HOME}}; {run}", ()), (f"echo $#; {run}", ()),
+                 (f"cat <<EOF >/dev/null\n# 见 src/a.py\nEOF\n{run}", ()), (f"echo '# 不是注释'; {run}", ()),
+                 (f"{run}  # it's fine", ()), (f"bash sub/run.sh\n# it's 说明\n{run}", ("sub/run.sh",))]
+
+        def before(text):  # 945d239 的切法，逐条对照：认出的只能多不能少
+            lex = shlex.shlex(text, posix=True, punctuation_chars=loop.SEPS)
+            lex.whitespace, lex.whitespace_split, lex.commenters = " \t\r", True, ""
+            return list(lex)
+
+        for cmd, more in cases:
+            self.assertEqual(subprocess.run(["bash", "-n", "-c", cmd]).returncode, 0, cmd)
+            got = set(self.protect(cmd)); self.assertLessEqual({"scripts/check.sh", *more}, got, cmd)
+            with unittest.mock.patch.object(loop, "words", before):
+                try: was = set(self.protect(cmd))
+                except SystemExit: continue  # 那一版立不了契约的
+            self.assertLessEqual(was, got, cmd)
+
+    def test_有反斜杠的切不动就停下(self):
+        cmd = "echo a\\ #b; bash scripts/check.sh\n:  # it's fine"  # 剥注释会连 check.sh 一起丢
+        self.assertEqual(subprocess.run(["bash", "-n", "-c", cmd]).returncode, 0)
+        with self.assertRaisesRegex(SystemExit, "引号不成对"): self.protect(cmd)
 
     def refused(self, check, *named):
         name = self.name + "x"
