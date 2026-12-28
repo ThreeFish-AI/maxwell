@@ -45,13 +45,15 @@ SECRETS = {
 }
 # 中英文混排，边界只认 ASCII；前面是下划线的也算开头
 SECRETS = {k: v.replace(r"\b", r"(?<![A-Za-z0-9])") for k, v in SECRETS.items()}
-# 名字像密钥的值分三条配，种类名一样。字典里那条认得最宽，值写在下一行的也认；可上一行末尾是名字、下一行整条是 NAME=值 时，
+# 名字像密钥的值分几条配，种类名一样。字典里那条认得最宽，值写在下一行的也认；可上一行末尾是名字、下一行整条是 NAME=值 时，
 # 它会把后一个名字当成前一个的值吞掉。所以另配两条：OLDER 只认带分隔符号的写法；SPACED 跟字典里那条认一样的写法，空白只认空格和制表符
 # 三条开头先看首字母，不用在每个位置把名字挨个试一遍；名字里添新的，首字母也要添
 OLDER = r"(?i)(?=[astpcw密口令])(?:api[_-]?key|secret|token|passw(?:or)?d|access[_-]?key|credential|authorization|auth[_-]?key|webhook)[a-z0-9_]{0,30}[\"'`]?\s{0,4}(?::=|=>|[:=,(>])\s{0,4}[\"'`(]{0,2}(?:(?:bearer|basic)\s+)?[\"'`]?([a-z0-9_\-/+=.]{16,200})"
 SPACED = r"(?i)(?=[astpcw密口令])(?:api[ _-]?key|secret|token|passw(?:or)?d|access[_-]?key|credential|authorization|auth[_-]?key|webhook|密码|密钥|口令|令牌)[a-z0-9_]{0,30}(?:\\?[\"'`])?(?:[ \t]{0,4}(?::=|=>|[:=,(>：|])[ \t]{0,4}|[ \t]{1,4})(?:\\?[\"'`(]){0,2}(?:(?:bearer|basic)[ \t]+)?(?:\\?[\"'`])?([a-z0-9_\-/+=.]{16,200})"
 # 值隔得远的：名字后面接「是：」、用几个空格对齐、或者值写在下一行（YAML 的 | 和 > 也算）
 APART = r"(?i)(?=[astpcw密口令])(?:api[ _-]?key|secret|token|passw(?:or)?d|access[_-]?key|credential|authorization|auth[_-]?key|webhook|密码|密钥|口令|令牌)[a-z0-9_]{0,30}(?:\\?[\"'`])?(?:[ \t]{0,2}[是为][ \t]{0,2}[：:][ \t]{0,4}|[ \t]{5,8}(?:(?::=|=>|[:=：|])[ \t]{0,8})?|[ \t]{0,4}(?::=|=>|[:=：|])[ \t]{5,8}|[ \t]{0,4}[:=：][ \t]{0,4}(?:[|>][0-9]?[+-]?[ \t]*)?\n[ \t]{1,8})(?:\\?[\"'`(]){0,2}(?:(?:bearer|basic)[ \t]+)?(?:\\?[\"'`])?([a-z0-9_\-/+=.]{16,200})"
+# 嵌套深的 YAML：值在下一行、缩进超过 8 格。另配一条而不放宽 APART：放宽了，它会把下一行的长名字当值吞掉，那一行本来认得出的就丢了
+DEEP = r"(?i)(?=[astpcw密口令])(?:api[ _-]?key|secret|token|passw(?:or)?d|access[_-]?key|credential|authorization|auth[_-]?key|webhook|密码|密钥|口令|令牌)[a-z0-9_]{0,30}(?:\\?[\"'`])?[ \t]{0,4}[:=：][ \t]{0,4}(?:[|>][0-9]?[+-]?[ \t]*)?\n[ \t]{9,40}(?:\\?[\"'`(]){0,2}(?:(?:bearer|basic)[ \t]+)?(?:\\?[\"'`])?([a-z0-9_\-/+=.]{16,200})"
 FAKE = re.compile(r"(?i)example|fake|dummy|placeholder|your|xxx|test|sample|mock|redact|abcdef|123456|deadbeef|changeme|\.(?:py|md|tsx?|js|json|toml|ya?ml)\b")
 # 有的字放进方括号，免得这份脚本自己被扫出来
 INSIDE = r"(?i)仅限?内[部]|我[司]|(?a:\binternal[- ]onl[y]\b|\bconfidentia[l]\b)"
@@ -175,7 +177,7 @@ def noted_names():
 def secrets(named_too=True):
     """像密钥的写法：上面那些，加自己配的和公司项目名（named_too 为假不带项目名，调用的人自己查）。单个词的误伤了逐行记进 public-ok.txt 放行。"""
     own = [x for x in SHAPES.read_text().splitlines() if x.strip() and not x.startswith("#")] if SHAPES.exists() else []
-    return [(k, re.compile(v)) for k, v in [*SECRETS.items(), (NAMED, OLDER), (NAMED, SPACED), (NAMED, APART)]] + [(QUIET, re.compile(x, re.I)) for x in own] + [(Name(), readings(n)) for n in (noted_names() if named_too else [])]  # 自己配的一条一个规则，叠在一起的两处都报得出
+    return [(k, re.compile(v)) for k, v in [*SECRETS.items(), (NAMED, OLDER), (NAMED, SPACED), (NAMED, APART), (NAMED, DEEP)]] + [(QUIET, re.compile(x, re.I)) for x in own] + [(Name(), readings(n)) for n in (noted_names() if named_too else [])]  # 自己配的一条一个规则，叠在一起的两处都报得出
 
 
 def rules(named_too=True):
