@@ -84,7 +84,7 @@ export default async function WikiPublicationGraphPage({ params }: Props) {
 
   const isReserved = isReservedDocsSlug(pubSlug);
 
-  // 顶栏全局模型：左侧「Negentropy」纯链接，右区恒列各动态 pub 一级菜单（全页并存）。
+  // 顶栏全局模型：左侧「Maxwell」纯链接，右区恒列各动态 pub 一级菜单（全页并存）。
   const headerNav = await loadHeaderNav();
   const reservedTab = buildReservedDocsTab({
     reservedExists: headerNav.reservedExists,

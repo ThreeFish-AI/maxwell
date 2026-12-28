@@ -263,7 +263,7 @@ def unasked(hold):
 
 def hashed(names, keep=True):
     """家里这些文件现在的样子：名字 → (模式, blob 号)。keep 时原样的字节记进同步仓库，不过任何过滤。"""
-    if bad := [n for n in names if "\n" in n]: sys.exit(f"文件名里有换行，停：{public_check.safe(bad[0])}")
+    if bad := [n for n in names if "\n" in n]: sys.exit(f"文件名里有换行，停：{show(bad[0])}")
     ids = git("hash-object", *["-w"] * keep, "--no-filters", "--stdin-paths", feed="".join(f"{home.HOME / n}\n" for n in names).encode(errors="surrogateescape")).split() if names else []
     return {n: ("100755" if os.stat(home.HOME / n).st_mode & 0o100 else "100644", i) for n, i in zip(names, ids)}
 
@@ -299,6 +299,17 @@ def heldback():
     all_ = now | {(n, i) for n, i in old if freed.get(n, ("", ""))[1] != i}
     remember(all_)
     return {i: n for n, i in sorted(all_)}
+
+
+def shown(names):
+    """家里的、要推的文件名打出来以前过这里，带着不该公开的字的打码。GitHub 上已经有的名字不用过：收不回，--mine 也要照着点名。"""
+    if not public_check.TERMS.exists(): return [public_check.safe(n) for n in names]
+    rs = public_check.rules()
+    return [public_check.cover(n, rs) for n in names]
+
+
+def show(name):
+    return shown([name])[0]
 
 
 def entries(rev):
@@ -337,9 +348,9 @@ def tree(onto="", have=frozenset()):
     old, ok, hold = entries(onto), approved(), held()
     mine = hashed(wanted(have & old.keys()))
     kept = {n: v for n, v in old.items() if n not in mine and (n not in have or passive(n, ok) and not under(n, hold))}  # 扣下的照样从仓库去掉
-    if pair := collide([*mine, *kept]): sys.exit(f"大小写撞名，没有推送：{'、'.join(map(public_check.safe, pair))}")
+    if pair := collide([*mine, *kept]): sys.exit(f"大小写撞名，没有推送：{'、'.join(shown(pair))}")
     new = build(kept | mine)
-    if extra := [n for n in entries(new) if barred(n) or n not in kept and (never(n) or under(n, hold) or unapproved(n, ok))]: sys.exit(f"做好的树里有不该进的文件，没有推送：{'、'.join(extra[:10])}")
+    if extra := [n for n in entries(new) if barred(n) or n not in kept and (never(n) or under(n, hold) or unapproved(n, ok))]: sys.exit(f"做好的树里有不该进的文件，没有推送：{'、'.join(shown(extra[:10]))}")
     return new, set(kept)
 
 
@@ -443,18 +454,6 @@ def copied(text, books):
     return n
 
 
-def masked(name, rules):
-    """打出来的「文件名」那一栏：命中的那几段换成 ＊，后面跟整个名字的短指纹，认得出是哪一个又不带命中的字。"""
-    spans = []
-    for text in public_check.passes(name):
-        for _, m in public_check.hunt(rules, text):
-            if m[0]: spans.append(m[0])
-    shown = name
-    for got in sorted(set(spans), key=len, reverse=True): shown = re.sub(re.escape(got), "＊", shown, flags=re.I)
-    if any(True for text in public_check.passes(shown) for _ in public_check.hunt(rules, text)): shown = "…"  # 盖不住就整个不打
-    return f"文件名 {shown} #{hashlib.sha256(name.encode(errors='surrogateescape')).hexdigest()[:12]}"
-
-
 def scan(new, why, kept=frozenset(), public={}):
     """扫的是要推的那棵树本身，不是磁盘上的文件。上次推过的原样文件、main 上原样公开着的和原样带着的不再扫；别的一份都不漏，扫不了的也算拦下来。
     语料库是整份公开的原文：超过上限的也读进来扫字，里面看不了的图放行。图按文件头认，PDF 另查批注、附件和表单。
@@ -464,7 +463,7 @@ def scan(new, why, kept=frozenset(), public={}):
     todo, quoted, skipped, pictures, waved = [("提交说明", why)], [], 0, 0, 0
     for i, size, name in rows:
         if name in kept: continue
-        label = public_check.At(masked(name, rules)); label.blob = i; todo.append((label, name))  # 文件名逐个扫，带着指纹和 blob 号，能按整行放行
+        label = public_check.At(f"文件名 {public_check.cover(name, rules)}"); label.blob = i; todo.append((label, name))  # 文件名逐个扫，带着指纹和 blob 号，能按整行放行
         if name in public: stuck.add((str(label), i))  # main 上同路径已经有了，名字收不回
         if (name, i) in done: skipped += 1; continue
         where, corpus, start = public_check.At(name), name.startswith("corpus/"), len(todo); where.blob = i
@@ -487,7 +486,7 @@ def scan(new, why, kept=frozenset(), public={}):
             else: todo.append((at, text))
         if books and name not in SUMMARIES:
             most = max((copied(t, books) for _, t in todo[start:] if t is not None and not isinstance(t, public_check.Unread)), default=0)
-            if most >= TIMES: quoted.append((f"{public_check.safe(name)}  跟在售的书连着 {WINDOW} 字以上一样的有 {most} 处", (name, i)))
+            if most >= TIMES: quoted.append((f"{show(name)}  跟在售的书连着 {WINDOW} 字以上一样的有 {most} 处", (name, i)))
     found, count, known = [], collections.Counter(), collections.defaultdict(set)
     for where, text in todo:  # 一份文件读得出几种字，就按顺序编读法号
         which = (str(where), getattr(where, "blob", "")); count[which] += 1
@@ -571,8 +570,9 @@ def baseline(st, main):
         if pr[0] != "MERGED" or not ancestor(pr[1], main): continue
         head = head_of(pr, st.to)
         if ancestor(tip, head): top = tip; after.append(head)
-        elif ancestor(head, tip): top = top if ancestor(head, top) else head
-        else: rewritten = True
+        else:
+            rewritten = True  # 分支倒回过、改写过，或者正好在我们推上去之前合掉
+            if ancestor(head, tip) and not ancestor(head, top): top = head
     fork, new = entries(git("merge-base", top, st.base, ok=(0, 1))), entries(top)
     names = old.keys() | new.keys()
     base = {n: v for n in names if (v := new.get(n) if old.get(n) == fork.get(n) else old.get(n))}
@@ -610,7 +610,7 @@ def doomed(st, main):
     if merged_in(prs, main) or there and (any(s == "OPEN" for s, *_ in prs) or not any(s in ("CLOSED", "MERGED") for s, *_ in prs)): return "", []
     end = there or (head_of(max(prs, key=lambda p: p[3]), st.to) if prs else "")
     if not end or ancestor(end, main): return "", []
-    got, now, was = entries(end), entries(main), entries(st.base)
+    got, now, was = entries(end), entries(main), entries(st.base and git("merge-base", st.base, main, ok=(0, 1)))  # was 是 saw 之后 pull 拿来比的那一版
     return end, [n for n in lost_on(st, end) if not (got.get(n) == now.get(n) != was.get(n))]
 
 
@@ -688,44 +688,50 @@ def merge(at, main, have):
     return build(files), clash
 
 
+def stat(a, b):
+    """a 到 b 改了、去掉了哪些文件，各加减几行。新文件另外列。"""
+    rows = [r.decode(errors="surrogateescape").split("\t", 2) for r in git("diff", "--numstat", "-z", "--no-renames", "--diff-filter=a", a, b, raw=True).split(b"\0") if r]
+    return "\n".join([*(f"  {n}  {'不是文本' if add == '-' else f'+{add} -{cut}'}" for (add, cut, _), n in zip(rows, shown([r[2] for r in rows]))), f"改了、去掉了 {len(rows)} 个文件"])
+
+
 def look(why="", names=(), pushing=False):
     """打印这次的改动和拦下来的原因。回的东西里：go 能不能推，bad 有没有拦下来，new 要推的树。"""
     got = where(); new, kept = tree(got.onto, got.st.have)
     copies = heldback()
     same = bool(got.onto) and not got.clash and git("rev-parse", f"{got.onto}^{{tree}}") == new  # 有冲突的合并提交得推上去，PR 才合得了
-    if not same: print(git("diff", "--stat=100", got.onto, new) if got.onto else f"仓库还空着，第一次推 {len(entries(new))} 个文件")
+    if not same: print(stat(got.onto, new) if got.onto else f"仓库还空着，第一次推 {len(entries(new))} 个文件")
     elif got.branch: print(f"跟仓库里的一样，没有要推的。分支 {got.branch} 还没合进 main" + ("" if got.ever else "，还没开 PR"))
     else: print("跟 main 一样，没有要推的" if got.st.base == got.main else "家里没有要推的改动")
-    if got.clash: print(f"分支跟 main 冲突 {len(got.clash)} 个，照家里的版本合：{'、'.join(map(public_check.safe, got.clash[:10]))}{' 等' if len(got.clash) > 10 else ''}")
+    if got.clash: print(f"分支跟 main 冲突 {len(got.clash)} 个，照家里的版本合：{'、'.join(shown(got.clash[:10]))}{' 等' if len(got.clash) > 10 else ''}")
     if got.branch and not got.pr and not got.stop and not same: print(f"{got.branch} 推过了还没有 PR，接着它推，别忘了开 PR")
     listing = lambda kind: [n.decode(errors="surrogateescape") for n in git("diff", "--name-only", "-z", "--no-renames", f"--diff-filter={kind}", got.onto, new, raw=True).split(b"\0") if n] if got.onto else []  # 原样的文件名，不要加引号转义的
-    if added := listing("A"): print(f"新文件 {len(added)} 个（push 时用 --new 点名）：\n" + "\n".join(f"  {public_check.safe(n)}" for n in added))
-    if gone := [n for n in listing("D") if os.path.lexists(home.HOME / n)]: print(f"本机还在、这次会从仓库里去掉 {len(gone)} 个（扣下名单、忽略规则或固定规则里的），历史提交里仍然看得到：\n" + "\n".join(f"  {public_check.safe(n)}" for n in gone))
+    if added := listing("A"): print(f"新文件 {len(added)} 个（push 时用 --new 点名）：\n" + "\n".join(f"  {n}" for n in shown(added)))
+    if gone := [n for n in listing("D") if os.path.lexists(home.HOME / n)]: print(f"本机还在、这次会从仓库里去掉 {len(gone)} 个（扣下名单、忽略规则或固定规则里的），历史提交里仍然看得到：\n" + "\n".join(f"  {n}" for n in shown(gone)))
     if kept: print(f"仓库里有 {len(kept)} 个文件本机没拿过，原样带着（repo.py pull 能拿回家）")
-    if skipped := unasked(held()): print(f"语料库里这些没有主人点头，没带：{'、'.join(map(public_check.safe, skipped))}。问过能公开就写进 {APPROVED}")
+    if skipped := unasked(held()): print(f"语料库里这些没有主人点头，没带：{'、'.join(shown(skipped))}。问过能公开就写进 {APPROVED}")
     stop = list(got.stop)
     if unmatched := [k for k in noted(HOLD, must=True) if not os.path.lexists(home.HOME / k)]:
-        stop.append(f"扣下名单里有 {len(unmatched)} 条在家里找不到（改名、挪走的写上新路径，确实删了的从名单拿掉）：{'、'.join(map(public_check.safe, unmatched))}")
+        stop.append(f"扣下名单里有 {len(unmatched)} 条在家里找不到（改名、挪走的写上新路径，确实删了的从名单拿掉）：{'、'.join(shown(unmatched))}")
     public, made = {i for _, i in entries(got.main).values()}, entries(new)
-    if bad := sorted(n for n in made if n not in kept and odd_path(n)): stop.append(f"这些文件名带反斜杠或控制字符，推上去拿不回来，先改名：{few(bad)}")
+    if bad := sorted(n for n in made if n not in kept and odd_path(n)): stop.append(f"这些文件名带反斜杠或控制字符，推上去拿不回来，先改名：{'、'.join(shown(bad[:10]))}（{len(bad)} 个）")
     if same_ := sorted(n for n, (_, i) in made.items() if n not in kept and i in copies and i not in public):
-        stop.append("要推的这些跟扣下过的文件一字不差（改名或复制出来的？能公开就从名单拿掉原路径、原文件留在原处）：\n" + "\n".join(f"  {public_check.safe(n)}  同 {public_check.safe(copies[made[n][1]])}" for n in same_[:40]))
+        stop.append("要推的这些跟扣下过的文件一字不差（改名或复制出来的？能公开就从名单拿掉原路径、原文件留在原处；不能公开就把这份删掉、改掉，或者也写进扣下名单）：\n" + "\n".join(f"  {a}  同 {b}" for a, b in zip(shown(same_[:40]), shown([copies[made[n][1]] for n in same_[:40]]))))
     if hits := scan(new, why, kept, entries(got.main)): stop.append("扫到不该公开的：\n" + "\n".join(hits[:40]))
-    if books := unlisted(new): stop.append(f"超过 {LONG} 页或 {WORDY // 10000} 万字：{'、'.join(books)}。先认是不是出版社在卖的书：是就写进 repo.py 的 ONLY 和 .gitignore，看过可以放全文的写进 WHOLE")
+    if books := unlisted(new): stop.append(f"超过 {LONG} 页或 {WORDY // 10000} 万字：{'、'.join(shown(books))}。先认是不是出版社在卖的书：是就写进 repo.py 的 ONLY 和 .gitignore，看过可以放全文的写进 WHOLE")
     for s in stop: print("先别推：" + s)
     changed_ = [n for n in listing("M") if curated(n)]
     if got.clash:  # 冲突里合进去的新内容（跟分支、main 都不一样）照样要点名
         now, was, theirs = entries(new), entries(got.at), entries(got.main)
         changed_ += [n for n in got.clash if curated(n) and n in now and now[n] not in (was.get(n), theirs.get(n)) and n not in changed_ and n not in added]
-    if changed_: print(f"data、memory、MEMORY.md 里改过 {len(changed_)} 个（push 时也要用 --new 点名）：\n" + "\n".join(f"  {public_check.safe(n)}" for n in changed_[:40]))
+    if changed_: print(f"data、memory、MEMORY.md 里改过 {len(changed_)} 个（push 时也要用 --new 点名）：\n" + "\n".join(f"  {n}" for n in shown(changed_[:40])))
     fresh = [n for n in (added + changed_ if got.onto else entries(new)) if curated(n)]
     if fresh and "MEMORY.md" not in entries(got.onto):  # 第一次推这三处：只认清点名单
         ok, mine_ = releasable(), entries(new)
         if ok is None: stop.append(f"data、memory、MEMORY.md 第一次推要清点名单，没有 {LIST}"); print(f"先别推：{stop[-1]}")
         elif odd := sorted(n for n in fresh if (mine_[n][1], n) not in ok):
-            stop.append(f"清点名单里没有，或清点以后改过，{len(odd)} 个"); print(f"先别推：{LIST} 里没有，或清点以后改过（看过再进名单）：\n" + "\n".join(f"  {public_check.safe(n)}" for n in odd[:40]))
+            stop.append(f"清点名单里没有，或清点以后改过，{len(odd)} 个"); print(f"先别推：{LIST} 里没有，或清点以后改过（看过再进名单）：\n" + "\n".join(f"  {n}" for n in shown(odd[:40])))
     missing = sorted(n for n in added + changed_ if not named_(n, names))
-    if not stop and pushing and missing: stop.append("新文件没点名"); print(f"先别推：新增的和 data、memory、MEMORY.md 里改过的要用 --new 点到名：{'、'.join(map(public_check.safe, missing))}")
+    if not stop and pushing and missing: stop.append("新文件没点名"); print(f"先别推：新增的和 data、memory、MEMORY.md 里改过的要用 --new 点到名：{'、'.join(shown(missing))}")
     got.go, got.bad, got.new, got.kept = not stop and not same, bool(stop), new, kept
     return got
 

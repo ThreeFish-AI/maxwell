@@ -19,7 +19,7 @@ class WikiDocsSyncSettings(BaseSettings):
         description="docs/ 绝对路径；缺省时由 resolve_docs_root 经哨兵探测自动定位仓库 docs/。",
     )
     include_dirs: list[str] = Field(
-        default_factory=lambda: ["reference", "research"],
+        default_factory=lambda: ["concepts", "reference", "research"],
         description="纳入同步的 docs/ 一级子目录（公开子集）。",
     )
     include_root_readme: bool = Field(
@@ -43,11 +43,11 @@ class WikiDocsSyncSettings(BaseSettings):
         description="保留 Publication 的 slug（站内一级目录路由前缀 /<slug>/...）。",
     )
     reserved_name: str = Field(
-        default="Negentropy",
+        default="Maxwell",
         description="保留 Publication 显示名（首页卡片 / 头部标签）。",
     )
     reserved_description: str | None = Field(
-        default="收录和写的精读、它们的图，和两个工具的说明",
+        default="Maxwell 的说明、收录和写的精读和它们的图，以及两个工具的说明",
         description="保留 Publication 描述（首页卡片副文）。",
     )
     github_owner: str = Field(

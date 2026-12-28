@@ -118,21 +118,21 @@ def starts(text):
 
 
 def passes(text):
-    """项目名要比的三份：原文、去记号、再拆链接。"""
-    bare = plain(text, links=False)
-    return text, bare, LINK.sub(r"\1", bare)
+    """项目名要比的四份：原文、去记号、再拆链接，和先拆链接再去记号（下划线紧挨着链接时，两种次序读出来不一样；一样就空着）。"""
+    bare, other = plain(text, links=False), plain(text); unlinked = LINK.sub(r"\1", bare)
+    return text, bare, unlinked, other if other != unlinked else ""
 
 
 def named(rx, views):
-    """一个项目名在三份里的命中。比中的地方从原文起就挖掉（换成不算字母数字的占位符，换行照留），后面的读法比出来的就是别处：
+    """一个项目名在几份里的命中。比中的地方从原文起就挖掉（一个字换一个不算字母数字的占位符，换行照留，后面的列号不动），后面的读法比出来的就是别处：
     同一处只报一次，别处逐处报，放行一处带不过另一处。"""
-    text, bare, unlinked = views
-    blank = lambda m: "\ufffc" + "\n" * m[0].count("\n")
-    first = list(rx[0].finditer(text))
-    if first: bare = plain(rx[0].sub(blank, text), links=False); unlinked = LINK.sub(r"\1", bare)
-    second = list(rx[1].finditer(bare))
-    if second: unlinked = LINK.sub(r"\1", rx[1].sub(blank, bare))
-    return first + second + list(rx[1].finditer(unlinked))
+    text, bare, unlinked, other = views
+    blank = lambda m: re.sub(r"[^\n]", "\ufffc", m[0])
+    if first := list(rx[0].finditer(text)): bare, unlinked, other = passes(rx[0].sub(blank, text))[1:]
+    a, b = other.split("\n"), unlinked.split("\n")
+    if second := list(rx[1].finditer(bare)): unlinked = LINK.sub(r"\1", rx[1].sub(blank, bare))
+    rows = lambda m: slice(other.count("\n", 0, m.start()), other.count("\n", 0, m.end()) + 1)
+    return first + second + list(rx[1].finditer(unlinked)) + [m for m in rx[1].finditer(other) if a[rows(m)] != b[rows(m)]]  # 最后一份只看跟前一份不一样的行
 
 
 def noted_names():
@@ -190,8 +190,17 @@ def hunt(rs, text):
             at = max(m.start() + 1, end - LONGEST) if m.end() - m.start() > LONGEST else m.start() + 1
 
 
+def cover(name, rs):
+    """打出来的文件名。带着不该公开的字的那几段整段换成 ＊，后面跟整个名字的短指纹，认得出是哪一个又不带原来的字。末尾的 @提交号 照留。"""
+    name, at = re.fullmatch(r"(.*?)(@[0-9a-f]{9})?", name, re.S).groups("")
+    bad = lambda x: any(True for y in passes(x) for _ in hunt(rs, y))
+    if not bad(name): return safe(name) + at
+    got = "/".join("＊" if bad(x) else x for x in name.split("/"))
+    return f"{'…' if bad(got) else safe(got)} #{hashlib.sha256(name.encode(errors='surrogateescape')).hexdigest()[:12]}{at}"
+
+
 def scan(where, text, rs, known=None, reading=0):
-    blob, where = getattr(where, "blob", ""), safe(where)
+    blob, where = getattr(where, "blob", ""), safe(where) if where.startswith("https://") else cover(where, rs)
     tail = f"  blob {blob}" if blob else ""
     if text is None:
         yield f"{where}  不能打开的文件  请主人自己看"
@@ -204,7 +213,7 @@ def scan(where, text, rs, known=None, reading=0):
     def place(m):  # 项目名可能是在洗过、挖过的那份上比中的，行和列照命中所在的那一份算
         at = lines(m.string); n = bisect.bisect_right(at, m.start())
         return n, m.start() - at[n - 1] + 1
-    for kind, m in sorted(hunt(rs, text), key=lambda x: place(x[1]) if x[0] == QUIET else (0, 0)):  # 自己配的按出现先后编号
+    for kind, m in sorted(hunt(rs, text), key=lambda x: (x[1].string is not text, *place(x[1])) if x[0] == QUIET else (False, 0, 0)):  # 自己配的按出现先后编号，原文里就有的在前
         n, col = place(m)
         key, at, shown = (n, col, m[0], m.string) if kind == QUIET else (n, kind), "", kind  # 自己配的能放行，所以逐处报，认一处不带出另一处；不同读法的列号对不到一起，各算各的
         if key not in seen:
@@ -213,7 +222,7 @@ def scan(where, text, rs, known=None, reading=0):
                 if (m.string, n) not in whole: begin = lines(m.string); whole[m.string, n] = hashlib.sha256(m.string[begin[n - 1]:begin[n] - 1 if n < len(begin) else len(m.string)].encode(errors="surrogatepass")).digest()
                 same = (n, col, hashlib.sha256(m[0].encode(errors="surrogatepass")).digest(), whole[m.string, n]); nth[n] += 1
                 if same in known: continue  # 别的读法里同一列、同样的字、整行也一样：就是那一处
-                known.add(same); at = f"，读法 {reading}" * bool(reading) + f"，本行第 {nth[n]} 处，第 {col} 列"
+                known.add(same); at = f"，读法 {reading}" * bool(reading) + f"，本行第 {nth[n]} 处，{'' if m.string is text else '去掉记号后'}第 {col} 列"
                 if len(m[0]) > LONGEST: shown, at = f"{QUIET}（太长，不能放行）", at
             elif kind == WORDS: at = f"，第 {col} 列"
             yield f"{where}  {shown}（内容不显示）" if where.startswith("https://") else f"{where}:{n}  {shown}  {f'（{len(m.group(0))} 个字符{at}，不显示）' if kind in SECRETS or kind in (QUIET, WORDS) else m.group(0)}{tail}"

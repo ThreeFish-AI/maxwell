@@ -129,6 +129,24 @@ class BriefNames(unittest.TestCase):
             with self.subTest(s):
                 got = list(pc.scan("x.md", s, rules)); self.assertEqual(len(got), 2, got); self.assertEqual(len(set(got)), 2, "两处打出来的行不能一样，放行才认得出是哪一处")
 
+    def test_打码按路径段_哪段命中整段换掉_盖不住就整个不打(self):
+        TERMS.write_text("zorb\nzorblatium\n甲/乙\n"); pc = brief.scanner(); rs = pc.rules()
+        for name, want in (("docs/zorblatium.md", "docs/＊"), ("docs/Glim Kilns/plan.md", "docs/＊/plan.md"), ("docs/甲/乙.md", "…")):
+            self.assertRegex(pc.cover(name, rs), f"^{want} #[0-9a-f]{{12}}$")
+        self.assertRegex(pc.cover("docs/Wicker.md@0123456ab", rs), r"^docs/＊ #[0-9a-f]{12}@0123456ab$"); self.assertEqual(pc.cover("docs/plain.md", rs), "docs/plain.md")
+
+    def test_下划线紧挨着链接_先拆链接那一遍认得出_别的行不重报(self):
+        pc = brief.scanner(); rs = pc.rules()
+        for s in ("snake_[W](u)icker", "x_[Zorblat](u) Tide Table", "- [a](u)_Wick[er](u)", "x_[Zorblat](u) Tide\nTable 在这", "x_[y](u) 一行\n另一行 Wick**er**", "x_[y](u)\n[a](u) Wick**er**"):
+            with self.subTest(s): self.assertEqual(len(list(pc.scan("x.md", s, rs))), 1)
+
+    def test_原文里就有的先编号_列号照原文_去掉记号才认出的写明(self):
+        pc = brief.scanner(); rs = pc.rules()
+        got = lambda s: [re.search(r"本行第 (\d+) 处，(去掉记号后)?第 (\d+) 列", x).groups("") for x in pc.scan("x.md", s, rs)]
+        self.assertEqual(got("Wicker Wicker Wick*er"), [("1", "", "1"), ("2", "", "8"), ("3", "去掉记号后", "15")])
+        self.assertEqual(got("Wick**er** 和 Wicker"), [("1", "", "14"), ("2", "去掉记号后", "1")])
+        self.assertEqual(got("[a](http://x.io/abcdefghijk) Wicker")[0], ("1", "", "30"))
+
     def test_清单里的项目名一个不漏(self):
         note = "- 公开词：Zorblat Tide Table（潮汐表、养蜂（中蜂））、Wicker(weaving, reeds)、Glim Kilns。后面的话不算。\n别的行。\n"
         self.assertEqual(brief.scanner().project_names(note), ["Zorblat Tide Table", "Wicker", "Glim Kilns"])

@@ -60,7 +60,7 @@ export default async function WikiHomePage() {
   }[] = [];
 
   for (const { pub, items } of navTrees) {
-    // 保留一级目录「Negentropy」不进右区卡片：它由左侧保留标签 + 领衔卡片单独承载，
+    // 保留一级目录「Maxwell」不进右区卡片：它由左侧保留标签 + 领衔卡片单独承载，
     // 避免「左侧保留标签」与「右区普通卡片」双重出现。
     if (isReservedDocsSlug(pub.slug)) continue;
     if (items.length > 0) {
@@ -95,7 +95,7 @@ export default async function WikiHomePage() {
     homeCards.unshift({
       title: RESERVED_DOCS_LABEL,
       href: RESERVED_DOCS_HOME,
-      description: reservedPub.description || "收录和写的精读、它们的图，和两个工具的说明",
+      description: reservedPub.description || "Maxwell 的说明、收录和写的精读和它们的图，以及两个工具的说明",
       Icon: getPublicationIcon(reservedPub.name),
     });
   }

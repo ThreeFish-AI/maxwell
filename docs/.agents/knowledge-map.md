@@ -14,6 +14,32 @@
 - [踩坑记录](./issue.md)：从 negentropy 搬来的问题处理经验，按编号查，maxwell 的新坑接着往后编。遇到报错、或做同类改动前看。
 - [PDF 一比一还原迭代笔记](./pdf-harness-engineering-parity.md)：转换程序一轮轮改到学术 PDF 一比一还原的过程和实测数据。改版面、公式、图表的提取逻辑前看。
 
+## Maxwell 说明
+
+- [说明总览](../concepts/readme.md)：按读者给出阅读顺序和每页一句话。不知道从哪看时看。
+- [整体架构](../concepts/framework.md)：一个会话加六个技能、家目录和 GitHub 各管什么、为什么不用后端。想看全貌时看。
+- [认识 Maxwell](../concepts/user-guide/overview.md)：它管什么、不管什么，六个技能和三条流水线。第一次听说时看。
+- [快速上手](../concepts/user-guide/quickstart.md)：要备什么、整体几步、怎么算装好。准备装一个时看。
+- [怎么跟它配合](../concepts/user-guide/chat-essentials.md)：怎么提需求、一件事的四步、哪些要先问。开始用时看。
+- [六个技能速查](../concepts/user-guide/skills-basics.md)：每个技能怎么叫、交什么、什么时候不用。找对词时看。
+- [收资料、问资料、精读](../concepts/user-guide/knowledge-management.md)：收录、转坏了怎么救、问收过的资料、精读进站。攒资料时看。
+- [让它记住](../concepts/user-guide/memory-basics.md)：说什么会记、记在哪、怎么改怎么忘。想让它记住偏好时看。
+- [每日简报和找论文](../concepts/user-guide/papers-curation.md)：简报出什么、多看少看、近期论文和引用关系。跟进研究时看。
+- [改代码和五类常见活](../concepts/user-guide/routine-presets.md)：依赖升级、补测试、清规则、结构熵减、整理文档的验收。交给它改代码前看。
+- [定时和巡检](../concepts/user-guide/skills-scheduling.md)：三条定时、加和停、巡检表怎么读。要定时干活时看。
+- [报告、配图、视频、翻译、发布](../concepts/user-guide/reports-and-publishing.md)：成品用什么做、公开前过哪几道。要出成品时看。
+- [权限和隔离](../concepts/user-guide/admin.md)：三档权限、隔离设置、浏览器和密钥。照搬或确认边界时看。
+- [常见问题](../concepts/user-guide/faq.md)：搜不到、转坏、记忆打架、额度、worker 停了、检查红了。卡住时看。
+- [记忆怎么设计](../concepts/subsystems/025-the-memory-system.md)：分几处放、写之前过哪几条、每周整理、为什么不用向量库。设计记忆时看。
+- [知识库怎么设计](../concepts/subsystems/035-the-knowledge-base.md)：转换、核对、入库、索引、检索、引用核对和评测。想信它查的资料时看。
+- [长任务怎么跑](../concepts/subsystems/039-the-routine-system.md)：先红后绿的契约、判定、评审、账本和结论。让 Agent 放手干活时看。
+- [主会话、worker 和评审](../concepts/subsystems/040-routine-multi-agent-faculty.md)：谁分析、谁动手、谁评。多会话分工时看。
+- [技能怎么写](../concepts/design/skills.md)：路由、过关条件、细则按需加载，怎么量技能有没有用。写技能时看。
+- [怎么越用越准](../concepts/design/self-evolving-agents.md)：纠正怎么变成规矩、每周对一遍、经验回流。想让 Agent 越用越顺时看。
+- [把关和公开](../concepts/design/qa-delivery-pipeline.md)：公开前扫描、沙箱、推送和合并由谁定。要公开个人项目时看。
+- [改它自己](../concepts/operations/development.md)：家目录是正本、改完跑哪些测试、怎么同步。改 Maxwell 时看。
+- [日常维护](../concepts/operations/maintenance.md)：自检、留底、花费额度、换电脑恢复。长期跑着它时看。
+
 ## 研究文献
 
 分组与[研究索引](../research/readme.md)一致，按主题找文章时先看那一页。研究结论跟 negentropy 实现的对应关系集中在[机制映射汇总](../research/mapping-negentropy.md)，要查某个机制落地到哪一步时看。

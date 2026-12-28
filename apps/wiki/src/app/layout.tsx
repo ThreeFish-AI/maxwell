@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 
 import { HomePageThemeGuard } from "@/components/HomePageThemeGuard";
+import { SITE_NAME } from "@/lib/wiki-api";
 
 /**
  * 自托管 Inter（对齐 SquareDocs 字形观感）。
@@ -15,7 +16,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Negentropy Wiki — 知识库发布站点",
+  title: `${SITE_NAME} — 知识库发布站点`,
   description: "一个知识库的发布站点",
   icons: {
     apple: "/logo.png",

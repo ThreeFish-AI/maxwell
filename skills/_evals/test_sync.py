@@ -334,6 +334,10 @@ class Books(Sync):
         self.put("data/drafts/q.md", "\n".join(f"> {c[:20]}\n> {c[20:]}" for c in (cut(0), cut(1), cut(2)))); self.stop(self.push("data"), "有 3 处")  # 折行、引用符号不算
         self.put("data/drafts/q.md", "abc " + "AN AGENT plans, acts, observes and reflects on the outcome before it decides what to do next in the loop. " * 3); self.stop(self.push("data"), "data/drafts/q.md")
 
+    def test_抄了书又带项目名的文件_那一行也打码(self):
+        note = pathlib.Path(HOME) / "data/private-notes.md"; self.addCleanup(note.write_text, NOTE); note.write_text("- 公开词：Wicker（藤编）。\n")
+        self.put("data/drafts/Wicker-q.md", "。\n".join(self.BOOK[i * 200:i * 200 + 45] for i in range(3))); out = self.stop(self.push("data"), "在售的书", "data/drafts/＊ #"); self.assertNotIn("Wicker", out)
+
     def test_一段抄得长算几处_短引文和两份摘要不算(self):
         cut = lambda n: next(self.BOOK[100:j] for j in range(101, 900) if len(repo.letters(self.BOOK[100:j])) == n)
         self.put("data/drafts/q.md", cut(120)); self.stop(self.push("data"), "有 3 处")
@@ -504,6 +508,26 @@ class Kept(Sync):
         self.merge(to)
         for name, body in self.OTHERS.items():
             if name not in mine: self.assertEqual(self.show("main", name), body, name)
+
+    def test_分支倒回不加东西就合掉_推过的拿不准_不推回去(self):
+        for new in (False, True):
+            with self.subTest(new=new):
+                self.setUp(); base, branch = self.branch(); v1 = self.head(branch); name = "docs/leak.md" if new else "SOUL.md"
+                self.put(name, "第二次推"); self.ok(self.push(*[name] * new)); self.bare("update-ref", f"refs/heads/{branch}", v1); self.merge(branch)
+                self.stop(self.pull(), name, "两边都改过"); self.assertEqual(self.read(name), "第二次推")
+                if new: (self.h / name).unlink()
+                else: self.put(name, "乙")
+                self.ok(self.pull()); self.put("MEMORY.md", "收尾记的"); self.ok(self.push("MEMORY.md")); self.merge(next(b for b in self.branches() if b != branch))
+                self.assertEqual(self.show("main", "MEMORY.md"), "收尾记的")
+                if new: self.assertNotIn(name, self.names())
+                else: self.assertEqual(self.show("main", name), "乙")
+
+    def test_main倒回又关了PR_别人改回的跟倒回后的main一样_saw照样点名(self):
+        base = self.settled(); self.commit("main", {"SOUL.md": "丙"}, on=base); self.ok(self.pull()); self.put("SOUL.md", "乙"); self.ok(self.push()); branch = self.mine(); self.open(branch)
+        self.commit(branch, {"SOUL.md": "甲"}, on=branch); self.bare("update-ref", "refs/heads/main", base); self.prs[branch] = [("CLOSED", "")]
+        self.stop(self.push(), "SOUL.md"); self.stop(self.saw(base), "SOUL.md", "--mine")
+        self.put("SOUL.md", "甲"); self.ok(self.saw(base)); self.ok(self.pull()); self.put("MEMORY.md", "收尾记的"); self.ok(self.push("MEMORY.md"))
+        self.merge(next(b for b in self.branches() if b != branch)); self.assertEqual((self.show("main", "MEMORY.md"), self.show("main", "SOUL.md")), ("收尾记的", "甲"))
 
     def test_pull冲突_合好点名_别的照写(self):
         base, branch = self.branch(); self.merge(branch); self.others(self.head(), **{"SOUL.md": "别人改的"}); self.put("SOUL.md", "家里也改了")
@@ -826,10 +850,10 @@ class Names(Sync):
     def test_main上已有的文件名撞上新加的项目名_只打出来不挡(self):
         self.put("docs/Wicker.md", "讲编东西"); self.ok(self.all()); self.addCleanup((pathlib.Path(HOME) / "data/private-notes.md").write_text, NOTE)
         (pathlib.Path(HOME) / "data/private-notes.md").write_text("- 公开词：Wicker（藤编）。\n")
-        self.put("SOUL.md", "乙"); out = self.ok(self.push()); self.assertIn("公开着的 文件名 docs/＊.md #", out); self.assertNotIn("Wicker", out)
+        self.put("SOUL.md", "乙"); out = self.ok(self.push()); self.assertIn("公开着的 文件名 docs/＊ #", out); self.assertNotIn("Wicker", out)
         self.put("docs/Wicker.md", "改过"); self.ok(self.push())
-        self.put("docs/Wicker-2.md", "新的"); why = self.stop(self.push("docs"), "文件名 docs/＊-2.md #").split("先别推：")[1]; self.assertNotIn("Wicker", why); self.assertNotIn("文件名 docs/＊.md", why)
-        line = next(l for l in why.splitlines() if l.startswith("文件名 docs/＊-2.md"))
+        self.put("docs/Wicker-2.md", "新的"); why = self.stop(self.push("docs"), "文件名 docs/＊ #").split("先别推：")[1]; self.assertNotIn("Wicker", why); self.assertEqual(why.count("文件名 docs/＊"), 1)
+        line = next(l for l in why.splitlines() if l.startswith("文件名 docs/＊ "))
         self.put("data/public-ok.txt", line + "\n"); self.ok(self.push("docs")); self.assertIn("docs/Wicker-2.md", self.names(self.mine()))
 
     def test_文件名里的词和密钥_停下的话里不带原字(self):
@@ -889,18 +913,62 @@ class Exits(Sync):
             self.put("SOUL.md", "乙"); self.land(squash); self.assertEqual(self.show("main", "SOUL.md"), "乙")
         self.both(case)
 
-    def test_main倒回和PR关了_分支没了和倒回_saw认了接着推_合进main(self):
-        def case(squash):
-            base = self.settled(); self.commit("main", {"docs/gone.md": "撤掉的"}, on=base); self.ok(self.pull()); self.bare("update-ref", "refs/heads/main", base)
-            self.stop(self.pull(), "倒回"); self.stop(self.push(), "倒回"); self.ok(self.saw(base)); self.ok(self.pull()); (self.h / "docs/gone.md").unlink()
-            self.stop(self.saw(self.head()), "没有要认的状态"); self.ok(self.pull())
-            self.put("SOUL.md", "乙"); self.ok(self.push()); branch = self.mine(); self.open(branch); self.prs[branch] = [("CLOSED", "")]
-            self.stop(self.push(), "关了没合"); self.ok(self.saw(base)); to = self.land(squash, old=[branch]); self.assertEqual((self.show("main", "SOUL.md"), "docs/gone.md" in self.names()), ("乙", False))
-            self.ok(self.pull()); self.put("SOUL.md", "丙丙"); old = self.branches(); self.ok(self.push()); branch = next(b for b in self.branches() if b not in old); self.open(branch)
-            self.bare("update-ref", f"refs/heads/{branch}", self.head()); self.stop(self.push(), "倒回或改写"); self.stop(self.saw(self.head()), "--mine"); self.ok(self.saw(self.head(), "SOUL.md"))
-            self.prs[branch] = [("OPEN", "")]; to = self.land(squash, old=[b for b in self.branches() if b != branch]); self.assertEqual(self.show("main", "SOUL.md"), "丙丙"); self.ok(self.pull()); self.put("SOUL.md", "丁丁"); old = self.branches(); self.ok(self.push()); branch = next(b for b in self.branches() if b not in old)
-            self.bare("update-ref", "-d", f"refs/heads/{branch}"); self.stop(self.push(), "不在了"); self.ok(self.saw(self.head())); self.land(squash, old=old); self.assertEqual(self.show("main", "SOUL.md"), "丁丁")
-        self.both(case)
+    def long_way(self, squash):
+        base = self.settled(); self.commit("main", {"docs/gone.md": "撤掉的"}, on=base); self.ok(self.pull()); self.bare("update-ref", "refs/heads/main", base)
+        self.stop(self.pull(), "倒回"); self.stop(self.push(), "倒回"); self.ok(self.saw(base)); self.ok(self.pull()); (self.h / "docs/gone.md").unlink()
+        self.stop(self.saw(self.head()), "没有要认的状态"); self.ok(self.pull())
+        self.put("SOUL.md", "乙"); self.ok(self.push()); branch = self.mine(); self.open(branch); self.prs[branch] = [("CLOSED", "")]
+        self.stop(self.push(), "关了没合"); self.ok(self.saw(base)); to = self.land(squash, old=[branch]); self.assertEqual((self.show("main", "SOUL.md"), "docs/gone.md" in self.names()), ("乙", False))
+        self.ok(self.pull()); self.put("SOUL.md", "丙丙"); old = self.branches(); self.ok(self.push()); branch = next(b for b in self.branches() if b not in old); self.open(branch)
+        self.bare("update-ref", f"refs/heads/{branch}", self.head()); self.stop(self.push(), "倒回或改写"); self.stop(self.saw(self.head()), "--mine"); self.ok(self.saw(self.head(), "SOUL.md"))
+        self.prs[branch] = [("OPEN", "")]; to = self.land(squash, old=[b for b in self.branches() if b != branch]); self.assertEqual(self.show("main", "SOUL.md"), "丙丙"); self.ok(self.pull()); self.put("SOUL.md", "丁丁"); old = self.branches(); self.ok(self.push()); branch = next(b for b in self.branches() if b not in old)
+        self.bare("update-ref", "-d", f"refs/heads/{branch}"); self.stop(self.push(), "不在了"); self.ok(self.saw(self.head())); self.land(squash, old=old); self.assertEqual(self.show("main", "SOUL.md"), "丁丁")
+
+    def test_main倒回和PR关了_分支没了和倒回_saw认了接着推_合并提交(self):
+        self.long_way(False)
+
+    def test_main倒回和PR关了_分支没了和倒回_saw认了接着推_压成一个(self):
+        self.long_way(True)
+
+
+class Masked(Sync):
+    """名字带着项目名的文件：停下和列清单的话里哪儿都不带原字。"""
+
+    def test_名字命中的文件_整段输出哪儿都不带原字(self):
+        note = pathlib.Path(HOME) / "data/private-notes.md"; self.addCleanup(note.write_text, NOTE)
+        hide = lambda: note.write_text("- 公开词：Wicker（藤编）、Glim Kilns。\n")
+        clean = lambda got: self.assertNotRegex(got[1], "(?i)wicker|glim kilns") or got[1]
+        new = {"docs/Wicker-notes.md": "第一行\nWicker 的一句话\n", "docs/Glim Kilns/pic.png": PNG, "data/drafts/Wicker-d.md": "稿"}
+        hide(); [self.put(n, b) for n, b in new.items()]
+        out = clean(self.all()); [self.assertIn(x, out) for x in ("docs/＊ #", "docs/＊/pic.png #", "没扫")]  # 第一次推
+        self.put("data/drafts/Wicker-d.md", "清点以后改过"); self.assertIn("清点以后改过", clean(self.push("docs", "data", "memory", "MEMORY.md")))
+        for n in new: (self.h / n).unlink()
+        note.write_text(NOTE); self.put("docs/Wicker-a.md", "一"); self.put("data/drafts/Wicker-b.md", "二"); self.ok(self.all()); hide()  # GitHub 上先有了带这个名字的
+        self.put("docs/Wicker-a.md", "改了"); self.put("data/drafts/Wicker-b.md", "也改了"); [self.put(n, b) for n, b in new.items()]
+        out = clean(self.quiet(repo.look)); [self.assertIn(x, out) for x in ("改了、去掉了 2 个文件", "新文件 3 个", "也要用 --new 点名")]
+        clean(self.push("docs", "data")); (self.h / "docs/Glim Kilns/pic.png").unlink()  # 图放不了行，先拿走，剩下的放行了才走得到没点名那一步
+        out = clean(self.push()); self.put("data/public-ok.txt", "".join(l + "\n" for l in out.splitlines() if repo.OKABLE.search(l)))
+        self.assertIn("要用 --new 点到名", clean(self.push())); (self.h / "data/public-ok.txt").unlink(); self.put("docs/Glim Kilns/pic.png", PNG)
+        self.put("data/private-hold.json", '{"docs/Wicker-a.md": "x", "docs/Wicker-gone.md": "y"}'); out = clean(self.quiet(repo.look)); [self.assertIn(x, out) for x in ("这次会从仓库里去掉", "在家里找不到")]
+        self.put("data/private-hold.json", '{"docs/Wicker-a.md": "x"}'); self.put("docs/Wicker-copy.md", "改了")
+        out = clean(self.push("docs", "data")); [self.assertIn(x, out) for x in ("一字不差", "也写进扣下名单")]
+
+    def test_别的几种停下和清单_名字带项目名也打码(self):
+        note = pathlib.Path(HOME) / "data/private-notes.md"; self.addCleanup(note.write_text, NOTE); note.write_text("- 公开词：Wicker（藤编）。\n")
+        clean = lambda got: self.assertNotRegex(got[1], "(?i)wicker") or got[1]
+        self.put(CORPUS, "x\n"); self.settled()
+        def release(*named):  # 清单文件和文件名本身会被扫到：照打出来的行放行
+            for _ in range(2):  # 文件名放行了才轮到内容那几行
+                rows = [l.strip() for l in clean(self.push(*named)).splitlines() if repo.OKABLE.search(l)]
+                with open(self.h / "data/public-ok.txt", "a") as f: f.write("".join(l + "\n" for l in rows))
+        self.put("corpus/Wicker-book/doc.md", "书"); self.assertIn("没有主人点头", clean(self.quiet(repo.look))); (self.h / "corpus/Wicker-book/doc.md").unlink()
+        self.put(CORPUS, "x\nWicker-long\n"); self.put("corpus/Wicker-long/meta.json", '{"chars": 500000}'); release("corpus"); self.assertIn("超过", clean(self.push("corpus"))); (self.h / "corpus/Wicker-long/meta.json").unlink(); (self.h / "data/public-ok.txt").unlink(); self.put(CORPUS, "x\n")
+        self.put("docs/Wicker\\b.md", "x"); self.assertIn("拿不回来", clean(self.push("docs"))); (self.h / "docs/Wicker\\b.md").unlink()
+        self.put("docs/Wicker\nc.md", "x")
+        with self.assertRaisesRegex(SystemExit, "换行") as got: self.quiet(repo.look)
+        self.assertNotIn("Wicker", str(got.exception)); (self.h / "docs/Wicker\nc.md").unlink()
+        note.write_text(NOTE); self.put("docs/Wicker.md", "一"); self.ok(self.push("docs")); branch = self.mine(); self.open(branch); note.write_text("- 公开词：Wicker（藤编）。\n")
+        self.commit("main", {"docs/Wicker.md": "别人写的"}, on=self.head()); self.ok(self.pull("docs/Wicker.md")); self.put("docs/Wicker.md", "合起来的"); out = clean(self.quiet(repo.look)); self.assertIn("分支跟 main 冲突 1 个", out); self.assertIn("docs/＊ #", out)
 
 
 class Again(Sync):
@@ -928,7 +996,7 @@ class Again(Sync):
                     self.assertEqual(self.show("main", name) if name in self.names() else None, want); self.assertEqual(self.show("main", "MEMORY.md"), "又改")
 
     def test_分支上撤回_saw点名用家里的_合进main是家里的(self):
-        for squash in (False,):
+        for squash in (False, True):
             with self.subTest(squash=squash):
                 self.setUp(); base, branch = self.branch(); tip = self.commit(branch, {"SOUL.md": "甲"}, on=branch)
                 self.ok(self.saw(tip, "SOUL.md")); self.ok(self.push()); self.merge(branch, squash); self.assertEqual(self.show("main", "SOUL.md"), "乙")
@@ -998,9 +1066,9 @@ class Again(Sync):
                     (self.h / "docs/note.md").unlink(); self.ok(self.saw(tip))
                 self.ok(self.push("docs/note.md")); self.merge(branch); self.assertEqual({n for n in self.names() if n.lower() == "docs/note.md"}, {"docs/note.md"} if keep else set())
 
-    def test_saw忘掉分支之前_别人在分支上改过删过的先点名(self):
+    def forgot(self, cases):
         how_merge = {"关": None, "分支没了": None, "倒回": False}
-        for how, deed, keep in (("关", "改", "家里"), ("关", "删", "别人"), ("倒回", "改", "别人"), ("倒回", "删", "家里"), ("分支没了", "改", "家里"), ("分支没了", "删", "别人")):
+        for how, deed, keep in cases:
             with self.subTest(how=how, deed=deed):
                 self.setUp(); base = self.settled(); name = "docs/leak.md" if deed == "删" else "SOUL.md"
                 self.put(name, "我们的"); self.ok(self.push(*[name] * (deed == "删"))); branch = self.mine(); self.open(branch)
@@ -1016,9 +1084,17 @@ class Again(Sync):
                     self.ok(self.saw(base))
                 old = self.branches(); self.put("MEMORY.md", "收尾记的"); self.ok(self.push("MEMORY.md", *[name] * (deed == "删" and keep == "家里")))
                 new_branch = next((b for b in self.branches() if b not in old), None) or next(b for b in self.branches() if self.show(b, "MEMORY.md") == "收尾记的")
-                self.merge(new_branch); self.assertEqual(self.show("main", "MEMORY.md"), "收尾记的")
-                if deed == "删": self.assertEqual(name in self.names(), keep == "家里")
-                else: self.assertEqual(self.show("main", name), "我们的" if keep == "家里" else "别人写的")
+                before = self.head()
+                for squash in (False, True):
+                    self.bare("update-ref", "refs/heads/main", before); self.merge(new_branch, squash); self.assertEqual(self.show("main", "MEMORY.md"), "收尾记的")
+                    if deed == "删": self.assertEqual(name in self.names(), keep == "家里")
+                    else: self.assertEqual(self.show("main", name), "我们的" if keep == "家里" else "别人写的")
+
+    def test_saw忘掉分支之前_关了和倒回_别人在分支上改过删过的先点名(self):
+        self.forgot((("关", "改", "家里"), ("关", "删", "别人"), ("倒回", "改", "别人")))
+
+    def test_saw忘掉分支之前_倒回和分支没了_别人在分支上改过删过的先点名(self):
+        self.forgot((("倒回", "删", "家里"), ("分支没了", "改", "家里"), ("分支没了", "删", "别人")))
 
     def test_合并时的头本机取不到_停下不猜(self):
         base, branch = self.branch(); self.merge(branch, True); state, done, _ = self.prs[branch][0]; self.prs[branch] = [(state, done, "f" * 40)]

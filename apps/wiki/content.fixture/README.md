@@ -1,6 +1,6 @@
 # Wiki 静态内容包 —— 开发种子 fixture（`content.fixture/`）
 
-本目录是 **Wiki 站点的样例内容**（手写，一个 `wiki` publication 加保留的 `negentropy` 目录）。没有生成过内容时，`next build` / `pnpm dev` 读它，全新克隆也能出可用站点；测试也读它。它的顶栏结构跟线上一样：文章目录那组的一级菜单和「Negentropy」目录并存。
+本目录是 **Wiki 站点的样例内容**（手写，一个 `wiki` publication 加保留的 `negentropy` 目录）。没有生成过内容时，`next build` / `pnpm dev` 读它，全新克隆也能出可用站点；测试也读它。它的顶栏结构跟线上一样：文章目录那组的一级菜单和「Maxwell」目录并存。
 
 ## 内容根与 git 策略
 

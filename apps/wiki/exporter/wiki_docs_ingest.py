@@ -1,4 +1,4 @@
-"""仓库 ``docs/`` → wiki 保留 Publication「Negentropy」合成器。
+"""仓库 ``docs/`` → wiki 保留 Publication「Maxwell」合成器。
 
 把仓库 ``docs/`` 公开子集（``README.md`` + ``include_dirs``）合成一个 slug=``negentropy`` 的
 **保留 Publication**，由 ``export_wiki_files.py`` 跟文章目录的 publication 写进同一个内容包。

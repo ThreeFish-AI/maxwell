@@ -85,7 +85,7 @@ describe("LocalContentClient（读取静态内容包 fixture）", () => {
     ).rejects.toThrow(/publication not found/);
   });
 
-  // 保留一级目录「Negentropy」（源自仓库 docs/）的内容包契约。
+  // 保留一级目录「Maxwell」（源自仓库 docs/）的内容包契约。
   it("保留 docs 目录：'negentropy' 命中，DOCUMENT 携带非空 document_id 且正文可载", async () => {
     const pub = await wikiApi.findPublicationBySlug("negentropy");
     expect(pub).not.toBeNull();
@@ -108,7 +108,7 @@ describe("LocalContentClient（读取静态内容包 fixture）", () => {
     expect(overview.document_id).not.toBeNull();
 
     const content = await wikiApi.getEntryContent(overview.entry_id);
-    expect(content.markdown_content).toContain("熵减");
+    expect(content.markdown_content).toContain("六个技能");
   });
 
   it("getPublicationGraph 对保留 docs 目录降级为 no_kg（无 graph.json）", async () => {
