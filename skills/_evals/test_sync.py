@@ -550,6 +550,34 @@ class Kept(Sync):
         self.assertIn("没有要推的", self.ok(self.push())); self.bare("update-ref", f"refs/heads/{branch}", ours)
         self.put("MEMORY.md", "又记一笔"); self.releasable(); self.stop(self.push("MEMORY.md"), "别人的改动", "SOUL.md")
 
+    def left_behind(self, how, also={}):
+        """别人在分支 b 上改的存进家里认下（push 或 saw），b 关掉、家里改回去，再开分支 c。回 c 的头。"""
+        self.setUp(); self.settled(); self.ok(self.pull())
+        self.commit("rules/b", {"SOUL.md": "别人改的", **also}); self.open("rules/b"); self.put("SOUL.md", "别人改的")
+        for name, body in also.items(): self.put(name, body)
+        self.ok(self.saw(self.head("rules/b")) if how == "saw" else self.push())
+        self.prs["rules/b"] = [("CLOSED", "")]; self.put("SOUL.md", "甲")
+        return lambda files: (self.commit("rules/c", files), self.open("rules/c"), self.put("docs/c.md", "c"), self.put("MEMORY.md", "又记一笔"), self.releasable(), self.head("rules/c"))[-1]
+
+    def test_认过的分支关了_同样的改动又在另一条分支上_要问(self):
+        for how in ("saw", "push"):
+            with self.subTest(how=how):
+                tip = self.left_behind(how)({"SOUL.md": "别人改的", "docs/c.md": "c"})
+                self.stop(self.push("MEMORY.md", "docs"), "别人的改动", "SOUL.md"); self.assertEqual(self.head("rules/c"), tip)
+
+    def test_只在旧分支上的文件_新分支从没碰过_不算别人改的(self):
+        for how in ("saw", "push"):
+            with self.subTest(how=how):
+                self.left_behind(how, {"docs/b.md": "只在 b 上"})({"docs/c.md": "c"})
+                self.ok(self.push("MEMORY.md", "docs"))
+
+    def test_分支合进了main带来的没点头语料_不挡记看过_倒回了要问(self):
+        base, branch = self.branch(); self.commit("main", {"corpus/y/doc.md": "x"}); self.ok(self.pull())
+        made = self.bare("merge-tree", "--write-tree", branch, "main")
+        self.bare("update-ref", f"refs/heads/{branch}", self.bare("-c", "user.name=o", "-c", "user.email=o@x.y", "commit-tree", made, "-p", branch, "-p", "main", "-m", "合")); back = self.head(branch)
+        self.commit(branch, {"SOUL.md": "别人改的"}); self.put("SOUL.md", "别人改的"); self.assertIn("没有要推的", self.ok(self.push()))
+        self.bare("update-ref", f"refs/heads/{branch}", back); self.put("MEMORY.md", "又记一笔"); self.releasable(); self.stop(self.push("MEMORY.md"), "别人的改动", "SOUL.md")
+
     def test_认过的分支关了_又认另一条_合掉又被撤销就要问(self):
         for how in ("saw", "push"):  # 照提示认下，或者存进家里再推、没有要推的
             with self.subTest(how=how):

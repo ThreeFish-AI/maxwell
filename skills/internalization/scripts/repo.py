@@ -34,6 +34,7 @@ data/、memory/、MEMORY.md 另过一道清点名单 LIST（每行「blob 号<Ta
 接在哪：上次推的分支还没合就接着它（它得还指着上次推的提交或在它后面，没有已关已合的 PR），不然接开着的同步 PR 或 main。
 push 之前 main 必须就是拿回家过的那个，不是就停下让先 pull。拿回家过的 main 只有 pull 能往前挪，而且只挪到逐个文件核对过的提交（main 被倒回时 saw 让它退到分叉点）。
 分支上别人改没改，从我们最后看过的提交（上次推的、saw 认过的、push 时跟家里一样没有要推的）比到分支现在的头：改过、删掉、撤回的都算，家里不一样就停。
+“看过”只认记下它的那条分支；换了分支，从它跟 main 分叉的地方比起。
 pull 跟 git 找合并基一样定基线：家里最后认过的提交里进了 main 的那一截（见 baseline()）。扣下、没点头期间别人改过的文件记成这一版没拿过，家里不一样就先 pull。
 远端被倒回、分支没了、PR 关掉没合，停下来让主人看，看过用 saw 认。push、pull、saw 同一时间只跑一个。
 """
@@ -537,7 +538,7 @@ def state(main):
     except FileNotFoundError: note = first(got, main)
     except (OSError, ValueError): sys.exit(f"{NOTE} 读不了，停。删掉它会按上次推的记录重新推出来")
     pending = {n: [tuple(v) if v else None for v in vs] for n, vs in note.get("pending", {}).items()}
-    return types.SimpleNamespace(**got, to=note.get("to", ""), acked=note.get("acked", 0), have=set(note.get("have", [])), pending=pending, behind=set(note.get("behind", [])))
+    return types.SimpleNamespace(**got, to=note.get("to", ""), seen_on=note.get("seen_on", note.get("to", "")), acked=note.get("acked", 0), have=set(note.get("have", [])), pending=pending, behind=set(note.get("behind", [])))
 
 
 def save(st):
@@ -545,13 +546,13 @@ def save(st):
         if v := getattr(st, k): git("update-ref", f"refs/sync/{k}", v)
         else: git("update-ref", "-d", f"refs/sync/{k}")
     part = home.HOME / f"{NOTE}.part"
-    part.write_text(json.dumps({"to": st.to, "acked": st.acked, "have": sorted(st.have), "pending": st.pending, "behind": sorted(st.behind)})); part.replace(home.HOME / NOTE)
+    part.write_text(json.dumps({"to": st.to, "seen_on": st.seen_on, "acked": st.acked, "have": sorted(st.have), "pending": st.pending, "behind": sorted(st.behind)})); part.replace(home.HOME / NOTE)
 
 
 def met(st, branch, at):
-    """branch 上到 at 为止都看过了，别人又改没改从 at 比起。推过的还没拿回家时分支名不换，pull 定基线要用。"""
+    """branch 上到 at 为止都看过了，别人又改没改从 at 比起（只对这条分支算数）。推过的还没拿回家时分支名不换，pull 定基线要用。"""
     if not st.head and st.to != branch: st.to, st.acked = branch, 0
-    st.seen = at
+    st.seen, st.seen_on = at, branch
 
 
 def head_of(pr, branch):
@@ -589,22 +590,22 @@ def baseline(st, main):
     return base, unsure
 
 
-def since(st, at):
-    """分支上我们最后看过的提交，没有就从拿回家的 main 跟它分叉的地方算起。"""
-    return st.seen or st.head or st.base and git("merge-base", st.base, at, ok=(0, 1))
+def since(st, branch, at):
+    """branch 上我们最后看过的提交（认过的、推过的都只认这条分支上的），没有就从拿回家的 main 跟它分叉的地方算起。"""
+    return (st.seen_on == branch and st.seen) or (st.to == branch and st.head) or st.base and git("merge-base", st.base, at, ok=(0, 1))
 
 
-def theirs_on(st, at):
-    """分支上别人改过的：名字 → (模式, blob 号)，删掉的是 None。从我们最后看过的提交（见 met()，没有就是上次推的）比到分支现在的头，删掉、撤回的都算；
+def theirs_on(st, branch, at, every=False):
+    """分支上别人改过的（every 连没点头的语料一起）：名字 → (模式, blob 号)，删掉的是 None。从我们最后看过的提交（见 met()，没有就是上次推的）比到分支现在的头，删掉、撤回的都算；
     跟着拿回家的 main 合进去的不算；我们在分支上改过、合的时候换成 main 那一版的，是把我们的去掉了，算。"""
-    last = since(st, at); fork = st.base and last and git("merge-base", st.base, last, ok=(0, 1))
+    last = since(st, branch, at); fork = st.base and last and git("merge-base", st.base, last, ok=(0, 1))
     old, mine, now, ok = entries(fork), entries(last), entries(st.base), approved()
-    return {n: v for n, v in changed(last, at).items() if not (v == now.get(n) and mine.get(n) == old.get(n)) and not passive(n, ok)}
+    return {n: v for n, v in changed(last, at).items() if not (v == now.get(n) and mine.get(n) == old.get(n)) and (every or not passive(n, ok))}
 
 
-def lost_on(st, at):
+def lost_on(st, branch, at):
     """分支 at 上别人改过、接着用家里的会盖掉、删掉或加回去的。"""
-    theirs = theirs_on(st, at)
+    theirs = theirs_on(st, branch, at)
     if not theirs: return []
     new = entries(tree(at, st.have)[0])
     again = {fold(n) for n in new} - {fold(n) for n in entries(at)}  # 分支上整个没了、家里换了大小写还在的
@@ -620,7 +621,7 @@ def doomed(st, main):
     end = there or (head_of(max(prs, key=lambda p: p[3]), st.to) if prs else "")
     if not end or ancestor(end, main) and ancestor(st.head, end): return "", []  # 倒回到起点的，头在 main 上，可我们推的没进去
     got, now, was = entries(end), entries(main), entries(st.base and git("merge-base", st.base, main, ok=(0, 1)))  # was 是 saw 之后 pull 拿来比的那一版
-    return end, [n for n in lost_on(st, end) if not (got.get(n) == now.get(n) != was.get(n))]
+    return end, [n for n in lost_on(st, st.to, end) if not (got.get(n) == now.get(n) != was.get(n))]
 
 
 def unseen(st, main):
@@ -660,7 +661,7 @@ def where():
     pr, ever = (opened, bool(prs)) if there else (bool(branch), bool(branch))  # pr：现在开着；ever：开过
     if not stop and st.base != main: stop.append("main 往前走了，先跑 repo.py pull")  # main 上的改动、分支里合进的 main 都归 pull
     if branch and not stop:
-        hold, odd = held(), theirs_on(st, at)
+        hold, odd = held(), theirs_on(st, branch, at)
         here = hashed([n for n in odd if (home.HOME / n).is_file() and not linked(n) and not (never(n) or under(n, hold) or barred(n))])
         if theirs := sorted(n for n, v in odd.items() if v != here.get(n)):
             stop.append(f"GitHub 上有别人的改动：{few(theirs)}。在没合的分支 {branch} 上：合进 main 以后跑 repo.py pull；或者看过、要的存进家里，跑 repo.py saw {at[:9]}（家里还不一样的用 --mine 逐个点名）")
@@ -752,8 +753,8 @@ def push(why, names=()):
     got = look(why, names, pushing=True)
     if not got.go:
         if got.branch and not got.bad:
-            ok = approved()  # 家里跟分支一样就算看过，分支以后被倒回去才认得出；没点头的语料不比，别人改过就先不记
-            if not any(passive(n, ok) for n in changed(since(got.st, got.at), got.at)): met(got.st, got.branch, got.at); save(got.st)
+            ok = approved()  # 家里跟分支一样就算看过，分支以后被倒回去才认得出；没点头的语料不比，别人改过就先不记（跟着 main 合进来的不算别人改）
+            if not any(passive(n, ok) for n in theirs_on(got.st, got.branch, got.at, every=True)): met(got.st, got.branch, got.at); save(got.st)
         return got.bad
     if broke := clone(got.new): print(f"先别推：导出的树照 README 跑不通：{broke}"); return 1
     day = f"rules/{dt.date.today()}"; taken = set(git("for-each-ref", "--format=%(refname:lstrip=3)", "refs/remotes/origin").splitlines())
@@ -780,7 +781,7 @@ def saw(commit, mine=()):
     hit = [h for h in heads if len(commit) >= 7 and h.startswith(commit)]
     if not hit: sys.exit(f"对不上，没有记：GitHub 上现在是 {'、'.join(sorted(h[:9] for h in heads)) or '空的'}，你给的是 {commit}。中间又有人改过的话，先把新的改动也看一遍")
     c, tip = hit[0], got.at if got.branch else ""
-    theirs = theirs_on(st, tip) if tip else {}
+    theirs = theirs_on(st, got.branch, tip) if tip else {}
     back = st.main and not ancestor(st.main, main) or st.base and not ancestor(st.base, main)  # main 倒回或改写过
     head = st.head if st.head and not ancestor(st.head, main) else ""
     prs = states(st.to) if head and st.to else []
@@ -793,7 +794,7 @@ def saw(commit, mine=()):
     if not end and c == tip and theirs:
         if not ancestor(git("merge-base", main, tip, ok=(0, 1)), st.base):  # 认了的话，pull 会当家里见过 main 那些改动
             print(f"先别记：{got.branch} 上合进了还没拿回家的 main。先跑 repo.py pull，拿完再来认分支上的改动"); return 1
-        name, end, lost = got.branch, tip, lost_on(st, tip)
+        name, end, lost = got.branch, tip, lost_on(st, got.branch, tip)
     if missing := [n for n in lost if n not in mine]:
         print(f"先别记：分支 {name} 上别人改过这些，跟家里的不一样，接着推会用家里的盖掉：\n" + "\n".join(f"  {public_check.safe(n)}" for n in missing))
         print(f"他们那一版这样看：git --git-dir data/repos/maxwell.git show {end[:9]}:路径。要的存进家里；就用家里的，点名重跑：repo.py saw {c[:9]} --mine 路径 …"); return 1
