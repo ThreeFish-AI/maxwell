@@ -1,6 +1,7 @@
 name: 自动检查
 
 # PR 只跑改到的那几块；推进 main 和手动触发三块全跑；公开扫描每次都跑。
+# 转换程序的测试 PR 上只跑 ubuntu，macOS 那份留给推进 main 和手动触发（macOS 机器紧，排队常超过 15 分钟）。
 # 只要读权限、不用任何密钥，fork 提的 PR 跑的是同一套。
 on:
   pull_request:
@@ -104,7 +105,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-26]
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest","macos-26"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults:
