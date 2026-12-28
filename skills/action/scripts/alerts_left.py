@@ -36,6 +36,11 @@ def hit(v, rng):
     return True
 
 
+def sourced(text):
+    """这份 pnpm-workspace.yaml 里写没写包源。注释里提到的不算。"""
+    return SOURCED.search(re.sub(r"""("(?:\\.|[^"\\\n])*"|'[^'\n]*')|(?<!\S)#.*""", lambda m: m[1] or "", text.lstrip("\ufeff")))
+
+
 def unparsed(name):
     sys.exit(f"{name} 里写了包源（registry、registries 或 namedRegistries），这种写法还不解析：停下不查，一个包名也没发")
 
@@ -46,8 +51,8 @@ def registries(path, root):
     d, root = pathlib.Path(path).resolve().parent, pathlib.Path(root).resolve()
     dirs = [d, *(p for p in d.parents if p.is_relative_to(root))]
     for f in (p / "pnpm-workspace.yaml" for p in dirs):
-        if f.is_file() and SOURCED.search(f.read_text(errors="replace")): unparsed(f.relative_to(root) if f.is_relative_to(root) else f)
-    return dict(x for d in reversed(dirs) if (d / ".npmrc").is_file() for x in REGISTRY.findall((d / ".npmrc").read_text(errors="replace")))
+        if f.is_file() and sourced(f.read_text(errors="replace")): unparsed(f.relative_to(root) if f.is_relative_to(root) else f)
+    return dict(x for d in reversed(dirs) if (d / ".npmrc").is_file() for x in REGISTRY.findall((d / ".npmrc").read_text(encoding="utf-8-sig", errors="replace")))
 
 
 def packages(path, root="."):
@@ -63,6 +68,7 @@ def packages(path, root="."):
         seen = out or "version" in data and not any(isinstance(x, dict) for v in data.values() if isinstance(v, list) for x in v)  # 后半是真的空
     else:
         if v := re.search(r"(?m)^lockfileVersion:[ \t]*'?(5[.\d]*)", text): sys.exit(f"{path} 是 lockfileVersion {v[1]}（pnpm 7 及更早写的），这种认不了：用新版 pnpm 重新生成再查")
+        text = re.sub(r"(?m)^  \? (.*)\n  : ", r"  \1:\n    ", text)  # 超过 1024 字符的键，YAML 写成「? 键」换行「: 值」
         rules, listed, entries, odd = registries(path, root), {}, 0, []
         for section in ("packages", "snapshots"):  # 来源写在 packages 里；只在 snapshots 里出现的也算装着
             for part in re.findall(rf"(?ms)^{section}:\n(.*?)(?=^\S|\Z)", text):
@@ -169,14 +175,14 @@ def lockfiles_of(repo, into):
     def fetch(path):
         body, bad = api(f"repos/{repo}/git/blobs/{blobs[path]}", "-H", "Accept: application/vnd.github.raw+json")
         if bad: sys.exit(f"{path} 没取到：{bad}")
-        return body
+        return body.lstrip("\ufeff")
     for path in blobs:
         p = pathlib.PurePosixPath(path)
         if p.name not in ("uv.lock", "pnpm-lock.yaml"): continue
         f = pathlib.Path(into, str(len(out)), p.name); f.parent.mkdir(); f.write_text(fetch(path)); out.append((str(f), path))
         if p.name == "pnpm-lock.yaml":
             for up in p.parents:
-                if (ws := str(up / "pnpm-workspace.yaml")) in blobs and SOURCED.search(fetch(ws)): unparsed(ws)
+                if (ws := str(up / "pnpm-workspace.yaml")) in blobs and sourced(fetch(ws)): unparsed(ws)
             found = [x for up in reversed(p.parents) if (rc := str(up / ".npmrc")) in blobs for x in REGISTRY.findall(fetch(rc))]
             (f.parent / ".npmrc").write_text("".join(f"{scope}{':' if scope else ''}registry={url}\n" for scope, url in found))
     return out

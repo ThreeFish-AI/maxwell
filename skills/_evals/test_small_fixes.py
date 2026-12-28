@@ -572,6 +572,13 @@ class Private(unittest.TestCase):
             self.assertEqual((code != 0, asked), (True, []), (body, out)); self.assertIn("pnpm-workspace.yaml", out); self.assertNotIn("myco.example", out)
         self.assertEqual(run_osv({"pnpm-lock.yaml": lock, "pnpm-workspace.yaml": "packages:\n  - apps/*\n# registry: https://old.example/\nstrictDepBuilds: true\n"})[2], ["@myco/thing", "next"])
 
+    def test_注释里提到_registry_的不停_带_BOM_的认得出(self):
+        lock = pnpm_lock(("'@myco/thing@1.0.0'", "integrity: sha512-x"))
+        for body in ("# hosts, registry: see docs\npackages:\n  - apps/*\n", "packages:\n  - apps/*  # {registry: x}\n"):
+            self.assertEqual(run_osv({"pnpm-lock.yaml": lock, "pnpm-workspace.yaml": body})[2], ["@myco/thing"], body)
+        for files in ({"pnpm-workspace.yaml": "\ufeffregistries:\n  '@myco': https://npm.myco.example/\n"}, {".npmrc": "\ufeff@myco:registry=https://npm.myco.example/\n"}):
+            code, out, asked = run_osv({"pnpm-lock.yaml": lock, **files}); self.assertEqual(asked, [], (files, out))
+
     def test_每周那段见到_workspace_里的源算没查成(self):
         files = {"web/pnpm-lock.yaml": pnpm_lock(("next@16.2.1", "integrity: sha512-x")), "pnpm-workspace.yaml": "registries:\n  '@myco': https://npm.myco.example/\n"}
         paths, asked = list(files), []
@@ -625,6 +632,11 @@ class Unread(unittest.TestCase):
             self.assertEqual((code != 0, asked), (True, []), out); self.assertIn("pnpm-lock.yaml", out); self.assertIn(said, out)
         code, out, asked = run_osv({"uv.lock": uv_lock(("a", "1.0", PYPI)) + '[[package]]\nversion = "1.0"\n'})
         self.assertEqual((code != 0, asked), (True, []), out); self.assertIn("uv.lock", out); self.assertNotIn("Traceback", out)
+
+    def test_超长键的写法认得出(self):
+        long = "eslint-config-x@1.0.0(" + "p" * 1100 + "@1.0.0)"
+        text = pnpm_lock(("next@16.2.1", "integrity: sha512-x")).replace("packages:\n\n", f"packages:\n\n  ? '{long}'\n  : resolution: {{integrity: sha512-x}}\n\n").replace("snapshots: {}\n", f"snapshots:\n\n  ? '{long}'\n  : dependencies:\n      next: 16.2.1\n")
+        code, out, asked = run_osv({"pnpm-lock.yaml": text}); self.assertEqual((code, asked), (0, ["eslint-config-x", "next"]), out)
 
     def test_真的没有依赖的不算(self):
         code, out, asked = run_osv({"pnpm-lock.yaml": EMPTY_PNPM, "api/uv.lock": 'version = 1\nrequires-python = ">=3.12"\n'})
