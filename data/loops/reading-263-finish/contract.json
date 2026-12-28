@@ -1,0 +1,29 @@
+{
+ "name": "reading-263-finish",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/negentropy",
+ "base_ref": "e1499027a15c9cb58254cb7acb170a2731c7627d",
+ "base": "e1499027a15c9cb58254cb7acb170a2731c7627d",
+ "goal": "精读 263 收尾：最后一轮改过和新加的 51 句照现稿重核过，三道没过的题复测通过，有运行回执；文章仍过原来的 17 项。",
+ "out_of_scope": "不加新内容、不改结论和结构，不重做没坏的环节；不改 guided-learn 和别的精读；docs/ 里只动这一篇；不推送，不开 PR。",
+ "check": "python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/reading-263/check.py",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml",
+  "docs/research/self-evolution/assets/rewriting_rules_lab.py"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/reading-263/check.py": "82dc80cfe85733b5b553d4162c717daef1cff9da6f87266ceb98f5a2728edad1"
+ },
+ "rounds": 3,
+ "usd": 12.0,
+ "until": null,
+ "created": "2026-12-27T16:51:27"
+}

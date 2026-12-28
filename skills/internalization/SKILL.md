@@ -48,7 +48,7 @@ description: 收录 PDF 和网页进语料库、精读一份材料、记住偏�
 6. `MEMO check '<那一行>'` 查重。意思一样就不写；矛盾就替换旧行；分不清哪条对，两条都给主人看。
 7. 写完用主人会怎么问的词跑 `MEMO find`，排在前三才算记住。
 
-写到哪、先改还是先问，照 `SOUL.md` 的「跟着你改」：
+怎么改、写到哪，照 `SOUL.md` 的「边干边改」：
 
 - **记忆**：`MEMORY.md` 一行一条，新的在前。说不完三行的写进 `memory/<主题>.md`，在 `MEMORY.md` 留一行指针。
 - **规矩**：动 `SOUL.md`、Skill 或设置之前，先跑 `python3 skills/internalization/scripts/home.py snap --why '改什么'` 留底，改坏了用它的 `diff` 和 `restore` 退回。改完拿旧说法的关键词搜一遍 `SOUL.md`、`MEMORY.md`、`skills/` 和 `data/plan/`，说法不一的一起对齐。
@@ -61,8 +61,8 @@ description: 收录 PDF 和网页进语料库、精读一份材料、记住偏�
 
 先跑 `python3 skills/internalization/scripts/home.py doctor`，「要看」的先处理。
 
-`MEMO said` 列出主人近 7 天亲口说过的话。逐句跟 `SOUL.md`、`MEMORY.md` 和 Skill 对：以后还算数却没写进去的，写了但说法打架的，照「跟着你改」补上。
+`MEMO said` 列出主人近 7 天亲口说过的话，跟 `SOUL.md`、`MEMORY.md` 和 Skill 对，找漏记的和说法打架的。`MEMO weekly` 列出总大小，路径失效、互相重复、太久没更新、太长的行，和 Skill 里对不上脚本的命令。超过 15 KB 就减：只有一个 Skill 用得上的行，挪进那个 Skill。
 
-`MEMO weekly` 列出路径失效、互相重复、太久没更新、太长的行。逐条给建议：改、并、删还是留，一句理由。主人点头的才动手，不自动删。
+挑最要紧的，最多动三处，照「边干边改」改，剩下的下周再说。「边干边改」里要主人明说才改的，只提不改。
 
-过关：再跑一遍，剩下的每条都是主人说要留的。
+过关：再跑一遍 `MEMO weekly`，原来超了 15 KB 的比收之前小，没超的加完也没超。

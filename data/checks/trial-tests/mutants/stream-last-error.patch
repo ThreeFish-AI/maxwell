@@ -1,0 +1,13 @@
+diff --git a/src/coding/proxy/routing/executor.py b/src/coding/proxy/routing/executor.py
+index 180ab9c..f812310 100644
+--- a/src/coding/proxy/routing/executor.py
++++ b/src/coding/proxy/routing/executor.py
+@@ -1229,8 +1229,6 @@ class _RouteExecutor:
+                     continue
+                 raise
+ 
+-        if last_exc:
+-            raise last_exc
+         raise NoCompatibleVendorError(
+             _no_compatible_message(incompatible_reasons, bound_model),
+             reasons=incompatible_reasons,

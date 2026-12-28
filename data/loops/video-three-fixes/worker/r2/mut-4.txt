@@ -1,0 +1,70 @@
+没改坏：绿  ...............s.......................................................  [100%]
+只报头一句：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_following_the_advice_recovers[junk+junk-neutral]
+        test_following_the_advice_recovers[junk+junk-story]
+不叫删这几句已加速的 mp3：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_following_the_advice_recovers[junk+junk-neutral]
+        test_following_the_advice_recovers[junk+junk-story]
+不叫删 .tempo：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_following_the_advice_recovers[junk+junk-neutral]
+        test_following_the_advice_recovers[junk+junk-story]
+库里坏的不叫删：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_following_the_advice_recovers[junk+junk-neutral]
+        test_following_the_advice_recovers[junk+junk-story]
+整集都缺也走删文件那条路：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_whole_episode_missing_never_advises_deleting[env-unset]
+        test_whole_episode_missing_never_advises_deleting[renamed]
+没有摘要的句子当成库里没有：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_following_the_advice_recovers[missing+rest-no-sha-neutral]
+        test_following_the_advice_recovers[missing+rest-no-sha-story]
+没有摘要的句子当成库里有：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_whole_episode_missing_never_advises_deleting[junk-sha]
+        test_whole_episode_missing_never_advises_deleting[no-sha]
+库里坏的当成库里没有：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_following_the_advice_recovers[all-junk-neutral]
+        test_following_the_advice_recovers[all-junk-story]
+整集缺时不提读不出的 .sha：红  FAILED tests/test_tempo_audio.py::test_whole_episode_missing_never_advises_deleting[junk-sha]
+        test_whole_episode_missing_never_advises_deleting[junk-sha]
+目录进不去说成一句没有：红  FAILED tests/test_tempo_audio.py::test_whole_episode_missing_never_advises_deleting[no-enter]
+        test_whole_episode_missing_never_advises_deleting[no-enter]
+整集缺、没有 .sha 时不看标记：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_whole_episode_missing_never_advises_deleting[junk-sha]
+        test_whole_episode_missing_never_advises_deleting[no-sha]
+目录读不了说成一句没有：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_whole_episode_missing_never_advises_deleting[root-shut]
+        test_whole_episode_missing_never_advises_deleting[unreadable]
+库读不了当成缺了：红  FAILED tests/test_tempo_audio.py::test_whole_episode_missing_never_advises_deleting[no-enter]
+        test_whole_episode_missing_never_advises_deleting[no-enter]
+打不开也照样叫人删：红  FAILED tests/test_tempo_audio.py::test_system_error_does_not_advise_deleting
+        test_system_error_does_not_advise_deleting
+缺的不先让人确认地方：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_following_the_advice_recovers[missing+junk-neutral]
+        test_following_the_advice_recovers[missing+junk-story]
+没标记的一律当 1.0×：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_mp3_without_marker_is_kept_only_when_still_raw[all-wiped]
+        test_mp3_without_marker_is_kept_only_when_still_raw[two-wiped]
+没标记的一律当加过速：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_mp3_without_marker_is_kept_only_when_still_raw[not-sped]
+        test_mp3_without_marker_is_kept_only_when_still_raw[restored]
+集里坏的不单列（tts 会读）：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_mp3_without_marker_is_kept_only_when_still_raw[all-wiped]
+        test_mp3_without_marker_is_kept_only_when_still_raw[not-sped]
+.sha 没了就不看库里存过的：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_following_the_advice_recovers[junk+no-sha-neutral]
+        test_following_the_advice_recovers[junk+no-sha-story]
+邻档没了当成 raw 没了：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_following_the_advice_recovers[two-sidecars-neutral]
+        test_following_the_advice_recovers[two-sidecars-story]
+整集没 .sha 逐句刷屏：红  FAILED tests/test_tempo_audio.py::test_episode_never_dubbed_is_one_line - Ass...
+        test_episode_never_dubbed_is_one_line
+整集缺时不拦着直接跑 tts：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_whole_episode_missing_never_advises_deleting[env-unset]
+        test_whole_episode_missing_never_advises_deleting[renamed]
+--check 不扫就报：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_following_the_advice_recovers[junk+junk-neutral]
+        test_following_the_advice_recovers[junk+junk-story]
+对照：只改一处措辞：绿  ...............s.......................................................  [100%]
+上一版脚本配新用例：红  !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+        test_apply_rejects_when_one_raw_missing_leaves_no_half_state
+        test_following_the_advice_recovers[junk+junk-neutral]
+97 秒

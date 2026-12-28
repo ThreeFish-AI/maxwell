@@ -1,0 +1,15 @@
+{
+  "score": 93,
+  "goal_met": true,
+  "evidence": "跳转测试（tests/unit/scripts/redirects.test.ts:100-120）：原样 13 条过；拆掉 check 模式的 throw、拆掉「要去的页不存在」、让 packPages 不看条目，三次缺页用例都变红；导出份整套 `Tests  141 passed (141)`。图标：logo.png 512×512 RGBA 全不透明，favicon.ico 为 16/32/48/64/128/256 六档 RGBA，各档与 logo.png 的 Lanczos 缩图逐像素一致；与本机 Chrome 渲染的 data/brand/icon-7c.svg 目视同一张图，差异在抗锯齿边缘；两个文件的 PNG 只有 IHDR/IDAT/IEND，无元数据；页面代码只引用 /logo.png。合并：git merge-tree 重算的树与 e87fd25^{tree} 相同（9d3468da…），三个点名文件 merge-file 冲突数均为 0，两边内容没丢。本轮补丁、42f61c5 和 e87fd25 的提交说明未查到公司名、本机路径、密钥串。I-027 新步骤实测（最小 Next 16.4.1 工程）：仓库里的 favicon.ico 构建通过；按步骤做出的 RGB 版报 `Format error decoding Ico: The PNG is not in RGBA format!`。",
+  "cause": "目标已达到。扣分在 docs/.agents/issue.md 新加的第 4 步漏记了转 RGBA 这一步，仓库里的两个图标文件本身没问题。",
+  "lesson": "记做法时抄实际敲过的命令，并照着重做一遍、过一次 next build，再写进踩坑记录。",
+  "issues": [
+    {
+      "where": "docs/.agents/issue.md:912",
+      "problem": "下次换图标的人照第 4 步做会构建失败：隔离浏览器截出的 PNG 是 RGB（/private/tmp/bot-docs-shots/icon-*.png 和本机 Chrome 按 SVG 截的都是），第 4 步又说不用 padding，不会顺手转 RGBA，Pillow 写出的 ICO 每档都是 RGB，next build 报 `The PNG is not in RGBA format!`。同一张截图只加 .convert('RGBA') 就能过。",
+      "severity": "要改",
+      "fix": "第 4 步写出实际命令：im = Image.open(截图).convert('RGBA'); im.save('public/logo.png'); im.save('src/app/favicon.ico', format='ICO', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])。下面后续防范第 1 条的 file 自检加一句：每档须是 8-bit/color RGBA。"
+    }
+  ]
+}

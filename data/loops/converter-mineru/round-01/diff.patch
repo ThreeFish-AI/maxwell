@@ -1,0 +1,512 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 33e7c09fb..e97af14d3 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,12 @@
+ 
+ ## [Unreleased]
+ 
++### 点名 mineru 转 PDF：只转要的那几页，正文引用的图都交出来（I-280，2026-12-27）
++
++- `parse-pdf -m mineru --page-start 3 --page-end 4` 以前会把第 5 页也转出来，整篇按段转时每个接缝重复一页；现在传给 MinerU 的结束页减一，空范围不再启动 MinerU。`auto` 的公式阶段也用 mineru，一并受益。
++- 正文引用的图以前一张都存不下来，现在都落在正文旁边的 `images/`，包括图表、印章、没认出内容的表格与公式截图，以及表格格子里嵌的图。文件名沿用 MinerU 的哈希名，分段转进同一个目录不会互相盖掉。
++- 主应用经 MCP 点名 mineru 时还拿不到图，这次没有改，详见 [I-280](docs/.agents/issue.md#I-280)。
++
+ ### 配音提速只留 vibe-video 一份实现（I-268，2026-12-26）
+ 
+ - `apps/negentropy-influence/scripts/tempo_audio.py` 由 322 行实现换成 54 行转发，干活的是 vibe-video 的 `scripts/tempo_audio.py`；`claude-code-harness` 二十集 README 的命令一条不改，已经提速过的音频不会重做。
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py b/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py
+index dba8d13c8..25869384b 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py
+@@ -7,11 +7,11 @@
+ ``convert()`` 安全返回 ``None``，由上层 ``PDFProcessor`` 自动切换至
+ 其他可用路径。
+ 
+-MinerU 输出结构（v2.x+）：
+-    输出目录/
+-    ├── content_list.json          # 结构化内容列表（含 text/table/image/equation 类型）
+-    └── auto/                      # 自动生成的 Markdown 文件
+-        └── <filename>.md
++MinerU 输出结构（v3.x）：
++    输出目录/<文档名>/<后端目录>/     # 后端目录：auto、vlm 或 hybrid_auto
++    ├── <文档名>.md
++    ├── <文档名>_content_list.json  # 结构化内容列表（含 text/table/image/equation 类型）
++    └── images/                    # 正文与 img_path 都以 images/<sha256>.jpg 引用
+ 
+ 设计模式参考: 与 ``docling_engine.py`` 保持对称结构，便于上层统一调度。
+ """
+@@ -28,6 +28,10 @@ from typing import Any, Dict, List, Optional, Tuple
+ 
+ logger = logging.getLogger(__name__)
+ 
++# 正文引用的本地图：``![](images/x.jpg)`` 与表格 HTML 里的 ``<img src="images/x.jpg"/>``。
++# 正文来自 PDF、不可信，文件名不许带路径分隔符，免得借 ``../`` 读到别处。
++_LOCAL_IMAGE_REF_RE = re.compile(r'(?:\]\(|\bsrc=")(images/[^/\\()"\s]+)')
++
+ 
+ # ---------------------------------------------------------------------------
+ # 数据类：标准化 MinerU 输出
+@@ -341,6 +345,11 @@ class MinerUEngine:
+             logger.debug("MinerU 不可用，跳过转换")
+             return None
+ 
++        # 空范围减一后会变成 -1，MinerU 的 Python API 把它当成「转到最后一页」
++        if page_range is not None and page_range[0] >= page_range[1]:
++            logger.warning("MinerU 页码范围为空，跳过转换: %s", page_range)
++            return None
++
+         # 确保输出目录存在
+         output_dir = self._ensure_output_dir()
+ 
+@@ -405,8 +414,9 @@ class MinerUEngine:
+ 
+             # 页码范围处理
+             if page_range is not None:
+-                api_kwargs["start_page_id"] = page_range[0]
+-                api_kwargs["end_page_id"] = page_range[1]
++                start, last = self._to_inclusive_range(page_range)
++                api_kwargs["start_page_id"] = start
++                api_kwargs["end_page_id"] = last
+ 
+             logger.info(
+                 "MinerU Python API 调用: path=%s, backend=%s, output=%s",
+@@ -438,7 +448,7 @@ class MinerUEngine:
+         调用命令格式：
+             ``mineru -p <input> -o <output_dir> -b <backend>``
+ 
+-        可选页码范围（MinerU v3.x）：
++        可选页码范围（MinerU v3.x，0-based，``--end`` 那一页算在内）：
+             ``mineru -p <input> -o <output_dir> -b <backend> --start N --end N``
+ 
+         容错策略：
+@@ -503,10 +513,16 @@ class MinerUEngine:
+         """构建 MinerU CLI 命令行。"""
+         cmd = ["mineru", "-p", pdf_path, "-o", str(output_dir), "-b", backend]
+         if page_range is not None:
+-            cmd.extend(["--start", str(page_range[0])])
+-            cmd.extend(["--end", str(page_range[1])])
++            start, last = self._to_inclusive_range(page_range)
++            cmd.extend(["--start", str(start), "--end", str(last)])
+         return cmd
+ 
++    @staticmethod
++    def _to_inclusive_range(page_range: Tuple[int, int]) -> Tuple[int, int]:
++        """不含结束页的 ``(start, end)`` → MinerU 的 (首页, 末页)，末页算在内。"""
++        start, end = page_range
++        return start, end - 1
++
+     def _handle_cli_failure(
+         self,
+         result: subprocess.CompletedProcess,
+@@ -618,15 +634,9 @@ class MinerUEngine:
+     ) -> Optional[MinerUConversionResult]:
+         """将 MinerU 输出归一化为 ``MinerUConversionResult``。
+ 
+-        MinerU 输出目录结构（v2.x+）：
+-            output_dir/
+-            ├── content_list.json   # 结构化内容列表
+-            └── auto/               # Markdown 输出
+-                └── <name>.md
+-
+-        解析流程：
++        输出目录结构见模块说明。解析流程：
+             1. 读取 ``content_list.json`` 获取结构化数据
+-            2. 读取 ``auto/`` 目录下的 Markdown 文件获取完整文本
++            2. 读取 Markdown 文件获取完整文本
+             3. 从 content_list 中提取表格、公式、图片等结构化元素
+ 
+         Args:
+@@ -664,7 +674,7 @@ class MinerUEngine:
+         # 提取结构化元素
+         tables = self._extract_tables(content_list)
+         formulas = self._extract_formulas(content_list, markdown)
+-        images = self._extract_images(content_list, output_dir)
++        images = self._extract_images(content_list, content_list_path.parent, markdown)
+         code_blocks = self._extract_code_blocks(content_list)
+ 
+         # 提取元数据
+@@ -1002,25 +1012,31 @@ class MinerUEngine:
+     def _extract_images(
+         self,
+         content_list: List[Dict[str, Any]],
+-        output_dir: Path,
++        base_dir: Path,
++        markdown: str = "",
+     ) -> List[MinerUImage]:
+-        """从 content_list 提取图片信息。
++        """提取图片信息：content_list 的 image 条目，加上正文引用的其余图片。
+ 
+-        MinerU content_list 中 type="image" 的条目包含图片路径和元数据。
+-        图片文件通常保存在输出目录的 ``images/`` 子目录中。
++        图表、印章、没认出内容的表格与公式（拿截图顶上）归在别的 type 下，
++        表格里嵌的图没有单独条目，但正文都会引用，不交出来就是死链。
+ 
+         Args:
+             content_list: MinerU content_list.json 内容。
+-            output_dir: MinerU 输出根目录（用于解析图片相对路径）。
++            base_dir: content_list.json 所在目录，``img_path`` 相对于它。
++            markdown: MinerU 输出的 Markdown 文本。
+ 
+         Returns:
+             提取的图片列表。
+         """
+         images: List[MinerUImage] = []
+ 
+-        for item in content_list:
+-            if item.get("type") != "image":
+-                continue
++        items = [item for item in content_list if item.get("type") == "image"]
++        listed = {item.get("img_path") for item in items}
++        for ref in dict.fromkeys(_LOCAL_IMAGE_REF_RE.findall(markdown)):
++            if ref not in listed and (base_dir / ref).is_file():
++                items.append({"img_path": ref})
++
++        for item in items:
+             try:
+                 page_no = item.get("page_no", None)
+                 caption = item.get("text", "")
+@@ -1039,16 +1055,21 @@ class MinerUEngine:
+                     if img_p.is_absolute():
+                         local_path = str(img_p)
+                     else:
+-                        # 相对于输出目录
++                        # 相对于 content_list.json 所在目录
+                         candidates = [
+-                            output_dir / img_path,
+-                            output_dir / "images" / img_path,
+-                            output_dir / "auto" / img_path,
++                            base_dir / img_path,
++                            base_dir / "images" / img_path,
++                            base_dir / "auto" / img_path,
+                         ]
+                         for candidate in candidates:
+                             if candidate.exists():
+                                 local_path = str(candidate)
+                                 break
++                        else:
++                            logger.warning(
++                                "MinerU 图片未找到，正文里的链接会失效: %s",
++                                base_dir / img_path,
++                            )
+ 
+                 # 尝试读取图片尺寸
+                 width, height = self._read_image_dimensions(local_path)
+diff --git a/apps/negentropy-perceives/tests/unit/test_mineru_engine.py b/apps/negentropy-perceives/tests/unit/test_mineru_engine.py
+index 6f84f7357..a3be49936 100644
+--- a/apps/negentropy-perceives/tests/unit/test_mineru_engine.py
++++ b/apps/negentropy-perceives/tests/unit/test_mineru_engine.py
+@@ -8,10 +8,15 @@
+ - content_list.json 输出归一化
+ - 结构化元素提取（表格、公式、图片）
+ - PDFProcessor 的 mineru/marker 方法调度
++- 假的 mineru 命令：不装 MinerU 也走完整条 convert()
+ """
+ 
+ import json
++import os
++import re
++import sys
+ import tempfile
++import types
+ from pathlib import Path
+ from unittest.mock import patch
+ 
+@@ -776,6 +781,270 @@ class TestPDFProcessorMinerUIntegration:
+             Path(pdf_path).unlink(missing_ok=True)
+ 
+ 
++# ============================================================
++# 假的 mineru 命令：整条 convert() 走一遍
++# ============================================================
++# 照 MinerU 3.x 的规矩产出：页码从 0 数、--end 那一页算在内、范围为空就报错退出；
++# 产物在 <输出>/<文档名>/<后端目录>/ 下，page_idx 从这一段的首页重新数起，
++# 图在同级 images/ 里，名字由整页内容、段内页号和位置算出来。
++# 表格都有整表截图：认出内容的写成 HTML，正文只引用格子里嵌的图；没认出的拿截图顶上。
++# 「PDF」是一份 JSON：外层是页，内层是这一页的块。
++_FAKE_MINERU = """\
++import argparse
++import hashlib
++import json
++import sys
++from pathlib import Path
++
++parser = argparse.ArgumentParser()
++parser.add_argument("-p", type=Path)
++parser.add_argument("-o", type=Path)
++parser.add_argument("-b")
++parser.add_argument("--start", type=int, default=0)
++parser.add_argument("--end", type=int)
++args = parser.parse_args()
++
++pages = json.loads(args.p.read_text(encoding="utf-8"))
++last = len(pages) - 1 if args.end is None else min(args.end, len(pages) - 1)
++if not 0 <= args.start <= last:
++    sys.exit("Requested page range is empty")
++
++backend_dir = {"pipeline": "auto", "vlm": "vlm", "hybrid": "hybrid_auto"}
++out = args.o / args.p.stem / backend_dir[args.b.split("-")[0]]
++(out / "images").mkdir(parents=True)
++
++
++def save_image(key, pixels):
++    path = f"images/{hashlib.sha256(key.encode()).hexdigest()}.jpg"
++    (out / path).write_text(pixels, encoding="utf-8")
++    return path
++
++
++markdown, content_list = [], []
++for page_idx, blocks in enumerate(pages[args.start : last + 1]):
++    page = json.dumps(blocks)
++    for position, block in enumerate(blocks):
++        item = {"type": block["type"], "page_idx": page_idx}
++        key = f"{block['type']}/{page}_{page_idx}_{position}"
++        if block["type"] == "text":
++            item["text"] = block["text"]
++            markdown.append(block["text"])
++        else:
++            item["img_path"] = save_image(key, block["pixels"])
++            if "cell" in block:
++                cell = save_image(f"cell/{key}", block["cell"])
++                item["table_body"] = f'<table><tr><td><img src="{cell}"/></td></tr></table>'
++                markdown.append(item["table_body"])
++            else:
++                markdown.append(f"![]({item['img_path']})")
++        content_list.append(item)
++
++name = args.p.stem
++(out / f"{name}.md").write_text("\\n\\n".join(markdown), encoding="utf-8")
++(out / f"{name}_content_list.json").write_text(
++    json.dumps(content_list), encoding="utf-8"
++)
++"""
++
++
++@pytest.fixture
++def fake_mineru(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
++    """把假的 ``mineru`` 放到 PATH 最前面；本机装没装 MinerU 都不影响结果。"""
++    bin_dir = tmp_path / "bin"
++    bin_dir.mkdir()
++    command = bin_dir / "mineru"
++    command.write_text(f"#!{sys.executable}\n{_FAKE_MINERU}", encoding="utf-8")
++    command.chmod(0o755)
++    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
++    monkeypatch.setitem(sys.modules, "mineru", None)
++    monkeypatch.setattr(MinerUEngine, "is_available", staticmethod(lambda: True))
++    # 失败时引擎会 pkill 整机的 mineru-api，测试里不能真杀
++    monkeypatch.setattr(
++        MinerUEngine, "_cleanup_residual_processes", staticmethod(lambda: None)
++    )
++
++
++@pytest.mark.skipif(
++    sys.platform == "win32", reason="Windows 按名字只找 .exe，放不了脚本当假命令"
++)
++@pytest.mark.usefixtures("fake_mineru")
++class TestMinerUConvertWithFakeCommand:
++    """假的 ``mineru`` 命令配真的 ``convert()``：参数、产物目录、归一化一起验。"""
++
++    @staticmethod
++    def _write_pdf(tmp_path: Path, pages: list) -> str:
++        pdf = tmp_path / "paper.pdf"
++        pdf.write_text(json.dumps(pages), encoding="utf-8")
++        return str(pdf)
++
++    @pytest.fixture
++    def six_pages(self, tmp_path: Path) -> str:
++        return self._write_pdf(
++            tmp_path,
++            [[{"type": "text", "text": f"第 {n} 页正文"}] for n in range(1, 7)],
++        )
++
++    @pytest.mark.parametrize(
++        ("page_range", "expected"),
++        [
++            ((3, 4), [4]),
++            ((0, 3), [1, 2, 3]),
++            ((4, 99), [5, 6]),
++            (None, [1, 2, 3, 4, 5, 6]),
++        ],
++    )
++    def test_converts_only_requested_pages(
++        self, six_pages: str, tmp_path: Path, page_range, expected: list[int]
++    ) -> None:
++        """page_range 不含结束页，MinerU 的 --end 含：转出来的页要正好对上。"""
++        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
++        result = engine.convert(six_pages, page_range=page_range)
++
++        assert result is not None
++        assert [int(n) for n in re.findall(r"第 (\d) 页", result.markdown)] == expected
++
++    def test_consecutive_ranges_join_without_repeated_pages(
++        self, six_pages: str, tmp_path: Path
++    ) -> None:
++        """整篇按段转再拼起来，接缝处不重页也不漏页。"""
++        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
++        parts = [
++            engine.convert(six_pages, page_range=r) for r in [(0, 2), (2, 4), (4, 6)]
++        ]
++
++        joined = "\n".join(part.markdown for part in parts if part is not None)
++        assert [int(n) for n in re.findall(r"第 (\d) 页", joined)] == [1, 2, 3, 4, 5, 6]
++
++    def test_empty_range_never_launches_mineru(
++        self, six_pages: str, tmp_path: Path
++    ) -> None:
++        """(0, 0) 减一后是 -1，Python API 会当成转到最后一页，得在启动前拦下。"""
++        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
++        assert engine.convert(six_pages, page_range=(3, 3)) is None
++        assert engine.convert(six_pages, page_range=(0, 0)) is None
++        assert not (tmp_path / "out").exists()
++
++    @staticmethod
++    def _save_like_cli(result: MinerUConversionResult, dest: Path) -> list[Path]:
++        """照命令行的走法把图拷到正文旁边，返回正文引用的每张图该在的位置。"""
++        from negentropy.perceives.cli.commands.parse_pdf import _copy_image_assets
++        from negentropy.perceives.pdf.processor import PDFProcessor
++
++        built = PDFProcessor(enable_enhanced_features=False)._build_result_from_engine(
++            result, "mineru", "paper.pdf", False, "markdown"
++        )
++        _copy_image_assets(types.SimpleNamespace(**built), str(dest / "paper.md"))
++        refs = re.findall(r'(?:!\[\]\(|<img src=")([^")]+)', built["markdown"])
++        return [dest / ref for ref in refs]
++
++    @pytest.mark.parametrize(
++        "backend", ["pipeline", "vlm-auto-engine", "hybrid-auto-engine"]
++    )
++    def test_images_land_next_to_markdown(self, tmp_path: Path, backend: str) -> None:
++        """图在 <文档名>/<后端目录>/images/ 里，三种后端的目录名各不相同。"""
++        pdf = self._write_pdf(tmp_path, [[{"type": "image", "pixels": "图 1"}]])
++        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend=backend)
++        result = engine.convert(pdf)
++
++        assert result is not None
++        (saved,) = self._save_like_cli(result, tmp_path)
++        assert saved.read_text(encoding="utf-8") == "图 1"
++
++    def test_images_of_two_ranges_do_not_overwrite_each_other(
++        self, tmp_path: Path
++    ) -> None:
++        """两段的首图段内页号与位置都一样，落到同一个 images/ 也不能互相盖掉。"""
++        pdf = self._write_pdf(
++            tmp_path, [[{"type": "image", "pixels": f"图 {n}"}] for n in (1, 2)]
++        )
++        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
++        saved = []
++        for page_range in [(0, 1), (1, 2)]:
++            result = engine.convert(pdf, page_range=page_range)
++            assert result is not None
++            saved += self._save_like_cli(result, tmp_path)
++
++        assert [p.read_text(encoding="utf-8") for p in saved] == ["图 1", "图 2"]
++
++    def test_every_image_referenced_by_markdown_is_delivered(
++        self, tmp_path: Path
++    ) -> None:
++        """图表、没认出内容的表格、格子里嵌的图都不归 image 类型，正文照样引用。"""
++        pdf = self._write_pdf(
++            tmp_path,
++            [
++                [
++                    {"type": "image", "pixels": "照片"},
++                    {"type": "chart", "pixels": "柱状图"},
++                    {"type": "table", "pixels": "没认出内容的表格"},
++                    {"type": "table", "pixels": "整表截图", "cell": "格子里的图标"},
++                ]
++            ],
++        )
++        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
++        result = engine.convert(pdf)
++        assert result is not None
++        saved = self._save_like_cli(result, tmp_path)
++
++        expected = ["照片", "柱状图", "没认出内容的表格", "格子里的图标"]
++        assert [p.read_text(encoding="utf-8") for p in saved] == expected
++        # 正文没引用的整表截图不跟着交出来
++        assert sorted((tmp_path / "images").iterdir()) == sorted(saved)
++
++    def test_reference_outside_images_dir_is_ignored(self, tmp_path: Path) -> None:
++        """正文来自 PDF，不可信：借 ../ 指到别处的「图」不能读出来。"""
++        (tmp_path / "private.png").write_text("别处的文件", encoding="utf-8")
++        ref = f"images/{'../' * 5}private.png"
++        pdf = self._write_pdf(
++            tmp_path, [[{"type": "text", "text": f'![]({ref}) <img src="{ref}"/>'}]]
++        )
++        engine = MinerUEngine(output_dir=str(tmp_path / "out"), backend="pipeline")
++        result = engine.convert(pdf)
++
++        assert result is not None
++        assert result.images == []
++
++
++class TestMinerUPageRangeArguments:
++    """两条调用路径都要把不含尾的 page_range 换成 MinerU 的含尾页号。"""
++
++    @pytest.mark.parametrize(
++        ("page_range", "expected"),
++        [
++            ((3, 4), ["--start", "3", "--end", "3"]),
++            ((0, 3), ["--start", "0", "--end", "2"]),
++            (None, []),
++        ],
++    )
++    def test_cli_command(self, page_range, expected: list[str]) -> None:
++        cmd = MinerUEngine()._build_cli_cmd(
++            "a.pdf", Path("out"), "pipeline", page_range
++        )
++        assert (
++            cmd == ["mineru", "-p", "a.pdf", "-o", "out", "-b", "pipeline"] + expected
++        )
++
++    @pytest.mark.parametrize(
++        ("page_range", "expected"),
++        [((3, 4), (3, 3)), ((0, 3), (0, 2)), (None, (None, None))],
++    )
++    def test_python_api(
++        self, page_range, expected, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++    ) -> None:
++        calls: list[dict] = []
++        cli = types.ModuleType("mineru.cli")
++        cli.pdf_parse = lambda **kwargs: calls.append(kwargs)  # type: ignore[attr-defined]
++        monkeypatch.setitem(sys.modules, "mineru", types.ModuleType("mineru"))
++        monkeypatch.setitem(sys.modules, "mineru.cli", cli)
++
++        MinerUEngine(backend="pipeline")._convert_via_python_api(
++            "a.pdf", tmp_path, page_range
++        )
++
++        (kwargs,) = calls
++        assert (kwargs.get("start_page_id"), kwargs.get("end_page_id")) == expected
++
++
+ # ============================================================
+ # 缓存管理
+ # ============================================================
+diff --git a/docs/.agents/issue.md b/docs/.agents/issue.md
+index 1c46b8346..01157d7b7 100644
+--- a/docs/.agents/issue.md
++++ b/docs/.agents/issue.md
+@@ -273,6 +273,7 @@
+ | I-265 | TradingAgents 精读入库（261）：源码数字写法、参考号 URL 前缀互串、否定性断言拆实测行、拆行顺延 K 号，与四测三项已知局限 | ✅ 已完成 | 2026-12-05 | [详情](#I-265) |
+ | I-266 | Pi 精读入库（262）：源稿对账返工四轮、编号标签与计数类论断、漏登的新鲜度句、答案键与压缩后主线失配，与四测一项已知局限 | ✅ 已完成 | 2026-12-06 | [详情](#I-266) |
+ | I-268 | 配音提速脚本在本仓与 vibe-video 各留一份实现：收编后原处没换成转发，两份并存 22 天 | ✅ 已完成 | 2026-12-26 | [详情](#I-268) |
++| I-280 | 点名 mineru 转 PDF：按页段转换每段多一页，正文引用的图一张都没交出来 | ✅ 已完成 | 2026-12-27 | [详情](#I-280) |
+ 
+ ---
+ 
+@@ -6089,3 +6090,14 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
+ - **验证**：删旧单测之前先拿它跑 vibe-video 的实现，17 项过 16 项（真 ffmpeg 一项用集里锁定的 Remotion 4.0.529 跑），不过的一项见末条。用合成音跑 README 原命令，两份实现写出的 manifest 与 `.tempo` 标记逐字节相同；旧实现提速过的音频，换成转发后 `--check` 通过、再跑全部跳过、文件不动。只有从 raw 重做时，约两成句子的输出码率会高一档（只算这二十集：本机 tts-store 里它们的 1403 条 raw 有 282 条，整个库不止这些；两边估码率的算法不同），时长不变。二十集的 40 条命令逐条跑过，输出与退出码同旧实现一致（本机这些集没有音频，都停在缺 Remotion 或缺 manifest 的报错上）。
+ - **后续防范**：① 脚本收编进 skill 时，同一轮就把原处换成转发，并实跑一遍原来的命令；② 删旧实现之前，先拿旧单测跑新实现看行为有没有变，再把新实现逐处改坏，看新仓的测试抓不抓得住；③ 转发脚本替目标声明的依赖自己并不 import，要写明原因并用测试盯住：把 `mutagen` 删掉，没有音频的集报错一模一样，要到有音频的集才会报 `ModuleNotFoundError`。
+ - **同类问题影响**：工作区里受版本控制的 `.py`（第三方源码快照除外）逐个拿内容跟 vibe-video 比过，其余的不是转发就是分集自己的脚本，没有第二份这样的副本。留给 vibe-video 的有两件：① 任何一句 mp3 损坏它都抛 traceback，tts-store 的 raw 和 `public/audio` 里的都算，渲染前跑 `--check` 也一样；报错里看不出是哪一句，旧实现是一行带文件名的 `ERROR`（退出码都是 1）；② 旧单测盯过、它的测试没盯的六处行为，眼下都对，只是以后改坏了没人报：换速率后重算、缺标记时 `--check` 报错、manifest 其余字段保留、不留临时文件、路径越界拦截、真 ffmpeg 变速不变调。另外 raw 的 `.sha` 对不上要拒绝，vibe-video 自己也没测，靠 vibe-tts 的 `tests/test_store.py` 盖着。
++
++<a id="I-280"></a>
++
++## I-280：点名 mineru 转 PDF：按页段转换每段多一页，正文引用的图一张都没交出来（2026-12-27）
++
++- **问题描述**：`parse-pdf -m mineru` 转《Attention Is All You Need》第 4 页，出来的正文带着第 5 页，引用的图 2 是死链。整篇按段转时，每个接缝都会重复一页。平时走 `auto` 看不出来：正文和图默认用别的引擎，只有公式阶段默认用 mineru。
++- **表因 / 根因**：三处，互不相干。① 自家 `page_range` 不含结束页，MinerU 的 `--end` 与 `end_page_id` 含结束页，两处传参都没减一。② `_extract_images` 从输出根目录起找图，MinerU 3.x 却把产物放在 `<输出>/<文档名>/<后端目录>/` 下，[模块说明](../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py)里写的目录结构也是错的；找不到时不吭声，条目照样返回，只是 `local_path` 为空。③ 引擎只收 `type` 为 `image` 的条目，MinerU 3.x 却把图表、印章、没认出内容的表格与公式截图归在别的 `type` 下，表格格子里嵌的图连条目都没有。
++- **处理方式**：① 换算收进 `_to_inclusive_range`，两条路共用；空范围在启动 MinerU 之前就返回，因为减一后的 -1 会被 Python API 当成「转到最后一页」。② 图从 `content_list.json` 所在目录找（`img_path` 本来就相对于它），不按文档名和后端名拼路径：MinerU 会把过长的文档名截短；找不到时打 warning。③ 再扫一遍正文，凡是引用了又确实在 `images/` 里的图都交出来，没被引用的整表截图不跟着交；正文来自 PDF、不可信，文件名不许带路径分隔符。每次转换用独立输出目录的约定（[I-094](#I-094) 第三轮 Q4）没有动。
++- **验证**：第 4 页真转，正文不再带第 5 页，图 2 落在正文旁边的 `images/`。另造一份 3 页 PDF（柱状图、格子里带图标的表格）真转，正文引用 3 张图，第 ③ 处修之前交出 0 张，修之后 3 张。两页版式一样、图不一样的 PDF 分两段转进同一个目录，两张图名字不同，没有互相盖掉（文件名由整页像素的哈希算出）。[单测](../../apps/negentropy-perceives/tests/unit/test_mineru_engine.py)里放了一个假的 `mineru` 命令，按真的目录结构与含尾规矩产出，不装 MinerU 也走完整条 `convert()`；把每处修复逐个退掉，都有测试变红。真转只跑到了 pipeline 后端：本机的 vlm 后端报 `There is no Stream(gpu, 0) in current thread` 起不来，会自动降级；vlm 与 hybrid 的目录只对过 MinerU 源码和假命令。
++- **后续防范**：① 接外部工具的页码范围，先查清含不含结束页，再写一条「两段接起来不重不漏」的测试，只测单段发现不了。② 引擎交出来的图要拿正文里的引用去对，不能拿条目数去对：条目在、文件不在，数目照样对得上。③ 给外部命令写测试替身时，目录结构和边界规矩照真的来；原先的测试把 `content_list.json` 放在根目录，64 项全绿也没发现图丢了。
++- **同类问题影响**：下面几件是顺着走查看到的，跟这三处根因无关，没有一起改。① 主应用经 MCP 点名 mineru 时还拿不到图：perceives 只经 `image_assets` 和 `enhanced_assets.output_directory` 两条路把图交出去，点名 mineru 时两样都是空的；docling 不指定输出目录时从代码看也一样。命令行不受影响。② MinerU 3.x 的字段还有几个没对上：`page_count` 恒为 0，表格提不出来（内容在 `table_body`），图的页码与图注恒为空。③ 公式的 `page_number` 从这一段的首页数起，`bbox` 是 0 到 1000 的归一化值，`auto` 的装配阶段却当成原文页号和 PDF 点坐标用。④ 批量入口 `parse_pdfs_to_markdown` 的正文是空的：它取 `content`，处理器返回的是 `markdown`，与引擎无关。

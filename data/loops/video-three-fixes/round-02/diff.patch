@@ -1,0 +1,1437 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 625eda7..dce0eb7 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
+ 
+ ## [Unreleased]
+ 
++### Added
++
++- **提速脚本六处没人盯的行为补上测试**（I-152，PR [#130](https://github.com/ThreeFish-AI/vibe-video/pull/130)）：[test_tempo_audio.py](tests/test_tempo_audio.py) 新增六条：换速率后从 raw take 重算；缺 `.tempo` 标记时 `--check` 报错；manifest 里别的字段和顺序原样留着，排版固定 `indent=1`；中途失败或被 Ctrl-C 都不留临时文件；mp3、`.sha`、`.tempo` 是指到集外的软链就拒绝；真 ffmpeg 变速不变调。最后一条要用环境变量 `VIBE_VIDEO_FFMPEG` 指到一个 ffmpeg 才跑，没设或指的不是文件就跳过。每处都改坏试过，对应的那条会红。脚本本身没动。背景见 [台账](docs/.agents/issue.md)。
++
++### Fixed
++
++- **提速脚本遇到坏的、缺的 mp3，一次列全，照着做就能修好**（I-151，PR [#130](https://github.com/ThreeFish-AI/vibe-video/pull/130)）：素材库或 `public/audio` 里坏了一句，[tempo_audio.py](scripts/tempo_audio.py) 原先抛 24 行 traceback，不说是哪个文件；提速时还会先改掉排在它前面的几句。现在提速和 `--check` 都先把每一句读一遍，坏的、缺的一个文件一行 `ERROR` 列全，写明是坏了还是缺了、怎么修，退出码仍是 1，`public/audio` 里一个文件都不动。素材库里坏了或缺了几句，只叫人删坏的那几份、这几句在集里已加速的 mp3，和全部 `.tempo` 标记，别的 mp3 不用删；story 档缺一句就整块重录，修完要重听整块。整集都找不到，或者这一集的目录读不了，只叫人核对 `VIBE_VIDEO_TTS_STORE` 和集目录名、照 [07](references/07-tts-voice.md) 的改名迁移那一段对账；个别文件打不开，先让人查权限和磁盘：这两种都不叫人删文件。素材库缺一句时，原先的提示是直接重跑 `tts`，集里已加速的 mp3 会被它当成 raw 存回去，再提速就快了两遍，`--check` 也看不出来。截断的、开头完好后面乱码的 mp3 照样读得出时长，这里认不出来。背景见 [台账](docs/.agents/issue.md)。
++- **视频骨架的锁文件清掉 1 条严重、5 条高危漏洞，新建的集不再带上**（I-150，PR [#130](https://github.com/ThreeFish-AI/vibe-video/pull/130)）：骨架的 [pnpm-workspace.yaml](assets/video-skeleton/video/pnpm-workspace.yaml) 给 source-map-js、fast-uri、cross-spawn、ws、zod 各加一条补丁地板，按大版本封顶，漏洞编号和修复版写在文件注释里，还写明了别带 `--ignore-workspace` 重锁：带了连这个文件也不读，ws、zod 会退回有漏洞的版本，退出码还是 0。[锁文件](assets/video-skeleton/video/pnpm-lock.yaml)重锁后只动了这五个包：cross-spawn 7.0.6 → 7.1.2、source-map-js 1.2.1 → 1.3.0、ws 8.21.0 → 8.23.4、zod 4.5.4 → 4.6.7、fast-uri 3.1.7 → 3.1.9（这条是中危，地板写在同一份文件里）。Remotion 仍是 4.0.529，HyperFrames 骨架没动。新旧两份锁文件各建一集，第 130、210 帧和一段 2 秒带音轨的片段都逐字节相同。Remotion 写死了 zod 的小版本，启动时会打一段 Version mismatch，别照它的提示跑 `remotion add zod`，那会装回有漏洞的版本。[test_skeleton.py](tests/test_skeleton.py) 新增一条用例，地板改了没重锁会红。**自适配**：存量集各有自己的锁文件，升级本 Skill 不会替它们修；把这份 `pnpm-workspace.yaml` 原样拷进该集的 `video/`，再裸 `pnpm install`。没拷之前，`verify_skeleton --strict` 会对该集报 STALE。背景见 [台账](docs/.agents/issue.md)。
++
+ ## [0.1.0] - 2026-12-20
+ 
+ ### Added
+diff --git a/assets/video-skeleton/video/pnpm-lock.yaml b/assets/video-skeleton/video/pnpm-lock.yaml
+index faa90b8..4586aae 100644
+--- a/assets/video-skeleton/video/pnpm-lock.yaml
++++ b/assets/video-skeleton/video/pnpm-lock.yaml
+@@ -6,6 +6,11 @@ settings:
+ 
+ overrides:
+   js-yaml: '>=4.3.2 <5.0.0'
++  source-map-js: '>=1.2.2 <2.0.0'
++  fast-uri: '>=3.1.9 <4.0.0'
++  cross-spawn: '>=7.1.1 <8.0.0'
++  ws: '>=8.23.0 <9.0.0'
++  zod: '>=4.6.6 <5.0.0'
+ 
+ importers:
+ 
+@@ -784,8 +789,8 @@ packages:
+       typescript:
+         optional: true
+ 
+-  cross-spawn@7.0.6:
+-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
++  cross-spawn@7.1.2:
++    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
+     engines: {node: '>= 8'}
+ 
+   css-loader@7.1.4:
+@@ -889,8 +894,8 @@ packages:
+   fast-deep-equal@3.1.3:
+     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
+ 
+-  fast-uri@3.1.7:
+-    resolution: {integrity: sha512-dOvZVzjdZdz7phd9v6jCbwxrBW3fK6n8Rc0CtdmM4bumzMnxywBYhuph6J819RRw/ku+rLbelwfMunktuzVVHg==}
++  fast-uri@3.1.9:
++    resolution: {integrity: sha512-hS/0Wt3Ya043oKXs0sIxrMpKQITXhMLIrVAKKXi4gozGC9v7YRWVnXIZzjNPTO02M9BdxLCWqK1yRXgNziVyJQ==}
+ 
+   fs-monkey@1.0.3:
+     resolution: {integrity: sha512-cybjIfiiE+pTWicSCLFHSrXZ6EilF30oh91FDP9S2B051prEa7QWfrVTQm10/dDpswBDXZugPa1Ogu8Yh+HV0Q==}
+@@ -1187,9 +1192,9 @@ packages:
+   snake-case@3.0.4:
+     resolution: {integrity: sha512-LAOh4z89bGQvl9pFfNF8V146i7o7/CqFPbqzYgP+yYzDIDeS9HaNFtXABamRW+AQzEVODcvE79ljJ+8a9YSdMg==}
+ 
+-  source-map-js@1.2.1:
+-    resolution: {integrity: sha512-UXWMKhLOwVKb728IUtQPXxfYU+usdybtUrK/8uGE8CQMvrhOpwvzDBwj0QhSL7MQc7vIsISBG8VQ8+IDQxpfQA==}
+-    engines: {node: '>=0.10.0'}
++  source-map-js@1.3.0:
++    resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
++    engines: {node: '>=6.0.0'}
+ 
+   source-map-support@0.5.21:
+     resolution: {integrity: sha512-uBHU3L3czsIyYXKX88fdrGovxdSCoTGDRZ6SYXtSRxLZUzHg5P/66Ht6uoUlHu9EZod+inXhKo3qQgwXUT/y1w==}
+@@ -1324,8 +1329,8 @@ packages:
+     engines: {node: '>= 8'}
+     hasBin: true
+ 
+-  ws@8.21.0:
+-    resolution: {integrity: sha512-Vsp28b7DRcimFQvrqu2Wek3z1iYxDCWqHYB8Qsnk/S4RfaCQzPGPyBNuVjJV3cd6UiKtUtp6sNM77gWvzcCH+g==}
++  ws@8.23.4:
++    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
+     engines: {node: '>=10.0.0'}
+     peerDependencies:
+       bufferutil: ^4.0.1
+@@ -1342,8 +1347,8 @@ packages:
+   yallist@4.0.0:
+     resolution: {integrity: sha512-3wdGidZyq5PB084XLES5TpOSRA3wjXAlIWMhum2kRcv/41Sn2emQ0dycQW4uZXLejwKvg6EsvbdlVL+FYEct7A==}
+ 
+-  zod@4.5.4:
+-    resolution: {integrity: sha512-sC95tT5iHHH9gtpj6A81kh+NEaRAUFN+qlUPDUbRfOMvNf5QCBqsb3WgvnpVtK5Y+4UfA6KqufotuTvMGiTlsA==}
++  zod@4.6.7:
++    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+ 
+ snapshots:
+ 
+@@ -1756,7 +1761,7 @@ snapshots:
+       react: 19.2.8
+       react-dom: 19.2.8(react@19.2.8)
+       remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      zod: 4.5.4
++      zod: 4.6.7
+ 
+   '@remotion/paths@4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+     dependencies:
+@@ -1780,7 +1785,7 @@ snapshots:
+       react-dom: 19.2.8(react@19.2.8)
+       remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+       source-map: 0.8.0
+-      ws: 8.21.0
++      ws: 8.23.4
+     optionalDependencies:
+       '@remotion/compositor-darwin-arm64': 4.0.529
+       '@remotion/compositor-darwin-x64': 4.0.529
+@@ -1797,7 +1802,7 @@ snapshots:
+ 
+   '@remotion/studio-protocol@4.0.529':
+     dependencies:
+-      zod: 4.5.4
++      zod: 4.6.7
+ 
+   '@remotion/studio-server@4.0.529(postcss@8.5.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(typescript@5.9.3)':
+     dependencies:
+@@ -1816,7 +1821,7 @@ snapshots:
+       recast: 0.23.21
+       remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+       semver: 7.5.3
+-      zod: 4.5.4
++      zod: 4.6.7
+     transitivePeerDependencies:
+       - '@minify-html/node'
+       - '@remotion/video-matting'
+@@ -1873,7 +1878,7 @@ snapshots:
+       react-dom: 19.2.8(react@19.2.8)
+       remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+       semver: 7.5.3
+-      zod: 4.5.4
++      zod: 4.6.7
+     transitivePeerDependencies:
+       - bufferutil
+       - utf-8-validate
+@@ -2172,7 +2177,7 @@ snapshots:
+   ajv@8.20.0:
+     dependencies:
+       fast-deep-equal: 3.1.3
+-      fast-uri: 3.1.7
++      fast-uri: 3.1.9
+       json-schema-traverse: 1.0.0
+       require-from-string: 2.0.2
+ 
+@@ -2215,7 +2220,7 @@ snapshots:
+     optionalDependencies:
+       typescript: 5.9.3
+ 
+-  cross-spawn@7.0.6:
++  cross-spawn@7.1.2:
+     dependencies:
+       path-key: 3.1.1
+       shebang-command: 2.0.0
+@@ -2323,7 +2328,7 @@ snapshots:
+ 
+   execa@5.1.1:
+     dependencies:
+-      cross-spawn: 7.0.6
++      cross-spawn: 7.1.2
+       get-stream: 6.0.1
+       human-signals: 2.1.0
+       is-stream: 2.0.1
+@@ -2335,7 +2340,7 @@ snapshots:
+ 
+   fast-deep-equal@3.1.3: {}
+ 
+-  fast-uri@3.1.7: {}
++  fast-uri@3.1.9: {}
+ 
+   fs-monkey@1.0.3: {}
+ 
+@@ -2511,7 +2516,7 @@ snapshots:
+     dependencies:
+       nanoid: 3.3.18
+       picocolors: 1.1.1
+-      source-map-js: 1.2.1
++      source-map-js: 1.3.0
+ 
+   prismjs@1.30.0: {}
+ 
+@@ -2578,7 +2583,7 @@ snapshots:
+       dot-case: 3.0.4
+       tslib: 2.8.1
+ 
+-  source-map-js@1.2.1: {}
++  source-map-js@1.3.0: {}
+ 
+   source-map-support@0.5.21:
+     dependencies:
+@@ -2692,10 +2697,10 @@ snapshots:
+     dependencies:
+       isexe: 2.0.0
+ 
+-  ws@8.21.0: {}
++  ws@8.23.4: {}
+ 
+   yallist@3.1.1: {}
+ 
+   yallist@4.0.0: {}
+ 
+-  zod@4.5.4: {}
++  zod@4.6.7: {}
+diff --git a/assets/video-skeleton/video/pnpm-workspace.yaml b/assets/video-skeleton/video/pnpm-workspace.yaml
+index 5fce579..782718e 100644
+--- a/assets/video-skeleton/video/pnpm-workspace.yaml
++++ b/assets/video-skeleton/video/pnpm-workspace.yaml
+@@ -1,15 +1,26 @@
+-# 把本工程钉成它自己的 pnpm workspace 根——这是本文件存在的首要理由。
+-# pnpm 12 起仅靠 `--ignore-workspace` 不够：pnpm 仍会沿 packageManager 向上锚定到仓库根，
+-# 用本工程的解析结果覆写根 pnpm-lock.yaml（overrides 全丢）且当场不报错。见 ISSUE-175。
++# 把本工程钉成它自己的 pnpm workspace 根，下面的 allowBuilds 和 overrides 都靠它生效。
++# 安装和重锁都别带 `--ignore-workspace`：带了连本文件也不读，重锁会退回有漏洞的版本，退出码还是 0。
++# 也别删本文件：12.4.2 之前的 pnpm 12 会沿 packageManager 找到仓库根，覆写根 pnpm-lock.yaml。见 ISSUE-175。
+ packages: []
+ # pnpm 12 的构建脚本许可（package.json 的 pnpm.onlyBuiltDependencies 已不被读取，
+ # 静默忽略会使安装以 ERR_PNPM_IGNORED_BUILDS 中断、node_modules 半残）。键名与取值
+ # 与 `pnpm approve-builds esbuild --yes` 实际写入的形态逐字一致——勿改回旧键名。
+ allowBuilds:
+   esbuild: true
+-# 传递依赖的安全补丁地板（本工程无直接依赖漂移，故只落在 override 层）。
+-# GHSA-2883-xcg3-v3hh (high)：js-yaml < 4.3.2 的 maxTotalMergeKeys 对空 merge 源不限流
+-# 致 CPU 耗尽。本工程经 cosmiconfig@8.3.6 传递引入，父包声明 ^4.1.0；限 <5 避免 major
+-# 跳跃——无上界时 pnpm 会解到 5.x。与仓库根 pnpm-workspace.yaml 同口径。
++# 传递依赖的安全补丁地板（本工程无直接依赖漂移，故只落在 override 层）。每条都给大版本封顶：
++# 不写上界 pnpm 会跨过去。注释只记漏洞编号和修复版，哪天父包自己够新了，照编号查完就能删。
+ overrides:
++  # GHSA-2883-xcg3-v3hh（高危）：4.3.2 修。cosmiconfig 传递引入，父包声明 ^4.1.0。
+   js-yaml: '>=4.3.2 <5.0.0'
++  # GHSA-68fv-2mgg-jv7q（高危）：1.2.2 修。
++  source-map-js: '>=1.2.2 <2.0.0'
++  # GHSA-hrr3-gc8f-f4qj（中危）：3.1.8 修；GHSA-w74x-v6f9-j3xg、GHSA-wjr9-j795-jxcr（中危）：3.1.9 修。ajv 传递引入。
++  fast-uri: '>=3.1.9 <4.0.0'
++  # GHSA-ghv9-86vm-4v8m（严重）、GHSA-m6qr-m48x-3xhh（高危）：7.1.0 修；GHSA-w3gc-668g-rf8f（高危）：7.1.1 修。
++  # 都只在 Windows 上触发。execa 传递引入，只认 7.x。
++  cross-spawn: '>=7.1.1 <8.0.0'
++  # GHSA-37g9-w4hg-h9qr（高危）：8.23.0 修。@remotion/renderer 写死了小版本，只能在这里抬。
++  ws: '>=8.23.0 <9.0.0'
++  # GHSA-mrhx-c7xc-m3w5（高危）：4.6.6 修。@remotion/studio、studio-server、studio-protocol、media 写死了小版本，只能在这里抬。
++  # Remotion 每次启动会提示 zod 版本不符，出图不受影响。别按提示执行 remotion add zod，那会装回有漏洞的版本。
++  zod: '>=4.6.6 <5.0.0'
+diff --git a/docs/.agents/issue.md b/docs/.agents/issue.md
+index db65e11..dd0bce1 100644
+--- a/docs/.agents/issue.md
++++ b/docs/.agents/issue.md
+@@ -151,6 +151,9 @@
+ | I-144 | 后期提速链收编：atempo 整体提速 tempo_audio 入仓与 tts 恢复 raw 提示 | ✅ 已完成 | 2026-12-04 | [详情](#I-144) |
+ | I-145 | ④ Fixture 答案键没有「期望 ANALOGY」槽位，比喻句的正确判级只能记成漏检或误报 | 🔄 进行中 | — | [详情](#I-145) |
+ | I-146 | 视频引擎双引擎审计：两条触发器均未触发，推荐 Remotion 默认、HyperFrames 按系列 opt-in | 🔄 进行中 | — | [详情](#I-146) |
++| I-150 | 视频骨架的锁文件带着 1 条严重、5 条高危漏洞，新建的每一集都装上 | 🔄 进行中 | — | [详情](#I-150) |
++| I-151 | 提速脚本遇到坏 mp3 抛 20 多行 traceback，看不出是哪一句 | 🔄 进行中 | — | [详情](#I-151) |
++| I-152 | 提速脚本六处行为没有测试盯着，改坏了没人知道 | 🔄 进行中 | — | [详情](#I-152) |
+ 
+ ---
+ 
+@@ -2286,3 +2289,51 @@
+ **后续防范**：① 外部引擎选型的触发器核验要给一手来源与实测日期；触发器没触发而 owner 主动复审时，写明启动口径。② 引入第二引擎前，先盘点脚本层对现役引擎的隐性耦合（本次 7 处），把耦合点收敛成引擎中立的接口，再加引擎。③ 上游字体回退、别名映射这类静默行为，验收必须看帧，lint 与 QA 全绿不代表字形对；`local()` 要逐字重声明，一条不分字重的 `@font-face` 会让 600 静默退回 400。④ 帧号换成秒交给按秒判可见的渲染器时，`start + dur` 精确等于下一句起点在 double 下常常不可达（fps 30 实测有区间来回振荡），取满足 `start + dur ≤ 末帧 ÷ fps` 的最大 double，并用测试钉住相邻句不重叠也不空帧；媒体槽（`<audio>`）另取媒体实长，句窗含停顿，直接套用会让渲染器逐句告警。⑤ 扫描类门要拿真实语料对拍：只用单行样例造用例，漏掉了 H1 打头这种真实形态（29/30）；取值域检查不等于组合检查，决策表有推荐与回退两列时按两列配对执法。⑥ 分支散落到第二个引擎时先建事实表再加守卫：引擎名字面量只许出现在事实表与配置取值域，调用点按能力取值，漏填一个引擎由 `pick` 与覆盖测试当场报错；重构前先给存量路径写特征化用例，钉住 argv 与 cwd。⑦ 入库回执要能照记录的命令重出入库产物：工具记录的子命令可能漏掉调用时的开关（archify 3.3.5 漏 `--no-update-notice`），入库前在干净副本照回执重放一次、比 sha256。 ⑧ 结构守卫的边界要能执行：评审判为刻意绕行、守卫不拦的写法列成 strict xfail，守卫哪天拦住了就 XPASS 变红，逼着把它挪进应拦清单，边界不靠散文维护。⑨ 用例名与 CHANGELOG 只写断言真正覆盖的行为，单测做不到的验证（如要装外部工具的重放）写明是人工步骤。
+ 
+ **同类问题影响**：dependency-policy §2.4 的触发器定义不变，本条只补现状核验并加一句指针；text-to-cad 按集 opt-in 的结论不受影响，3D 与 CAD 仍归 Remotion（路由规则 R2）。
++
++---
++<a id="I-150"></a>
++## I-150：视频骨架的锁文件带着 1 条严重、5 条高危漏洞，新建的每一集都装上
++
++**表因**：（2026-12-26 登记）拿骨架 [pnpm-lock.yaml](../../assets/video-skeleton/video/pnpm-lock.yaml) 里锁着的每个版本去问 OSV 公开漏洞库，中了 6 条：cross-spawn 7.0.6 三条（GHSA-ghv9-86vm-4v8m 严重，GHSA-m6qr-m48x-3xhh、GHSA-w3gc-668g-rf8f 高危），source-map-js 1.2.1（GHSA-68fv-2mgg-jv7q）、ws 8.21.0（GHSA-37g9-w4hg-h9qr）、zod 4.5.4（GHSA-mrhx-c7xc-m3w5）各一条高危。[scaffold.py](../../scripts/scaffold.py) 把这份锁文件原样拷给新集，装出来就是这些版本。HyperFrames 骨架的锁文件一条没中。
++
++**根因**：锁文件生成之后没人再拿它对漏洞库，`overrides` 里只有 js-yaml 一条地板。ws 和 zod 光靠重装升不上去：`@remotion/renderer` 把 ws 写死在 8.21.0，`@remotion/studio`、`@remotion/studio-server`、`@remotion/studio-protocol`、`@remotion/media` 把 zod 写死在 4.5.4。
++
++**定性**：错误修正 · T1（触碰不变量 3：改的是 frozen 档的 `video/pnpm-workspace.yaml`，按原规则走，模板先改，存量集各自同步后由 `verify_skeleton.py` 逐字节核对）。
++
++**处理方式**：PR [#130](https://github.com/ThreeFish-AI/vibe-video/pull/130)（分支 `ThreeFish-AI/rsi-150-lock-vulns-tempo-errors`）。① 骨架的 [pnpm-workspace.yaml](../../assets/video-skeleton/video/pnpm-workspace.yaml) 换成维护者定的标准文本，内容工作区的各集同时换成同一份：六条地板都按大版本封顶，注释记漏洞编号和修复版，另写明两件别做的事：别带 `--ignore-workspace`（带了连这个文件也不读，实测重锁时 ws、zod 退回有漏洞的版本，退出码还是 0），别删这个文件。② 用 pnpm 11.25.0 跑 `pnpm install --lockfile-only` 重锁，只动了 cross-spawn（7.1.2）、source-map-js（1.3.0）、ws（8.23.4）、zod（4.6.7）和 fast-uri（3.1.9，标准文本里一并抬的中危地板），高危以上清零。③ [test_skeleton.py](../../tests/test_skeleton.py) 加 `test_lockfile_honours_override_floors`：两处 `overrides` 要一致，被点名的包锁定的版本要在区间内；只换地板不重锁、只改锁文件的 `overrides` 段不重解，两种都会红。④ [PIPELINE.md](../../references/PIPELINE.md) 第九章的例外 ② 改成不点名单个包，补上重锁和 zod 提示两件事。新旧两份锁文件各建一集，用 Playwright 自带的 Chromium 出第 130、210 帧和一段 2 秒带音轨的片段，都逐字节相同。没选升级 Remotion：那是另一件事，要整组追新并过渲染回归。
++
++**后续防范**：改 `overrides` 之后要重锁骨架的锁文件，别只改地板。锁着的版本有没有新漏洞要联网才知道，仓库的测试不联网，查不了，升级模板钉版时手动拿锁文件问一次 OSV。父包自己够新了，就按注释里的编号查一遍，把那条地板删掉。
++
++**同类问题影响**：存量集各有自己的锁文件，不会跟着骨架变，要把 `pnpm-workspace.yaml` 原样拷过去再裸 `pnpm install`（拿旧骨架建的一集试过，重锁出来和骨架新锁文件逐字节相同）；没拷之前 `verify_skeleton --strict` 报 STALE。锁文件里还有 6 条中危没动：postcss-selector-parser 两条、semver 三条、terser 一条。
++
++---
++<a id="I-151"></a>
++## I-151：提速脚本遇到坏 mp3 抛 20 多行 traceback，看不出是哪一句
++
++**表因**：（2026-12-26 登记）素材库或 `public/audio` 里有一句 mp3 坏了，[tempo_audio.py](../../scripts/tempo_audio.py) 就抛 traceback：`--check` 24 行，提速 25 行，末行只有 `mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame`，不带文件名，几十句里坏的是哪句要自己去试。提速还会先改掉排在坏句前面的几句再崩，manifest 没来得及回写，`public/audio` 停在半新半旧。
++
++**根因**：[I-144](#I-144) 收编时丢的。这个脚本进仓之前自带 `mp3_duration`，会把 mutagen 的异常转成带文件名的报错，还有一条用例盯着；收编时换成 vibe-tts 的同名函数，那个函数不转，用例也没带过来。于是读时长的五处（改前第 109、229、230、272、277 行）没有一处接得住：`pick_kbps` 留着 `except OSError`，而 mutagen 抛的几乎都是 `MutagenError` 的子类，文件不存在、没有权限也被它包了进去，不算 `OSError`，个别坏掉的 ID3 标签还会漏出 `struct.error`。动手前那遍校验只核对素材库里有没有这一句、`.sha` 对不对，不读音频。
++
++**定性**：错误修正 · T1（只改报错、处置和检查的先后，算出来的音频与 manifest 不变；不触碰 RSI.md 第九节的不变量）。
++
++**处理方式**：PR [#130](https://github.com/ThreeFish-AI/vibe-video/pull/130)（分支 `ThreeFish-AI/rsi-150-lock-vulns-tempo-errors`）。① 读时长改走新增的 `measure`，接住 `MutagenError`、`OSError`、`EOFError`、`struct.error`，分成坏了、缺了、打不开三种，带上文件路径。打不开是没有权限或读盘出错，文件多半好好的，先让人查权限和磁盘，不叫人删。② 提速和 `--check` 都先由 `survey` 把每一句的 raw 和集里的 mp3 读一遍，坏的、缺的一个文件一行 `ERROR` 列全；提速这时还没动手，`public/audio` 一个文件不动。③ raw 坏了或缺了要重跑 `tts`，先删三样，不删会越修越糟：素材库里坏的那份（`tts` 只看大小和 `.sha`，会把乱码拷回来）；这几句在集里已加速的 mp3（`tts` 会当成 raw 存回去，再提速就快了两遍，`--check` 也看不出来）；全部 `.tempo`（story 档按故事块配音，缺一句就整块重录，同块别的句子也换成新的 1.0×，标记却还对得上，本脚本会跳过；标记不是录音，删了只是从 raw 重算一遍）。别的句子不用重配，mp3 也不用删；但整块重录会覆盖同块的 raw，修完要重听整块。集里那份还是 1.0× 的，叫人留着给 `tts` 补库，这句就不用重录。没有标记时看先后：`tts` 先写 mp3 再写 `.sha`，提速只换 mp3，所以 mp3 比 `.sha` 新就是加过速。④ 整集的 raw 一份都摸不到（没有这一集的目录、目录读不了，或者一句都没有），多半是找错了库，或者集目录改过名、库里的键没跟着迁，录音还在：只叫人核对 `VIBE_VIDEO_TTS_STORE` 和集目录名，照 [07](../../references/07-tts-voice.md) 的改名迁移那一段，先跑 `tts --plan` 对账，不叫人删文件。没有 `.sha` 的句子查不了摘要，就看库里存没存过这一句。集里要是还有读不出的 `.sha`，点名叫人先挪开，不然 `tts` 会崩在它上面。07 那一段补了一句：集里还留着已加速的 mp3 时，`--plan` 查不出键没迁，要看 `tempo_audio.py --check`。I-144 写的提示是直接重跑 `tts`，正好踩进 ③ 的第二样。⑤ [test_tempo_audio.py](../../tests/test_tempo_audio.py) 新增的用例照报错里写的真做一遍：坏文件用真 mutagen 读，配音走真的 `tts.main()`，只把 HTTP 换成桩。十二种坏法各走逐句和 story 两档，没有标记的四种，整集摸不到的十种，做完 `--check` 都要通过；除了 story 档整块重录，没坏的一句不重录。坏法再随机组合 1600 组照做，也都在一轮以内修好；库里真的一句都没有的除外，那时只叫人核对。
++
++**后续防范**：换用别处的同名函数，先比一遍两边怎么报错；调第三方库读文件，先查它的异常基类，别默认是 `OSError`。要改一批文件的脚本，把该读的读完再动第一个。报错里写的处置也是代码，要让测试照着做一遍，而且把坏法组合起来做：头一版只按坏一句写，坏两句时照做会绕回原地，还白删了整集能用的配音，是评审读出来的。叫人删文件之前，先分清是坏了、缺了，还是找错了地方。
++
++**同类问题影响**：[tts.py](../../scripts/tts.py) 三处、[tts_sample.py](../../scripts/tts_sample.py) 一处也直接调 `mp3_duration`。`tts.py` 命中缓存、集里那份却坏了时，实测抛的也是 `can't sync to MPEG frame`，不带文件名；本条不改配音的行为，没动它，本脚本列坏文件时会把这种一并点名，让人先删掉。截断的、开头完好后面乱码的 mp3 照样读得出时长，这里认不出来。素材库真丢了（不是找错地方）时，报错只到「核对」为止：整集重配要本人拍板，照 [10](../../references/10-final-render.md) 的恢复流程走。另有一个旧坑没动，只写进了脚本说明：同一个目录里 `tts --force` 重配之后，旧的 `.tempo` 还对得上，本脚本会跳过这句，`--check` 会报时长偏离，删掉全部 `.tempo` 再跑就好。
++
++---
++<a id="I-152"></a>
++## I-152：提速脚本六处行为没有测试盯着，改坏了没人知道
++
++**表因**：（2026-12-26 登记）[tempo_audio.py](../../scripts/tempo_audio.py) 有六处行为眼下都对，却没有测试盯着：换速率后从 raw take 重算，缺 `.tempo` 标记时 `--check` 报错，manifest 里别的字段原样留着，中途失败不留临时文件，路径越界被拦，真 ffmpeg 变速不变调。六处拆成七种改坏的写法，逐一改坏再跑它的测试，只有「拿集里那份当源」会红，另外六种照样全绿。
++
++**根因**：[I-144](#I-144) 收编时重写了用例，没拿旧用例逐条对过。旧用例盯着其中五处，收编版一处也没留全；临时文件那处旧用例也只查了成功之后，没查中途失败。
++
++**定性**：非阻断改进 · T2（只加用例，脚本不动；收益走统一协议 §5 G2(b) 的变异检出率通道，检出率从 1/7 到 7/7）。
++
++**处理方式**：PR [#130](https://github.com/ThreeFish-AI/vibe-video/pull/130)（分支 `ThreeFish-AI/rsi-150-lock-vulns-tempo-errors`）。[test_tempo_audio.py](../../tests/test_tempo_audio.py) 加六个用例，参数化后共 12 条，沿用现有的占位音频和注入接缝：① `test_rate_change_recomputes_from_raw`，速率依次用 1.25、1.2、2.0、1.0，每次都要重算，并记下用的是哪个源文件、哪个速率。② `test_check_flags_missing_marker`，音频和 manifest 都对、只少标记，也要报。③ `test_apply_keeps_other_manifest_fields_and_layout`，按整份文本比，字段、顺序和固定的 `indent=1` 一起盯住。④ `test_failed_stretch_leaves_no_temp_file`，第二句写到一半失败或被 Ctrl-C，目录里不多出文件，它原来的 mp3 还在。⑤ `test_symlink_out_of_audio_dir_is_refused`，句 id 合法、文件却是指到集外的软链，mp3、`.sha`、`.tempo` 各走 `--check` 和提速；句 id 本身带 `../` 的，前面读 manifest 时就拦了，走不到这道检查。⑥ `test_real_ffmpeg_speeds_up_without_pitch_shift`，440 Hz 正弦加速 1.25 倍，量时长和主频。最后一条要用 `VIBE_VIDEO_FFMPEG` 指到一个 ffmpeg，没设或指的不是文件就跳过。每处都改坏试过，红的正是对应的那条。独立核验另想了 19 种改坏的写法，头一版漏掉 5 种（拿集里那份按速率比补算、标记只留一位小数、只在 `TempoError` 时清理临时文件、提速时不查 `.tempo` 越界、`--check` 全不查越界），补强后都红。
++
++**后续防范**：收编或重写测试时，拿旧用例逐条对，没带过来的写明为什么。补测试要先把被盯的那处改坏，看到它红了再改回来，只看它绿说明不了什么。
++
++**同类问题影响**：真 ffmpeg 那条平时是跳过的，改 `stretch` 的滤镜参数要自己设上 `VIBE_VIDEO_FFMPEG` 跑一遍；没装 ffmpeg 的机器，可以拿任一集的 `node_modules/.bin/remotion ffmpeg` 包一层脚本顶上。
+diff --git a/references/07-tts-voice.md b/references/07-tts-voice.md
+index 89d877d..1ac8aa2 100644
+--- a/references/07-tts-voice.md
++++ b/references/07-tts-voice.md
+@@ -53,7 +53,7 @@
+ 
+ **延续条款（I-040）**：同一次显式要求任务内的延续操作——take 验收补块、断点续跑（`tts_resume`）、改稿后增量重配（store 按 digest 兜底、只重录变更块）、幂等 no-op 重跑——命令照带 `--final-voice`（审计留痕），**无需新的显式要求**。跨会话恢复（换 worktree / 换机重建）以 `tts --plan` 对账划界：**零待合成**（tts-store 完好、纯缓存回收）属恢复操作，照带 `--final-voice` 即可；**有待合成**（store 丢失即整集重合成）与一切整集重配 / 换风格 / 换样本＝**新的一次**人工显式要求（灾备流程见 [references/10](./10-final-render.md)）。
+ 
+-**tts-store 键与集目录改名迁移（I-092）**：store 键＝**集目录叶名**（`tts.py` 取 `slug = root.name`），条目按 `<叶名>/<句id>.<digest12>.mp3` 内容寻址。集目录**改名 / 归组**（`*-video` 后缀清理、挪入系列组子目录等）后键随叶名变化：旧 take 全部未命中，`tts --plan` 呈整集待合成——这是**键待迁移**、不是 store 丢失，先迁移再对账：库内目录改键 `mv "$VIBE_VIDEO_TTS_STORE/<旧叶名>" "$VIBE_VIDEO_TTS_STORE/<新叶名>"`；尚有**未拉取改名的旧 checkout** 时用软链过渡（在库根内 `ln -s <旧叶名> <新叶名>`，链接名＝新叶名、目标＝旧叶名目录，新旧两键同时命中），全部 checkout 拉齐后换 mv 收口。迁移后 `tts --plan` 应回「零待合成」（纯缓存回收＝恢复操作口径，见上方延续条款）；跳过迁移直接实跑，会把可迁移的恢复误判成整集重合成＝小时级长跑 + 一次新的显式授权。两系列**同叶名**集共用同一 store 目录属预期：跨集命中只发生在（句 id、digest）全同的条目上——digest 覆盖文本与全部合成参数，输入全同即输出可互换（良性去重），一方改名也不触及另一方条目。
++**tts-store 键与集目录改名迁移（I-092）**：store 键＝**集目录叶名**（`tts.py` 取 `slug = root.name`），条目按 `<叶名>/<句id>.<digest12>.mp3` 内容寻址。集目录**改名 / 归组**（`*-video` 后缀清理、挪入系列组子目录等）后键随叶名变化：旧 take 全部未命中，`tts --plan` 呈整集待合成——这是**键待迁移**、不是 store 丢失，先迁移再对账：库内目录改键 `mv "$VIBE_VIDEO_TTS_STORE/<旧叶名>" "$VIBE_VIDEO_TTS_STORE/<新叶名>"`；尚有**未拉取改名的旧 checkout** 时用软链过渡（在库根内 `ln -s <旧叶名> <新叶名>`，链接名＝新叶名、目标＝旧叶名目录，新旧两键同时命中），全部 checkout 拉齐后换 mv 收口。迁移后 `tts --plan` 应回「零待合成」（纯缓存回收＝恢复操作口径，见上方延续条款）；集里还留着提速后的 mp3 时，`--plan` 把它们算作已缓存、不查库，键没迁也回「零待合成」，这时以 `tempo_audio.py --check` 通过为准，没通过别跑不带 `--plan` 的 `tts`：它会把提速后的 mp3 当 raw take 存进新键；跳过迁移直接实跑，会把可迁移的恢复误判成整集重合成＝小时级长跑 + 一次新的显式授权。两系列**同叶名**集共用同一 store 目录属预期：跨集命中只发生在（句 id、digest）全同的条目上——digest 覆盖文本与全部合成参数，输入全同即输出可互换（良性去重），一方改名也不触及另一方条目。
+ 
+ ## 双语配音（en 版，双语集）
+ 
+diff --git a/references/PIPELINE.md b/references/PIPELINE.md
+index f8beb36..524d088 100644
+--- a/references/PIPELINE.md
++++ b/references/PIPELINE.md
+@@ -279,7 +279,7 @@ Remotion 对超过 3 人的公司需商业授权（个人/小团队免费）；e
+ 
+ ## 九、依赖与版本策略（最新稳定版优先）
+ 
+-总则：**所有依赖一律优先使用最新稳定版**。仓内出现的一切版本号只有两种身份——「撰写时快照」（模板 `package.json.tmpl` 的钉版）或「最低地板」（README 前置依赖的 pnpm / Node / uv），都不是停留在旧版的理由。例外两个：① **执法工具硬钉自身**——pre-commit 的 ruff rev，最新版对既有 noqa 误报 RUF100，钉版原因见 `.pre-commit-config.yaml` 头注释；升版须先以 `ruff==<new>` 全量 lint 验证零误报再动 rev。② **传递依赖的安全封顶**——模板 `video/pnpm-workspace.yaml` 的 `overrides` `js-yaml '>=4.3.2 <5.0.0'`：下界是 GHSA-2883-xcg3-v3hh 补丁地板，上界防未审计的 major 跳跃（父包 cosmiconfig 声明 `^4.1.0`，npm 最新已 5.x），原因见该文件头注释；解除上界须先确认传递链兼容并过渲染回归。**每次建集、每次装依赖前，先查一手最新版**：Node 侧 `npm view remotion version`（查其它包同理），工具链看官方发布页。
++总则：**所有依赖一律优先使用最新稳定版**。仓内出现的一切版本号只有两种身份——「撰写时快照」（模板 `package.json.tmpl` 的钉版）或「最低地板」（README 前置依赖的 pnpm / Node / uv），都不是停留在旧版的理由。例外两个：① **执法工具硬钉自身**——pre-commit 的 ruff rev，最新版对既有 noqa 误报 RUF100，钉版原因见 `.pre-commit-config.yaml` 头注释；升版须先以 `ruff==<new>` 全量 lint 验证零误报再动 rev。② **传递依赖的安全封顶**：模板 [video/pnpm-workspace.yaml](../assets/video-skeleton/video/pnpm-workspace.yaml) 的 `overrides`，每条下界是漏洞的补丁地板，上界防未审计的 major 跳跃，漏洞编号与修复版写在该文件注释里；解除上界须先确认传递链兼容并过渲染回归。改了地板须同时重锁骨架的 `pnpm-lock.yaml`（`test_lockfile_honours_override_floors` 会查），存量集各有自己的锁文件，把这份文件原样拷过去再裸 `pnpm install`。zod 的地板高过 Remotion 写死的小版本，Remotion 每次启动会因此打一段 Version mismatch，出图不受影响；勿照它的提示跑 `remotion add zod`，那会装回有漏洞的版本。**每次建集、每次装依赖前，先查一手最新版**：Node 侧 `npm view remotion version`（查其它包同理），工具链看官方发布页。
+ 
+ - **Remotion 家族（模板钉版，全家桶整组行动）**：Remotion 官方硬约束全部 `@remotion/*` 与 `remotion` 版本严格一致，故模板对四包统一**精确钉版**（混排 `^` 与精确会在 `pnpm update` 后分叉、触发版本不一致错误，2026-09 已修）。追新协议：模板落后于最新稳定版且**同一 major（4.x）**时——新系列首集可就地把该集 `package.json` 里**全部** `remotion` / `@remotion/*`（模板四包 + 该集自加的 `@remotion/three` 等）整组改为最新并裸 `pnpm install` 刷新 lockfile，同时在工作区 `[[skeleton.drift]]` 登记（path = `video/package.json`，fingerprint 取 `verify_skeleton` 报告，reason 注明目标版本与撤销条件「模板追平后同步删除」），或走 RSI 快速通道升模板（本仓发版节奏即追新节奏）；**同系列续集跟随该系列版本，且每集各自登记一条 drift**（drift 按「集 × 文件」登记，首集的条目不覆盖续集，漏登即 I2 STALE）。此时系列内版本一致**靠人工核对**（对照各集 `video/package.json` 的 `remotion` 版本），门不兜底：系列里仍有一集等于模板指纹时 I1 参照系取模板，续集停在模板版不会被报——而版本漂移会让 frozen TS 行为不同；**跨 major（4.x → 5.x）是重启触发器**（已知破坏点清单见 [08 事实条](./08-remotion-implementation.md)），必须走 RSI 升模板 + 全量回归，绝不单集私升。
+ - **HyperFrames 与 GSAP（HF 集）**：`hyperframes` 在模板 `video/package.json` 精确钉版，选发布满一天的版本（pnpm 冷却期内的版本会被裸 `pnpm install` 拒绝）。同一 minor 内的 patch 追新按集登记 `[[skeleton.drift]]`；跨 minor 一律走 RSI 升模板，pre-1.0 阶段每个 minor 都按 breaking 对待。GSAP 是骨架 frozen 档里的 vendor 文件，升级 = 换 `vendor/gsap.min.js`、同步 GSAP-LICENSE.md 的版本与 SHA-256、走 RSI，所有 HF 集按骨架同步。
+diff --git a/scripts/tempo_audio.py b/scripts/tempo_audio.py
+index 69c5b64..157662f 100644
+--- a/scripts/tempo_audio.py
++++ b/scripts/tempo_audio.py
+@@ -18,10 +18,15 @@
+   `--rate` 在合成时已内置加速，产物即目标速率，无需本脚本。
+ * 源恒为 tts-store 里的 raw take（`<store>/<slug>/<id>.<digest12>.mp3`），不读 public/audio
+   当前内容：改速率可重算、重复运行幂等、raw 缺失则拒绝覆盖。
+-* `<id>.sha` 不动，`tts` 复跑仍判本地命中并保留加速结果；但新 worktree / `--force` 会把
+-  1.0× 的 raw 恢复回来，须在 `tts` 后重跑本脚本（`--check` 可作渲染前门）。恢复 1.0× 的
+-  前提是 store raw 未被污染：`tts` 对 store 缺档句会把本地（已加速）mp3 按 raw digest 回填
+-  入库顶替 raw，故 store 缺档时禁跑非 `--plan` 的 `tts`（`--plan` 命中句不查 store，探测不到）。
++* 提速和 `--check` 都先把每一句的 raw 和集里的 mp3 读一遍，坏的、缺的一次列全，一个文件一行
++  ERROR，写明怎么修；提速这时整体拒绝，public/audio 一个文件不动。整集的 raw 都摸不到，多半是
++  找错了库或集目录改过名，只叫人核对。截断的、开头完好后面乱码的，照样读得出时长，认不出来。
++* `<id>.sha` 不动，`tts` 复跑仍判本地命中并保留加速结果；新 worktree 会把 1.0× 的 raw 恢复回来，
++  须在 `tts` 后重跑本脚本（`--check` 可作渲染前门）。`tts --force` 之后标记还对得上，要先删掉
++  全部 `.tempo` 再重跑，否则本脚本会跳过。
++* `tts` 对 store 缺档句会把本地（已加速）mp3 按 raw digest 回填入库顶替 raw，`--plan` 命中句又
++  不查 store、探测不到。故 store 缺档时别直接跑非 `--plan` 的 `tts`，先跑 `--check`，照它列的修。
++  别的句子不用重配；但 story 档按故事块配音，缺一句就整块重录、覆盖同块的 raw，修完要重听整块。
+ * 回写 manifest.json 的 durationSec（mutagen 实测），TS 与 Python 两侧 timeline、captions、
+   qa 自动一致；其余字段与排版同 tts.py（indent=1）。
+ * ffmpeg 取 Remotion 自带二进制（`video/node_modules/.bin/remotion ffmpeg`，含 atempo/libmp3lame）。
+@@ -37,11 +42,14 @@ import argparse
+ import json
+ import os
+ import re
++import struct
+ import subprocess
+ import sys
+ import tempfile
+ from collections.abc import Callable
++from dataclasses import dataclass, field
+ from pathlib import Path
++from typing import NamedTuple
+ 
+ # tts.py 与本脚本同目录：显式注入 sys.path，令任意 cwd / 调用方式（含 python -m）均可导入
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+@@ -60,12 +68,58 @@ STD_KBPS = (8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160)
+ RATE_RANGE = (0.5, 2.0)  # atempo 单级滤镜的合法域
+ DUR_TOL = 0.002  # manifest 与实测时长容差（秒；manifest 取 3 位小数）
+ RAW_TOL = 0.1  # 实测 ≈ raw/rate 的容差（秒；编码器首尾填充）
++SHA_RE = re.compile(r"[0-9a-f]{12,}")
++#: 三种毛病。打不开是系统不让读（权限、磁盘），文件多半好好的，不能叫人删
++BROKEN, GONE, SHUT = "坏了", "缺了", "打不开"
+ 
+ 
+ class TempoError(Exception):
+     """可操作的失败：消息直接给用户看。"""
+ 
+ 
++class Fault(NamedTuple):
++    """哪个文件出了什么毛病。"""
++
++    state: str
++    path: Path
++    why: str = ""
++
++    def __str__(self) -> str:
++        return f"{self.state}：{self.path}" + (f"（{self.why}）" if self.why else "")
++
++
++@dataclass
++class Take:
++    """一句的现场，survey 一次读齐；*_bad 没毛病是 None，raw 是 None 表示没有摘要、查不了库。"""
++
++    item: dict
++    mp3: Path
++    mark: Path
++    digest: str = ""
++    want: str = ""
++    raw: Path | None = None
++    raw_sec: float = 0.0
++    now_sec: float = 0.0  # public/audio 里现在这份
++    fresh: bool = False  # mp3 在，.tempo 跟速率、摘要也对得上
++    sha_bad: Fault | None = None
++    raw_bad: Fault | None = None
++    now_bad: Fault | None = None
++    #: 没有摘要可查时，这一句在库里存过的每一份；好的是 None
++    old: list[Fault | None] = field(default_factory=list)
++
++    @property
++    def no_raw(self) -> bool:
++        """raw 本身用不了（不算它的 .sha 邻档），得靠 `tts` 补。"""
++        return self.raw_bad is not None and self.raw_bad.path == self.raw
++
++    @property
++    def on_shelf(self) -> bool:
++        """库里找得到这一句，坏的也算；没有摘要就看存没存过。"""
++        if self.raw is None:
++            return bool(self.old)
++        return not self.no_raw or self.raw_bad.state == BROKEN
++
++
+ def read_rate(project: Path) -> float:
+     path = project / "video" / "src" / "timing.json"
+     try:
+@@ -102,14 +156,53 @@ def find_ffmpeg(project: Path, override: str | None) -> list[str]:
+     return t.argv
+ 
+ 
+-def pick_kbps(src: Path) -> int:
+-    """源 take 的均值码率（字节数÷时长）向上取最近合法档，变速输出保持同量级。"""
++def measure(
++    path: Path, duration_fn: Callable[[Path], float] = mp3_duration
++) -> tuple[float, Fault | None]:
++    """实测时长（秒）和毛病；读不出时长回 0。"""
++    from mutagen import MutagenError  # 惰性：没装时照旧报缺模块，不误报成文件坏了
++
+     try:
+-        size = src.stat().st_size
+-        duration = mp3_duration(src)
++        if path.stat().st_size == 0 and path.is_file():
++            return 0.0, Fault(BROKEN, path, "空文件")
++        return duration_fn(path), None
++    except FileNotFoundError:
++        return 0.0, Fault(GONE, path)
++    except (MutagenError, OSError, EOFError, struct.error) as e:
++        if any(isinstance(x, OSError) for x in (e, *e.args)):  # mutagen 会包一层
++            return 0.0, Fault(SHUT, path, str(e))
++        return 0.0, Fault(BROKEN, path, f"读不出时长：{e}")
++
++
++def read_seconds(
++    path: Path, duration_fn: Callable[[Path], float] = mp3_duration
++) -> float:
++    """动手之后才读的时长；这时出毛病，重跑一次由 survey 给处置。"""
++    sec, bad = measure(path, duration_fn)
++    if bad:
++        raise TempoError(f"{bad}。重跑本脚本，会列出怎么修")
++    return sec
++
++
++def read_digest(sha: Path) -> tuple[str, Fault | None]:
++    """`.sha` 里的摘要和毛病。要拿它拼路径，不是十六进制的不认。"""
++    try:
++        text = sha.read_text(encoding="utf-8").strip()
++    except FileNotFoundError:
++        return "", Fault(GONE, sha)
+     except OSError as e:
+-        raise TempoError(f"读不到 mp3 码率（{src.name}）：{e}") from e
+-    kbps = size * 8 / 1000 / max(duration, 1e-6)
++        return "", Fault(SHUT, sha, str(e))
++    except UnicodeError:
++        text = ""
++    if not SHA_RE.fullmatch(text):
++        return "", Fault(BROKEN, sha, "内容不是摘要")
++    return text, None
++
++
++def pick_kbps(src: Path) -> int:
++    """源 take 的均值码率（字节数÷时长）向上取最近合法档，变速输出保持同量级。"""
++    duration = read_seconds(src)
++    kbps = src.stat().st_size * 8 / 1000 / max(duration, 1e-6)
+     return next((k for k in STD_KBPS if k >= kbps - 0.5), STD_KBPS[-1])
+ 
+ 
+@@ -139,16 +232,17 @@ def _safe_audio_path(audio_dir: Path, name: str) -> Path:
+     return p
+ 
+ 
+-def _raw_take(store: Path, slug: str, sid: str, digest: str) -> Path:
+-    """经 vibe-tts 的 store_entry/store_has 取 raw 路径并校验（同 store_restore 读端口径）。"""
+-    if not store_has(store, slug, sid, digest):
+-        entry = store_entry(store, slug, sid, digest)
+-        raise TempoError(
+-            f"tts-store 缺 raw take（{entry}）：拒绝覆盖，先 `tts` 恢复或重配"
+-        )
+-    entry = store_entry(store, slug, sid, digest)
+-    assert entry is not None  # store_has 为真 ⇒ store 非 None 且条目路径可构造
+-    return entry
++def _raw_take(
++    store: Path, slug: str, sid: str, digest: str, duration_fn: Callable[[Path], float]
++) -> tuple[Path, float, Fault | None]:
++    """库里 raw 的路径、时长和毛病；认不认得以 store_has 为准（同 store_restore 读端口径）。"""
++    raw = store_entry(store, slug, sid, digest)
++    assert raw is not None  # store 非 None ⇒ 条目路径可构造
++    sec, bad = measure(raw, duration_fn)
++    if bad is None and not store_has(store, slug, sid, digest):
++        side = raw.with_suffix(".sha")  # mp3 读得出，没对上的是存整条摘要的邻档
++        bad = read_digest(side)[1] or Fault(BROKEN, side, "跟集里的 .sha 对不上")
++    return raw, sec, bad
+ 
+ 
+ def load_manifest(audio_dir: Path) -> list[dict]:
+@@ -167,12 +261,156 @@ def load_manifest(audio_dir: Path) -> list[dict]:
+     return items
+ 
+ 
+-def _digest_of(audio_dir: Path, sid: str) -> str:
+-    sha = _safe_audio_path(audio_dir, f"{sid}.sha")
++def survey(
++    project: Path, rate: float, store: Path, duration_fn: Callable[[Path], float]
++) -> list[Take]:
++    """每一句的 raw 和集里的 mp3 全读一遍，只读；有坏的、缺的就一次列全，抛 TempoError。"""
++    audio_dir, shelf = project / "video" / "public" / "audio", store / project.name
++    takes = []
++    for it in load_manifest(audio_dir):
++        sha, mp3, mark = (
++            _safe_audio_path(audio_dir, f"{it['id']}.{ext}")
++            for ext in ("sha", "mp3", "tempo")
++        )
++        t = Take(it, mp3, mark)
++        t.digest, t.sha_bad = read_digest(sha)
++        if t.sha_bad:  # 不知道 `tts` 会拿哪一份 raw，这一句存过的都看一眼
++            try:
++                kept = sorted(shelf.glob(f"{it['id']}.*.mp3"))
++            except OSError:  # 库根进不去时，Python 3.12 及以前会抛
++                kept = []
++            t.old = [measure(p, duration_fn)[1] for p in kept]
++        else:
++            t.want = want = marker_text(rate, t.digest)
++            t.raw, t.raw_sec, t.raw_bad = _raw_take(
++                store, project.name, it["id"], t.digest, duration_fn
++            )
++            t.fresh = (
++                mp3.is_file()
++                and mark.is_file()
++                and mark.read_text(encoding="utf-8") == want
++            )
++        t.now_sec, t.now_bad = measure(mp3, duration_fn)
++        takes.append(t)
++    if msg := refusal(takes, shelf):
++        raise TempoError(msg)
++    return takes
++
++
++def refusal(takes: list[Take], shelf: Path) -> str:
++    """坏的、缺的一次列全，一个文件一行，附照做就能修好的处置；都好回空串。
++
++    raw 用不了就得重跑 `tts`，有三样不先删会越修越糟：
++    * 库里坏的那份：`tts` 只看大小和 .sha，会把乱码原样拷回来；
++    * 这几句在集里已加速的 mp3：`tts` 会当成 raw 存进库，再加速就成了两次，--check 看不出来；
++    * 全部 .tempo：story 档缺一句就整块重录，同块别的句子也换成新的 1.0×，标记却还对得上，
++      本脚本会跳过。标记不是录音，删了只是从 raw 重算一遍。
++    别的句子的 mp3 不用删。还是 1.0× 的更要留：`tts` 拿它补库，这句就不用重录。
++    """
++    if not any(t.sha_bad or t.raw_bad or t.now_bad for t in takes):
++        return ""
++    if not any(t.on_shelf for t in takes):
++        return _lost_shelf(takes, shelf)
++
++    need_tts = any(t.sha_bad or t.no_raw for t in takes)
++    rows: list[tuple[Fault, str]] = []
++    bare = all(t.sha_bad and t.sha_bad.state == GONE for t in takes)
++    if bare:  # 整集都没有就合成一行
++        why = f"{len(takes)} 句一个都没有，多半还没跑过 tts"
++        rows.append((Fault(GONE, takes[0].mp3.with_name("*.sha"), why), ""))
++    for t in takes:
++        faults = [None if bare else t.sha_bad, t.raw_bad, *t.old]
++        # 集里的 mp3 坏了：标记对得上、或要重跑 `tts`（它会读）才碍事，否则重算时就换掉了
++        if t.now_bad and t.now_bad.state != GONE and (t.fresh or need_tts):
++            faults.append(t.now_bad)
++        for bad in filter(None, faults):
++            todo = "删掉它" if bad.state == BROKEN else ""
++            if bad is t.raw_bad:
++                todo = _raw_todo(t, todo)
++            rows.append((bad, todo))
++    if not rows:
++        return ""
++
++    shut = any(bad.state == SHUT for bad, _ in rows)
++    lines = [f"{bad}。{todo}" if todo and not shut else str(bad) for bad, todo in rows]
++    if shut:
++        lines.append("先查权限和磁盘，再重跑本脚本")
++    elif not need_tts:
++        lines.append("再不带 --check 重跑本脚本，会从 raw 重算")
++    else:
++        marked = any(t.mark.is_file() for t in takes)
++        lines.append(
++            ("删掉 public/audio 里全部 .tempo，" if marked else "")
++            + "重跑 tts，再重跑本脚本。没点名的 mp3 别删；"
++            "story 档一重录就是整块，重录过的要整块重听"
++        )
++        if any(t.no_raw and t.raw_bad.state == GONE for t in takes):
++            lines.insert(
++                0,
++                "有缺的，先确认不是找错了地方再动手："
++                f"VIBE_VIDEO_TTS_STORE {_store_env()}；集目录改过名要先迁库里的键",
++            )
++    return ("。" if len(lines) == 2 else "\n").join(lines)
++
++
++def sped_up(t: Take) -> bool:
++    """集里这份加过速没有。标记跟摘要对不上就看先后：`tts` 先写 mp3 再写 .sha，加速只换 mp3。"""
++    if not t.mp3.is_file():
++        return False
++    mark = t.mark.read_text(encoding="utf-8") if t.mark.is_file() else ""
++    rate, _, digest = mark.partition(":")
++    if digest == t.digest[:12]:
++        return rate != "1"
++    return t.mp3.stat().st_mtime_ns > t.mp3.with_suffix(".sha").stat().st_mtime_ns
++
++
++def _raw_todo(t: Take, drop: str) -> str:
++    """raw 有毛病时，这一句在集里的那份是删是留。drop＝raw 自己要不要删。"""
++    name = f"public/audio/{t.mp3.name}"
++    if not t.no_raw:
++        sha = t.mp3.with_suffix(".sha").name
++        return f"raw 还在，把 public/audio/{sha} 抄过去补上"
++    if t.now_bad:  # 集里那份也没有或坏了，坏的另起一行
++        return drop
++    if sped_up(t):
++        return f"{drop}和 {name}" if drop else f"删掉 {name}"
++    return (f"{drop}，" if drop else "") + f"{name} 还是 1.0×，留着给 tts 补库"
++
++
++def _store_env() -> str:
++    env = os.environ.get("VIBE_VIDEO_TTS_STORE")
++    return f"现在是 {env}" if env else "现在没设，用的是默认目录"
++
++
++def _lost_shelf(takes: list[Take], shelf: Path) -> str:
++    """这一集在库里一句都找不到：多半是找错了地方，录音还在。只叫人核对，不叫人删。"""
++    shut = [t.raw_bad.why for t in takes if t.raw_bad and t.raw_bad.state == SHUT]
+     try:
+-        return sha.read_text(encoding="utf-8").strip()
++        os.scandir(shelf).close()
++        why = f"读不了：{shut[0]}" if shut else f"{len(takes)} 句一份都没有"
++    except FileNotFoundError:
++        why = "目录不存在"
+     except OSError as e:
+-        raise TempoError(f"缺 {sha.name}（该句未经 tts 落盘）：{e}") from e
++        why = f"读不了：{e}"
++    torn = [t.sha_bad.path for t in takes if t.sha_bad and t.sha_bad.state != GONE]
++    return (
++        f"tts-store 里找不到这一集的 raw：{shelf}（{why}）\n"
++        f"先核对两处：VIBE_VIDEO_TTS_STORE（{_store_env()}）"
++        "指的是不是存这一集的库，盘挂没挂上、读不读得了；"
++        f"集目录名 {shelf.name} 改没改过，改过就照 references/07-tts-voice.md 的"
++        "「tts-store 键与集目录改名迁移」迁\n"
++        + (
++            f"集里的 {'、'.join(p.name for p in torn)} 读不出，tts 碰到会崩，先挪到别处\n"
++            if torn
++            else ""
++        )
++        + "核对完先跑 tts --plan 对账，再重跑本脚本。"
++        + (
++            "对上之前别直接跑 tts：它会整句重录，或者把集里已加速的 mp3 当成 raw 存进库"
++            if any(t.mark.is_file() if t.sha_bad else sped_up(t) for t in takes)
++            else "两处都没错、只是没配过或没存进去过，跑一遍 tts 就会补上"
++        )
++    )
+ 
+ 
+ def apply_tempo(
+@@ -186,36 +424,16 @@ def apply_tempo(
+ ) -> dict:
+     """逐句从 raw 重算加速并回写 manifest；返回统计。幂等：标记匹配且文件在则跳过。"""
+     audio_dir = project / "video" / "public" / "audio"
+-    items = load_manifest(audio_dir)
+-    slug = project.name
+-    plan = []
+-    for it in items:  # 先全量校验 raw，任何一句缺失即整体拒绝（不留半成品）
+-        sid = it["id"]
+-        digest = _digest_of(audio_dir, sid)
+-        plan.append(
+-            (
+-                it,
+-                _safe_audio_path(audio_dir, f"{sid}.mp3"),
+-                digest,
+-                _raw_take(store, slug, sid, digest),
+-            )
+-        )
+-
++    takes = survey(project, rate, store, duration_fn)  # 有一句不行就停在这，不留半成品
+     done = skipped = 0
+     raw_total = new_total = 0.0
+-    for it, mp3, digest, raw in plan:
+-        sid = it["id"]
+-        mark = _safe_audio_path(audio_dir, f"{sid}.tempo")
+-        want = marker_text(rate, digest)
+-        if (
+-            mp3.is_file()
+-            and mark.is_file()
+-            and mark.read_text(encoding="utf-8") == want
+-        ):
++    for t in takes:
++        it, mp3, raw, new_sec = t.item, t.mp3, t.raw, t.now_sec
++        if t.fresh:
+             skipped += 1
+         else:
+             fd, tmp_name = tempfile.mkstemp(
+-                dir=audio_dir, prefix=f".{sid}.", suffix=".tmp"
++                dir=audio_dir, prefix=f".{it['id']}.", suffix=".tmp"
+             )
+             os.close(fd)
+             tmp = Path(tmp_name)
+@@ -224,12 +442,14 @@ def apply_tempo(
+                 os.replace(tmp, mp3)
+             finally:
+                 tmp.unlink(missing_ok=True)
+-            mark.write_text(want, encoding="utf-8")
++            t.mark.write_text(t.want, encoding="utf-8")
+             done += 1
+-        it["durationSec"] = round(duration_fn(mp3), 3)
+-        raw_total += duration_fn(raw)
++            new_sec = read_seconds(mp3, duration_fn)
++        it["durationSec"] = round(new_sec, 3)
++        raw_total += t.raw_sec
+         new_total += it["durationSec"]
+ 
++    items = [t.item for t in takes]
+     (audio_dir / "manifest.json").write_text(
+         json.dumps(items, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+     )
+@@ -250,31 +470,23 @@ def check_tempo(
+     duration_fn: Callable[[Path], float] = mp3_duration,
+ ) -> list[str]:
+     """只读核验：标记齐全、manifest 时长=实测、实测≈raw/rate。返回问题清单（空=通过）。"""
+-    audio_dir = project / "video" / "public" / "audio"
+-    items = load_manifest(audio_dir)
+-    slug = project.name
+     problems: list[str] = []
+-    for it in items:
+-        sid = it["id"]
+-        digest = _digest_of(audio_dir, sid)
+-        mp3 = _safe_audio_path(audio_dir, f"{sid}.mp3")
+-        mark = _safe_audio_path(audio_dir, f"{sid}.tempo")
+-        want = marker_text(rate, digest)
+-        got = mark.read_text(encoding="utf-8") if mark.is_file() else None
++    for t in survey(project, rate, store, duration_fn):
++        sid, want, actual = t.item["id"], t.want, t.now_sec
++        got = t.mark.read_text(encoding="utf-8") if t.mark.is_file() else None
+         if got != want:
+             problems.append(
+                 f"{sid}: 标记 {got!r} ≠ {want!r}（未加速或速率已变，重跑本脚本）"
+             )
+             continue
+-        if not mp3.is_file():
+-            problems.append(f"{sid}: 缺 {mp3.name}（重跑本脚本可从 raw 重建）")
++        if t.now_bad:
++            problems.append(f"{sid}: 缺 {t.mp3.name}（重跑本脚本可从 raw 重建）")
+             continue
+-        actual = duration_fn(mp3)
+-        if abs(it.get("durationSec", -1) - actual) > DUR_TOL:
++        if abs(t.item.get("durationSec", -1) - actual) > DUR_TOL:
+             problems.append(
+-                f"{sid}: manifest {it.get('durationSec')} ≠ 实测 {actual:.3f}"
++                f"{sid}: manifest {t.item.get('durationSec')} ≠ 实测 {actual:.3f}"
+             )
+-        expect = duration_fn(_raw_take(store, slug, sid, digest)) / rate
++        expect = t.raw_sec / rate
+         if abs(actual - expect) > RAW_TOL:
+             problems.append(f"{sid}: 实测 {actual:.3f} 偏离 raw/{rate:g}={expect:.3f}")
+     return problems
+@@ -310,7 +522,8 @@ def main(argv: list[str] | None = None) -> int:
+             return 1 if problems else 0
+         stats = apply_tempo(project, rate, store, find_ffmpeg(project, args.ffmpeg))
+     except TempoError as e:
+-        print(f"ERROR {e}", file=sys.stderr)
++        for line in str(e).splitlines():
++            print(f"ERROR {line}", file=sys.stderr)
+         return 1
+     print(
+         f"narrationTempo={rate:g}：{stats['sentences']} 句（加速 {stats['stretched']}、跳过 {stats['skipped']}），"
+diff --git a/tests/test_skeleton.py b/tests/test_skeleton.py
+index 16bcf95..e9229f2 100644
+--- a/tests/test_skeleton.py
++++ b/tests/test_skeleton.py
+@@ -40,6 +40,7 @@ test_scaffold_produces_gate_clean_episode），恰好也是漂移门正控需要
+ 
+ from __future__ import annotations
+ 
++import itertools
+ import json
+ import os
+ import re
+@@ -414,6 +415,36 @@ def test_remotion_family_rejects_cross_section_duplicate():
+     ) == {"remotion": "4.0.529"}
+ 
+ 
++def test_lockfile_honours_override_floors():
++    """锁文件要跟上 pnpm-workspace.yaml 的安全补丁地板（I-150）：地板抬了却没重锁，新集照锁文件
++    装到的仍是有漏洞的旧版本。两处的 overrides 必须相同，被点名的包锁定的每个版本都落在区间内。
++    """
++    video = TEMPLATE / "video"
++    entry = re.compile(r"  '?([^\s':]+)'?: '>=([\d.]+) <([\d.]+)'")
++
++    def overrides(name: str) -> dict[str, tuple[str, str]]:
++        lines = (video / name).read_text(encoding="utf-8").splitlines()
++        block = itertools.takewhile(  # 空行和注释不算这一段的结尾
++            lambda ln: not ln or ln[0] in " #", lines[lines.index("overrides:") + 1 :]
++        )
++        rows = [ln for ln in block if ln.strip() and ln.lstrip()[0] != "#"]
++        found = [entry.fullmatch(ln) for ln in rows]
++        assert all(found), f"{name} 有认不出的 overrides 行：{rows}"
++        return {m[1]: (m[2], m[3]) for m in found}
++
++    def ver(text: str) -> tuple[int, ...]:
++        return tuple(int(x) for x in text.split("."))
++
++    floors = overrides("pnpm-workspace.yaml")
++    assert overrides("pnpm-lock.yaml") == floors, "地板改了没重锁"
++    lock = (video / "pnpm-lock.yaml").read_text(encoding="utf-8")
++    for pkg, (lo, hi) in floors.items():
++        locked = set(re.findall(rf"^  '?{re.escape(pkg)}@([\d.]+)", lock, re.MULTILINE))
++        assert locked, f"锁文件里没有 {pkg}，这条地板已经用不上"
++        bad = sorted(v for v in locked if not ver(lo) <= ver(v) < ver(hi))
++        assert not bad, f"{pkg} 锁在 {bad}，地板是 >={lo} <{hi}"
++
++
+ def test_registered_drift_is_pinned_to_its_fingerprint(tmp_path):
+     """**正控（豁免失效）**：登记表以 (episode, path) 为键，若不钉指纹，该文件此后
+     对任何改动都永久免检——而 Main.tsx 恰是每集都要动的文件。指纹相符才放行，
+diff --git a/tests/test_tempo_audio.py b/tests/test_tempo_audio.py
+index 8a4cda8..dc80198 100644
+--- a/tests/test_tempo_audio.py
++++ b/tests/test_tempo_audio.py
+@@ -2,37 +2,61 @@
+ 
+ 背景：`tts` 产物恒为 1.0× raw take，整集提速是独立的 atempo 后处理——速率 SSOT =
+ timing.json 的 `narrationTempo`，源恒为 tts-store 的 raw take，结果回写 manifest 的
+-durationSec。此处钉死：速率读数与校验、raw 缺失整体拒绝（不留半成品）、幂等跳过、
+-manifest 回写、--check 的两道容差判定（manifest↔实测 DUR_TOL、实测↔raw/rate RAW_TOL，
+-后者即编码器首尾填充口径）。
++durationSec。此处钉死：速率读数与校验、raw 缺失整体拒绝（不留半成品）、幂等跳过、换速率
++从 raw 重算、manifest 回写、--check 的两道容差判定（manifest↔实测 DUR_TOL、实测↔raw/rate
++RAW_TOL，后者即编码器首尾填充口径）、坏的缺的一次列全，且照报错做一遍真能修好。
+ 
+-mp3/ffmpeg 边界全部注入（apply_tempo/check_tempo 的 stretch_fn / duration_fn 接缝）：
++mp3/ffmpeg 边界缺省注入（apply_tempo/check_tempo 的 stretch_fn / duration_fn 接缝）：
+ 音频文件用占位文本字节（内容编码时长秒数），同 tests/test_tts_store.py 的 `_mk` 先例——
+-store 只按字节与 .sha 校验、不解析音频；真 mp3 读数（mutagen）与 ffmpeg 变速不在本文件
+-测试面。tts.py 恢复分支的提示串用源码扫描钉住（防未来恢复路径改动时提示被静默删丢）。
++store 只按字节与 .sha 校验、不解析音频。例外两处：坏 mp3 的用例走真 mutagen（照做的那几条
++连 `tts.main()` 也是真的，只把 HTTP 换成桩），变速不变调的用例走 VIBE_VIDEO_FFMPEG 指向的真
++ffmpeg（没设就跳过）。tts.py 恢复分支的提示串用源码扫描钉住（防未来恢复路径改动时提示被静默删丢）。
+ """
+ 
+ from __future__ import annotations
+ 
++import asyncio
++import base64
+ import json
++import os
++import re
++import shutil
+ from pathlib import Path
+ 
+ import pytest
+ 
++import tts
+ from tempo_audio import (
+     DUR_TOL,
+     RAW_TOL,
+     TempoError,
+     apply_tempo,
+     check_tempo,
++    main,
+     marker_text,
++    mp3_duration,
++    pick_kbps,
+     read_rate,
++    stretch,
+ )
+ 
+ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+ 
+ FAKE_DIGEST = "0123456789abcdef" * 2 + "01234567"
+ RATE = 1.25
++#: 真 ffmpeg 的可执行文件；没装可借分集的 `node_modules/.bin/remotion ffmpeg` 包一层脚本
++FFMPEG = os.environ.get("VIBE_VIDEO_FFMPEG", "")
++#: 真 mp3 字节：MPEG-2 Layer III 静音，64 kbps、22.05 kHz、单声道，100 帧 2.6 秒
++GOOD_MP3 = (b"\xff\xf3\x80\xc0" + b"\0" * 204) * 100
++BROKEN_MP3 = b"not an mp3 " * 40
++#: 坏在开头的 ID3 标签（RVA2 帧短了一截）：mutagen 抛的是 struct.error，不是它自己的异常
++BROKEN_TAG = b"ID3\3\0\0\0\0\0\x0dRVA2\0\0\0\3\0\0\0\0\0" + GOOD_MP3
++#: 假 ffmpeg：取 -i 后面源文件的前 4/5 写到末位输出，等于加速 1.25×
++FAKE_FFMPEG = """#!/bin/sh
++for out; do :; done
++while [ "$1" != -i ]; do shift; done
++head -c $(($(wc -c < "$2") / 260 * 208)) "$2" > "$out"
++"""
+ 
+ 
+ def _mk_episode(tmp_path: Path, timing: dict | None = None) -> Path:
+@@ -179,7 +203,7 @@ def test_apply_rejects_when_one_raw_missing_leaves_no_half_state(tmp_path):
+     store = _mk_store(tmp_path, project.name, raw)
+     (store / project.name / f"p4-02.{FAKE_DIGEST[:12]}.mp3").unlink()
+     calls: list[tuple[str, float]] = []
+-    with pytest.raises(TempoError, match="缺 raw take"):
++    with pytest.raises(TempoError, match=f"缺了：{store}/.*p4-02"):
+         apply_tempo(
+             project,
+             RATE,
+@@ -191,10 +215,78 @@ def test_apply_rejects_when_one_raw_missing_leaves_no_half_state(tmp_path):
+     assert calls == []  # 全量预检：任何一句缺失即整体拒绝、不产生半成品
+ 
+ 
++def test_rate_change_recomputes_from_raw(tmp_path):
++    """换速率要重算，且从 raw 算：接着已加速的那份算，2.0 会变成 1.25×2.0。"""
++    project = _mk_episode(tmp_path, timing={"narrationTempo": RATE})
++    raw = {"p4-01": 10.0}
++    _mk_audio(project, raw)
++    store = _mk_store(tmp_path, project.name, raw)
++    audio = project / "video" / "public" / "audio"
++    calls: list[tuple[str, float]] = []
++    kw = dict(stretch_fn=_fake_stretch_calls(calls), duration_fn=_fake_duration)
++    rates = (RATE, 1.2, 2.0, 1.0)  # 1.25 与 1.2 只差在第二位小数，标记不能混
++    for rate in rates:
++        stats = apply_tempo(project, rate, store, [], **kw)
++        assert stats["stretched"] == 1, f"速率改成 {rate} 没重算"
++        assert _fake_duration(audio / "p4-01.mp3") == pytest.approx(10.0 / rate)
++        assert check_tempo(project, rate, store, duration_fn=_fake_duration) == []
++    assert calls == [(f"p4-01.{FAKE_DIGEST[:12]}.mp3", rate) for rate in rates]
++
++
++def test_apply_keeps_other_manifest_fields_and_layout(tmp_path):
++    """只改 durationSec：别的字段和顺序原样留着，中文不转义，排版固定 indent=1（同 tts.py）。"""
++    project = _mk_episode(tmp_path, timing={"narrationTempo": RATE})
++    raw = {"p4-01": 10.0, "p4-02": 8.0}
++    _mk_audio(project, raw)
++    store = _mk_store(tmp_path, project.name, raw)
++    manifest = project / "video" / "public" / "audio" / "manifest.json"
++    items = json.loads(manifest.read_text(encoding="utf-8"))
++    items[0] |= {"cue": {"emo": "calm", "alpha": 0.3}, "blockSplit": "fallback"}
++    manifest.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
++    apply_tempo(
++        project,
++        RATE,
++        store,
++        [],
++        stretch_fn=_fake_stretch_calls([]),
++        duration_fn=_fake_duration,
++    )
++    want = [it | {"durationSec": raw[it["id"]] / RATE} for it in items]
++    assert manifest.read_text(encoding="utf-8") == (
++        json.dumps(want, ensure_ascii=False, indent=1) + "\n"
++    )
++
++
++@pytest.mark.parametrize("error", [TempoError("ffmpeg 失败"), KeyboardInterrupt()])
++def test_failed_stretch_leaves_no_temp_file(tmp_path, error):
++    """第二句写到一半失败或被 Ctrl-C：不留临时文件，它原来的 mp3 还在，也没打上「已加速」标记。"""
++    project = _mk_episode(tmp_path, timing={"narrationTempo": RATE})
++    raw = {"p4-01": 10.0, "p4-02": 8.0}
++    _mk_audio(project, raw)
++    store = _mk_store(tmp_path, project.name, raw)
++    audio = project / "video" / "public" / "audio"
++    before = {p.name for p in audio.iterdir()}
++
++    def fails_halfway(src: Path, dst: Path, rate: float, _ffmpeg: list[str]) -> None:
++        dst.write_text(f"{float(src.read_text()) / rate:.6f}", encoding="utf-8")
++        if src.name.startswith("p4-02"):
++            raise error
++
++    with pytest.raises(type(error)):
++        apply_tempo(
++            project,
++            RATE,
++            store,
++            [],
++            stretch_fn=fails_halfway,
++            duration_fn=_fake_duration,
++        )
++    assert {p.name for p in audio.iterdir()} == before | {"p4-01.tempo"}
++    assert _fake_duration(audio / "p4-02.mp3") == 8.0
++
++
+ def test_rate_one_copies_raw_verbatim(tmp_path):
+     """rate=1.0 直拷 raw（真实 stretch 的无 ffmpeg 分支）。"""
+-    from tempo_audio import stretch
+-
+     src = tmp_path / "raw.mp3"
+     src.write_bytes(b"\x00\x01\x02raw-bytes")
+     dst = tmp_path / "out.mp3"
+@@ -202,6 +294,25 @@ def test_rate_one_copies_raw_verbatim(tmp_path):
+     assert dst.read_bytes() == src.read_bytes()
+ 
+ 
++@pytest.mark.skipif(
++    not Path(FFMPEG).is_file(), reason="VIBE_VIDEO_FFMPEG 没设，或指的不是文件"
++)
++def test_real_ffmpeg_speeds_up_without_pitch_shift(tmp_path):
++    """440 Hz 加速 1.25 倍：时长按速率缩短，听到的还是 440 Hz（重采样式的加速会到 550 Hz）。"""
++    import numpy as np
++    import soundfile as sf
++
++    sr = 22050
++    tone = 0.4 * np.sin(2 * np.pi * 440 * np.arange(4 * sr) / sr)
++    src, dst = tmp_path / "raw.mp3", tmp_path / "out.mp3"
++    sf.write(src, tone, sr, format="MP3")
++    stretch(src, dst, RATE, [FFMPEG])
++    assert mp3_duration(dst) == pytest.approx(mp3_duration(src) / RATE, abs=RAW_TOL)
++    heard, sr = sf.read(dst)
++    peak = np.abs(np.fft.rfft(heard)).argmax() * sr / len(heard)
++    assert peak == pytest.approx(440, abs=5)
++
++
+ # ---------------- check_tempo：--check 两道容差 ----------------
+ 
+ 
+@@ -276,8 +387,28 @@ def test_check_flags_manifest_duration_drift(tmp_path):
+     assert DUR_TOL < RAW_TOL  # 两道容差量级关系钉住（manifest 精度更紧）
+ 
+ 
++def test_check_flags_missing_marker(tmp_path):
++    """标记没了：音频和 manifest 都对也要报，没有标记就说不清它是按哪个速率、哪份 raw 算的。"""
++    project = _mk_episode(tmp_path, timing={"narrationTempo": RATE})
++    raw = {"p4-01": 10.0, "p4-02": 8.0}
++    _mk_audio(project, raw)
++    store = _mk_store(tmp_path, project.name, raw)
++    apply_tempo(
++        project,
++        RATE,
++        store,
++        [],
++        stretch_fn=_fake_stretch_calls([]),
++        duration_fn=_fake_duration,
++    )
++    (project / "video" / "public" / "audio" / "p4-02.tempo").unlink()
++    problems = check_tempo(project, RATE, store, duration_fn=_fake_duration)
++    assert len(problems) == 1
++    assert problems[0].startswith("p4-02: ") and "重跑本脚本" in problems[0]
++
++
+ def test_check_flags_stale_marker_as_rerun(tmp_path):
+-    """速率已变或标记缺失：--check 必须点名重跑，而不是拿旧标记蒙混。"""
++    """速率已变：--check 必须点名重跑，而不是拿旧标记蒙混。"""
+     raw = {"p4-01": 10.0}
+     project = _mk_episode(tmp_path, timing={"narrationTempo": RATE})
+     _mk_audio(project, raw, marks={"p4-01": marker_text(1.1, FAKE_DIGEST)})
+@@ -286,6 +417,343 @@ def test_check_flags_stale_marker_as_rerun(tmp_path):
+     assert len(problems) == 1 and "重跑本脚本" in problems[0]
+ 
+ 
++# ---------------- 坏的、缺的：一次列全，动手前就停，照报错做一遍真能修好 ----------------
++
++
++class Episode:
++    """一集的来回：真 `tts.main()`（只把 HTTP 换成桩）配音、本脚本提速，弄坏后照报错里写的修。
++
++    帧数就是录音的身份：头一遍配的 100 帧，重录的 120 帧，加速一次剩 80 和 96；要是已加速的
++    被当成 raw 存进库、又加速一遍，会变成 64。
++    """
++
++    def __init__(self, tmp_path, monkeypatch, capsys, style="neutral", sped=True):
++        self.project = _mk_episode(tmp_path, timing={"narrationTempo": RATE})
++        self.audio = self.project / "video" / "public" / "audio"
++        self.store = tmp_path / "store"
++        self.shelf = self.store / self.project.name
++        self.monkeypatch, self.capsys = monkeypatch, capsys
++        self.length, self.asked = 100, 0
++        self.ffmpeg = tmp_path / "ffmpeg"
++        self.ffmpeg.write_text(FAKE_FFMPEG, encoding="utf-8")
++        self.ffmpeg.chmod(0o755)
++        ref = tmp_path / "me.wav"
++        ref.write_bytes(b"RIFF")
++        self.argv = ["tts.py", "--project", str(self.project), "--engine", "indextts"]
++        self.argv += ["--ref", str(ref), "--style", style]
++        # 第 4 幕三句，story 档正好一个故事块；第 5 幕一句，自成一块
++        ids = ("p4-01", "p4-02", "p4-03", "p5-01")
++        items = [{"id": i, "scene": i[:2].upper(), "text": f"{i}。"} for i in ids]
++        (self.project / "script").mkdir()
++        (self.project / "script" / "narration.json").write_text(json.dumps(items))
++        monkeypatch.setenv("VIBE_VIDEO_TTS_STORE", str(self.store))
++        health = {"ok": True, "supports_seed": True, "supports_blocks": True}
++        monkeypatch.setattr(tts, "http_json", lambda *_a, **_k: health)
++        monkeypatch.setattr(
++            tts, "http_synthesize", lambda *_a, **_k: (self._new(), "mp3")
++        )
++        monkeypatch.setattr(tts, "http_synthesize_block", self._new_block)
++        self.tts()
++        if sped:
++            assert self.tempo() == self.tempo("--check") == ""
++        self.length, self.asked = 120, 0
++
++    def _new(self) -> bytes:
++        self.asked += 1
++        return GOOD_MP3[:208] * self.length
++
++    def _new_block(
++        self, _server, _text, _ref, _vec, _alpha, _df, _lang, _beams, weights, *_a
++    ):
++        audio = [base64.b64encode(self._new()).decode() for _ in weights]
++        return {"split": "ok", "clips": [{"format": "mp3", "audio": a} for a in audio]}
++
++    def tts(self, flag="--final-voice") -> str:
++        self.monkeypatch.setattr("sys.argv", [*self.argv, flag])
++        asyncio.run(tts.main())
++        return self.capsys.readouterr().out
++
++    def tempo(self, *flags) -> str:
++        """跑一次本脚本，回 stderr；有报错退出码必须是 1。"""
++        argv = ["--project", str(self.project), "--ffmpeg", str(self.ffmpeg), *flags]
++        code = main(argv)
++        err = self.capsys.readouterr().err
++        assert code == bool(err), err
++        return err
++
++    def file(self, key: str) -> Path:
++        """raw:句 id、raw.sha:句 id 是库里的，mp3:句 id、sha:句 id 是集里的。"""
++        kind, sid = key.split(":")
++        if not kind.startswith("raw"):
++            return self.audio / f"{sid}.{kind}"
++        digest = (self.audio / f"{sid}.sha").read_text()[:12]
++        return self.shelf / f"{sid}.{digest}{kind[3:] or '.mp3'}"
++
++    def harm(self, harm: dict[str, bytes | None]) -> dict[str, Path]:
++        """None 是删掉，其余是换成这串字节。"""
++        files = {key: self.file(key) for key in harm}
++        for key, content in harm.items():
++            files[key].unlink() if content is None else files[key].write_bytes(content)
++        return files
++
++    def refused(self) -> str:
++        """提速和 --check 报同一份错，public/audio 和库都不动。"""
++        roots = (self.audio, self.store)
++        snap = lambda: {p: p.read_bytes() for r in roots for p in r.rglob("*.*")}  # noqa: E731
++        before = snap()
++        err = self.tempo()
++        assert self.tempo("--check") == err != ""
++        assert snap() == before
++        assert all(line.startswith("ERROR ") for line in err.splitlines()), err
++        return err
++
++    def follow(self, err: str) -> None:
++        """报错里写什么就做什么，多一个文件也不删；做完 --check 要通过。"""
++        for line in err.splitlines():
++            it = re.match(r"ERROR (?:坏了|缺了)：(.+?\.(?:mp3|sha))(?=（|。|$)", line)
++            for what in re.findall(r"删掉([^。，]+)", line):
++                named = re.findall(r"public/audio/\S+\.mp3", what)
++                doomed = [self.project / "video" / name for name in named]
++                doomed += [Path(it[1])] if "它" in what else []
++                doomed += self.audio.glob("*.tempo") if "全部 .tempo" in what else []
++                assert doomed or ".tempo" in what, line
++                for path in doomed:
++                    path.unlink()
++            for sha in re.findall(r"把 (public/audio/\S+\.sha) 抄过去", line):
++                shutil.copyfile(self.project / "video" / sha, it[1])
++        if "重跑 tts" in err:
++            self.tts()
++        assert self.tempo() == self.tempo("--check") == ""
++
++    def frames(self) -> tuple[list[int], list[int]]:
++        """(库里的, 集里的) 各句帧数，按句 id 排。"""
++        raw, now = (sorted(d.glob("*.mp3")) for d in (self.shelf, self.audio))
++        return [p.stat().st_size // 208 for p in raw], [
++            p.stat().st_size // 208 for p in now
++        ]
++
++
++EVERY_RAW = ("raw:p4-01", "raw:p4-02", "raw:p4-03", "raw:p5-01")
++
++
++@pytest.mark.parametrize("style", ["neutral", "story"])
++@pytest.mark.parametrize(
++    ("harm", "redo"),
++    [
++        ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
++        ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
++        ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
++        ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
++        (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
++        ({"raw:p4-02": BROKEN_MP3}, {2}),
++        ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
++        ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
++        ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
++        ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
++        ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
++        (
++            {"raw:p4-02": None}
++            | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
++            {2},
++        ),
++    ],
++    ids=[
++        "junk+junk",
++        "missing+junk",
++        "junk+missing",
++        "empty+junk",
++        "all-junk",
++        "one-junk",
++        "junk+local-junk",
++        "junk+no-sha",
++        "junk+junk-sha",
++        "two-sidecars",
++        "two-local",
++        "missing+rest-no-sha",
++    ],
++)
++def test_following_the_advice_recovers(
++    tmp_path, monkeypatch, capsys, harm, redo, style
++):
++    """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
++    不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
++    """
++    ep = Episode(tmp_path, monkeypatch, capsys, style)
++    files = ep.harm(harm)
++    err = ep.refused()
++    lines = err.splitlines()
++    for key, content in harm.items():  # 每个文件一行，坏了还是缺了
++        head = f"ERROR {'缺了' if content is None else '坏了'}：{files[key]}"
++        assert sum(line.startswith(head) for line in lines) == 1, err
++    lost = any(k[:4] == "raw:" and content is None for k, content in harm.items())
++    assert ("先确认不是找错了地方" in lines[0]) == lost, err  # 缺的先确认，再说删
++    assert len(lines) - lost == (1 if len(harm) == 1 else len(harm) + 1), err
++
++    ep.follow(err)
++    if style == "story" and redo:
++        redo = redo | {1, 2, 3}
++    raw = [120 if n in redo else 100 for n in (1, 2, 3, 4)]
++    assert ep.frames() == (raw, [n * 4 // 5 for n in raw])
++    assert ep.asked == len(redo)  # 没坏的不重录
++
++
++@pytest.mark.parametrize("state", ["not-sped", "restored", "all-wiped", "two-wiped"])
++def test_mp3_without_marker_is_kept_only_when_still_raw(
++    tmp_path, monkeypatch, capsys, state
++):
++    """没有 .tempo 的句子分两种。还没加过速的，集里这份是仅存的好录音，留给 `tts` 补库就不用
++    重录；标记被人删掉的，那份已经加过速，留着会被当成 raw 存进库。
++    """
++    ep = Episode(tmp_path, monkeypatch, capsys, sped=state != "not-sped")
++    if state == "restored":  # `tts` 从库里拿回来的两句，别的句子都加过速
++        for sid in ("p4-01", "p4-02"):
++            ep.file(f"mp3:{sid}").unlink()
++            ep.file(f"tempo:{sid}").unlink()
++        ep.tts()
++    elif state != "not-sped":
++        for mark in ep.audio.glob(
++            "*.tempo" if state == "all-wiped" else "p4-0[12].tempo"
++        ):
++            mark.unlink()
++    ep.harm({"raw:p4-01": BROKEN_MP3, "raw:p4-02": None, "mp3:p5-01": BROKEN_MP3})
++    err = ep.refused()
++    keep = state in ("not-sped", "restored")
++    assert err.count("还是 1.0×，留着") == (2 if keep else 0), err
++    assert ("全部 .tempo" in err) == state.startswith(("restored", "two")), err
++    ep.follow(err)
++    raw = [100] * 4 if keep else [120, 120, 100, 100]
++    assert ep.frames() == (raw, [n * 4 // 5 for n in raw])
++
++
++#: 整集都摸不到的几种由来，和报错里该有的那句
++WHOLE_MISSING = {
++    "renamed": "目录不存在",
++    "env-unset": "现在没设，用的是默认目录",
++    "unreadable": "读不了：[Errno 13]",
++    "no-enter": "读不了：[Errno 13]",
++    "never-stored": "跑一遍 tts 就会补上",
++    "no-sha": "目录不存在",
++    "junk-sha": "目录不存在",
++    "root-shut": "读不了：[Errno 13]",
++    "new-worktree": "目录不存在",
++    "empty-shelf": "4 句一份都没有",
++}
++
++
++@pytest.mark.parametrize("why", WHOLE_MISSING)
++def test_whole_episode_missing_never_advises_deleting(
++    tmp_path, monkeypatch, capsys, why
++):
++    """整集的 raw 都摸不到，多半是找错了地方：只叫人核对，一句删文件的话都没有（I-151：原先叫人
++    删光整集已加速的配音再重配）。找对地方就好，一句都不重录。
++    """
++    ep = Episode(tmp_path, monkeypatch, capsys, sped=why != "never-stored")
++    shas = {p: p.read_bytes() for p in ep.audio.glob("*.sha")}
++    shut = {"root-shut": ep.store}.get(why, ep.shelf)
++    mode = {"unreadable": 0o000, "root-shut": 0o000, "no-enter": 0o400}.get(why)
++    if why == "env-unset":  # 退回默认目录，那里没有这一集
++        monkeypatch.setenv("HOME", str(tmp_path / "home"))
++        monkeypatch.delenv("VIBE_VIDEO_TTS_STORE")
++    elif why == "never-stored":  # 比如带 --no-store 配的
++        shutil.rmtree(ep.store)
++    elif mode is None:  # 库里还是旧叶名
++        ep.shelf.rename(ep.store / "old-name")
++    # 没有 .sha 就没有摘要可查，照样要认得出是整集找不到
++    if why == "new-worktree":  # 集里什么都没有，只剩入了库的 manifest
++        for path in ep.audio.glob("p*"):
++            path.unlink()
++    elif why == "empty-shelf":
++        ep.shelf.mkdir()
++    if why in ("no-sha", "root-shut", "empty-shelf"):
++        for path in shas if why != "root-shut" else [ep.audio / "p4-02.sha"]:
++            path.unlink()
++    elif why == "junk-sha":
++        for path in shas:
++            path.write_bytes(b"\xff")
++    if mode is not None:
++        shut.chmod(mode)
++        if os.access(shut, os.R_OK | os.X_OK):
++            pytest.skip("root 不受目录权限约束")
++    try:
++        err = [ep.tempo(), ep.tempo("--check")]
++    finally:
++        if mode is not None:
++            shut.chmod(0o755)
++    lines = err[0].splitlines()
++    assert err[0] == err[1] and len(lines) == (4 if why == "junk-sha" else 3), err
++    assert "删" not in err[0] and "先跑 tts --plan 对账" in lines[-1]
++    for word in ("VIBE_VIDEO_TTS_STORE", ep.project.name, WHOLE_MISSING[why]):
++        assert word in err[0], err[0]
++    doc, title = re.search(r"照 (references/\S+\.md) 的「(.+?)」", err[0]).groups()
++    assert title in (SCRIPTS.parent / doc).read_text(encoding="utf-8")
++    sped = why not in ("never-stored", "new-worktree")
++    assert ("别直接跑 tts" in err[0]) == sped
++    assert ("跑一遍 tts 就会补上" in err[0]) == (not sped)
++
++    if (ep.store / "old-name").is_dir():  # 07 那一段：库内目录改键
++        shutil.rmtree(ep.shelf, ignore_errors=True)
++        (ep.store / "old-name").rename(ep.shelf)
++    monkeypatch.setenv("VIBE_VIDEO_TTS_STORE", str(ep.store))
++    if why == "junk-sha":  # 点了名的先挪开，不然 `tts` 读到就崩
++        named = re.search(r"集里的 (\S+) 读不出", lines[2])[1].split("、")
++        assert named == sorted(p.name for p in shas)
++        for name in named:
++            (ep.audio / name).rename(tmp_path / name)
++    plan = ep.tts("--plan")  # 对上账：要合成的都能从库里直收
++    todo = re.search(r"待合成合计 (\d+) 句(?:（其中 (\d+) 句由版本库直收)?", plan)
++    assert todo[1] == (todo[2] or "0"), plan
++    if why == "never-stored":  # 报错里说的：没存进去过，跑一遍 tts 就会补上
++        ep.tts()
++    if err := ep.tempo():  # 地方对了，剩下没有 .sha 的照新报错修
++        assert why in ("no-sha", "junk-sha", "root-shut", "new-worktree", "empty-shelf")
++        ep.follow(err)
++    assert ep.tempo() == ep.tempo("--check") == ""
++    assert (ep.frames(), ep.asked) == (([100] * 4, [80] * 4), 0)
++
++
++def test_episode_never_dubbed_is_one_line(tmp_path, monkeypatch, capsys):
++    """整集都没有 .sha（换了 worktree 还没跑 `tts`）：合成一行，不逐句刷屏。"""
++    ep = Episode(tmp_path, monkeypatch, capsys)
++    for path in [*ep.audio.glob("p*")]:
++        path.unlink()
++    err = ep.refused()
++    assert len(err.splitlines()) == 1 and "4 句一个都没有" in err, err
++    ep.follow(err)
++    assert (ep.frames(), ep.asked) == (([100] * 4, [80] * 4), 0)
++
++
++def test_system_error_does_not_advise_deleting(tmp_path, monkeypatch, capsys):
++    """打不开不等于坏了：系统不让读时，哪怕别的句子真坏了，也先叫人查权限和磁盘，不叫人删。
++    拿目录冒充文件，root 下也打不开。"""
++    ep = Episode(tmp_path, monkeypatch, capsys)
++    files = ep.harm({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None})
++    files["raw:p4-03"].mkdir()
++    denied = ep.file("raw:p4-02")
++    denied.chmod(0o000)
++    root = os.access(denied, os.R_OK)
++    err = ep.tempo()
++    assert ep.tempo("--check") == err
++    denied.chmod(0o644)
++    assert f"ERROR 打不开：{files['raw:p4-03']}" in err and "坏了：" in err
++    assert root or f"ERROR 打不开：{denied}" in err
++    assert "先查权限和磁盘" in err and "删" not in err
++
++    files["raw:p4-03"].rmdir()  # 打得开了，剩下的照新报错修
++    files["raw:p4-03"].write_bytes(GOOD_MP3)
++    ep.follow(ep.refused())
++    assert ep.frames()[0] == [120, 100, 100, 100]
++
++
++def test_pick_kbps_names_the_broken_source(tmp_path):
++    src = tmp_path / "p4-01.mp3"
++    for broken in (BROKEN_MP3, BROKEN_TAG):
++        src.write_bytes(broken)
++        with pytest.raises(TempoError, match="坏了：.*p4-01.mp3"):
++            pick_kbps(src)
++    src.write_bytes(GOOD_MP3)
++    assert pick_kbps(src) == 64
++
++
+ # ---------------- 输入卫生：路径越界与非法 id ----------------
+ 
+ 
+@@ -300,6 +768,33 @@ def test_manifest_rejects_illegal_sentence_id(tmp_path):
+         check_tempo(project, RATE, store, duration_fn=_fake_duration)
+ 
+ 
++@pytest.mark.parametrize("mode", ["check", "apply"])
++@pytest.mark.parametrize("suffix", ["mp3", "sha", "tempo"])
++def test_symlink_out_of_audio_dir_is_refused(tmp_path, suffix, mode):
++    """句 id 合法、文件却是指到集外的软链：拒绝，不顺着链接去读写集外的文件。"""
++    project = _mk_episode(tmp_path, timing={"narrationTempo": RATE})
++    raw = {"p4-01": 10.0}
++    _mk_audio(project, raw, marks={"p4-01": marker_text(RATE, FAKE_DIGEST)})
++    store = _mk_store(tmp_path, project.name, raw)
++    link = project / "video" / "public" / "audio" / f"p4-01.{suffix}"
++    outside = link.rename(tmp_path / link.name)
++    link.symlink_to(outside)
++    before = outside.read_bytes()
++    with pytest.raises(TempoError, match=f"路径越界：p4-01.{suffix}"):
++        if mode == "check":
++            check_tempo(project, RATE, store, duration_fn=_fake_duration)
++        else:
++            apply_tempo(
++                project,
++                RATE,
++                store,
++                [],
++                stretch_fn=_fake_stretch_calls([]),
++                duration_fn=_fake_duration,
++            )
++    assert outside.read_bytes() == before
++
++
+ # ---------------- tts.py 恢复分支提示（源码扫描防静默删丢） ----------------
+ 
+ 

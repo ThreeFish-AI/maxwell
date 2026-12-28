@@ -1,0 +1,5 @@
+{"at": "2026-12-26T17:44:38", "kind": "baseline", "round": 0, "result": "不通过", "exit": 1, "changed": 0, "commit": "318a3f4a60dc", "why": null}
+{"at": "2026-12-26T17:58:18", "kind": "judge", "round": 1, "result": "通过", "exit": 0, "changed": 5, "commit": "ff2e3eb5ff56", "why": null}
+{"at": "2026-12-26T18:07:11", "kind": "review", "round": 1, "result": "已评", "score": 91, "met": true, "evidence": "tempo_audio.py:24-54 只剩定位和转发，跟 pipeline.py 一致；全仓没有第二份提速实现；二十集 README 的 40 条命令没动；check.log 末行「全部通过」，基线有 4 项不通过。扣分在文档：CHANGELOG.md:11 和 issue.md:6091 只说 raw mp3 损坏会抛 traceback，其实读 public/audio 时也会；「六处」漏了 raw 的 .sha 对不上要拒绝；1403 条没写只算这二十集；有音频那次对照没留输出。", "cause": "目标已达到；扣分都在文档的范围没写准和证据没存下来。", "lesson": "代码不动，只把三处文字写准，有音频那次对照的命令和输出贴进 PR。"}
+{"at": "2026-12-26T18:07:11", "kind": "cost", "total": 4.54, "messages": 24, "source": "会话记录"}
+{"at": "2026-12-26T18:15:07", "kind": "judge", "round": 2, "result": "通过", "exit": 0, "changed": 5, "commit": "c351ef60e294", "why": null}

@@ -1,0 +1,31 @@
+{
+ "name": "off-old-repo",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "b8e27977221a7fe2c167a5b1bf4b8088c5471262",
+ "goal": "把旧仓整个挡住以后，检索、收 PDF、收网页、精读入库、视频登记照样能用，转换环境装在家目录外、照锁文件装得出来，技能说明里没有一步还要照旧仓做。",
+ "out_of_scope": "不动 apps/ 和依赖版本，不改检索和转换的算法，不碰发布 Wiki 的脚本（另一件在改），不改题目凑分，不动旧仓和主人的配置。",
+ "check": "python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/off-old-repo/check.py",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml",
+  "apps/perceives/uv.lock",
+  "skills/_evals/queries.jsonl",
+  "skills/_evals/questions.jsonl"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/off-old-repo/check.py": "dd94359f898763096955d7de425555804e0a51a24b1aff7d85fd273a56c8b3b2"
+ },
+ "rounds": 6,
+ "usd": 30.0,
+ "until": null,
+ "created": "2026-12-28T00:20:08"
+}

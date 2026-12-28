@@ -1,0 +1,18 @@
+第 2 轮：通过（退出码 0，改动 15 个文件）
+交给评审的材料：/Users/cm.huang/.orca/bots/attention/data/loops/converter-mineru/round-02/diff.patch、/Users/cm.huang/.orca/bots/attention/data/loops/converter-mineru/round-02/check.log
+通过  Python 接口：同样减一
+通过  经 MCP 点名 mineru 调得通，跑的是这个 worktree
+通过  正文里四处引用都还在
+通过  图按正文引用的先后交回来，正文没引用的不许插在前面
+通过  每张图都能照 resource_uri 取到，内容没串
+通过  图的类型按扩展名来
+通过  parse_pdf_to_markdown 的说明写清楚了结束页不算在内
+通过  parse_pdfs_to_markdown 的说明写清楚了结束页不算在内
+通过  MinerU 原有测试和新加的都过
+        ======================= 85 passed, 7 warnings in 13.96s ========================
+        真转第 4 页用了 75 秒，2621 字
+通过  第 4 页的字在
+通过  没带出第 5 页的字
+通过  正文里引用的图都在
+全部通过（75 秒）
+python3 skills/action/scripts/loop.py judge converter-mineru --worktree "$WT"  40.27s user 10.54s system 67% cpu 1:15.75 total

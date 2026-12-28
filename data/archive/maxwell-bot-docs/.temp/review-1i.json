@@ -1,0 +1,8 @@
+{
+  "score": 95,
+  "goal_met": true,
+  "evidence": "/private/tmp 假家目录加本地裸仓库跑 push-script 的 repo.py（已删，PR 是假的）：推了没开 PR 打印「跟仓库里的一样，没有要推的。分支 rules/2026-12-28 还没合进 main，还没开 PR」；squash 合并未 pull 打印「家里没有要推的改动」加「先别推：main 往前走了」；pull 后打印「跟 main 一样，没有要推的」(repo.py:651)。新家目录：缺扣下名单停在页面引的那句；Orca 版 MEMORY.md「先别拿，一个都没写」；换回后「main 上没有要拿回家的改动」(repo.py:905)；放回 data/private-held.json 后，扣下过的旧版本内容另存仍被拦。旧机不在、无 PR 分支合进 main 后新机拿得到 memory/new.md。上一轮第 2 条两条路都改到点上；第 3 条脚本改到点上 (repo.py:76、271-284，旧 held.json 在 look 里、成功那句之前并过来，迁移只看代码没单独跑)，「data/ 下 private- 开头的几份」盖得住；第 1 条按 #11 成立 (off-old-repo intake.py:22、213 跑家目录 apps/perceives/src，#11 README 第 3 步是 intake.py tools --install)。",
+  "cause": "",
+  "lesson": "#9 合并前并完 main 后，看一眼 README 第 3 步已是 intake.py tools --install，development.md:15 和 035:32 的「第 3 步重装」靠它才成立。",
+  "issues": []
+}

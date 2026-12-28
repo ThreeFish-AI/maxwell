@@ -1,0 +1,45 @@
+{
+ "score": 87,
+ "goal_met": true,
+ "evidence": "目标达到。没写全的路径都在 /Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/ 下；我只读了代码和材料，没有自己跑过命令。只转要的页，达到：pdf/engines/mineru.py:416-419（Python 接口）和 514-518（命令行）都经 520-524 的「return start, end - 1」换算，check.log:5-6 通过；真转第 4 页，check.log:18「没带出第 5 页的字」。命令行的图，达到：mineru.py:1033-1043 按正文引用补齐，cli/commands/parse_pdf.py:47-57 去重并跳过空路径，check.log:19「正文里引用的图都在」。MCP 的图，达到：ops/pdf.py:51-84 按正文先后排好，342-346 填进响应，tools/pdf.py:176 注册，check.log:9-11 三条通过；这三条用的是假的 mineru 命令，真 MinerU 走 MCP 只有报告自述。mineru 这条路上没找到张冠李戴、死链、重复、越界：图名是哈希，每次转换用新目录（mineru.py:366-391），引用里的文件名不许带路径分隔符（mineru.py:33）。批量工具的正文和图仍为空，已列给主人，没扣分。五件事：1 达到，见上，类型按扩展名（ops/pdf.py:64），没有图时返回 None（79-80）。2 达到，tools/pdf.py:54-55 和 215-216、parse_pdf.py:155、/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/docs/reference/perceives/user-guide.md:759 都写明了；示例 [0, 10] 对 mineru 换算成 --start 0 --end 9，正好是原文第 1 到 10 页。3 达到，parse_pdf.py:162-163 用 is None 判断，--page-start 0 不会漏，来源是网址时也在下载前就报错，批量命令没有页码选项，check.log:1-2 通过。4 达到，mineru.py:1040-1043。5 部分达到，I-280 和 CHANGELOG 跟 mineru 的现状对得上，但 CHANGELOG 有一句说过头，几项验证只有自述，见 issues。两处取舍都比「只列有文件的」好：主应用按下标配名字（/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy/src/negentropy/knowledge/ingestion/extraction.py:794-796），少一项后面就全错位；重复项只是同名再传一次，占位项只多一条 uri 为空的记录，链接不会被改写（同文件 2749-2770、2822-2827）；直连 MCP 的客户端要自己判空；命令行不受影响。别的路径：没点名引擎时 ops/pdf.py:276-295 提前返回，只有 pipeline 失败回退才会走到新代码；extract_images=false 仍是 None；pymupdf、pypdf 跟原来一样。测试确实从 Client(app) 和 CliRunner 出口验，照代码推，退掉修复会红；23 处退修复和 117 项全过只有报告里的表，没有原始输出，按没测算。换环境只看到一种会乱红：本机配置关掉了 mineru（pdf/processor.py:185 读全局配置，测试夹具没盖住）。",
+ "cause": "",
+ "lesson": "把图登记成 URI 之前，先查它所在的目录会不会被下一次转换复用：URI 是读的时候才取文件，mineru 每次用新目录没事，docling 会被后一份盖掉。",
+ "issues": [
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py:342-346（图的目录和命名在同目录树的 pdf/engines/docling.py:781-787、817-818）",
+   "problem": "经 MCP 点名 docling 的客户端，先转 A、再转 B，然后才读 A 的 resource_uri，拿到的可能是 B 的图，而且不报错。原因是 docling 的引擎实例跨请求复用，图一直存在同一个临时目录，图名只有页码和序号（如 img_p0_0.png），后一份会盖掉前一份的同名图；resource_uri 登记的是路径，读的时候才取文件。5 分钟内再转一次 A 会命中转换缓存，当场读到的就是 B 的图。marker 也一直用同一个目录，转完别的再读同样会拿错。以前点名 docling 时 image_assets 是 None，这些 URI 是这次新给出去的。mineru 每次用新目录，不受影响，所以不挡这次的目标。以上是读代码得出的，没有实跑。",
+   "severity": "要改",
+   "fix": "根治是照 mineru.py:366-391 的做法，让 docling 和 marker 每次转换也用新目录，并补一条测试：同一个引擎连转两份首页都有图的 PDF，再读第一份的 URI。任务契约写着不改别的转换引擎，所以要主人放行或另开一件；在那之前，至少把 CHANGELOG 和 I-280 里的「一起受益」改成写明这个限制。只在登记时拷一份不够，命中缓存时照样拿错。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py:230-245",
+   "problem": "命令行用户两头页码都给了、但结束页不大于起始页（比如想转第 4 页，写成 --page-start 3 --page-end 3 -o paper.md）：校验报的错被吞掉，paper.md 被写成空文件，原来的内容没了，还打绿字「Output saved」，退出码 0。引擎没装或转换失败也一样，因为 _run 从不看 result.success。同一处还有一件：--remote 加 -o 时，拿到的 content 是列表，write_text 会抛 TypeError，文件存不下来。都是老问题，不是这一轮引入的，没按它扣分；但第 3 件要的是不再静默，现在只拦住了只给一头的情况。",
+   "severity": "要改",
+   "fix": "_run 拿到结果后先看 success，为 False 就打印 error、非零退出、不写文件；--remote 那条改从 structured_content 取正文。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/CHANGELOG.md:11",
+   "problem": "「经 MCP 点名引擎转 PDF 时，图也交得到客户端了」说过头了。点名 pymupdf、pypdf 的客户端拿到的 image_assets 仍是 None，因为它们的摘要里没有 items（pdf/enhanced.py:326-336）；正文却引用着 ./images/，字段说明又写「无图时为 None」，客户端会当成这篇没有图。点名 marker 也不对：它给的图名以 .jpeg 结尾，存盘时变成 .jpeg.png（pdf/engines/marker.py:546-549），正文里原有的引用都对成空占位，真图全排到后面。两件都是老样子，不是这轮改坏的，但 I-280 的遗留清单也没提。",
+   "severity": "小事",
+   "fix": "把这句改成：mineru、docling 交得出，pymupdf、pypdf 还不行，marker 没跑过。I-280 的「同类问题影响」补上这两件。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py:54-55",
+   "problem": "示例「[0, 10] 提取原文第 1 到 10 页」对 marker 不成立：marker 不收页码范围，调度时直接丢掉，也不提示（pdf/_engine_dispatch.py:59、73-74）。点名 marker 的人照着填，会不声不响地转全本，命令行也一样。老问题，而且 marker 要先确认许可证才会启用，碰到的人少。",
+   "severity": "小事",
+   "fix": "说明里加一句「marker 不支持页码范围，会转全本」，或者调度时发现给了 page_range 而点名的引擎不支持，就直接报错。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/docs/.agents/issue.md:6101",
+   "problem": "以后有人照「验证」里的命令复查，会跑不起来：three.pdf 和 twins.pdf 没入库，也没写清怎么造。36340、5526、5190 字节，两个 md5，docling 真转，23 处退修复，这几项我只找到执行者的自述，没有原始输出，按没测算；能独立核对的只有 check.log。",
+   "severity": "小事",
+   "fix": "补一句样例怎么造，并把原始输出留在 PR 里；拿不出就写明「跑过，没留输出」。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/models.py:87-90、114-121",
+   "problem": "直连 MCP 的客户端只看得到字段说明。逐项去读 resource_uri 时，碰到占位项是 null，会报错。「第 i 项对应正文第 i 处引用」和「同一张图会重复出现」也没写在这里，只在内部注释（ops/pdf.py:54-58）和 I-280 里，客户端不知道可以按次序对图。",
+   "severity": "小事",
+   "fix": "把这三条约定写进 image_assets 和 resource_uri 的说明：占位项的 resource_uri 为空，按正文引用的次序排，重复引用会重复列出。"
+  }
+ ]
+}

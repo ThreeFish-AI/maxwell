@@ -1,0 +1,15 @@
+{
+  "score": 96,
+  "goal_met": true,
+  "evidence": "token：apps/wiki/scripts/publish-wiki-pages.sh:43-44 先收进不导出的变量并 unset，早于所有子进程；构建和导出（:214、:227）都在 :238 _use_github_token 之前；:100-111 环境和 gh 两条路到推送时都导出给 git。测试 apps/wiki/tests/exporter/test_publish_wiki_pages.py:673 盯着前者。check.log：「导出器和发布脚本的测试全过（117 条，不少于 110）」「117 篇文章的正文和图跟搬之前一字不差」「网址一个没变」「备份分支推不上去就停，站点不动，并说出原因」。两张新增图源的 sha256 跟各自 finalize-summary.json 一致（cd4da34a…、c92af1aa…）。忽略规则：git check-ignore 实测 content/、out/、.next/、node_modules/、.temp/ 都被根 .gitignore:2 的 /* 挡住，apps/wiki/.gitignore 也列了这五样，根目录以后放行 apps/ 仍挡得住。没核到：任务给的 round-01/review.json 不存在，上一轮 5 处是按 ledger.jsonl 第 6 行摘要和本轮改动对的；PR 正文的「20 个页面」「113 个页面」在 check.log 里没有对应输出。",
+  "cause": "目标达到，没有必须改或要改的项。剩一处小缺口：新仓根 .gitignore 还没放行 docs/，发布脚本的未提交检查漏掉 _category_.json。",
+  "lesson": "验收拼新仓时用新仓真实的根 .gitignore（check.py 现在自己写了只含 .temp/ 的一份），不然根忽略规则对发布脚本的影响测不到。",
+  "issues": [
+    {
+      "where": "apps/wiki/scripts/publish-wiki-pages.sh:119",
+      "problem": "维护者在 docs/ 里新加一个 _category_.json（改栏目名、说明或顺序）忘了提交时，脚本不会停：根 .gitignore 的 /* 让 git status 看不到它，补查的 ls-files 又只匹配 *.md。导出器照样读它（apps/wiki/exporter/wiki_docs_ingest.py:478），没进 git 的栏目名和顺序会上线，下次从干净克隆发布又变回去；网址和正文不受影响。实测（空索引套新仓忽略规则）：92 个 .md 全部列得出，17 个 _category_.json 一个也列不出。验收没碰到，因为 check.py:40 给拼出来的仓库另写了 .gitignore。",
+      "severity": "小事",
+      "fix": "根 .gitignore 放行 !/apps/ 和 !/docs/（PR 正文已说还没放行，放行后这个缺口自然消失）；现在就要堵的话，:119 的 pathspec 再加 'docs/*_category_.json'，并补一条在 /* 式忽略规则下的测试。"
+    }
+  ]
+}

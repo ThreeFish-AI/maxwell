@@ -1,0 +1,1084 @@
+diff --git a/docs/.agents/issue.md b/docs/.agents/issue.md
+index 31edb50..02eca06 100644
+--- a/docs/.agents/issue.md
++++ b/docs/.agents/issue.md
+@@ -38,6 +38,7 @@
+ | I-026 | 订阅状态面板 Claude 被动采集真机回访（部署后回访）；v0.6.17 实测三家在位，Claude 行按预期等待首个订阅请求 | ✅ 已完成 | 2026-12-05 | [详情](#I-026) |
+ | I-027 | 合盖睡眠后熔断迟迟不到期，开盖仍报 400「无可用供应商层级」；熔断 / 限速 / 配额 / token 过期改用计入睡眠的时钟 | ✅ 已完成 | 2026-12-17 | [详情](#I-027) |
+ | I-028 | Sessions 页标题被 Orca 注入模板占位（上下文续接、派发 worker、跨 Agent 交接、记忆整理等）；推导器加 Orca 拆包，历史 39 条按转录回填 | ✅ 已完成 | 2026-12-21 | [详情](#I-028) |
++| I-030 | 删掉两批没用或重复的函数、字段、旧名字、`copilot_urls` 垫片和包入口转发；从包入口导入的写法要改成子模块全路径 | ✅ 已完成 | 2026-12-27 | [详情](#I-030) |
+ 
+ ---
+ 
+@@ -914,3 +915,28 @@ Antigravity 会话 `23a44a12-…` 的标题是 `[Conversation context carried ov
+ - 规则随下一个版本发布才进生产；发布前 Tidy-up 会话虽已回填为 `[记忆整理] …`，在旧进程下仍不会标成「辅助」；
+ - 续接会话没有用户新消息时，标题取自 Agent 邮件主题，不是用户本人输入；
+ - `[会话命名]` / `[记忆压缩]` 存量标题在 160 字截断前没有 `Session:` 行，推不出交接名，保持原样。
++
++<a id="I-030"></a>
++## I-030：两批没用或重复的代码清减；包入口不再转发子模块里的名字
++
++**问题描述**
++
++全仓审计（基线 v0.6.28）查出没有调用方的函数和字段、`Backend*` 与下划线旧名字、`vendors/copilot_urls.py` 垫片，以及多个包 `__init__.py` 里无人经过的转发。
++
++**表因根因**
++
++重命名和合并模块时留下别名与转发，之后没有清点引用；包入口按对外门面写了转发，仓内代码却直接导入子模块。
++
++**处理方式**
++
++分两批删除，[vendors.md](../arch/vendors.md) §7 写明 v2 才移除的 10 个旧名字保留。`copilot_urls` 垫片和四个下划线旧名字删之前有调用方，它们已改从 `vendors/copilot_models.py` 导入。HTTP 路由、CLI 参数、配置键由 `tests/test_interface_snapshot.py` 钉住，删除前后一致。`routing`、`vendors`、`model`、`compat`、`auth`、`auth.providers`、`convert`、`config`、`antigravity_gateway` 九个包入口不再转发任何名字；`native_api` 只留 `NativeProxyHandler`、`register_native_api_routes`、`ExtractionResult`、`extract_usage`，后两个首次访问时加载三家抽取器，这个副作用要保留。
++
++**后续防范**
++
++- 删名字前先全仓 `git grep`，收尾再搜「向后兼容别名」「deprecated」「re-export」和各包 `__all__`：只照审计清单删时，同类漏了 9 处；
++- 改包入口或导入顺序后，每个模块要在全新进程里单独导入一遍，同一进程里循环导入会被掩盖。
++
++**同类问题影响与处理注意事项**
++
++- `from coding.proxy.model import UsageInfo` 这类从包入口导入的写法现在会 ImportError，要改成 `from coding.proxy.model.vendor import UsageInfo`；
++- 尚未处理：只剩测试在用的函数、没人读的参数与字段、`routing/executor.py` 里的两个旧名字、`vendors/base.py` 对三个 Copilot 诊断类的转发（要和 `model/vendor.py` 里的重复定义一起删）。
+diff --git a/docs/arch/design-patterns.md b/docs/arch/design-patterns.md
+index 04b3ed4..f24a44f 100644
+--- a/docs/arch/design-patterns.md
++++ b/docs/arch/design-patterns.md
+@@ -293,7 +293,6 @@ classDiagram
+         -circuit_breaker : CircuitBreaker | None
+         -quota_guard : QuotaGuard | None
+         -weekly_quota_guard : QuotaGuard | None
+-        -retry_config : RetryConfig | None
+         -_rate_limit_deadline : float
+         --
+         +name : str
+@@ -305,7 +304,7 @@ classDiagram
+         +is_rate_limited : bool
+     }
+ 
+-    note for VendorTier "路由器的最小调度单元\n聚合 vendor + CB + QG + WQG + Retry + RL"
++    note for VendorTier "路由器的最小调度单元\n聚合 vendor + CB + QG + WQG + RL"
+ 
+     style VendorTier fill:#1a5276,color:#fff
+ ```
+@@ -530,16 +529,6 @@ $$
+ \text{delay} = \text{random}\left(0,\; \min\left(\text{initial\_delay} \times \text{backoff}^{\text{attempt}},\; \text{max\_delay}\right)\right)
+ $$
+ 
+-**可重试异常判定**（`is_retryable_error()`）：
+-
+-| 异常类型                      | 可重试 | 原因                       |
+-| ----------------------------- | ------ | -------------------------- |
+-| `httpx.TimeoutException`      | OK     | 瞬态超时                   |
+-| `httpx.ConnectError`          | OK     | 网络连接失败               |
+-| `httpx.HTTPStatusError` (5xx) | OK     | 服务端瞬时错误             |
+-| `httpx.HTTPStatusError` (4xx) | NO     | 客户端错误（不应重试）     |
+-| `TokenAcquireError`           | NO     | 认证层错误（应触发重认证） |
+-
+ > **参数默认值**：参见 [配置参考 -- RetryConfig](./config-reference.md#elastic-params)
+ 
+ **Vendor 级应用（Zhipu 429/529 内部退避重试）**：[`vendors/zhipu.py`](../../src/coding/proxy/vendors/zhipu.py) 复用 `RetryConfig` / `calculate_delay()`，在 `send_message` / `send_message_stream` 内对 **429 Rate Limit（限流）** 与 **529 Overloaded（并发过载）** 两类服务端瞬态过载信号做就地指数退避重试（共用 `_BACKOFF_RETRY_STATUS = {429, 529}` 作单一事实源，max=5、1s→2s→4s→8s、Full Jitter，优先尊重 server `retry-after`）。耗尽重试后将状态码原样返回，交由上层 `should_trigger_failover`（§3.6 VendorTier）与 [CircuitBreaker](#circuit-breaker) 处理，从而降低 failover 频率。
+diff --git a/docs/arch/routing.md b/docs/arch/routing.md
+index 9bf2154..717bb75 100644
+--- a/docs/arch/routing.md
++++ b/docs/arch/routing.md
+@@ -41,12 +41,9 @@ class VendorTier:
+     circuit_breaker: CircuitBreaker | None = None
+     quota_guard: QuotaGuard | None = None
+     weekly_quota_guard: QuotaGuard | None = None
+-    retry_config: RetryConfig | None = None
+     _rate_limit_deadline: float = 0.0
+ ```
+ 
+-**向后兼容别名**：`BackendTier = VendorTier`（deprecated）
+-
+ **关键方法**：
+ 
+ | 方法                                                                     | 逻辑                                                                      |
+@@ -138,8 +135,6 @@ class VendorTier:
+ | 函数/类                         | 说明                                                                                |
+ | ------------------------------- | ----------------------------------------------------------------------------------- |
+ | `RetryConfig`                   | 数据类：max_retries / initial_delay_ms / max_delay_ms / backoff_multiplier / jitter |
+-| `is_retryable_error(exc)`       | 判断异常是否值得重试                                                                |
+-| `is_retryable_status(code)`     | 判断状态码是否值得重试（5xx）                                                       |
+ | `calculate_delay(attempt, cfg)` | 计算第 N 次重试延迟（含 Full Jitter）                                               |
+ 
+ > **参数默认值**：参见 [配置参考 -- RetryConfig](./config-reference.md#elastic-params)
+diff --git a/docs/arch/testing.md b/docs/arch/testing.md
+index c939e51..023015b 100644
+--- a/docs/arch/testing.md
++++ b/docs/arch/testing.md
+@@ -45,7 +45,7 @@
+ | `test_router_executor.py`  | _RouteExecutor 门控逻辑、能力匹配、兼容性决策、语义拒绝；UsageRecorder 用量构建 / 定价日志 / evidence 记录 |
+ | `test_error_classifier.py` | 请求能力画像提取、语义拒绝判定、错误 payload 解析                      |
+ | `test_rate_limit.py`       | Rate limit header 解析、deadline 计算、cap error 检测                  |
+-| `test_retry.py`            | RetryConfig 参数、delay 计算、可重试异常判定                           |
++| `test_retry.py`            | RetryConfig 参数、delay 计算                                           |
+ 
+ ### 2.3 配置（config）
+ 
+diff --git a/src/coding/proxy/antigravity_gateway/__init__.py b/src/coding/proxy/antigravity_gateway/__init__.py
+index 4d18b30..64b8c63 100644
+--- a/src/coding/proxy/antigravity_gateway/__init__.py
++++ b/src/coding/proxy/antigravity_gateway/__init__.py
+@@ -20,9 +20,3 @@ Antigravity）、上游（Antigravity 服务端）均不同，公共机制经
+ - :mod:`.handler`   — ``AntigravityGatewayHandler`` 透传核心
+ - :mod:`.routes`    — ``register_antigravity_gateway_routes`` FastAPI 集成
+ """
+-
+-from __future__ import annotations
+-
+-from .config import AntigravityGatewayConfig
+-
+-__all__ = ["AntigravityGatewayConfig"]
+diff --git a/src/coding/proxy/auth/__init__.py b/src/coding/proxy/auth/__init__.py
+index 458e36f..fbf0d43 100644
+--- a/src/coding/proxy/auth/__init__.py
++++ b/src/coding/proxy/auth/__init__.py
+@@ -1,17 +1 @@
+ """OAuth 认证管理模块."""
+-
+-from .providers.base import OAuthProvider
+-from .providers.github import GitHubDeviceFlowProvider
+-from .providers.google import GoogleOAuthProvider
+-from .runtime import ReauthState, RuntimeReauthCoordinator
+-from .store import ProviderTokens, TokenStoreManager
+-
+-__all__ = [
+-    "OAuthProvider",
+-    "GitHubDeviceFlowProvider",
+-    "GoogleOAuthProvider",
+-    "RuntimeReauthCoordinator",
+-    "ReauthState",
+-    "ProviderTokens",
+-    "TokenStoreManager",
+-]
+diff --git a/src/coding/proxy/auth/providers/__init__.py b/src/coding/proxy/auth/providers/__init__.py
+index 152f8e4..e7133b7 100644
+--- a/src/coding/proxy/auth/providers/__init__.py
++++ b/src/coding/proxy/auth/providers/__init__.py
+@@ -1,6 +1 @@
+ """OAuth Provider 实现."""
+-
+-from .github import GitHubDeviceFlowProvider
+-from .google import GoogleOAuthProvider
+-
+-__all__ = ["GitHubDeviceFlowProvider", "GoogleOAuthProvider"]
+diff --git a/src/coding/proxy/compat/__init__.py b/src/coding/proxy/compat/__init__.py
+index 090374c..5a0bb43 100644
+--- a/src/coding/proxy/compat/__init__.py
++++ b/src/coding/proxy/compat/__init__.py
+@@ -1,30 +1 @@
+ """Claude / Anthropic 语义兼容层."""
+-
+-from .canonical import (
+-    CanonicalMessagePart,
+-    CanonicalPartType,
+-    CanonicalRequest,
+-    CanonicalThinking,
+-    CanonicalToolCall,
+-    CompatibilityDecision,
+-    CompatibilityProfile,
+-    CompatibilityStatus,
+-    CompatibilityTrace,
+-    build_canonical_request,
+-)
+-from .session_store import CompatSessionRecord, CompatSessionStore
+-
+-__all__ = [
+-    "CanonicalMessagePart",
+-    "CanonicalPartType",
+-    "CanonicalRequest",
+-    "CanonicalThinking",
+-    "CanonicalToolCall",
+-    "CompatibilityDecision",
+-    "CompatibilityProfile",
+-    "CompatibilityStatus",
+-    "CompatibilityTrace",
+-    "CompatSessionRecord",
+-    "CompatSessionStore",
+-    "build_canonical_request",
+-]
+diff --git a/src/coding/proxy/config/__init__.py b/src/coding/proxy/config/__init__.py
+index 10b1dbd..b2ac7ae 100644
+--- a/src/coding/proxy/config/__init__.py
++++ b/src/coding/proxy/config/__init__.py
+@@ -1,6 +1 @@
+ """配置模块."""
+-
+-from .loader import load_config
+-from .schema import ProxyConfig
+-
+-__all__ = ["load_config", "ProxyConfig"]
+diff --git a/src/coding/proxy/config/routing.py b/src/coding/proxy/config/routing.py
+index 9cebe83..0df4fff 100644
+--- a/src/coding/proxy/config/routing.py
++++ b/src/coding/proxy/config/routing.py
+@@ -335,7 +335,6 @@ class VendorConfig(BaseModel):
+ 
+ TierConfig = VendorConfig
+ BackendType = VendorType
+-_BACKEND_EXCLUSIVE_FIELDS = _VENDOR_EXCLUSIVE_FIELDS
+ 
+ __all__ = [
+     "VendorType",
+@@ -349,5 +348,4 @@ __all__ = [
+     "_ZHIPU_FIELDS",
+     "_NATIVE_ANTHROPIC_FIELDS",
+     "_VENDOR_EXCLUSIVE_FIELDS",
+-    "_BACKEND_EXCLUSIVE_FIELDS",
+ ]
+diff --git a/src/coding/proxy/config/schema.py b/src/coding/proxy/config/schema.py
+index 8948806..453bf2a 100644
+--- a/src/coding/proxy/config/schema.py
++++ b/src/coding/proxy/config/schema.py
+@@ -30,7 +30,6 @@ from .resiliency import (  # noqa: F401
+ )
+ from .routing import (  # noqa: F401
+     _ANTIGRAVITY_FIELDS,
+-    _BACKEND_EXCLUSIVE_FIELDS,  # 向后兼容别名
+     _COPILOT_FIELDS,
+     _NATIVE_ANTHROPIC_FIELDS,
+     _VENDOR_EXCLUSIVE_FIELDS,
+@@ -351,7 +350,6 @@ __all__ = [
+     "_ZHIPU_FIELDS",
+     "_NATIVE_ANTHROPIC_FIELDS",
+     "_VENDOR_EXCLUSIVE_FIELDS",
+-    "_BACKEND_EXCLUSIVE_FIELDS",
+     # auth
+     "AuthConfig",
+     # new native anthropic vendor configs
+diff --git a/src/coding/proxy/config/service.py b/src/coding/proxy/config/service.py
+index 8beaa1b..35c03fd 100644
+--- a/src/coding/proxy/config/service.py
++++ b/src/coding/proxy/config/service.py
+@@ -134,7 +134,6 @@ class ConfigStoreMissing(RuntimeError):
+ class ChangeResult:
+     revisions: dict[str, int]
+     config: ProxyConfig
+-    reset_runtime_note: list[str] = field(default_factory=list)
+     cleared_secrets: list[str] = field(default_factory=list)
+     changed_sections: list[str] = field(default_factory=list)
+     # 移除 vendor 覆盖后保持为空、未回落到包内默认 ``${VAR}`` 的密钥路径
+diff --git a/src/coding/proxy/convert/__init__.py b/src/coding/proxy/convert/__init__.py
+index fc2ead2..7d6e274 100644
+--- a/src/coding/proxy/convert/__init__.py
++++ b/src/coding/proxy/convert/__init__.py
+@@ -1,14 +1 @@
+ """Anthropic ↔ Gemini 格式转换模块."""
+-
+-from .anthropic_to_gemini import convert_request
+-from .anthropic_to_openai import convert_request as convert_openai_request
+-from .gemini_to_anthropic import convert_response, extract_usage
+-from .openai_to_anthropic import convert_response as convert_openai_response
+-
+-__all__ = [
+-    "convert_request",
+-    "convert_response",
+-    "extract_usage",
+-    "convert_openai_request",
+-    "convert_openai_response",
+-]
+diff --git a/src/coding/proxy/model/__init__.py b/src/coding/proxy/model/__init__.py
+index e2b70bf..ed429f2 100644
+--- a/src/coding/proxy/model/__init__.py
++++ b/src/coding/proxy/model/__init__.py
+@@ -4,112 +4,8 @@
+ Token 管理、定价模型、共享常量）统一收归于此，遵循正交分解原则
+ 按职责域划分子模块。
+ 
+-使用者可直接从本包导入::
+-
+-    from coding.proxy.model import UsageInfo, VendorResponse, CanonicalRequest
+-
+-也可从具体子模块导入以获得更细粒度的依赖控制::
++从具体子模块导入::
+ 
+     from coding.proxy.model.vendor import UsageInfo, VendorResponse
+     from coding.proxy.model.compat import CanonicalRequest, CompatibilityProfile
+ """
+-
+-# ── 供应商核心类型 ──────────────────────────────────────────
+-from .vendor import (  # noqa: F401
+-    CapabilityLossReason,
+-    CopilotExchangeDiagnostics,
+-    CopilotMisdirectedRequest,
+-    CopilotModelCatalog,
+-    NoCompatibleVendorError,
+-    RequestCapabilities,
+-    UsageInfo,
+-    VendorCapabilities,
+-    VendorResponse,
+-    decode_error_body,
+-    decode_json_body,
+-    extract_error_message,
+-    sanitize_headers_for_synthetic_response,
+-)
+-
+-# ── 向后兼容别名（v2 移除）────────────────────────────────────
+-BackendCapabilities = VendorCapabilities  # noqa: F401
+-BackendResponse = VendorResponse  # noqa: F401
+-NoCompatibleBackendError = NoCompatibleVendorError  # noqa: F401
+-
+-# ── 兼容层抽象类型 ────────────────────────────────────────
+-# ── 认证凭证模型 ──────────────────────────────────────────
+-from .auth import ProviderTokens  # noqa: F401
+-from .compat import (  # noqa: F401
+-    CanonicalMessagePart,
+-    CanonicalPartType,
+-    CanonicalRequest,
+-    CanonicalThinking,
+-    CanonicalToolCall,
+-    CompatibilityDecision,
+-    CompatibilityProfile,
+-    CompatibilityStatus,
+-    CompatibilityTrace,
+-    CompatSessionRecord,
+-)
+-
+-# ── 共享常量 ────────────────────────────────────────────────
+-from .constants import (  # noqa: F401
+-    PROXY_SKIP_HEADERS,
+-    RESPONSE_SANITIZE_SKIP_HEADERS,
+-)
+-
+-# ── 定价模型 ────────────────────────────────────────────────
+-from .pricing import CostValue, Currency, ModelPricing  # noqa: F401
+-
+-# ── Token 管理类型 ──────────────────────────────────────────
+-from .token import (  # noqa: F401
+-    TokenAcquireError,
+-    TokenErrorKind,
+-    TokenManagerDiagnostics,
+-)
+-
+-__all__ = [
+-    # vendor（新命名）
+-    "VendorCapabilities",
+-    "VendorResponse",
+-    "NoCompatibleVendorError",
+-    # 向后兼容别名
+-    "BackendCapabilities",
+-    "BackendResponse",
+-    "NoCompatibleBackendError",
+-    # 通用类型
+-    "CapabilityLossReason",
+-    "CopilotExchangeDiagnostics",
+-    "CopilotMisdirectedRequest",
+-    "CopilotModelCatalog",
+-    "RequestCapabilities",
+-    "UsageInfo",
+-    "decode_error_body",
+-    "decode_json_body",
+-    "extract_error_message",
+-    "sanitize_headers_for_synthetic_response",
+-    # compat
+-    "CanonicalMessagePart",
+-    "CanonicalPartType",
+-    "CanonicalRequest",
+-    "CanonicalThinking",
+-    "CanonicalToolCall",
+-    "CompatSessionRecord",
+-    "CompatibilityDecision",
+-    "CompatibilityProfile",
+-    "CompatibilityStatus",
+-    "CompatibilityTrace",
+-    # auth
+-    "ProviderTokens",
+-    # token
+-    "TokenAcquireError",
+-    "TokenErrorKind",
+-    "TokenManagerDiagnostics",
+-    # pricing
+-    "CostValue",
+-    "Currency",
+-    "ModelPricing",
+-    # constants
+-    "PROXY_SKIP_HEADERS",
+-    "RESPONSE_SANITIZE_SKIP_HEADERS",
+-]
+diff --git a/src/coding/proxy/model/pricing.py b/src/coding/proxy/model/pricing.py
+index 94fce72..5990e1f 100644
+--- a/src/coding/proxy/model/pricing.py
++++ b/src/coding/proxy/model/pricing.py
+@@ -33,13 +33,6 @@ class Currency(StrEnum):
+         return cls.USD
+ 
+ 
+-# 模块级常量：币种 → 符号映射（供外部查询使用）
+-_CURRENCY_SYMBOL_MAP: dict[Currency, str] = {
+-    Currency.USD: "$",
+-    Currency.CNY: "\u00a5",
+-}
+-
+-
+ @dataclass(frozen=True)
+ class CostValue:
+     """带币种标注的费用值（Value Object，不可变）.
+diff --git a/src/coding/proxy/native_api/__init__.py b/src/coding/proxy/native_api/__init__.py
+index bd0290c..d5d335b 100644
+--- a/src/coding/proxy/native_api/__init__.py
++++ b/src/coding/proxy/native_api/__init__.py
+@@ -13,27 +13,18 @@
+ - :mod:`.routes`         — ``register_native_api_routes`` FastAPI 集成
+ 
+ .. note::
+-    本模块顶层仅导入**纯配置**（不触发 httpx / routing 依赖），以避免与
+-    ``config/schema.py`` 的循环导入。``NativeProxyHandler`` / ``register_native_api_routes``
+-    等需通过各自子模块按需引入。
++    本模块顶层不导入任何子模块，以避免与 ``config/schema.py`` 的循环导入；
++    ``NativeProxyHandler`` 等公开符号在首次访问时才加载。
+ """
+ 
+ from __future__ import annotations
+ 
+ from typing import TYPE_CHECKING
+ 
+-from .config import NativeApiConfig, NativeProviderConfig
+-
+ if TYPE_CHECKING:  # 仅类型标注使用，运行时不触发循环导入
+     from .handler import NativeProxyHandler
+-    from .operation import OperationClassifier
+     from .routes import register_native_api_routes
+-    from .usage_registry import (
+-        ExtractionResult,
+-        StreamingUsageAccumulator,
+-        extract_usage,
+-        register_extractor,
+-    )
++    from .usage_registry import ExtractionResult, extract_usage
+ 
+ 
+ def __getattr__(name: str):  # noqa: D401 - pep 562 lazy export
+@@ -45,21 +36,12 @@ def __getattr__(name: str):  # noqa: D401 - pep 562 lazy export
+     if name == "NativeProxyHandler":
+         from .handler import NativeProxyHandler as _cls
+ 
+-        return _cls
+-    if name == "OperationClassifier":
+-        from .operation import OperationClassifier as _cls
+-
+         return _cls
+     if name == "register_native_api_routes":
+         from .routes import register_native_api_routes as _fn
+ 
+         return _fn
+-    if name in {
+-        "ExtractionResult",
+-        "StreamingUsageAccumulator",
+-        "extract_usage",
+-        "register_extractor",
+-    }:
++    if name in {"ExtractionResult", "extract_usage"}:
+         import importlib
+ 
+         mod = importlib.import_module(".usage_registry", __name__)
+@@ -72,13 +54,8 @@ def __getattr__(name: str):  # noqa: D401 - pep 562 lazy export
+ 
+ 
+ __all__ = [
+-    "NativeApiConfig",
+-    "NativeProviderConfig",
+     "NativeProxyHandler",
+-    "OperationClassifier",
+     "register_native_api_routes",
+     "ExtractionResult",
+-    "StreamingUsageAccumulator",
+     "extract_usage",
+-    "register_extractor",
+ ]
+diff --git a/src/coding/proxy/passthrough_kernel.py b/src/coding/proxy/passthrough_kernel.py
+index 3ffcc62..dadd0fd 100644
+--- a/src/coding/proxy/passthrough_kernel.py
++++ b/src/coding/proxy/passthrough_kernel.py
+@@ -86,16 +86,6 @@ class ExtractionResult:
+     source_field_map: dict[str, str] = field(default_factory=dict)
+     evidence_kind: str = ""
+ 
+-    def has_tokens(self) -> bool:
+-        return any(
+-            (
+-                self.input_tokens > 0,
+-                self.output_tokens > 0,
+-                self.cache_creation_tokens > 0,
+-                self.cache_read_tokens > 0,
+-            )
+-        )
+-
+ 
+ def filter_request_headers(headers: dict[str, str]) -> dict[str, str]:
+     """剥除 hop-by-hop / 代理相关头，保留认证与业务头."""
+diff --git a/src/coding/proxy/routing/__init__.py b/src/coding/proxy/routing/__init__.py
+index 2127339..a9e5525 100644
+--- a/src/coding/proxy/routing/__init__.py
++++ b/src/coding/proxy/routing/__init__.py
+@@ -1,58 +1 @@
+ """路由模块."""
+-
+-from .circuit_breaker import CircuitBreaker, CircuitState
+-from .error_classifier import (
+-    build_request_capabilities,
+-    extract_error_payload_from_http_status,
+-    is_semantic_rejection,
+-)
+-from .executor import _RouteExecutor
+-from .model_mapper import ModelMapper
+-from .quota_guard import QuotaGuard, QuotaState
+-from .rate_limit import (
+-    RateLimitInfo,
+-    compute_effective_retry_seconds,
+-    compute_rate_limit_deadline,
+-    parse_rate_limit_headers,
+-)
+-from .retry import RetryConfig, calculate_delay, is_retryable_error
+-from .router import RequestRouter
+-from .session_manager import RouteSessionManager
+-from .tier import BackendTier
+-from .usage_parser import (
+-    build_usage_evidence_records,
+-    has_missing_input_usage_signals,
+-    parse_usage_from_chunk,
+-)
+-from .usage_recorder import UsageRecorder
+-
+-__all__ = [
+-    # Core routing
+-    "CircuitBreaker",
+-    "CircuitState",
+-    "ModelMapper",
+-    "RequestRouter",
+-    "BackendTier",
+-    # Decomposed components (internal use)
+-    "_RouteExecutor",
+-    "UsageRecorder",
+-    "RouteSessionManager",
+-    # Resiliency
+-    "QuotaGuard",
+-    "QuotaState",
+-    "RateLimitInfo",
+-    "RetryConfig",
+-    "parse_rate_limit_headers",
+-    "compute_effective_retry_seconds",
+-    "compute_rate_limit_deadline",
+-    "is_retryable_error",
+-    "calculate_delay",
+-    # Error classification
+-    "build_request_capabilities",
+-    "is_semantic_rejection",
+-    "extract_error_payload_from_http_status",
+-    # Usage parsing
+-    "build_usage_evidence_records",
+-    "has_missing_input_usage_signals",
+-    "parse_usage_from_chunk",
+-]
+diff --git a/src/coding/proxy/routing/retry.py b/src/coding/proxy/routing/retry.py
+index af4971c..1ce1b7b 100644
+--- a/src/coding/proxy/routing/retry.py
++++ b/src/coding/proxy/routing/retry.py
+@@ -16,8 +16,6 @@ import logging
+ import random
+ from dataclasses import dataclass
+ 
+-import httpx
+-
+ logger = logging.getLogger(__name__)
+ 
+ 
+@@ -40,33 +38,6 @@ class RetryConfig:
+         return self.max_retries + 1
+ 
+ 
+-def is_retryable_error(exc: Exception) -> bool:
+-    """判断异常是否值得重试.
+-
+-    可重试:
+-    - httpx.TimeoutException（瞬态超时）
+-    - httpx.ConnectError（网络连接失败）
+-    - httpx.HTTPStatusError with 5xx（服务端瞬时错误）
+-
+-    不可重试:
+-    - httpx.HTTPStatusError with 4xx（客户端错误）
+-    - TokenAcquireError（认证层错误）
+-    - 其他异常
+-    """
+-    if isinstance(exc, httpx.TimeoutException):
+-        return True
+-    if isinstance(exc, httpx.ConnectError):
+-        return True
+-    if isinstance(exc, httpx.HTTPStatusError):
+-        return exc.response.status_code >= 500
+-    return False
+-
+-
+-def is_retryable_status(status_code: int) -> bool:
+-    """判断 HTTP 状态码是否值得重试（5xx）."""
+-    return status_code >= 500
+-
+-
+ def calculate_delay(attempt: int, cfg: RetryConfig) -> float:
+     """计算第 N 次重试的延迟（毫秒），含指数退避和 Equal Jitter.
+ 
+diff --git a/src/coding/proxy/routing/router.py b/src/coding/proxy/routing/router.py
+index d89db40..443c1ed 100644
+--- a/src/coding/proxy/routing/router.py
++++ b/src/coding/proxy/routing/router.py
+@@ -17,15 +17,12 @@ if TYPE_CHECKING:
+     from ..config.session_policy import TitleVendorBinding
+     from ..pricing import PricingTable
+ 
++from ..compat.session_store import CompatSessionStore
++from ..logging.db import TokenLogger
+ from .executor import _RouteExecutor
+ from .session_manager import RouteSessionManager
+ from .session_policy import SessionPolicyResolver
+ from .tier import VendorTier
+-
+-# 向后兼容别名
+-BackendTier = VendorTier
+-from ..compat.session_store import CompatSessionStore
+-from ..logging.db import TokenLogger
+ from .usage_recorder import UsageRecorder
+ 
+ 
+diff --git a/src/coding/proxy/routing/tier.py b/src/coding/proxy/routing/tier.py
+index 4527226..f2a9d7a 100644
+--- a/src/coding/proxy/routing/tier.py
++++ b/src/coding/proxy/routing/tier.py
+@@ -9,7 +9,6 @@ from .. import clock
+ from ..vendors.base import BaseVendor
+ from .circuit_breaker import CircuitBreaker, CircuitState
+ from .quota_guard import QuotaGuard, QuotaState
+-from .retry import RetryConfig
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -22,7 +21,6 @@ class VendorTier:
+     circuit_breaker: CircuitBreaker | None = field(default=None)
+     quota_guard: QuotaGuard | None = field(default=None)
+     weekly_quota_guard: QuotaGuard | None = field(default=None)
+-    retry_config: RetryConfig | None = field(default=None)
+ 
+     # Rate Limit 精确截止时间（clock.monotonic() 时间戳），0 表示无限制
+     _rate_limit_deadline: float = field(default=0.0, repr=False)
+@@ -201,7 +199,3 @@ class VendorTier:
+             "is_rate_limited": self._rate_limit_deadline > now,
+             "remaining_seconds": round(remaining, 1),
+         }
+-
+-
+-# 向后兼容别名
+-BackendTier = VendorTier
+diff --git a/src/coding/proxy/server/factory.py b/src/coding/proxy/server/factory.py
+index 196b90d..465a9e5 100644
+--- a/src/coding/proxy/server/factory.py
++++ b/src/coding/proxy/server/factory.py
+@@ -37,7 +37,6 @@ from ..config.schema import (
+ from ..routing.circuit_breaker import CircuitBreaker
+ from ..routing.model_mapper import ModelMapper
+ from ..routing.quota_guard import QuotaGuard
+-from ..routing.tier import VendorTier
+ from ..vendors.alibaba import AlibabaVendor
+ from ..vendors.anthropic import AnthropicVendor
+ from ..vendors.antigravity import AntigravityVendor
+@@ -49,20 +48,9 @@ from ..vendors.minimax import MinimaxVendor
+ from ..vendors.xiaomi import XiaomiVendor
+ from ..vendors.zhipu import ZhipuVendor
+ 
+-# 向后兼容别名
+-BackendTier = VendorTier  # noqa: F401  (deprecated)
+-
+ logger = logging.getLogger(__name__)
+ 
+ 
+-def _find_anthropic_vendor(router: Any) -> AnthropicVendor | None:
+-    """从路由链中查找 Anthropic 供应商实例（用于旁路透传）."""
+-    for tier in router.tiers:
+-        if isinstance(tier.vendor, AnthropicVendor):
+-            return tier.vendor
+-    return None
+-
+-
+ def _find_count_tokens_vendor(router: Any) -> BaseVendor | None:
+     """查找当前实际在用的供应商（通过全局活跃状态）.
+ 
+@@ -264,10 +252,3 @@ def _resolve_antigravity_credentials(
+             )
+ 
+     return cfg
+-
+-
+-# ── 向后兼容别名 (deprecated) ──────────────────────────────
+-
+-_find_anthropic_backend = _find_anthropic_vendor  # noqa: F401
+-_find_copilot_backend = _find_copilot_vendor  # noqa: F401
+-_create_backend_from_tier = _create_vendor_from_config  # noqa: F401
+diff --git a/src/coding/proxy/server/routes.py b/src/coding/proxy/server/routes.py
+index f825723..b437139 100644
+--- a/src/coding/proxy/server/routes.py
++++ b/src/coding/proxy/server/routes.py
+@@ -12,9 +12,6 @@ from fastapi import Request, Response
+ from fastapi.responses import RedirectResponse, StreamingResponse
+ 
+ from ..vendors.base import NoCompatibleVendorError
+-
+-# 向后兼容别名
+-NoCompatibleBackendError = NoCompatibleVendorError  # noqa: F401  (deprecated)
+ from ..vendors.token_manager import TokenAcquireError
+ from .config_routes import in_flight
+ from .responses import (
+diff --git a/src/coding/proxy/vendors/__init__.py b/src/coding/proxy/vendors/__init__.py
+index 24242ad..905d095 100644
+--- a/src/coding/proxy/vendors/__init__.py
++++ b/src/coding/proxy/vendors/__init__.py
+@@ -1,39 +1 @@
+-"""供应商适配层 — 所有供应商实现的统一入口."""
+-
+-from .base import (  # noqa: F401
+-    BaseBackend,  # 向后兼容别名
+-    BaseVendor,
+-    CapabilityLossReason,
+-    CopilotExchangeDiagnostics,
+-    CopilotMisdirectedRequest,
+-    CopilotModelCatalog,
+-    NoCompatibleBackendError,  # 向后兼容别名
+-    NoCompatibleVendorError,
+-    RequestCapabilities,
+-    UsageInfo,
+-    VendorCapabilities,
+-    VendorResponse,
+-    decode_json_body,
+-    extract_error_message,
+-    sanitize_headers_for_synthetic_response,
+-)
+-
+-__all__ = [
+-    "BaseVendor",
+-    "BaseBackend",
+-    "VendorCapabilities",
+-    "BackendCapabilities",
+-    "VendorResponse",
+-    "BackendResponse",
+-    "NoCompatibleVendorError",
+-    "NoCompatibleBackendError",
+-    "CapabilityLossReason",
+-    "RequestCapabilities",
+-    "UsageInfo",
+-    "CopilotExchangeDiagnostics",
+-    "CopilotMisdirectedRequest",
+-    "CopilotModelCatalog",
+-    "decode_json_body",
+-    "extract_error_message",
+-    "sanitize_headers_for_synthetic_response",
+-]
++"""供应商适配层 — 每家一个模块，公共基类在 :mod:`.base`."""
+diff --git a/src/coding/proxy/vendors/base.py b/src/coding/proxy/vendors/base.py
+index 8ef20a1..101a6a9 100644
+--- a/src/coding/proxy/vendors/base.py
++++ b/src/coding/proxy/vendors/base.py
+@@ -292,8 +292,8 @@ class BaseVendor(ABC):
+     def _mark_activity(self, status_code: int) -> None:
+         """上游成功抵达即打活动点（订阅状态按需探测依据，见 routing.subscription_signals）.
+ 
+-        延迟导入：本模块不得在顶部引 routing 包（routing/__init__ 会反向导入
+-        vendors.base 成环）。
++        延迟导入：本模块不得在顶部引 routing 包（routing 下的 tier、executor
++        等模块在顶部导入 vendors.base，会成环）。
+         """
+         if status_code < 400:
+             from ..routing.subscription_signals import mark_vendor_active
+diff --git a/src/coding/proxy/vendors/concurrency.py b/src/coding/proxy/vendors/concurrency.py
+index bd164e6..1d7f295 100644
+--- a/src/coding/proxy/vendors/concurrency.py
++++ b/src/coding/proxy/vendors/concurrency.py
+@@ -249,7 +249,4 @@ class ModelConcurrencyController:
+         return snapshot
+ 
+ 
+-# 向后兼容别名
+-ModelConcurrencyLimiter = ModelConcurrencyController
+-
+-__all__ = ["ModelConcurrencyController", "ModelConcurrencyLimiter"]
++__all__ = ["ModelConcurrencyController"]
+diff --git a/src/coding/proxy/vendors/copilot.py b/src/coding/proxy/vendors/copilot.py
+index d90f95a..2d41646 100644
+--- a/src/coding/proxy/vendors/copilot.py
++++ b/src/coding/proxy/vendors/copilot.py
+@@ -28,24 +28,18 @@ from .base import (
+     decode_error_body,
+ )
+ from .copilot_models import (  # noqa: F401
+-    CopilotMisdirectedRequest,
+-    CopilotModelResolver,
+-    _copilot_model_family,
+-    _copilot_model_major,
+-    _copilot_model_version_rank,
+-    _select_copilot_model,
+-    normalize_copilot_requested_model,
+-)
+-from .copilot_token_manager import CopilotTokenManager
+-from .copilot_urls import (  # noqa: F401
+     _EDITOR_PLUGIN_VERSION,
+     _EDITOR_VERSION,
+     _GITHUB_API_VERSION,
+     _USER_AGENT,
++    CopilotMisdirectedRequest,
++    CopilotModelResolver,
+     _normalize_base_url,
+     build_copilot_candidate_base_urls,
++    normalize_copilot_requested_model,
+     resolve_copilot_base_url,
+ )
++from .copilot_token_manager import CopilotTokenManager
+ 
+ # Copilot421RetryHandler 已从 copilot_retry.py 合并至本文件末尾
+ from .mixins import TokenBackendMixin
+@@ -60,8 +54,8 @@ class Copilot421RetryHandler:
+     """封装 Copilot 421 Misdirected 重试策略.
+ 
+     GitHub Copilot API 在某些情况下返回 421 Misdirected Request，
+-    表示当前端点不可用，需尝试其他候选 URL。此处理器统一了
+-    同步请求和流式请求的 421 重试逻辑。
++    表示当前端点不可用，需尝试其他候选 URL。流式请求的重试见
++    ``CopilotVendor._stream_with_421_retry``。
+     """
+ 
+     def __init__(self, backend: Any) -> None:
+@@ -110,51 +104,6 @@ class Copilot421RetryHandler:
+ 
+         return last_response
+ 
+-    async def execute_stream_with_retry(
+-        self,
+-        stream_fn: Any,
+-    ) -> AsyncIterator[bytes]:
+-        """流式请求的 421 重试（异步生成器）.
+-
+-        Args:
+-            stream_fn: 接受 httpx.AsyncClient 并返回 AsyncIterator[bytes] 的可调用对象
+-        """
+-        current_base_url = self._backend._resolved_base_url
+-        self._backend._begin_request(current_base_url)
+-        last_exc: httpx.HTTPStatusError | None = None
+-
+-        try:
+-            async for chunk in stream_fn(self._backend._get_client()):
+-                yield chunk
+-            return
+-        except httpx.HTTPStatusError as exc:
+-            if exc.response is None or exc.response.status_code != 421:
+-                raise
+-            self._backend._last_421_base_url = _normalize_base_url(current_base_url)
+-            last_exc = exc
+-
+-        for retry_base_url in self._backend._retry_base_urls(current_base_url):
+-            self._backend._last_retry_base_url = retry_base_url
+-            async with self._backend._create_fresh_client(
+-                retry_base_url
+-            ) as retry_client:
+-                try:
+-                    async for chunk in stream_fn(retry_client):
+-                        yield chunk
+-                    await self._backend._activate_base_url(retry_base_url)
+-                    return
+-                except httpx.HTTPStatusError as retry_exc:
+-                    last_exc = retry_exc
+-                    if (
+-                        retry_exc.response is None
+-                        or retry_exc.response.status_code != 421
+-                    ):
+-                        raise
+-                    self._backend._last_421_base_url = retry_base_url
+-
+-        if last_exc:
+-            raise last_exc
+-
+ 
+ class CopilotVendor(TokenBackendMixin, BaseVendor):
+     """GitHub Copilot API 供应商.
+diff --git a/src/coding/proxy/vendors/copilot_models.py b/src/coding/proxy/vendors/copilot_models.py
+index eba7bc4..1f8a3f1 100644
+--- a/src/coding/proxy/vendors/copilot_models.py
++++ b/src/coding/proxy/vendors/copilot_models.py
+@@ -1,6 +1,6 @@
+ """Copilot 模型解析纯函数、诊断数据类与模型目录管理策略.
+ 
+-包含从 ``copilot_urls.py`` 合并的 URL 常量与解析函数。
++同时承载 Copilot 的 URL 常量与解析函数。
+ """
+ 
+ from __future__ import annotations
+@@ -17,7 +17,6 @@ import httpx
+ 
+ # ── Copilot URL / 版本常量（SSOT: model/constants.py）──────
+ from ..model.constants import (  # noqa: F401
+-    _COPILOT_VERSION,
+     _EDITOR_PLUGIN_VERSION,
+     _EDITOR_VERSION,
+     _GITHUB_API_VERSION,
+@@ -438,10 +437,3 @@ def extract_available_models(payload: dict[str, Any] | list[Any] | None) -> list
+         for item in models
+         if isinstance(item, dict) and isinstance(item.get("id"), str) and item.get("id")
+     ]
+-
+-
+-# 向后兼容别名（旧名称带下划线前缀）
+-_copilot_model_family = copilot_model_family
+-_copilot_model_major = copilot_model_major
+-_copilot_model_version_rank = copilot_model_version_rank
+-_select_copilot_model = select_copilot_model
+diff --git a/src/coding/proxy/vendors/copilot_token_manager.py b/src/coding/proxy/vendors/copilot_token_manager.py
+index 0c728ad..7fb423a 100644
+--- a/src/coding/proxy/vendors/copilot_token_manager.py
++++ b/src/coding/proxy/vendors/copilot_token_manager.py
+@@ -11,12 +11,12 @@ from typing import Any
+ 
+ import httpx
+ 
+-from .copilot_models import CopilotExchangeDiagnostics
+-from .copilot_urls import (
++from .copilot_models import (
+     _EDITOR_PLUGIN_VERSION,
+     _EDITOR_VERSION,
+     _GITHUB_API_VERSION,
+     _USER_AGENT,
++    CopilotExchangeDiagnostics,
+ )
+ from .token_manager import BaseTokenManager, TokenAcquireError, TokenErrorKind
+ 
+diff --git a/src/coding/proxy/vendors/copilot_urls.py b/src/coding/proxy/vendors/copilot_urls.py
+deleted file mode 100644
+index e08a7f2..0000000
+--- a/src/coding/proxy/vendors/copilot_urls.py
++++ /dev/null
+@@ -1,15 +0,0 @@
+-"""Copilot URL 管理纯函数 — 向后兼容 re-export shim.
+-
+-所有常量与函数已合并至 :mod:`coding.proxy.backends.copilot_models`。
+-"""
+-
+-from .copilot_models import (  # noqa: F401
+-    _COPILOT_VERSION,
+-    _EDITOR_PLUGIN_VERSION,
+-    _EDITOR_VERSION,
+-    _GITHUB_API_VERSION,
+-    _USER_AGENT,
+-    _normalize_base_url,
+-    build_copilot_candidate_base_urls,
+-    resolve_copilot_base_url,
+-)
+diff --git a/src/coding/proxy/vendors/token_manager.py b/src/coding/proxy/vendors/token_manager.py
+index fff7fb0..bd532c3 100644
+--- a/src/coding/proxy/vendors/token_manager.py
++++ b/src/coding/proxy/vendors/token_manager.py
+@@ -115,9 +115,6 @@ class BaseTokenManager(ABC):
+             )
+         )
+ 
+-    def clear_diagnostics(self) -> None:
+-        self._clear_error()
+-
+     def _record_error(self, exc: TokenAcquireError) -> None:
+         self._diagnostics = TokenManagerDiagnostics(
+             last_error=str(exc),
+diff --git a/tests/test_copilot.py b/tests/test_copilot.py
+index 423c19e..f9b8aed 100644
+--- a/tests/test_copilot.py
++++ b/tests/test_copilot.py
+@@ -15,11 +15,11 @@ from coding.proxy.vendors.base import CapabilityLossReason, RequestCapabilities
+ from coding.proxy.vendors.copilot import (
+     CopilotTokenManager,
+     CopilotVendor,
+-    _select_copilot_model,
+     build_copilot_candidate_base_urls,
+     normalize_copilot_requested_model,
+     resolve_copilot_base_url,
+ )
++from coding.proxy.vendors.copilot_models import select_copilot_model
+ from coding.proxy.vendors.token_manager import TokenAcquireError, TokenErrorKind
+ 
+ 
+@@ -337,7 +337,7 @@ def test_normalize_copilot_requested_model():
+ 
+ 
+ def test_select_copilot_model_prefers_same_family_highest_version():
+-    selected, reason = _select_copilot_model(
++    selected, reason = select_copilot_model(
+         "claude-sonnet-4-20250514",
+         ["claude-sonnet-4.5", "claude-sonnet-4.6", "claude-opus-4.6"],
+     )
+@@ -346,7 +346,7 @@ def test_select_copilot_model_prefers_same_family_highest_version():
+ 
+ 
+ def test_select_copilot_model_does_not_cross_family():
+-    selected, reason = _select_copilot_model(
++    selected, reason = select_copilot_model(
+         "claude-sonnet-4-20250514",
+         ["claude-opus-4.6"],
+     )
+diff --git a/tests/test_copilot_models.py b/tests/test_copilot_models.py
+index 4aa36ea..074bf2e 100644
+--- a/tests/test_copilot_models.py
++++ b/tests/test_copilot_models.py
+@@ -5,19 +5,11 @@ import time
+ from coding.proxy.vendors.copilot_models import (
+     CopilotExchangeDiagnostics,
+     CopilotModelCatalog,
++    copilot_model_family,
++    copilot_model_major,
++    copilot_model_version_rank,
+     normalize_copilot_requested_model,
+-)
+-from coding.proxy.vendors.copilot_models import (
+-    _copilot_model_family as copilot_model_family,
+-)
+-from coding.proxy.vendors.copilot_models import (
+-    _copilot_model_major as copilot_model_major,
+-)
+-from coding.proxy.vendors.copilot_models import (
+-    _copilot_model_version_rank as copilot_model_version_rank,
+-)
+-from coding.proxy.vendors.copilot_models import (
+-    _select_copilot_model as select_copilot_model,
++    select_copilot_model,
+ )
+ 
+ # ── normalize_copilot_requested_model ────────────────────
+diff --git a/tests/test_copilot_urls.py b/tests/test_copilot_urls.py
+index 87da4a6..1e519f0 100644
+--- a/tests/test_copilot_urls.py
++++ b/tests/test_copilot_urls.py
+@@ -1,6 +1,6 @@
+-"""copilot_urls.py URL 管理纯函数单元测试."""
++"""Copilot URL 管理纯函数单元测试."""
+ 
+-from coding.proxy.vendors.copilot_urls import (
++from coding.proxy.vendors.copilot_models import (
+     _normalize_base_url,
+     build_copilot_candidate_base_urls,
+     resolve_copilot_base_url,
+diff --git a/tests/test_zhipu_concurrency.py b/tests/test_zhipu_concurrency.py
+index 30e2cb5..30a5593 100644
+--- a/tests/test_zhipu_concurrency.py
++++ b/tests/test_zhipu_concurrency.py
+@@ -28,10 +28,7 @@ from coding.proxy.config.schema import (
+     ZhipuConfig,
+ )
+ from coding.proxy.routing.model_mapper import ModelMapper
+-from coding.proxy.vendors.concurrency import (
+-    ModelConcurrencyController,
+-    ModelConcurrencyLimiter,
+-)
++from coding.proxy.vendors.concurrency import ModelConcurrencyController
+ from coding.proxy.vendors.native_anthropic import NativeAnthropicVendor
+ from coding.proxy.vendors.zhipu import ZhipuVendor
+ 
+@@ -167,10 +164,6 @@ class TestZhipuConcurrencyConfig:
+ class TestModelConcurrencyControllerLimited:
+     """ModelConcurrencyController limited 模式基础行为."""
+ 
+-    def test_alias_compatibility(self) -> None:
+-        """ModelConcurrencyLimiter 别名指向 ModelConcurrencyController."""
+-        assert ModelConcurrencyLimiter is ModelConcurrencyController
+-
+     def test_mode_is_limited(self) -> None:
+         ctrl = ModelConcurrencyController(ZhipuConcurrencyConfig(default=2))
+         assert ctrl.mode == "limited"

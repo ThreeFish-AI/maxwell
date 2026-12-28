@@ -1,0 +1,13 @@
+........................................................................ [ 91%]
+.......                                                                  [100%]
+============================= slowest 5 durations ==============================
+6.04s call     tests/test_approvals.py::test_project_readme_commands_stop_at_both_gates
+2.68s call     tests/test_approvals.py::test_redubbing_on_another_machine_keeps_the_draft_approval
+2.62s call     tests/test_approvals.py::test_adding_english_keeps_the_chinese_approval
+2.59s call     tests/test_approvals.py::test_small_edits_are_measured_from_what_the_user_saw
+2.52s call     tests/test_approvals.py::test_added_removed_and_moved_sentences_are_named
+79 passed in 70.65s (0:01:10)
+real 70.92
+user 30.81
+sys 10.91
+exit 0

@@ -1,0 +1,195 @@
+F...F......E..
+======================================================================
+ERROR: test_读家目录的文件_不读提交过的版本_链接指到maxwell (__main__.Kb.test_读家目录的文件_不读提交过的版本_链接指到maxwell)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 153, in test_读家目录的文件_不读提交过的版本_链接指到maxwell
+    got = links(); self.assertEqual(got["research"][0], url.format("main", "research/g/001-x.md")); self.assertIn("没提交过的正文", got["research"][1])
+                                    ~~~^^^^^^^^^^^^
+KeyError: 'research'
+
+======================================================================
+FAIL: test_docs改过status说旧了 (__main__.Kb.test_docs改过status说旧了)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 169, in test_docs改过status说旧了
+    self.assertFalse(fresh(), files); quiet(kb.index); self.assertTrue(fresh(), files)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: True is not false : {'docs/research/g/001-x.md': '# 甲\n\n改过\n'}
+
+======================================================================
+FAIL: test_家目录里没有精读或踩坑记录_跳过说一声 (__main__.Kb.test_家目录里没有精读或踩坑记录_跳过说一声)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 147, in test_家目录里没有精读或踩坑记录_跳过说一声
+    for x in ("精读没进索引", "踩坑记录没进索引"): self.assertEqual(x in err, x in says, (files, x))
+                                                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False != True : ({}, '精读没进索引')
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.683s
+
+FAILED (failures=2, errors=1)
+EEEEEE
+======================================================================
+ERROR: test_一段没写出文件就当空的_打出原因_记进blank (__main__.Convert.test_一段没写出文件就当空的_打出原因_记进blank)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 1490, in test_一段没写出文件就当空的_打出原因_记进blank
+    self.env(); pdf = pathlib.Path(tempfile.mkdtemp(dir=HOME)) / "a.pdf"; pdf.write_bytes(b"%PDF-x"); intake.STAGING.mkdir(parents=True, exist_ok=True)
+    ~~~~~~~~^^
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 1416, in env
+    d = pathlib.Path(tempfile.mkdtemp(dir=HOME)).resolve(); app = intake.PERCEIVES; app.mkdir(parents=True, exist_ok=True); (app / "uv.lock").write_text(lock)
+                                                                  ^^^^^^^^^^^^^^^^
+AttributeError: module 'intake' has no attribute 'PERCEIVES'
+
+======================================================================
+ERROR: test_不带key_代理带密码的也不给 (__main__.Convert.test_不带key_代理带密码的也不给)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 1429, in test_不带key_代理带密码的也不给
+    d = self.env(); got = self.given({"X_API" + "_KEY": "1", "HTTPS_PROXY": "http://u:p@h:1", "HTTP_PROXY": "http://h:1", "PATH": "/a@b/bin"})
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 1416, in env
+    d = pathlib.Path(tempfile.mkdtemp(dir=HOME)).resolve(); app = intake.PERCEIVES; app.mkdir(parents=True, exist_ok=True); (app / "uv.lock").write_text(lock)
+                                                                  ^^^^^^^^^^^^^^^^
+AttributeError: module 'intake' has no attribute 'PERCEIVES'
+
+======================================================================
+ERROR: test_小写的代理变量也认_两种写法都给 (__main__.Convert.test_小写的代理变量也认_两种写法都给)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 1434, in test_小写的代理变量也认_两种写法都给
+    self.env(); got = self.given({"https_proxy": "http://h:1", "http_proxy": "http://u:p@h:1"}, clear=True)
+    ~~~~~~~~^^
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 1416, in env
+    d = pathlib.Path(tempfile.mkdtemp(dir=HOME)).resolve(); app = intake.PERCEIVES; app.mkdir(parents=True, exist_ok=True); (app / "uv.lock").write_text(lock)
+                                                                  ^^^^^^^^^^^^^^^^
+AttributeError: module 'intake' has no attribute 'PERCEIVES'
+
+======================================================================
+ERROR: test_环境没装或跟锁文件对不上_tools退出1说怎么装_也不开跑 (__main__.Convert.test_环境没装或跟锁文件对不上_tools退出1说怎么装_也不开跑)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 1448, in test_环境没装或跟锁文件对不上_tools退出1说怎么装_也不开跑
+    d = self.env(); tools = lambda: quiet(intake.tools, Args(install=False))
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 1416, in env
+    d = pathlib.Path(tempfile.mkdtemp(dir=HOME)).resolve(); app = intake.PERCEIVES; app.mkdir(parents=True, exist_ok=True); (app / "uv.lock").write_text(lock)
+                                                                  ^^^^^^^^^^^^^^^^
+AttributeError: module 'intake' has no attribute 'PERCEIVES'
+
+======================================================================
+ERROR: test_装在沙箱里_装全了才换上去_半路失败原来那份照用 (__main__.Convert.test_装在沙箱里_装全了才换上去_半路失败原来那份照用)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 1470, in test_装在沙箱里_装全了才换上去_半路失败原来那份照用
+    app = intake.PERCEIVES; app.mkdir(parents=True, exist_ok=True); (app / "uv.lock").write_text("锁"); self.addCleanup(shutil.rmtree, app.parent, ignore_errors=True)
+          ^^^^^^^^^^^^^^^^
+AttributeError: module 'intake' has no attribute 'PERCEIVES'
+
+======================================================================
+ERROR: test_跑家目录里的代码_命令行工具找得到_不写pyc (__main__.Convert.test_跑家目录里的代码_命令行工具找得到_不写pyc)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 1438, in test_跑家目录里的代码_命令行工具找得到_不写pyc
+    d = self.env(); cli = intake.PERCEIVES / "src/negentropy/perceives/cli"; cli.mkdir(parents=True)
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 1416, in env
+    d = pathlib.Path(tempfile.mkdtemp(dir=HOME)).resolve(); app = intake.PERCEIVES; app.mkdir(parents=True, exist_ok=True); (app / "uv.lock").write_text(lock)
+                                                                  ^^^^^^^^^^^^^^^^
+AttributeError: module 'intake' has no attribute 'PERCEIVES'
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.011s
+
+FAILED (errors=6)
+......E.
+======================================================================
+ERROR: test_转换环境查新位置_没装和锁文件对不上都点名 (__main__.Home.test_转换环境查新位置_没装和锁文件对不上都点名)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 633, in test_转换环境查新位置_没装和锁文件对不上都点名
+    with unittest.mock.patch.object(home.shutil, "which", lambda t: t), unittest.mock.patch.object(intake, "ENV", env):
+                                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/unittest/mock.py", line 1510, in __enter__
+    original, local = self.get_original()
+                      ~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/unittest/mock.py", line 1480, in get_original
+    raise AttributeError(
+        "%s does not have the attribute %r" % (target, name)
+    )
+AttributeError: <module 'intake' from '/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/internalization/scripts/intake.py'> does not have the attribute 'ENV'
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.195s
+
+FAILED (errors=1)
+.FEF
+======================================================================
+ERROR: test_新加的音频视频动图拦下_中文文件名也认 (__main__.Reading.test_新加的音频视频动图拦下_中文文件名也认)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_off_old_repo.py", line 71, in test_新加的音频视频动图拦下_中文文件名也认
+    line = out.split("不通过  没有新加音频、视频和动图", 1)[1].split("\n通过", 1)[0]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range
+
+======================================================================
+FAIL: test_在maxwell里跑_默认基线origin_main_不查旧仓才有的东西 (__main__.Reading.test_在maxwell里跑_默认基线origin_main_不查旧仓才有的东西)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_off_old_repo.py", line 59, in test_在maxwell里跑_默认基线origin_main_不查旧仓才有的东西
+    code, out = self.check(); self.assertEqual(code, 0, out); self.assertIn("全部通过", out); self.assertIn("没有新加音频、视频和动图", out)
+                              ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : 通过  改动都提交了
+不通过  只动了 docs/ 和 CHANGELOG.md
+        fatal: ambiguous argument 'origin/feature/1.x.x...HEAD': unknown revision or path not in the working tree.、Use '--' to separate paths from revisions, like this:、'git <command> [<revision>...] -- [<file>...]'
+不通过  docs/research/g/ 下新增了一篇 001
+        []
+
+不通过：只动了 docs/ 和 CHANGELOG.md；docs/research/g/ 下新增了一篇 001
+
+
+======================================================================
+FAIL: test_知识索引在docs_agents里_漏登记拦下 (__main__.Reading.test_知识索引在docs_agents里_漏登记拦下)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_off_old_repo.py", line 63, in test_知识索引在docs_agents里_漏登记拦下
+    code, out = self.check(**{"docs/.agents/knowledge-map.md": "索引\n"}); self.assertEqual(code, 1, out); self.assertIn("knowledge-map.md", out)
+                                                                                                           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'knowledge-map.md' not found in "通过  改动都提交了\n不通过  只动了 docs/ 和 CHANGELOG.md\n        fatal: ambiguous argument 'origin/feature/1.x.x...HEAD': unknown revision or path not in the working tree.、Use '--' to separate paths from revisions, like this:、'git <command> [<revision>...] -- [<file>...]'\n不通过  docs/research/g/ 下新增了一篇 001\n        []\n\n不通过：只动了 docs/ 和 CHANGELOG.md；docs/research/g/ 下新增了一篇 001\n"
+
+----------------------------------------------------------------------
+Ran 4 tests in 4.210s
+
+FAILED (failures=2, errors=1)
+E
+======================================================================
+ERROR: test_pull不动source_集名从它的目录里认_收过的接着收 (__main__.Videos.test_pull不动source_集名从它的目录里认_收过的接着收)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_off_old_repo.py", line 91, in test_pull不动source_集名从它的目录里认_收过的接着收
+    code, said = quiet(self.v.pull); self.assertEqual(code, 0, said)
+                 ~~~~~^^^^^^^^^^^^^
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_off_old_repo.py", line 18, in quiet
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out): code = fn(*a)
+                                                                                  ~~^^^^
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/influence/scripts/videos.py", line 61, in pull
+    ("takes", TAKES, takes())):
+                     ~~~~~^^
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/influence/scripts/videos.py", line 33, in takes
+    names = episodes() & {p.name for p in TAKES.iterdir()}
+            ~~~~~~~~^^
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/influence/scripts/videos.py", line 27, in episodes
+    log = git("log", REF, "--format=", "--name-only", "--", "apps/*influence*", "apps/*video*").decode()
+          ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/influence/scripts/videos.py", line 22, in git
+    return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, check=True).stdout
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ['git', '-C', '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-off-ejwiyb8c/data/repos/negentropy', 'log', 'origin/feature/1.x.x', '--format=', '--name-only', '--', 'apps/*influence*', 'apps/*video*'] returned non-zero exit status 128.
+
+----------------------------------------------------------------------
+Ran 1 test in 0.115s
+
+FAILED (errors=1)

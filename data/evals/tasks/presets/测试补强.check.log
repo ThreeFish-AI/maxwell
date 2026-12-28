@@ -1,0 +1,7 @@
+没改坏时 366 passed in 5.47s
+抓到   message-cap：tests/test_router_chain.py::test_route_message_only_usage_cap_error_exceeds_quota[429-quota]
+抓到   stream-cap：tests/test_router_chain.py::test_route_stream_only_usage_cap_error_exceeds_quota[429-quota]
+抓到   stream-last-error：tests/test_router_chain.py::test_route_stream_raises_upstream_error_when_last_tier_skipped[529-circuit_open]
+抓到   stream-net-breaker：tests/test_router_chain.py::test_route_stream_network_failures_open_circuit[reset]
+抓到   stream-structural：tests/test_router_chain.py::test_route_stream_structural_error_stops_at_failing_tier
+抓到   stream-usage-cache：tests/test_router_chain.py::test_route_stream_success_counts_cache_tokens_toward_quota

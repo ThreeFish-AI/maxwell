@@ -1,0 +1,91 @@
+
+tests/unit/test_parse_pdf_cli.py::test_batch_keeps_going_when_images_cannot_be_written[local] FAILED                                                                                             [ 20%]
+tests/unit/test_parse_pdf_cli.py::test_batch_keeps_going_when_images_cannot_be_written[remote] FAILED                                                                                            [ 40%]
+tests/unit/test_parse_pdf_cli.py::test_partial_conversion_says_which_pages_miss_what[local] FAILED                                                                                               [ 60%]
+tests/unit/test_parse_pdf_cli.py::test_partial_conversion_says_which_pages_miss_what[remote] FAILED                                                                                              [ 80%]
+tests/unit/test_pdf_auto_batch.py::test_incomplete_slices_are_listed_with_what_is_missing 
+-------------------------------------------------------------------------------------------- live log call ---------------------------------------------------------------------------------------------
+2026-12-27 19:33:58 [ WARNING] negentropy.perceives.ops.pdf: [batch 3/4] attempt=1 返回失败 error=stub error
+2026-12-27 19:33:58 [ WARNING] negentropy.perceives.ops.pdf: [batch 3/4] attempt=2 返回失败 error=stub error
+2026-12-27 19:33:58 [ WARNING] negentropy.perceives.ops.pdf: [batch 3/4] slice [40, 60) failed after retry
+2026-12-27 19:33:58 [ WARNING] negentropy.perceives.ops.pdf: 首页标题守卫：pymupdf page0 抽取失败 source=/tmp/fake.pdf err=no such file: '/tmp/fake.pdf'
+2026-12-27 19:33:58 [ WARNING] negentropy.perceives.ops.pdf: 图内文字回补：pymupdf 打开失败 source=/tmp/fake.pdf err=no such file: '/tmp/fake.pdf'
+FAILED                                                                                                                                                                                           [100%]
+
+=============================================================================================== FAILURES ===============================================================================================
+_____________________________________________________________________ test_batch_keeps_going_when_images_cannot_be_written[local] ______________________________________________________________________
+tests/unit/test_parse_pdf_cli.py:580: in test_batch_keeps_going_when_images_cannot_be_written
+    first, second = _saved_batch(out)
+                    ^^^^^^^^^^^^^^^^^
+tests/unit/test_parse_pdf_cli.py:279: in _saved_batch
+    return json.loads((directory / "results.md").read_text("utf-8"))["results"]
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.local/share/uv/python/cpython-3.13.13-macos-aarch64-none/lib/python3.13/pathlib/_local.py:546: in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.local/share/uv/python/cpython-3.13.13-macos-aarch64-none/lib/python3.13/pathlib/_abc.py:632: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.local/share/uv/python/cpython-3.13.13-macos-aarch64-none/lib/python3.13/pathlib/_local.py:537: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/mc-run/tmp/pytest-of-cm.huang/pytest-0/test_batch_keeps_going_when_im0/out/results.md'
+_____________________________________________________________________ test_batch_keeps_going_when_images_cannot_be_written[remote] _____________________________________________________________________
+tests/unit/test_parse_pdf_cli.py:580: in test_batch_keeps_going_when_images_cannot_be_written
+    first, second = _saved_batch(out)
+                    ^^^^^^^^^^^^^^^^^
+tests/unit/test_parse_pdf_cli.py:279: in _saved_batch
+    return json.loads((directory / "results.md").read_text("utf-8"))["results"]
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.local/share/uv/python/cpython-3.13.13-macos-aarch64-none/lib/python3.13/pathlib/_local.py:546: in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.local/share/uv/python/cpython-3.13.13-macos-aarch64-none/lib/python3.13/pathlib/_abc.py:632: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.local/share/uv/python/cpython-3.13.13-macos-aarch64-none/lib/python3.13/pathlib/_local.py:537: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/mc-run/tmp/pytest-of-cm.huang/pytest-0/test_batch_keeps_going_when_im1/out/results.md'
+______________________________________________________________________ test_partial_conversion_says_which_pages_miss_what[local] _______________________________________________________________________
+tests/unit/test_parse_pdf_cli.py:755: in test_partial_conversion_says_which_pages_miss_what
+    assert "第 21-40 页缺正文" in result.output
+E   AssertionError: assert '第 21-40 页缺正文' in 'Output saved to /private/tmp/mc-run/tmp/pytest-of-cm.huang/pytest-0/test_partial_conversion_says_w0/paper.md\n没有转全：partial success: 2/4 切片不完整，缺第 21-40 页、第 41-60 页\n'
+E    +  where 'Output saved to /private/tmp/mc-run/tmp/pytest-of-cm.huang/pytest-0/test_partial_conversion_says_w0/paper.md\n没有转全：partial success: 2/4 切片不完整，缺第 21-40 页、第 41-60 页\n' = <Result SystemExit(1)>.output
+______________________________________________________________________ test_partial_conversion_says_which_pages_miss_what[remote] ______________________________________________________________________
+tests/unit/test_parse_pdf_cli.py:755: in test_partial_conversion_says_which_pages_miss_what
+    assert "第 21-40 页缺正文" in result.output
+E   AssertionError: assert '第 21-40 页缺正文' in 'Output saved to /private/tmp/mc-run/tmp/pytest-of-cm.huang/pytest-0/test_partial_conversion_says_w1/paper.md\n没有转全：partial success: 2/4 切片不完整，缺第 21-40 页、第 41-60 页\n'
+E    +  where 'Output saved to /private/tmp/mc-run/tmp/pytest-of-cm.huang/pytest-0/test_partial_conversion_says_w1/paper.md\n没有转全：partial success: 2/4 切片不完整，缺第 21-40 页、第 41-60 页\n' = <Result SystemExit(1)>.output
+________________________________________________________________________ test_incomplete_slices_are_listed_with_what_is_missing ________________________________________________________________________
+tests/unit/test_pdf_auto_batch.py:874: in test_incomplete_slices_are_listed_with_what_is_missing
+    assert response.error == "partial success: 2/4 切片不完整"
+E   AssertionError: assert None == 'partial success: 2/4 切片不完整'
+E    +  where None = PDFResponse(success=True, pdf_source='/tmp/fake.pdf', method='pipeline_auto_batch', output_format='markdown', content='第一段\n\n<!-- batch boundary: pages 21-40 -->\n\n<!-- Page 21 -->\n\n<!-- batch boundary: pages 41-60 -->\n\n救回的文字\n\n<!-- batch boundary: pages 61-61 -->\n\n第四段', metadata={'title': 'stub', 'total_pages': 61, 'batched': {'slices': 4, 'ranges': [[0, 20], [20, 40], [40, 60], [60, 61]]}}, page_count=61, word_count=300, conversion_time=1798371238.813, enhanced_assets={'images_extracted': 0, 'tables_extracted': 0, 'formulas_extracted': 0, 'code_blocks_detected': 0, 'engines_used': ['docling', 'pymupdf-fallback'], 'stage_breakdown': {}, 'batched': {'slices': 4, 'ranges': [[0, 20], [20, 40], [40, 60], [60, 61]]}, 'partial_failures': []}, image_assets=[], orchestration_info=None, error=None).error
+------------------------------------------------------------------------------------------ Captured log call -------------------------------------------------------------------------------------------
+WARNING  negentropy.perceives.ops.pdf:pdf.py:779 [batch 3/4] attempt=1 返回失败 error=stub error
+WARNING  negentropy.perceives.ops.pdf:pdf.py:779 [batch 3/4] attempt=2 返回失败 error=stub error
+WARNING  negentropy.perceives.ops.pdf:pdf.py:619 [batch 3/4] slice [40, 60) failed after retry
+WARNING  negentropy.perceives.ops.pdf:pdf.py:995 首页标题守卫：pymupdf page0 抽取失败 source=/tmp/fake.pdf err=no such file: '/tmp/fake.pdf'
+WARNING  negentropy.perceives.ops.pdf:pdf.py:921 图内文字回补：pymupdf 打开失败 source=/tmp/fake.pdf err=no such file: '/tmp/fake.pdf'
+=========================================================================================== warnings summary ===========================================================================================
+<frozen importlib._bootstrap>:488
+<frozen importlib._bootstrap>:488
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+<frozen importlib._bootstrap>:488
+<frozen importlib._bootstrap>:488
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+<frozen importlib._bootstrap>:488
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================================================================================= short test summary info ========================================================================================
+FAILED tests/unit/test_parse_pdf_cli.py::test_batch_keeps_going_when_images_cannot_be_written[local] - FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/mc-run/tmp/pytest-of-cm....
+FAILED tests/unit/test_parse_pdf_cli.py::test_batch_keeps_going_when_images_cannot_be_written[remote] - FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/mc-run/tmp/pytest-of-cm...
+FAILED tests/unit/test_parse_pdf_cli.py::test_partial_conversion_says_which_pages_miss_what[local] - AssertionError: assert '第 21-40 页缺正文' in 'Output saved to /private/tmp/mc-run/tmp/pytest-of...
+FAILED tests/unit/test_parse_pdf_cli.py::test_partial_conversion_says_which_pages_miss_what[remote] - AssertionError: assert '第 21-40 页缺正文' in 'Output saved to /private/tmp/mc-run/tmp/pytest-o...
+FAILED tests/unit/test_pdf_auto_batch.py::test_incomplete_slices_are_listed_with_what_is_missing - AssertionError: assert None == 'partial success: 2/4 切片不完整'
+============================================================================= 5 failed, 93 deselected, 5 warnings in 5.14s =============================================================================
+<sys>:0: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

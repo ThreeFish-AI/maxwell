@@ -1,0 +1,21 @@
+{
+ "name": "tempo-forward",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/negentropy",
+ "base_ref": "origin/feature/1.x.x",
+ "base": "318a3f4a60dcd56dbdd561acb756d8f7f44018cc",
+ "goal": "配音提速只留 vibe-video 一份实现，negentropy 里的 tempo_audio.py 换成转发，二十集 README 里的命令照旧能用。",
+ "out_of_scope": "不改各集的内容、timing.json 和音频；不改 vibe-video；不合并。",
+ "check": "bash /Users/cm.huang/.orca/bots/attention/data/checks/tempo-forward/check.sh",
+ "protect": [
+  "**/conftest.py",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/tempo-forward/check.sh": "faf6379aba8fc2f62e3508b0bc3ac69c3aaa82703e683b970a6b083eea13f971"
+ },
+ "rounds": 3,
+ "usd": 10.0,
+ "until": null,
+ "created": "2026-12-26T17:43:06"
+}

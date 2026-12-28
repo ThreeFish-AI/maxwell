@@ -1,0 +1,57 @@
+{
+ "score": 78,
+ "goal_met": false,
+ "evidence": "相对路径以 /Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps 为根；worker/ 和 round-01/ 在 /Users/cm.huang/.orca/bots/attention/data/loops/video-five-gaps 下。五处都有落点，新集主线走得通：⑤、⑨ 两道门在 references/stages.toml:72、:111，SKILL.md:77、:81 逐字同步；停法只写在 references/02-planning.md:15-23，草集不停，没人在场就停下并列出路径和要定的事；原理图在 02:43-47，06:72 指回；用词两条在 05:142-143；归档行在 scripts/pipeline.py:337-430、:472，没配目录、没登记、不在 Git 仓库都写原因，退出码仍是 0。deliver.py 只抽出 list_versions（:95-107）、把 slug 提醒挪进 main（:325-330），读下来输出、检查顺序、退出码都没变。测试没看到改松断言、写死返回值或多余的跳过。没达到的地方都在已有的集：改稿迭代那行照抄会绕过两处停顿（SKILL.md:25）；英文追配不给用户看英文稿（references/07-tts-voice.md:60）；归档用的稿子还在没合并的分支上时，status 把手里的旧稿说成「之后改了」（scripts/pipeline.py:384-388），测试还把它当正确输出钉住（tests/test_status_archive.py:226-231）。证据边界：我只读了代码，没跑任何命令；round-01/check.log 十二项全过，但第 13 行是空的，只能证明测试退出码是 0；报告里的 1490 passed 和 47 种现场对拍（worker/report.md:32-34）没找到输出，按没测算。",
+ "issues": [
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/SKILL.md:25",
+   "problem": "用户让 Agent 给已归档的正集改几句口播，Agent 照「改稿迭代」这行往下抄：build → check → tts → render + qa，再「接工作流第 7 步」。第 7 步第一条命令就是 render --final（SKILL.md:61-62），第 6 步那句「过门才终渲」正好被跳过。「先读」列虽然指了 ⑤⑨，走法里两处停顿都没写。没人在场时会一路做到终渲和归档，改的句子用户没审，草渲用户没看，v2 往后每一版都走这条路。作者自己的标准也是「清单里没有这一步就会直接终渲」（tests/test_stages.py:710）；第一轮核验抓出重配音会绕过，只补了那一行（worker/pr-draft.md:56），同一张表里的这行没跟着查。扫清单的用例只认「→ render --final」（tests/test_stages.py:699），所以没报。CHANGELOG.md:15 写的「照抄也会停」不成立。references/PIPELINE.md:222 的「改稿后只需重跑：build → tts → render」也没提门。",
+   "severity": "要改",
+   "fix": "走法改成「build → check → 过 ⑤ 门 → tts → render + qa → 过 ⑨ 门 → 接第 7 步」。报告说正文已有 7998 字符、上限 8000，要先从别处删字。PIPELINE.md:222 补半句。用例把「接工作流第 7 步」也当成通向终渲的清单来扫。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/references/07-tts-voice.md:60",
+   "problem": "用户给已交付的正集追加英文版，Agent 读的是 SKILL.md:27、PIPELINE.md 第五节和 07 这一条，链条是译稿 → build → check → 试听 → tts --lang en --final-voice，没有一处说英文稿要先给用户看。这条要求只写在 05 第十节（05:162），而 05:21 写着双语集只优化主稿，做追配的人不会去读。没审过的英文稿直接进小时级的克隆配音，用户到英文草渲才第一次看到文字，改一句就要重配、重渲。",
+   "severity": "要改",
+   "fix": "在 check --lang en 之后、试听之前加一步「正集、大集先把 narration.en.md 给用户看过，见 05 第十节」；PIPELINE.md 双语渲染一节加一句指过去。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/pipeline.py:384-388",
+   "problem": "接手的人在 main 或从 main 新开的 worktree 上跑 status，归档用的稿子还在没合并的分支上。手里这份其实比成片旧，status 却说「之后旁白改了 2 句（和 2026-03-05 提交的那份比）」。读的人会以为归档后有人改过稿，接着配音、渲染、归档，把旧稿做成编号更新的一版。第 5 处本来就是给接手旧集的人看的，日期离归档又近，照 references/PIPELINE.md:125 的判断办法反而显得可信。tests/test_status_archive.py:226-231 把这句当成正确结果钉住了。",
+   "severity": "要改",
+   "fix": "先判方向：HEAD 上这份旁白的最后一次提交早于找到的那份、工作区又没有改动时，改说「这里的稿子比归档用的旧，差 2 句，归档用的在某分支上」，用例跟着改。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/pipeline.py:374-388",
+   "problem": "三种情况句数是错的，光看这一行看不出来。一，squash 合并后原分支删了，或渲完才提交旁白（05:147 自己写着新稿此时多半还没进 git，工作流里也没有先提交这一步），只能和更早的一版比。作者拿内容仓 30 集模拟，第 1 集报「改了 73 句」，应当是 0（worker/report.md:7）；台账只写了 29 集查不出（docs/.agents/issue.md:1018），这集报错数没写。二，别的分支在归档前也动过这一集，取到的是别人那份，日期离归档也近。三，「之后旁白没改」不写和哪份比，稿子改了没重配音就终渲、归档用的分支没拉下来时也这么说。接手的人要么白白重配重渲，要么把念着旧稿的成片当最新的发出去。",
+   "severity": "要改",
+   "fix": "每种结果都写明比的是哪天、哪个分支的提交，「没改」也写。找到的那份早于上一版归档的日期时，直接写「归档这版用的稿子没找到，句数会多算」。几个分支上的稿子不一样时点出来。更准的办法：归档目录里有同版本的 vN.srt 时，它一句一条，就是那一版念的字（scripts/captions.py:48-62），先按文字核对一遍，不用改归档内容。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/references/05-prose-refinement.md:162-164",
+   "problem": "「审过之后又改稿的，去掉用户已审，改的句子再请用户看一遍」只给用户亲自给的句子开了例外。正集做到配音时改 narration.md 很平常：听出多音字补读音标注（07:25）、实测超时要减字（07:98）。照字面每次都要摘标注、停下来再问，没人在场时会因为一个读音标注停在半路。规则生效前交付过的旧集没有这个标注，也没写算不算审过：用户只想改一句，有的 Agent 会把整份策划案和逐字稿连同开篇钩子再送审一遍，有的会直接跳过。草渲那边有「改完这处就出终版」（02:22），文案这边没有对应说法，用户说「第三幕缩短点，然后接着做」也得再停一次。",
+   "severity": "要改",
+   "fix": "补四句：只动发音标注不算改稿；机器门逼出来的小改先记下，跟草渲一起给用户看，列出改前改后；归档过的旧集算审过，只看这次改的句子；用户说「改完就往下做」的，改完这处就算审过。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/references/05-prose-refinement.md:113-118",
+   "problem": "Z16 要求画面文字也用同一个叫法，可是 ⑤ 跑的时候还没有分镜，⑥ 定稿前只回头过 05 第七节（05:18、06:133），第七节四条里没有 Z15、Z16。新集的 Agent 在分镜里给同一样东西换个名字，或者写进黑话，没有哪一步会拦。观众听到一个词、看到另一个词，要等用户看草渲才发现。",
+   "severity": "小事",
+   "fix": "05 第七节加一条：画面文字过 Z15、Z16，叫法和逐字稿一致；06:133 的括号里带上这一项。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/references/09-render-qa.md:201-206",
+   "problem": "文案审过有「用户已审」标注，草渲同意了没有任何记号，作者在 worker/report.md:49 也承认。用户在一个会话里点了头，换个会话或定时会话接手终渲时看不出来，会再问一遍；定时会话每次醒来也会把同一份清单再发一次。",
+   "severity": "小事",
+   "fix": "同意后在 planning.md 头部记一行：日期、用户原话、那份 draft.mp4 的修改时间，草渲重出就作废。没人在场、上次已经问过、产物也没变的，只写一句还在等用户定。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/references/02-planning.md:22",
+   "problem": "「用户明说不用给我看的，照办」没写管多大范围、记在哪。用户随口说分镜不用看，或者某一集不用看，后面的会话可以拿它跳过整个系列的两处停顿，用户还不知道停顿已经没了。开工时说「不用给我看，直接出终版」，和前面「开工时说的都不算」也对不上，不同 Agent 会判成两样。",
+   "severity": "小事",
+   "fix": "写明只对说到的那一处、这一集有效，原话和日期记进 planning.md 头部；没说清是哪一处就照停。"
+  }
+ ],
+ "cause": "只把新集主线从头走通了，已有的集没有逐条走：改稿迭代、英文追配、换分支接手这三条路上，停顿写漏了，或者数字说反了。",
+ "lesson": "加一道停顿或一个给接手人看的数，先列出所有会走到它的路，尤其是改旧集的路，逐条照抄走一遍，再写「照抄也会停」。"
+}

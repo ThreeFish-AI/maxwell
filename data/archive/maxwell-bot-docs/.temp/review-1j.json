@@ -1,0 +1,27 @@
+{
+  "score": 88,
+  "goal_met": true,
+  "evidence": "707518f..f8a8737 的 6 个页面与家目录 SOUL.md「边干边改」、internalization「整理」、weekly.md、action「建定时」「巡检」、patrol.md 对过：直接改、要你明说的四类、周日收一次最多三处、15 KB、定时默认开新会话与 --runs-in chat、巡检在主聊天、该它推的分法都一致；memo.py weekly 的列项与 025:56 一致。6 页相对链接和锚点脚本检查输出「23 links, 0 bad」。关键词扫了 docs/concepts 23 页，每周例行、定时开会话、巡检位置没见打架的句子。没跑 patrol.py 和任何写账本的命令；讲 repo.py 的段落按任务要求没评。",
+  "cause": "",
+  "lesson": "照规矩改写时逐条数限定词：边干边改第 3 步的「只动一处、改字不派 worker 不单开 PR」整步没带过来，删掉的旧说法「派活方式」还要拿关键词搜别的页。",
+  "issues": [
+    {
+      "where": "docs/concepts/design/self-evolving-agents.md:13",
+      "problem": "照这页维护或照搬的人，只看到每周「最多动三处」，看不到边干边改时的上限。SOUL.md「改小，查小」写的是先留底、只动一处、只查动过的那处，改字的事不派 worker、不单开 PR、不跑全套测试，全页都没有。读者结合 chat-essentials.md:27「其余的都是活……一律派给 worker」，会以为改一句规矩要派活开 PR，或一次纠正可以改好几处。",
+      "severity": "要改",
+      "fix": "在本段或「哪些要你明说」开头补一句：它自己改，不派 worker、不单开 PR、不跑全套测试；先留底，只动一处，只查动过的那处。"
+    },
+    {
+      "where": "docs/concepts/user-guide/memory-basics.md:13",
+      "problem": "「派活的方式本身也算数」是旧 SOUL.md 的说法（从你的话和派活方式里得来的），现行规矩只认「你的话和纠正，返工、报错……」，这一轮在 self-evolving-agents.md 里也删掉了。主人可能以为不用开口、光靠派活习惯就会被记成规矩，结果没记。",
+      "severity": "小事",
+      "fix": "改成「纠正它也算数」，删掉「派活的方式本身」。"
+    },
+    {
+      "where": "docs/concepts/user-guide/faq.md:33",
+      "problem": "排查「它没照你说过的做」时只让对 MEMORY.md 和技能。身份、配合方式、权限类的话按规矩写在 SOUL.md，读者在这两处找不到会判成「没写进去」，再让它记一遍，容易记出第二份。规矩「整理」和 memo.py said 的提示都是对 SOUL.md、MEMORY.md、Skill 三处。",
+      "severity": "小事",
+      "fix": "改成「跟 `SOUL.md`、`MEMORY.md` 和技能对一下」。"
+    }
+  ]
+}

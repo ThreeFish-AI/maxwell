@@ -1,0 +1,155 @@
+[
+ {
+  "文档": "Agent Harness Engineering: A Survey",
+  "文件夹": "agent-harness-engineering-survey",
+  "PDF 页数": 71,
+  "缺正文已补的页数": 1,
+  "还要人看的页数": 2,
+  "只在 PDF 里有的图": 7,
+  "旧巡检分": 97
+ },
+ {
+  "文档": "Agentic AI: a comprehensive survey of architectures, applications, and future directions",
+  "文件夹": "agentic-ai-survey-architectures",
+  "PDF 页数": 37,
+  "缺正文已补的页数": 0,
+  "还要人看的页数": 2,
+  "只在 PDF 里有的图": 0,
+  "旧巡检分": 97
+ },
+ {
+  "文档": "Agentic Design Patterns",
+  "文件夹": "agentic-design-patterns",
+  "PDF 页数": 482,
+  "缺正文已补的页数": 28,
+  "还要人看的页数": 0,
+  "只在 PDF 里有的图": 0,
+  "旧巡检分": 96
+ },
+ {
+  "文档": "Attention Is All You Need",
+  "文件夹": "attention-is-all-you-need",
+  "PDF 页数": 15,
+  "缺正文已补的页数": 2,
+  "还要人看的页数": 1,
+  "只在 PDF 里有的图": 0,
+  "旧巡检分": 99
+ },
+ {
+  "文档": "Building Effective AI Coding Agents for the Terminal: Scaffolding, Harness, Context Engineering, and Lessons Learned",
+  "文件夹": "building-ai-coding-agents-terminal",
+  "PDF 页数": 81,
+  "缺正文已补的页数": 1,
+  "还要人看的页数": 0,
+  "只在 PDF 里有的图": 0,
+  "旧巡检分": 100
+ },
+ {
+  "文档": "Code as Agent Harness",
+  "文件夹": "code-as-agent-harness",
+  "PDF 页数": 102,
+  "缺正文已补的页数": 0,
+  "还要人看的页数": 10,
+  "只在 PDF 里有的图": 1,
+  "旧巡检分": 100
+ },
+ {
+  "文档": "Context Engineering 2.0: The Context of Context Engineering",
+  "文件夹": "context-engineering-2",
+  "PDF 页数": 28,
+  "缺正文已补的页数": 0,
+  "还要人看的页数": 0,
+  "只在 PDF 里有的图": 0,
+  "旧巡检分": 97
+ },
+ {
+  "文档": "Knowledge graphs: Introduction, history, and perspectives",
+  "文件夹": "knowledge-graphs-intro-history",
+  "PDF 页数": 13,
+  "缺正文已补的页数": 0,
+  "还要人看的页数": 2,
+  "只在 PDF 里有的图": 0,
+  "旧巡检分": 96
+ },
+ {
+  "文档": "浪潮之巅 2019（第四版）",
+  "文件夹": "langchao-zhidian-4e",
+  "PDF 页数": 939,
+  "缺正文已补的页数": 0,
+  "还要人看的页数": 0,
+  "只在 PDF 里有的图": 0,
+  "旧巡检分": 96
+ },
+ {
+  "文档": "LLM-Oriented Information Retrieval A Denoising-First Perspective",
+  "文件夹": "llm-oriented-ir-denoising",
+  "PDF 页数": 16,
+  "缺正文已补的页数": 6,
+  "还要人看的页数": 1,
+  "只在 PDF 里有的图": 0,
+  "旧巡检分": 95
+ },
+ {
+  "文档": "Loop Engineering IEEE",
+  "文件夹": "loop-engineering-ieee",
+  "PDF 页数": 11,
+  "缺正文已补的页数": 0,
+  "还要人看的页数": 0,
+  "只在 PDF 里有的图": 6,
+  "旧巡检分": 100
+ },
+ {
+  "文档": "Self-Harness: Harnesses That Improve Themselves",
+  "文件夹": "self-harness",
+  "PDF 页数": 19,
+  "缺正文已补的页数": 1,
+  "还要人看的页数": 1,
+  "只在 PDF 里有的图": 0,
+  "旧巡检分": 100
+ },
+ {
+  "文档": "Self-Improvements in Modern Agentic Systems: A Survey",
+  "文件夹": "self-improvements-modern-agentic-systems",
+  "PDF 页数": 97,
+  "缺正文已补的页数": 0,
+  "还要人看的页数": 1,
+  "只在 PDF 里有的图": 0,
+  "旧巡检分": null
+ },
+ {
+  "文档": "Self-Improving Agents in the Era of Experience: A Survey of Self-to Meta-Evolution",
+  "文件夹": "self-improving-agents-era-of-experience",
+  "PDF 页数": 88,
+  "缺正文已补的页数": 0,
+  "还要人看的页数": 1,
+  "只在 PDF 里有的图": 0,
+  "旧巡检分": 100
+ },
+ {
+  "文档": "SkillOpt-Lite: Better and Faster Agent Self-evolution via One Line of Vibe",
+  "文件夹": "skillopt-lite",
+  "PDF 页数": 16,
+  "缺正文已补的页数": 1,
+  "还要人看的页数": 0,
+  "只在 PDF 里有的图": 0,
+  "旧巡检分": 100
+ },
+ {
+  "文档": "深入理解 AI Agent：设计原理与工程实践",
+  "文件夹": "understanding-ai-agent-li-bojie",
+  "PDF 页数": 308,
+  "缺正文已补的页数": 0,
+  "还要人看的页数": 5,
+  "只在 PDF 里有的图": 102,
+  "旧巡检分": 100
+ },
+ {
+  "文档": "Why Larger Models Learn More: Effects of Capacity, Interference, and Rare-Task Retention",
+  "文件夹": "why-larger-models-learn-more",
+  "PDF 页数": 37,
+  "缺正文已补的页数": 0,
+  "还要人看的页数": 3,
+  "只在 PDF 里有的图": 0,
+  "旧巡检分": 96
+ }
+]

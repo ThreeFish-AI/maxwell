@@ -1,0 +1,27 @@
+{
+  "score": 92,
+  "goal_met": true,
+  "evidence": "实跑都在 /private/tmp 的导出副本里：全套测试“253 项，37 组，0 组没过，99 秒”；假 uv 对装环境的 16 步分别在前后注入 SIGKILL、SIGTERM、磁盘满共 96 例，换完目录之前被打断的，原来那份要么当场放回、要么下次安装开头放回，例外只有改名与记账之间几条字节码的窗口（下次能收拾或重装即可）。上一轮 8 条：①真修好，intake.py:110-116 flock，先装者持锁时后来者退出，先装完后者才拿锁则整套重装、成功前旧的留着；②真修好，ours() 只认空目录、记号、完整安装，别人的 uv 项目和旧仓转换器目录被拒，默认位置那份无 .lock 实测 ours=True；③真修好，5 到 12 步 SIGKILL 后再让下载失败，原环境都回来了；④真修好，写记号时磁盘满能还原；⑤真修好，SIGTERM 停子进程并清半成品（收尾阶段见下）；⑥有同步仓库时真修好，对真实家目录只读跑 unpushed() 81 个文件报 0 条，cite --render 只写标题，没有同步仓库时仍给 main 链接（见下）；⑦真修好，videos.py:24 去掉并素材库名字后 Videos 变红；⑧真修好，docs/assets/source-figures/README.md:15 有“清单”。拆功能试红：put_back 倒序、ours() 的完整安装兜底、finally 保留 .old、lost() 的 None、render 的未推分支、entry() 去尾，拆掉都红；只有拿到锁后的第二次 mine() 拆掉仍绿（纯竞态防线）。老索引没有 unpushed 项时不打标记，但改动前的索引没有 notes，status 会说旧了。PR 正文的 253 项、26/80/268、317 个锁定包、锁文件指纹 539c3204e141eca5 对得上；“真 uv 验过并发和停进程”没找到保存的输出。补丁与 git diff b3afe62..HEAD 一致，改动、提交说明、PR 正文扫公司名、真名、本机路径、密钥、绕过类措辞无实际命中。",
+  "cause": "目标达到。剩下的是边角：没有同步仓库时只在 stderr 提醒，成稿仍带链接；SKILL 的补救步骤少了合并这一步；信号处理没区分“还在装”和“已经装完在收尾”。",
+  "lesson": "提示和补救步骤要按每种状态实际会发生什么来写：装完了就别说停下了，没合进 main 就不会变成能链接。",
+  "issues": [
+    {
+      "where": "skills/perception/SKILL.md:64",
+      "problem": "Bot 照“推上去、拿回家，再 KB index”做：repo.py push 只推到工作分支，PR 没合之前 pull 拿不到、refs/sync/base 不动，重建索引后仍是〔未推〕，Bot 会以为脚本坏了或反复重推；这句还会让它为了答复里一个链接去把家目录的改动推到公开仓库。",
+      "severity": "小事",
+      "fix": "改成“等推上去的 PR 合进 main、repo.py pull 拿回家以后再 KB index；答复时不为了链接自己去推”。"
+    },
+    {
+      "where": "skills/perception/scripts/kb.py:251, 466",
+      "problem": "家目录没有 maxwell.git 或 refs/sync/base（新搬的 Bot、同步仓库重建过）时，gone 是 None，mark() 为空，cite --render 照样给新写未推的精读输出 main 链接，点开 404；只有 stderr 一条“要看”，SKILL.md 没说看到它怎么办。现在这台的家目录有 base，不受影响。",
+      "severity": "小事",
+      "fix": "gone 为 None 时，research、issue 两类在 --render 里也只写标题不给链接；或在 SKILL.md 写明看到“没法确认”就把成稿里这类链接去掉。"
+    },
+    {
+      "where": "skills/internalization/scripts/intake.py:122-124, 185-193",
+      "problem": "人在换目录成功后、清理下载缓存那几秒里 kill 安装进程：新环境其实装好了，却退出 1 并打印“停下了，半成品删掉了”，几个 GB 的 .new-*、.old-* 原样留到下次 --install（注入实测：环境可用，两个临时目录都在）。看到的人会再花 8 分钟重装。",
+      "severity": "小事",
+      "fix": "done = True 之后把 SIGTERM、SIGHUP 设成 SIG_IGN，让收尾清理跑完。"
+    }
+  ]
+}

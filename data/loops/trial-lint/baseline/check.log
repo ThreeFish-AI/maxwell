@@ -1,0 +1,104 @@
+S110 `try`-`except`-`pass` detected, consider logging the exception
+  --> src/coding/proxy/__init__.py:17:5
+   |
+16 |           return _meta_version("coding-proxy")
+17 | /     except Exception:
+18 | |         pass
+   | |____________^
+19 |
+20 |       import tomllib
+   |
+
+RUF006 Store a reference to the return value of `asyncio.create_task`
+  --> src/coding/proxy/auth/runtime.py:88:9
+   |
+86 |             return  # 已在进行中
+87 |
+88 |         asyncio.create_task(self._do_reauth(provider_name))
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+89 |
+90 |     async def _do_reauth(self, provider_name: str) -> None:
+   |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+   --> src/coding/proxy/cli/auth_commands.py:305:13
+    |
+303 |                   if not await prov.validate(tokens):
+304 |                       needs = True
+305 | /             except Exception:
+306 | |                 pass  # 网络失败不阻塞启动
+    | |____________________^
+307 |           if needs:
+308 |               console.print(
+    |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+   --> src/coding/proxy/cli/auth_commands.py:354:17
+    |
+352 |                       if not await prov.validate(tokens):
+353 |                           needs = True
+354 | /                 except Exception:
+355 | |                     pass
+    | |________________________^
+356 |
+357 |               if needs:
+    |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+   --> src/coding/proxy/config/loader.py:107:5
+    |
+105 |           if candidate.is_file():
+106 |               return Path(candidate)
+107 | /     except Exception:
+108 | |         pass
+    | |____________^
+109 |
+110 |       # 策略 2：源码树回溯（保留 editable 开发兼容性）
+    |
+
+DTZ005 `datetime.datetime.now()` called without a `tz` argument
+  --> src/coding/proxy/logging/stats.py:35:13
+   |
+33 |         格式为 ``YYYY-MM-DD ～ YYYY-MM-DD`` 的日期范围字符串。
+34 |     """
+35 |     today = datetime.now().date()
+   |             ^^^^^^^^^^^^^^
+36 |     # 本周周一
+37 |     this_monday = today - timedelta(days=today.weekday())
+   |
+help: Pass a `datetime.timezone` object to the `tz` parameter
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+   --> src/coding/proxy/passthrough_kernel.py:168:9
+    |
+166 |           try:
+167 |               await upstream_resp.aclose()
+168 | /         except Exception:  # pragma: no cover - defensive
+169 | |             pass
+    | |________________^
+    |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+   --> src/coding/proxy/routing/subscription_signals.py:169:5
+    |
+167 |       try:
+168 |           _activity.mark(vendor)
+169 | /     except Exception:  # pragma: no cover - 防御性
+170 | |         pass
+    | |____________^
+    |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+   --> src/coding/proxy/server/routes.py:391:9
+    |
+389 |                   if isinstance(raw, list) and raw:
+390 |                       vendor_names = [str(v) for v in raw]
+391 | /         except Exception:
+392 | |             # 无 body 或非 JSON → 仅 reset（向后兼容）
+393 | |             pass
+    | |________________^
+394 |
+395 |           # 重排序（如果指定）：与 /api/tier-order 同样写穿到 config.db 的 tiers
+    |
+
+Found 9 errors.

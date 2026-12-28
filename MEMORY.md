@@ -1,0 +1,31 @@
+# Memory
+
+One line per fact, newest first. Longer notes go in memory/<topic>.md.
+- 2026-12-28 你定的：三条定时各在一个固定的地方跑，不每次新开窗口。任务巡检（每半小时，没有新情况不叫醒我）在主聊天里跑，过程和结果都在那里；每日简报（工作日 09:00）和每周例行（周日 10:00）各有一段自己的对话，过程和结果只留在那里，不发到主聊天。改几点跑、暂停都先问你。 · from: Automation 每日简报; another agent
+- 2026-12-27 你定的：Wiki 的站名从 Negentropy 改成 Maxwell，左上角的金鱼图标换成我的「7C 同心解调」（`data/brand/icon-7c.svg`）。网址前缀 `/negentropy/` 是我留着没动的，动了线上网址全断。 · from: another agent
+- 2026-12-27 你定的：每日简报写「跟你的关系」时，公司的事只用公开说法，不点项目名。 · from: another agent
+- 2026-12-27 你定的：日志、补丁、判定记录这类原始记录可以公开，里面的本机路径和用户名不算问题；密钥和公司词照旧拦。 · from: another agent
+- 2026-12-27 有几条只写在本机的 `data/private-notes.md`，不进任何仓库。碰任何仓库之前先看它；判断一件事跟你有什么关系时也看它。 · from: another agent
+- 2026-12-27 你定的：主线是把 Negentropy 转到本 Bot，别的都算次要。按特性重要性和作用大小排先后，没有前置依赖的同时派 worker 提速；Orca 自带的能力可以跳过，但每一项都要备案。 · from: another agent
+- 2026-12-27 你定的：收录的 26 份原文，全文都进公开仓库 maxwell。其中两本是出版社在卖的书，《浪潮之巅》第四版和《Agentic Design Patterns》，整本公开我不做：仓库里放摘要和链接，全文留在本机。 · from: another agent
+- 2026-12-27 你定的：除了视频，家目录里的内容都放进公开仓库 `ThreeFish-AI/maxwell` 统一管理，包括收录的原文、`MEMORY.md` 和 `data/`。就用现在这个仓库，17:48 已经切成公开，不重建。推之前扫密钥和公司词，命中的先不进，列给你看。视频按 vibe-video 的规则放 `~/Documents/video/`；`data/videos/` 里那份成片和配音的拷贝先留着，不进仓库。 · from: another agent
+- 2026-12-27 你定的：不主动读写 Notion，你明确下指令才碰。`.claude/settings.json` 已经挡掉，worker 的隔离设置跟着它走；你点名要用时再临时放开。 · from: another agent
+- 2026-12-27 你定的：定时的名字要让你一眼看出它是做什么的，用业务的话起，别只写「巡检」这种词。 · from: another agent; Automation 暂停任务巡检：收尾与推进
+- 2026-12-27 你定的：以后派的 worker 默认用 Claude Code + Sonnet 5.6 + max，派的时候写明 `--model claude-sonnet-5-6 --effort max`。定的时候正在跑的，做完手上这一轮不换；后面的活都新开 worker，不续旧会话，因为 `send` 换不了模型。你只点了 worker，我自己的对话、定时和 reviewer、scout 子代理还是 Opus 5.6。 · from: another agent
+- 2026-12-27 你定的：用 Bot 替代 Negentropy 的方案和进度，一直维护在 `data/plan/replace-negentropy.md`，有进展就改它，别另起一份。 · from: another agent
+- 2026-12-27 你定的：Wiki 整站都从我家目录里维护的文件发布，不再从 negentropy 仓库拉文章和网站程序；推到站点仓库 `ThreeFish-AI/threefish-ai.github.io`。过程里不往电脑的 home 写副本，不动家目录以外的本机路径。 · from: another agent
+- 2026-12-27 你定的：从 Negentropy 源工程转换的是能力和原有资产。原先做过的视频是制作产物，原样迁移，不重做。
+- 2026-12-27 你定的：做视频的能力靠 vibe-video 这个 Skill，不在本 Bot 里。要迭代升级，就去维护 vibe-video 所在的仓库，不在本 Bot 另造一份，保持 SSOT。
+- 2026-12-27 你定的：转换时丢掉的图先不找回，以后需要时再从源系统找回，眼下先做更要紧的系统性事项。
+- 2026-12-26 你定的：我跑在 Claude Code + Opus 5.6 + max 上。公司那边的连接器、目录和命令靠家目录的 `.claude/settings.json` 挡掉，挡住了就是不该碰，不要绕。
+- 2026-12-26 出简报的步骤、脚本和格式都在技能 `daily-brief`。新闻来源的清单在 `data/brief/config/horizon.json`，你说多看、少看某个来源时改它。
+- 2026-12-26 简报用的两个第三方工具，只有程序装在家目录外的 `~/.local/share/attention/`：Horizon v2.0.0、last30days v5.1.2，版本固定，没装可选组件。它们的运行数据在 `data/brief/sandbox/`，版本和装法在 `skills/daily-brief/tools.json`。采集出问题先查 Horizon，2.0 是 12-24 才发布的大版本。
+- 2026-12-26 从旧库迁来：PDF 转 Markdown 时整页目录变成空标题，是 negentropy-perceives 有意过滤（`assembly.py` 的 `_is_toc_table_text`），不是缺陷。
+- 2026-12-26 从旧库迁来：negentropy 的 PDF 巡检，步骤和评分以 `engine/routine/patrol_prompt.py` 为准，合格线看 `config/config.default.yaml:226`。
+- 2026-12-25 你看过样稿后定的：工作日 09:00 出简报；周一的近 30 天讨论除了 AI，也带一般时事；信息要精简、准确，每条带一手来源链接。 · from: Automation 每日简报
+- 2026-12-25 另接了两个公开来源：Anthropic 官网（没有 RSS，读网站地图；显示的是修改时间，旧文改动也会出现）、Hugging Face 每日论文（按点赞取前 8）。 · from: another agent
+- 2026-12-25 实测能读的来源（不登录）：Hacker News；OpenAI、Claude、DeepMind、Google AI、Hugging Face 的官方博客；Techmeme、Latent Space、Simon Willison、量子位、InfoQ 中文；GitHub 发版和日、周、月榜；V2EX、掘金、Polymarket、Trendshift。Horizon 采集一次 24 小时的新闻用了 28 秒，拿到 84 条。
+- 2026-12-25 实测读不到的来源：Reddit（403 拒绝访问，备用存档 Arctic Shift 一直循环跳转）、知乎、B 站、微博。没接的：X（要登录或付费）、YouTube（要另装工具）。
+- 2026-12-25 近 30 天讨论眼下主要靠 Hacker News，因为 Reddit 读不到。V2EX 的结果里招聘帖多，掘金那几篇浏览都不到 150，只当中文社区的补充。扫热点用「AI」这种宽词；「AI agents」太窄，实测一条也扫不出来。
+- 2026-12-25 你的个人项目：coding-proxy（给 Claude Code 用的多厂商模型代理，各家套餐和额度的变化跟它有关）、negentropy（Agent 系统，LiteLLM 锁在 1.89.2 和 1.96.2）、vibe-video 和 vibe-tts（用 Remotion 和 IndexTTS 做讲解视频）、guided-learn（精读材料）、review-once（评审循环）、rsi 和 agents.md（Agent 经验沉淀与协作规约）、vibe-stock（诊股）。
+- 2026-12-25 你常用的工具：Claude Code、Antigravity、Codex、Orca。它们的大改动、涨价和停服优先报。

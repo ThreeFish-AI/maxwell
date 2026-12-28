@@ -1,0 +1,12 @@
+diff --git a/src/coding/proxy/routing/executor.py b/src/coding/proxy/routing/executor.py
+index 180ab9c..c025e4f 100644
+--- a/src/coding/proxy/routing/executor.py
++++ b/src/coding/proxy/routing/executor.py
+@@ -1220,7 +1220,6 @@ class _RouteExecutor:
+                             "Tier %s structural validation error, stopping failover",
+                             tier.name,
+                         )
+-                        raise
+             except Exception as exc:
+                 _log_unexpected("stream", tier.name, exc)
+                 tier.record_failure()
