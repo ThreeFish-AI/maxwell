@@ -143,7 +143,8 @@ def said(a):
 
 
 def stale():
-    """README、SOUL.md 和 Skill 里写的命令，脚本没了或没有那个子命令的。会话碰上了会自己绕过去，不报，所以在这里查。"""
+    """README、SOUL.md 和 Skill 里写的命令，脚本没了或没有那个子命令的。会话碰上了会自己绕过去，不报，所以在这里查。
+    只认写了 `skills/…` 路径的和用简称的两种写法，光写 `memo.py weekly` 的不查。"""
     docs = {f: f.read_text() for f in [HOME / "README.md", HOME / "SOUL.md", *sorted((HOME / "skills").rglob("*.md"))] if f.exists()}
     alias = {k: v for t in docs.values() for k, v in re.findall(r"`([A-Z]{2,})` 指 `python3 (?:-\w )*(skills/\S+?\.py)`", t)}
     for f, t in docs.items():
