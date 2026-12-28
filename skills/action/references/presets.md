@@ -7,8 +7,8 @@
 - **验收在 worktree 里就能判。** 要合并、部署之后才看得见的，另列一行交给主人。写进验收的话，这一轮怎么跑都不会绿。
 - **立契约前，把命令用 `&&` 连着的每一段在没改过的代码上单独跑一遍**：该红的那段红，其余的绿。连着跑会断在第一段，后面的环境没装好也看不出来。在 worktree 根目录跑，工程在子目录的包一层 `(cd <工程> && …)`。
 - **没改就绿的命令测不到东西。** 旧预设的 `pytest -x -q` 和 `ruff check` 基线就是绿的；`ruff check --select ALL` 基线有 37,275 处，永远红。报错和文档里叫人跑的核对命令也一样，先在没修好的状态下跑一遍：vibe-video 的 `tts --plan` 没修好也回「待合成 0 句」，12-26 我让人拿它对账，写错了。
-- **要 worker 改的文件别写进验收命令**：命令里提到的仓库文件会被 `LOOP new` 护住，一改就作废。包进 `<检查>` 里的脚本；非点名不可的，`--open` 写这个文件本身。
-- **命令里提到的目录和通配要表态**，只 `cd` 进去、后面没点名文件的工程目录也算：要护的 `--protect`，worker 要改的 `--open`。
+- **要 worker 改的文件别写进验收命令**：命令里提到的仓库文件、软链指到的文件会被 `LOOP new` 护住，一改就作废。包进 `<检查>` 里的脚本；非点名不可的，`--open` 写这个文件本身。
+- **命令里提到的目录和通配要表态**，只 `cd` 进去、后面没点名文件的工程目录也算：要护的 `--protect`，worker 要改的 `--open`。清单现算的写法（`$( )`、`xargs`、`find -exec` 这些）不立契约：用到的 `--protect` 写全再加 `--open .`，或者写成仓库外的脚本。
 - **目标是一份清单的，说明里补一句「整份清单算一个根因，一轮做完」**，`LOOP new` 只会印「每一轮只解决一个根因」。
 - **coding-proxy 的 `tests/test_copilot.py:589` 真连 GitHub Copilot**，主人又常开着代理。测试和服务套上 `<家>/data/checks/trial-split/box.sh`（临时 HOME，断外网），那一条用 `--deselect` 放过。
 - **negentropy 后端的测试一启动就连本机 PostgreSQL**（`tests/conftest.py:40`）。测纯函数这样跑：`NE_DB_URL=postgresql+asyncpg://127.0.0.1:1/x_test uv run pytest --noconftest -o addopts= <文件>`。`--noconftest` 把改连测试库的那层隔离也关掉了，所以地址要指到一个连不上的，漏 mock 的地方会报错，不会写进真库。非连不可的先问主人；整套后端测试看 PR 上的 Backend Test Suite。

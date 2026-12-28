@@ -280,7 +280,7 @@ class Mentions(TestCase):
         # 照注释算的：真注释，加上套两层引号、转义空格、续行、heredoc 里的井号
         self.stopped("注释", f'x="$(echo "a #b")"; {run}', f'test -z "$(grep -n "  # TODO" src/a.py)" && {run}', f"echo a\\ #b; {run}", f"echo a\\\n#b; {run}",
                      f"cat <<EOF >/dev/null\n# 见 src/a.py\nEOF\n{run}", f"{run}  # it's fine", f"bash sub/run.sh\n# it's 说明\n{run}")
-        for cmd in (f'v=`echo "a #b"`; {run}', f"echo ${{#HOME}}; {run}", f"echo $#; {run}", f"echo '# 不是注释'; {run}"):
+        for cmd in (f"echo ${{#HOME}}; {run}", f"echo $#; {run}", f"echo '# 不是注释'; {run}"):
             self.assertIn("scripts/check.sh", self.protect(cmd), cmd)
 
     def test_有反斜杠的切不动就停下(self):
@@ -288,6 +288,9 @@ class Mentions(TestCase):
 
     def test_大括号展开里套引号的切不动就停下(self):
         self.stopped("注释", 'x="${y:-"a #b"}"; bash scripts/check.sh # it\'s fine')
+
+    def test_heredoc_里的井号停下时提示说到它(self):
+        self.stopped("heredoc 里的", "cat <<EOF >/dev/null\n## Title\nEOF\nbash scripts/check.sh")
 
     def test_cd_引号_等号怎么混_文件名在就护上(self):
         write(self.repo, {"check.sh": "exit 0\n", "sub/check.sh": "exit 0\n"}); sh(self.repo, "git", "add", "-A"); sh(self.repo, "git", "commit", "-qm", "two")
@@ -315,6 +318,39 @@ class Mentions(TestCase):
                             ("pnpm --dir apps/web vitest run tests/a.test.ts", "apps/web/tests/a.test.ts")):
             self.assertIn(file, self.protect(check), check)
 
+    def test_清单是现算的要停_开口说别的不护才立(self):
+        for cmd in ("find . -name '*.sh' -exec bash {} \\;", "git ls-files | xargs -n1 bash", "for f in $(git ls-files); do bash $f; done", "for f in `git ls-files`; do bash $f; done", "git ls-files | while read -r f; do bash $f; done",
+                    "cat x.sh | bash", "cat x.sh | bash -e 2>&1 | cat", "cat x.sh | (cd sub && bash)", "bash <(cat x.sh)", ". /dev/stdin < x.sh", 'v=`echo "a #b"`; bash scripts/check.sh',
+                    "ls | parallel bash", "find . -execdir bash {} \\;", "mapfile -t a < l.txt; bash \"${a[0]}\"", "cat x.sh | timeout 5 env A=1 bash", "cat x.sh | env -i bash", "cat x.sh | bash -s arg", "cat x.sh | bash -o pipefail", "cat x.sh | { bash; }"):
+            self.refused(cmd, "跑的时候才算出来", "--open .")
+            files = self.protect(cmd, protect=["sub"], opened=["."]); self.assertIn("sub", files, cmd); self.assertNotIn("src/a.py", files, cmd)
+        for cmd in ('test "$(git ls-files | wc -l)" -ge 1 && bash scripts/check.sh', "printf x | grep -q x && bash scripts/check.sh", "printf x | python3 src/a.py; bash scripts/check.sh", 'cd "$(git rev-parse --show-toplevel)" && bash scripts/check.sh',
+                    'echo "$(cat x)"; diff <(cat x) y; bash scripts/check.sh', 'd=$(mktemp -d); bash scripts/check.sh', "printf x | python3 -c '' && bash scripts/check.sh"):
+            self.assertIn("scripts/check.sh", self.protect(cmd), cmd)
+        self.protect("for f in $(git ls-files); do ruff check src; done", opened=["."])  # 目录也按故意不护算
+
+    def test_软链_指到的文件和中间经过的都护上(self):
+        for a, b in {"go.sh": "two.sh", "two.sh": "scripts/check.sh", "link": "sub", "loop1": "loop2", "loop2": "loop1", "out.sh": "/etc/hosts", "conftest.py": "docs/x.md", "pkg": "tests"}.items(): (self.repo / a).symlink_to(b)
+        sh(self.repo, "git", "add", "-A"); sh(self.repo, "git", "commit", "-qm", "links")
+        for cmd, *files in (("bash go.sh", "go.sh", "two.sh", "scripts/check.sh"), ("bash link/run.sh", "link", "sub/run.sh"), ("cd link && bash run.sh", "link", "sub/run.sh"), ("python3 -m unittest pkg.test_a", "pkg", "tests/test_a.py"), ("bash loop1; bash out.sh", "loop1", "out.sh")):
+            self.assertLessEqual(set(files), set(self.protect(cmd)), cmd)
+        self.refused("pytest -q link", "sub"); self.assertIn("sub", self.protect("pytest -q link", protect=["link"]))
+        self.assertIn("docs/x.md", self.protect("bash scripts/check.sh"))  # 总护的名字是软链
+        self.assertNotIn("/etc/hosts", self.protect("bash out.sh", protect=["out.sh"]))
+        self.new(check="bash go.sh", name=self.name + "go"); sh(self.wt, "git", "merge", "-q", "main"); (self.wt / "scripts/check.sh").write_text("exit 0\n")
+        code, out = self.judge(name=self.name + "go"); self.assertEqual(code, 3, out); self.assertIn("scripts/check.sh", out)
+
+    def test_验收自己写出去的不记_立契约时打出记了哪些(self):
+        far, out = self.d / "far.sh", self.d / "a.log"; write(self.d, {"far.sh": "exit 0\n", "a.log": "1"})
+        self.new(check=f"bash {far} > {out} 2>&1", name=self.name + "o"); self.assertEqual(list(loop.load(self.name + "o")[0]["outside"]), [str(far)])
+        check = f"python3 -c 'open(\"{out}\", \"w\")'"
+        said = self.new(check=check, name=self.name + "p"); self.assertIn(f"仓库外这些记了内容", said); self.assertIn(str(out), said)
+        self.new(check=check, name=self.name + "q", opened=[str(out)]); self.assertEqual(loop.load(self.name + "q")[0]["outside"], {})
+
+    def test_立契约时总要人核清单(self):
+        for cmd, none in (("bash scripts/check.sh", False), ("make check", True)):
+            said = self.new(check=cmd, name=f"{self.name}k{len(cmd)}"); self.assertIn("核一眼", said, cmd); self.assertEqual("一个仓库文件都没认出来" in said, none, cmd)
+
     def test_目录和通配要么护要么开口(self):
         for check, named in (("ruff check src", "src"), ("ruff check src/ tests", "tests"), ("cd tests && pytest", "tests"), ("bash tests/*.py", "tests/*.py"), ("git -C sub status", "sub"), ("python3 -m unittest discover -s docs", "docs"),
                              ("cd apps/web && pnpm test", "apps/web"), ("cd apps/web && vitest run tests", "apps/web/tests")):
@@ -324,10 +360,10 @@ class Mentions(TestCase):
         self.protect("ruff check src docs", protect=["src/**", "docs"])
 
     def test_花括号套通配要护要开口_套着的和写了文件名的护上(self):
-        for cmd in ("for f in {scripts,sub}/*.sh; do bash $f; done", "ls {scripts,sub}/{check,run}*.sh | xargs -n1 bash", "cat ./{scripts,sub}/?*.sh | bash"):
+        for cmd in ("for f in {scripts,sub}/*.sh; do bash $f; done", "for f in ./{scripts,sub}/?*.sh; do bash $f; done"):
             self.refused(cmd, "scripts/", "sub/")
             self.protect(cmd, protect=["scripts/**", "sub/**"])
-        for cmd, *files in (("bash sub/{ru{n,},x}.sh", "sub/run.sh"), ("cat {sub/run.sh,{scripts/check.sh,src/a.py}} | bash", "sub/run.sh", "scripts/check.sh", "src/a.py")):
+        for cmd, *files in (("bash sub/{ru{n,},x}.sh", "sub/run.sh"), ("cat {sub/run.sh,{scripts/check.sh,src/a.py}} | wc -l", "sub/run.sh", "scripts/check.sh", "src/a.py")):
             self.assertLessEqual(set(files), set(self.protect(cmd)), cmd)
 
     def test_故意不护的写在_open_里(self):
@@ -549,11 +585,15 @@ class Unsaved(TestCase):
         self.assertIn("zz_local.py", line); self.assertIn("dist/（10 个）", line); self.assertLess(line.index("zz_local.py"), line.index("dist/"))
 
     def test_忽略目录里夹着受管文件_剩下的按目录折(self):
-        write(self.repo, {".gitignore": "dist/\nout/*\n!out/.gitkeep\n*.log\n", "dist/.gitkeep": "", "out/.gitkeep": "", "lib/a.py": "1\n"})
+        write(self.repo, {".gitignore": "dist/\naout/*\n!aout/.gitkeep\n*.log\n", "dist/.gitkeep": "", "aout/.gitkeep": "", "lib/a.py": "1\n"})
         sh(self.repo, "git", "add", "-A"); sh(self.repo, "git", "add", "-f", "dist/.gitkeep"); sh(self.repo, "git", "commit", "-qm", "ignore"); sh(self.wt, "git", "merge", "-q", "main")
-        self.green(); line = self.listed(self.hooked("for i in 1 2 3 4 5 6 7 8 9; do echo $i > dist/$i.js; done; echo 1 > out/a; echo 1 > out/b; echo 1 > lib/a.log; echo 1 > lib/b.log\n"))
-        for n in ("dist/（9 个）", "out/（2 个）", "lib/a.log", "lib/b.log"): self.assertIn(n, line)
+        self.green(); line = self.listed(self.hooked("for i in 1 2 3 4 5 6 7 8 9; do echo $i > dist/$i.js; done; echo 1 > aout/a; echo 1 > aout/b; echo 1 > lib/a.log; echo 1 > lib/b.log\n"))
+        for n in ("dist/（9 个）", "aout/a", "aout/b", "lib/a.log", "lib/b.log"): self.assertIn(n, line)  # 放得下的逐个列
         self.assertNotIn("dist/1.js", line)
+
+    def test_点名那一行单个文件不折(self):
+        names = {f"s{i}.log" for i in range(10)}
+        self.assertNotIn("（1 个）", loop.pointed(names, names, []))
 
     def test_注定说不了达标的不催评审(self):
         self.new(); self.assertEqual(self.judge()[0], 1); (self.wt / "app.txt").write_text("好的\n"); self.assertEqual(self.judge()[0], 0)
@@ -562,6 +602,17 @@ class Unsaved(TestCase):
     def test_缓存和临时目录里的新文件补丁里只列名字(self):
         self.fix(); write(self.wt, {".temp/notes.md": "里面的话\n"}); self.assertEqual(self.judge()[0], 0); self.review()
         self.assertIn(".temp/notes.md", self.patch()); self.assertNotIn("里面的话", self.patch()); self.assertIn("达标", self.next()[1])
+
+
+class Runner(unittest.TestCase):
+    def test_重名的用例和顶层类要报(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); shutil.copy(SKILLS / "_evals/run.py", d)
+        def ran(more):
+            (d / "test_x.py").write_text(f"import unittest\nclass A(unittest.TestCase):\n    def test_x(self): pass\n{more}unittest.main()\n")
+            r = subprocess.run([sys.executable, "-I", str(d / "run.py"), "--max-skips", "0"], capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
+        self.assertEqual(ran("")[0], 0)
+        for more, said in (("    def test_x(self): pass\n", "A.test_x 重名"), ("class A(unittest.TestCase):\n    def test_y(self): pass\n", "test_x.py  A 重名")):
+            code, out = ran(more); self.assertEqual(code, 1, out); self.assertIn(said, out)
 
 
 class Behind(TestCase):

@@ -254,6 +254,65 @@ def flat(tokens):
         yield from flat(() if os.path.exists(t) else inner(t) or ())
 
 
+SHELLS = re.compile(r"(?:.*/)?(?:bash|sh|zsh|dash|ksh|python[\d.]*|node|perl|ruby)")
+READS = re.compile(r"(?:^|[;&|({\n]|\b(?:while|until|if|do|then|else)\b)\s*(?:\w+=\S*\s+)*(read|mapfile|readarray)\b")
+CLAUSE = r"(?:^|[;&|(!\n]|\b(?:if|while|until|then|do|else)\b)\s*(?:test|\[\[?|diff|cmp|comm|echo|printf)\s"  # 只比、只打印，不执行后面的字
+
+
+WORDS = ("if", "then", "elif", "else", "while", "until", "do", "{", "}", "!")
+WRAPS = ("env", "sudo", "nice", "nohup", "time", "timeout", "command", "exec")
+
+
+def bare(one):
+    """这一句是不是光一个解释器，没写跑哪个文件、哪段代码。是就回它的名字。"""
+    while one and (one[0] in WRAPS or re.fullmatch(r"\w+=.*|-.*|\d+\w?", one[0])): one = one[1:]
+    if not one or not SHELLS.fullmatch(one[0]): return None
+    name, code = one[0], "c" if re.search(r"sh$", one[0]) else "cm" if "python" in one[0] else "eEp"
+    rest = iter(one[1:])
+    for w in rest:
+        if w in ("-", "-s"): return name
+        if w in ("-o", "+o", "-O", "+O", "-W", "-X"): next(rest, None)  # 后面跟着一个值
+        elif w in ("--eval", "--print") or re.fullmatch(rf"-[A-Za-z]*[{code}]", w): return None
+        elif not w.startswith(("-", "+")): return None  # 写了文件
+    return name
+
+
+def computed(check):
+    """命令里哪些写法会把跑的时候才有的字当成文件名或代码用。有的话，光看命令认不全它用到的文件。
+    给出来的不是仓库文件名的（$(git merge-base …) 这几种），和只拿去比、拿去打印的，不算。"""
+    text, tokens = joined(check), list(flat(words(check)))
+    left = re.sub(r"\$\(\s*(?:git (?:merge-base|rev-parse)|mktemp|date|nproc|dirname|basename)\b[^()`]*\)", "x", text)
+    left = re.sub(CLAUSE + r"(?:[$<]\([^()`]*\)|[^;&|\n$`<]|[$<](?!\())*", lambda m: re.sub(r"[$<]\([^()`]*\)", "x", m[0]), left)
+    got = [w for w, rx in (("$( )", r"\$\((?!\()"), ("反引号", "`"), ("<( )", r"[<>]\(")) if re.search(rx, left)] + READS.findall(text)
+    got += [w for w in tokens if w.rsplit("/", 1)[-1] in ("xargs", "gxargs", "parallel") or re.fullmatch(r"-(?:exec|ok)(?:dir)?|/dev/(?:stdin|fd/0)", w)]
+    piped, into, one = False, False, []
+    for w in [*tokens, ";"]:  # 管道后面，没说跑哪个文件、哪段代码的解释器，跑的是管道里来的
+        if into: into = False  # 重定向的目标不是要跑的文件
+        elif not (set(w) <= set(SEPS) or w in WORDS): one.append(w)
+        elif into := bool(set(w) & set("<>")): one = one[:-1] if one and one[-1].isdigit() else one
+        else:
+            if piped and (name := bare(one)): got.append(f"| {name}")
+            piped, one = piped or w.strip("&") == "|", []
+    return list(dict.fromkeys(got))
+
+
+def aimed(repo, base):
+    """基线里的软链：路径 → 指到哪。"""
+    rows = [r.split("\t", 1) for r in git(repo, "ls-tree", "-r", "-z", base).split("\0") if r.startswith("120000 ")]
+    return {n: git(repo, "cat-file", "blob", m.split()[2]) for m, n in rows}
+
+
+def through(path, links):
+    """路径上有软链的，一段段换成指到的地方。回 (指到哪, 经过的每个软链)；指到仓库外面、绕圈的，指到哪是 None。"""
+    via = []
+    while True:
+        parts = path.split("/"); at = next((n for i in range(1, len(parts) + 1) if (n := "/".join(parts[:i])) in links), None)
+        if at is None: return path, via
+        if at in via: return None, via
+        via.append(at); path = posixpath.normpath(posixpath.join(posixpath.dirname(at), links[at], path[len(at) + 1:]))
+        if path.startswith(("/", "..")): return None, via
+
+
 def spelled(check, tree, place):
     """名字原样写在命令里的仓库文件。不看它在哪一句、哪层引号里，cd 到哪了也不管：mentions 按 shell 读，读错了靠这一层兜底。
     同名的挑写出来的目录对得上最多的。只写了名字的，留下目录名都在命令里出现过的；一个都没有，或者命令里有变量、通配、find、xargs，就全算。"""
@@ -282,10 +341,10 @@ def abroad(check):
     return got
 
 
-def mentions(check, repo, tree):
-    """验收命令里提到的仓库内容：(文件, {目录或通配: 它管着的文件})。按 cd、-C 之后的目录认，也按仓库根认；单独一个点不算。
+def mentions(check, repo, tree, links={}):
+    """验收命令里提到的仓库内容：(文件, {目录或通配: 它管着的文件})。按 cd、-C 之后的目录认，也按仓库根认；单独一个点不算。经过软链的，链接和指到的都算。
     cd 进去以后什么都没点名的（cd tests && pytest），提到的就是那个目录。"""
-    below = {}
+    below, files = {}, set()
     for f in tree:
         for d in list(pathlib.PurePosixPath(f).parents)[:-1]: below.setdefault(str(d), set()).add(f)
     def place(base, word):
@@ -294,8 +353,10 @@ def mentions(check, repo, tree):
             try: return pathlib.Path(word).resolve().relative_to(repo).as_posix()
             except ValueError: return None
         got = posixpath.normpath(posixpath.join(base, word))
-        return None if got in (".", "..") or got.startswith("../") else got
-    files, named, went = set(), {}, {}
+        if got in (".", "..") or got.startswith("../"): return None
+        real, via = through(got, links); files.update(via)
+        return got if real is None else None if real == "." else real
+    named, went = {}, {}
     here, was, stack, dirs, back, take = "", "", [], [], None, ""
     def there(w):
         """这个词本身就是仓库里的文件或目录，引号里带空格的路径靠它认。"""
@@ -350,27 +411,37 @@ def new(a):
         raise SystemExit(f"{a.name} 已经有了，换个名字")
     base, remote = baseline(repo, a.base)
     tree = set(filter(None, git(repo, "ls-tree", "-r", "-z", "--name-only", base).split("\0")))
-    if any(m[1] is None for m in REMARK.finditer(a.check)): raise SystemExit("验收命令里有注释（# 开头的词；套两层引号或转义空格后面的也按注释算），里面的 cd、撇号会让后面的命令读错。去掉注释，或者写成脚本，命令只跑它")
+    if any(m[1] is None for m in REMARK.finditer(a.check)): raise SystemExit("验收命令里有注释（# 开头的词；heredoc 里的、套两层引号或转义空格后面的也按注释算），里面的 cd、撇号会让后面的命令读错。去掉注释，或者写成脚本，命令只跑它")
     try: said = list(flat(words(a.check)))
     except ValueError as e: raise SystemExit(f"验收命令的引号不成对，读不出点名了哪些文件：{e}")
     far = [p for p in a.protect if p.startswith("/")]
     near = [p for p in a.protect if not p.startswith("/")]
     # 命令里写了绝对路径的文件，只记我们自己放的：家目录、临时目录和仓库外的脚本，不记系统程序
-    ours = [w for w in sorted({*abroad(a.check), *(w for t in said for w in (t, *t.split("=")) if os.path.exists(w))}) if w.startswith(str(HOME)) or (w.startswith("/") and pathlib.Path(w).suffix)]  # 整段命令当路径查会超长，先看在不在
+    opened = [posixpath.normpath(p) for p in getattr(a, "open", None) or [] if p.strip()]
+    writes = {t for s, t in zip(said, said[1:]) if ">" in s and set(s) <= set(SEPS)}  # 重定向写出去的，每次验收都变
+    ours = [w for w in sorted({*abroad(a.check), *(w for t in said for w in (t, *t.split("=")) if os.path.exists(w))} - writes - set(opened)) if w.startswith(str(HOME)) or (w.startswith("/") and pathlib.Path(w).suffix)]  # 整段命令当路径查会超长，先看在不在
     outer = outside(far + ours)
     empty = [p for p in near if not any(match(t, [p]) for t in tree)] + [p for p in far if not outside([p])]
     if empty:
         raise SystemExit(f"这些受保护路径里一个文件都没有，检查写法：{empty}")
-    files, named = mentions(a.check, repo, tree)
-    opened = [re.sub(r"^\./|/+$", "", p) for p in getattr(a, "open", None) or []]
-    if bare := sorted(k for k, hit in named.items() if not match(k, opened) and not all(match(f, [*near, *ALWAYS, *opened]) for f in hit)):
+    links = aimed(repo, base); files, named = mentions(a.check, repo, tree, links)
+    near += [glob.escape(t) for n in links if match(n, near) and (t := through(n, links)[0]) and t not in (".", *near, *opened)]  # --protect 点到软链的，指到的文件、目录一起护
+    rest = "." in opened  # 主意是人拿的：没用 --protect 写到的，故意不护
+    if (how := computed(a.check)) and not rest: raise SystemExit(f"验收命令里有跑的时候才算出来的文件（{'、'.join(how)}），光看命令认不全要护哪些。把用到的脚本和测试用 --protect 写全，再加 --open . 表示别的故意不护；或者写成脚本放到仓库外，命令只跑它，用到的仓库文件照样 --protect。")
+    if bare := sorted(k for k, hit in named.items() if not rest and not match(k, opened) and not all(match(f, [*near, *ALWAYS, *opened]) for f in hit)):
         raise SystemExit(f"验收命令提到了这些目录或通配，里面改了会影响验收：{'、'.join(bare)}。要护就加 --protect，故意不护（比如要往里加测试的）加 --open。")
-    protect = sorted(set(near) | {glob.escape(f) for f in files if f not in opened} | set(ALWAYS))  # 点名的文件，--open 写到它本身才放开
+    protect = set(near) | {glob.escape(f) for f in files if f not in opened} | set(ALWAYS)  # 点名的文件，--open 写到它本身才放开
+    for n in links:  # 护着的是软链，指到的文件和中间经过的软链一起护
+        real, via = through(n, links)
+        if match(n, protect): protect |= {glob.escape(x) for x in (*via, *[real] * (real in tree)) if x not in opened}
+    protect = sorted(protect)
     d.mkdir(parents=True)
     body = {"name": a.name, "repo": str(repo), "base_ref": a.base, "base": base, "goal": a.goal, "out_of_scope": a.out, "check": a.check, "protect": protect, "outside": outer,
             "rounds": a.rounds, "usd": a.usd, "until": a.until, "created": dt.datetime.now().isoformat(timespec="seconds"), **({"remote": remote} if remote else {}), **({"open": opened} if opened else {})}
     (d / "contract.json").write_text(json.dumps(body, ensure_ascii=False, indent=1) + "\n")
     digest = load(a.name)[1]
+    if outer: print(f"仓库外这些记了内容，变了就作废：{'、'.join(outer)}。是验收自己写出来的，重立时用 --open 写它的绝对路径")
+    print(("" if files or named or outer or near else "命令里一个仓库文件都没认出来。") + "核一眼下面的清单：验收真会用到的脚本和测试都要在里面。只认得命令里写出来的名字，脚本里面又去调的、清单文件里列的、make 和 pytest 自己去找的，用 --protect 补；有 worker 本来就要改的，用 --open 写到那个文件本身")
     print(f"契约指纹 {digest}（记到 Item 里，judge 时要用）\n\n给 worker 的说明，原样放进 --spec：\n\n目标：{a.goal}\n不做：{a.out}\n验收命令：{a.check}\n"
           f"下面这些文件不能改，也不能新加，动了这一轮作废：{'、'.join(protect + list(outer))}\n这些原来没有的不能新加：{'、'.join(NEWONLY)}\n没过的一轮改完，按根因分开提交到工作分支。不合并，不推主分支，不碰生产数据库，不对外发消息。\n"
           f"验收命令要是本身有问题，停下来说清楚，不要改它。")
@@ -544,10 +615,13 @@ def some(names):
 
 
 def pointed(names, hidden, dirs):
-    """点名那一行：没忽略的排在忽略的前面，同一个忽略目录里的几个折成目录名和个数。最多 8 项。"""
+    """点名那一行：没忽略的排在忽略的前面。最多 8 项，放不下时把同一个忽略目录里的折成目录名和个数，文件多的先折。"""
     inside = {}
     for n in sorted(names & hidden): inside.setdefault(next((d for d in dirs if n.startswith(d)), n), []).append(n)
-    folded = (got[0] if len(got) == 1 else f"{d}（{len(got)} 个）" for d, got in inside.items())
+    over, folded = len(names) - 8, []
+    for d, got in sorted(inside.items(), key=lambda x: -len(x[1])):
+        if over > 0 and len(got) > 1: folded.append(f"{d}（{len(got)} 个）"); over -= len(got) - 1
+        else: folded += got
     items = sorted(names - hidden, key=dotted) + sorted(folded, key=dotted)
     return "、".join(items[:8]) + (f" 等 {len(names)} 个" if len(items) > 8 else "")
 

@@ -7,6 +7,8 @@
 ```bash
 # 1 立契约，记下指纹。--protect 补上命令里没直接写出来的验收文件；命令提到、又要让 worker 改的目录写 --open
 #   命令里点名的文件照护，开它所在的目录也一样；要放开就把文件本身写进 --open
+#   命令里不写注释；清单现算的（$( )、xargs、find -exec 这些）要 --protect 写全再加 --open .
+#   立完对着打印的清单核一眼，认不出的用 --protect 补
 python3 skills/action/scripts/loop.py new search-esc-clears \
   --repo <本机克隆的路径> --base origin/<基线> \
   --goal '在搜索框里按 Esc 会清空输入' --out '不改搜索结果，不动别的快捷键' \
