@@ -366,6 +366,27 @@ class Mentions(TestCase):
         for cmd, k in ((f"/usr/bin/env bash {far} > /dev/null", {}), (f"ls {self.repo}/tests && bash {far}", {"opened": ["tests"]}), (f"bash {far} > {out}", {"opened": [out]}), (f"pytest {d}/suite", {"protect": [f"{d}/suite"]})):
             self.assertNotIn("没记内容", new(cmd, **k)[0], cmd)  # 系统自带的、仓库里的、记过的和表过态的不打
 
+    def test_仓库外的表态只认绝对路径(self):
+        write(self.d, {"checks/one.sh": "exit 0\n", "linked.sh": "exit 0\n"}); (self.repo / "near.sh").symlink_to(self.d / "linked.sh"); sh(self.repo, "git", "add", "-A"); sh(self.repo, "git", "commit", "-qm", "link")
+        with contextlib.chdir(HOME):  # 立契约的命令在家目录里跑，相对的 --open . 盖不掉家目录底下的仓库外文件
+            said = self.new(check=f"for f in {self.d}/checks/*.sh; do bash $f; done", name=self.name + "g", opened=["."])
+            self.assertIn(f"没记内容：{self.d}/checks/*.sh", said)
+            with self.assertRaisesRegex(SystemExit, "软链指到仓库外"): self.new(check="bash near.sh", name=self.name + "l", opened=["."])
+
+    def test_仓库外的表态写成目录也算(self):
+        d = pathlib.Path(os.path.realpath(tempfile.mkdtemp(prefix="far-"))); self.addCleanup(shutil.rmtree, d); write(d, {"verify.sh": "exit 0\n", "checks/far.sh": "exit 0\n", "logs/run.log": "1"})
+        (self.repo / "chk.sh").symlink_to(d / "checks/far.sh"); sh(self.repo, "git", "add", "-A"); sh(self.repo, "git", "commit", "-qm", "link")
+        far, log, script = (str(d / n) for n in ("verify.sh", "logs/run.log", "checks/far.sh")); n = 0
+        def new(check, **k):
+            nonlocal n; n += 1; said = self.new(check=check, name=f"{self.name}d{n}", **k); return said, list(loop.load(f"{self.name}d{n}")[0]["outside"])
+        run = f"bash {far} > {log}"
+        self.refused(run, "自己写出去的", log); self.refused("bash chk.sh", "软链指到仓库外")
+        said, got = new(run, opened=[str(d / "logs")]); self.assertEqual(got, [far]); self.assertIn(f"没记内容：{log}", said)
+        self.assertEqual(new(run, protect=[str(d / "logs")])[1], [log, far])
+        self.assertEqual(new("bash chk.sh", opened=[str(d / "checks")])[1], []); self.assertEqual(new("bash chk.sh", protect=[str(d / "checks")])[1], [script])
+        self.assertEqual(new(f"bash {script}", opened=[str(d / "checks")])[1], [script])  # 命令里直接点名的脚本，开它所在的目录照样记
+        self.assertEqual(new(f"grep -q tee {far} && bash {far}", opened=[str(d)])[1], [far])  # 像写出去、别处又点了名的也照记
+
     def test_判的时候仓库外的变了_点名是哪个(self):
         write(self.d, {"a.log": "1"}); out = os.path.realpath(self.d / "a.log"); self.new(check=f"python3 -c 'open(\"{out}\", \"a\").write(\"x\")'", name=self.name + "v")
         code, said = self.judge(name=self.name + "v"); self.assertEqual(code, 3, said); self.assertIn(out, said)
