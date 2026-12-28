@@ -15,6 +15,7 @@ import subprocess
 import sys
 import textwrap
 import threading
+import time
 from base64 import b64encode
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -554,6 +555,8 @@ def test_documented_rollback_restores_the_old_site(world: World) -> None:
     world.rehearse_by_hand()
     assert world.push().returncode == 0
     backup = next(name for name in world.refs() if name.startswith("master-archive-"))
+    while time.strftime("%Y%m%d%H%M%S", time.gmtime()) <= backup.rsplit("-", 1)[1]:  # 备份分支名到秒，回滚要落在下一秒
+        time.sleep(0.1)
     world.write("removed-ok.txt", "wiki/paper/new\n")
     pages = "github.com/ThreeFish-AI/threefish-ai.github.io.git"
     redirects = "".join(f"    insteadOf = https://{user}{pages}\n" for user in ("", "x-access-token@"))
