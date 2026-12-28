@@ -24,7 +24,7 @@ const tree: WikiNavTreeItem[] = [
     entry_kind: "CONTAINER",
     is_index_page: false,
     children: [
-      doc("concepts/framework", "整体架构", "一个会话加六个技能"),
+      doc("concepts/framework", "整体架构", "本体和会话怎么分"),
       {
         ...doc("concepts/user-guide", "用户指南"),
         document_id: null,
@@ -61,7 +61,7 @@ describe("WikiDirectory", () => {
       "/negentropy/concepts/framework",
       "/negentropy/concepts/user-guide",
     ]);
-    expect(links[0].textContent).toBe("整体架构一个会话加六个技能");
+    expect(links[0].textContent).toBe("整体架构本体和会话怎么分");
     expect(links[1].textContent).toBe("用户指南");
   });
 });

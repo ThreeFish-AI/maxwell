@@ -38,6 +38,7 @@ orca orchestration send --to dispatch:<id> --subject '<标题>' --body-file <文
 
 ```text
 <开头>
+主技能：<我的家目录>/skills/<名字>/SKILL.md，开工先读，照它做；缺别的技能也这样按路径读。里面 `skills/…` 的路径都从 <我的家目录> 算起，派活、审、问主人那几步是我的事，你不做。
 仓库 ThreeFish-AI/<名字>，你在 worktree <路径>，分支从 origin/<基线> 切出。
 背景：<两三句，为什么要改；相关文件和行号，钉提交号>。
 踩坑记录里跟这次有关的：<I-NNN，一句话>。

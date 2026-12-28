@@ -15,7 +15,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 它的行为写在几份文件里，改文件就改了它：
 
 - [SOUL.md](../../../SOUL.md)：身份、什么话走哪个技能、哪些事能直接做、哪些要先问。
-- [skills](../../../skills/)：六个技能，每个一份 `SKILL.md`，细则在 `references/`，脚本在 `scripts/`。
+- [skills](../../../skills/)：六个公用技能，每个一份 `SKILL.md`，细则在 `references/`，脚本在 `scripts/`。
 - `MEMORY.md` 和 `memory/`：偏好、事实和决定。
 
 想知道这几份分别放在哪、谁管什么，看 [整体架构](../framework.md)。
@@ -27,6 +27,8 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 有几条线它不越过：不直推主分支，不做 force-push 和 rebase，不绕过网站的限制，不碰公司仓库、Slack、日历和公司数据。Notion 你点名才碰。完整的分档见 [权限和隔离](admin.md)。
 
 ## 六个技能
+
+技能是公用的：主会话、干活的 worker、定时的固定对话用同一份。派出去的一件活，由一个 worker 拿一个主技能做到底，缺什么再加载。
 
 | 技能 | 你大概会怎么说 | 交什么 |
 |---|---|---|
