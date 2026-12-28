@@ -625,6 +625,15 @@ class Memo(unittest.TestCase):
         for word in ("没有这个目录", "很久以前", "孤儿", "甲/SKILL.md:2 skills/甲/a.py 没有 query", "甲/SKILL.md:3 skills/甲/b.py 没有这个脚本"):
             self.assertIn(word, out)
 
+    def test_整理认得带技能目录的命令和代码块里的简称(self):
+        a, b = (pathlib.Path(HOME) / "skills" / n for n in ("甲", "乙"))
+        for d in (a, b): (d / "scripts").mkdir(parents=True); self.addCleanup(shutil.rmtree, d)
+        (a / "scripts/a.py").write_text('s.add_parser("find")\n'); (b / "scripts/b.py").write_text('s.add_parser("go")\n')
+        (a / "SKILL.md").write_text('`JIA` 指 `python3 "${CLAUDE_SKILL_DIR}/scripts/a.py"`。\n```bash\nJIA find x\nJIA query x\n```\npython3 -I "${CLAUDE_SKILL_DIR}/../乙/scripts/b.py" go\npython3 -B "${CLAUDE_SKILL_DIR}/../乙/scripts/b.py" stop\npython3 "${CLAUDE_SKILL_DIR}/scripts/c.py"\n')
+        out = quiet(memo.weekly, Args(days=90))[1]; self.assertNotIn("没有 find", out); self.assertNotIn("没有 go", out)
+        for word in ("甲/SKILL.md:4 skills/甲/scripts/a.py 没有 query", "甲/SKILL.md:7 skills/乙/scripts/b.py 没有 stop", "甲/SKILL.md:8 skills/甲/scripts/c.py 没有这个脚本"):
+            self.assertIn(word, out)
+
     def said(self, chats, comments=(), days=7):
         """chats：{文件名: [(几天前, 那条消息)]}；comments：[(谁写的, 几天前, 正文)]。"""
         d, now = pathlib.Path(tempfile.mkdtemp(dir=HOME)), dt.datetime.now(dt.timezone.utc); at = lambda ago: now - dt.timedelta(days=ago)

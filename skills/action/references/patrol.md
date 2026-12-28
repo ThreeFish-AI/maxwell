@@ -1,6 +1,8 @@
 # 巡检
 
-每半小时看一遍我名下停着的活：做完的收掉，没人接的接上，该主人定的说清楚。`PATROL` 指 `python3 skills/action/scripts/patrol.py`，`orca` 写成 `"${ORCA_CLI_COMMAND:-orca}"`。
+每半小时看一遍我名下停着的活：做完的收掉，没人接的接上，该主人定的说清楚。`PATROL` 指 `python3 "${CLAUDE_SKILL_DIR}/scripts/patrol.py"`，`orca` 写成 `"${ORCA_CLI_COMMAND:-orca}"`。
+
+命令里的 `${CLAUDE_SKILL_DIR}` 指本技能的目录（`references/` 的上一层）：这份是按路径读的，变量不会自动换，照抄前换成真实路径。
 
 都在主聊天里做，不另开窗口（主人 2026-12-28 定的），那条定时用的是 `--runs-in chat`。响之前先跑 `PATROL gate`：没有新情况就跳过，不叫醒主聊天，不花额度，没看哪几条、为什么没看写在那次运行的记录里。额度用到 97% 也跳过，清零后自己接上。
 

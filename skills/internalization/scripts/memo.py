@@ -144,12 +144,14 @@ def said(a):
 
 def stale():
     """README、SOUL.md 和 Skill 里写的命令，脚本没了或没有那个子命令的。会话碰上了会自己绕过去，不报，所以在这里查。
-    只认写了 `skills/…` 路径的和用简称的两种写法，光写 `memo.py weekly` 的不查。"""
-    docs = {f: f.read_text() for f in [HOME / "README.md", HOME / "SOUL.md", *sorted((HOME / "skills").rglob("*.md"))] if f.exists()}
-    alias = {k: v for t in docs.values() for k, v in re.findall(r"`([A-Z]{2,})` 指 `python3 (?:-\w )*(skills/\S+?\.py)`", t)}
+    只认写了 `skills/…`、`${CLAUDE_SKILL_DIR}/…` 路径的和用简称的两种写法，光写 `memo.py weekly` 的不查。"""
+    docs = {f: f.read_text().replace('"${CLAUDE_SKILL_DIR}"', "${CLAUDE_SKILL_DIR}") for f in [HOME / "README.md", HOME / "SOUL.md", *sorted((HOME / "skills").rglob("*.md"))] if f.exists()}
+    command = r"""python3 (?:-\w )*["']?(?:<[^>\n]+>/)?((?:\$\{CLAUDE_SKILL_DIR\}|skills)/[^\s"'`]+?\.py)["']?"""
+    script = lambda f, path: os.path.normpath(path.replace("${CLAUDE_SKILL_DIR}", "/".join(f.relative_to(HOME).parts[:2])))  # 换成这份文档所在技能的目录
+    alias = {k: script(f, v) for f, t in docs.items() for k, v in re.findall(rf"`([A-Z]{{2,}})` 指 `{command}`", t)}
     for f, t in docs.items():
-        for m in re.finditer(r"python3 (?:-\w )*(?:<[^>]+>/)?(skills/\S+?\.py)(?: +([a-z][\w-]*))?|`([A-Z]{2,}) ([a-z][\w-]*)", t):
-            path, sub = (m[1], m[2]) if m[1] else (alias.get(m[3]), m[4])
+        for m in re.finditer(rf"{command}(?: +([a-z][\w-]*))?|(?:`|^[ \t]*)([A-Z]{{2,}}) ([a-z][\w-]*)", t, re.M):
+            path, sub = (script(f, m[1]), m[2]) if m[1] else (alias.get(m[3]), m[4])
             if not path: continue
             code = (HOME / path).read_text() if (HOME / path).exists() else None
             if code is None or sub and "add_parser(" in code and f'"{sub}"' not in code:

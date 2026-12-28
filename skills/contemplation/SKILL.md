@@ -7,6 +7,8 @@ description: 选型、出方案、找根因、挑毛病，交一份主人看完�
 
 交付物是一个能拍板的结论：推荐什么、代价是什么、什么情况下该改主意。
 
+命令里的 `${CLAUDE_SKILL_DIR}` 指本技能的目录（这份 SKILL.md 所在的目录）：用 Skill 工具加载的已经换好，按路径读的自己换成实际路径。`data/…`、`corpus/…` 这类路径从家目录算起。
+
 | 要做的 | 走哪条 |
 |---|---|
 | 选型、出方案 | 出方案 |
@@ -19,7 +21,7 @@ description: 选型、出方案、找根因、挑毛病，交一份主人看完�
 
 1. **问齐规格**。写下：要的结果，谁用，不做什么，不能碰什么，做到什么算完。能从仓库、语料库、MEMORY.md 查到的自己查；剩下的一次问完，每题带推荐答案。想得再久也补不上理解错的题目，所以这一步最值钱。
    过关：能写成一句「做到 X 就算完，不做 Y」。
-2. **翻旧账**。用 `python3 skills/perception/scripts/kb.py search "中文词" "english terms" --src issue` 搜踩坑记录，再看 MEMORY.md 和 `orca bot item list --all`；以前聊过的，用 `python3 skills/perception/scripts/chats.py '<词>'` 翻。旧工程的某个能力去哪了、为什么没搬，搜 `data/ledger/parts/`。
+2. **翻旧账**。用 `python3 "${CLAUDE_SKILL_DIR}/../perception/scripts/kb.py" search "中文词" "english terms" --src issue` 搜踩坑记录，再看 MEMORY.md 和 `orca bot item list --all`；以前聊过的，用 `python3 "${CLAUDE_SKILL_DIR}/../perception/scripts/chats.py" '<词>'` 翻。旧工程的某个能力去哪了、为什么没搬，搜 `data/ledger/parts/`。
    过关：列出跟这次有关的旧教训，带编号；没有就写搜过哪几个词。
 3. **查现状**。要改的东西现在怎么跑、多大、谁在用。数字自己数出来，代码结论钉到提交号、文件和行号。外部事实走 perception。要写原型才说得准的，只验最可能推翻方案的那一处，验完就停。
    过关：方案里每个「现在是……」都有命令输出或链接。

@@ -2,6 +2,8 @@
 
 主人说的活落在下面哪一类，就照那一节填 `LOOP new`。
 
+`LOOP` 指 `python3 "${CLAUDE_SKILL_DIR}/scripts/loop.py"`。`${CLAUDE_SKILL_DIR}` 指本技能的目录（`references/` 的上一层）：这份是按路径读的，变量不会自动换，照抄前换成真实路径。
+
 这几条对五类都管用：
 
 - **验收在 worktree 里就能判。** 要合并、部署之后才看得见的，另列一行交给主人。写进验收的话，这一轮怎么跑都不会绿。
