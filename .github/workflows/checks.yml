@@ -46,6 +46,7 @@ jobs:
             if [ "$EVENT" != pull_request ] || grep -qE "$2" "$RUNNER_TEMP/changed"; then echo "$1=true"; else echo "$1=false"; fi | tee -a "$GITHUB_OUTPUT"
           }
           # 后两条里的 docs/reference/ 是两边测试会读的说明文档
+          # #12 合进来以后有一条脚本测试读真仓库的 corpus/ 和 data/checks/；只改语料的 PR 不跑它，推进 main 时兜底
           pick skills    '^(skills/|README\.md$|\.gitignore$|\.github/)'
           pick perceives '^(apps/perceives/|docs/reference/perceives/|\.github/)'
           pick wiki      '^(apps/wiki/|docs/reference/wiki/|\.github/)'
@@ -79,7 +80,7 @@ jobs:
     name: 脚本
     needs: changes
     if: needs.changes.outputs.skills == 'true'
-    runs-on: macos-26 # 脚本要 sandbox-exec、APFS 克隆和 osascript，在 ubuntu 上 37 组里 6 组过不了
+    runs-on: macos-26 # 脚本要 sandbox-exec、APFS 克隆和 osascript，只能在 macOS 上跑
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -134,7 +135,15 @@ jobs:
       - name: 测试
         env:
           NEGENTROPY_PERCEIVES_ENABLE_JAVASCRIPT: "false"
-        run: uv run pytest -v --tb=short -n auto --timeout=300 -m "not slow" --cov=negentropy.perceives --cov-report=term
+          # 跳过的上限：缺 PDF、要 GPU 或 macOS、要联网的那些。多跳一条就红，是哪几条看日志里的 SKIPPED 行
+          MAX_SKIPS: ${{ matrix.os == 'ubuntu-latest' && 24 || 16 }}
+        shell: bash # 带 pipefail，pytest 没过照样红
+        run: |
+          uv run pytest -v --tb=short -n auto --timeout=300 -m "not slow" --cov=negentropy.perceives --cov-report=term | tee "$RUNNER_TEMP/pytest.log"
+          summary=$(grep -E '^=+ .* in [0-9.]+s.*=+$' "$RUNNER_TEMP/pytest.log" | tail -n 1)
+          skipped=$(grep -oE '[0-9]+ skipped' <<< "$summary" | cut -d' ' -f1 || true)
+          echo "跳过 ${skipped:-0} 条，上限 $MAX_SKIPS"
+          [ "${skipped:-0}" -le "$MAX_SKIPS" ]
 
   perceives-lint:
     name: 转换程序·ruff 和 mypy
