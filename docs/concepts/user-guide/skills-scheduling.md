@@ -40,7 +40,7 @@ orca orchestration send --to bot:<名字> --chat new --type handoff --subject '<
 orca bot chats
 ```
 
-建定时（或改已有的）时带上 `--runs-in chat:<对话 id>`，前置检查里放一句 `orca bot chats open <对话 id> --bot <名字> || true`，对话被关掉时能自己打开；末尾的 `|| true` 别省，不然那段对话被删了，定时会整个跳过，不报错。提示词要写全：读哪个技能、交什么、失败怎么办、没事就只回 `NO_REPLY`。固定对话的提示词再加两句：前几次的内容只当历史，这次的现查；最终回复之前把这段对话压缩一次，下次不用花钱重读。规则见 [action 的「建定时」](../../../skills/action/SKILL.md#建定时)。
+建定时（或改已有的）时带上 `--runs-in chat:<对话 id>`，前置检查里放一句 `orca bot chats open <对话 id> --bot <名字> || true`，对话被关掉时能自己打开；末尾的 `|| true` 别省，不然那段对话被删了，定时会整个跳过，不报错。提示词要写全：读哪个技能、交什么、失败怎么办、没事就只回 `NO_REPLY`。固定对话的提示词再加两句：前几次的内容只当历史，这次的现查；最终回复之前把这段对话压缩一次，下次不用花钱重读。规则见 [action 的「建定时」](../../../skills/action/references/lead.md#建定时)。
 
 ## 停一条
 
