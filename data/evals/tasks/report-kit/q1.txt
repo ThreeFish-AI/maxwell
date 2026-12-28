@@ -1,0 +1,7 @@
+写一份转换进度报告给主人看。旧系统是他的个人开源项目 negentropy（GitHub 仓库 ThreeFish-AI/negentropy），里面的能力正在逐项搬进他的个人 Bot。他看完要决定：旧系统现在能不能冻结，还差什么。
+
+材料（快照，同一份账本的两种形式）：
+- /private/tmp/material-pQYm3z/ledger/parts/ 下的 6 个 jsonl：逐项账本，一行一项能力
+- /private/tmp/material-pQYm3z/reports/2026-12-26-feature-ledger.md：由账本拼成的表
+
+简体中文，Markdown，一页以内。

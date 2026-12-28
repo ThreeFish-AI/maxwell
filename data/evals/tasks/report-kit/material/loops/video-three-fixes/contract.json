@@ -1,0 +1,23 @@
+{
+ "name": "video-three-fixes",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/vibe-video",
+ "base_ref": "origin/main",
+ "base": "53c1f2a5d127561034776e21e6ebd992027f67e2",
+ "goal": "修掉 vibe-video 三样小毛病：视频骨架的锁文件里没有高危以上的漏洞，新建的集装得上、类型对、打得了包；mp3 坏了报一行 ERROR 点名是哪个文件，提速前就停、什么都不动；提速脚本六处行为都有测试盯着，改坏会红。",
+ "out_of_scope": "不升 Remotion；不动 HyperFrames 骨架；不改提速、配音和渲染的现有行为；不加新依赖；不碰内容工作区；不合并。",
+ "check": "python3 /Users/cm.huang/.orca/bots/attention/data/checks/vibe-video-three-fixes/check.py",
+ "protect": [
+  "**/conftest.py",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/vibe-video-three-fixes/check.py": "6a5af90f000da76b46921c8927177c59917de44af5305b42d75907a94c152144",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/vibe-video-three-fixes/pnpm-workspace.yaml": "ef7443871b4ddc7a1752a7e68f651826699a2493e83d39a832930510d20375f9",
+  "/Users/cm.huang/.orca/bots/attention/skills/action/scripts/osv_left.py": "e37180ccf4253e5d987f87ef7b5f384b2b752d4e9157ce1fe562ff8d5a2334fe",
+  "/Users/cm.huang/.orca/bots/attention/skills/action/scripts/alerts_left.py": "2698890956f4104bd8cd64910d94775499ff2719f9e6bdfb56f43fad6e7d5b8b"
+ },
+ "rounds": 4,
+ "usd": 20.0,
+ "until": null,
+ "created": "2026-12-26T19:48:27"
+}
