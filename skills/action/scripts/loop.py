@@ -437,13 +437,14 @@ def unlisted(wt, out=AWAY):
 
 
 def ignored(wt):
-    """(忽略名单里的文件, 其中只有本机名单忽略的)。本机名单指 .git/info/exclude 和全局那份。依赖、缓存和工具目录里的不列。"""
+    """(忽略名单里的文件, 其中只有本机名单忽略的, 整个被忽略的目录)。本机名单指 .git/info/exclude 和全局那份。依赖、缓存和工具目录里的不列。"""
     def names(how):
         got = {n for n in git(wt, *SEE, "ls-files", "-z", "--others", "--ignored", how).split("\0") if n}
         venvs = tuple(n.removesuffix("pyvenv.cfg") for n in got if n.endswith("/pyvenv.cfg") and n.split("/")[-2] in VENV)
         return {n for n in got if not QUIET.intersection(n.split("/")[:-1]) and not n.startswith(venvs)}
     every = names("--exclude-standard")
-    return every, every - names("--exclude-per-directory=.gitignore")
+    dirs = [n for n in git(wt, *SEE, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory").split("\0") if n.endswith("/")]
+    return every, every - names("--exclude-per-directory=.gitignore"), dirs
 
 
 def tracked(wt, rev):
@@ -478,9 +479,22 @@ def snapshot(wt, head, skip=()):
     return tree, hashlib.sha256(json.dumps([tree, seen]).encode()).hexdigest(), loose, nested, shut, away
 
 
+def dotted(n):
+    return n.startswith(".") or "/." in n, n  # 点开头的多是缓存，排后面
+
+
 def some(names):
-    names = sorted(names, key=lambda n: (n.startswith(".") or "/." in n, n))  # 点开头的多是缓存，排后面
+    names = sorted(names, key=dotted)
     return "、".join(names[:8]) + (f" 等 {len(names)} 个" if len(names) > 8 else "")
+
+
+def pointed(names, hidden, dirs):
+    """点名那一行：没忽略的排在忽略的前面，同一个忽略目录里的几个折成目录名和个数。最多 8 项。"""
+    inside = {}
+    for n in sorted(names & hidden): inside.setdefault(next((d for d in dirs if n.startswith(d)), n), []).append(n)
+    folded = (got[0] if len(got) == 1 else f"{d}（{len(got)} 个）" for d, got in inside.items())
+    items = sorted(names - hidden, key=dotted) + sorted(folded, key=dotted)
+    return "、".join(items[:8]) + (f" 等 {len(names)} 个" if len(items) > 8 else "")
 
 
 def holds(repo, old, new):
@@ -569,11 +583,11 @@ def judge(a):
     end, more = git(wt, "rev-parse", "HEAD").strip(), {}
     fresh = unlisted(wt) - had
     if made := digests(wt, fresh | skip): more["made"] = made
-    now_ignored, local = ignored(wt)
+    now_ignored, local, dirs = ignored(wt)
     late = {n for r in rows for n in r.get("late", [])} | skip | (now_ignored | unlisted(wt, QUIET)) - unseen  # 以前几轮冒出来、这次还在的也算
     late = {n for n in late if (wt / n).exists() or (wt / n).is_symlink()} - tracked(wt, end)
     if late: more["late"] = sorted(late)
-    if extra := late | local: more["extra"] = some(extra)  # 分不出是谁写的，不拦，点名
+    if extra := late | local: more["extra"] = pointed(extra, now_ignored, dirs)  # 分不出是谁写的，不拦，点名
     if not first:
         now_tree, state, *_ = snapshot(wt, end, skip)
         edited, committed = moved_during(wt, before, head, now_tree, end)
@@ -581,7 +595,7 @@ def judge(a):
         held = [f"判的时候有没提交的改动（{some(loose)}）：先提交（不该进库的删掉或写进 .gitignore）再判一次"] * bool(loose)
         if moved or end != head: held.append("验收跑着的时候" + (f"这些变了（{some(moved)}）" if moved else "多了提交") + "：重判一次")
         if again := edited & set(next((r for r in reversed(rows) if r["kind"] == "judge"), {}).get("edited", [])):
-            held.append(f"{some(again)} 每次验收都在改，像是验收命令生成的：拿出库（git rm --cached，再写进 .gitignore），或找主人换验收命令")
+            held.append(f"{some(again)} 每次验收都在改。是源码或锁文件（格式化、--fix、重锁改的）就把验收改过的内容提交上去；是验收生成的报告才拿出库（git rm --cached，再写进 .gitignore）或找主人换验收命令")
         more.update(worktree=str(wt), base=merged, tree=before, state=state, **({"edited": sorted(edited)} if edited else {}), **({"held": "；".join(held)} if held else {}), **({"skip": {n: made.get(n) for n in skip}} if skip else {}))
         if held: print(f"这一轮说不了达标。{more['held']}")
         if (same := reused(wt, rows, merged, before)) is not None:
@@ -710,7 +724,7 @@ def still(rows, why):
     if not (wt / ".git").exists(): return "继续", f"第 {n} 轮的工作目录不在了（{wt}）：重判一次"
     if "held" in last: return "继续", f"第 {n} 轮{last['held']}"
     head = git(wt, "rev-parse", "HEAD").strip()  # 只读一次：核的和打出来的是同一个提交
-    skip = last.get("skip", {}); same = digests(wt, skip)
+    skip = last["skip"] if isinstance(last.get("skip"), dict) else {}; same = digests(wt, skip)  # 旧格式只记了名字，当没有
     _, state, _, nested, *_ = snapshot(wt, head, {n for n, h in skip.items() if same.get(n) == h})  # 以前验收生成的，内容没再动才跳
     if state != last["state"]: return "继续", f"第 {n} 轮判过以后工作目录的内容变了：重判一次"
     if nested: return "继续", f"子模块或嵌套仓库里有没提交的改动（{some(nested)}）：先提交再判一次"

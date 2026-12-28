@@ -509,7 +509,17 @@ class Unsaved(TestCase):
     def test_每次验收都改同一个受管文件_提示像是验收生成的(self):
         self.fix(); (self.d / "hook").write_text("echo 2 >> keep.txt\n")
         self.assertNotIn("git rm --cached", self.judge()[1])
-        sh(self.wt, "git", "commit", "-qam", "report"); out = self.judge()[1]; self.assertIn("git rm --cached", out); self.assertIn("keep.txt", out)
+        sh(self.wt, "git", "commit", "-qam", "report"); out = self.judge()[1]; self.assertIn("git rm --cached", out); self.assertIn("keep.txt", out); self.assertIn("提交上去", out, "改的是源码或锁文件时别叫人删")
+
+    def test_旧格式的_skip_名单当没有_要重判(self):
+        (self.d / "hook").write_text("echo x >> report.out\n"); self.green()
+        last = [r for r in self.rows() if r["kind"] == "judge"][-1]
+        loop.note(self.name, **{**{k: v for k, v in last.items() if k not in ("at", "seal")}, "skip": ["report.out"]}); self.held("重判")
+
+    def test_点名那一行没忽略的在前_忽略目录折成一项(self):
+        write(self.repo, {".gitignore": "dist/\n"}); sh(self.repo, "git", "add", "-A"); sh(self.repo, "git", "commit", "-qm", "ignore"); sh(self.wt, "git", "merge", "-q", "main")
+        self.green(); line = self.listed(self.hooked("mkdir -p dist/sub; for i in 1 2 3 4 5 6 7 8 9; do echo $i > dist/$i.js; done; echo 1 > dist/sub/a.js; echo 1 > zz_local.py\n"))
+        self.assertIn("zz_local.py", line); self.assertIn("dist/（10 个）", line); self.assertLess(line.index("zz_local.py"), line.index("dist/"))
 
     def test_注定说不了达标的不催评审(self):
         self.new(); self.assertEqual(self.judge()[0], 1); (self.wt / "app.txt").write_text("好的\n"); self.assertEqual(self.judge()[0], 0)
