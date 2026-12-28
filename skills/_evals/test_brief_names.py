@@ -141,6 +141,7 @@ class BriefNames(unittest.TestCase):
                   long + "Wick**er**", long + "Zorblat [Tide](u) Table", "`a` `b` `c` `d` " + long + "Wick**er**"):  # 同一行：前两份里只有一份报过的
             with self.subTest(s): self.assertEqual(len(list(pc.scan("x.md", s, rs))), 1)
         self.assertEqual(len(list(pc.scan("x.md", "Wick**er** - [a](u)_Wick[er](u)", rs))), 2, "只有第四份认得出的那处照报")
+        self.assertEqual(len(list(pc.scan("x.md", "x_[Glim](http://w.io/Glim*Kilns) Kilns", rs))), 2, "两处首尾交叠、配到的字不重，是两处")
 
     def test_原文里就有的先编号_列号照原文_去掉记号才认出的写明(self):
         pc = brief.scanner(); rs = pc.rules()
