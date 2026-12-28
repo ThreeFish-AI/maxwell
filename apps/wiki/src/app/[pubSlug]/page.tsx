@@ -74,7 +74,7 @@ export default async function WikiPublicationPage({ params }: Props) {
   const entriesTotal = countLeafEntries(navItems);
   const sectionView = resolveSectionView(navItems);
 
-  // 保留一级目录「Negentropy」：左侧标签恒在（存在保留 pub 时），当前在该 pub 时高亮；
+  // 保留一级目录「Maxwell」：左侧标签恒在（存在保留 pub 时），当前在该 pub 时高亮；
   // 保留 docs 目录无 KG，故其页面隐藏 Knowledge Graph 标签。
   const isReserved = isReservedDocsSlug(pubSlug);
 

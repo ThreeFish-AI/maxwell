@@ -1,5 +1,6 @@
 import {
   buildReservedDocsTab,
+  findDirectory,
   findNavItem,
   graphHref,
   isReservedDocsSlug,
@@ -7,6 +8,7 @@ import {
   pubHref,
   resolveSectionView,
   resolveSidebarView,
+  SITE_NAME,
   type WikiEntry,
   type WikiEntryContent,
   type WikiNavTreeItem,
@@ -28,6 +30,7 @@ import { buildBreadcrumbPath } from "@/lib/wiki-api";
 import { MarkdownRenderer } from "@/components/markdown/MarkdownRenderer";
 import { WikiBreadcrumb } from "@/components/WikiBreadcrumb";
 import { WikiArticleMeta } from "@/components/WikiArticleMeta";
+import { WikiDirectory } from "@/components/WikiDirectory";
 import { WikiFooter } from "@/components/home/WikiFooter";
 import Link from "next/link";
 import { Metadata } from "next";
@@ -54,7 +57,7 @@ interface Props {
   params: Promise<{ pubSlug: string; entrySlug: string[] }>;
 }
 
-type LoadStatus = "ok" | "missing" | "pending" | "orphaned";
+type LoadStatus = "ok" | "missing" | "pending" | "orphaned" | "directory";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { pubSlug, entrySlug } = await params;
@@ -63,7 +66,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const navResult = publication ? await wikiApi.getNavTree(publication.id) : null;
   const item = findNavItem(navResult?.nav_tree?.items ?? [], slug);
   return {
-    title: `${slug} — ${pubSlug}`,
+    title: `${slug} — ${SITE_NAME}`,
     description: item?.entry_description || item?.entry_title || slug,
   };
 }
@@ -75,6 +78,7 @@ export default async function WikiEntryPage({ params }: Props) {
   let publication: WikiPublication | null = null;
   let navItems: WikiNavTreeItem[] = [];
   let content: WikiEntryContent | null = null;
+  let directory: WikiNavTreeItem | null = null;
   let status: LoadStatus = "missing";
 
   try {
@@ -90,7 +94,10 @@ export default async function WikiEntryPage({ params }: Props) {
         (e) => e.entry_slug === slug,
       );
       if (entry) {
-        if (entry.status === "orphaned" || entry.document_id === null) {
+        directory = findDirectory(navItems, entry);
+        if (directory) {
+          status = "directory";
+        } else if (entry.status === "orphaned" || entry.document_id === null) {
           status = "orphaned";
         } else {
           content = await wikiApi.getEntryContent(entry.id);
@@ -145,7 +152,7 @@ export default async function WikiEntryPage({ params }: Props) {
   const isReserved = isReservedDocsSlug(pubSlug);
   const sectionView = resolveSectionView(navItems, slug);
   const hasAnyEntry = sectionView.headerItems.length > 0;
-  const breadcrumbItems = status === "ok"
+  const breadcrumbItems = status === "ok" || status === "directory"
     ? buildBreadcrumbPath(navItems, slug)
     : [];
 
@@ -169,7 +176,7 @@ export default async function WikiEntryPage({ params }: Props) {
     />
   );
 
-  // 顶栏全局模型：左侧「Negentropy」纯链接，右区恒列各动态 pub 一级菜单（全页并存）。
+  // 顶栏全局模型：左侧「Maxwell」纯链接，右区恒列各动态 pub 一级菜单（全页并存）。
   const headerNav = await loadHeaderNav();
   const reservedTab = buildReservedDocsTab({
     reservedExists: headerNav.reservedExists,
@@ -207,7 +214,15 @@ export default async function WikiEntryPage({ params }: Props) {
       toc={hasToc ? <WikiToc headings={headings} /> : undefined}
       footer={<WikiFooter />}
     >
-      {status === "pending" ? (
+      {directory ? (
+        <>
+          {showBreadcrumb && <WikiBreadcrumb items={breadcrumbItems} pubSlug={pubSlug} />}
+          <header className="wiki-doc-header">
+            <h1 className={showBreadcrumb ? "sr-only" : "wiki-doc-title"}>{directory.entry_title}</h1>
+          </header>
+          <WikiDirectory pubSlug={pubSlug} item={directory} />
+        </>
+      ) : status === "pending" ? (
         <>
           <header className="wiki-doc-header">
             <h1 className="wiki-doc-title">

@@ -118,8 +118,8 @@ describe("buildHeaderNav", () => {
 describe("resolveSidebarView", () => {
   // 保留 pub 第一层：readme(DOCUMENT) + concepts/reference/research(CONTAINER)
   const reservedTree: WikiNavTreeItem[] = [
-    { ...doc("readme", "Negentropy 用户手册"), is_index_page: true },
-    container("concepts", [doc("concepts/overview", "认识 Negentropy")]),
+    { ...doc("readme", "Maxwell 用户手册"), is_index_page: true },
+    container("concepts", [doc("concepts/overview", "认识 Maxwell")]),
     container("reference", [doc("reference/overview", "参考总览")]),
     container("research", [doc("research/overview", "调研总览")]),
   ];

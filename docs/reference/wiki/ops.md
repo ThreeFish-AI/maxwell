@@ -1,8 +1,8 @@
 ---
 sidebar_position: 2
-title: "Negentropy Wiki 运维指引"
+title: "Maxwell Wiki 运维指引"
 ---
-# Negentropy Wiki 运维指引
+# Maxwell Wiki 运维指引
 
 > **适用对象**：维护 Wiki 站点的工程师。部署、发布和回滚见 [`deployment.md`](./deployment.md)，本页只讲站点本身。命令都在仓库根目录跑。
 

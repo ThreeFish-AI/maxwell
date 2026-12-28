@@ -5,7 +5,7 @@
 
 ## 1. 导航从哪来
 
-wiki 的 `/negentropy/` 目录由 `docs/` 合成（[`wiki_docs_ingest.py`](../../apps/wiki/exporter/wiki_docs_ingest.py) 的 `build_docs_pack`）：收 `docs/README.md`、`reference/` 和 `research/`，不收 `.agents/`。收哪些目录由 [`wiki_docs_settings.py`](../../apps/wiki/exporter/wiki_docs_settings.py) 配置。
+wiki 的 `/negentropy/` 目录由 `docs/` 合成（[`wiki_docs_ingest.py`](../../apps/wiki/exporter/wiki_docs_ingest.py) 的 `build_docs_pack`）：收 `docs/README.md`、`concepts/`、`reference/` 和 `research/`，不收 `.agents/`。收哪些目录由 [`wiki_docs_settings.py`](../../apps/wiki/exporter/wiki_docs_settings.py) 配置。
 
 ## 2. 元数据 Schema（SSOT + 正交分解）
 
@@ -51,7 +51,7 @@ title: "Context Engineering 通俗全解"
 
 ## 4. 位次约定
 
-顶层是首页（`docs/README.md`，不写位次，作为索引页排最前）、`reference/`（2）和 `research/`（3）。`research/` 下各分组按 `_category_.json` 的 `position` 从 1 排到 12，组内文章各自编号。
+顶层是首页（`docs/README.md`，不写位次，作为索引页排最前）、`concepts/`（1）、`reference/`（2）和 `research/`（3）。`concepts/` 下是说明总览（0）、整体架构（1），再是 `user-guide/`（2）、`subsystems/`（3）、`design/`（4）和 `operations/`（5）。`research/` 下各分组按 `_category_.json` 的 `position` 从 1 排到 12，组内文章各自编号。
 
 | 场景 | 约定 |
 |---|---|

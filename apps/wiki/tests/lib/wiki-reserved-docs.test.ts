@@ -9,13 +9,13 @@ import {
   RESERVED_DOCS_SLUG,
 } from "@/lib/wiki-api";
 
-// 保留一级目录「Negentropy」的常量与判定（Header 左侧纯链接标签的单一事实源）。
+// 保留一级目录「Maxwell」的常量与判定（Header 左侧纯链接标签的单一事实源）。
 describe("保留 docs 目录常量与 isReservedDocsSlug", () => {
   it("常量取值与后端 reserved_slug 默认值对齐", () => {
     expect(RESERVED_DOCS_SLUG).toBe("negentropy");
     expect(RESERVED_DOCS_INDEX_SLUG).toBe("readme");
     expect(RESERVED_DOCS_HOME).toBe("/negentropy/readme/");
-    expect(RESERVED_DOCS_LABEL).toBe("Negentropy");
+    expect(RESERVED_DOCS_LABEL).toBe("Maxwell");
   });
 
   it("isReservedDocsSlug 仅对保留 slug 为真，其余（含 null/空）为假", () => {
@@ -28,7 +28,7 @@ describe("保留 docs 目录常量与 isReservedDocsSlug", () => {
   });
 });
 
-// buildReservedDocsTab：「Negentropy」恒为纯链接标签（无下拉）——其二级目录由进入后的
+// buildReservedDocsTab：「Maxwell」恒为纯链接标签（无下拉）——其二级目录由进入后的
 // 左栏完整文档树承载。单一事实源，杜绝多页面重复实现。
 describe("buildReservedDocsTab", () => {
   it("reservedExists=false → undefined（保留 pub 不存在，不渲染标签）", () => {
