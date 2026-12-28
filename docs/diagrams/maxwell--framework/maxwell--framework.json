@@ -404,7 +404,7 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "会话：临时工位，活完就清",
+      "label": "会话：临时工位，关了不丢东西",
       "pad": 30,
       "wraps": [
         "r_research",
