@@ -215,6 +215,23 @@ class Clean(unittest.TestCase):
 
     def gone(self, *seen, keep=(), moved=""): code, out = quiet(patrol.clean, "job", seen, NOW, keep, moved); self.assertEqual(code == 0, not self.wt.exists(), out); self.assertEqual(any(c[:2] == ("worktree", "rm") for c in self.calls), code == 0); return code == 0, out
 
+    def linked(self):
+        """派活时放的东西：指到家目录同名技能的链接和隔离设置。"""
+        d = HOME / "skills/甲"; d.mkdir(parents=True, exist_ok=True); (d / "SKILL.md").write_text("x"); self.addCleanup(shutil.rmtree, HOME / "skills", ignore_errors=True)
+        (self.wt / ".claude/skills").mkdir(parents=True); (self.wt / ".claude/skills/甲").symlink_to(d); (self.wt / ".claude/settings.local.json").write_text("{}")
+        (self.main / ".git/info/exclude").write_text("/.claude/skills/甲\n/.claude/settings.local.json\n")
+        return d
+
+    def test_派活时链进去的技能不挡清理(self):
+        self.linked(); ok, out = self.gone(); self.assertTrue(ok, out)
+
+    def test_claude目录里多出来的东西照样挡清理(self):
+        d = self.linked(); (self.wt / ".claude/notes.md").write_text("worker 写的"); self.assertIn(".claude/notes.md", self.gone()[1]); (self.wt / ".claude/notes.md").unlink()
+        link = self.wt / ".claude/skills/甲"; link.unlink(); link.symlink_to(self.main); self.assertIn(".claude/skills/甲", self.gone()[1]); link.unlink()
+        link.mkdir(); (link / "x").write_text("换成真目录"); self.assertIn(".claude/skills/甲/x", self.gone()[1]); shutil.rmtree(link); link.symlink_to(d)
+        (self.wt / ".claude/skills/别的").symlink_to(d); self.assertIn(".claude/skills/别的", self.gone()[1]); (self.wt / ".claude/skills/别的").unlink()
+        ok, out = self.gone(); self.assertTrue(ok, out)
+
     def test_合了就清_分支留着_找得回来(self):
         ok, out = self.gone(); self.assertTrue(ok, out); row = json.loads(patrol.LOG.read_text()); self.assertEqual(row["head"], self.pr["headRefOid"])
         subprocess.run(row["back"].split(), check=True, capture_output=True); self.assertEqual((self.wt / "f").read_text(), "1")

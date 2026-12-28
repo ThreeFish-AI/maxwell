@@ -300,6 +300,32 @@ class Loop(unittest.TestCase):
         f.write_text("别的")
         with self.assertRaises(SystemExit): self.fence()
 
+    def linked(self, *names):
+        """家目录里现做几个技能，回它们该链到工作目录的哪里。"""
+        for n in names:
+            d = pathlib.Path(HOME) / "skills" / n; d.mkdir(parents=True); (d / "SKILL.md").write_text("x"); self.addCleanup(shutil.rmtree, d)
+        return [self.wt / ".claude/skills" / n for n in names]
+
+    def test_派活前把技能链进工作目录_不进提交_再跑不出错_判也不受影响(self):
+        links = self.linked("甲", "乙"); other = pathlib.Path(HOME) / "skills/_不算"; other.mkdir(); self.addCleanup(shutil.rmtree, other)  # 没有 SKILL.md 的不链
+        self.assertEqual(self.fence(), 0); self.assertEqual(self.fence(), 0, "第二次不出错")
+        self.assertEqual([(x.is_symlink(), x.resolve()) for x in links], [(True, (pathlib.Path(HOME) / "skills" / x.name).resolve()) for x in links])
+        self.assertEqual(sorted(x.name for x in links[0].parent.iterdir()), ["乙", "甲"])
+        lines = (self.repo / ".git/info/exclude").read_text().splitlines(); self.assertEqual([lines.count(f"/.claude/skills/{x.name}") for x in links], [1, 1])
+        self.assertEqual(subprocess.run(["git", "-C", str(self.wt), "status", "--porcelain"], capture_output=True, text=True).stdout, "")
+        (self.wt / "app.txt").write_text("好的\n"); code, out = self.judge(); self.assertEqual(code, 0, out)
+        self.assertNotIn(".claude", (loop.folder(self.name) / "round-01/diff.patch").read_text())
+
+    def test_链技能不覆盖别人的_不链到工作目录外面_仓库放行了要提醒(self):
+        link, = self.linked("甲"); link.mkdir(parents=True); (link / "x").write_text("worker 的")
+        with self.assertRaises(SystemExit): self.fence()
+        self.assertEqual((link / "x").read_text(), "worker 的"); self.assertFalse((self.wt / ".claude/settings.local.json").exists(), "停了就什么都别动")
+        shutil.rmtree(link.parent); link.parent.symlink_to(self.d)
+        with self.assertRaises(SystemExit): self.fence()
+        self.assertEqual(sorted(x.name for x in self.d.iterdir()), ["repo", "wt"], "链接不能落到工作目录外面")
+        link.parent.unlink(); (self.wt / ".gitignore").write_text("!.claude/skills/*\n"); self.assertEqual(self.fence(), 0)
+        self.assertIn("提交时别带上：甲", quiet(loop.fence, Args(worktree=str(self.wt), allow_claude=False))[1])
+
     def test_隔离设置被动过就作废_没有记录的只提醒(self):
         (self.wt / "app.txt").write_text("好的\n"); f = self.wt / ".claude/settings.local.json"; code, out = self.judge(); self.assertEqual(code, 0); self.assertIn("提醒：", out)
         self.fence(); code, out = self.judge(); self.assertEqual(code, 0); self.assertNotIn("提醒：", out); keep = f.read_bytes()
