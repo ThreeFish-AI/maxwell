@@ -418,6 +418,26 @@ class Unsaved(TestCase):
         self.green(); sh(self.wt, "git", "sparse-checkout", "set", "scripts"); self.assertFalse((self.wt / "far/y.txt").exists())
         self.reached()
 
+    def injected(self, when):
+        """loop 里第一条对得上 when 的 git 命令跑完，当场多一个提交 late.py。"""
+        real, left = loop.git, [None]
+        def git(repo, *args, **k):
+            got = real(repo, *args, **k)
+            if left and when(args):
+                left.pop(); write(self.wt, {"late.py": "1\n"}); sh(self.wt, "git", "add", "late.py"); sh(self.wt, "git", "commit", "-qm", "late")
+            return got
+        return unittest.mock.patch.object(loop, "git", git)
+
+    def test_补丁出完紧接着来的提交不算达标(self):
+        self.new(); self.assertEqual(self.judge()[0], 1); (self.wt / "app.txt").write_text("好的\n"); sh(self.wt, "git", "commit", "-qam", "fix")
+        with self.injected(lambda args: "--text" in args): self.assertEqual(self.judge()[0], 0)
+        self.assertNotIn("late.py", (loop.folder(self.name) / "round-01/diff.patch").read_text()); self.review(); self.held("重判", "late.py")
+
+    def test_next_核完紧接着来的提交不打出来(self):
+        self.green(); was = sh(self.wt, "git", "rev-parse", "HEAD")
+        with self.injected(lambda args: args[-1].endswith("^{tree}")): out = self.next()[1]
+        self.assertIn("达标", out); self.assertIn(was, out); self.assertNotIn(sh(self.wt, "git", "rev-parse", "HEAD"), out)
+
     def test_HEAD_里不是审过的内容就不算(self):
         self.green(); self.assertIn("达标", self.next()[1])
         sh(self.wt, "git", "reset", "-q", "--soft", "HEAD~1"); self.held("重判")
