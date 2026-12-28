@@ -1242,6 +1242,13 @@ elif "/pulls/comments?" in path: say("https://g.example/pull/3#discussion_r4", "
         for text in ("密钥是：请到控制台里自己申请一个，别抄别人的。", "密钥是：your_api_key_goes_here_and_stays", "token: |\n  " + "a" * 28, "token:\n    TheQuickBrownFoxJumpsOverTheLazyDog", "api_key:        {key_name_from_the_config}"):
             self.assertEqual(hits(text), [], text)
 
+    def test_每个像密钥的名字三种配法都认(self):
+        import public_check as pc
+        rules = dict((r.pattern, (k, r)) for k, r in pc.secrets(False)); v = "".join(f"{c}{i * 7 % 10}" for i, c in enumerate("qzrmtkvwhjgupnd"))
+        names = ["api_key", "Secret", "TOKEN", "password", "passwd", "access_key", "credential", "authorization", "auth_key", "webhook"]
+        for rule, names_, text in ((pc.APART, names + ["密码", "密钥", "口令", "令牌"], "{}:\n    {}"), (pc.SPACED, names + ["密码", "密钥", "口令", "令牌"], "{} {}"), (pc.OLDER, names, "{},\n{}")):
+            for n in names_: self.assertTrue(rules[rule][1].search(text.format(n, v)), (n, text))
+
     def test_名字转义过_值在下一行也认_行号不变(self):
         import public_check as pc
         v = "".join(f"{c}{i * 7 % 10}" for i, c in enumerate("qzrmtkvwhjgupnd"))
