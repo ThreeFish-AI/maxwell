@@ -1,8 +1,9 @@
 """patrol.py 的自测，不联网，不碰真的工作区：python3 -I test_patrol.py。"""
-import contextlib, datetime as dt, importlib.util, io, json, os, pathlib, subprocess, sys, tempfile, unittest
+import atexit, contextlib, datetime as dt, importlib.util, io, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 HOME = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-patrol-")); os.environ["MAXWELL_HOME"] = str(HOME)
+atexit.register(shutil.rmtree, HOME, ignore_errors=True)  # 临时家目录跑完就删
 sys.dont_write_bytecode = True
 os.environ["GIT_CONFIG_GLOBAL"] = "/dev/null"  # 不用跑测试那个人的 git 设置：开着签名、钩子时提交会失败
 spec = importlib.util.spec_from_file_location("patrol", pathlib.Path(__file__).resolve().parents[1] / "action/scripts/patrol.py")

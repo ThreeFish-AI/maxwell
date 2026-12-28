@@ -1,7 +1,8 @@
 """脚本自测：python3 -I test_scripts.py。全用临时目录，不碰真的语料库和仓库。"""
-import contextlib, datetime as dt, hashlib, http.server, importlib.util, io, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, threading, types, unittest, unittest.mock, urllib.request
+import atexit, contextlib, datetime as dt, hashlib, http.server, importlib.util, io, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, threading, types, unittest, unittest.mock, urllib.request
 
 HOME = tempfile.mkdtemp(prefix="maxwell-test-")
+atexit.register(shutil.rmtree, HOME, ignore_errors=True)  # 临时家目录跑完就删
 os.environ["MAXWELL_HOME"] = HOME
 sys.dont_write_bytecode = True
 os.environ["GIT_CONFIG_GLOBAL"] = "/dev/null"  # 不用跑测试那个人的 git 设置：签名和钩子会让提交失败
@@ -1825,7 +1826,4 @@ class Translate(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    try:
-        unittest.main(verbosity=1)
-    finally:
-        shutil.rmtree(HOME, ignore_errors=True)
+    unittest.main(verbosity=1)

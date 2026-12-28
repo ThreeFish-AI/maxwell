@@ -1,7 +1,8 @@
 """几处小毛病的自测：python3 -I test_small_fixes.py。全用临时目录，不碰真的语料库和仓库。"""
-import contextlib, datetime as dt, hashlib, importlib.util, io, json, os, pathlib, re, runpy, shutil, subprocess, sys, tempfile, types, unittest, unittest.mock, urllib.parse
+import atexit, contextlib, datetime as dt, hashlib, importlib.util, io, json, os, pathlib, re, runpy, shutil, subprocess, sys, tempfile, types, unittest, unittest.mock, urllib.parse
 
 HOME = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-fix-")).resolve(); os.environ["MAXWELL_HOME"] = str(HOME)
+atexit.register(shutil.rmtree, HOME, ignore_errors=True)  # 临时家目录跑完就删
 sys.dont_write_bytecode = True
 os.environ["GIT_CONFIG_GLOBAL"] = "/dev/null"  # 不用跑测试那个人的 git 设置：签名和钩子会让提交失败
 SKILLS = pathlib.Path(__file__).resolve().parents[1]
