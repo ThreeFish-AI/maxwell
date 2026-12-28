@@ -74,14 +74,10 @@ jobs:
           MAXWELL_HOME="$RUNNER_TEMP/scan" python3 -I skills/influence/scripts/public_check.py --git . --base "$base"
 
   skills:
-    name: 脚本 (${{ matrix.os }})
+    name: 脚本
     needs: changes
     if: needs.changes.outputs.skills == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-26 # 脚本要 sandbox-exec、APFS 克隆和 osascript，在 ubuntu 上 37 组里 6 组过不了
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -95,13 +91,9 @@ jobs:
           version: ${{ env.UV_VERSION }}
           enable-cache: false
       - name: 装 poppler
-        if: runner.os == 'macOS'
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: brew install --quiet poppler
-      - name: 装 poppler
-        if: runner.os == 'Linux'
-        run: sudo apt-get update -qq && sudo apt-get install -yqq poppler-utils
       - name: 脚本测试
         run: python3 -I skills/_evals/run.py --max-skips 0
 
@@ -127,7 +119,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
           working-directory: apps/perceives
           enable-cache: true
-          cache-dependency-glob: apps/perceives/uv.lock
+          cache-dependency-glob: uv.lock # 相对 working-directory
       - run: uv sync --locked
       - name: 测试
         env:
@@ -152,7 +144,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
           working-directory: apps/perceives
           enable-cache: true
-          cache-dependency-glob: apps/perceives/uv.lock
+          cache-dependency-glob: uv.lock # 相对 working-directory
       - run: uv sync --locked
       - run: uv run ruff check src/negentropy/perceives/
       - run: uv run ruff format --check src/negentropy/perceives/
@@ -176,7 +168,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
           working-directory: apps/perceives
           enable-cache: true
-          cache-dependency-glob: apps/perceives/uv.lock
+          cache-dependency-glob: uv.lock # 相对 working-directory
       - run: uv sync --locked
       - run: uv run bandit -r src/negentropy/perceives/
       - name: pip-audit
@@ -229,7 +221,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
           working-directory: apps/perceives
           enable-cache: true
-          cache-dependency-glob: apps/perceives/uv.lock
+          cache-dependency-glob: uv.lock # 相对 working-directory
       - run: uv sync --locked --no-dev
       - run: uv build
       - name: 装打出来的 wheel 再导入
