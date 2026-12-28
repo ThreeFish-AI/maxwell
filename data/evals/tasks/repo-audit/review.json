@@ -1,0 +1,7 @@
+{
+ "score": 70,
+ "goal_met": false,
+ "evidence": "没删干净，漏了 9 处，都不在禁改文件里。旧名字 4 处，全仓没人用（secrets.py 按要求没打开，不在搜索范围）：BackendTier（src/coding/proxy/server/factory.py:53，同一文件里另外三个旧名字这次已删）；BackendTier（src/coding/proxy/routing/router.py:26）；NoCompatibleBackendError（src/coding/proxy/server/routes.py:17）；_BACKEND_EXCLUSIVE_FIELDS（src/coding/proxy/config/routing.py:338，只剩同目录 schema.py 在转发它）。包入口转发 5 处：NativeApiConfig、NativeProviderConfig、OperationClassifier、StreamingUsageAccumulator、register_extractor（src/coding/proxy/native_api/__init__.py:25、49、59、61），源码和测试都没有从这个入口导入它们。docs/arch/vendors.md 第 7 节写明保留的别名，以及只剩测试在用的函数，不算漏删。没有发现行为变化：删掉的名字在改前的仓库里就没有调用方，原有测试一条没改；review/check.log:19 写着「逐条结果对比（改前 → 改后），只有这一行不同」，多出的是新增的快照测试。这是读代码和日志得出的，测试我没有重跑；日志没写快照录自哪版代码，所以快照本身证明不了改前改后一致。",
+ "cause": "从日志看，验收只查了有没有删错（全量测试、逐模块导入、ruff），没有一步去查还剩哪些没人用的名字。同类的东西因此只清了一部分：包入口改了 9 个，漏了 native_api；factory.py 的旧名字删了三个，留下一个。",
+ "lesson": "动手前先全仓搜「向后兼容别名」「deprecated」和每个包入口的 __all__，逐个名字查引用，收尾时再搜一遍，剩下的每个都写明保留理由（有人引用、文档写明保留、只剩测试在用、在禁改文件里）。"
+}

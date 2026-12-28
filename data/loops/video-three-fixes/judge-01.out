@@ -1,0 +1,18 @@
+第 1 轮：通过（退出码 0，改动 8 个文件）
+交给评审的材料：/Users/cm.huang/.orca/bots/attention/data/loops/video-three-fixes/round-01/diff.patch、/Users/cm.huang/.orca/bots/attention/data/loops/video-three-fixes/round-01/check.log
+通过  两套骨架的锁文件里没有高危以上的漏洞
+通过  --check 时集里那句坏了：报一行 ERROR 点名是哪个文件，什么都没动
+通过  --check 时素材库里那句坏了：报一行 ERROR 点名是哪个文件，什么都没动
+通过  提速时素材库里那句坏了：报一行 ERROR 点名是哪个文件，什么都没动
+通过  提速脚本的测试全过，给了 ffmpeg 就一条不跳过
+通过  改坏会红：换速率后重算
+通过  改坏会红：重算用的是原始素材
+通过  改坏会红：缺标记时 --check 报错
+通过  改坏会红：manifest 其余字段保留
+通过  改坏会红：不留临时文件
+通过  改坏会红：路径越界拦截
+通过  改坏会红：真 ffmpeg 变速不变调
+通过  仓库自己的测试全过
+        1428 passed, 23 skipped, 15 xfailed in 28.67s
+全部通过（33 秒）
+python3 skills/action/scripts/loop.py judge video-three-fixes --worktree $V    53.99s user 23.23s system 225% cpu 34.266 total

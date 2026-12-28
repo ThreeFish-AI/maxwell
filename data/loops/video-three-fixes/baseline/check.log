@@ -1,0 +1,56 @@
+不通过  骨架的 pnpm-workspace.yaml 跟标准文本逐字节一致
+通过  新建一集，照骨架的锁文件原样装得上
+通过  新建的集类型检查通过
+通过  新建的集打得了包
+不通过  两套骨架的锁文件里没有高危以上的漏洞
+        严重 cross-spawn 7.0.6 → 7.1.0  GHSA-ghv9-86vm-4v8m  assets/video-skeleton/video/pnpm-lock.yaml
+        高危 cross-spawn 7.0.6 → 7.1.0  GHSA-m6qr-m48x-3xhh  assets/video-skeleton/video/pnpm-lock.yaml
+        高危 cross-spawn 7.0.6 → 7.1.1  GHSA-w3gc-668g-rf8f  assets/video-skeleton/video/pnpm-lock.yaml
+        高危 source-map-js 1.2.1 → 1.2.2  GHSA-68fv-2mgg-jv7q  assets/video-skeleton/video/pnpm-lock.yaml
+        高危 ws 8.21.0 → 8.23.0  GHSA-37g9-w4hg-h9qr  assets/video-skeleton/video/pnpm-lock.yaml
+        高危 zod 4.5.4 → 4.6.6  GHSA-mrhx-c7xc-m3w5  assets/video-skeleton/video/pnpm-lock.yaml
+        查了 2 个锁文件、411 个不重样的版本：中了 6 条，没有修复版 0 条，放行 0 条
+不通过  --check 时集里那句坏了：报一行 ERROR 点名是哪个文件，什么都没动
+        退出码 1，文件没动
+        f.info = self._Info(fileobj, offset)
+                        ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+          File "/Users/cm.huang/.cache/uv/archive-v0/p0sNs8j41uAdILlB/lib/python3.14/site-packages/mutagen/_util.py", line 185, in wrapper
+            return func(*args, **kwargs)
+          File "/Users/cm.huang/.cache/uv/archive-v0/p0sNs8j41uAdILlB/lib/python3.14/site-packages/mutagen/mp3/__init__.py", line 401, in __init__
+            raise HeaderNotFoundError("can't sync to MPEG frame")
+        mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+不通过  --check 时素材库里那句坏了：报一行 ERROR 点名是哪个文件，什么都没动
+        退出码 1，文件没动
+        f.info = self._Info(fileobj, offset)
+                        ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+          File "/Users/cm.huang/.cache/uv/archive-v0/p0sNs8j41uAdILlB/lib/python3.14/site-packages/mutagen/_util.py", line 185, in wrapper
+            return func(*args, **kwargs)
+          File "/Users/cm.huang/.cache/uv/archive-v0/p0sNs8j41uAdILlB/lib/python3.14/site-packages/mutagen/mp3/__init__.py", line 401, in __init__
+            raise HeaderNotFoundError("can't sync to MPEG frame")
+        mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+不通过  提速时素材库里那句坏了：报一行 ERROR 点名是哪个文件，什么都没动
+        退出码 1，文件动过了
+        f.info = self._Info(fileobj, offset)
+                        ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+          File "/Users/cm.huang/.cache/uv/archive-v0/p0sNs8j41uAdILlB/lib/python3.14/site-packages/mutagen/_util.py", line 185, in wrapper
+            return func(*args, **kwargs)
+          File "/Users/cm.huang/.cache/uv/archive-v0/p0sNs8j41uAdILlB/lib/python3.14/site-packages/mutagen/mp3/__init__.py", line 401, in __init__
+            raise HeaderNotFoundError("can't sync to MPEG frame")
+        mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+通过  提速脚本的测试全过，给了 ffmpeg 就一条不跳过
+不通过  改坏会红：换速率后重算
+        改坏之后测试照样全过，没人盯着这处
+通过  改坏会红：重算用的是原始素材
+不通过  改坏会红：缺标记时 --check 报错
+        改坏之后测试照样全过，没人盯着这处
+不通过  改坏会红：manifest 其余字段保留
+        改坏之后测试照样全过，没人盯着这处
+不通过  改坏会红：不留临时文件
+        改坏之后测试照样全过，没人盯着这处
+不通过  改坏会红：路径越界拦截
+        改坏之后测试照样全过，没人盯着这处
+不通过  改坏会红：真 ffmpeg 变速不变调
+        改坏之后测试照样全过，没人盯着这处
+通过  仓库自己的测试全过
+        1407 passed, 22 skipped, 15 xfailed in 49.58s
+不通过：骨架的 pnpm-workspace.yaml 跟标准文本逐字节一致；两套骨架的锁文件里没有高危以上的漏洞；--check 时集里那句坏了：报一行 ERROR 点名是哪个文件，什么都没动；--check 时素材库里那句坏了：报一行 ERROR 点名是哪个文件，什么都没动；提速时素材库里那句坏了：报一行 ERROR 点名是哪个文件，什么都没动；改坏会红：换速率后重算；改坏会红：缺标记时 --check 报错；改坏会红：manifest 其余字段保留；改坏会红：不留临时文件；改坏会红：路径越界拦截；改坏会红：真 ffmpeg 变速不变调（68 秒）

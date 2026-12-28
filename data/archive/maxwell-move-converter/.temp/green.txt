@@ -1,0 +1,7 @@
+tests/unit/test_parse_pdf_cli.py::test_batch_keeps_going_when_images_cannot_be_written[local] PASSED                                                                                             [ 20%]
+tests/unit/test_parse_pdf_cli.py::test_batch_keeps_going_when_images_cannot_be_written[remote] PASSED                                                                                            [ 40%]
+tests/unit/test_parse_pdf_cli.py::test_partial_conversion_says_which_pages_miss_what[local] PASSED                                                                                               [ 60%]
+tests/unit/test_parse_pdf_cli.py::test_partial_conversion_says_which_pages_miss_what[remote] PASSED                                                                                              [ 80%]
+2026-12-27 19:35:35 [ WARNING] negentropy.perceives.ops.pdf: [batch 3/4] slice [40, 60) failed after retry
+PASSED                                                                                                                                                                                           [100%]
+============================================================================= 5 passed, 93 deselected, 5 warnings in 6.09s =============================================================================

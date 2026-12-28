@@ -1,0 +1,32 @@
+{
+ "name": "move-converter",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "899ecd7",
+ "base": "899ecd79c216aef7a72043e044e916a76e9a6edf",
+ "goal": "转换程序搬到 apps/perceives 以后自己站得住：没有旧仓的地址和路径，链接都打得开，说明只讲现在成立的，单测照样全过，同一份 PDF 转出来跟搬之前一字不差；批量里一份落图出错不连累别的，长文档缺了哪几页说得出来。",
+ "out_of_scope": "不改包名、模块名、命令名和配置位置，不动依赖和版本，不重出图，不建自动检查，不发版，不定许可；文章和网站由另外两个 PR 搬。",
+ "check": "python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/move-converter/check.py",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml",
+  "apps/perceives/uv.lock"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/move-converter/ref-pymupdf.md": "5e54f49474d0df836254c61c4b1379a097fd1d4cc68367e132567e020a74a2c7",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/move-converter/ref-auto.md": "04abbe73988dc99c4cca7e7f1b9f448ecf18939bb9e4216a7e135bd953789c5e",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/move-docs/check.py": "3fad25c0a680d2a1d3d9dce22d6c81f53e13e40d319ffd5d37a6d6201b15b916",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/move-converter/check.py": "d6baf1a8d0f5b51e1e33d008f31e8c83683dfdc935b9c84dbe98d561a8b867c4"
+ },
+ "rounds": 4,
+ "usd": 35.0,
+ "until": null,
+ "created": "2026-12-27T19:26:11"
+}

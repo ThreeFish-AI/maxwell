@@ -1,0 +1,33 @@
+{
+ "name": "move-site",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/negentropy",
+ "base_ref": "1b35f921ac6e1514a47bc82657dc6bfbbe540ff1",
+ "base": "1b35f921ac6e1514a47bc82657dc6bfbbe540ff1",
+ "goal": "网站程序和发布脚本搬到新仓的 apps/wiki 以后自己站得住：不靠旧仓、不碰旧系统；该停的停，备份推不上去也停；网址一个不变，文章的正文和图跟搬之前一字不差；说明只讲现在成立的。",
+ "out_of_scope": "不改页面样式和功能，不加依赖、不升版本，不改网址和 slug，站名不改；文章和转换程序由另外两件搬，docs/research、docs/reference/perceives、apps/perceives 这里不建；不往 negentropy 开 PR，我审过以后由你往 maxwell 开 PR，不真发布。",
+ "check": "python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/move-site/check.py",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml",
+  "apps/wiki/exporter/export_wiki_files.py.lock",
+  "apps/wiki/pnpm-lock.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/move-site/ref.json.gz": "1f3b9975e4012f1dad02da762e8f6be373b0711c9d1b11e0c11ecf38ee2e55c6",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/move-site/removed-ok.txt": "1783277c4ac7d9e5734fc70bedcb6bfd62f6c354dc7d0080c077e25bc20c33b7",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/move-site/check.py": "dcefd2007854edb01bbaf45fccd1953d7744e07c0e05ca20e63de5005c92c15e",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/move-site/ref.py": "d3878a86a0f91acb7da55fd3f3d4d1b08abf9268def65a9b81641dc07fff19d6"
+ },
+ "rounds": 4,
+ "usd": 45.0,
+ "until": null,
+ "created": "2026-12-27T16:44:54"
+}

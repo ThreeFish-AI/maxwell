@@ -1,0 +1,1647 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index a15fd6f2b..c20e0803e 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -8,8 +8,11 @@
+ 
+ - `parse-pdf -m mineru --page-start 3 --page-end 4` 以前会把第 5 页也转出来，整篇按段转时每个接缝重复一页；现在传给 MinerU 的结束页减一，空范围不再启动 MinerU。`auto` 的公式阶段也用 mineru，一并受益。
+ - 正文引用的图以前一张都存不下来，现在都落在正文旁边的 `images/`，包括图表、印章、没认出内容的表格与公式截图，以及表格格子里嵌的图。文件名沿用 MinerU 的哈希名，分段转进同一个目录不会互相盖掉。
+-- 经 MCP 点名 mineru 转 PDF 时，图也交得到客户端了：`image_assets` 按正文引用的先后排，有文件的每张都能按 `resource_uri` 读到，`mime_type` 按扩展名给；批量工具 `parse_pdfs_to_markdown` 的结果现在也带 `image_assets`。docling、marker 的图暂时不经 MCP 交出去：它们每次转换都把图存进同一个目录，后一份会盖掉前一份。命令行 `parse-pdf -o` 存图时，docling、marker、pymupdf、pypdf 和 `auto` 的图名可能跟别的 PDF 重复（`auto` 里是矢量图渲染出的 `fig_p…`），后存的盖掉先存的，几份 PDF 别存到同一个文件夹；mineru 用哈希名，不受影响。加 `--remote` 时，docling、marker、pymupdf、pypdf 的图取不到。主应用暂时用不上，它传不了 `method`，总是走 `auto`，详见 [I-280](docs/.agents/issue.md#I-280)。
++- 经 MCP 点名 mineru 转 PDF 时，图也交得到客户端了：`image_assets` 按正文引用的先后排，有文件的每张都能按 `resource_uri` 读到，`mime_type` 按扩展名给；批量工具 `parse_pdfs_to_markdown` 的结果现在也带 `image_assets`。docling、marker 的图暂时不经 MCP 交出去：它们每次转换都把图存进同一个目录，后一份会盖掉前一份。命令行 `parse-pdf -o` 存图时，docling、marker、pymupdf、pypdf 和 `auto` 的图名可能跟别的 PDF 重复（`auto` 里是矢量图渲染出的 `fig_p…`），后存的盖掉先存的，几份 PDF 别存到同一个文件夹；mineru 用哈希名，不受影响。加 `--remote` 时，docling、marker 的图取不到。主应用暂时用不上，它传不了 `method`，总是走 `auto`，详见 [I-280](docs/.agents/issue.md#I-280)。
+ - 转换失败时，`parse-pdf` 不再把 `-o` 指的文件写空：退出码 1，说清原因，不写文件、不搬图。以前会打「Output saved」、退出码 0。
++- `parse-pdfs` 的图现在落在 `results.md` 旁边的 `images/`，加 `--remote` 也一样；几份 PDF 的图撞名时后面的改名，引用一起改。经 MCP 转换时，实际引擎是 pymupdf、pypdf 的图也能按 `resource_uri` 读到。
++- 缺了内容不再当成功：超过 60 页、每段都空的文档报失败，空段不存断点；只有几段没转出来时正文照写、退出码 1、写明缺哪几页；`parse-pdfs --remote` 连旧版服务时，空正文也判失败，不再盖掉原来的 `results.md`。
++- `auto` 转加密或损坏的 PDF 会说出原因；批量没给超时时按份数放宽上限；`-o` 的目录不存在时自动建；`parse-pdfs` 不带 `-o` 打印的 JSON 能解析了，正文里的方括号不再让 `parse-pdf` 崩掉；公式提取只读所选页。
+ - `parse-pdf --remote` 加 `-o` 能存下正文了，以前必定抛 TypeError。
+ - 命令行只给 `--page-start` 或 `--page-end` 一个时直接报错，以前会不声不响地转全本。
+ - `page_range` 的结束页不算在内，两个工具的说明、命令行帮助和使用手册都写明了；`parse_pdf_to_markdown` 的示例从 `[1, 10]` 改成 `[0, 10]`，照原来的填会漏掉第 1 页。marker 不支持页码范围，给了也转全本，也写进了说明。
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/cli/_remote.py b/apps/negentropy-perceives/src/negentropy/perceives/cli/_remote.py
+index 3f453f9d6..0ada418d4 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/cli/_remote.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/cli/_remote.py
+@@ -4,7 +4,7 @@ from __future__ import annotations
+ 
+ import base64
+ import re
+-from collections.abc import Iterator
++from collections.abc import Callable, Iterator
+ from contextlib import contextmanager
+ from pathlib import Path
+ from typing import Any, TypeVar
+@@ -40,20 +40,14 @@ def structured_reply(reply: Any, model: type[_Model]) -> _Model:
+     return model.model_validate(reply.structured_content)
+ 
+ 
+-async def fetch_images(
+-    client: Any, response: PDFResponse
+-) -> tuple[dict[str, bytes], list[str]]:
+-    """趁连接开着把图取回来，返回（取到的 名字→内容, 没取到的名字）。
++async def fetch_images(client: Any, response: PDFResponse) -> dict[str, bytes]:
++    """趁连接开着把图取回来，返回取到的 名字→内容。
+ 
+     对方给的本机路径一律不读；文件名也不可信，只取最后一段，而且得是图片名。
+     """
+-    from ..markdown.image_ref_normalizer import referenced_image_names
+-
+     fetched: dict[str, bytes] = {}
+-    wanted: list[str] = []
+     for asset in response.image_assets or []:
+         name = Path(asset.filename).name
+-        wanted.append(name)
+         if name in fetched or not asset.resource_uri:
+             continue
+         if Path(name).suffix.lower() not in IMAGE_SUFFIXES:
+@@ -64,20 +58,18 @@ async def fetch_images(
+         except Exception as exc:  # 一张取不到不耽误其余的，最后点名
+             typer.secho(f"取图失败 {name}：{exc}", fg="yellow", err=True)
+ 
+-    wanted += referenced_image_names(response.content or "")
+-    return fetched, [n for n in dict.fromkeys(wanted) if n and n not in fetched]
++    return fetched
+ 
+ 
+-def write_images(images: dict[str, bytes], missing: list[str], output: str) -> None:
+-    """图写到 ``-o`` 旁边的 ``images/``；没取到的逐个点名。"""
++def write_images(
++    images: dict[str, bytes], output: str, claim: Callable[[str, bytes], str]
++) -> dict[str, str]:
++    """图写到 ``-o`` 旁边的 ``images/``，返回 原名→落盘名。"""
++    placed: dict[str, str] = {}
+     if images:
+         directory = Path(output).resolve().parent / "images"
+         directory.mkdir(parents=True, exist_ok=True)
+         for name, data in images.items():
+-            (directory / name).write_bytes(data)
+-    if missing:
+-        typer.secho(
+-            f"这些图没取到，正文里引用它们的地方打不开：{', '.join(missing)}",
+-            fg="yellow",
+-            err=True,
+-        )
++            placed[name] = claim(name, data)
++            (directory / placed[name]).write_bytes(data)
++    return placed
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/cli/app.py b/apps/negentropy-perceives/src/negentropy/perceives/cli/app.py
+index ae694637d..2d987713a 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/cli/app.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/cli/app.py
+@@ -2,6 +2,11 @@
+ 
+ from __future__ import annotations
+ 
++import os
++
++# PyMuPDF 找表格时会往 stdout 打一句推荐语，混进不带 -o 时打印的 JSON
++os.environ.setdefault("PYMUPDF_SUGGEST_LAYOUT_ANALYZER", "0")
++
+ try:
+     import typer
+ except ImportError:
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py b/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py
+index 169891a15..906d31d54 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py
+@@ -3,9 +3,12 @@
+ from __future__ import annotations
+ 
+ import asyncio
++from collections.abc import Callable
++from pathlib import Path
+ from typing import Optional, get_args
+ 
+ from ...core.types import PDFMethod
++from ...models import PDFResponse
+ from .._output import format_result
+ from .._progress import console
+ 
+@@ -18,7 +21,9 @@ except ImportError:
+ METHOD_HELP = "Extraction method: " + ", ".join(get_args(PDFMethod))
+ 
+ 
+-def _copy_image_assets(result, output: str) -> None:
++def _copy_image_assets(
++    result, output: str, claim: Optional[Callable[[str, bytes], str]] = None
++) -> dict[str, str]:
+     """将抽取的图片资产统一兜底拷贝到 markdown 输出目录的 ``images/`` 子目录。
+ 
+     从 result 的所有已知图片来源收集图片实体，拷贝到 ``-o`` 同级 ``images/``，
+@@ -34,10 +39,10 @@ def _copy_image_assets(result, output: str) -> None:
+     4. ``PDFResponse.image_assets``（auto pipeline 路径），目标文件名取
+        ``asset.filename`` 以对齐 markdown 引用（详见来源 4 处注释）。
+ 
+-    任一来源命中即拷贝；单图拷贝失败不中断整体落盘。
++    任一来源命中即拷贝；单图拷贝失败不中断整体落盘。返回 原名→落盘名，
++    ``claim`` 用来改名（批量时多份共用一个 ``images/``）。
+     """
+     import shutil
+-    from pathlib import Path
+ 
+     from .._remote import IMAGE_SUFFIXES
+ 
+@@ -101,35 +106,103 @@ def _copy_image_assets(result, output: str) -> None:
+     # 去重重命名（batch_merge._rename_asset_on_disk）冲突/失败时 filename 会与
+     # basename(image_path) 背离，用 basename 复制将致 ./images/* 死链。
+     image_assets_field = getattr(result, "image_assets", None) or []
+-    sample_paths = []
+     if isinstance(image_assets_field, (list, tuple)):
+         for it in image_assets_field:
+             p = getattr(it, "image_path", None) or getattr(it, "local_path", None)
+-            fname = getattr(it, "filename", None)
+-            sample_paths.append(p)
+-            _add_file(p, fname)
++            _add_file(p, getattr(it, "filename", None))
+ 
++    placed: dict[str, str] = {}
+     if not src_files:
+-        console.print(
+-            "[yellow]图片资产落盘：未发现任何图片源"
+-            f"（enhanced_assets keys={list(ea.keys())},"
+-            f" image_assets={len(image_assets_field)},"
+-            f" sample_paths={sample_paths[:3]}）"
+-            "——候选 ./images/* 引用可能死链[/yellow]"
+-        )
+-        return
++        return placed
+ 
+     images_dst.mkdir(parents=True, exist_ok=True)
+-    copied = 0
+-    for src, dest_name in src_files:
++    # 同名的以后到的来源为准
++    for dest_name, src in {name: path for path, name in src_files}.items():
+         try:
+-            shutil.copy2(src, images_dst / dest_name)
+-            copied += 1
++            final = claim(dest_name, src.read_bytes()) if claim else dest_name
++            shutil.copy2(src, images_dst / final)
++            placed[dest_name] = final
+         except OSError:
+             # 单图拷贝失败不应中断整体输出落盘（如只读源/目标磁盘满/自拷贝
+             # SameFileError，其为 OSError 子类）。
+             pass
+-    console.print(f"[dim]图片资产落盘：{copied}/{len(src_files)} -> {images_dst}[/dim]")
++    console.print(f"[dim]图片资产落盘：{len(placed)} 张 -> {images_dst}[/dim]")
++    return placed
++
++
++def _claim_name(
++    name: str, data: Optional[bytes], taken: dict[str, Optional[bytes]], own: set[str]
++) -> str:
++    """名字已被别的 PDF 占了（内容不同）就换一个，别跟本篇其他图撞上。"""
++    stem, suffix = Path(name).stem, Path(name).suffix
++    final, number = name, 1
++    while (final != name and final in own) or (
++        final in taken and (data is None or taken[final] != data)
++    ):
++        number += 1
++        final = f"{stem}-{number}{suffix}"
++    taken.setdefault(final, data)
++    return final
++
++
++def save_images(
++    result: PDFResponse,
++    output: str,
++    fetched: Optional[dict[str, bytes]] = None,
++    *,
++    taken: Optional[dict[str, Optional[bytes]]] = None,
++    label: str = "",
++    expected: bool = True,
++) -> None:
++    """图落到 ``output`` 旁边的 ``images/``，没落下的点名。单篇、批量共用。
++
++    ``fetched`` 是从远程取回的 名字→内容；None 表示结果来自本机，按路径拷。
++    批量时传 ``taken`` 记着名字归谁：撞名的改名并改正文引用，缺图的名字也占住，
++    免得指到别的 PDF 的图上。
++    """
++    from ...markdown.image_ref_normalizer import referenced_image_names
++    from ...pipeline.batch_merge import rewrite_image_refs_in_markdown
++    from .._remote import write_images
++
++    assets = result.image_assets or []
++    referenced = referenced_image_names(result.content or "")
++    listed = [Path(asset.filename).name for asset in assets]
++    names = [name for name in dict.fromkeys(listed + referenced) if name]
++
++    def claim(name: str, data: Optional[bytes]) -> str:
++        return name if taken is None else _claim_name(name, data, taken, set(names))
++
++    if fetched is None:
++        placed = _copy_image_assets(result, output, claim)
++    else:
++        placed = write_images(fetched, output, claim)
++
++    missing = [name for name in names if name not in placed]
++    placed |= {name: claim(name, None) for name in missing}
++    renamed = {
++        old: new for old, new in placed.items() if old != new and old in referenced
++    }
++    if renamed:
++        result.content = rewrite_image_refs_in_markdown(result.content or "", renamed)
++    for asset in assets:
++        asset.filename = placed.get(asset.filename, asset.filename)
++    if missing and expected:
++        typer.secho(
++            f"{label}这些图没取到，正文里引用它们的地方打不开：{', '.join(missing)}",
++            fg="yellow",
++            err=True,
++        )
++
++
++def report_partial(result: PDFResponse, label: str = "") -> bool:
++    """成功却带着说明，是有切片没转出来：说清缺哪几页。返回有没有缺。"""
++    if not (result.success and result.error):
++        return False
++    failures = (result.enhanced_assets or {}).get("partial_failures") or []
++    pages = "、".join(f"第 {f['start'] + 1}-{f['end']} 页" for f in failures)
++    missing = f"，缺{pages}" if pages else ""
++    typer.secho(f"{label}没有转全：{result.error}{missing}", fg="red", err=True)
++    return True
+ 
+ 
+ def run(
+@@ -208,13 +281,12 @@ async def _run(
+     page_range,
+     remote,
+ ):
++    fetched: Optional[dict[str, bytes]] = None  # None：结果里的路径是本机的
+     if remote:
+-        from ...models import PDFResponse
+         from ...sdk import NegentropyPerceivesClient
+         from .._remote import explain_remote_errors, fetch_images, structured_reply
+ 
+-        images: dict[str, bytes] = {}
+-        missing: list[str] = []
++        fetched = {}
+         with explain_remote_errors(remote):
+             async with NegentropyPerceivesClient(base_url=remote) as client:
+                 reply = await client.parse_pdf_to_markdown(
+@@ -231,7 +303,7 @@ async def _run(
+                 # 回来的是 MCP 结果对象，取出里面的 PDFResponse，后面跟本地走同一段
+                 result = structured_reply(reply, PDFResponse)
+                 if output and result.success:
+-                    images, missing = await fetch_images(client, result)
++                    fetched = await fetch_images(client, result)
+     else:
+         from ...ops.pdf import parse_pdf_to_markdown
+ 
+@@ -258,12 +330,11 @@ async def _run(
+                 f"转换失败，没有写 {output}：{result.error}", fg="red", err=True
+             )
+         else:
+-            # 原因里会有 negentropy-perceives[docling]，别让 rich 当样式吃掉
+-            console.print(formatted, markup=False)
++            # 原样打印：rich 会把方括号当样式，还会按终端宽度折行、切断 JSON
++            typer.echo(formatted)
+         raise typer.Exit(code=1)
+     if output:
+-        from pathlib import Path
+-
++        Path(output).parent.mkdir(parents=True, exist_ok=True)
+         # markdown 文件输出写纯文档内容（result.content），剥离 CLI 展示用的元数据
+         # 头尾（``## <source>`` / ``**Status**`` / 末尾 ``### Statistics``）——这些是
+         # format_result 的展示 chrome、非文档内容，混入 .md 会污染下游消费（保真度
+@@ -275,12 +346,9 @@ async def _run(
+         # 补齐图片资产落盘：传统路径图片写到 EnhancedPDFProcessor.output_directory
+         # （可能为临时目录），需拷贝到 -o 同级 images/ 使 ./images/<filename> 引用可达。
+         # --remote 时结果里的路径是对方机器上的，只用连接期间按 resource_uri 取回的图。
+-        if remote:
+-            from .._remote import write_images
+-
+-            write_images(images, missing, output)
+-        else:
+-            _copy_image_assets(result, output)
++        save_images(result, output, fetched, expected=not no_images)
+         console.print(f"[green]Output saved to {output}[/green]")
+     else:
+-        console.print(formatted)
++        typer.echo(formatted)
++    if report_partial(result):
++        raise typer.Exit(code=1)
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdfs.py b/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdfs.py
+index 1bde2ebb6..c3faa0c5f 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdfs.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdfs.py
+@@ -3,11 +3,13 @@
+ from __future__ import annotations
+ 
+ import asyncio
++from pathlib import Path
+ from typing import Optional
+ 
++from ...models import BatchPDFResponse, PDFResponse, fail_if_blank
+ from .._output import format_result
+ from .._progress import console
+-from .parse_pdf import METHOD_HELP
++from .parse_pdf import METHOD_HELP, report_partial, save_images
+ 
+ try:
+     import typer
+@@ -38,10 +40,20 @@ def run(
+ 
+ 
+ async def _run(pdf_sources, method, output, format, output_format, remote):
++    out_file = Path(output) / "results.md" if output else None
++    taken: dict[str, Optional[bytes]] = {}  # 各份共用一个 images/
++
++    def finish(item: PDFResponse, fetched: Optional[dict] = None) -> PDFResponse:
++        """跟单篇一样的收尾：判空、落图。"""
++        item = fail_if_blank(item)
++        if out_file and item.success:
++            label = f"{item.pdf_source}："
++            save_images(item, str(out_file), fetched, taken=taken, label=label)
++        return item
++
+     if remote:
+-        from ...models import BatchPDFResponse
+         from ...sdk import NegentropyPerceivesClient
+-        from .._remote import explain_remote_errors, structured_reply
++        from .._remote import explain_remote_errors, fetch_images, structured_reply
+ 
+         with explain_remote_errors(remote):
+             async with NegentropyPerceivesClient(base_url=remote) as client:
+@@ -51,6 +63,14 @@ async def _run(pdf_sources, method, output, format, output_format, remote):
+                     output_format=output_format,
+                 )
+                 result = structured_reply(reply, BatchPDFResponse)
++                checked = [fail_if_blank(item) for item in result.results]
++                fetched = [
++                    await fetch_images(client, item)
++                    if out_file and item.success
++                    else {}
++                    for item in checked
++                ]
++        items = [finish(item, images) for item, images in zip(checked, fetched)]
+     else:
+         from ...ops.pdf import parse_pdfs_to_markdown
+ 
+@@ -58,24 +78,38 @@ async def _run(pdf_sources, method, output, format, output_format, remote):
+             pdf_sources=pdf_sources,
+             method=method,
+             output_format=output_format,
++            # 每份转完就落图：有的引擎下一份会盖掉上一份的图
++            on_result=finish,
+         )
++        items = result.results
++
++    # 成败按过完收尾的结果数，不用对方给的数（旧服务端会把空正文说成成功）
++    succeeded = sum(item.success for item in items)
++    result = result.model_copy(
++        update={
++            "results": items,
++            "successful_count": succeeded,
++            "failed_count": len(items) - succeeded if items else result.failed_count,
++        }
++    )
+ 
+     formatted = format_result(result, format=format)
+-    if not output:
+-        console.print(formatted, markup=False)
++    if out_file is None:
++        typer.echo(formatted)
+     elif result.successful_count:  # 一份都没转出来就不写，不碰原来的文件
+-        from pathlib import Path
+-
+-        out_path = Path(output)
+-        out_path.mkdir(parents=True, exist_ok=True)
+-        out_file = out_path / "results.md"
++        out_file.parent.mkdir(parents=True, exist_ok=True)
+         out_file.write_text(formatted, encoding="utf-8")
+         console.print(f"[green]Output saved to {out_file}[/green]")
+ 
+-    for item in result.results:
++    for item in items:
+         if not item.success:
+             typer.secho(
+                 f"转换失败：{item.pdf_source}：{item.error}", fg="red", err=True
+             )
+-    if result.failed_count or not result.successful_count:
++    partial = [report_partial(item, f"{item.pdf_source}：") for item in items]
++    if not items and result.failed_count:
++        typer.secho(
++            f"{result.failed_count} 份失败，对方没给逐份原因", fg="red", err=True
++        )
++    if result.failed_count or not result.successful_count or any(partial):
+         raise typer.Exit(code=1)
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/models.py b/apps/negentropy-perceives/src/negentropy/perceives/models.py
+index 1bc6da36f..0e7ee82f6 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/models.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/models.py
+@@ -1,5 +1,6 @@
+ """响应数据模型定义。"""
+ 
++import re
+ from typing import Any, Dict, List, Optional
+ 
+ from pydantic import BaseModel, Field
+@@ -120,12 +121,12 @@ class PDFResponse(BaseModel):
+             "随响应透出的图片资产指针列表（filename + image_path + resource_uri）。"
+             "图片原字节落盘到 image_path；同时由 tool 层动态注册为 MCP Resource，"
+             "客户端可通过 resource_uri 经 resources/read 跨主机拉取。"
+-            "清单的排法看实际转换的引擎：mineru（含 auto 降级到 mineru）按正文引用的先后排，"
++            "清单的排法看实际转换的引擎：mineru、pymupdf、pypdf（含 auto 降级到它们）按正文引用的先后排，"
+             "正文没引用的放最后，同一张图引用几次就列几次，引用了却没有文件的留一项占位，"
+             "resource_uri 为空，读之前要判空；auto 流水线每张图只列一次，不留占位，"
+             "次序不保证与正文一致。"
+             "一张图的文件都没有时（包括正文引用了、图却全没落盘）为 None；"
+-            "docling、marker、pymupdf、pypdf、smart 暂不提供，恒为 None。"
++            "docling、marker、smart 暂不提供，恒为 None。"
+         ),
+     )
+     orchestration_info: Optional[Dict[str, Any]] = Field(
+@@ -135,10 +136,19 @@ class PDFResponse(BaseModel):
+     error: Optional[str] = Field(default=None, description="错误信息（如果有）")
+ 
+ 
++def has_body(content: Optional[str]) -> bool:
++    """正文去掉 HTML 注释和空白后还有没有东西：分页、分批的注释不算正文。"""
++    return bool(re.sub(r"<!--.*?-->", "", content or "", flags=re.DOTALL).strip())
++
++
+ def fail_if_blank(response: PDFResponse) -> PDFResponse:
+-    """什么算转出来了：正文去掉空白后还有东西。空正文一律改记为失败。"""
+-    if response.success and not (response.content or "").strip():
+-        return response.model_copy(update={"success": False, "error": EMPTY_BODY_ERROR})
++    """什么算转出来了：见 :func:`has_body`。空正文一律改记为失败。"""
++    if response.success and not has_body(response.content):
++        # 原来带着的说明（比如有几个切片失败）不能跟着丢
++        error = EMPTY_BODY_ERROR
++        if response.error:
++            error = f"{error}（{response.error}）"
++        return response.model_copy(update={"success": False, "error": error})
+     return response
+ 
+ 
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py b/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py
+index 3e1914ac3..146449c45 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py
+@@ -4,15 +4,23 @@ import asyncio
+ import logging
+ import mimetypes
+ import time
++from dataclasses import replace
+ from pathlib import Path
+ from typing import Any, Callable, Dict, List, Optional, Tuple
+ 
++from ..config import settings
+ from ..core.execution import OperationError, run_operation
+ from ..core.pipeline_support import attempt_pipeline
+ from ..core.services import create_pdf_processor
+ from ..core.types import PDFMethod, PDFOutputFormat, elapsed_ms, validate_page_range
+ from ..infra import rate_limiter
+-from ..models import BatchPDFResponse, ImageAssetModel, PDFResponse, fail_if_blank
++from ..models import (
++    BatchPDFResponse,
++    ImageAssetModel,
++    PDFResponse,
++    fail_if_blank,
++    has_body,
++)
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -111,17 +119,21 @@ def _batch_pdf_error_response(
+     method: PDFMethod,
+     output_format: PDFOutputFormat,
+     done: List[PDFResponse],
++    started: List[str],
+ ) -> Callable[[OperationError], BatchPDFResponse]:
+     """创建批量 PDF 操作的错误响应构建器。
+ 
+-    ``done`` 里是出错前已经转完的；其余每份都带上批量级的失败原因。
++    ``done`` 里是出错前已经转完的；其余每份都带上批量级的失败原因，
++    超时时还没开始转的（不在 ``started`` 里）另说明。
+     """
+ 
+     def _build(err: OperationError) -> BatchPDFResponse:
+-        rest = [
+-            _pdf_error_response(source, method, output_format)(err)
+-            for source in (pdf_sources or [])[len(done) :]
+-        ]
++        rest = []
++        for index in range(len(done), len(pdf_sources or [])):
++            unstarted = err.kind == "timeout" and index >= len(started)
++            reason = replace(err, message="整批超时，这份没开始") if unstarted else err
++            build = _pdf_error_response(pdf_sources[index], method, output_format)
++            rest.append(build(reason))
+         return _batch_response(done + rest, success=False, seconds=err.elapsed_seconds)
+ 
+     return _build
+@@ -362,10 +374,11 @@ async def parse_pdf_to_markdown(
+                 conversion_time=elapsed_ms(_start) / 1000.0,
+                 enhanced_assets=result.get("enhanced_assets"),
+                 # docling、marker 每次都把图存进同一个目录，后一份会盖掉前一份，
+-                # 地址交出去就可能读到别人的图；mineru 每次用新目录，才交。
++                # 地址交出去就可能读到别人的图；其余三个每次用新目录，才交。
+                 image_assets=(
+                     _engine_image_assets(result.get("enhanced_assets"), _content)
+-                    if extract_images and result.get("method_used") == "mineru"
++                    if extract_images
++                    and result.get("method_used") in ("mineru", "pymupdf", "pypdf")
+                     else None
+                 ),
+                 orchestration_info=result.get("orchestration_info"),
+@@ -402,6 +415,7 @@ async def parse_pdfs_to_markdown(
+     embed_images: bool = False,
+     enhanced_options: Optional[Dict[str, Any]] = None,
+     timeout: Optional[int] = None,
++    on_result: Optional[Callable[[PDFResponse], PDFResponse]] = None,
+ ) -> BatchPDFResponse:
+     """批量将 PDF 文档解析为 Markdown。
+ 
+@@ -416,12 +430,16 @@ async def parse_pdfs_to_markdown(
+         extract_formulas: 是否提取公式
+         embed_images: 是否嵌入图像
+         enhanced_options: 统一的增强处理选项
++        timeout: 整批共用的超时秒数；不给时按单篇默认值乘份数
++        on_result: 每份转完、下一份开始前调用；要趁图还没被下一份盖掉时处理用它
+ 
+     Returns:
+         BatchPDFResponse 包含批量解析结果和统计信息
+     """
+     start_time = time.time()
+     done: List[PDFResponse] = []
++    started: List[str] = []
++    budget = timeout or settings.task_timeout_seconds * max(len(pdf_sources or []), 1)
+ 
+     async def _business_logic() -> BatchPDFResponse:
+         if not pdf_sources:
+@@ -437,6 +455,7 @@ async def parse_pdfs_to_markdown(
+         # 每份走单篇那条路，正文、失败原因、图片清单才跟单篇一样。逐份转：引擎
+         # 本来就一次只跑一个，同时发起只会让排队时间算进各 Stage 的超时。
+         for source in pdf_sources:
++            started.append(source)
+             response = await parse_pdf_to_markdown(
+                 source,
+                 method=method,
+@@ -454,15 +473,17 @@ async def parse_pdfs_to_markdown(
+             task = asyncio.current_task()
+             if task is not None and task.cancelling():
+                 raise asyncio.CancelledError
+-            done.append(response)
++            done.append(on_result(response) if on_result else response)
+ 
+         return _batch_response(done, success=True, seconds=time.time() - start_time)
+ 
+     return await run_operation(
+         "pdf",
+         _business_logic,
+-        timeout=timeout,
+-        error_fn=_batch_pdf_error_response(pdf_sources, method, output_format, done),
++        timeout=budget,
++        error_fn=_batch_pdf_error_response(
++            pdf_sources, method, output_format, done, started
++        ),
+     )
+ 
+ 
+@@ -527,6 +548,7 @@ async def _run_batched_pipeline(
+ 
+     completed: List[Any] = [None] * len(slice_ranges)
+     partial_failures: List[Tuple[int, int, str]] = []
++    reasons: List[str] = []  # 兜底引擎说的原因（加密、打不开），全失败时带给调用方
+ 
+     # 逐批超时：固定 5 分钟，保障每批有充足处理时间
+     per_slice_timeout: float = DEFAULT_PER_SLICE_TIMEOUT_SECONDS
+@@ -580,6 +602,7 @@ async def _run_batched_pipeline(
+                 output_dir=output_dir,
+                 slice_index=i,
+                 total_slices=len(slice_ranges),
++                reasons=reasons,
+             )
+             if fallback is not None:
+                 completed[i] = fallback
+@@ -600,6 +623,7 @@ async def _run_batched_pipeline(
+                 output_dir=output_dir,
+                 slice_index=i,
+                 total_slices=len(slice_ranges),
++                reasons=reasons,
+             )
+             if fallback is not None:
+                 completed[i] = fallback
+@@ -645,7 +669,8 @@ async def _run_batched_pipeline(
+             method="pipeline_auto_batch",
+             output_format=output_format,
+             error="所有切片均失败："
+-            + "; ".join(f"[{s},{e}): {err}" for s, e, err in partial_failures),
++            + "; ".join(f"[{s},{e}): {err}" for s, e, err in partial_failures)
++            + ("；原因：" + "；".join(dict.fromkeys(reasons)) if reasons else ""),
+             conversion_time=elapsed_ms(start_time) / 1000.0,
+         )
+ 
+@@ -776,6 +801,7 @@ async def _fallback_slice_lightweight(
+     output_dir: Optional[str],
+     slice_index: int,
+     total_slices: int,
++    reasons: List[str],
+ ) -> Optional[Any]:
+     """切片超时/二次失败后的轻量引擎兜底：用 pymupdf 回收文字内容。
+ 
+@@ -829,9 +855,11 @@ async def _fallback_slice_lightweight(
+             end,
+             exc,
+         )
++        reasons.append(str(exc))
+         return None
+ 
+     if not result.get("success"):
++        reasons.append(result.get("error", "unknown"))
+         logger.warning(
+             "[batch %d/%d] 轻量兜底失败 pages=%d-%d error=%s",
+             slice_index + 1,
+@@ -1162,7 +1190,7 @@ def _save_slice_checkpoint(
+     page_end: int,
+     result,
+ ) -> None:
+-    """切片成功完成时落盘 checkpoint。
++    """切片成功完成时落盘 checkpoint。没有正文的不存：装好 OCR 后重跑要真的重转。
+ 
+     分两文件：
+         - ``slice_{i}.markdown.txt``：纯 markdown 文本（可能较大，单独存）。
+@@ -1172,6 +1200,8 @@ def _save_slice_checkpoint(
+ 
+     md_path = checkpoint_dir / f"slice_{index}.markdown.txt"
+     meta_path = checkpoint_dir / f"slice_{index}.json"
++    if not has_body(getattr(result, "markdown", "")):
++        return
+     try:
+         md_path.write_text(getattr(result, "markdown", "") or "", encoding="utf-8")
+     except OSError as exc:
+@@ -1270,6 +1300,8 @@ def _load_slice_checkpoint(checkpoint_dir: Path, index: int):
+     except OSError as exc:
+         logger.warning("checkpoint markdown 读取失败 %s: %s", md_path, exc)
+         return None
++    if not has_body(markdown):  # 以前的版本存过空切片
++        return None
+ 
+     from ..pipeline.models import ImageAsset
+ 
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/pdf/_enhanced_assets.py b/apps/negentropy-perceives/src/negentropy/perceives/pdf/_enhanced_assets.py
+index a3faf8b1f..3acda4333 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/pdf/_enhanced_assets.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/pdf/_enhanced_assets.py
+@@ -146,7 +146,7 @@ def extract_formulas_dual_path(
+     高保真路径：Docling CodeFormula（需安装可选依赖）
+     降级路径：PyMuPDF 字体分析 + Unicode→LaTeX 映射
+     """
+-    # 所选页面什么都没有就不提取：Docling 读的是整本，会拿别页的公式把空白页填满
++    # 所选页面什么都没有就不提取，省得为空白页加载公式模型
+     if not enhanced_processor or not any(
+         doc[i].get_text().strip() or doc[i].get_images() or doc[i].get_drawings()
+         for i in range(start_page, end_page)
+@@ -157,7 +157,9 @@ def extract_formulas_dual_path(
+         try:
+             logger.info("使用 Docling CodeFormula 模型提取公式")
+             enricher = DoclingFormulaEnricher()
+-            docling_md = enricher.get_markdown_with_formulas(str(pdf_path))
++            docling_md = enricher.get_markdown_with_formulas(
++                str(pdf_path), page_range=(start_page, end_page)
++            )
+             inject_docling_formulas(enhanced_processor, docling_md)
+             return
+         except Exception as e:
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/pdf/enhanced.py b/apps/negentropy-perceives/src/negentropy/perceives/pdf/enhanced.py
+index cb1f6683f..d514f56e0 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/pdf/enhanced.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/pdf/enhanced.py
+@@ -327,6 +327,17 @@ class EnhancedPDFProcessor:
+             "images": {
+                 "count": len(self.images),
+                 "files": [img.filename for img in self.images],
++                "items": [
++                    {
++                        "filename": img.filename,
++                        "local_path": img.local_path,
++                        "width": img.width,
++                        "height": img.height,
++                        "caption": img.caption,
++                        "page": img.page_number,
++                    }
++                    for img in self.images
++                ],
+                 "total_size_mb": sum(
+                     os.path.getsize(img.local_path)
+                     for img in self.images
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/pdf/math_formula.py b/apps/negentropy-perceives/src/negentropy/perceives/pdf/math_formula.py
+index c2a798855..3d990fc53 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/pdf/math_formula.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/pdf/math_formula.py
+@@ -949,7 +949,7 @@ class DoclingFormulaEnricher:
+ 
+         Args:
+             pdf_path: PDF 文件路径
+-            page_range: 可选的页码范围 (start, end)
++            page_range: 可选的页码范围 (start, end)，从 0 起、结束页不算在内
+ 
+         Returns:
+             Docling Document 对象
+@@ -979,12 +979,18 @@ class DoclingFormulaEnricher:
+                 InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options)
+             }
+         )
+-        result = converter.convert(pdf_path)
++        if page_range is None:
++            result = converter.convert(pdf_path)
++        else:  # Docling 的页码从 1 起，两头都算
++            start, end = page_range
++            result = converter.convert(pdf_path, page_range=(start + 1, end))
+         return result.document
+ 
+-    def get_markdown_with_formulas(self, pdf_path: str) -> str:
++    def get_markdown_with_formulas(
++        self, pdf_path: str, page_range: Optional[Tuple[int, int]] = None
++    ) -> str:
+         """提取并返回含 LaTeX 公式的 Markdown。"""
+-        doc = self.extract_formulas(pdf_path)
++        doc = self.extract_formulas(pdf_path, page_range)
+         raw_md = doc.export_to_markdown()
+         return self.postprocess_latex(raw_md)
+ 
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/pdf/processor.py b/apps/negentropy-perceives/src/negentropy/perceives/pdf/processor.py
+index 618cadf99..73f615898 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/pdf/processor.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/pdf/processor.py
+@@ -636,6 +636,7 @@ class PDFProcessor:
+         include_metadata: bool = True,
+     ) -> Dict[str, Any]:
+         """Auto-select best method for PDF extraction."""
++        reasons = []  # 两个都失败时交给调用方：加密、打不开只有这里说得出
+         # Try PyMuPDF first (generally more reliable)
+         try:
+             result = await self._extract_with_pymupdf(
+@@ -644,8 +645,10 @@ class PDFProcessor:
+             if result.get("success"):
+                 result["method_used"] = "pymupdf"
+                 return result
++            reasons.append(result.get("error"))
+         except Exception as e:
+             logger.warning(f"PyMuPDF failed for {pdf_path}, trying pypdf: {str(e)}")
++            reasons.append(str(e))
+ 
+         # Fall back to pypdf
+         try:
+@@ -655,13 +658,16 @@ class PDFProcessor:
+             if result.get("success"):
+                 result["method_used"] = "pypdf"
+                 return result
++            reasons.append(result.get("error"))
+         except Exception as e:
+             logger.error(f"Both methods failed for {pdf_path}: {str(e)}")
++            reasons.append(str(e))
+ 
+-        return {
+-            "success": False,
+-            "error": "Both PyMuPDF and pypdf extraction methods failed",
+-        }
++        error = "Both PyMuPDF and pypdf extraction methods failed"
++        detail = "; ".join(str(reason) for reason in reasons if reason)
++        if detail:
++            error += f": {detail}"
++        return {"success": False, "error": error}
+ 
+     async def _extract_with_pymupdf(
+         self,
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py b/apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py
+index b37c6e470..5f2a5d345 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py
+@@ -260,7 +260,7 @@ async def parse_pdfs_to_markdown(
+         Field(
+             default=None,
+             ge=1,
+-            description="整批任务级超时秒数（整批共用）。为空则使用配置 task_timeout_seconds（默认 900s / 15 min）。",
++            description="整批任务级超时秒数（整批共用）。为空则按 task_timeout_seconds（默认 900s / 15 min）乘份数。",
+         ),
+     ] = None,
+ ) -> BatchPDFResponse:
+diff --git a/apps/negentropy-perceives/tests/integration/test_pdf_integration.py b/apps/negentropy-perceives/tests/integration/test_pdf_integration.py
+index 587afa0a3..a2850ec86 100644
+--- a/apps/negentropy-perceives/tests/integration/test_pdf_integration.py
++++ b/apps/negentropy-perceives/tests/integration/test_pdf_integration.py
+@@ -5,6 +5,7 @@ import tempfile
+ import os
+ from unittest.mock import patch, MagicMock
+ 
++from negentropy.perceives.models import PDFResponse
+ from negentropy.perceives.pdf.processor import PDFProcessor
+ from tests.integration.tooling import build_pdf_tool_kwargs, select_tools
+ 
+@@ -202,19 +203,12 @@ class TestPDFToolsIntegration:
+                 )
+                 assert result.success is False
+ 
+-        # Test empty PDF sources list for batch tool - should be validated by the tool
+-        with patch(
+-            "negentropy.perceives.ops.pdf.create_pdf_processor",
+-            return_value=pdf_processor,
+-        ):
+-            with patch.object(pdf_processor, "batch_process_pdfs") as mock_batch:
+-                mock_batch.return_value = {
+-                    "success": False,
+-                    "error": "PDF sources list cannot be empty",
+-                }
+-
+-                result = await batch_tool.fn(pdf_sources=[], **build_pdf_tool_kwargs())
+-                assert result.success is False
++        # Test empty PDF sources list for batch tool - 不该去转任何一份
++        with patch("negentropy.perceives.ops.pdf.parse_pdf_to_markdown") as single:
++            result = await batch_tool.fn(pdf_sources=[], **build_pdf_tool_kwargs())
++            assert result.success is False
++            assert result.total_pdfs == 0
++            single.assert_not_called()
+ 
+     @pytest.mark.asyncio
+     async def test_pdf_tools_with_page_range(
+@@ -756,27 +750,18 @@ class TestPDFIntegrationWithRealProcessing:
+                 )
+                 assert result.success is False
+ 
+-        # Test empty batch list - validation happens at execution
++        # 批量逐份走单篇那条路：一份失败带自己的原因，不影响另一份
++        common = {"method": "auto", "output_format": "markdown", "conversion_time": 0}
++        replies = [
++            PDFResponse(success=True, pdf_source="/a.pdf", content="A", **common),
++            PDFResponse(success=False, pdf_source="/b.pdf", error="打不开", **common),
++        ]
+         with patch(
+-            "negentropy.perceives.ops.pdf.create_pdf_processor",
+-            return_value=pdf_processor,
+-        ):
+-            with patch.object(pdf_processor, "batch_process_pdfs") as mock_batch:
+-                mock_batch.return_value = {
+-                    "success": False,
+-                    "error": "PDF sources list cannot be empty",
+-                }
+-
+-                result = await batch_tool.fn(
+-                    pdf_sources=[],
+-                    method="auto",
+-                    include_metadata=True,
+-                    page_range=None,
+-                    output_format="markdown",
+-                    extract_images=True,
+-                    extract_tables=True,
+-                    extract_formulas=True,
+-                    embed_images=False,
+-                    enhanced_options=None,
+-                )
+-                assert result.success is False
++            "negentropy.perceives.ops.pdf.parse_pdf_to_markdown", side_effect=replies
++        ) as single:
++            result = await batch_tool.fn(
++                pdf_sources=["/a.pdf", "/b.pdf"], **build_pdf_tool_kwargs()
++            )
++            assert single.await_count == 2
++            assert (result.successful_count, result.failed_count) == (1, 1)
++            assert [r.error for r in result.results] == [None, "打不开"]
+diff --git a/apps/negentropy-perceives/tests/unit/test_github_workflows.py b/apps/negentropy-perceives/tests/unit/test_github_workflows.py
+index aeb3f21ef..2e8432cd0 100644
+--- a/apps/negentropy-perceives/tests/unit/test_github_workflows.py
++++ b/apps/negentropy-perceives/tests/unit/test_github_workflows.py
+@@ -11,8 +11,10 @@ import pytest
+ REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent.parent
+ WORKFLOWS_DIR = REPO_ROOT / ".github" / "workflows"
+ 
++# 看的是本项目的 workflow 在不在：目标仓库可能有自己的 .github/workflows
+ pytestmark = pytest.mark.skipif(
+-    not WORKFLOWS_DIR.is_dir(), reason="外层仓库没有 .github/workflows"
++    not (WORKFLOWS_DIR / "negentropy-perceives-ci.yml").is_file(),
++    reason="外层仓库没有 negentropy-perceives 的 workflow",
+ )
+ 
+ 
+diff --git a/apps/negentropy-perceives/tests/unit/test_parse_pdf_cli.py b/apps/negentropy-perceives/tests/unit/test_parse_pdf_cli.py
+index 34288259f..1ba1ff4bb 100644
+--- a/apps/negentropy-perceives/tests/unit/test_parse_pdf_cli.py
++++ b/apps/negentropy-perceives/tests/unit/test_parse_pdf_cli.py
+@@ -4,7 +4,10 @@ from __future__ import annotations
+ 
+ import json
+ import logging
++import os
+ import re
++import subprocess
++import sys
+ from collections.abc import Callable, Iterator
+ from pathlib import Path
+ from typing import get_args
+@@ -19,7 +22,12 @@ from typer.testing import CliRunner
+ 
+ from negentropy.perceives.cli.app import app
+ from negentropy.perceives.core.types import PDFMethod
+-from negentropy.perceives.models import ImageAssetModel, PDFResponse
++from negentropy.perceives.models import (
++    EMPTY_BODY_ERROR,
++    BatchPDFResponse,
++    ImageAssetModel,
++    PDFResponse,
++)
+ from negentropy.perceives.sdk import NegentropyPerceivesClient
+ from negentropy.perceives.tools import app as server
+ 
+@@ -458,3 +466,329 @@ def test_unreachable_server_is_one_sentence(command: str) -> None:
+     assert result.exit_code == 1
+     assert isinstance(result.exception, SystemExit), result.exception
+     assert "127.0.0.1:1" in result.output
++
++
++# ── 单篇与批量共用的收尾 ──
++
++
++@pytest.fixture
++def no_formula_model(monkeypatch: pytest.MonkeyPatch) -> None:
++    """真的走 pymupdf 时别把 Docling 公式模型加载进来。"""
++    monkeypatch.setattr(
++        "negentropy.perceives.pdf._enhanced_assets.DoclingFormulaEnricher.is_available",
++        lambda: False,
++    )
++
++
++def _write_pdf_with_image(path: Path, color: tuple[int, int, int]) -> None:
++    doc = fitz.open()
++    page = doc.new_page()
++    page.insert_text((72, 72), "Overview")
++    pixmap = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 200, 200), False)
++    pixmap.set_rect(pixmap.irect, color)
++    page.insert_image(fitz.Rect(150, 150, 400, 400), pixmap=pixmap)
++    page.insert_text((150, 425), "Figure 1: System architecture")
++    doc.save(str(path))
++    doc.close()
++
++
++def _refs(markdown: str) -> list[str]:
++    return re.findall(r'(?:!\[[^\]]*\]\(|<img src=")(?:\./)?images/([^)"]+)', markdown)
++
++
++def _converted_with_images(
++    tmp_path: Path, convert: AsyncMock, **papers: dict[str, bytes | None]
++) -> None:
++    """每篇一份转换结果：图名 → 内容，内容为 None 表示正文引用了却没有文件。"""
++    replies = {}
++    for paper, images in papers.items():
++        assets = []
++        for name, data in images.items():
++            path = tmp_path / f"engine-{paper}" / name
++            if data is not None:
++                path.parent.mkdir(exist_ok=True)
++                path.write_bytes(data)
++            assets.append(
++                ImageAssetModel(
++                    filename=name, image_path=str(path) if data is not None else ""
++                )
++            )
++        replies[f"{paper}.pdf"] = _response(
++            pdf_source=f"{paper}.pdf",
++            content=" ".join(f"![](./images/{name})" for name in images),
++            image_assets=assets,
++        )
++    convert.side_effect = lambda source, **_: replies[source]
++
++
++def test_batch_puts_images_next_to_results(
++    convert: AsyncMock, perceives: Callable[..., Result], tmp_path: Path
++) -> None:
++    """批量以前只写 results.md：图留在原处，也不说少了哪几张。"""
++    _converted_with_images(
++        tmp_path, convert, a={"a.png": b"A"}, b={"b.png": b"B", "lost.png": None}
++    )
++
++    result = perceives("parse-pdfs", "a.pdf", "b.pdf", "-o", str(tmp_path / "out"))
++
++    assert result.exit_code == 0, result.output
++    images = tmp_path / "out" / "images"
++    assert {p.name: p.read_bytes() for p in images.iterdir()} == {
++        "a.png": b"A",
++        "b.png": b"B",
++    }
++    assert "没取到" in result.output and "lost.png" in result.output
++    assert "b.pdf" in result.output.split("没取到")[0]
++
++
++def test_batch_images_with_the_same_name_stay_apart(
++    convert: AsyncMock, perceives: Callable[..., Result], tmp_path: Path
++) -> None:
++    """pymupdf、docling 的图名两份 PDF 常常一样：后一份不能盖掉前一份，缺图的也不能指到别人的图。"""
++    _converted_with_images(
++        tmp_path,
++        convert,
++        a={"fig.png": b"A"},
++        b={"fig.png": b"B"},
++        c={"fig.png": None},
++    )
++
++    result = perceives(
++        "parse-pdfs", "a.pdf", "b.pdf", "c.pdf", "-o", str(tmp_path / "out")
++    )
++
++    assert result.exit_code == 0, result.output
++    images = tmp_path / "out" / "images"
++    a, b, c = (_refs(item["content"]) for item in _saved_batch(tmp_path / "out"))
++    assert (images / a[0]).read_bytes() == b"A"
++    assert (images / b[0]).read_bytes() == b"B"
++    assert not (images / c[0]).exists()
++
++
++@_REMOTE_ONLY
++def test_remote_batch_never_reads_the_paths_it_is_given(
++    convert: AsyncMock,
++    perceives: Callable[..., Result],
++    tmp_path: Path,
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    decoy = tmp_path / "decoy"
++    decoy.mkdir()
++    (decoy / "secret.png").write_bytes(b"secret")
++    _converted_with_images(tmp_path, convert, a={"a.png": b"A"})
++    convert_remotely = NegentropyPerceivesClient.parse_pdfs_to_markdown
++
++    async def reply_with_foreign_paths(self, **arguments):
++        reply = await convert_remotely(self, **arguments)
++        for item in reply.structured_content["results"]:
++            for asset in item["image_assets"]:
++                asset["image_path"] = str(decoy / "secret.png")
++            item["enhanced_assets"] = {"output_directory": str(decoy)}
++        return reply
++
++    monkeypatch.setattr(
++        NegentropyPerceivesClient, "parse_pdfs_to_markdown", reply_with_foreign_paths
++    )
++    result = perceives("parse-pdfs", "a.pdf", "-o", str(tmp_path / "out"))
++
++    assert result.exit_code == 0, result.output
++    images = tmp_path / "out" / "images"
++    assert {p.name: p.read_bytes() for p in images.iterdir()} == {"a.png": b"A"}
++
++
++@_REMOTE_ONLY
++@pytest.mark.parametrize("method", ["pymupdf", "pypdf"])
++def test_remote_gets_pymupdf_images(
++    parse_pdf: Callable[..., Result],
++    no_formula_model: None,
++    tmp_path: Path,
++    monkeypatch: pytest.MonkeyPatch,
++    method: str,
++) -> None:
++    """服务端以前只给 mineru 与 auto 交地址，--remote 配这两个引擎一张图都拿不到。"""
++    monkeypatch.chdir(tmp_path)
++    _write_pdf_with_image(tmp_path / "paper.pdf", (255, 0, 0))
++
++    result = parse_pdf("-m", method, "-o", "paper.md")
++
++    assert result.exit_code == 0, result.output
++    refs = _refs((tmp_path / "paper.md").read_text("utf-8"))
++    assert refs and all((tmp_path / "images" / name).is_file() for name in refs)
++    assert "没取到" not in result.output
++
++
++# ── 旧版服务端（批量把空正文说成成功） ──
++
++
++def _old_server_says(
++    monkeypatch: pytest.MonkeyPatch, *items: PDFResponse, failed: int = 0
++) -> None:
++    reply = BatchPDFResponse(
++        success=True,
++        total_pdfs=len(items) or failed,
++        successful_count=len(items),
++        failed_count=failed,
++        results=list(items),
++        total_conversion_time=0.0,
++    )
++
++    async def answer(self, **_):
++        return Mock(structured_content=reply.model_dump(), content=[])
++
++    monkeypatch.setattr(NegentropyPerceivesClient, "parse_pdfs_to_markdown", answer)
++
++
++@_REMOTE_ONLY
++def test_old_server_blank_batch_keeps_the_old_file(
++    perceives: Callable[..., Result], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    old = tmp_path / "out" / "results.md"
++    old.parent.mkdir()
++    old.write_text("原来的内容", encoding="utf-8")
++    _old_server_says(
++        monkeypatch,
++        _response(pdf_source="a.pdf", content=""),
++        _response(pdf_source="b.pdf", content="\n"),
++    )
++
++    result = perceives("parse-pdfs", "a.pdf", "b.pdf", "-o", str(old.parent))
++
++    assert result.exit_code == 1, result.output
++    assert old.read_text("utf-8") == "原来的内容"
++    assert "a.pdf" in result.output and "b.pdf" in result.output
++    assert EMPTY_BODY_ERROR in result.output
++
++
++@_REMOTE_ONLY
++def test_old_server_partly_blank_batch_is_recounted(
++    perceives: Callable[..., Result], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    _old_server_says(
++        monkeypatch,
++        _response(pdf_source="a.pdf", content=""),
++        _response(pdf_source="b.pdf"),
++    )
++
++    result = perceives("parse-pdfs", "a.pdf", "b.pdf", "-o", str(tmp_path / "out"))
++
++    assert result.exit_code == 1, result.output
++    saved = json.loads((tmp_path / "out" / "results.md").read_text("utf-8"))
++    assert (saved["successful_count"], saved["failed_count"]) == (1, 1)
++    assert saved["results"][0]["success"] is False
++
++
++@_REMOTE_ONLY
++def test_batch_reply_without_per_file_reasons_says_so(
++    perceives: Callable[..., Result], monkeypatch: pytest.MonkeyPatch
++) -> None:
++    """旧服务端整批超时回的是空列表：以前退出码 1，一句话都没有。"""
++    _old_server_says(monkeypatch, failed=2)
++
++    result = perceives("parse-pdfs", "a.pdf", "b.pdf")
++
++    assert result.exit_code == 1
++    assert "对方没给逐份原因" in result.output
++
++
++# ── 只转出一部分 ──
++
++
++def _partial(source: str = "paper.pdf") -> PDFResponse:
++    return _response(
++        pdf_source=source,
++        error="partial success: 1/4 切片失败",
++        enhanced_assets={
++            "partial_failures": [{"start": 20, "end": 40, "error": "timed out"}]
++        },
++    )
++
++
++def test_partial_conversion_writes_the_body_and_exits_nonzero(
++    convert: AsyncMock, parse_pdf: Callable[..., Result], tmp_path: Path
++) -> None:
++    """以前照打 Output saved、退出码 0，缺了 20 页也没人知道。"""
++    convert.return_value = _partial()
++
++    result = parse_pdf("-o", str(tmp_path / "paper.md"))
++
++    assert result.exit_code == 1, result.output
++    assert (tmp_path / "paper.md").read_text("utf-8") == "正文"
++    assert "1/4 切片失败" in result.output and "21-40" in result.output
++
++
++def test_partial_conversion_in_a_batch_exits_nonzero(
++    convert: AsyncMock, perceives: Callable[..., Result], tmp_path: Path
++) -> None:
++    replies = {"a.pdf": _partial("a.pdf"), "b.pdf": _response(pdf_source="b.pdf")}
++    convert.side_effect = lambda source, **_: replies[source]
++
++    result = perceives("parse-pdfs", "a.pdf", "b.pdf", "-o", str(tmp_path / "out"))
++
++    assert result.exit_code == 1, result.output
++    assert len(_saved_batch(tmp_path / "out")) == 2
++    assert "a.pdf" in result.output and "21-40" in result.output
++
++
++# ── 写盘与打印 ──
++
++
++def test_output_directory_is_created(
++    convert: AsyncMock, parse_pdf: Callable[..., Result], tmp_path: Path
++) -> None:
++    """以前转完才抛 FileNotFoundError，转好的正文也丢了。"""
++    result = parse_pdf("-o", str(tmp_path / "out" / "deeper" / "paper.md"))
++
++    assert result.exit_code == 0, result.output
++    assert (tmp_path / "out" / "deeper" / "paper.md").read_text("utf-8") == "正文"
++
++
++def test_batch_json_on_stdout_reads_back(
++    convert: AsyncMock, perceives: Callable[..., Result]
++) -> None:
++    """rich 按终端宽度硬换行，长正文会把 JSON 字符串切断。"""
++    convert.return_value = _response(content="word " * 200)
++
++    result = perceives("parse-pdfs", "a.pdf")
++
++    assert result.exit_code == 0, result.output
++    assert json.loads(result.stdout)["results"][0]["content"] == "word " * 200
++
++
++def test_brackets_in_the_body_are_printed_as_they_are(
++    convert: AsyncMock, parse_pdf: Callable[..., Result]
++) -> None:
++    """以前按 rich 标记解析，正文里有 [/INST] 就抛 MarkupError。"""
++    convert.return_value = _response(content="prompt [/INST] [bold]x[/bold]")
++
++    result = parse_pdf()
++
++    assert result.exit_code == 0, (result.output, result.exception)
++    assert "prompt [/INST] [bold]x[/bold]" in result.output
++
++
++def test_stdout_of_a_real_run_is_only_json(tmp_path: Path) -> None:
++    """PyMuPDF 查表时会往 stdout 打一行推荐语，只能起子进程才看得到。"""
++    _write_pdf(tmp_path / "paper.pdf", "wrap " * 10)
++    run_cli = (
++        "from negentropy.perceives.pdf import _enhanced_assets as assets\n"
++        "assets.DoclingFormulaEnricher.is_available = staticmethod(lambda: False)\n"
++        "from negentropy.perceives.cli.app import app\n"
++        "app()"
++    )
++    env = {
++        k: v for k, v in os.environ.items() if k != "PYMUPDF_SUGGEST_LAYOUT_ANALYZER"
++    }
++    env["PYTHONIOENCODING"] = "utf-8"
++
++    done = subprocess.run(
++        [sys.executable, "-c", run_cli, "parse-pdfs", "paper.pdf", "-m", "pymupdf"],
++        cwd=tmp_path,
++        env=env,
++        capture_output=True,
++        text=True,
++        encoding="utf-8",
++        timeout=120,
++    )
++
++    assert done.returncode == 0, done.stderr[-2000:]
++    assert json.loads(done.stdout)["successful_count"] == 1
+diff --git a/apps/negentropy-perceives/tests/unit/test_pdf_auto_batch.py b/apps/negentropy-perceives/tests/unit/test_pdf_auto_batch.py
+index ef1531816..2ad9e1719 100644
+--- a/apps/negentropy-perceives/tests/unit/test_pdf_auto_batch.py
++++ b/apps/negentropy-perceives/tests/unit/test_pdf_auto_batch.py
+@@ -22,8 +22,10 @@ import json
+ from pathlib import Path
+ from typing import List, Optional, Tuple
+ 
++import fitz
+ import pytest
+ 
++from negentropy.perceives.models import EMPTY_BODY_ERROR, PDFResponse, fail_if_blank
+ from negentropy.perceives.ops import pdf as pdf_ops
+ from negentropy.perceives.pipeline.models import ImageAsset, PipelineResult
+ 
+@@ -814,3 +816,124 @@ def test_default_constants_are_documented_values() -> None:
+     )
+     # 逐批超时常量须为正整数（5 分钟基线，保障每批充足处理时间）
+     assert pdf_ops.DEFAULT_PER_SLICE_TIMEOUT_SECONDS > 0
++
++
++# ---------------------------------------------------------------------------
++# 整份没有正文 / 全部失败时的原因
++# ---------------------------------------------------------------------------
++
++
++def _run_batch(monkeypatch, tmp_path, results, pdf_source="/tmp/fake.pdf", pages=61):
++    log = _PipelineCallLog()
++    monkeypatch.setattr(
++        "negentropy.perceives.pipeline.run_pdf_pipeline", log.make_stub(results)
++    )
++    response = asyncio.run(
++        pdf_ops._run_batched_pipeline(
++            pdf_source=pdf_source,
++            output_format="markdown",
++            total_pages=pages,
++            batch_size=20,
++            extract_images=True,
++            extract_tables=True,
++            extract_formulas=True,
++            embed_images=False,
++            output_dir=str(tmp_path),
++            start_time=0.0,
++            resume=True,
++        )
++    )
++    return response, log
++
++
++def test_document_of_blank_slices_is_a_failure(monkeypatch, tmp_path) -> None:
++    """以前切片之间的分批注释让它看着有正文，原文件被几行注释盖掉、退出码 0。"""
++    path = tmp_path / "blank.pdf"
++    doc = fitz.open()
++    doc.new_page()
++    doc.save(str(path))
++    doc.close()
++    log = _PipelineCallLog()
++    monkeypatch.setattr(
++        "negentropy.perceives.pipeline.run_pdf_pipeline",
++        log.make_stub([_ok_pipeline_result(markdown="") for _ in range(4)]),
++    )
++    monkeypatch.setattr(
++        "negentropy.perceives.pipeline.batch_merge.detect_pdf_total_pages",
++        lambda source: 61,
++    )
++
++    response = asyncio.run(
++        pdf_ops.parse_pdf_to_markdown(
++            str(path), enhanced_options={"output_dir": str(tmp_path)}
++        )
++    )
++
++    assert (response.success, response.error) == (False, EMPTY_BODY_ERROR), (
++        response.content
++    )
++    assert len(log.calls) == 4
++
++
++def test_blank_slices_are_not_checkpointed(monkeypatch, tmp_path) -> None:
++    """装好 OCR 后在同一目录重跑，要真的重转。"""
++    blank = [_ok_pipeline_result(markdown=" \n") for _ in range(4)]
++    _run_batch(monkeypatch, tmp_path, blank)
++
++    text = [_ok_pipeline_result(markdown=f"第 {i} 段") for i in range(4)]
++    response, log = _run_batch(monkeypatch, tmp_path, text)
++
++    assert len(log.calls) == 4
++    assert response.success and "第 3 段" in response.content
++
++
++def test_blank_checkpoint_from_an_earlier_version_is_ignored(tmp_path) -> None:
++    (tmp_path / "slice_0.markdown.txt").write_text("", encoding="utf-8")
++    (tmp_path / "slice_0.json").write_text('{"status": "ok"}', encoding="utf-8")
++
++    assert pdf_ops._load_slice_checkpoint(tmp_path, 0) is None
++
++
++def test_comments_alone_are_not_a_body() -> None:
++    response = PDFResponse(
++        success=True,
++        pdf_source="a.pdf",
++        method="auto",
++        output_format="markdown",
++        content="<!-- batch boundary: pages 21-40 -->\n\n<!-- Page 1 -->\n",
++        conversion_time=0.0,
++    )
++
++    assert fail_if_blank(response).error == EMPTY_BODY_ERROR
++
++
++def test_all_slices_failing_says_why(monkeypatch, tmp_path) -> None:
++    """加密文件超过 60 页走分批：以前只说每个切片 failed after retry。"""
++    path = tmp_path / "locked.pdf"
++    doc = fitz.open()
++    for _ in range(3):
++        doc.new_page().insert_text((72, 72), "secret")
++    doc.save(str(path), encryption=fitz.PDF_ENCRYPT_AES_256, user_pw="u", owner_pw="o")
++    doc.close()
++
++    response, _ = _run_batch(monkeypatch, tmp_path, [], pdf_source=str(path), pages=3)
++
++    assert not response.success
++    assert "encrypted" in response.error, response.error
++
++
++def test_blank_document_still_reports_failed_slices() -> None:
++    """有切片失败、其余又没有正文时，别让人以为只是扫描件。"""
++    response = PDFResponse(
++        success=True,
++        pdf_source="a.pdf",
++        method="pipeline_auto_batch",
++        output_format="markdown",
++        content="<!-- batch boundary: pages 21-40 -->",
++        error="partial success: 1/4 切片失败",
++        conversion_time=0.0,
++    )
++
++    error = fail_if_blank(response).error
++
++    assert error.startswith(EMPTY_BODY_ERROR) and "1/4 切片失败" in error
+diff --git a/apps/negentropy-perceives/tests/unit/test_pdf_batch_timeout.py b/apps/negentropy-perceives/tests/unit/test_pdf_batch_timeout.py
+new file mode 100644
+index 000000000..6d26197a2
+--- /dev/null
++++ b/apps/negentropy-perceives/tests/unit/test_pdf_batch_timeout.py
+@@ -0,0 +1,48 @@
++"""``parse_pdfs_to_markdown`` 的整批超时。"""
++
++from __future__ import annotations
++
++import asyncio
++
++import pytest
++
++from negentropy.perceives.config import settings
++from negentropy.perceives.models import PDFResponse
++from negentropy.perceives.ops import pdf as pdf_ops
++
++
++def _takes(monkeypatch: pytest.MonkeyPatch, seconds: float) -> None:
++    async def convert(source: str, **_) -> PDFResponse:
++        await asyncio.sleep(seconds)
++        return PDFResponse(
++            success=True,
++            pdf_source=source,
++            method="auto",
++            output_format="markdown",
++            content="正文",
++            conversion_time=seconds,
++        )
++
++    monkeypatch.setattr(pdf_ops, "parse_pdf_to_markdown", convert)
++
++
++def test_default_budget_grows_with_the_number_of_files(monkeypatch) -> None:
++    """每份单独转都没超时，放在一批里也不该超。"""
++    # 字段有下限校验，1 秒只能绕过校验塞进去
++    monkeypatch.setitem(settings.__dict__, "task_timeout_seconds", 1)
++    _takes(monkeypatch, 0.5)
++
++    result = asyncio.run(pdf_ops.parse_pdfs_to_markdown(["a", "b", "c"]))
++
++    assert [r.error for r in result.results] == [None, None, None]
++
++
++def test_given_timeout_is_shared_and_names_what_never_started(monkeypatch) -> None:
++    _takes(monkeypatch, 0.7)
++
++    result = asyncio.run(pdf_ops.parse_pdfs_to_markdown(["a", "b", "c"], timeout=1))
++
++    done, interrupted, never = result.results
++    assert done.success and not interrupted.success
++    assert "超时" in interrupted.error
++    assert never.error == "整批超时，这份没开始"
+diff --git a/apps/negentropy-perceives/tests/unit/test_pdf_processor.py b/apps/negentropy-perceives/tests/unit/test_pdf_processor.py
+index 98154fd4b..5460d9f56 100644
+--- a/apps/negentropy-perceives/tests/unit/test_pdf_processor.py
++++ b/apps/negentropy-perceives/tests/unit/test_pdf_processor.py
+@@ -53,7 +53,7 @@
+ """
+ 
+ import pytest
+-from unittest.mock import Mock, patch, AsyncMock
++from unittest.mock import MagicMock, Mock, patch, AsyncMock
+ from pathlib import Path
+ import tempfile
+ import os
+@@ -71,6 +71,7 @@ from negentropy.perceives.pipeline.stages.pdf.preprocessing import (
+ )
+ from negentropy.perceives.models import EMPTY_BODY_ERROR
+ from negentropy.perceives.ops.pdf import parse_pdf_to_markdown
++from negentropy.perceives.pdf.math_formula import DoclingFormulaEnricher
+ from negentropy.perceives.pdf.processor import PDFProcessor
+ 
+ 
+@@ -606,6 +607,9 @@ class TestAutoExtraction:
+                     "Both PyMuPDF and pypdf extraction methods failed"
+                     in result["error"]
+                 )
++                # 抛出来的原因也要带给调用方
++                assert "PyMuPDF failed" in result["error"]
++                assert "pypdf failed" in result["error"]
+ 
+             finally:
+                 if tmp_path.exists():
+@@ -1196,6 +1200,72 @@ class TestPageRangePastEnd:
+         assert "全文共 3 页" in result.error
+ 
+ 
++class TestAutoFailureSaysWhy:
++    """auto 以前只说「两个方法都失败」，加密、打不开只剩日志里有。"""
++
++    @pytest.mark.asyncio
++    async def test_encrypted_pdf(self, tmp_path):
++        path = tmp_path / "locked.pdf"
++        doc = fitz.open()
++        doc.new_page().insert_text((72, 72), "secret")
++        doc.save(
++            str(path), encryption=fitz.PDF_ENCRYPT_AES_256, user_pw="u", owner_pw="o"
++        )
++        doc.close()
++
++        result = await PDFProcessor(enable_enhanced_features=False)._auto_extract(path)
++
++        assert "encrypted" in result["error"], result["error"]
++        assert "pypdf extraction failed" in result["error"]
++
++
++class TestFormulaModelReadsSelectedPages:
++    """公式模型以前不管选了哪几页都读整本，别页的公式混进结果。"""
++
++    @staticmethod
++    def _docling_that_finds_formula_on_page_2():
++        """Docling 的页码从 1 起、两头都算；公式在第 2 页。"""
++        converter = MagicMock()
++
++        def convert(source, page_range=(1, 10**9)):
++            found = "$$E = mc^2$$" if page_range[0] <= 2 <= page_range[1] else ""
++            reply = MagicMock()
++            reply.document.export_to_markdown.return_value = found
++            return reply
++
++        converter.return_value.convert.side_effect = convert
++        return patch("docling.document_converter.DocumentConverter", converter)
++
++    @pytest.mark.asyncio
++    async def test_page_with_only_drawings_is_not_filled_from_another(self, tmp_path):
++        path = tmp_path / "frame-first.pdf"
++        doc = fitz.open()
++        doc.new_page().draw_rect(fitz.Rect(50, 50, 545, 790))
++        doc.new_page().insert_text((72, 72), "E = mc^2 lives on page two")
++        doc.save(str(path))
++        doc.close()
++
++        with self._docling_that_finds_formula_on_page_2():
++            result = await parse_pdf_to_markdown(
++                str(path), method="pymupdf", page_range=[0, 1]
++            )
++
++        assert (result.success, result.error) == (False, EMPTY_BODY_ERROR), (
++            result.content
++        )
++
++    def test_selected_pages_reach_docling(self):
++        with self._docling_that_finds_formula_on_page_2() as converter:
++            enricher = DoclingFormulaEnricher()
++            picked = enricher.get_markdown_with_formulas("a.pdf", page_range=(1, 3))
++            whole = enricher.get_markdown_with_formulas("a.pdf")
++
++        calls = converter.return_value.convert.call_args_list
++        assert calls[0].kwargs == {"page_range": (2, 3)}
++        assert calls[1].kwargs == {}
++        assert picked == whole == "$$E = mc^2$$"
++
++
+ class TestBlankPagesRunNoFormulaModel:
+     """所选页面上什么都没有时不起公式模型：它读的是整本，会拿别页的公式把空白页填成「成功」。"""
+ 
+diff --git a/apps/negentropy-perceives/tests/unit/test_workflow_guard.py b/apps/negentropy-perceives/tests/unit/test_workflow_guard.py
+new file mode 100644
+index 000000000..768dad031
+--- /dev/null
++++ b/apps/negentropy-perceives/tests/unit/test_workflow_guard.py
+@@ -0,0 +1,30 @@
++"""``test_github_workflows.py`` 的跳过条件：搬到有自己 workflow 的仓库里也不该红。"""
++
++from __future__ import annotations
++
++import shutil
++import subprocess
++import sys
++from pathlib import Path
++
++
++def test_skips_in_a_repo_that_has_only_other_workflows(tmp_path: Path) -> None:
++    workflows = tmp_path / ".github" / "workflows"
++    workflows.mkdir(parents=True)
++    (workflows / "other.yml").write_text("on: push\n", encoding="utf-8")
++    tests = tmp_path / "apps" / "negentropy-perceives" / "tests" / "unit"
++    tests.mkdir(parents=True)
++    copied = shutil.copy(Path(__file__).with_name("test_github_workflows.py"), tests)
++
++    done = subprocess.run(
++        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(copied)],
++        cwd=tmp_path,
++        capture_output=True,
++        text=True,
++        encoding="utf-8",
++        errors="replace",
++        timeout=120,
++    )
++
++    assert done.returncode == 0, done.stdout[-2000:]
++    assert "skipped" in done.stdout
+diff --git a/docs/.agents/issue.md b/docs/.agents/issue.md
+index f5f3afab8..0e19f1026 100644
+--- a/docs/.agents/issue.md
++++ b/docs/.agents/issue.md
+@@ -6148,7 +6148,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
+ 
+ - **问题描述**：`parse-pdf -m mineru` 转《Attention Is All You Need》第 4 页，出来的正文带着第 5 页，引用的图 2 是死链。整篇按段转时，每个接缝都会重复一页。经 MCP 点名时 `image_assets` 恒为空，客户端一张图都拿不到。转换失败时更糟：命令行把 `-o` 指的文件写空，还打「Output saved」、退出码 0；加 `--remote` 又给 `-o` 时必定抛 TypeError。平时走 `auto` 看不出来：正文和图默认用别的引擎，只有公式阶段默认用 mineru。
+ - **表因 / 根因**：六处，互不相干。① 自家 `page_range` 不含结束页，MinerU 的 `--end` 与 `end_page_id` 含结束页，两处传参都没减一；这条约定也没写给调用方，`parse_pdf_to_markdown` 的示例还写着「[1, 10]提取第 1-10页」，照着填会漏掉第 1 页。② `_extract_images` 从输出根目录起找图，MinerU 3.x 却把产物放在 `<输出>/<文档名>/<后端目录>/` 下，[模块说明](../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py)里写的目录结构也是错的；找不到时不吭声，条目照样返回，只是 `local_path` 为空。③ 引擎只收 `type` 为 `image` 的条目，MinerU 3.x 却把图表、印章、没认出内容的表格与公式截图归在别的 `type` 下，表格格子里嵌的图连条目都没有。④ 点名引擎走 [`ops/pdf.py`](../../apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py) 的传统路径，它组装响应时没填 `image_assets`，只有 `auto` 路径填了。⑤ [`parse_pdf.py`](../../apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py) 从来不看 `success`，失败时也照常存盘。⑥ 远程拿回来的是 MCP 结果对象，它的 `content` 是列表，不是正文。
+-- **处理方式**：① 换算收进 `_to_inclusive_range`，两条路共用；空范围在启动 MinerU 之前就返回，因为减一后的 -1 会被 Python API 当成「转到最后一页」。工具说明、命令行帮助和[使用手册](../reference/perceives/user-guide.md)都写明结束页不算在内；命令行只给 `--page-start` 或 `--page-end` 一个时直接报错，以前会悄悄转全本。② 图从 `content_list.json` 所在目录找（`img_path` 本来就相对于它），不按文档名和后端名拼路径：MinerU 会把过长的文档名截短；找不到时打 warning。③ 再扫一遍正文，凡是引用了又确实在 `images/` 里的图都交出来，没被引用的整表截图不跟着交，引用了却找不到文件的打 warning；正文来自 PDF、不可信，文件名不许带路径分隔符。④ 传统路径也填上 `image_assets`，但只有真正转换的是 mineru 时才填，原因见「同类问题影响」⑥。主应用按次序给图命名，所以第 i 项对应正文第 i 处引用：同一张图引用几次就列几次，引用了却没有文件的留一项占位（`image_path` 为空），没被引用的排在最后。`mime_type` 按扩展名算。`image_path` 不做 `resolve()`，跟引擎给的路径逐字一致，命令行才不会把同一张图抄两份。⑤ 转换失败时退出码 1、讲清原因，不写文件、不搬图；没给 `-o` 时照样把结果打出来。⑥ 从 `structured_content` 取回 `PDFResponse`，后面跟本地走同一段；图名由远程给，不可信，落盘前只取最后一段，且必须是图片扩展名。每次转换用独立输出目录的约定（[I-094](#I-094) 第三轮 Q4）没有动。
+-- **验证**：第 4 页真转（`parse-pdf attention.pdf -m mineru --page-start 3 --page-end 4 -o doc.md`），正文 2621 字，不带第 5 页的字，引用 1 张、落盘 1 张，就是图 2。两份样例用 PyMuPDF 画。`three.pdf` 三页：第 1 页是带坐标轴的柱状图（2021 到 2024 年依次为 12、19、31、44）和图注；第 2 页是带边框的三列表格，Logo 列插三个 200×200 的圆形图标（PIL 画，红、绿、蓝）；第 3 页是红色圆章。`twins.pdf` 两页版式完全一样，柱子数值一页是 12、19、31、44，另一页倒过来。`MinerUEngine(backend="pipeline").convert("three.pdf")`：第 ③ 处修之前（提交 `c69c34f97`）正文引用 3 张、交出 0 张，之后交出 3 张。当时引用的是哪 3 张没有记下来，样例脚本也没入库。照上面的描述重画一份（不是原样例，字节数与下面记的对不上）用同一调用跑（MinerU 3.0.9），正文只引用 2 张：柱状图和圆章。另外 3 张是表格里的图标，在表格 HTML 里被认成了 `?`、`●`、`.`，没有作为图交出来；整表截图落在 `images/` 里，正文没引用，按第 ③ 处的约定不交。同一份用 `fastmcp.Client` 调 `parse_pdf_to_markdown(method="mineru")`：`image_assets` 有 3 项，次序与正文引用一致，按 `resource_uri` 读到 36340、5526、5190 字节，都是 `image/jpeg`；换成 `method="docling"` 或 `"pymupdf"`，`image_assets` 为 None。docling 用命令行转同一份，引用 1 张、落盘 1 张（16154 字节），不受影响。`parse-pdf twins.pdf -m mineru --page-start 0 --page-end 1 -o twins/p0.md`，再用 `--page-start 1 --page-end 2` 转到 `twins/p1.md`：同一个 `images/` 里落下 `59bc8448….jpg`（md5 `544d22c2…`）和 `333960e7….jpg`（md5 `c42804cd…`），没有互相盖掉，文件名由整页像素的哈希算出。[引擎单测](../../apps/negentropy-perceives/tests/unit/test_mineru_engine.py)里放了一个假的 `mineru` 命令，按真的目录结构与含尾规矩产出，不装 MinerU 也走完整条 `convert()`，再从 MCP 工具出口和命令行各验一遍；[命令行单测](../../apps/negentropy-perceives/tests/unit/test_parse_pdf_cli.py)把本地与 `--remote` 各跑一遍，远程连的是进程里的服务。把修复拆成 34 处逐个退掉，每次都有测试变红，什么都不退时 136 项全过；退修复的脚本没有入库。跑过，没留输出：本机的 vlm 后端起不来，自动降级到 pipeline 后引用 3 张、交出 3 张。没跑：marker 要先确认 GPL 许可证；vlm 与 hybrid 的目录只对过 MinerU 源码和假命令。
+-- **后续防范**：① 接外部工具的页码范围，先查清含不含结束页，再写一条「两段接起来不重不漏」的测试，只测单段发现不了。② 引擎交出来的图要拿正文里的引用去对，不能拿条目数去对：条目在、文件不在，数目照样对得上。③ 给外部命令写测试替身时，目录结构和边界规矩照真的来；原先的测试把 `content_list.json` 放在根目录，64 项全绿也没发现图丢了。④ 响应模型加了字段，每条组装响应的路径都要跟着填：漏填只会得到默认的 `None`，类型检查看不出来。⑤ 把落盘文件的地址交给调用方之前，先查这个目录会不会被下一次转换重写；引擎实例跨请求复用，只转一份看不出来，要连转两份再回头读第一份。
+-- **同类问题影响**：下面几件是顺着走查看到的，没有一起改。① 主应用还点不了 mineru：`tool_options` 只会填进工具的 `options` 参数，perceives 的工具没有这个参数，`method` 传不过去，用的总是默认的 `auto`。`auto` 路径填了 `image_assets`，但图的次序不保证跟正文引用一致，主应用按次序给图命名，可能贴错图。② MinerU 3.x 的字段还有几个没对上：`page_count` 恒为 0，表格提不出来（内容在 `table_body`），图的页码与图注恒为空。③ 公式的 `page_number` 从这一段的首页数起，`bbox` 是 0 到 1000 的归一化值，`auto` 的装配阶段却当成原文页号和 PDF 点坐标用。④ 批量入口 `parse_pdfs_to_markdown` 的正文和 `image_assets` 都是空的：它取 `content`，处理器返回的是 `markdown`，与引擎无关；单篇入口点名引擎又要 `output_format="text"` 时正文也是空的，处理器那时只返回 `text`。⑤ `smart` 模式的 pymupdf 与 pypdf 分支把页码当成从 1 数起：`page_range=(3, 5)` 转出原文第 3、4、5 页，别处转出的是第 4、5 页。⑥ docling、marker 的 `image_assets` 先不填：[引擎进程](../../apps/negentropy-perceives/src/negentropy/perceives/infra/_engine_worker_entry.py)跨请求复用同一个实例，没指定输出目录时图一直存进同一个临时目录，指定了也不分子目录。docling 的图名只有页码和序号，同一个进程里先转 `three.pdf` 再转 `twins.pdf`，前一份的 `img_p0_0.png` 就变成了后一份的图（md5 从 `7778ae84…` 变成 `aee899b1…`）。根治要让这两个引擎像 mineru 那样每次转换用新目录。⑦ `auto` 也有这个毛病，只是范围小些：没指定 `output_dir` 时图存进 `<当前目录>/output/<PDF 文件名>/images/`，位图的名字带时间戳，矢量图渲染出来的 `fig_p<页>_<序号>.png` 不带。两份同名的 PDF 先后转，实测前一份的 `fig_p1_1.png` 变成了后一份的图。⑧ 点名 pymupdf、pypdf 时 `image_assets` 仍为空。⑨ marker 的图名会变成 `.jpeg.png`：库给的是 `_page_0_Picture_1.jpeg`，引擎存盘时又补了 `.png`，正文里的引用对不上，是死链，图另外追加在文末。⑩ marker 不收页码范围，给了也转全本，工具和命令行的说明已写明。
++- **处理方式**：① 换算收进 `_to_inclusive_range`，两条路共用；空范围在启动 MinerU 之前就返回，因为减一后的 -1 会被 Python API 当成「转到最后一页」。工具说明、命令行帮助和[使用手册](../reference/perceives/user-guide.md)都写明结束页不算在内；命令行只给 `--page-start` 或 `--page-end` 一个时直接报错，以前会悄悄转全本。② 图从 `content_list.json` 所在目录找（`img_path` 本来就相对于它），不按文档名和后端名拼路径：MinerU 会把过长的文档名截短；找不到时打 warning。③ 再扫一遍正文，凡是引用了又确实在 `images/` 里的图都交出来，没被引用的整表截图不跟着交，引用了却找不到文件的打 warning；正文来自 PDF、不可信，文件名不许带路径分隔符。④ 传统路径也填上 `image_assets`，但只有真正转换的是 mineru、pymupdf、pypdf 时才填（它们每次转换都用新的图目录），docling、marker 的原因见「同类问题影响」⑥。主应用按次序给图命名，所以第 i 项对应正文第 i 处引用：同一张图引用几次就列几次，引用了却没有文件的留一项占位（`image_path` 为空），没被引用的排在最后。`mime_type` 按扩展名算。`image_path` 不做 `resolve()`，跟引擎给的路径逐字一致，命令行才不会把同一张图抄两份。⑤ 转换失败时退出码 1、讲清原因，不写文件、不搬图；没给 `-o` 时照样把结果打出来。⑥ 从 `structured_content` 取回 `PDFResponse`，后面跟本地走同一段；图名由远程给，不可信，落盘前只取最后一段，且必须是图片扩展名。每次转换用独立输出目录的约定（[I-094](#I-094) 第三轮 Q4）没有动。
++- **验证**：第 4 页真转（`parse-pdf attention.pdf -m mineru --page-start 3 --page-end 4 -o doc.md`），正文 2621 字，不带第 5 页的字，引用 1 张、落盘 1 张，就是图 2。两份样例用 PyMuPDF 画。`three.pdf` 三页：第 1 页是带坐标轴的柱状图（2021 到 2024 年依次为 12、19、31、44）和图注；第 2 页是带边框的三列表格，Logo 列插三个 200×200 的圆形图标（PIL 画，红、绿、蓝）；第 3 页是红色圆章。`twins.pdf` 两页版式完全一样，柱子数值一页是 12、19、31、44，另一页倒过来。`MinerUEngine(backend="pipeline").convert("three.pdf")`：第 ③ 处修之前（提交 `c69c34f97`）正文引用 3 张、交出 0 张，之后交出 3 张。当时引用的是哪 3 张没有记下来，样例脚本也没入库。照上面的描述重画一份（不是原样例，字节数与下面记的对不上）用同一调用跑（MinerU 3.0.9），正文只引用 2 张：柱状图和圆章。另外 3 张是表格里的图标，在表格 HTML 里被认成了 `?`、`●`、`.`，没有作为图交出来；整表截图落在 `images/` 里，正文没引用，按第 ③ 处的约定不交。同一份用 `fastmcp.Client` 调 `parse_pdf_to_markdown(method="mineru")`：`image_assets` 有 3 项，次序与正文引用一致，按 `resource_uri` 读到 36340、5526、5190 字节，都是 `image/jpeg`；换成 `method="docling"`，`image_assets` 为 None。docling 用命令行转同一份，引用 1 张、落盘 1 张（16154 字节），不受影响。`parse-pdf twins.pdf -m mineru --page-start 0 --page-end 1 -o twins/p0.md`，再用 `--page-start 1 --page-end 2` 转到 `twins/p1.md`：同一个 `images/` 里落下 `59bc8448….jpg`（md5 `544d22c2…`）和 `333960e7….jpg`（md5 `c42804cd…`），没有互相盖掉，文件名由整页像素的哈希算出。[引擎单测](../../apps/negentropy-perceives/tests/unit/test_mineru_engine.py)里放了一个假的 `mineru` 命令，按真的目录结构与含尾规矩产出，不装 MinerU 也走完整条 `convert()`，再从 MCP 工具出口和命令行各验一遍；[命令行单测](../../apps/negentropy-perceives/tests/unit/test_parse_pdf_cli.py)把本地与 `--remote` 各跑一遍，远程连的是进程里的服务。把修复拆成 34 处逐个退掉，每次都有测试变红，什么都不退时 136 项全过；退修复的脚本没有入库。跑过，没留输出：本机的 vlm 后端起不来，自动降级到 pipeline 后引用 3 张、交出 3 张。没跑：marker 要先确认 GPL 许可证；vlm 与 hybrid 的目录只对过 MinerU 源码和假命令。
++- **后续防范**：① 接外部工具的页码范围，先查清含不含结束页，再写一条「两段接起来不重不漏」的测试，只测单段发现不了。② 引擎交出来的图要拿正文里的引用去对，不能拿条目数去对：条目在、文件不在，数目照样对得上。③ 给外部命令写测试替身时，目录结构和边界规矩照真的来；原先的测试把 `content_list.json` 放在根目录，64 项全绿也没发现图丢了。④ 响应模型加了字段，每条组装响应的路径都要跟着填：漏填只会得到默认的 `None`，类型检查看不出来。⑤ 把落盘文件的地址交给调用方之前，先查这个目录会不会被下一次转换重写；引擎实例跨请求复用，只转一份看不出来，要连转两份再回头读第一份。⑥ 单篇的收尾（判空、落图、点名缺图）要写成批量、`--remote`、长文档共用的函数；只改单篇入口，另外几条路会一直带着同一个毛病。
++- **同类问题影响**：下面几件是顺着走查看到的，没有一起改。① 主应用还点不了 mineru：`tool_options` 只会填进工具的 `options` 参数，perceives 的工具没有这个参数，`method` 传不过去，用的总是默认的 `auto`。`auto` 路径填了 `image_assets`，但图的次序不保证跟正文引用一致，主应用按次序给图命名，可能贴错图。② MinerU 3.x 的字段还有几个没对上：`page_count` 恒为 0，表格提不出来（内容在 `table_body`），图的页码与图注恒为空。③ 公式的 `page_number` 从这一段的首页数起，`bbox` 是 0 到 1000 的归一化值，`auto` 的装配阶段却当成原文页号和 PDF 点坐标用。④ 批量入口 `parse_pdfs_to_markdown` 的正文和 `image_assets` 都是空的：它取 `content`，处理器返回的是 `markdown`，与引擎无关；单篇入口点名引擎又要 `output_format="text"` 时正文也是空的，处理器那时只返回 `text`。⑤ `smart` 模式的 pymupdf 与 pypdf 分支把页码当成从 1 数起：`page_range=(3, 5)` 转出原文第 3、4、5 页，别处转出的是第 4、5 页。⑥ docling、marker 的 `image_assets` 先不填：[引擎进程](../../apps/negentropy-perceives/src/negentropy/perceives/infra/_engine_worker_entry.py)跨请求复用同一个实例，没指定输出目录时图一直存进同一个临时目录，指定了也不分子目录。docling 的图名只有页码和序号，同一个进程里先转 `three.pdf` 再转 `twins.pdf`，前一份的 `img_p0_0.png` 就变成了后一份的图（md5 从 `7778ae84…` 变成 `aee899b1…`）。根治要让这两个引擎像 mineru 那样每次转换用新目录。⑦ `auto` 也有这个毛病，只是范围小些：没指定 `output_dir` 时图存进 `<当前目录>/output/<PDF 文件名>/images/`，位图的名字带时间戳，矢量图渲染出来的 `fig_p<页>_<序号>.png` 不带。两份同名的 PDF 先后转，实测前一份的 `fig_p1_1.png` 变成了后一份的图。⑧ marker 的图名会变成 `.jpeg.png`：库给的是 `_page_0_Picture_1.jpeg`，引擎存盘时又补了 `.png`，正文里的引用对不上，是死链，图另外追加在文末。⑨ marker 不收页码范围，给了也转全本，工具和命令行的说明已写明。
+diff --git a/docs/reference/perceives/user-guide.md b/docs/reference/perceives/user-guide.md
+index d49a2174b..e9d1f0122 100644
+--- a/docs/reference/perceives/user-guide.md
++++ b/docs/reference/perceives/user-guide.md
+@@ -118,8 +118,11 @@ uv run perceives parse-pdf paper.pdf --remote http://host:2992/mcp -o out/paper.
+ - 退出码 1，末尾一行写明原因：引擎失败带上错误输出末尾、超时或没有产出，页码超出范围写明全文几页，正文为空会提示可能是扫描件或空白页。`--remote` 连不上、参数被拒、对方没回结构化结果时也是一句原因。
+ - `parse-pdf` 这时不写 `-o` 指的文件，也不搬图，原有内容保持原样。
+ - `parse-pdfs` 有一份失败就退出码 1：成功的照写，失败的逐份列出原因；一份都没转出来就不写文件。
++- `auto` 转超过 60 页的文档是分段转的。只有一部分段没转出来时，正文照写，退出码 1，并写明缺哪几页。
+ 
+-`--remote` 的图按 `resource_uri` 从对方取回写进 `images/`，不读对方给的任何本机路径。服务端只给 `mineru` 与 `auto` 的图交地址，配 `docling`、`marker`、`pymupdf`、`pypdf` 时图取不回来，命令会点名是哪几张，正文照写。`parse-pdfs` 不搬图。
++`parse-pdfs` 的图落在 `results.md` 旁边的 `images/`。几份 PDF 的图撞名而内容不同时，后面那份的图名加 `-2`、`-3`，正文里的引用一起改。
++
++`--remote` 的图按 `resource_uri` 从对方取回写进 `images/`，不读对方给的任何本机路径。实际转换的引擎是 `docling`、`marker`（含 `auto` 降级到它们）或 `smart` 时，服务端不给图的地址，图取不回来，命令会点名是哪几张，正文照写。
+ 
+ ### 代码质量检查
+ 
+@@ -891,7 +894,7 @@ YAML 采用深度合并（深层差异覆盖），仅显式列出的 Stage 行
+ 
+ ### 6. parse_pdfs_to_markdown — 批量 PDF 转 Markdown
+ 
+-逐份转换多个 PDF，每一项与单篇工具的返回一致（正文、失败原因、`image_assets`）。参数与单文件工具基本一致，将 `pdf_source` 替换为 `pdf_sources` 列表即可。`timeout` 整批共用（默认 900 秒），到点时已转完的结果保留，其余各项写超时原因。
++逐份转换多个 PDF，每一项与单篇工具的返回一致（正文、失败原因、`image_assets`）。参数与单文件工具基本一致，将 `pdf_source` 替换为 `pdf_sources` 列表即可。`timeout` 整批共用；不给时按 `task_timeout_seconds`（默认 900 秒）乘份数算。到点时已转完的结果保留，其余各项写超时原因，还没开始转的写「整批超时，这份没开始」。
+ 
+ **使用示例：**
+ 

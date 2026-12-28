@@ -1,0 +1,13 @@
+diff --git a/src/coding/proxy/routing/executor.py b/src/coding/proxy/routing/executor.py
+index 180ab9c..867e3c6 100644
+--- a/src/coding/proxy/routing/executor.py
++++ b/src/coding/proxy/routing/executor.py
+@@ -1126,8 +1126,6 @@ class _RouteExecutor:
+                 tier.record_success(
+                     info.input_tokens
+                     + info.output_tokens
+-                    + info.cache_creation_tokens
+-                    + info.cache_read_tokens
+                 )
+                 duration = int((time.monotonic() - start) * 1000)
+                 model = tier_body.get("model", "unknown")

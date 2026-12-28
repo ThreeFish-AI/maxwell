@@ -1,0 +1,3996 @@
+bringing up nodes...
+bringing up nodes...
+
+.........F....s.......FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF..F....FF..  [100%]
+=================================== FAILURES ===================================
+_________ test_apply_rejects_when_one_raw_missing_leaves_no_half_state _________
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_apply_rejects_when_one_ra0')
+
+    def test_apply_rejects_when_one_raw_missing_leaves_no_half_state(tmp_path):
+        project = _mk_episode(tmp_path, timing={"narrationTempo": RATE})
+        raw = {"p4-01": 10.0, "p4-02": 8.0}
+        _mk_audio(project, raw)
+        store = _mk_store(tmp_path, project.name, raw)
+        (store / project.name / f"p4-02.{FAKE_DIGEST[:12]}.mp3").unlink()
+        calls: list[tuple[str, float]] = []
+>       with pytest.raises(TempoError, match=f"缺了：{store}/.*p4-02"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: '缺了：/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_apply_rejects_when_one_ra0/store/.*p4-02'
+E         Actual message: 'tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_apply_rejects_when_one_ra0/store/ep-clone/p4-02.0123456789ab.mp3）：拒绝覆盖，先 `tts` 恢复或重配'
+
+tests/test_tempo_audio.py:206: AssertionError
+____________ test_following_the_advice_recovers[junk+junk-neutral] _____________
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_following_the_advice_reco0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10bdbaea0>
+capsys = <_pytest.capture.CaptureFixture object at 0x10bd2be00>
+harm = {'raw:p4-01': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 '}
+redo = {1, 3}, style = 'neutral'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:504: in refused
+    err = self.tempo()
+          ^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:311: in main
+    stats = apply_tempo(project, rate, store, find_ffmpeg(project, args.ffmpeg))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:230: in apply_tempo
+    raw_total += duration_fn(raw)
+                 ^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x10be6f6a0>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_following_the_advice_reco0/store/ep-clone/p4-01.14724b8e91e1.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+___________ test_following_the_advice_recovers[missing+junk-neutral] ___________
+[gw3] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_following_the_advice_reco0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1097f6520>
+capsys = <_pytest.capture.CaptureFixture object at 0x109763770>
+harm = {'raw:p4-01': None, 'raw:p4-03': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an...an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 '}
+redo = {1, 3}, style = 'neutral'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+        err = ep.refused()
+        lines = err.splitlines()
+        for key, content in harm.items():  # 每个文件一行，坏了还是缺了
+            head = f"ERROR {'缺了' if content is None else '坏了'}：{files[key]}"
+>           assert sum(line.startswith(head) for line in lines) == 1, err
+E           AssertionError: ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_following_the_advice_reco0/store/ep-clone/p4-01.14724b8e91e1.mp3）：拒绝覆盖，先 `tts` 恢复或重配
+E             
+E           assert 0 == 1
+E            +  where 0 = sum(<generator object test_following_the_advice_recovers.<locals>.<genexpr> at 0x1098a7ae0>)
+
+tests/test_tempo_audio.py:587: AssertionError
+____________ test_following_the_advice_recovers[empty+junk-neutral] ____________
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_following_the_advice_reco0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10afc6190>
+capsys = <_pytest.capture.CaptureFixture object at 0x10af33cb0>
+harm = {'raw:p4-01': b'', 'raw:p4-03': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an ...an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 '}
+redo = {1, 3}, style = 'neutral'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+        err = ep.refused()
+        lines = err.splitlines()
+        for key, content in harm.items():  # 每个文件一行，坏了还是缺了
+            head = f"ERROR {'缺了' if content is None else '坏了'}：{files[key]}"
+>           assert sum(line.startswith(head) for line in lines) == 1, err
+E           AssertionError: ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_following_the_advice_reco0/store/ep-clone/p4-01.14724b8e91e1.mp3）：拒绝覆盖，先 `tts` 恢复或重配
+E             
+E           assert 0 == 1
+E            +  where 0 = sum(<generator object test_following_the_advice_recovers.<locals>.<genexpr> at 0x10afab840>)
+
+tests/test_tempo_audio.py:587: AssertionError
+_____________ test_following_the_advice_recovers[one-junk-neutral] _____________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_following_the_advice_reco0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b7b1f30>
+capsys = <_pytest.capture.CaptureFixture object at 0x10b71fa10>
+harm = {'raw:p4-02': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 '}
+redo = {2}, style = 'neutral'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:504: in refused
+    err = self.tempo()
+          ^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:311: in main
+    stats = apply_tempo(project, rate, store, find_ffmpeg(project, args.ffmpeg))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:230: in apply_tempo
+    raw_total += duration_fn(raw)
+                 ^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x10b815180>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_following_the_advice_reco0/store/ep-clone/p4-02.55a1af09acc8.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+_____________ test_following_the_advice_recovers[junk+junk-story] ______________
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_following_the_advice_reco1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10bf5c640>
+capsys = <_pytest.capture.CaptureFixture object at 0x10bf2e850>
+harm = {'raw:p4-01': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 '}
+redo = {1, 3}, style = 'story'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:504: in refused
+    err = self.tempo()
+          ^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:311: in main
+    stats = apply_tempo(project, rate, store, find_ffmpeg(project, args.ffmpeg))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:230: in apply_tempo
+    raw_total += duration_fn(raw)
+                 ^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x10bf8fac0>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_following_the_advice_reco1/store/ep-clone/p4-01.c7c3ac681e03.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+____________ test_following_the_advice_recovers[missing+junk-story] ____________
+[gw3] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_following_the_advice_reco1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1099116e0>
+capsys = <_pytest.capture.CaptureFixture object at 0x109869950>
+harm = {'raw:p4-01': None, 'raw:p4-03': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an...an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 '}
+redo = {1, 3}, style = 'story'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+        err = ep.refused()
+        lines = err.splitlines()
+        for key, content in harm.items():  # 每个文件一行，坏了还是缺了
+            head = f"ERROR {'缺了' if content is None else '坏了'}：{files[key]}"
+>           assert sum(line.startswith(head) for line in lines) == 1, err
+E           AssertionError: ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_following_the_advice_reco1/store/ep-clone/p4-01.c7c3ac681e03.mp3）：拒绝覆盖，先 `tts` 恢复或重配
+E             
+E           assert 0 == 1
+E            +  where 0 = sum(<generator object test_following_the_advice_recovers.<locals>.<genexpr> at 0x10990f920>)
+
+tests/test_tempo_audio.py:587: AssertionError
+_____________ test_following_the_advice_recovers[empty+junk-story] _____________
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_following_the_advice_reco1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b131480>
+capsys = <_pytest.capture.CaptureFixture object at 0x10b0f6710>
+harm = {'raw:p4-01': b'', 'raw:p4-03': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an ...an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 '}
+redo = {1, 3}, style = 'story'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+        err = ep.refused()
+        lines = err.splitlines()
+        for key, content in harm.items():  # 每个文件一行，坏了还是缺了
+            head = f"ERROR {'缺了' if content is None else '坏了'}：{files[key]}"
+>           assert sum(line.startswith(head) for line in lines) == 1, err
+E           AssertionError: ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_following_the_advice_reco1/store/ep-clone/p4-01.c7c3ac681e03.mp3）：拒绝覆盖，先 `tts` 恢复或重配
+E             
+E           assert 0 == 1
+E            +  where 0 = sum(<generator object test_following_the_advice_recovers.<locals>.<genexpr> at 0x10b0d2960>)
+
+tests/test_tempo_audio.py:587: AssertionError
+______________ test_following_the_advice_recovers[one-junk-story] ______________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_following_the_advice_reco1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b8d7820>
+capsys = <_pytest.capture.CaptureFixture object at 0x10b90a350>
+harm = {'raw:p4-02': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 '}
+redo = {2}, style = 'story'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:504: in refused
+    err = self.tempo()
+          ^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:311: in main
+    stats = apply_tempo(project, rate, store, find_ffmpeg(project, args.ffmpeg))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:230: in apply_tempo
+    raw_total += duration_fn(raw)
+                 ^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x10b973540>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_following_the_advice_reco1/store/ep-clone/p4-02.8fae9bfae6ff.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+__________ test_following_the_advice_recovers[junk+local-junk-story] ___________
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_following_the_advice_reco2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10c414170>
+capsys = <_pytest.capture.CaptureFixture object at 0x10be711d0>
+harm = {'raw:p4-02': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 '}
+redo = {2}, style = 'story'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:504: in refused
+    err = self.tempo()
+          ^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:311: in main
+    stats = apply_tempo(project, rate, store, find_ffmpeg(project, args.ffmpeg))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:230: in apply_tempo
+    raw_total += duration_fn(raw)
+                 ^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x10be6fe30>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_following_the_advice_reco2/store/ep-clone/p4-02.8fae9bfae6ff.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+___________ test_following_the_advice_recovers[junk+missing-neutral] ___________
+[gw3] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_following_the_advice_reco2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1099ac5f0>
+capsys = <_pytest.capture.CaptureFixture object at 0x10995e490>
+harm = {'raw:p4-01': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...ot an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 ', 'raw:p4-03': None}
+redo = {1, 3}, style = 'neutral'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:505: in refused
+    assert self.tempo("--check") == err != ""
+           ^^^^^^^^^^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:304: in main
+    problems = check_tempo(project, rate, store)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:277: in check_tempo
+    expect = duration_fn(_raw_take(store, slug, sid, digest)) / rate
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x1099bb280>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_following_the_advice_reco2/store/ep-clone/p4-01.14724b8e91e1.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+_____________ test_following_the_advice_recovers[all-junk-neutral] _____________
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_following_the_advice_reco2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b38c290>
+capsys = <_pytest.capture.CaptureFixture object at 0x10b0f6d50>
+harm = {'raw:p4-01': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 '}
+redo = {1, 2, 3, 4}, style = 'neutral'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:504: in refused
+    err = self.tempo()
+          ^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:311: in main
+    stats = apply_tempo(project, rate, store, find_ffmpeg(project, args.ffmpeg))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:230: in apply_tempo
+    raw_total += duration_fn(raw)
+                 ^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x10b2a2a40>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_following_the_advice_reco2/store/ep-clone/p4-01.14724b8e91e1.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+_________ test_following_the_advice_recovers[junk+local-junk-neutral] __________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_following_the_advice_reco2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10bc183b0>
+capsys = <_pytest.capture.CaptureFixture object at 0x10b825310>
+harm = {'raw:p4-02': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 '}
+redo = {2}, style = 'neutral'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:504: in refused
+    err = self.tempo()
+          ^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:311: in main
+    stats = apply_tempo(project, rate, store, find_ffmpeg(project, args.ffmpeg))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:230: in apply_tempo
+    raw_total += duration_fn(raw)
+                 ^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x10b87c3c0>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_following_the_advice_reco2/store/ep-clone/p4-02.55a1af09acc8.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+____________ test_following_the_advice_recovers[junk+missing-story] ____________
+[gw3] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_following_the_advice_reco3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1098ac7c0>
+capsys = <_pytest.capture.CaptureFixture object at 0x1099116e0>
+harm = {'raw:p4-01': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...ot an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 ', 'raw:p4-03': None}
+redo = {1, 3}, style = 'story'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:505: in refused
+    assert self.tempo("--check") == err != ""
+           ^^^^^^^^^^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:304: in main
+    problems = check_tempo(project, rate, store)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:277: in check_tempo
+    expect = duration_fn(_raw_take(store, slug, sid, digest)) / rate
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x1099ba360>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_following_the_advice_reco3/store/ep-clone/p4-01.c7c3ac681e03.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+___________ test_following_the_advice_recovers[junk+no-sha-neutral] ____________
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_following_the_advice_reco3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10bf1b790>
+capsys = <_pytest.capture.CaptureFixture object at 0x10bf5c9d0>
+harm = {'raw:p4-02': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...ot an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 ', 'sha:p4-02': None}
+redo = {2}, style = 'neutral'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+        err = ep.refused()
+        lines = err.splitlines()
+        for key, content in harm.items():  # 每个文件一行，坏了还是缺了
+            head = f"ERROR {'缺了' if content is None else '坏了'}：{files[key]}"
+>           assert sum(line.startswith(head) for line in lines) == 1, err
+E           AssertionError: ERROR 缺 p4-02.sha（该句未经 tts 落盘）：[Errno 2] No such file or directory: '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_following_the_advice_reco3/ep-clone/video/public/audio/p4-02.sha'
+E             
+E           assert 0 == 1
+E            +  where 0 = sum(<generator object test_following_the_advice_recovers.<locals>.<genexpr> at 0x10c065000>)
+
+tests/test_tempo_audio.py:587: AssertionError
+__________ test_following_the_advice_recovers[junk+junk-sha-neutral] ___________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_following_the_advice_reco3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b8fb570>
+capsys = <_pytest.capture.CaptureFixture object at 0x10b7b1350>
+harm = {'raw:p4-02': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 ', 'sha:p4-02': b'\xff'}
+redo = {2}, style = 'neutral'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:504: in refused
+    err = self.tempo()
+          ^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:311: in main
+    stats = apply_tempo(project, rate, store, find_ffmpeg(project, args.ffmpeg))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:194: in apply_tempo
+    digest = _digest_of(audio_dir, sid)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:173: in _digest_of
+    return sha.read_text(encoding="utf-8").strip()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.local/share/uv/python/cpython-3.14.10-macos-aarch64-none/lib/python3.14/pathlib/__init__.py:788: in read_text
+    return f.read()
+           ^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <encodings.utf_8.IncrementalDecoder object at 0x10bdf6bd0>
+input = b'\xff', final = True
+
+>   ???
+E   UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+
+<frozen codecs>:325: UnicodeDecodeError
+______________ test_following_the_advice_recovers[all-junk-story] ______________
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_following_the_advice_reco3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b07df20>
+capsys = <_pytest.capture.CaptureFixture object at 0x10b131480>
+harm = {'raw:p4-01': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 '}
+redo = {1, 2, 3, 4}, style = 'story'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:504: in refused
+    err = self.tempo()
+          ^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:311: in main
+    stats = apply_tempo(project, rate, store, find_ffmpeg(project, args.ffmpeg))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:230: in apply_tempo
+    raw_total += duration_fn(raw)
+                 ^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x10b02ad00>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_following_the_advice_reco3/store/ep-clone/p4-01.c7c3ac681e03.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+____________ test_following_the_advice_recovers[junk+no-sha-story] _____________
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_following_the_advice_reco4')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10bf1b240>
+capsys = <_pytest.capture.CaptureFixture object at 0x10bf5d220>
+harm = {'raw:p4-02': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...ot an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 ', 'sha:p4-02': None}
+redo = {2}, style = 'story'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+        err = ep.refused()
+        lines = err.splitlines()
+        for key, content in harm.items():  # 每个文件一行，坏了还是缺了
+            head = f"ERROR {'缺了' if content is None else '坏了'}：{files[key]}"
+>           assert sum(line.startswith(head) for line in lines) == 1, err
+E           AssertionError: ERROR 缺 p4-02.sha（该句未经 tts 落盘）：[Errno 2] No such file or directory: '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_following_the_advice_reco4/ep-clone/video/public/audio/p4-02.sha'
+E             
+E           assert 0 == 1
+E            +  where 0 = sum(<generator object test_following_the_advice_recovers.<locals>.<genexpr> at 0x10c065380>)
+
+tests/test_tempo_audio.py:587: AssertionError
+____________ test_following_the_advice_recovers[two-sidecars-story] ____________
+[gw3] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_following_the_advice_reco4')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10994b570>
+capsys = <_pytest.capture.CaptureFixture object at 0x109ef83e0>
+harm = {'raw.sha:p4-01': None, 'raw.sha:p4-03': b'0000000000000000000000000000000000000000'}
+redo = set(), style = 'story'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+        err = ep.refused()
+        lines = err.splitlines()
+        for key, content in harm.items():  # 每个文件一行，坏了还是缺了
+            head = f"ERROR {'缺了' if content is None else '坏了'}：{files[key]}"
+>           assert sum(line.startswith(head) for line in lines) == 1, err
+E           AssertionError: ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_following_the_advice_reco4/store/ep-clone/p4-01.c7c3ac681e03.mp3）：拒绝覆盖，先 `tts` 恢复或重配
+E             
+E           assert 0 == 1
+E            +  where 0 = sum(<generator object test_following_the_advice_recovers.<locals>.<genexpr> at 0x1099ed8c0>)
+
+tests/test_tempo_audio.py:587: AssertionError
+___________ test_following_the_advice_recovers[junk+junk-sha-story] ____________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_following_the_advice_reco4')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b8fb790>
+capsys = <_pytest.capture.CaptureFixture object at 0x10bb983e0>
+harm = {'raw:p4-02': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 ', 'sha:p4-02': b'\xff'}
+redo = {2}, style = 'story'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:504: in refused
+    err = self.tempo()
+          ^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:311: in main
+    stats = apply_tempo(project, rate, store, find_ffmpeg(project, args.ffmpeg))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:194: in apply_tempo
+    digest = _digest_of(audio_dir, sid)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:173: in _digest_of
+    return sha.read_text(encoding="utf-8").strip()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.local/share/uv/python/cpython-3.14.10-macos-aarch64-none/lib/python3.14/pathlib/__init__.py:788: in read_text
+    return f.read()
+           ^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <encodings.utf_8.IncrementalDecoder object at 0x10bdf74d0>
+input = b'\xff', final = True
+
+>   ???
+E   UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+
+<frozen codecs>:325: UnicodeDecodeError
+_____________ test_following_the_advice_recovers[two-local-story] ______________
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_following_the_advice_reco4')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b0eb680>
+capsys = <_pytest.capture.CaptureFixture object at 0x10b3642b0>
+harm = {'mp3:p4-01': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 ', 'mp3:p4-03': b''}
+redo = set(), style = 'story'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:504: in refused
+    err = self.tempo()
+          ^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:311: in main
+    stats = apply_tempo(project, rate, store, find_ffmpeg(project, args.ffmpeg))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:229: in apply_tempo
+    it["durationSec"] = round(duration_fn(mp3), 3)
+                              ^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x10b2a2db0>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_following_the_advice_reco4/ep-clone/video/public/audio/p4-01.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+_______ test_following_the_advice_recovers[missing+rest-no-sha-neutral] ________
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_following_the_advice_reco5')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b084b50>
+capsys = <_pytest.capture.CaptureFixture object at 0x10adb7770>
+harm = {'raw:p4-02': None, 'sha:p4-01': None, 'sha:p4-03': None, 'sha:p5-01': None}
+redo = {2}, style = 'neutral'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+        err = ep.refused()
+        lines = err.splitlines()
+        for key, content in harm.items():  # 每个文件一行，坏了还是缺了
+            head = f"ERROR {'缺了' if content is None else '坏了'}：{files[key]}"
+>           assert sum(line.startswith(head) for line in lines) == 1, err
+E           AssertionError: ERROR 缺 p4-01.sha（该句未经 tts 落盘）：[Errno 2] No such file or directory: '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_following_the_advice_reco5/ep-clone/video/public/audio/p4-01.sha'
+E             
+E           assert 0 == 1
+E            +  where 0 = sum(<generator object test_following_the_advice_recovers.<locals>.<genexpr> at 0x10b3b4820>)
+
+tests/test_tempo_audio.py:587: AssertionError
+________ test_following_the_advice_recovers[missing+rest-no-sha-story] _________
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_following_the_advice_reco5')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10bf5b350>
+capsys = <_pytest.capture.CaptureFixture object at 0x10be8c710>
+harm = {'raw:p4-02': None, 'sha:p4-01': None, 'sha:p4-03': None, 'sha:p5-01': None}
+redo = {2}, style = 'story'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+        err = ep.refused()
+        lines = err.splitlines()
+        for key, content in harm.items():  # 每个文件一行，坏了还是缺了
+            head = f"ERROR {'缺了' if content is None else '坏了'}：{files[key]}"
+>           assert sum(line.startswith(head) for line in lines) == 1, err
+E           AssertionError: ERROR 缺 p4-01.sha（该句未经 tts 落盘）：[Errno 2] No such file or directory: '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_following_the_advice_reco5/ep-clone/video/public/audio/p4-01.sha'
+E             
+E           assert 0 == 1
+E            +  where 0 = sum(<generator object test_following_the_advice_recovers.<locals>.<genexpr> at 0x10c0658c0>)
+
+tests/test_tempo_audio.py:587: AssertionError
+___________ test_following_the_advice_recovers[two-sidecars-neutral] ___________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_following_the_advice_reco5')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b93fc50>
+capsys = <_pytest.capture.CaptureFixture object at 0x10b83c830>
+harm = {'raw.sha:p4-01': None, 'raw.sha:p4-03': b'0000000000000000000000000000000000000000'}
+redo = set(), style = 'neutral'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+        err = ep.refused()
+        lines = err.splitlines()
+        for key, content in harm.items():  # 每个文件一行，坏了还是缺了
+            head = f"ERROR {'缺了' if content is None else '坏了'}：{files[key]}"
+>           assert sum(line.startswith(head) for line in lines) == 1, err
+E           AssertionError: ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_following_the_advice_reco5/store/ep-clone/p4-01.14724b8e91e1.mp3）：拒绝覆盖，先 `tts` 恢复或重配
+E             
+E           assert 0 == 1
+E            +  where 0 = sum(<generator object test_following_the_advice_recovers.<locals>.<genexpr> at 0x10bb80ba0>)
+
+tests/test_tempo_audio.py:587: AssertionError
+____________ test_following_the_advice_recovers[two-local-neutral] _____________
+[gw3] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_following_the_advice_reco5')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x109a8ca50>
+capsys = <_pytest.capture.CaptureFixture object at 0x1099ad250>
+harm = {'mp3:p4-01': b'not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not...not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 not an mp3 ', 'mp3:p4-03': b''}
+redo = set(), style = 'neutral'
+
+    @pytest.mark.parametrize("style", ["neutral", "story"])
+    @pytest.mark.parametrize(
+        ("harm", "redo"),
+        [
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": None, "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            ({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None}, {1, 3}),
+            ({"raw:p4-01": b"", "raw:p4-03": BROKEN_MP3}, {1, 3}),
+            (dict.fromkeys(EVERY_RAW, BROKEN_MP3), {1, 2, 3, 4}),
+            ({"raw:p4-02": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "mp3:p5-01": BROKEN_MP3}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": None}, {2}),
+            ({"raw:p4-02": BROKEN_MP3, "sha:p4-02": b"\xff"}, {2}),
+            ({"raw.sha:p4-01": None, "raw.sha:p4-03": b"0" * 40}, set()),
+            ({"mp3:p4-01": BROKEN_MP3, "mp3:p4-03": b""}, set()),
+            (
+                {"raw:p4-02": None}
+                | dict.fromkeys(("sha:p4-01", "sha:p4-03", "sha:p5-01")),
+                {2},
+            ),
+        ],
+        ids=[
+            "junk+junk",
+            "missing+junk",
+            "junk+missing",
+            "empty+junk",
+            "all-junk",
+            "one-junk",
+            "junk+local-junk",
+            "junk+no-sha",
+            "junk+junk-sha",
+            "two-sidecars",
+            "two-local",
+            "missing+rest-no-sha",
+        ],
+    )
+    def test_following_the_advice_recovers(
+        tmp_path, monkeypatch, capsys, harm, redo, style
+    ):
+        """坏几句都一次列全，照报错做一遍就好（I-151：原先只报头一句，照做完 `tts` 崩在后一句、
+        不带文件名，再跑又只报头一句）。story 档重录的是整块，同块别的句子也要重新加速。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, style)
+        files = ep.harm(harm)
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:583: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:504: in refused
+    err = self.tempo()
+          ^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:311: in main
+    stats = apply_tempo(project, rate, store, find_ffmpeg(project, args.ffmpeg))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:229: in apply_tempo
+    it["durationSec"] = round(duration_fn(mp3), 3)
+                              ^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x109a70730>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_following_the_advice_reco5/ep-clone/video/public/audio/p4-01.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+________ test_mp3_without_marker_is_kept_only_when_still_raw[not-sped] _________
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_mp3_without_marker_is_kep0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10bf5be50>
+capsys = <_pytest.capture.CaptureFixture object at 0x10c004050>
+state = 'not-sped'
+
+    @pytest.mark.parametrize("state", ["not-sped", "restored", "all-wiped", "two-wiped"])
+    def test_mp3_without_marker_is_kept_only_when_still_raw(
+        tmp_path, monkeypatch, capsys, state
+    ):
+        """没有 .tempo 的句子分两种。还没加过速的，集里这份是仅存的好录音，留给 `tts` 补库就不用
+        重录；标记被人删掉的，那份已经加过速，留着会被当成 raw 存进库。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, sped=state != "not-sped")
+        if state == "restored":  # `tts` 从库里拿回来的两句，别的句子都加过速
+            for sid in ("p4-01", "p4-02"):
+                ep.file(f"mp3:{sid}").unlink()
+                ep.file(f"tempo:{sid}").unlink()
+            ep.tts()
+        elif state != "not-sped":
+            for mark in ep.audio.glob(
+                "*.tempo" if state == "all-wiped" else "p4-0[12].tempo"
+            ):
+                mark.unlink()
+        ep.harm({"raw:p4-01": BROKEN_MP3, "raw:p4-02": None, "mp3:p5-01": BROKEN_MP3})
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:619: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_tempo_audio.Episode object at 0x10c004160>
+
+    def refused(self) -> str:
+        """提速和 --check 报同一份错，public/audio 和库都不动。"""
+        roots = (self.audio, self.store)
+        snap = lambda: {p: p.read_bytes() for r in roots for p in r.rglob("*.*")}  # noqa: E731
+        before = snap()
+        err = self.tempo()
+>       assert self.tempo("--check") == err != ""
+E       AssertionError: assert 'FAIL p4-01: ...速率已变，重跑本脚本）\n' == 'ERROR tts-st...`tts` 恢复或重配\n'
+E         
+E         - ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_mp3_without_marker_is_kep0/store/ep-clone/p4-02.55a1af09acc8.mp3）：拒绝覆盖，先 `tts` 恢复或重配
+E         + FAIL p4-01: 标记 None ≠ '1.25:14724b8e91e1'（未加速或速率已变，重跑本脚本）
+E         + FAIL p4-02: 标记 None ≠ '1.25:55a1af09acc8'（未加速或速率已变，重跑本脚本）
+E         + FAIL p4-03: 标记 None ≠ '1.25:8524fbd0ab3b'（未加速或速率已变，重跑本脚本）
+E         + FAIL p5-01: 标记 None ≠ '1.25:cd5d7eebb0f6'（未加速或速率已变，重跑本脚本）
+
+tests/test_tempo_audio.py:505: AssertionError
+__________ test_whole_episode_missing_never_advises_deleting[renamed] __________
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_whole_episode_missing_nev0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b102450>
+capsys = <_pytest.capture.CaptureFixture object at 0x10b0ebce0>, why = 'renamed'
+
+    @pytest.mark.parametrize("why", WHOLE_MISSING)
+    def test_whole_episode_missing_never_advises_deleting(
+        tmp_path, monkeypatch, capsys, why
+    ):
+        """整集的 raw 都摸不到，多半是找错了地方：只叫人核对，一句删文件的话都没有（I-151：原先叫人
+        删光整集已加速的配音再重配）。找对地方就好，一句都不重录。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, sped=why != "never-stored")
+        shas = {p: p.read_bytes() for p in ep.audio.glob("*.sha")}
+        shut = {"root-shut": ep.store}.get(why, ep.shelf)
+        mode = {"unreadable": 0o000, "root-shut": 0o000, "no-enter": 0o400}.get(why)
+        if why == "env-unset":  # 退回默认目录，那里没有这一集
+            monkeypatch.setenv("HOME", str(tmp_path / "home"))
+            monkeypatch.delenv("VIBE_VIDEO_TTS_STORE")
+        elif why == "never-stored":  # 比如带 --no-store 配的
+            shutil.rmtree(ep.store)
+        elif mode is None:  # 库里还是旧叶名
+            ep.shelf.rename(ep.store / "old-name")
+        # 没有 .sha 就没有摘要可查，照样要认得出是整集找不到
+        if why == "new-worktree":  # 集里什么都没有，只剩入了库的 manifest
+            for path in ep.audio.glob("p*"):
+                path.unlink()
+        elif why == "empty-shelf":
+            ep.shelf.mkdir()
+        if why in ("no-sha", "root-shut", "empty-shelf"):
+            for path in shas if why != "root-shut" else [ep.audio / "p4-02.sha"]:
+                path.unlink()
+        elif why == "junk-sha":
+            for path in shas:
+                path.write_bytes(b"\xff")
+        if mode is not None:
+            shut.chmod(mode)
+            if os.access(shut, os.R_OK | os.X_OK):
+                pytest.skip("root 不受目录权限约束")
+        try:
+            err = [ep.tempo(), ep.tempo("--check")]
+        finally:
+            if mode is not None:
+                shut.chmod(0o755)
+        lines = err[0].splitlines()
+>       assert err[0] == err[1] and len(lines) == (4 if why == "junk-sha" else 3), err
+E       AssertionError: ['ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/p...ang/pytest-3395/popen-gw2/test_whole_episode_missing_nev0/store/ep-clone/p4-01.14724b8e91e1.mp3）：拒绝覆盖，先 `tts` 恢复或重配
+E         ']
+E       assert ('ERROR tts-st...u91cd\u914d\n' == 'ERROR tts-st...u91cd\u914d\n'
+E         
+E         Skipping 204 identical leading characters in diff, use -v to show
+E           tts` 恢复或重配 and 1 == 3)
+E        +  where 1 = len(['ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_whole_episode_missing_nev0/store/ep-clone/p4-01.14724b8e91e1.mp3）：拒绝覆盖，先 `tts` 恢复或重配'])
+
+tests/test_tempo_audio.py:683: AssertionError
+________ test_whole_episode_missing_never_advises_deleting[unreadable] _________
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_whole_episode_missing_nev0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10beeb200>
+capsys = <_pytest.capture.CaptureFixture object at 0x10c004380>
+why = 'unreadable'
+
+    @pytest.mark.parametrize("why", WHOLE_MISSING)
+    def test_whole_episode_missing_never_advises_deleting(
+        tmp_path, monkeypatch, capsys, why
+    ):
+        """整集的 raw 都摸不到，多半是找错了地方：只叫人核对，一句删文件的话都没有（I-151：原先叫人
+        删光整集已加速的配音再重配）。找对地方就好，一句都不重录。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, sped=why != "never-stored")
+        shas = {p: p.read_bytes() for p in ep.audio.glob("*.sha")}
+        shut = {"root-shut": ep.store}.get(why, ep.shelf)
+        mode = {"unreadable": 0o000, "root-shut": 0o000, "no-enter": 0o400}.get(why)
+        if why == "env-unset":  # 退回默认目录，那里没有这一集
+            monkeypatch.setenv("HOME", str(tmp_path / "home"))
+            monkeypatch.delenv("VIBE_VIDEO_TTS_STORE")
+        elif why == "never-stored":  # 比如带 --no-store 配的
+            shutil.rmtree(ep.store)
+        elif mode is None:  # 库里还是旧叶名
+            ep.shelf.rename(ep.store / "old-name")
+        # 没有 .sha 就没有摘要可查，照样要认得出是整集找不到
+        if why == "new-worktree":  # 集里什么都没有，只剩入了库的 manifest
+            for path in ep.audio.glob("p*"):
+                path.unlink()
+        elif why == "empty-shelf":
+            ep.shelf.mkdir()
+        if why in ("no-sha", "root-shut", "empty-shelf"):
+            for path in shas if why != "root-shut" else [ep.audio / "p4-02.sha"]:
+                path.unlink()
+        elif why == "junk-sha":
+            for path in shas:
+                path.write_bytes(b"\xff")
+        if mode is not None:
+            shut.chmod(mode)
+            if os.access(shut, os.R_OK | os.X_OK):
+                pytest.skip("root 不受目录权限约束")
+        try:
+            err = [ep.tempo(), ep.tempo("--check")]
+        finally:
+            if mode is not None:
+                shut.chmod(0o755)
+        lines = err[0].splitlines()
+>       assert err[0] == err[1] and len(lines) == (4 if why == "junk-sha" else 3), err
+E       AssertionError: ['ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/p...ang/pytest-3395/popen-gw0/test_whole_episode_missing_nev0/store/ep-clone/p4-01.14724b8e91e1.mp3）：拒绝覆盖，先 `tts` 恢复或重配
+E         ']
+E       assert ('ERROR tts-st...u91cd\u914d\n' == 'ERROR tts-st...u91cd\u914d\n'
+E         
+E         Skipping 204 identical leading characters in diff, use -v to show
+E           tts` 恢复或重配 and 1 == 3)
+E        +  where 1 = len(['ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_whole_episode_missing_nev0/store/ep-clone/p4-01.14724b8e91e1.mp3）：拒绝覆盖，先 `tts` 恢复或重配'])
+
+tests/test_tempo_audio.py:683: AssertionError
+________ test_mp3_without_marker_is_kept_only_when_still_raw[two-wiped] ________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_mp3_without_marker_is_kep0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10bbd0750>
+capsys = <_pytest.capture.CaptureFixture object at 0x10bba4050>
+state = 'two-wiped'
+
+    @pytest.mark.parametrize("state", ["not-sped", "restored", "all-wiped", "two-wiped"])
+    def test_mp3_without_marker_is_kept_only_when_still_raw(
+        tmp_path, monkeypatch, capsys, state
+    ):
+        """没有 .tempo 的句子分两种。还没加过速的，集里这份是仅存的好录音，留给 `tts` 补库就不用
+        重录；标记被人删掉的，那份已经加过速，留着会被当成 raw 存进库。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, sped=state != "not-sped")
+        if state == "restored":  # `tts` 从库里拿回来的两句，别的句子都加过速
+            for sid in ("p4-01", "p4-02"):
+                ep.file(f"mp3:{sid}").unlink()
+                ep.file(f"tempo:{sid}").unlink()
+            ep.tts()
+        elif state != "not-sped":
+            for mark in ep.audio.glob(
+                "*.tempo" if state == "all-wiped" else "p4-0[12].tempo"
+            ):
+                mark.unlink()
+        ep.harm({"raw:p4-01": BROKEN_MP3, "raw:p4-02": None, "mp3:p5-01": BROKEN_MP3})
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:619: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:505: in refused
+    assert self.tempo("--check") == err != ""
+           ^^^^^^^^^^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:304: in main
+    problems = check_tempo(project, rate, store)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:272: in check_tempo
+    actual = duration_fn(mp3)
+             ^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x10bc007e0>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_mp3_without_marker_is_kep0/ep-clone/video/public/audio/p5-01.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+________ test_mp3_without_marker_is_kept_only_when_still_raw[restored] _________
+[gw3] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_mp3_without_marker_is_kep0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10992b350>
+capsys = <_pytest.capture.CaptureFixture object at 0x10994b570>
+state = 'restored'
+
+    @pytest.mark.parametrize("state", ["not-sped", "restored", "all-wiped", "two-wiped"])
+    def test_mp3_without_marker_is_kept_only_when_still_raw(
+        tmp_path, monkeypatch, capsys, state
+    ):
+        """没有 .tempo 的句子分两种。还没加过速的，集里这份是仅存的好录音，留给 `tts` 补库就不用
+        重录；标记被人删掉的，那份已经加过速，留着会被当成 raw 存进库。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, sped=state != "not-sped")
+        if state == "restored":  # `tts` 从库里拿回来的两句，别的句子都加过速
+            for sid in ("p4-01", "p4-02"):
+                ep.file(f"mp3:{sid}").unlink()
+                ep.file(f"tempo:{sid}").unlink()
+            ep.tts()
+        elif state != "not-sped":
+            for mark in ep.audio.glob(
+                "*.tempo" if state == "all-wiped" else "p4-0[12].tempo"
+            ):
+                mark.unlink()
+        ep.harm({"raw:p4-01": BROKEN_MP3, "raw:p4-02": None, "mp3:p5-01": BROKEN_MP3})
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:619: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:505: in refused
+    assert self.tempo("--check") == err != ""
+           ^^^^^^^^^^^^^^^^^^^^^
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:304: in main
+    problems = check_tempo(project, rate, store)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:272: in check_tempo
+    actual = duration_fn(mp3)
+             ^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x109a70d60>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_mp3_without_marker_is_kep0/ep-clone/video/public/audio/p5-01.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+_______ test_whole_episode_missing_never_advises_deleting[never-stored] ________
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_whole_episode_missing_nev1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10beebc50>
+capsys = <_pytest.capture.CaptureFixture object at 0x10bfd5550>
+why = 'never-stored'
+
+    @pytest.mark.parametrize("why", WHOLE_MISSING)
+    def test_whole_episode_missing_never_advises_deleting(
+        tmp_path, monkeypatch, capsys, why
+    ):
+        """整集的 raw 都摸不到，多半是找错了地方：只叫人核对，一句删文件的话都没有（I-151：原先叫人
+        删光整集已加速的配音再重配）。找对地方就好，一句都不重录。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, sped=why != "never-stored")
+        shas = {p: p.read_bytes() for p in ep.audio.glob("*.sha")}
+        shut = {"root-shut": ep.store}.get(why, ep.shelf)
+        mode = {"unreadable": 0o000, "root-shut": 0o000, "no-enter": 0o400}.get(why)
+        if why == "env-unset":  # 退回默认目录，那里没有这一集
+            monkeypatch.setenv("HOME", str(tmp_path / "home"))
+            monkeypatch.delenv("VIBE_VIDEO_TTS_STORE")
+        elif why == "never-stored":  # 比如带 --no-store 配的
+            shutil.rmtree(ep.store)
+        elif mode is None:  # 库里还是旧叶名
+            ep.shelf.rename(ep.store / "old-name")
+        # 没有 .sha 就没有摘要可查，照样要认得出是整集找不到
+        if why == "new-worktree":  # 集里什么都没有，只剩入了库的 manifest
+            for path in ep.audio.glob("p*"):
+                path.unlink()
+        elif why == "empty-shelf":
+            ep.shelf.mkdir()
+        if why in ("no-sha", "root-shut", "empty-shelf"):
+            for path in shas if why != "root-shut" else [ep.audio / "p4-02.sha"]:
+                path.unlink()
+        elif why == "junk-sha":
+            for path in shas:
+                path.write_bytes(b"\xff")
+        if mode is not None:
+            shut.chmod(mode)
+            if os.access(shut, os.R_OK | os.X_OK):
+                pytest.skip("root 不受目录权限约束")
+        try:
+            err = [ep.tempo(), ep.tempo("--check")]
+        finally:
+            if mode is not None:
+                shut.chmod(0o755)
+        lines = err[0].splitlines()
+>       assert err[0] == err[1] and len(lines) == (4 if why == "junk-sha" else 3), err
+E       AssertionError: ['ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/p...AIL p4-03: 标记 None ≠ '1.25:8524fbd0ab3b'（未加速或速率已变，重跑本脚本）
+E         FAIL p5-01: 标记 None ≠ '1.25:cd5d7eebb0f6'（未加速或速率已变，重跑本脚本）
+E         "]
+E       assert ('ERROR tts-st...`tts` 恢复或重配\n' == 'FAIL p4-01: ...速率已变，重跑本脚本）\n'
+E         
+E         + ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_whole_episode_missing_nev1/store/ep-clone/p4-01.14724b8e91e1.mp3）：拒绝覆盖，先 `tts` 恢复或重配
+E         - FAIL p4-01: 标记 None ≠ '1.25:14724b8e91e1'（未加速或速率已变，重跑本脚本）
+E         - FAIL p4-02: 标记 None ≠ '1.25:55a1af09acc8'（未加速或速率已变，重跑本脚本）
+E         - FAIL p4-03: 标记 None ≠ '1.25:8524fbd0ab3b'（未加速或速率已变，重跑本脚本）
+E         - FAIL p5-01: 标记 None ≠ '1.25:cd5d7eebb0f6'（未加速或速率已变，重跑本脚本）)
+
+tests/test_tempo_audio.py:683: AssertionError
+_________ test_whole_episode_missing_never_advises_deleting[no-enter] __________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_whole_episode_missing_nev0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b7f5e50>
+capsys = <_pytest.capture.CaptureFixture object at 0x10b8fb790>
+why = 'no-enter'
+
+    @pytest.mark.parametrize("why", WHOLE_MISSING)
+    def test_whole_episode_missing_never_advises_deleting(
+        tmp_path, monkeypatch, capsys, why
+    ):
+        """整集的 raw 都摸不到，多半是找错了地方：只叫人核对，一句删文件的话都没有（I-151：原先叫人
+        删光整集已加速的配音再重配）。找对地方就好，一句都不重录。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, sped=why != "never-stored")
+        shas = {p: p.read_bytes() for p in ep.audio.glob("*.sha")}
+        shut = {"root-shut": ep.store}.get(why, ep.shelf)
+        mode = {"unreadable": 0o000, "root-shut": 0o000, "no-enter": 0o400}.get(why)
+        if why == "env-unset":  # 退回默认目录，那里没有这一集
+            monkeypatch.setenv("HOME", str(tmp_path / "home"))
+            monkeypatch.delenv("VIBE_VIDEO_TTS_STORE")
+        elif why == "never-stored":  # 比如带 --no-store 配的
+            shutil.rmtree(ep.store)
+        elif mode is None:  # 库里还是旧叶名
+            ep.shelf.rename(ep.store / "old-name")
+        # 没有 .sha 就没有摘要可查，照样要认得出是整集找不到
+        if why == "new-worktree":  # 集里什么都没有，只剩入了库的 manifest
+            for path in ep.audio.glob("p*"):
+                path.unlink()
+        elif why == "empty-shelf":
+            ep.shelf.mkdir()
+        if why in ("no-sha", "root-shut", "empty-shelf"):
+            for path in shas if why != "root-shut" else [ep.audio / "p4-02.sha"]:
+                path.unlink()
+        elif why == "junk-sha":
+            for path in shas:
+                path.write_bytes(b"\xff")
+        if mode is not None:
+            shut.chmod(mode)
+            if os.access(shut, os.R_OK | os.X_OK):
+                pytest.skip("root 不受目录权限约束")
+        try:
+            err = [ep.tempo(), ep.tempo("--check")]
+        finally:
+            if mode is not None:
+                shut.chmod(0o755)
+        lines = err[0].splitlines()
+>       assert err[0] == err[1] and len(lines) == (4 if why == "junk-sha" else 3), err
+E       AssertionError: ['ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/p...ang/pytest-3395/popen-gw1/test_whole_episode_missing_nev0/store/ep-clone/p4-01.14724b8e91e1.mp3）：拒绝覆盖，先 `tts` 恢复或重配
+E         ']
+E       assert ('ERROR tts-st...u91cd\u914d\n' == 'ERROR tts-st...u91cd\u914d\n'
+E         
+E         Skipping 204 identical leading characters in diff, use -v to show
+E           tts` 恢复或重配 and 1 == 3)
+E        +  where 1 = len(['ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_whole_episode_missing_nev0/store/ep-clone/p4-01.14724b8e91e1.mp3）：拒绝覆盖，先 `tts` 恢复或重配'])
+
+tests/test_tempo_audio.py:683: AssertionError
+_________ test_whole_episode_missing_never_advises_deleting[env-unset] _________
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_whole_episode_missing_nev1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b0c1a90>
+capsys = <_pytest.capture.CaptureFixture object at 0x10b3c8380>
+why = 'env-unset'
+
+    @pytest.mark.parametrize("why", WHOLE_MISSING)
+    def test_whole_episode_missing_never_advises_deleting(
+        tmp_path, monkeypatch, capsys, why
+    ):
+        """整集的 raw 都摸不到，多半是找错了地方：只叫人核对，一句删文件的话都没有（I-151：原先叫人
+        删光整集已加速的配音再重配）。找对地方就好，一句都不重录。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, sped=why != "never-stored")
+        shas = {p: p.read_bytes() for p in ep.audio.glob("*.sha")}
+        shut = {"root-shut": ep.store}.get(why, ep.shelf)
+        mode = {"unreadable": 0o000, "root-shut": 0o000, "no-enter": 0o400}.get(why)
+        if why == "env-unset":  # 退回默认目录，那里没有这一集
+            monkeypatch.setenv("HOME", str(tmp_path / "home"))
+            monkeypatch.delenv("VIBE_VIDEO_TTS_STORE")
+        elif why == "never-stored":  # 比如带 --no-store 配的
+            shutil.rmtree(ep.store)
+        elif mode is None:  # 库里还是旧叶名
+            ep.shelf.rename(ep.store / "old-name")
+        # 没有 .sha 就没有摘要可查，照样要认得出是整集找不到
+        if why == "new-worktree":  # 集里什么都没有，只剩入了库的 manifest
+            for path in ep.audio.glob("p*"):
+                path.unlink()
+        elif why == "empty-shelf":
+            ep.shelf.mkdir()
+        if why in ("no-sha", "root-shut", "empty-shelf"):
+            for path in shas if why != "root-shut" else [ep.audio / "p4-02.sha"]:
+                path.unlink()
+        elif why == "junk-sha":
+            for path in shas:
+                path.write_bytes(b"\xff")
+        if mode is not None:
+            shut.chmod(mode)
+            if os.access(shut, os.R_OK | os.X_OK):
+                pytest.skip("root 不受目录权限约束")
+        try:
+            err = [ep.tempo(), ep.tempo("--check")]
+        finally:
+            if mode is not None:
+                shut.chmod(0o755)
+        lines = err[0].splitlines()
+>       assert err[0] == err[1] and len(lines) == (4 if why == "junk-sha" else 3), err
+E       AssertionError: ['ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/p...sing_nev1/home/Library/Application Support/vibe-video/tts-store/ep-clone/p4-01.14724b8e91e1.mp3）：拒绝覆盖，先 `tts` 恢复或重配
+E         ']
+E       assert ('ERROR tts-st...u91cd\u914d\n' == 'ERROR tts-st...u91cd\u914d\n'
+E         
+E         Skipping 252 identical leading characters in diff, use -v to show
+E           tts` 恢复或重配 and 1 == 3)
+E        +  where 1 = len(['ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/p...issing_nev1/home/Library/Application Support/vibe-video/tts-store/ep-clone/p4-01.14724b8e91e1.mp3）：拒绝覆盖，先 `tts` 恢复或重配'])
+
+tests/test_tempo_audio.py:683: AssertionError
+________ test_mp3_without_marker_is_kept_only_when_still_raw[all-wiped] ________
+[gw3] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_mp3_without_marker_is_kep1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1098ea210>
+capsys = <_pytest.capture.CaptureFixture object at 0x1098ac6b0>
+state = 'all-wiped'
+
+    @pytest.mark.parametrize("state", ["not-sped", "restored", "all-wiped", "two-wiped"])
+    def test_mp3_without_marker_is_kept_only_when_still_raw(
+        tmp_path, monkeypatch, capsys, state
+    ):
+        """没有 .tempo 的句子分两种。还没加过速的，集里这份是仅存的好录音，留给 `tts` 补库就不用
+        重录；标记被人删掉的，那份已经加过速，留着会被当成 raw 存进库。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, sped=state != "not-sped")
+        if state == "restored":  # `tts` 从库里拿回来的两句，别的句子都加过速
+            for sid in ("p4-01", "p4-02"):
+                ep.file(f"mp3:{sid}").unlink()
+                ep.file(f"tempo:{sid}").unlink()
+            ep.tts()
+        elif state != "not-sped":
+            for mark in ep.audio.glob(
+                "*.tempo" if state == "all-wiped" else "p4-0[12].tempo"
+            ):
+                mark.unlink()
+        ep.harm({"raw:p4-01": BROKEN_MP3, "raw:p4-02": None, "mp3:p5-01": BROKEN_MP3})
+>       err = ep.refused()
+              ^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:619: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_tempo_audio.Episode object at 0x109aac270>
+
+    def refused(self) -> str:
+        """提速和 --check 报同一份错，public/audio 和库都不动。"""
+        roots = (self.audio, self.store)
+        snap = lambda: {p: p.read_bytes() for r in roots for p in r.rglob("*.*")}  # noqa: E731
+        before = snap()
+        err = self.tempo()
+>       assert self.tempo("--check") == err != ""
+E       AssertionError: assert 'FAIL p4-01: ...速率已变，重跑本脚本）\n' == 'ERROR tts-st...`tts` 恢复或重配\n'
+E         
+E         - ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_mp3_without_marker_is_kep1/store/ep-clone/p4-02.55a1af09acc8.mp3）：拒绝覆盖，先 `tts` 恢复或重配
+E         + FAIL p4-01: 标记 None ≠ '1.25:14724b8e91e1'（未加速或速率已变，重跑本脚本）
+E         + FAIL p4-02: 标记 None ≠ '1.25:55a1af09acc8'（未加速或速率已变，重跑本脚本）
+E         + FAIL p4-03: 标记 None ≠ '1.25:8524fbd0ab3b'（未加速或速率已变，重跑本脚本）
+E         + FAIL p5-01: 标记 None ≠ '1.25:cd5d7eebb0f6'（未加速或速率已变，重跑本脚本）
+
+tests/test_tempo_audio.py:505: AssertionError
+_________ test_whole_episode_missing_never_advises_deleting[junk-sha] __________
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_whole_episode_missing_nev2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10c0667b0>
+capsys = <_pytest.capture.CaptureFixture object at 0x10bfd6150>
+why = 'junk-sha'
+
+    @pytest.mark.parametrize("why", WHOLE_MISSING)
+    def test_whole_episode_missing_never_advises_deleting(
+        tmp_path, monkeypatch, capsys, why
+    ):
+        """整集的 raw 都摸不到，多半是找错了地方：只叫人核对，一句删文件的话都没有（I-151：原先叫人
+        删光整集已加速的配音再重配）。找对地方就好，一句都不重录。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, sped=why != "never-stored")
+        shas = {p: p.read_bytes() for p in ep.audio.glob("*.sha")}
+        shut = {"root-shut": ep.store}.get(why, ep.shelf)
+        mode = {"unreadable": 0o000, "root-shut": 0o000, "no-enter": 0o400}.get(why)
+        if why == "env-unset":  # 退回默认目录，那里没有这一集
+            monkeypatch.setenv("HOME", str(tmp_path / "home"))
+            monkeypatch.delenv("VIBE_VIDEO_TTS_STORE")
+        elif why == "never-stored":  # 比如带 --no-store 配的
+            shutil.rmtree(ep.store)
+        elif mode is None:  # 库里还是旧叶名
+            ep.shelf.rename(ep.store / "old-name")
+        # 没有 .sha 就没有摘要可查，照样要认得出是整集找不到
+        if why == "new-worktree":  # 集里什么都没有，只剩入了库的 manifest
+            for path in ep.audio.glob("p*"):
+                path.unlink()
+        elif why == "empty-shelf":
+            ep.shelf.mkdir()
+        if why in ("no-sha", "root-shut", "empty-shelf"):
+            for path in shas if why != "root-shut" else [ep.audio / "p4-02.sha"]:
+                path.unlink()
+        elif why == "junk-sha":
+            for path in shas:
+                path.write_bytes(b"\xff")
+        if mode is not None:
+            shut.chmod(mode)
+            if os.access(shut, os.R_OK | os.X_OK):
+                pytest.skip("root 不受目录权限约束")
+        try:
+>           err = [ep.tempo(), ep.tempo("--check")]
+                   ^^^^^^^^^^
+
+tests/test_tempo_audio.py:678: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:311: in main
+    stats = apply_tempo(project, rate, store, find_ffmpeg(project, args.ffmpeg))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:194: in apply_tempo
+    digest = _digest_of(audio_dir, sid)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:173: in _digest_of
+    return sha.read_text(encoding="utf-8").strip()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.local/share/uv/python/cpython-3.14.10-macos-aarch64-none/lib/python3.14/pathlib/__init__.py:788: in read_text
+    return f.read()
+           ^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <encodings.utf_8.IncrementalDecoder object at 0x10c49e750>
+input = b'\xff', final = True
+
+>   ???
+E   UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+
+<frozen codecs>:325: UnicodeDecodeError
+__________ test_whole_episode_missing_never_advises_deleting[no-sha] ___________
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_whole_episode_missing_nev2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b0c36b0>
+capsys = <_pytest.capture.CaptureFixture object at 0x10b2c8e50>, why = 'no-sha'
+
+    @pytest.mark.parametrize("why", WHOLE_MISSING)
+    def test_whole_episode_missing_never_advises_deleting(
+        tmp_path, monkeypatch, capsys, why
+    ):
+        """整集的 raw 都摸不到，多半是找错了地方：只叫人核对，一句删文件的话都没有（I-151：原先叫人
+        删光整集已加速的配音再重配）。找对地方就好，一句都不重录。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, sped=why != "never-stored")
+        shas = {p: p.read_bytes() for p in ep.audio.glob("*.sha")}
+        shut = {"root-shut": ep.store}.get(why, ep.shelf)
+        mode = {"unreadable": 0o000, "root-shut": 0o000, "no-enter": 0o400}.get(why)
+        if why == "env-unset":  # 退回默认目录，那里没有这一集
+            monkeypatch.setenv("HOME", str(tmp_path / "home"))
+            monkeypatch.delenv("VIBE_VIDEO_TTS_STORE")
+        elif why == "never-stored":  # 比如带 --no-store 配的
+            shutil.rmtree(ep.store)
+        elif mode is None:  # 库里还是旧叶名
+            ep.shelf.rename(ep.store / "old-name")
+        # 没有 .sha 就没有摘要可查，照样要认得出是整集找不到
+        if why == "new-worktree":  # 集里什么都没有，只剩入了库的 manifest
+            for path in ep.audio.glob("p*"):
+                path.unlink()
+        elif why == "empty-shelf":
+            ep.shelf.mkdir()
+        if why in ("no-sha", "root-shut", "empty-shelf"):
+            for path in shas if why != "root-shut" else [ep.audio / "p4-02.sha"]:
+                path.unlink()
+        elif why == "junk-sha":
+            for path in shas:
+                path.write_bytes(b"\xff")
+        if mode is not None:
+            shut.chmod(mode)
+            if os.access(shut, os.R_OK | os.X_OK):
+                pytest.skip("root 不受目录权限约束")
+        try:
+            err = [ep.tempo(), ep.tempo("--check")]
+        finally:
+            if mode is not None:
+                shut.chmod(0o755)
+        lines = err[0].splitlines()
+>       assert err[0] == err[1] and len(lines) == (4 if why == "junk-sha" else 3), err
+E       AssertionError: ["ERROR 缺 p4-01.sha（该句未经 tts 落盘）：[Errno 2] No such file or directory: '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6...n/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_whole_episode_missing_nev2/ep-clone/video/public/audio/p4-01.sha'
+E         "]
+E       assert ("ERROR \u7f3a.../p4-01.sha'\n" == "ERROR \u7f3a.../p4-01.sha'\n"
+E         
+E         Skipping 227 identical leading characters in diff, use -v to show
+E           p4-01.sha' and 1 == 3)
+E        +  where 1 = len(["ERROR 缺 p4-01.sha（该句未经 tts 落盘）：[Errno 2] No such file or directory: '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6...0gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_whole_episode_missing_nev2/ep-clone/video/public/audio/p4-01.sha'"])
+
+tests/test_tempo_audio.py:683: AssertionError
+________ test_whole_episode_missing_never_advises_deleting[empty-shelf] ________
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_whole_episode_missing_nev3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10c0674d0>
+capsys = <_pytest.capture.CaptureFixture object at 0x10bf13f20>
+why = 'empty-shelf'
+
+    @pytest.mark.parametrize("why", WHOLE_MISSING)
+    def test_whole_episode_missing_never_advises_deleting(
+        tmp_path, monkeypatch, capsys, why
+    ):
+        """整集的 raw 都摸不到，多半是找错了地方：只叫人核对，一句删文件的话都没有（I-151：原先叫人
+        删光整集已加速的配音再重配）。找对地方就好，一句都不重录。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, sped=why != "never-stored")
+        shas = {p: p.read_bytes() for p in ep.audio.glob("*.sha")}
+        shut = {"root-shut": ep.store}.get(why, ep.shelf)
+        mode = {"unreadable": 0o000, "root-shut": 0o000, "no-enter": 0o400}.get(why)
+        if why == "env-unset":  # 退回默认目录，那里没有这一集
+            monkeypatch.setenv("HOME", str(tmp_path / "home"))
+            monkeypatch.delenv("VIBE_VIDEO_TTS_STORE")
+        elif why == "never-stored":  # 比如带 --no-store 配的
+            shutil.rmtree(ep.store)
+        elif mode is None:  # 库里还是旧叶名
+            ep.shelf.rename(ep.store / "old-name")
+        # 没有 .sha 就没有摘要可查，照样要认得出是整集找不到
+        if why == "new-worktree":  # 集里什么都没有，只剩入了库的 manifest
+            for path in ep.audio.glob("p*"):
+                path.unlink()
+        elif why == "empty-shelf":
+            ep.shelf.mkdir()
+        if why in ("no-sha", "root-shut", "empty-shelf"):
+            for path in shas if why != "root-shut" else [ep.audio / "p4-02.sha"]:
+                path.unlink()
+        elif why == "junk-sha":
+            for path in shas:
+                path.write_bytes(b"\xff")
+        if mode is not None:
+            shut.chmod(mode)
+            if os.access(shut, os.R_OK | os.X_OK):
+                pytest.skip("root 不受目录权限约束")
+        try:
+            err = [ep.tempo(), ep.tempo("--check")]
+        finally:
+            if mode is not None:
+                shut.chmod(0o755)
+        lines = err[0].splitlines()
+>       assert err[0] == err[1] and len(lines) == (4 if why == "junk-sha" else 3), err
+E       AssertionError: ["ERROR 缺 p4-01.sha（该句未经 tts 落盘）：[Errno 2] No such file or directory: '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6...n/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_whole_episode_missing_nev3/ep-clone/video/public/audio/p4-01.sha'
+E         "]
+E       assert ("ERROR \u7f3a.../p4-01.sha'\n" == "ERROR \u7f3a.../p4-01.sha'\n"
+E         
+E         Skipping 227 identical leading characters in diff, use -v to show
+E           p4-01.sha' and 1 == 3)
+E        +  where 1 = len(["ERROR 缺 p4-01.sha（该句未经 tts 落盘）：[Errno 2] No such file or directory: '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6...0gn/T/pytest-of-cm.huang/pytest-3395/popen-gw0/test_whole_episode_missing_nev3/ep-clone/video/public/audio/p4-01.sha'"])
+
+tests/test_tempo_audio.py:683: AssertionError
+_________ test_whole_episode_missing_never_advises_deleting[root-shut] _________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_whole_episode_missing_nev1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b8bae40>
+capsys = <_pytest.capture.CaptureFixture object at 0x10b93e050>
+why = 'root-shut'
+
+    @pytest.mark.parametrize("why", WHOLE_MISSING)
+    def test_whole_episode_missing_never_advises_deleting(
+        tmp_path, monkeypatch, capsys, why
+    ):
+        """整集的 raw 都摸不到，多半是找错了地方：只叫人核对，一句删文件的话都没有（I-151：原先叫人
+        删光整集已加速的配音再重配）。找对地方就好，一句都不重录。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, sped=why != "never-stored")
+        shas = {p: p.read_bytes() for p in ep.audio.glob("*.sha")}
+        shut = {"root-shut": ep.store}.get(why, ep.shelf)
+        mode = {"unreadable": 0o000, "root-shut": 0o000, "no-enter": 0o400}.get(why)
+        if why == "env-unset":  # 退回默认目录，那里没有这一集
+            monkeypatch.setenv("HOME", str(tmp_path / "home"))
+            monkeypatch.delenv("VIBE_VIDEO_TTS_STORE")
+        elif why == "never-stored":  # 比如带 --no-store 配的
+            shutil.rmtree(ep.store)
+        elif mode is None:  # 库里还是旧叶名
+            ep.shelf.rename(ep.store / "old-name")
+        # 没有 .sha 就没有摘要可查，照样要认得出是整集找不到
+        if why == "new-worktree":  # 集里什么都没有，只剩入了库的 manifest
+            for path in ep.audio.glob("p*"):
+                path.unlink()
+        elif why == "empty-shelf":
+            ep.shelf.mkdir()
+        if why in ("no-sha", "root-shut", "empty-shelf"):
+            for path in shas if why != "root-shut" else [ep.audio / "p4-02.sha"]:
+                path.unlink()
+        elif why == "junk-sha":
+            for path in shas:
+                path.write_bytes(b"\xff")
+        if mode is not None:
+            shut.chmod(mode)
+            if os.access(shut, os.R_OK | os.X_OK):
+                pytest.skip("root 不受目录权限约束")
+        try:
+            err = [ep.tempo(), ep.tempo("--check")]
+        finally:
+            if mode is not None:
+                shut.chmod(0o755)
+        lines = err[0].splitlines()
+>       assert err[0] == err[1] and len(lines) == (4 if why == "junk-sha" else 3), err
+E       AssertionError: ['ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/p...ang/pytest-3395/popen-gw1/test_whole_episode_missing_nev1/store/ep-clone/p4-01.14724b8e91e1.mp3）：拒绝覆盖，先 `tts` 恢复或重配
+E         ']
+E       assert ('ERROR tts-st...u91cd\u914d\n' == 'ERROR tts-st...u91cd\u914d\n'
+E         
+E         Skipping 204 identical leading characters in diff, use -v to show
+E           tts` 恢复或重配 and 1 == 3)
+E        +  where 1 = len(['ERROR tts-store 缺 raw take（/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_whole_episode_missing_nev1/store/ep-clone/p4-01.14724b8e91e1.mp3）：拒绝覆盖，先 `tts` 恢复或重配'])
+
+tests/test_tempo_audio.py:683: AssertionError
+_______ test_whole_episode_missing_never_advises_deleting[new-worktree] ________
+[gw3] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_whole_episode_missing_nev0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1098ebe30>
+capsys = <_pytest.capture.CaptureFixture object at 0x109a8da50>
+why = 'new-worktree'
+
+    @pytest.mark.parametrize("why", WHOLE_MISSING)
+    def test_whole_episode_missing_never_advises_deleting(
+        tmp_path, monkeypatch, capsys, why
+    ):
+        """整集的 raw 都摸不到，多半是找错了地方：只叫人核对，一句删文件的话都没有（I-151：原先叫人
+        删光整集已加速的配音再重配）。找对地方就好，一句都不重录。
+        """
+        ep = Episode(tmp_path, monkeypatch, capsys, sped=why != "never-stored")
+        shas = {p: p.read_bytes() for p in ep.audio.glob("*.sha")}
+        shut = {"root-shut": ep.store}.get(why, ep.shelf)
+        mode = {"unreadable": 0o000, "root-shut": 0o000, "no-enter": 0o400}.get(why)
+        if why == "env-unset":  # 退回默认目录，那里没有这一集
+            monkeypatch.setenv("HOME", str(tmp_path / "home"))
+            monkeypatch.delenv("VIBE_VIDEO_TTS_STORE")
+        elif why == "never-stored":  # 比如带 --no-store 配的
+            shutil.rmtree(ep.store)
+        elif mode is None:  # 库里还是旧叶名
+            ep.shelf.rename(ep.store / "old-name")
+        # 没有 .sha 就没有摘要可查，照样要认得出是整集找不到
+        if why == "new-worktree":  # 集里什么都没有，只剩入了库的 manifest
+            for path in ep.audio.glob("p*"):
+                path.unlink()
+        elif why == "empty-shelf":
+            ep.shelf.mkdir()
+        if why in ("no-sha", "root-shut", "empty-shelf"):
+            for path in shas if why != "root-shut" else [ep.audio / "p4-02.sha"]:
+                path.unlink()
+        elif why == "junk-sha":
+            for path in shas:
+                path.write_bytes(b"\xff")
+        if mode is not None:
+            shut.chmod(mode)
+            if os.access(shut, os.R_OK | os.X_OK):
+                pytest.skip("root 不受目录权限约束")
+        try:
+            err = [ep.tempo(), ep.tempo("--check")]
+        finally:
+            if mode is not None:
+                shut.chmod(0o755)
+        lines = err[0].splitlines()
+>       assert err[0] == err[1] and len(lines) == (4 if why == "junk-sha" else 3), err
+E       AssertionError: ["ERROR 缺 p4-01.sha（该句未经 tts 落盘）：[Errno 2] No such file or directory: '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6...n/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_whole_episode_missing_nev0/ep-clone/video/public/audio/p4-01.sha'
+E         "]
+E       assert ("ERROR \u7f3a.../p4-01.sha'\n" == "ERROR \u7f3a.../p4-01.sha'\n"
+E         
+E         Skipping 227 identical leading characters in diff, use -v to show
+E           p4-01.sha' and 1 == 3)
+E        +  where 1 = len(["ERROR 缺 p4-01.sha（该句未经 tts 落盘）：[Errno 2] No such file or directory: '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6...0gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_whole_episode_missing_nev0/ep-clone/video/public/audio/p4-01.sha'"])
+
+tests/test_tempo_audio.py:683: AssertionError
+____________________ test_pick_kbps_names_the_broken_source ____________________
+[gw3] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_pick_kbps_names_the_broke0')
+
+    def test_pick_kbps_names_the_broken_source(tmp_path):
+        src = tmp_path / "p4-01.mp3"
+        for broken in (BROKEN_MP3, BROKEN_TAG):
+            src.write_bytes(broken)
+            with pytest.raises(TempoError, match="坏了：.*p4-01.mp3"):
+>               pick_kbps(src)
+
+tests/test_tempo_audio.py:752: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/tempo_audio.py:109: in pick_kbps
+    duration = mp3_duration(src)
+               ^^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x1098c4890>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw3/test_pick_kbps_names_the_broke0/p4-01.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+____________________ test_episode_never_dubbed_is_one_line _____________________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_episode_never_dubbed_is_o0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10bb82cf0>
+capsys = <_pytest.capture.CaptureFixture object at 0x10bbd1250>
+
+    def test_episode_never_dubbed_is_one_line(tmp_path, monkeypatch, capsys):
+        """整集都没有 .sha（换了 worktree 还没跑 `tts`）：合成一行，不逐句刷屏。"""
+        ep = Episode(tmp_path, monkeypatch, capsys)
+        for path in [*ep.audio.glob("p*")]:
+            path.unlink()
+        err = ep.refused()
+>       assert len(err.splitlines()) == 1 and "4 句一个都没有" in err, err
+E       AssertionError: ERROR 缺 p4-01.sha（该句未经 tts 落盘）：[Errno 2] No such file or directory: '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_episode_never_dubbed_is_o0/ep-clone/video/public/audio/p4-01.sha'
+E         
+E       assert (1 == 1 and '4 句一个都没有' in "ERROR 缺 p4-01.sha（该句未经 tts 落盘）：[Errno 2] No such file or directory: '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c...gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_episode_never_dubbed_is_o0/ep-clone/video/public/audio/p4-01.sha'\n")
+E        +  where 1 = len(["ERROR 缺 p4-01.sha（该句未经 tts 落盘）：[Errno 2] No such file or directory: '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6...0gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_episode_never_dubbed_is_o0/ep-clone/video/public/audio/p4-01.sha'"])
+E        +    where ["ERROR 缺 p4-01.sha（该句未经 tts 落盘）：[Errno 2] No such file or directory: '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6...0gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_episode_never_dubbed_is_o0/ep-clone/video/public/audio/p4-01.sha'"] = <built-in method splitlines of str object at 0x7a83a3af80>()
+E        +      where <built-in method splitlines of str object at 0x7a83a3af80> = "ERROR 缺 p4-01.sha（该句未经 tts 落盘）：[Errno 2] No such file or directory: '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c...gn/T/pytest-of-cm.huang/pytest-3395/popen-gw1/test_episode_never_dubbed_is_o0/ep-clone/video/public/audio/p4-01.sha'\n".splitlines
+
+tests/test_tempo_audio.py:720: AssertionError
+__________________ test_system_error_does_not_advise_deleting __________________
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpOVexdD/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_system_error_does_not_adv0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b3b65f0>
+capsys = <_pytest.capture.CaptureFixture object at 0x10b2c9b50>
+
+    def test_system_error_does_not_advise_deleting(tmp_path, monkeypatch, capsys):
+        """打不开不等于坏了：系统不让读时，哪怕别的句子真坏了，也先叫人查权限和磁盘，不叫人删。
+        拿目录冒充文件，root 下也打不开。"""
+        ep = Episode(tmp_path, monkeypatch, capsys)
+        files = ep.harm({"raw:p4-01": BROKEN_MP3, "raw:p4-03": None})
+        files["raw:p4-03"].mkdir()
+        denied = ep.file("raw:p4-02")
+        denied.chmod(0o000)
+        root = os.access(denied, os.R_OK)
+        err = ep.tempo()
+>       assert ep.tempo("--check") == err
+               ^^^^^^^^^^^^^^^^^^^
+
+tests/test_tempo_audio.py:735: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_tempo_audio.py:479: in tempo
+    code = main(argv)
+           ^^^^^^^^^^
+scripts/tempo_audio.py:304: in main
+    problems = check_tempo(project, rate, store)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/tempo_audio.py:277: in check_tempo
+    expect = duration_fn(_raw_take(store, slug, sid, digest)) / rate
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/Documents/projects/aurelius/vibe-tts/scripts/vibe_tts_audio.py:19: in mp3_duration
+    return MP3(str(path)).info.length
+           ^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_file.py:48: in __init__
+    self.load(*args, **kwargs)
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:156: in wrapper
+    return func(self, h, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/id3/_file.py:424: in load
+    self.info = self._Info(fileobj, offset)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/_util.py:185: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mutagen.mp3.MPEGInfo object at 0x10b330890>
+fileobj = <_io.BufferedReader name='/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-3395/popen-gw2/test_system_error_does_not_adv0/store/ep-clone/p4-01.14724b8e91e1.mp3'>
+offset = None
+
+    @convert_error(IOError, error)
+    def __init__(self, fileobj, offset=None):
+        """Parse MPEG stream information from a file-like object.
+    
+        If an offset argument is given, it is used to start looking
+        for stream information and Xing headers; otherwise, ID3v2 tags
+        will be skipped automatically. A correct offset can make
+        loading files significantly faster.
+    
+        Raises HeaderNotFoundError, error
+        """
+    
+        if offset is None:
+            fileobj.seek(0, 0)
+        else:
+            fileobj.seek(offset, 0)
+    
+        # skip anyway, because wmp stacks multiple id3 tags
+        skip_id3(fileobj)
+    
+        # find a sync in the first 1024K, give up after some invalid syncs
+        max_read = 1024 * 1024
+        max_syncs = 1500
+        enough_frames = 4
+        min_frames = 2
+    
+        self.sketchy = True
+        frames = []
+        first_frame = None
+    
+        for _ in iter_sync(fileobj, max_read):
+            max_syncs -= 1
+            if max_syncs <= 0:
+                break
+    
+            for _ in range(enough_frames):
+                try:
+                    frame = MPEGFrame(fileobj)
+                except HeaderNotFoundError:
+                    break
+                frames.append(frame)
+                if not frame.sketchy:
+                    break
+    
+            # if we have min frames, save it in case this is all we get
+            if len(frames) >= min_frames and first_frame is None:
+                first_frame = frames[0]
+    
+            # if the last frame was a non-sketchy one (has a valid vbr header)
+            # we use that
+            if frames and not frames[-1].sketchy:
+                first_frame = frames[-1]
+                self.sketchy = False
+                break
+    
+            # if we have enough valid frames, use the first
+            if len(frames) >= enough_frames:
+                first_frame = frames[0]
+                self.sketchy = False
+                break
+    
+            # otherwise start over with the next sync
+            del frames[:]
+    
+        if first_frame is None:
+>           raise HeaderNotFoundError("can't sync to MPEG frame")
+E           mutagen.mp3.HeaderNotFoundError: can't sync to MPEG frame
+
+/Users/cm.huang/.cache/uv/archive-v0/HppFxK9ECBaqp7QQ/lib/python3.14/site-packages/mutagen/mp3/__init__.py:401: HeaderNotFoundError
+=========================== short test summary info ============================
+FAILED tests/test_tempo_audio.py::test_apply_rejects_when_one_raw_missing_leaves_no_half_state
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[junk+junk-neutral]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[missing+junk-neutral]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[empty+junk-neutral]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[one-junk-neutral]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[junk+junk-story]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[missing+junk-story]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[empty+junk-story]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[one-junk-story]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[junk+local-junk-story]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[junk+missing-neutral]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[all-junk-neutral]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[junk+local-junk-neutral]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[junk+missing-story]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[junk+no-sha-neutral]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[junk+junk-sha-neutral]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[all-junk-story]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[junk+no-sha-story]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[two-sidecars-story]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[junk+junk-sha-story]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[two-local-story]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[missing+rest-no-sha-neutral]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[missing+rest-no-sha-story]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[two-sidecars-neutral]
+FAILED tests/test_tempo_audio.py::test_following_the_advice_recovers[two-local-neutral]
+FAILED tests/test_tempo_audio.py::test_mp3_without_marker_is_kept_only_when_still_raw[not-sped]
+FAILED tests/test_tempo_audio.py::test_whole_episode_missing_never_advises_deleting[renamed]
+FAILED tests/test_tempo_audio.py::test_whole_episode_missing_never_advises_deleting[unreadable]
+FAILED tests/test_tempo_audio.py::test_mp3_without_marker_is_kept_only_when_still_raw[two-wiped]
+FAILED tests/test_tempo_audio.py::test_mp3_without_marker_is_kept_only_when_still_raw[restored]
+FAILED tests/test_tempo_audio.py::test_whole_episode_missing_never_advises_deleting[never-stored]
+FAILED tests/test_tempo_audio.py::test_whole_episode_missing_never_advises_deleting[no-enter]
+FAILED tests/test_tempo_audio.py::test_whole_episode_missing_never_advises_deleting[env-unset]
+FAILED tests/test_tempo_audio.py::test_mp3_without_marker_is_kept_only_when_still_raw[all-wiped]
+FAILED tests/test_tempo_audio.py::test_whole_episode_missing_never_advises_deleting[junk-sha]
+FAILED tests/test_tempo_audio.py::test_whole_episode_missing_never_advises_deleting[no-sha]
+FAILED tests/test_tempo_audio.py::test_whole_episode_missing_never_advises_deleting[empty-shelf]
+FAILED tests/test_tempo_audio.py::test_whole_episode_missing_never_advises_deleting[root-shut]
+FAILED tests/test_tempo_audio.py::test_whole_episode_missing_never_advises_deleting[new-worktree]
+FAILED tests/test_tempo_audio.py::test_pick_kbps_names_the_broken_source - mu...
+FAILED tests/test_tempo_audio.py::test_episode_never_dubbed_is_one_line - Ass...
+FAILED tests/test_tempo_audio.py::test_system_error_does_not_advise_deleting

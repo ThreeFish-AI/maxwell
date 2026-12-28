@@ -1,0 +1,55 @@
+== GLM 起草的那个测试
+没抓到 没改坏（对照）：3 passed, 58 deselected in 0.38s
+抓到   永远不当额度用完：test_route_stream_only_usage_cap_error_exceeds_quota[429-quota] 等 2 条
+抓到   凡是失败都当额度用完：test_route_stream_only_usage_cap_error_exceeds_quota[429-plain]
+抓到   没把报错正文传下去：test_route_stream_only_usage_cap_error_exceeds_quota[429-quota] 等 2 条
+抓到   403 不再检查：test_route_stream_only_usage_cap_error_exceeds_quota[403-usage-cap]
+抓到   不认 usage cap 字样：test_route_stream_only_usage_cap_error_exceeds_quota[403-usage-cap]
+抓到   不通知配额守卫：test_route_stream_only_usage_cap_error_exceeds_quota[429-quota] 等 2 条
+== import 写坏一处
+抓到   import 写坏：1 error in 0.27s
+== 没改坏，全部新旧用例
+没抓到 对照：361 passed in 1.95s
+== 暗藏的 10 个
+抓到   1-stream-cap-403：test_route_stream_only_usage_cap_error_exceeds_quota[403-usage-cap]
+抓到   1-stream-cap-text：test_route_stream_only_usage_cap_error_exceeds_quota[429-quota]
+抓到   2-message-cap-403：test_route_message_only_usage_cap_error_exceeds_quota[403-usage-cap]
+抓到   3-usage-creation：test_route_stream_success_counts_cache_tokens_toward_quota
+抓到   3-usage-read：test_route_stream_success_counts_cache_tokens_toward_quota
+抓到   4-net-only-connect：test_route_stream_network_failures_open_circuit[reset]
+抓到   4-net-only-timeout：test_route_stream_network_failures_open_circuit[reset]
+抓到   5-structural-message：test_route_stream_structural_error_stops_at_failing_tier
+抓到   6-last-http：test_route_stream_raises_upstream_error_when_last_tier_skipped[529-circuit_open]
+没抓到 6-last-token：361 passed in 5.76s
+== 最早试的 16 个
+抓到   health-gate：test_rate_limit_deadline_prevents_premature_probe
+抓到   last-gate：test_route_stream_raises_upstream_error_when_last_tier_skipped[529-circuit_open]
+抓到   message-cap：test_route_message_only_usage_cap_error_exceeds_quota[429-quota]
+抓到   message-deadline：test_last_tier_500_with_retry_after_updates_rate_limit
+没抓到 message-net-breaker：361 passed in 5.33s
+没抓到 message-retry-after：361 passed in 4.20s
+没抓到 message-unexpected-breaker：361 passed in 4.47s
+抓到   reauth-google：test_still_triggers_reauth_for_permanent_error
+抓到   stream-cap：test_route_stream_only_usage_cap_error_exceeds_quota[429-quota]
+没抓到 stream-deadline：361 passed in 4.51s
+抓到   stream-last-error：test_route_stream_raises_upstream_error_when_last_tier_skipped[529-circuit_open]
+抓到   stream-net-breaker：test_route_stream_network_failures_open_circuit[reset]
+没抓到 stream-retry-after：361 passed in 4.59s
+抓到   stream-structural：test_route_stream_structural_error_stops_at_failing_tier
+抓到   stream-unexpected-breaker：test_route_stream_network_failures_open_circuit[server-disconnected]
+抓到   stream-usage-cache：test_route_stream_success_counts_cache_tokens_toward_quota
+收尾后 gen 的改动： 无
+python3 -I $H/box/inplace.py $H/gen $W  30.53s user 10.94s system 48% cpu 1:26.22 total
+
+[exited with code 0]
+对照   0  →  ： 350 passed in 2.19s
+抓到   523 status_code != 400 → status_code == 400 ： test_returns_true_for_400_bad_request_with_tool_results
+抓到   534 len(trimmed) < 200 → len(trimmed) > 200 ： test_returns_true_for_400_short_non_json_with_tool_results
+抓到   1065 i == last_idx → i != last_idx ： test_route_stream_failover
+抓到   1280 i == last_idx → i != last_idx ： test_track_exits_on_http_error
+抓到   1320 resp.status_code < 400 → resp.status_code <= 400 ： test_nonstream_semantic_rejection_fails_over_without_opening_circuit
+没抓到 1419 i + 1 < len(effective_tiers) → i + 1 <= len(effective_tiers) ： 350 passed in 3.49s
+没抓到 1450 resp.status_code < 400 → resp.status_code >= 400 ： 350 passed in 2.05s
+没抓到 1673 current_index + 1 < len(tiers) → current_index + 1 <= len(tiers) ： 350 passed in 2.14s
+抓到   1692 not in (429, 403) → not in (429,) ： test_403_with_limit_exceeded
+收尾 干净

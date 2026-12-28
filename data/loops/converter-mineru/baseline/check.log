@@ -1,0 +1,14 @@
+通过  跑的是这个 worktree 的代码
+不通过  命令行：结束页不算在内，传给 MinerU 前减一；不给范围就不传
+        {'file': '/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py', 'one': ['3', '4'], 'two': ['0', '3'], 'none': False, 'api': [3, 4]}
+不通过  Python 接口：同样减一
+        [3, 4]
+通过  MinerU 原有测试和新加的都过
+        ======================= 64 passed, 7 warnings in 10.71s ========================
+        真转第 4 页用了 113 秒，6761 字
+通过  第 4 页的字在
+不通过  没带出第 5 页的字
+        rt the decoder output to predicted next-token probabilities. In our model, we share the same weight matrix between the two embedding layers and the pre-softmax√ linear transformation, similar to [30]. In the embedding layers, we multiply those weights by $\sqrt { d _ { \mathrm { { m o d e l } } } }$
+不通过  正文里引用的图都在
+        引用 1 张，缺 ['images/bbfcf9916dcfcd9f6b17b04746314531ad6a9297425ac559b7ef9ba91f649037.jpg']
+不通过：命令行：结束页不算在内，传给 MinerU 前减一；不给范围就不传；Python 接口：同样减一；没带出第 5 页的字；正文里引用的图都在（131 秒）

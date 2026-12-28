@@ -1,0 +1,2 @@
+exit 0
+STAGES {"preprocessing": ["pymupdf", true, ""], "quick_scan": ["pymupdf", true, ""], "layout_analysis": ["docling", true, ""], "text_extraction": ["pymupdf", true, ""], "table_extraction": ["docling", true, ""], "formula_extraction": ["skipped:profile:no_has_formulas", true, ""], "image_extraction": ["skipped:profile:no_has_images", true, ""], "code_detection": ["docling", true, ""], "assembly": ["builtin_assembler", true, ""], "asset_bundling": ["builtin_bundler", true, ""]}

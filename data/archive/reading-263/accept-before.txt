@@ -1,0 +1,8 @@
+通过  改动都提交了
+不通过  只动了 docs/ 和 CHANGELOG.md
+        一个文件都没改
+不通过  docs/research/self-evolution/ 下新增了一篇 263
+        []
+
+不通过：只动了 docs/ 和 CHANGELOG.md；docs/research/self-evolution/ 下新增了一篇 263
+exit=1

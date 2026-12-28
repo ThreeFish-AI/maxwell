@@ -1,0 +1,45 @@
+通过  11 改动都提交了
+通过  11 相对 origin/main 的改动只在 skills/、README.md、docs/、.gitignore 里（20 个文件）
+通过  11 public_check.py --git . --base origin/main 没有命中
+通过  6 收网页：--html 抽得出正文，不联网
+通过  6 收网页：add 入库，kb.py 搜得到
+通过  10 skills/ 和 README.md 里没有照旧仓做的步骤（留下的 19 类见脚本里的清单）
+要看  10 清单外又提到旧仓的行，看一眼是不是步骤
+        README.md:76  5. 改掉写死的：`SOUL.md` 里的名字、仓库和家目录；`grep -rn 'ThreeFish-AI\|feature/1.x.x\|bots/attention\|share/attention' skills` 列出来的仓库名、
+        skills/_evals/test_patrol.py:39  for b in ("master", "feature/1.x.x"): self.assertEqual(self.no(pr={**PR, "baseRefName": b}), [])
+        skills/action/references/patrol.md:13  - **能清**：`PATROL clean <工作区>`。主人 2026-12-27 定的：活完了、东西都存好了的，不用再问。活完了是指 PR 合进基线（`main`、`master`、`feature/1.x.x`），关了没合的不算，留
+        skills/action/references/worker.md:27  `orca repo list` 查仓库 id。基线每个仓库不一样，别照抄：maxwell、vibe-video、guided-learn 是 `main`，coding-proxy 是 `feature/1.x.x`，skills 是 `
+        skills/action/references/worker.md:47  用 `pr-feature` 照那一份开 PR，说明合进 <基线>（它默认是 feature/1.x.x），跟到检查全绿、没有冲突。不合并，不 rebase，不 force-push。我审出的问题会发给你，改完推到同一个分支。
+        skills/action/scripts/patrol.py:18  BASES = ("main", "master", "feature/1.x.x")  # 合进这几条才算合进基线
+        skills/influence/scripts/videos.py:1  """negentropy 做过的视频，原样收进家目录 data/videos/。它们是成品，不重制；原件只读，不动。只用标准库。
+        skills/influence/scripts/videos.py:75  (OUT / "README.md").write_text(f"""# negentropy 做过的视频
+通过  2 没有 refs/sync/base 这条引用时，链接写 blob/main
+通过  2 没有 data/repos/maxwell.git时，链接写 blob/main
+通过  7 tools：环境在、lock.sha256 对得上，退出 0（环境变量指的和默认位置都认）
+通过  7 tools：没装（空目录、默认位置没有、只有 lock.sha256）退出 1、写明用 --install 装，自己不装
+通过  7 tools：uv.lock 变了，退出 1、写明怎么装
+通过  7 home.py 的自检认这份环境：装好了不点名，没装点名
+通过  7 --install 半路失败（假 uv 装到一半报错）：报错退出，半成品不留，装好的那份没动
+通过  7 --install 指到有别的东西的目录：退出非 0，里面的文件一个没动、也没多出文件
+通过  9 videos.py pull 收进小样本（集名认 source/ 里的目录，改过名的连旧目录一起），check 通过
+通过  9 pull 前后 source/ 一个文件不差
+通过  1 索引建得起来
+通过  1 篇数跟文件一致（文件里 corpus 26、research 80、issue 268）
+通过  2 精读和踩坑记录的链接都指 maxwell 的 refs/sync/base，文件和锚点都在（查了 348 条）
+通过  4 检索题：有答案的 30 题全进前三，没答案的 10 题至少 9 题有提示，题目没改过
+通过  3 改了一篇精读：status 说索引旧了，重建后搜得到新加的字
+通过  3 改了一篇踩坑记录：status 说索引旧了，重建后搜得到新加的字
+通过  8 263 还原成「新增一篇」的提交，reading_check 全过（--base 用默认的 origin/main）
+通过  8 没进知识索引 knowledge-map.md：只红在对应那条
+通过  8 没进研究库索引页 readme.md：只红在对应那条
+通过  8 少一张图的回执：只红在对应那条
+通过  8 加了一个 mp4：只红在对应那条
+通过  8 加了一个 gif：只红在对应那条
+通过  8 加了一个 mp3：只红在对应那条
+通过  5 收 PDF：转得出正文，跑的是家目录 apps/perceives/src 里的代码
+通过  5 收 PDF：add 入库，kb.py 搜得到
+通过  5 redo 两页，用 pymupdf
+通过  11 python3 -I skills/_evals/run.py 全过，测试没删少（253 个，基线 234 个）
+
+各组耗时（秒，并行）：tests 113，pdf 65，reading 29，index 26，videos 17，tools 16，fallback 15，static 12，web 11，changes 5
+全部通过（115 秒）

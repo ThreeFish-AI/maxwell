@@ -21,6 +21,7 @@ orca orchestration worker-start --environment local --worktree path:<路径> --a
   --model claude-sonnet-5-6 --effort max --item <n> --task-title '<标题>' --spec-file <说明文件>
 
 # 4 审出问题，打回给同一个 worker
+#   连改法一起给的，先在副本上做出来、跟原版对照着跑过再发；没试过的只写差在哪，改法让 worker 定
 orca orchestration send --to dispatch:<id> --subject '<标题>' --body-file <文件>
 ```
 

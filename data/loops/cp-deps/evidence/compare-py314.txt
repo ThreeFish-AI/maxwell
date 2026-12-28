@@ -1,0 +1,205 @@
+cases: 333, upstream requests: old=53 new=52
+differing cases: 23
+
+## GET /static/config/config.js inm-star
+  body: old(len 134596) …'/* Dashboard → Config 页（vanilla ES2017，零依赖）.\n *\n * - 唯一全局 window.ConfigTab = {mount, refresh, isDirty}；DOM 一律 createElement / textContent；\n * - 数据形状对齐 GET / PUT'
+  body: new(len 0) …''
+  headers only-old [('accept-ranges', 'bytes'), ('content-length', '149744'), ('content-type', 'text/javascript; charset=utf-8'), ('last-modified', 'Sun, 27 Dec 2026 19:58:38 GMT')]  only-new [] 
+  status: old(len 15) …'HTTP/1.1 200 OK'
+  status: new(len 25) …'HTTP/1.1 304 Not Modified'
+
+## GET /static/config/config.js range-suffix-huge
+  body: old(len 0) …''
+  body: new(len 134596) …'/* Dashboard → Config 页（vanilla ES2017，零依赖）.\n *\n * - 唯一全局 window.ConfigTab = {mount, refresh, isDirty}；DOM 一律 createElement / textContent；\n * - 数据形状对齐 GET / PUT'
+  headers only-old [('content-length', '0'), ('content-range', 'bytes */149744'), ('content-type', 'text/plain; charset=utf-8')]  only-new [('accept-ranges', 'bytes'), ('cache-control', 'no-cache'), ('content-length', '149744'), ('content-range', 'bytes 0-149743/149744'), ('content-type', 'text/javascript; charset=utf-8'), ('etag', '"ec89597e339d5ebeb1c94b304f806a1d"'), ('last-modified', 'Sun, 27 Dec 2026 19:58:38 GMT'), ('x-content-type-options', 'nosniff')] 
+  status: old(len 34) …'HTTP/1.1 416 Range Not Satisfiable'
+  status: new(len 28) …'HTTP/1.1 206 Partial Content'
+
+## GET /static/config/config.js range-inverted
+  body: old(len 0) …''
+  body: new(len 41) …'Range header: start must be less than end'
+  headers only-old [('accept-ranges', 'bytes'), ('cache-control', 'no-cache'), ('content-length', '0'), ('content-range', 'bytes 5-4/149744'), ('content-type', 'text/javascript; charset=utf-8'), ('etag', '"ec89597e339d5ebeb1c94b304f806a1d"'), ('last-modified', 'Sun, 27 Dec 2026 19:58:38 GMT'), ('x-content-type-options', 'nosniff')]  only-new [('content-length', '41'), ('content-type', 'text/plain; charset=utf-8')] 
+  status: old(len 28) …'HTTP/1.1 206 Partial Content'
+  status: new(len 24) …'HTTP/1.1 400 Bad Request'
+
+## GET /static/config/config.js range-101
+  body: old(len 10002) …'--BOUNDARY\r\nContent-Type: text/javascript; charset=utf-8\r\nContent-Range: bytes 0-0/149744\r\n\r\n/\r\n--BOUNDARY\r\nContent-Type: text/javascript; charset=utf-8\r\nConten'
+  body: new(len 134596) …'/* Dashboard → Config 页（vanilla ES2017，零依赖）.\n *\n * - 唯一全局 window.ConfigTab = {mount, refresh, isDirty}；DOM 一律 createElement / textContent；\n * - 数据形状对齐 GET / PUT'
+  headers only-old [('content-length', 'AS-NORMALISED-BODY'), ('content-type', 'multipart/byteranges; boundary=BOUNDARY')]  only-new [('content-length', '149744'), ('content-type', 'text/javascript; charset=utf-8')] 
+  status: old(len 28) …'HTTP/1.1 206 Partial Content'
+  status: new(len 15) …'HTTP/1.1 200 OK'
+
+## POST /static/config/config.js
+  headers only-old []  only-new [('allow', 'GET, HEAD')] 
+
+## PUT /static/config/config.js
+  headers only-old []  only-new [('allow', 'GET, HEAD')] 
+
+## DELETE /static/config/config.js
+  headers only-old []  only-new [('allow', 'GET, HEAD')] 
+
+## OPTIONS /static/config/config.js
+  headers only-old []  only-new [('allow', 'GET, HEAD')] 
+
+## PATCH /static/config/config.js
+  headers only-old []  only-new [('allow', 'GET, HEAD')] 
+
+## GET /static/config/config.css inm-star
+  body: old(len 16344) …'/* Dashboard → Config 页样式（深色主题，复用 dashboard :root token）.\n * 规范：表格固定列宽（同属性同宽 token）、单行 + 省略号 + tooltip；\n * 表单行 label 占行宽 1/12（下限 104px，窗口变窄时不截断）、ⓘ 独占右侧 20px、控件同'
+  body: new(len 0) …''
+  headers only-old [('accept-ranges', 'bytes'), ('content-length', '17353'), ('content-type', 'text/css; charset=utf-8'), ('last-modified', 'Sun, 27 Dec 2026 19:58:38 GMT')]  only-new [] 
+  status: old(len 15) …'HTTP/1.1 200 OK'
+  status: new(len 25) …'HTTP/1.1 304 Not Modified'
+
+## GET /static/config/config.css range-suffix-huge
+  body: old(len 0) …''
+  body: new(len 16344) …'/* Dashboard → Config 页样式（深色主题，复用 dashboard :root token）.\n * 规范：表格固定列宽（同属性同宽 token）、单行 + 省略号 + tooltip；\n * 表单行 label 占行宽 1/12（下限 104px，窗口变窄时不截断）、ⓘ 独占右侧 20px、控件同'
+  headers only-old [('content-length', '0'), ('content-range', 'bytes */17353'), ('content-type', 'text/plain; charset=utf-8')]  only-new [('accept-ranges', 'bytes'), ('cache-control', 'no-cache'), ('content-length', '17353'), ('content-range', 'bytes 0-17352/17353'), ('content-type', 'text/css; charset=utf-8'), ('etag', '"bd6b6cb3f95804018d761b47fc392c5d"'), ('last-modified', 'Sun, 27 Dec 2026 19:58:38 GMT'), ('x-content-type-options', 'nosniff')] 
+  status: old(len 34) …'HTTP/1.1 416 Range Not Satisfiable'
+  status: new(len 28) …'HTTP/1.1 206 Partial Content'
+
+## GET /static/config/config.css range-inverted
+  body: old(len 0) …''
+  body: new(len 41) …'Range header: start must be less than end'
+  headers only-old [('accept-ranges', 'bytes'), ('cache-control', 'no-cache'), ('content-length', '0'), ('content-range', 'bytes 5-4/17353'), ('content-type', 'text/css; charset=utf-8'), ('etag', '"bd6b6cb3f95804018d761b47fc392c5d"'), ('last-modified', 'Sun, 27 Dec 2026 19:58:38 GMT'), ('x-content-type-options', 'nosniff')]  only-new [('content-length', '41'), ('content-type', 'text/plain; charset=utf-8')] 
+  status: old(len 28) …'HTTP/1.1 206 Partial Content'
+  status: new(len 24) …'HTTP/1.1 400 Bad Request'
+
+## GET /static/config/config.css range-101
+  body: old(len 9194) …'--BOUNDARY\r\nContent-Type: text/css; charset=utf-8\r\nContent-Range: bytes 0-0/17353\r\n\r\n/\r\n--BOUNDARY\r\nContent-Type: text/css; charset=utf-8\r\nContent-Range: bytes '
+  body: new(len 16344) …'/* Dashboard → Config 页样式（深色主题，复用 dashboard :root token）.\n * 规范：表格固定列宽（同属性同宽 token）、单行 + 省略号 + tooltip；\n * 表单行 label 占行宽 1/12（下限 104px，窗口变窄时不截断）、ⓘ 独占右侧 20px、控件同'
+  headers only-old [('content-length', 'AS-NORMALISED-BODY'), ('content-type', 'multipart/byteranges; boundary=BOUNDARY')]  only-new [('content-length', '17353'), ('content-type', 'text/css; charset=utf-8')] 
+  status: old(len 28) …'HTTP/1.1 206 Partial Content'
+  status: new(len 15) …'HTTP/1.1 200 OK'
+
+## POST /static/config/config.css
+  headers only-old []  only-new [('allow', 'GET, HEAD')] 
+
+## PUT /static/config/config.css
+  headers only-old []  only-new [('allow', 'GET, HEAD')] 
+
+## DELETE /static/config/config.css
+  headers only-old []  only-new [('allow', 'GET, HEAD')] 
+
+## OPTIONS /static/config/config.css
+  headers only-old []  only-new [('allow', 'GET, HEAD')] 
+
+## PATCH /static/config/config.css
+  headers only-old []  only-new [('allow', 'GET, HEAD')] 
+
+## GET /dashboard%0A
+  body: old(len 147541) …'<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>Coding'
+  body: new(len 22) …'{"detail":"Not Found"}'
+  headers only-old [('cache-control', 'no-cache'), ('content-length', '166392'), ('content-security-policy', "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"), ('content-type', 'text/html; charset=utf-8')]  only-new [('content-length', '22'), ('content-type', 'application/json')] 
+  status: old(len 15) …'HTTP/1.1 200 OK'
+  status: new(len 22) …'HTTP/1.1 404 Not Found'
+
+## GET /health%0A
+  body: old(len 15) …'{"status":"ok"}'
+  body: new(len 22) …'{"detail":"Not Found"}'
+  headers only-old [('content-length', '15')]  only-new [('content-length', '22')] 
+  status: old(len 15) …'HTTP/1.1 200 OK'
+  status: new(len 22) …'HTTP/1.1 404 Not Found'
+
+## GET /favicon.ico%0A
+  body: old(len 4286) …'\x00\x00\x01\x00\x01\x00  \x00\x00\x01\x00 \x00\udca8\x10\x00\x00\x16\x00\x00\x00(\x00\x00\x00 \x00\x00\x00@\x00\x00\x00\x01\x00 \x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
+  body: new(len 22) …'{"detail":"Not Found"}'
+  headers only-old [('content-length', '4286'), ('content-type', 'image/x-icon')]  only-new [('content-length', '22'), ('content-type', 'application/json')] 
+  status: old(len 15) …'HTTP/1.1 200 OK'
+  status: new(len 22) …'HTTP/1.1 404 Not Found'
+
+## passthrough %3F in path
+  upstream: old(len 368) …"[{'method': 'GET', 'path': '/v1/files?foo=1?foo=1?real=2', 'headers': [['accept', '*/*'], ['accept-encoding', 'identity'], ['anthropic-version', '2023-06-01'], ['authorization', 'Bearer dummy-client-token"
+  upstream: new(len 362) …"[{'method': 'GET', 'path': '/v1/files?foo=1?real=2', 'headers': [['accept', '*/*'], ['accept-encoding', 'identity'], ['anthropic-version', '2023-06-01'], ['authorization', 'Bearer dummy-client-token'], ['"
+
+## passthrough %0A
+  body: old(len 221) …'{"id": "msg_fake", "type": "message", "role": "assistant", "model": "claude-fake", "content": [{"type": "text", "text": "hello \\u4f60\\u597d"}], "stop_reason": "en'
+  body: new(len 22) …'{"detail":"Not Found"}'
+  headers only-old [('content-length', '221'), ('server', 'BaseHTTP Python/3.15.2'), ('x-fake', '1')]  only-new [('content-length', '22')] 
+  status: old(len 15) …'HTTP/1.1 200 OK'
+  status: new(len 22) …'HTTP/1.1 404 Not Found'
+  upstream: old(len 349) …"[{'method': 'GET', 'path': '/v1/files', 'headers': [['accept', '*/*'], ['accept-encoding', 'identity'], ['anthropic-version', '2023-06-01'], ['authorization', 'B"
+  upstream: new(len 2) …'[]'
+
+server log lines: old=2070 new=2069, diff lines=316
+--- 
++++ 
+@@ -24,2 +23,0 @@
+-TIME INFO:     CLIENT - "GET /static/config/config.js HTTP/1.1" 200 OK
+-TIME INFO:     CLIENT - "GET /static/config/config.css HTTP/1.1" 200 OK
+@@ -75 +73 @@
+-TIME INFO:     CLIENT - "GET /static/config/config.js HTTP/1.1" 200 OK
++TIME INFO:     CLIENT - "GET /static/config/config.js HTTP/1.1" 304 Not Modified
+@@ -82 +80 @@
+-TIME INFO:     CLIENT - "GET /static/config/config.js HTTP/1.1" 416 Range Not Satisfiable
++TIME INFO:     CLIENT - "GET /static/config/config.js HTTP/1.1" 206 Partial Content
+@@ -87 +84,0 @@
+-TIME INFO:     CLIENT - "GET /static/config/config.js HTTP/1.1" 206 Partial Content
+@@ -91 +88,2 @@
+-TIME INFO:     CLIENT - "GET /static/config/config.js HTTP/1.1" 206 Partial Content
++TIME INFO:     CLIENT - "GET /static/config/config.js HTTP/1.1" 400 Bad Request
++TIME INFO:     CLIENT - "GET /static/config/config.js HTTP/1.1" 200 OK
+@@ -111 +109 @@
+-TIME INFO:     CLIENT - "GET /static/config/config.css HTTP/1.1" 200 OK
++TIME INFO:     CLIENT - "GET /static/config/config.css HTTP/1.1" 304 Not Modified
+@@ -118 +116 @@
+-TIME INFO:     CLIENT - "GET /static/config/config.css HTTP/1.1" 416 Range Not Satisfiable
++TIME INFO:     CLIENT - "GET /static/config/config.css HTTP/1.1" 206 Partial Content
+@@ -123 +120,0 @@
+-TIME INFO:     CLIENT - "GET /static/config/config.css HTTP/1.1" 206 Partial Content
+@@ -127 +124,2 @@
+-TIME INFO:     CLIENT - "GET /static/config/config.css HTTP/1.1" 206 Partial Content
++TIME INFO:     CLIENT - "GET /static/config/config.css HTTP/1.1" 400 Bad Request
++TIME INFO:     CLIENT - "GET /static/config/config.css HTTP/1.1" 200 OK
+@@ -152,3 +150,3 @@
+-TIME INFO:     CLIENT - "GET /dashboard%0A HTTP/1.1" 200 OK
+-TIME INFO:     CLIENT - "GET /health%0A HTTP/1.1" 200 OK
+-TIME INFO:     CLIENT - "GET /favicon.ico%0A HTTP/1.1" 200 OK
++TIME INFO:     CLIENT - "GET /dashboard%0A HTTP/1.1" 404 Not Found
++TIME INFO:     CLIENT - "GET /health%0A HTTP/1.1" 404 Not Found
++TIME INFO:     CLIENT - "GET /favicon.ico%0A HTTP/1.1" 404 Not Found
+@@ -232 +230 @@
+-  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/applications.py", line 90, in __call__
++  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/applications.py", line 96, in __call__
+@@ -248,3 +246,3 @@
+-  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 660, in __call__
+-    await self.middleware_stack(scope, receive, send)
+-  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 680, in app
++  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 697, in __call__
++    await self.middleware_stack(scope, receive, send)
++  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 718, in app
+@@ -252 +250 @@
+-  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 276, in handle
++  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 303, in handle
+@@ -275 +273 @@
+-  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/requests.py", line 264, in json
++  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/requests.py", line 269, in json
+@@ -301 +299 @@
+-  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/applications.py", line 90, in __call__
++  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/applications.py", line 96, in __call__
+@@ -317,3 +315,3 @@
+-  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 660, in __call__
+-    await self.middleware_stack(scope, receive, send)
+-  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 680, in app
++  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 697, in __call__
++    await self.middleware_stack(scope, receive, send)
++  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 718, in app
+@@ -321 +319 @@
+-  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 276, in handle
++  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 303, in handle
+@@ -344 +342 @@
+-  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/requests.py", line 264, in json
++  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/requests.py", line 269, in json
+@@ -370 +368 @@
+-  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/applications.py", line 90, in __call__
++  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/applications.py", line 96, in __call__
+@@ -386,3 +384,3 @@
+-  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 660, in __call__
+-    await self.middleware_stack(scope, receive, send)
+-  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 680, in app
++  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 697, in __call__
++    await self.middleware_stack(scope, receive, send)
++  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 718, in app
+@@ -390 +388 @@
+-  File "/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/cp-deps-work.vwnIiC/ENV/lib/python3.14/site-packages/starlette/routing.py", line 276, in handle
+tracebacks: {'old': 18, 'new': 18} exit: {'old': 0, 'new': 0}

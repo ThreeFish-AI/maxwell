@@ -1,0 +1,23 @@
+{
+ "name": "video-five-gaps",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/vibe-video",
+ "base_ref": "origin/main",
+ "base": "53c1f2a5d127561034776e21e6ebd992027f67e2",
+ "goal": "补上 vibe-video 缺的 5 处：文案审完才做画面；草渲给用户看过才终渲；画面先找信源里的原理图，看懂后重做成动图；不用生造词、黑话和方言，一样东西全片一个叫法；status 说得出归档到第几版、哪天的、那之后旁白改了几句。",
+ "out_of_scope": "不加新依赖；草集照旧免问直接开工；不改配音和渲染本身的效果；不碰内容工作区；不合并。",
+ "check": "python3 /Users/cm.huang/.orca/bots/attention/data/checks/vibe-video-gaps/check.py",
+ "protect": [
+  "**/conftest.py",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/vibe-video-gaps/check.py": "105f148c8243906266393393eb92570e9cb7730432d2dacadda701a87f017570",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/vibe-video-gaps/gates.py": "03858854541d6baea9ba91b1b71e32de3924784e87b11f3d849c0df9a4be4528",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/vibe-video-gaps/old/check.py": "13609de32d59aeadb98d0974746e4b911632e684a414e33ec298bbeb613c3a96",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/vibe-video-gaps/old/gates.py": "4a4781c023c1b595e4786d85f889851dc00704b6ef6a1d9e522edb6d225877e6"
+ },
+ "rounds": 5,
+ "usd": 110.0,
+ "until": null,
+ "created": "2026-12-26T17:43:06"
+}

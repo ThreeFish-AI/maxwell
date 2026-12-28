@@ -1,0 +1,95 @@
+不通过  探针：59 条没改对（3 秒）
+不通过  Antigravity 标准模式：opus、haiku 同时来，各发给各的模型
+        实际：[('claude-opus-4-6', '/models/haiku-up:generateContent'), ('claude-haiku-4-5', '/models/haiku-up:generateContent')]
+不通过  Antigravity 标准模式：账也各记各的模型
+        实际：['haiku-up', 'haiku-up']
+不通过  Antigravity 标准模式：流式同时来，也各发给各的模型
+        实际：[('claude-opus-4-6', '/models/haiku-up:streamGenerateContent'), ('claude-haiku-4-5', '/models/haiku-up:streamGenerateContent')]
+不通过  Antigravity v1internal 模式：账也各记各的模型
+        实际：['haiku-up', 'haiku-up']
+【缺陷 1b】
+不通过  Copilot 非流式：opus 刷新目录重试时，还是 opus
+        实际：['claude-opus-4.6', 'claude-haiku-4.5']
+不通过  Copilot 非流式：重试还不行，报错里写的是 opus 自己的模型
+        实际：{'requested_model': 'claude-haiku-4-5', 'normalized_model': 'claude-haiku-4', 'resolved_model': 'claude-haiku-4.5', 'available_models': ['claude-opus-4.6', 'claude-haiku-4.5']}
+不通过  Copilot 流式：重试还不行，报错里写的是 opus 自己的模型
+        实际：{'requested_model': 'claude-haiku-4-5', 'normalized_model': 'claude-haiku-4', 'resolved_model': 'claude-haiku-4.5', 'available_models': ['claude-opus-4.6', 'claude-haiku-4.5']}
+【缺陷 2】
+不通过  流播到一半连接断了：不接着播下一家，把错误抛出来
+        实际：第二家调用 1 次，收到 3 块，抛出 None
+不通过  流播到一半对方没发完就关了：不接着播下一家，把错误抛出来
+        实际：第二家调用 1 次，收到 3 块，抛出 None
+不通过  流播到一半超时：不接着播下一家，把错误抛出来
+        实际：第二家调用 1 次，收到 3 块，抛出 None
+不通过  流播到一半没料到的错：不接着播下一家，把错误抛出来
+        实际：第二家调用 1 次，收到 3 块，抛出 None
+不通过  流播到一半HTTP 错误：不接着播下一家，把错误抛出来
+        实际：第二家调用 1 次，收到 3 块，抛出 None
+不通过  客户端只看到一个 message_start，最后收到 event: error
+        实际：sage":{"id":"m1","usage":{"input_tokens":3}}}
+event: message_start
+data: {"type":"message_start","message":{"id":"m1","usage":{"input_tokens":3}}}
+event: message_stop
+--
+不通过  OpenAI chat：输入减掉缓存，减成负数就算 0
+        实际：[(100, 60), (100, 0), (100, 100), (100, 120)]
+不通过  OpenAI completion：输入减掉缓存，减成负数就算 0
+        实际：[(100, 60), (100, 0), (100, 100), (100, 120)]
+不通过  OpenAI responses：输入减掉缓存，减成负数就算 0
+        实际：[(100, 60), (100, 0), (100, 100), (100, 120)]
+不通过  Gemini：输入减掉缓存，减成负数就算 0
+        实际：[(100, 60), (100, 0), (100, 100), (100, 120)]
+不通过  Antigravity 透传：输入减掉缓存，减成负数就算 0
+        实际：[(100, 60), (100, 0), (100, 100), (100, 120)]
+不通过  兜底扫描 Gemini 写法：输入减掉缓存，减成负数就算 0
+        实际：[(100, 60), (100, 0), (100, 100), (100, 120)]
+不通过  兜底扫描 OpenAI 写法：输入减掉缓存，减成负数就算 0
+        实际：[(100, 60), (100, 0), (100, 100), (100, 120)]
+不通过  Antigravity 透传流式：六种帧序都只算一遍
+        实际：{'每帧都带缓存': ((100, 60), '该是', (40, 60)), '先带后不带': ((100, 60), '该是', (40, 60)), '先不带后带': ((100, 60), '该是', (40, 60)), '后来全是缓存': ((100, 100), '该是', (0, 100)), '输入涨了': ((120, 60), '该是', (60, 60))}
+不通过  Antigravity 透传流式：凭据里原始用量不动，解析出来的数跟账一致
+        实际：[{'vendor': 'v', 'request_id': '', 'model_served': 'm', 'evidence_kind': 'v1internal_usage_metadata', 'raw_usage_json': '{"cachedContentTokenCount": 60, "candidatesTokenCount": 2, "promptTokenCount": 100, "totalTokenCount": 102}', 'parsed_input_tokens': 100, 'parsed_output_tokens': 2, 'pa
+不通过  Gemini 流式：六种帧序都只算一遍
+        实际：{'每帧都带缓存': ((100, 60), '该是', (40, 60)), '先带后不带': ((100, 60), '该是', (40, 60)), '先不带后带': ((100, 60), '该是', (40, 60)), '后来全是缓存': ((100, 100), '该是', (0, 100)), '输入涨了': ((120, 60), '该是', (60, 60))}
+不通过  Gemini 流式：凭据里原始用量不动，解析出来的数跟账一致
+        实际：[{'vendor': 'v', 'request_id': '', 'model_served': 'm', 'evidence_kind': 'gemini_usage_metadata', 'raw_usage_json': '{"cachedContentTokenCount": 60, "candidatesTokenCount": 2, "promptTokenCount": 100, "totalTokenCount": 102}', 'parsed_input_tokens': 100, 'parsed_output_tokens': 2, 'parsed
+不通过  OpenAI 流式：六种帧序都只算一遍
+        实际：{'每帧都带缓存': ((100, 60), '该是', (40, 60)), '先带后不带': ((100, 60), '该是', (40, 60)), '先不带后带': ((100, 60), '该是', (40, 60)), '后来全是缓存': ((100, 100), '该是', (0, 100)), '输入涨了': ((120, 60), '该是', (60, 60))}
+不通过  OpenAI 流式：凭据里原始用量不动，解析出来的数跟账一致
+        实际：[{'vendor': 'v', 'request_id': 'x', 'model_served': 'm', 'evidence_kind': 'data_usage', 'raw_usage_json': '{"completion_tokens": 2, "prompt_tokens": 100, "prompt_tokens_details": {"cached_tokens": 60}, "total_tokens": 102}', 'parsed_input_tokens': 100, 'parsed_output_tokens': 2, 'parsed_c
+不通过  Copilot 流式：全部命中缓存时，输入记 0
+        实际：(100, 100)
+不通过  Copilot 流式：给客户端的用量里，输入不含缓存
+        实际：{'output_tokens': 2, 'input_tokens': 100, 'cache_read_input_tokens': 60}
+不通过  Copilot 流式：记账也只算一遍
+        实际：{'request_id': 'msg_4b8b84d7d49b4dc2962f8972', 'model_served': 'm', 'output_tokens': 2, 'input_tokens': 100, 'cache_read_tokens': 60}
+【缺陷 4】
+不通过  流式 400，纯文本：照样试第二家
+        实际：第二家调用 0 次，抛出 TypeError("'NoneType' object is not subscriptable")
+不通过  流式 400，message 是 null：照样试第二家
+        实际：第二家调用 0 次，抛出 TypeError("'NoneType' object is not subscriptable")
+不通过  流式 400，没有 message：照样试第二家
+        实际：第二家调用 0 次，抛出 TypeError("'NoneType' object is not subscriptable")
+【缺陷 5】
+不通过  500 和 200 交替，阈值 3：首家不熔断
+        实际：8 次里首家只被调用 5 次，熔断器 open
+不通过  配额窗口记上四类 token 的和，跟流式一样
+        实际：[0, 0]
+【缺陷 6】
+不通过  模型并行度只收 1 到 20 的整数：0、-1、21、1.5、文字、null 都不让存
+        实际：{0: 'ChangeResult', 21: 'ChangeResult'}
+不通过  报错指得出是哪个模型
+        实际：ChangeResult(revisions={'vendors': 1}, config=ProxyConfig(server=ServerConfig(host='127.0.0.1', port=3392, allowed_hosts=[], remote_admin='deny'), primary=AnthropicConfig(enabled=True, base_url='https://api.anthropic.com', timeout_ms=300000), copilot=CopilotConfig(enabled=False, github_to
+不通过  以前存进去的 0：服务照样起得来，请求排得上
+        实际：一条在途请求都没有，等了 0.5 秒拿不到槽位
+【缺陷 7】
+不通过  日志级别存 info：能存，按 INFO 生效，日志装得起来
+        实际：ChangeResult(revisions={'logging': 1}, config=ProxyConfig(server=ServerConfig(ho；info；ValueError("Unable to configure handler 'default'")
+不通过  日志级别存 Debug：能存，按 DEBUG 生效，日志装得起来
+        实际：ChangeResult(revisions={'logging': 2}, config=ProxyConfig(server=ServerConfig(ho；Debug；ValueError("Unable to configure handler 'default'")
+不通过  日志级别存 'verbose'：不让存，指得出是 level
+        实际：ChangeResult(revisions={'logging': 4}, config=ProxyConfig(server=ServerConfig(host='127.0.0.1', port
+通过  ruff 检查和格式
+通过  全量测试：2565 条过，不少于 2565
+通过  原来的测试：2554 条照旧过，除了那 9 条旧数一条没红
+不通过  新加和改过的测试，放到没修的代码上红 0 条，不少于 20（9 条旧数加每个缺陷至少一条）

@@ -1,0 +1,28 @@
+{
+ "name": "cp-dead-code",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/coding-proxy",
+ "base_ref": "361b991bfaacb4308dc121b76986055d306f0e23",
+ "base": "361b991bfaacb4308dc121b76986055d306f0e23",
+ "goal": "删掉全仓审计前两批没人用的代码，约 445 行，对外的接口和行为一个不变",
+ "out_of_scope": "不删文档写明 v2 才移除的 10 个旧名字；第 3 批以后的一处都不动；不顺手重构、改名或修缺陷；不加依赖，不改版本号；不合并",
+ "check": "bash /Users/cm.huang/.orca/bots/attention/data/checks/coding-proxy/check.sh dead-code",
+ "protect": [
+  "**/conftest.py",
+  ".github/**",
+  ".pre-commit-config.yaml",
+  "pyproject.toml",
+  "src/coding/proxy/config/secrets.py",
+  "tests/fixtures/interface_snapshot.txt",
+  "tests/test_interface_snapshot.py",
+  "uv.lock"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/coding-proxy/box.sh": "2a005f4675bc2270bf059d770c50214d441ce923acd29744b815b194fbb28b93",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/coding-proxy/check.sh": "fbf7b96309a3965660f99a7c8737293f2272ae07ef6a7f366d1712dff1914153",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/coding-proxy/probe.py": "2d09c792a65d1d9c99134d0c19901cfde7cbe7e0d0a0d16267bb8b7512ce1d2e"
+ },
+ "rounds": 3,
+ "usd": 20.0,
+ "until": null,
+ "created": "2026-12-27T05:46:47"
+}

@@ -1,0 +1,26 @@
+Sun Dec 27 23:57:51 +08 2026
+Syntax Warning: Mismatch between font type and embedded font file
+Syntax Warning: Mismatch between font type and embedded font file
+第 1 到 25 页转完了，共 25 页
+整页补了 0 页：[]；补段落的有 10 页：[2, 3, 7, 8, 11, 13, 17, 18, 19, 20]；存成整页图片的图表 0 张
+rules-check-run：25 页，正文在 25，整页图 0，字很少 0，目录 0
+      295.88 real       154.02 user        24.82 sys
+          3383099392  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             2386455  page reclaims
+              104712  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                 863  messages sent
+                5445  messages received
+                   0  signals received
+               41980  voluntary context switches
+              913809  involuntary context switches
+          3236033244  instructions retired
+          1357648458  cycles elapsed
+            28115400  peak memory footprint
+exit 0
+Mon Dec 28 00:02:47 +08 2026

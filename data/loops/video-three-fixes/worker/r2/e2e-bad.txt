@@ -1,0 +1,52 @@
+
+### 乱码加乱码（neutral）
+提速和 --check 报的一样，public/audio 没动：
+ERROR 坏了：$STORE/ep1/p4-01.cf5d71f9a400.mp3（读不出时长：can't sync to MPEG frame）。删掉它和 public/audio/p4-01.mp3
+ERROR 坏了：$STORE/ep1/p4-03.c14e5dcca924.mp3（读不出时长：can't sync to MPEG frame）。删掉它和 public/audio/p4-03.mp3
+ERROR 删掉 public/audio 里全部 .tempo，重跑 tts，再重跑本脚本。没点名的 mp3 别删；story 档一重录就是整块，重录过的要整块重听
+照做：删 $P/video/public/audio/p4-01.mp3、$STORE/ep1/p4-01.cf5d71f9a400.mp3、$P/video/public/audio/p4-03.mp3、$STORE/ep1/p4-03.c14e5dcca924.mp3、全部 .tempo
+提速： narrationTempo=1.25：4 句（加速 4、跳过 0），语音 10.6s → 8.5s
+--check：退出码 0，OK：narrationTempo=1.25，0 个问题
+重录 2 句（raw 换了的：p4-01、p4-03）；每句时长恰好除以 1.25、音高不变：是
+
+### 乱码加乱码（story）
+提速和 --check 报的一样，public/audio 没动：
+ERROR 坏了：$STORE/ep1/p4-01.605867d8a53c.mp3（读不出时长：can't sync to MPEG frame）。删掉它和 public/audio/p4-01.mp3
+ERROR 坏了：$STORE/ep1/p4-03.55cddcbaed67.mp3（读不出时长：can't sync to MPEG frame）。删掉它和 public/audio/p4-03.mp3
+ERROR 删掉 public/audio 里全部 .tempo，重跑 tts，再重跑本脚本。没点名的 mp3 别删；story 档一重录就是整块，重录过的要整块重听
+照做：删 $P/video/public/audio/p4-01.mp3、$STORE/ep1/p4-01.605867d8a53c.mp3、$P/video/public/audio/p4-03.mp3、$STORE/ep1/p4-03.55cddcbaed67.mp3、全部 .tempo
+提速： narrationTempo=1.25：4 句（加速 4、跳过 0），语音 11.1s → 8.9s
+--check：退出码 0，OK：narrationTempo=1.25，0 个问题
+重录 3 句（raw 换了的：p4-01、p4-02、p4-03）；每句时长恰好除以 1.25、音高不变：是
+
+### 先缺后乱码（neutral）
+提速和 --check 报的一样，public/audio 没动：
+ERROR 有缺的，先确认不是找错了地方再动手：VIBE_VIDEO_TTS_STORE 现在是 $STORE；集目录改过名要先迁库里的键
+ERROR 缺了：$STORE/ep1/p4-01.cf5d71f9a400.mp3。删掉 public/audio/p4-01.mp3
+ERROR 坏了：$STORE/ep1/p4-03.c14e5dcca924.mp3（读不出时长：can't sync to MPEG frame）。删掉它和 public/audio/p4-03.mp3
+ERROR 删掉 public/audio 里全部 .tempo，重跑 tts，再重跑本脚本。没点名的 mp3 别删；story 档一重录就是整块，重录过的要整块重听
+照做：删 $P/video/public/audio/p4-01.mp3、$P/video/public/audio/p4-03.mp3、$STORE/ep1/p4-03.c14e5dcca924.mp3、全部 .tempo
+提速： narrationTempo=1.25：4 句（加速 4、跳过 0），语音 10.8s → 8.7s
+--check：退出码 0，OK：narrationTempo=1.25，0 个问题
+重录 2 句（raw 换了的：p4-01、p4-03）；每句时长恰好除以 1.25、音高不变：是
+
+### 先乱码后缺（story）
+提速和 --check 报的一样，public/audio 没动：
+ERROR 有缺的，先确认不是找错了地方再动手：VIBE_VIDEO_TTS_STORE 现在是 $STORE；集目录改过名要先迁库里的键
+ERROR 坏了：$STORE/ep1/p4-01.605867d8a53c.mp3（读不出时长：can't sync to MPEG frame）。删掉它和 public/audio/p4-01.mp3
+ERROR 缺了：$STORE/ep1/p4-03.55cddcbaed67.mp3。删掉 public/audio/p4-03.mp3
+ERROR 删掉 public/audio 里全部 .tempo，重跑 tts，再重跑本脚本。没点名的 mp3 别删；story 档一重录就是整块，重录过的要整块重听
+照做：删 $P/video/public/audio/p4-01.mp3、$STORE/ep1/p4-01.605867d8a53c.mp3、$P/video/public/audio/p4-03.mp3、全部 .tempo
+提速： narrationTempo=1.25：4 句（加速 4、跳过 0），语音 10.4s → 8.4s
+--check：退出码 0，OK：narrationTempo=1.25，0 个问题
+重录 3 句（raw 换了的：p4-01、p4-02、p4-03）；每句时长恰好除以 1.25、音高不变：是
+
+### 故事块里坏一句（story）
+提速和 --check 报的一样，public/audio 没动：
+ERROR 坏了：$STORE/ep1/p4-02.b0b40318cc8b.mp3（读不出时长：can't sync to MPEG frame）。删掉它和 public/audio/p4-02.mp3。删掉 public/audio 里全部 .tempo，重跑 tts，再重跑本脚本。没点名的 mp3 别删；story 档一重录就是整块，重录过的要整块重听
+照做：删 $P/video/public/audio/p4-02.mp3、$STORE/ep1/p4-02.b0b40318cc8b.mp3、全部 .tempo
+提速： narrationTempo=1.25：4 句（加速 4、跳过 0），语音 11.4s → 9.1s
+--check：退出码 0，OK：narrationTempo=1.25，0 个问题
+重录 3 句（raw 换了的：p4-01、p4-02、p4-03）；每句时长恰好除以 1.25、音高不变：是
+
+5/5 种照做后 --check 通过，110 秒

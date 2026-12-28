@@ -1,0 +1,15 @@
+{
+  "score": 95,
+  "goal_met": true,
+  "evidence": "上一轮五条都是真改了。①字段说明与 scripts/source_ledger.py:257-299 一致（rawBase/siteBase 在 :278 直接取，license/seriesId 用 .get，repo 不读）；note 一条写的人对：tests/test_source_map.py 的 test_map_site_paths_nonempty_or_note_present 要求没写 sitePaths 的章带 note。②③架构图 16 条逐条读了 f418950 的行：补回的 tts_sample.py:53、tts.py:11-16 对得上；476→499 是 `async with STATE[\"infer_lock\"]:`，对；115→117 是 `sr = 22050`（见下）。脚本比对输出 `verbatim same: 12 problems: []`，href 与 path/line 一致，4 个页面 curl 均 200，相对 origin/main 只有第 5089 行不同。④`#1226（台账 I-246）`，maxwell issue.md:5843 有 I-246 锚点。⑤`git log --all -S SlotRing` 命中 687 个提交（含本地 checkpoint ref），逐个 git grep 没有任何 SlotRing 定义，只有文字提及，无处可指；references/08-remotion-implementation.md:80 那一格“已退役…全系列绝迹 `SlotRing`”读得通。PR 网页上的 56 处、16 条、12 条一致、两笔提交号、1624/21 与实际相符：HEAD 旧链接 0 处，origin/main 架构图 18 处，15a747b、3525015 各只动这一个 HTML，分类数相加 56。测试数是数作者 .temp/pytest-final.log 的点得到的（1624 过、21 跳过、0 F/E）；我没跑测试，没用 file:// 打开架构图。",
+  "cause": "",
+  "lesson": "引用行要对着它支撑的图上说法核，不能只看那一行里有没有和标签一样的字。",
+  "issues": [
+    {
+      "where": "docs/diagrams/voice-cloning--architecture/voice-cloning--architecture.html:5089",
+      "problem": "看图的人为核实节点上的“22.05kHz WAV”点开“sr=22050”，落在 f418950 的 tts_server.py:117，那是编码器探测用测试音的采样率；有人照它改输出采样率会毫无效果。旧链接指的也是这个探测函数，不是本 PR 新增的错，PR 正文已写明，不挡合并。",
+      "severity": "小事",
+      "fix": "可选：117 改指同一文件的 187 行（注释写着模型的 `hop 256 @ 22050`），line 和 href 一起改；不改也可以。"
+    }
+  ]
+}

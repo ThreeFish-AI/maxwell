@@ -1,0 +1,250 @@
+
+### /issue.md:588 I-015 71d448f8e page.tsx(313) 行=[(11, 89)] 节=[]
+  句: …定 tab、Sidebar 的 5 个一级条目均未按 catalog 分支，使「选 catalog」沦为不可观测的全局态。截图来自 `/knowledge/catalog`（参见 【`apps/negentropy-ui/app/knowledge/catalog/page.tsx:11-89`】 与 [`apps/negentropy-ui/app/knowledge/wiki/page.tsx:5,15-68`](https://…
+  L11-89: import { useCatalogTree } from "./hooks/useCatalogTree"; ⏎ import { CatalogNode, deleteCatalogNode } from "@/features/knowledge"; ⏎ import { toast } from "@/lib/activity-toast"; ⏎  ⏎ interface ContextMenuState { ⏎ x: number;
+
+### /issue.md:588 I-015 89f290a6c page.tsx(104) 行=[(5, 5), (15, 68)] 节=[]
+  句: …reeFish-AI/negentropy/blob/71d448f8e/apps/negentropy-ui/app/knowledge/catalog/page.tsx) 与 【`apps/negentropy-ui/app/knowledge/wiki/page.tsx:5,15-68`】）。…
+  L5-5: import { CatalogSelector } from "../catalog/_components/CatalogSelector";
+  L15-68: export default function WikiPage() { ⏎ const [catalogId, setCatalogId] = useState<string | null>(null); ⏎ const [publications, setPublications] = useState<WikiPublication[]>([]); ⏎ const [selectedId, setSelectedId] = useState<string | null>(null); ⏎ const [loa
+
+### /issue.md:589 I-015 291b2f864 035-the-knowledge-base.md(816) 行=[] 节=['§13']
+  句: …- **根因**：**产品形态与 schema 表达力不对称**——Phase 3 Catalog 全局化重构（【`035-the-knowledge-base.md` §13】）将 Catalog 从 Corpus 解耦为 N:M，schema 层支持「同 app 多 Catalog」（仅 `UNIQUE(app_…
+
+### /issue.md:591 I-015 291b2f864 035-the-knowledge-base.md(816) 行=[] 节=['§15']
+  句: …  1. **架构沉淀**（本次 PR）：【`035-the-knowledge-base.md` §15 单实例 Catalog 收敛（Phase 4）】 作为 ADR 等价记录，明确「Phase 4 在 Phase 3 N:M schema 之上叠加聚合根不变量，不是回退」；[`wiki/o…
+
+### /issue.md:591 I-015 ../reference/wiki/ops.md 行=[] 节=['§12']
+  句: …og-收敛phase-4在-nm-之上叠加聚合根不变量) 作为 ADR 等价记录，明确「Phase 4 在 Phase 3 N:M schema 之上叠加聚合根不变量，不是回退」；【`wiki/ops.md` §12】 沉淀 Phase B merge runbook（含 `pg_dump` 强制备份、守恒断言、回退 SQL）；…
+
+### /issue.md:605 I-015 ../reference/wiki/ops.md 行=[] 节=['§12.3']
+  句: …  3. **Wiki 多版本回退**：本次保留 `WikiPublication` 的 ARCHIVED/SNAPSHOT 多版本是有意为之（详见 【`wiki/ops.md` §12.3】），未来若引入 `KnowledgeBase` / `Skill` 类似的「发布版本」语义可参照该模式（active 单例 + 历史多版本归…
+
+### /issue.md:625 I-016 291b2f864 base.py(130) 行=[(99, 103)] 节=[]
+  句: …rg/en/20/orm/extensions/asyncio.html#preventing-implicit-io-when-using-asyncsession)）。本仓库 【`Base`】 未继承 `AsyncAttrs`、`WikiPublication.entries` 关系无 `lazy="selectin"`、`Wik…
+  L99-103: class Base(DeclarativeBase): ⏎ """所有业务模型的基类，统一归入 negentropy schema""" ⏎  ⏎ __table_args__ = {"schema": NEGENTROPY_SCHEMA} ⏎ 
+
+### /issue.md:635 I-017 c0bb18fac api.py(4510) 行=[(4299, 4311)] 节=[]
+  句: …- **根因（三处契约漂移）**：后端真实契约（【`api.py:4299-4311`】 + [`wiki_dao.py:328-408`](https://github.com/ThreeFish-AI/negentropy/…
+  L4299-4311: return _SyncFromCatalogResp(**result) ⏎  ⏎  ⏎ @router.get("/wiki/publications/{pub_id}/nav-tree") ⏎ async def get_wiki_nav_tree(pub_id: UUID) -> WikiNavTreeResponse: ⏎ """获取 Wiki 导航树结构
+
+### /issue.md:635 I-017 c0bb18fac wiki_dao.py(500) 行=[(328, 408)] 节=[]
+  句: …/negentropy/blob/c0bb18fac/apps/negentropy/src/negentropy/knowledge/api.py#L4299-L4311) + 【`wiki_dao.py:328-408`】，已被 `apps/negentropy-wiki/src/lib/wiki-api.ts` 与其测试 [`tests/lib/wiki-a…
+  L328-408: await db.flush() ⏎ return result.rowcount > 0 ⏎  ⏎ @staticmethod ⏎ async def get_entries( ⏎ db: AsyncSession,
+
+### /issue.md:635 I-017 73ac9ed12 wiki-api.test.ts(270) 行=[(106, 129)] 节=[]
+  句: …tropy/knowledge/wiki_dao.py#L328-L408)，已被 `apps/negentropy-wiki/src/lib/wiki-api.ts` 与其测试 【`tests/lib/wiki-api.test.ts:106-129`】 锁定为 SSOT）：…
+  L106-129: describe("getNavTree", () => { ⏎ it("返回导航树", async () => { ⏎ const navTree = { ⏎ publication_id: "pub-001", ⏎ nav_tree: { ⏎ items: [
+
+### /issue.md:649 I-017 2146fcf48 knowledge-api.ts(2625) 行=[(2476, 2487), (2464, 2475)] 节=[]
+  句: …  `negentropy-ui` 既有认知（【`knowledge-api.ts:2476-2487`】）三处事实漂移：…
+  L2476-2487:  ⏎ export interface WikiPublishActionResponse { ⏎ publication_id: string; ⏎ status: WikiPublicationStatus; ⏎ version: number; ⏎ published_at: string | null;
+  L2464-2475: export interface WikiNavTreeItem { ⏎ entry_id: string | null; ⏎ document_id: string | null; ⏎ slug: string; ⏎ title: string; ⏎ children: WikiNavTreeItem[];
+
+### /issue.md:852 I-025 8de108904 api.py(4622) 行=[(238, 287)] 节=[]
+  句: …  3. **错误体统一**：与 `_map_exception_to_http`（【`api.py:238-287`】）同形 `{code, message, details}`；中文 message 直接面向用户。…
+  L238-287:  ⏎ def _map_exception_to_http(exc: KnowledgeError) -> HTTPException: ⏎ """将 Knowledge 异常映射到 HTTP 异常 ⏎  ⏎ 遵循 RESTful API 设计原则： ⏎ - 400: 请求参数错误
+
+### /issue.md:853 I-025 8de108904 knowledge-api.ts(2668) 行=[(919, 947)] 节=[]
+  句: …KnowledgeError<T>` —— 既有 `parseKnowledgeError` 已能解析 `detail.message` / `detail.code` 嵌套结构（【`knowledge-api.ts:919-947`】）；`CreateWikiPublicationDialog` 的 `toast.error(err.message)` 自然显示中文友好提…
+  L919-947: async function parseKnowledgeError(res: Response): Promise<KnowledgeError> { ⏎ let errorData: unknown; ⏎ try { ⏎ errorData = await res.json(); ⏎ } catch { ⏎ errorData = null;
+
+### /issue.md:1111 I-035 http://localhost:3192 行=[(3192, 3192)] 节=[]
+  句: …AI Agent（Claude / Antigravity）在沙箱形态浏览器（Playwright 默认 `chromium.launch()` 启的空白 profile）中打开 【`localhost:3192`】 触发项目自带的 Google OAuth 流（`/auth/google/login` → `accounts.google.com` →…
+
+### /issue.md:1309 I-041 74a414294 message-ledger.ts(504) 行=[(71, 73)] 节=[]
+  句: …     - L1 【`message-ledger.ts::isSemanticEquivalentEntry:71-73`】 — `(left.runId || DEFAULT_RUN_ID) !== (right.runId || DEFAULT_RUN_ID)…
+  L71-73: if ((left.runId || DEFAULT_RUN_ID) !== (right.runId || DEFAULT_RUN_ID)) { ⏎ return false; ⏎ }
+
+### /issue.md:1310 I-041 980239c57 conversation-tree.ts(1352) 行=[(1195, 1204)] 节=[]
+  句: …     - L2 【`conversation-tree.ts:1195-1204` 的 fallback 段 runMatches】 — 不识别合成 runId…
+  L1195-1204: const runMatches = ⏎ role === "user" || ⏎ existingRunId === runId || ⏎ existingRunId === DEFAULT_RUN_ID || ⏎ runId === DEFAULT_RUN_ID || ⏎ !existingRunId ||
+
+### /issue.md:1311 I-041 980239c57 conversation-tree.ts(1352) 行=[(561, 585)] 节=[]
+  句: …     - L3 【`conversation-tree.ts::collapseDefaultTurnDuplicates:561-585`】 — 仅折叠 `runId === DEFAULT_RUN_ID`，对 `runId === threadId` 的合成 turn 视而不见…
+  L561-585: function collapseDefaultTurnDuplicates(roots: MutableNode[]): MutableNode[] { ⏎ const concreteTurns = roots.filter( ⏎ (node) => node.type === "turn" && node.runId && node.runId !== DEFAULT_RUN_ID, ⏎ ); ⏎  ⏎ return roots.filter((node) => {
+
+### /issue.md:1610 I-054 4f6df58d2 SessionList.tsx(209) 行=[(169, 169), (188, 188)] 节=[]
+  句: …- **根因**：【`apps/negentropy-ui/components/ui/SessionList.tsx`】:169,188 直接调 `window.confirm`。I-045 修复时仅在 `app/interface/skills/_compo…
+  L169-169: if (window.confirm(`确认归档会话“${session.label}”吗？`)) {
+  L188-188: if (window.confirm(`确认解档会话“${session.label}”吗？`)) {
+
+### /issue.md:1629 I-055 560c9cd1d paper.py(379) 行=[(295, 295)] 节=[]
+  句: …- **根因**：【`apps/negentropy/src/negentropy/agents/tools/paper.py`】:295 注释明确："MVP 阶段先入 KB；V1+ 自动联动 ai_paper schema"——这是 Phase 1 的已知留白，不是 …
+  L295-295: KG 抽取（schema-guided）目前为后续触发——MVP 阶段先入 KB；V1+ 自动联动 ai_paper schema。
+
+### /issue.md:1648 I-056 525cb7407 perception.py(763) 行=[(222, 239)] 节=[]
+  句: …- **根因**：【`perception.py search_knowledge_base`】:222-239 单条结果只返回 `semantic_score` / `keyword_score` / `combined_score`…
+  L222-239: - **hybrid**: 融合语义和关键词的混合检索 (默认) ⏎  ⏎ Args: ⏎ query: 搜索查询文本 ⏎ top_k: 返回结果数量 ⏎ search_mode: 检索模式 ("semantic" | "keyword" | "hybrid")
+
+### /issue.md:1657 I-056 291b2f864 conversation-foundation.md(186) 行=[] 节=['§4']
+  句: …trieval 工具的 result 必须自带 stable citation token**：契约写到工具 docstring + faculty instruction（参考 【conversation-foundation.md §4】）；…
+
+### /issue.md:1672 I-057 197baf702 deps.py(39) 行=[(21, 21)] 节=[]
+  句: …- **根因**：【`apps/negentropy/src/negentropy/auth/deps.py`】:21 `get_current_user()` 仅解码 JWT，不读 DB；JWT 中 roles 是登录瞬间快照（由 `admin_em…
+  L21-21: def get_current_user(request: Request) -> AuthUser:
+
+### /issue.md:1672 I-057 c0bb18fac api.py(232) 行=[(78, 109)] 节=[]
+  句: …s 落到 DB ``user_states.state.roles`` 但 **JWT 不会自动刷新**。`/auth/me` 已经做了"DB 覆盖 JWT" 的 pattern（【auth/api.py:78-109】），但所有 admin 端点（`auth/api.py` × 3、`interface/models_api.py` × 9、`engine…
+  L78-109: @router.get("/me", response_model=AuthMeResponse) ⏎ async def me(user: AuthUser = Depends(get_current_user)) -> AuthMeResponse: ⏎ async with AsyncSessionLocal() as db: ⏎ result = await db.execute( ⏎ select(UserState).where( ⏎ UserState.user_id == user.user_id,
+
+### /issue.md:1724 I-059 2d5ead644 page.tsx(88) 行=[(15, 15)] 节=[]
+  句: …- **根因**：【`apps/negentropy-ui/app/page.tsx`】:15 `useState<string | null>(null)` 单点持有 sessionId，[`features/session/…
+  L15-15: const [sessionId, setSessionId] = useState<string | null>(null);
+
+### /issue.md:1724 I-059 c17886e1b useSessionListService.ts(336) 行=[(290, 290)] 节=[]
+  句: …ead644/apps/negentropy-ui/app/page.tsx):15 `useState<string | null>(null)` 单点持有 sessionId，【`features/session/hooks/useSessionListService.ts::startNewSession()`】:290 仅 `setSessionId(id)` 更新 React state，**无任何 `useRouter` / `useSearc…
+  L290-290: setSessionId(id);
+
+### /issue.md:1724 I-059 c17886e1b useSessionListService.ts(336) 行=[(85, 85)] 节=[]
+  句: …tSessionId(id)` 更新 React state，**无任何 `useRouter` / `useSearchParams` 同步 URL** 的代码路径。刷新后通过 【`loadSessions()`】:85 自动选择 `nextSessions[0]` 实现"伪持久化"，但 URL 永远不反映 sessionId。…
+  L85-85: setSessionId(nextSessions[0]!.id);
+
+### /issue.md:1746 I-060 94a709e3b message-ledger.ts(552) 行=[(114, 119)] 节=[]
+  句: …- **根因**：【`utils/message-ledger.ts::isSemanticEquivalentEntry`】:114-119 要求双方内容**严格前缀**关系，残缺累积版（"机器校"）与 final 完整版（"机器校验"）字符级不一致 → 直接 s…
+  L114-119: if ( ⏎ !leftContent.startsWith(rightContent) && ⏎ !rightContent.startsWith(leftContent) ⏎ ) { ⏎ return false; ⏎ }
+
+### /issue.md:1763 I-061 c17886e1b useSessionListService.ts(336) 行=[(46, 46)] 节=[]
+  句: …- **根因**：【`features/session/hooks/useSessionListService.ts`】:46 用 ``useState<SessionListView>("active")`` 单点持有 ``sessionListView``…
+  L46-46: const [sessionListView, setSessionListView] = useState<SessionListView>("active");
+
+### /issue.md:1952 I-072 291b2f864 chat-display.ts(1162) 行=[(825, 827)] 节=[]
+  句: …  2. **第二层（遗留）**：【`chat-display.ts::walkTurnNode`】 第 825-827 行：`if (!replyBuilder || replyBuilder.segments.length === 0)…
+  L825-827: } ⏎ let pendingToolNodes: ConversationNode[] = []; ⏎ 
+
+### /issue.md:2085 I-078 94a709e3b model_resolver.py(746) 行=[(32, 32)] 节=[]
+  句: …  2. **三种写法源头不同**：(a) 默认 LLM `openai/gpt-5-mini` 由 【`config/model_resolver.py:32`】 定义，带 vendor 前缀；(b) KG 模块 `community_summarizer.py:275` / `extractors.…
+  L32-32: _DEFAULT_LLM_MODEL = "openai/gpt-5-mini"
+
+### /issue.md:2129 I-079 e021c6d69 api.py(5737) 行=[(3593, 3593), (3604, 3613)] 节=[]
+  句: …atest_kg_build_run` 一律 `only_active=False`，丢失了 SSE 端点 `stream_latest_kg_build_progress` 在 【`api.py:3593`】 显式实现的“发现期 grace”—— `only_active=run_id_seen is None` + 10s 等待窗。`enque…
+  L3593-3593: (超出文件)
+  L3604-3613: no_active_grace_seconds = 10 ⏎ no_active_started_at: float | None = None ⏎  ⏎ try: ⏎ while asyncio.get_event_loop().time() < deadline: ⏎ try:
+
+### /issue.md:2220 I-082 949d77e1c graph_algorithms.py(415) 行=[(142, 158)] 节=[]
+  句: …  1. **PageRank/Community UPDATE SQL**：【`graph_algorithms.py:142-158`】 与同文件 `compute_communities` 共用 `FROM (VALUES …) AS v(eid uuid, score f…
+  L142-158: for i in range(0, len(rank_items), batch_size): ⏎ chunk = rank_items[i : i + batch_size] ⏎ values_clause = ", ".join(f"(:eid_{j}, :score_{j})" for j in range(len(chunk))) ⏎ params = {"cid": str(corpus_id)} ⏎ for j, (entity_id_str, score) in enumerate(chunk): ⏎
+
+### /issue.md:2228 I-082 949d77e1c graph_algorithms.py(415) 行=[(142, 160)] 节=[]
+  句: …  1. **PageRank/Community SQL**：【`graph_algorithms.py:142-160`、`368-384`】 改为 `CAST(:eid_n AS uuid)` / `CAST(:cid AS uuid)` 占位符级显式 cast；AS 子句仅声明…
+  L142-160: for i in range(0, len(rank_items), batch_size): ⏎ chunk = rank_items[i : i + batch_size] ⏎ values_clause = ", ".join(f"(:eid_{j}, :score_{j})" for j in range(len(chunk))) ⏎ params = {"cid": str(corpus_id)} ⏎ for j, (entity_id_str, score) in enumerate(chunk): ⏎
+
+### /issue.md:2229 I-082 7588019a5 graph_algorithms.py(499) 行=[(34, 89)] 节=[]
+  句: …  2. **Leiden 直连**：【`graph_algorithms.py:34-89`】 增 `_run_leiden()` 经由 `igraph + leidenalg.RBConfigurationVertexPartiti…
+  L34-89: # Leiden 后端可用性检测：NetworkX 3.x 的 `nx.community.leiden_communities` 是 ⏎ # dispatch wrapper —— **不会自动派发到 leidenalg 后端**，调用时反而以 ⏎ # `NotImplementedError: 'leiden_communities' is not implemented by 'networkx' backend` ⏎ # 形式失败（参 issue.md ISSUE-028）。统一改为直接经由 igraph 
+
+### /issue.md:2230 I-082 7588019a5 extractors.py(1345) 行=[(285, 340)] 节=[]
+  句: …  3. **drop_params 透传**：【`extractors.py:285-340`】 `call_llm_with_retry` 增可选参数 `extra_kwargs: dict`，幂等设置 `litellm.drop_p…
+  L285-340: async def call_llm_with_retry( ⏎ *, ⏎ model: str, ⏎ messages: list[dict[str, str]], ⏎ temperature: float = 0.3, ⏎ max_tokens: int | None = None,
+
+### /issue.md:2232 I-082 7588019a5 service.py(2036) 行=[(824, 832), (840, 848)] 节=[]
+  句: …  5. **chunk_index 预分配**：【`service.py:824-832`】 在批次调度时 `enumerate(batch)` 注入 1-based 全局序号 `i + offset + 1`；`process_c…
+  L824-832: error=str(exc), ⏎ ) ⏎ raise ⏎  ⏎ # 阶段 1：实体/关系抽取（chunk 循环占整体进度 0.0 → 0.80） ⏎ await emit_phase(PHASE_EXTRACTING, 0.0, processed=0, total=total_chunks)
+  L840-848: # chunk_index 在调度时一次性预分配（issue.md ISSUE-030 修复）： ⏎ # 同批并发 chunk 在协程内并发读 chunks_processed 导致竞态， ⏎ # 这里改为 1-based 全局序号 (batch 起始 i + 批内 offset + 1)，互斥唯一。 ⏎ pending = [ ⏎ asyncio.ensure_future(process_chunk(chunk, chunk_index=i + offset + 1)) ⏎ for offset, chunk 
+
+### /issue.md:2259 I-083 291b2f864 GraphCanvas3D.tsx(289) 行=[(177, 198)] 节=[]
+  句: …  1. **边框/背景源自显式配置**：【`GraphCanvas3D.tsx::getNodeThreeObject`】 第 177-198 行配置 `sprite.borderWidth = 0.5`、`sprite.borderRadius = 2` 与不…
+  L177-198: }, []); ⏎  ⏎ const getNodeColor = useCallback( ⏎ (node: { id: string | number }) => { ⏎ const meta = nodeMeta.get(String(node.id)); ⏎ if (!meta) return "#6B7280";
+
+### /issue.md:2290 I-084 de564fd54 page.tsx(1018) 行=[(570, 570)] 节=[]
+  句: …  1. **模态框加宽**：`max-w-md → max-w-4xl` + `max-h-[90vh] overflow-y-auto`，单文件 【`page.tsx:570`】 单点修改；API Key 与 Base URL `<input>` 加 `max-w-2xl` 防止在 896px 容器内被拉得过长；…
+  L570-570: contentClassName="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
+
+### /issue.md:2323 I-085 291b2f864 repository.py(2254) 行=[(1885, 1891)] 节=[]
+  句: …字段语义割裂**：`kg_build_runs` 表存在两个标识 `id`（UUID PK）+ `run_id`（VARCHAR `build-<hex>-<ts>` 人类可读），【`repository.py:1885-1891`】 的 `build_run_updated` 日志字段名是 `run_id` 但传值是 UUID PK 字符串化，与 `build_run_…
+  L1885-1891:  ⏎ if rowcount == 0: ⏎ # 零行 UPDATE：通常意味着 DB 已在终态/cancelling 且本次为非终态写入， ⏎ # 这是状态机守卫的正常拒绝路径；以 debug 级保留观测线索，便于 cancel 链路排查。 ⏎ logger.debug( ⏎ "build_run_update_skipped_by_state_guard",
+
+### /issue.md:2358 I-086 c1eac72c0 api.py(5762) 行=[(4126, 4126)] 节=[]
+  句: …  1. **查询侧 embedding 模型与语料库实际绑定模型脱钩（核心 bug）**：【`apps/negentropy/src/negentropy/knowledge/api.py:4126`】 的 `global_search_knowledge_graph` 调用 `build_embedding_fn()` **没有传入语料库…
+  L4126-4126: embedding_fn = build_embedding_fn()
+
+### /issue.md:2394 I-087 94a709e3b llm_fact_extractor.py(197) 行=[(70, 70)] 节=[]
+  句: …/model_config.py) 旧版接口只接受 `explicit_model: str | None`，本质上把 model 选择推给了 caller，但 caller 在 【`llm_fact_extractor.py:70`】 / [`memory_summarizer.py:74`](https://github.com/ThreeFish-AI/negentr…
+  L70-70: self._model, self._model_kwargs = resolve_model_config(model)
+
+### /issue.md:2394 I-087 94a709e3b memory_summarizer.py(161) 行=[(74, 74)] 节=[]
+  句: …ob/94a709e3b/apps/negentropy/src/negentropy/engine/consolidation/llm_fact_extractor.py) / 【`memory_summarizer.py:74`】 / [`reflection_generator.py:69`](https://github.com/ThreeFish-AI/nege…
+  L74-74: self._model, self._model_kwargs = resolve_model_config(model)
+
+### /issue.md:2394 I-087 94a709e3b reflection_generator.py(193) 行=[(69, 69)] 节=[]
+  句: …lob/94a709e3b/apps/negentropy/src/negentropy/engine/consolidation/memory_summarizer.py) / 【`reflection_generator.py:69`】 / [`entity_normalization_step.py:41`](https://github.com/ThreeFish-AI…
+  L69-69: self._model, self._model_kwargs = resolve_model_config(model)
+
+### /issue.md:2394 I-087 94a709e3b entity_normalization_step.py(98) 行=[(41, 41)] 节=[]
+  句: …/94a709e3b/apps/negentropy/src/negentropy/engine/consolidation/reflection_generator.py) / 【`entity_normalization_step.py:41`】 / [`summarization.py:46`](https://github.com/ThreeFish-AI/negentropy/…
+  L41-41: self._model, self._model_kwargs = resolve_model_config(None)
+
+### /issue.md:2394 I-087 94a709e3b summarization.py(139) 行=[(46, 46)] 节=[]
+  句: …ntropy/src/negentropy/engine/consolidation/pipeline/steps/entity_normalization_step.py) / 【`summarization.py:46`】 全部以 `None` 调用——等于把全部决策权外推给 `is_default`。…
+  L46-46: name, kwargs = await resolve_llm_config()
+
+### /issue.md:2415 I-087 291b2f864 reranking.py(389) 行=[(95, 95)] 节=[]
+  句: …  - 同型"硬编码模型 / 全局唯一默认"模式在 【`knowledge/retrieval/reranking.py:95`】 与 `:217` 的 Reranker 中仍存在（BAAI/bge-reranker-v2-m3、Cohere `rerank-engli…
+  L95-95: model_name: str = "BAAI/bge-reranker-v2-m3",
+
+### /issue.md:2470 I-089 291b2f864 0001_init_schema.py(1049) 行=[(196, 196)] 节=[]
+  句: …  1. PG 枚举 `negentropy.pluginvisibility` 在 【`0001_init_schema.py:196`】 创建，成员 NAME 为大写 `PRIVATE/SHARED/PUBLIC`。`mcp_servers/skills/sub_agents…
+  L196-196: sa.Enum("PRIVATE", "SHARED", "PUBLIC", name="pluginvisibility", schema="negentropy"),
+
+### /issue.md:2471 I-089 dda324d8c 0031_builtin_tools.py(145) 行=[(82, 82)] 节=[]
+  句: …  2. 【`0031_builtin_tools.py:82`】 偏离模板，把 `builtin_tools.visibility` 建为 `VARCHAR(20) NOT NULL DEFAULT 'p…
+  L82-82: visibility VARCHAR(20) NOT NULL DEFAULT 'private',
+
+### /issue.md:2472 I-089 dda324d8c builtin_tool.py(60) 行=[(30, 34)] 节=[]
+  句: …  3. ORM 模型 【`builtin_tool.py:30-34`】 沿用 `Enum(PluginVisibility, schema=NEGENTROPY_SCHEMA)`，SQLAlchemy 据此生成…
+  L30-34: visibility: Mapped[PluginVisibility] = mapped_column( ⏎ Enum(PluginVisibility, schema=NEGENTROPY_SCHEMA), ⏎ nullable=False, ⏎ default=PluginVisibility.PRIVATE, ⏎ )
+
+### /issue.md:2688 I-094 ./pdf-harness-engineering-parity.md#9-r10-增量self-improving-a 行=[] 节=['§9']
+  句: …以 88 页新维度 PDF 为回归基线，暴露并修复 **9 类失真**（Q6 为伪命题）。完整逐项根因 / 修复 / 单测见 【pdf-harness-engineering-parity.md §9】，此处仅记跨上下文复用要点：…
+
+### /issue.md:2704 I-094 ./pdf-harness-engineering-parity.md#10-r11-增量self-improving- 行=[] 节=['§10']
+  句: …R10 闭环后继续在**同一 88 页综述基线**上做渲染态长尾抛光，挖出 R10 之后剩余的 6 类失真（A/B/B2/C/D/F）。完整逐项根因 / 修复 / 单测见 【pdf-harness-engineering-parity.md §10】，此处仅记跨上下文复用要点：…
+
+### /issue.md:2813 I-094 ../../apps/perceives/src/negentropy/perceives/pipeline/stage 行=[(60, 244)] 节=[]
+  句: …  1. **assembly 公式承接分支硬编码 `formula_type == "block"`**：上下文 【`pipeline/stages/pdf/assembly.py`】 第 60-244 行的 `_orphan_block_formulas` 命名与 elif 守卫把 inline 公式排除在兜底链路之外，…
+
+### /issue.md:2853 I-094 ../../apps/perceives/src/negentropy/perceives/pipeline/stage 行=[(1117, 1117)] 节=[]
+  句: …- **表因**：【`assembly.py:1117 _block_overlaps_special`】 的"包含检测 + IoU 双策略"用的是 `image_extraction.ExtractedImage.bbox`（即 PyMuPDF…
+
+### /issue.md:2886 I-094 ../../apps/perceives/src/negentropy/perceives/pipeline/stage 行=[(103, 103)] 节=[]
+  句: …  1. **`_render_figure_regions` 去重方向反了**：【`image_extraction.py:103`】 早已实现 `page.get_pixmap(clip=region.bbox)` 整图渲染分支，但「figure region 与 ras…
+
+### /issue.md:2967 I-095 c6ff647a3 api.py(2828) 行=[(1466, 1466)] 节=[]
+  句: …  1. **补齐第 5 参数**（最小干预）：【`api.py:1466`】 与 [`api.py:1546`](https://github.com/ThreeFish-AI/negentropy/blob/c6f…
+  L1466-1466: has_access, error = await check_plugin_access(db, "builtin_tool", tool_id, user, "view")
+
+### /issue.md:2967 I-095 c6ff647a3 api.py(2828) 行=[(1546, 1546)] 节=[]
+  句: …ThreeFish-AI/negentropy/blob/c6ff647a3/apps/negentropy/src/negentropy/interface/api.py) 与 【`api.py:1546`】 改为 `await check_plugin_access(db, "builtin_tool", tool_id, user, "vie…
+  L1546-1546: has_access, error = await check_plugin_access(db, "builtin_tool", tool_id, user, "view")
+
+### /issue.md:2969 I-095 c6ff647a3 api.py(2828) 行=[(1318, 1318)] 节=[]
+  句: …     - 测试连通性不写库，与 MCP 同类只读端点（【`list_mcp_tool_runs` 在 api.py:1318】）用 `"view"` 对齐；…
+  L1318-1318: has_access, error = await check_plugin_access(db, "mcp_server", server_id, user, "view")
+
+### /issue.md:3008 I-096 291b2f864 037-federated-kg.md(242) 行=[] 节=['§5.5']
+  句: …工具 + InternalizationFaculty instruction「Ingest 触发协议」段五件套，把「沉淀」语义还给 LLM 自主决策，避免 UI 入口反弹。详见 【docs/concepts/037-federated-kg.md §5.5】。…
+
+### /issue.md:4068 I-159 291b2f864 pdf-fidelity-patrol-status.md(134) 行=[] 节=['§3.1']
+  句: …- **处理方式**（权威源切到 routines 表 + 每 tick 校正，详见 【方案 §3.1】）：新增 `_reconcile_patrol_status(db)`，每 tick 在 `_collapse_superseded_pat…
+
+### /issue.md:4091 I-161 https://github.com/ThreeFish-AI/vibe-video/blob/main/pipelin 行=[] 节=['§5']
+  句: …- **表因**：三集 README 的复现命令写 `--style passionate --ref …/me-1.wav`，而 【VOICE-CLONING.md】 §5 推荐位已迁至 `sunny`/`sunny-steady` + `me-bright.wav`（PR #1107）——文档间口径分叉…
+
+### /issue.md:4221 I-169 https://github.com/ThreeFish-AI/vibe-video/blob/main/pipelin 行=[] 节=['§6.5']
+  句: …  【INDEXTTS-2.5-ADVANCED §6.5】 验证环境。…
+
+### /issue.md:5274 I-220 291b2f864 home-body.tsx(1513) 行=[(720, 720)] 节=[]
+  句: …  - **处理方式**：在 `sendInput` 入口添加三重同步守卫（【home-body.tsx:720】），不撒网、不改 sessionId 路由架构：…
+  L720-720: }
+
+### /issue.md:5730 I-238 ./doc-media-assets.md#2-决策表 行=[] 节=['§2']
+  句: …**后续防范**：信源原图统一落 `docs/assets/source-figures/<分组>/`，判据见 【doc-media-assets §2】；许可禁止再分发的（arXiv non-exclusive-distrib 1.0，如 TrieHI、VikingRAG）只给链接不入库。取…
+
+### /issue.md:6013 I-260 ../research/cognitive-context/014-openviking.md 行=[] 节=['§16']
+  句: …ing:0.6b（回云 3-small 须过 I-258 维度迁移，收益仅 ~$0.02/天暂不值），Semantic ≈$2.0/天、Keyword ≈$0.6/天，完整比价见 【014 精读 §16】；外部百炼/豆包（qwen-flash ¥1.9/天）降为无可用 key 时的备选，接入方式不变（ov.conf vlm 槽一个配置块切换 …
+
+### /issue.md:6112 I-267 ../reference/wiki/deployment.md#35b-发布到-github-pages 行=[] 节=['§3.5b']
+  句: …- **处理方式**：关掉 `next build` 的遥测，`uv` 和 `gh` 要写的改放仓库的 `.temp/`，`pnpm` 的两个变量写进 【部署指引 §3.5b】，按文档在只准写临时目录的沙箱里重跑，HOME 里是 0 个文件；token 只留在环境变量里，用 `GIT_CONFIG_COUNT` 清…
+
+### /issue.md:6123 I-267 ../reference/wiki/deployment.md 行=[] 节=['§3.7']
+  句: …-AI/negentropy/blob/291b2f864c/.github/workflows/wiki-content-export.yml) 仍走数据库，都推不上线，现状见 【部署指引 §3.7】。后端 CI 只在 `apps/negentropy/**` 有改动时触发，单改 `scripts/*.sh` 不会跑到这批测试，改发布脚本…

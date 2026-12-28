@@ -1,0 +1,51 @@
+587	apps/negentropy-ui/app/knowledge/catalog/page.tsx	291b2f864c	71d448f8e	
+587	apps/negentropy-ui/app/knowledge/wiki/page.tsx	291b2f864c	89f290a6c	
+634	apps/negentropy/src/negentropy/knowledge/api.py	291b2f864c	c0bb18fac	#L4299-L4311
+634	apps/negentropy/src/negentropy/knowledge/wiki_dao.py	a34bf19330	c0bb18fac	#L328-L408
+648	apps/negentropy-ui/features/knowledge/utils/knowledge-api.ts	f953441aa9	2146fcf48	#L2464-L2475
+844	apps/negentropy/src/negentropy/knowledge/api.py	291b2f864c	8de108904	
+851	apps/negentropy/src/negentropy/knowledge/api.py	291b2f864c	8de108904	
+852	apps/negentropy-ui/features/knowledge/utils/knowledge-api.ts	f953441aa9	8de108904	
+1308	apps/negentropy-ui/utils/message-ledger.ts	291b2f864c	74a414294	
+1309	apps/negentropy-ui/utils/conversation-tree.ts	291b2f864c	980239c57	
+1310	apps/negentropy-ui/utils/conversation-tree.ts	291b2f864c	980239c57	
+1609	apps/negentropy-ui/components/ui/SessionList.tsx	291b2f864c	4f6df58d2	
+1628	apps/negentropy/src/negentropy/agents/tools/paper.py	291b2f864c	560c9cd1d	
+1647	apps/negentropy/src/negentropy/agents/tools/perception.py	291b2f864c	525cb7407	
+1671	apps/negentropy/src/negentropy/auth/deps.py	291b2f864c	197baf702	
+1671	apps/negentropy/src/negentropy/auth/api.py	291b2f864c	c0bb18fac	
+1723	apps/negentropy-ui/app/page.tsx	291b2f864c	2d5ead644	
+1723	apps/negentropy-ui/features/session/hooks/useSessionListService.ts	291b2f864c	c17886e1b	
+1723	apps/negentropy-ui/features/session/hooks/useSessionListService.ts	291b2f864c	c17886e1b	
+1724	apps/negentropy-ui/app/page.tsx	291b2f864c	15a7879c4	
+1745	apps/negentropy-ui/utils/message-ledger.ts	291b2f864c	94a709e3b	
+1762	apps/negentropy-ui/features/session/hooks/useSessionListService.ts	291b2f864c	c17886e1b	
+2051	apps/negentropy-ui/app/api/knowledge/_proxy.ts	291b2f864c	c0bb18fac	
+2051	apps/negentropy/src/negentropy/knowledge/api.py	291b2f864c	94a709e3b	
+2058	apps/negentropy-ui/app/api/knowledge/_proxy.ts	291b2f864c	73327ee39	
+2084	apps/negentropy/src/negentropy/config/model_resolver.py	291b2f864c	94a709e3b	
+2128	apps/negentropy/src/negentropy/knowledge/api.py	291b2f864c	e021c6d69	#L3604-L3613
+2219	apps/negentropy/src/negentropy/knowledge/graph/graph_algorithms.py	291b2f864c	949d77e1c	
+2227	apps/negentropy/src/negentropy/knowledge/graph/graph_algorithms.py	291b2f864c	949d77e1c	
+2228	apps/negentropy/src/negentropy/knowledge/graph/graph_algorithms.py	291b2f864c	7588019a5	
+2229	apps/negentropy/src/negentropy/knowledge/graph/extractors.py	291b2f864c	7588019a5	
+2231	apps/negentropy/src/negentropy/knowledge/graph/service.py	291b2f864c	7588019a5	#L840-L848
+2289	apps/negentropy-ui/app/interface/models/page.tsx	291b2f864c	de564fd54	
+2357	apps/negentropy/src/negentropy/knowledge/api.py	291b2f864c	c1eac72c0	
+2363	apps/negentropy/src/negentropy/knowledge/api.py	291b2f864c	c1eac72c0	
+2393	apps/negentropy/src/negentropy/engine/consolidation/llm_fact_extractor.py	291b2f864c	94a709e3b	
+2393	apps/negentropy/src/negentropy/engine/consolidation/memory_summarizer.py	291b2f864c	94a709e3b	
+2393	apps/negentropy/src/negentropy/engine/consolidation/reflection_generator.py	291b2f864c	94a709e3b	
+2393	apps/negentropy/src/negentropy/engine/consolidation/pipeline/steps/entity_normalization_step.py	291b2f864c	94a709e3b	
+2393	apps/negentropy/src/negentropy/engine/summarization.py	291b2f864c	94a709e3b	
+2402	apps/negentropy-ui/app/interface/task-models/page.tsx	291b2f864c	a244c74c4	
+2429	apps/negentropy-ui/app/page.tsx	291b2f864c	f93807cb61	
+2467	apps/negentropy/src/negentropy/interface/api.py	291b2f864c	7b270eb4f	
+2467	apps/negentropy/src/negentropy/interface/api.py	291b2f864c	7b270eb4f	
+2470	apps/negentropy/src/negentropy/db/migrations/versions/0031_builtin_tools.py	291b2f864c	dda324d8c	
+2471	apps/negentropy/src/negentropy/models/builtin_tool.py	291b2f864c	dda324d8c	
+2954	apps/negentropy/src/negentropy/interface/api.py	291b2f864c	86ababbee8	
+2960	apps/negentropy-ui/app/api/interface/_proxy.ts	291b2f864c	c0bb18fac	
+2966	apps/negentropy/src/negentropy/interface/api.py	291b2f864c	c6ff647a3	
+2966	apps/negentropy/src/negentropy/interface/api.py	291b2f864c	c6ff647a3	
+2968	apps/negentropy/src/negentropy/interface/api.py	291b2f864c	c6ff647a3	
