@@ -1233,14 +1233,14 @@ if path.startswith("users/"): say("好", "file://{up}", False); say("坏", "file
 elif path.startswith("repos/x/坏/"): sys.exit("HTTP 502")
 elif "/issues?" in path: say("https://g.example/issues/1", "题目提到某公司", None)
 elif "/issues/comments?" in path: say("https://g.example/issues/1#issuecomment-2", "第一行\u2028key 是 ghp_" + "c3" * 18)
-elif "/pulls/comments?" in path: say("https://g.example/pull/3#discussion_r4", "干净")
+elif "/pulls/comments?" in path: say("https://g.example/pull/3#discussion_r4", "token:\\r\\n" + " " * 12 + "".join(c + str(i * 7 % 10) for i, c in enumerate("qzrmtkvwhjgupnd")))
 """); gh.chmod(0o755)
         run = lambda: subprocess.run([sys.executable, "-I", str(SCAN), "--recent", "x"], capture_output=True, text=True, env={**os.environ, "MAXWELL_HOME": str(h), "PATH": f"{gh.parent}:{os.environ['PATH']}"})
         calls = lambda: [a for a in map(json.loads, asked.read_text().splitlines()) if a[2].startswith("repos/")]
         since = lambda: {a[2].split("/")[2]: a[2].split("since=")[1].split("&")[0] for a in calls()}
         ago = lambda t: (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(t)).total_seconds() / 86400
         r = run(); out = r.stdout; self.assertEqual(r.returncode, 1, r.stderr)
-        for want in ("https://g.example/issues/1  词表里的词（内容不显示）", "issuecomment-2  GitHub 或 GitLab token（内容不显示）", "改过的 Issue、PR 和留言 3 条", "没看成 坏 的 Issue 和留言：HTTP 502"): self.assertIn(want, out)
+        for want in ("https://g.example/issues/1  词表里的词（内容不显示）", "issuecomment-2  GitHub 或 GitLab token（内容不显示）", "discussion_r4  名字像密钥的值（内容不显示）", "改过的 Issue、PR 和留言 3 条", "没看成 坏 的 Issue 和留言：HTTP 502"): self.assertIn(want, out)
         self.assertNotIn("某公司", out); self.assertNotIn("c3c3", out)
         self.assertEqual({a[2].split("repos/x/好/")[1].split("since=")[0] for a in calls() if "/好/" in a[2]}, {"issues?state=all&", "issues/comments?", "pulls/comments?"})
         self.assertFalse([x for a in calls() for x in a if x in ("-f", "-F", "-X", "--method", "--field", "--input")], "只读")

@@ -523,7 +523,7 @@ def talk(owner):
     with cf.ThreadPoolExecutor(8) as ex:
         for rows in ex.map(one, recent.repos):
             for url, *text in rows:
-                n += 1; yield url, "\n".join(filter(None, text))
+                n += 1; yield url, "\n".join(filter(None, text)).replace("\r\n", "\n")  # 网页上写的多是 \r\n
     talk.now = old | {name: now for name in recent.repos if name not in bad}
     recent.bad.update({f"{name} 的 Issue 和留言": why for name, why in bad.items()})
     print(f"改过的 Issue、PR 和留言 {n} 条" + "".join(f"\n没看成 {name} 的 Issue 和留言：{why}" for name, why in bad.items()))
