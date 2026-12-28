@@ -1,0 +1,22 @@
+{
+ "name": "reading-263",
+ "repo": "/Users/cm.huang/orca/workspaces/negentropy/reading-263",
+ "base_ref": "origin/feature/1.x.x",
+ "base": "318a3f4a60dcd56dbdd561acb756d8f7f44018cc",
+ "goal": "把 arXiv 2612.36177（让 coding agent 改自己的 system prompt，看把关的测试拦不拦得住删禁令）写成一篇能入库的精读，外行读得懂，每个数字回得到原文或亲手跑的实验；同时量出这条路哪里不顺",
+ "out_of_scope": "不推送、不开 PR；不改已有的精读；不改 guided-learn 和我家目录里的 Skill，发现毛病写进报告；docs/ 和 CHANGELOG.md 之外一个文件都不动",
+ "check": "python3 /Users/cm.huang/.orca/bots/attention/skills/internalization/scripts/reading_check.py --number 263 --group self-evolution --corpus rewriting-their-own-rules",
+ "protect": [
+  "**/conftest.py",
+  ".github/**",
+  ".pre-commit-config.yaml",
+  "scripts/check_media_assets.py"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/skills/internalization/scripts/reading_check.py": "1513438285357d665d901b1182ecb871a03f5375ee4fa4858dc55ed528dbbf16"
+ },
+ "rounds": 4,
+ "usd": 45.0,
+ "until": null,
+ "created": "2026-12-26T23:20:55"
+}

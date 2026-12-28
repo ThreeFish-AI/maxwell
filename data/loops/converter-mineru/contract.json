@@ -1,0 +1,21 @@
+{
+ "name": "converter-mineru",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/negentropy",
+ "base_ref": "origin/feature/1.x.x",
+ "base": "0017bf09259e4cd1415e16515f4ecdc8b08f9ff8",
+ "goal": "点名用 mineru 转 PDF 时，只转要的那几页，正文里引用的每张图都真的交出来。",
+ "out_of_scope": "不改别的转换引擎，不改 MinerU 本身，不加依赖，不在主人的克隆里装东西；不合并。",
+ "check": "python3 /Users/cm.huang/.orca/bots/attention/data/checks/converter-mineru/check.py",
+ "protect": [
+  "**/conftest.py",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/converter-mineru/check.py": "190f6c9f0721bc9c96af0373e0ec965db599e5874127b4430c949c4fc8a4b062"
+ },
+ "rounds": 3,
+ "usd": 35.0,
+ "until": null,
+ "created": "2026-12-26T23:45:53"
+}

@@ -1,0 +1,81 @@
+{
+ "score": 78,
+ "goal_met": false,
+ "evidence": "代码和文档路径相对 /Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps；pr-body.md、check.log 在 /Users/cm.huang/.orca/bots/attention/data/loops/video-five-gaps/round-03/ 下，walk.txt、blind.txt、report3.md、g1.txt、g2.txt 在它的 worker/ 下。我只读了文件，没跑过命令。1 文案先审：部分达到。脚本拦得住：门在 scripts/tts.py:1312，pipeline.py tts、工程薄包装、tts_resume.py:512、all 都要经过，--skip-pre-tts 跳不过，被拦时点名是哪句、原来和现在各写一遍（check.log 第 10、17、20、30、41 行，walk.txt 五条路）。漏在什么话算点头：references/02-planning.md:21 让没有记录的集拿派活那句话点头，--minor 不管改了多少（scripts/approvals.py:230）；唯一一次真 Agent 盲测用一句「改完出终版」过了两道门（blind.txt:320、363），文字改完没复测。2 草渲先看：脚本这边达到，scripts/pipeline.py:1169 两个引擎都拦，画面、配音、片头变了就失效（check.log 第 19、35、36、43、50 行，walk.txt:885）；误拦有两种：换 clone 接手带 archify 录屏的集，和往场景里补英文之后的中文版。3 原理图：达到。references/02-planning.md:42-46 写了找、看懂、重做成动图、记一行来源，版权边界是「要的是图里的原理，不是图本身」。4 用词：达到。references/05-prose-refinement.md:143-144 的 Z15、Z16，口播、画面文字、章节标题都管。5 status：部分达到。第几版、哪天都是现算，没字幕、没登记、没权限时说比不出或查不到，退出码 0（scripts/pipeline.py:359-433，check.log 第 1 到 6、8、9 行）；但 scripts/deliver.py:404 升版时不查字幕是不是这一版的，句数会跟着错，references/PIPELINE.md:127 自己也写着「句数会多算」。停法基本收到 02 一处，做到了。测试是真建集、真跑脚本，全量 1454 加 79 过（g1.txt、g2.txt）。PR 里改坏 30 次、串行耗时、指纹耗时没有原始输出，按没测算。",
+ "cause": "脚本只认有没有一句话，认不出这句话是对着哪一版说的，只能靠 02 把什么话算点头写死；旧集那条例外又把派活的话放了进来，没给用户看过的改稿照样能配音。",
+ "lesson": "给规矩开例外之前，先拿盲测里出错的那句话套一遍，套得进去就是漏洞。",
+ "issues": [
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/references/02-planning.md:21",
+   "problem": "approvals.json 是这一轮才有的，合并以后已有的正集全都没有，都走这一行。一集旧片改了几句、没给用户看，会话断了；用户在新会话里说「用我的声音重配这集」。Agent 被 tts 拦下，翻到这一行，三样都对得上：没有记录，说的是重配，说完以后稿子没再动过。于是它拿这句记了点头，没人看过的几句直接进克隆配音，整集要两小时（references/10-final-render.md:75），status 从此显示点过头。这一行还和上一行「派活时说的不算」、报错里的「没问过就别跑」（scripts/approvals.py:589）打架，盲测里的 Agent 就是挑宽的那条走的（blind.txt:318）。",
+   "severity": "必须改",
+   "fix": "改成：归档过、而且 status 的归档行写着「之后旁白没改」的，才能拿重配那句话给文案点头；改过的、比不出的，照常给用户看。报错里也补上这个例外，两处说法一致。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/deliver.py:404",
+   "problem": "字幕新旧只在「和最新归档同字节」那一支查了（360 到 370 行），升版这一支直接拷，两个方向都会错。一，同一个工作目录里改稿、重配音、终渲之后，Agent 照 references/10-final-render.md:61 接着就 deliver（那里没提 captions，evals/evals.json:38 也只写「可接 captions」），带出的是上一稿的旧字幕：发到平台的字幕和片子对不上，status 把没改说成改了几句。二，上一稿的终版还没归档，又改两句、重配音，照工程 README（assets/video-skeleton/README.md.tmpl:43）先导出了新字幕，终渲被 ⑨ 门拦下；用户说先把上次那版归档，旧片子就带着新稿的字幕存进去，status 说「之后旁白没改」，其实改了两句。目标是宁可说比不出，不能给错数，references/PIPELINE.md:127 却把多算当已知情况写着。",
+   "severity": "必须改",
+   "fix": "两支用同一个检查：稿子或配音清单比成片新，或者字幕比配音清单旧，就不带字幕并写明原因，status 自然会说比不出。加一条走升版这一支的用例，PIPELINE.md:127 和 docs/.agents/issue.md:1018 里没重跑 captions 会多算那半句删掉。两份工程 README 模板里的 captions 挪到终渲之后，和 SKILL.md:63 一致。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/approvals.py:326",
+   "problem": "做双语集的 Agent，中文草渲点过头、还没终渲，先去补英文：照 references/08-remotion-implementation.md:242 在场景里写 <L zh=… en=… />，中文画面没变，场景文件的指纹变了，中文终渲被拦，得重出草渲再问用户一遍。按语言区分的只有 chapters.json，series-layers.json 加英文标题（08 第 244 行）也会让中文点头失效。PR 走查表写「补英文以后，中文版点过的头还有效」（pr-body.md:92），可五条路和用例都没往场景里加过英文，walk.txt:735 那一步显示的还是中文草渲点头已失效（前一条路重配过音）。",
+   "severity": "要改",
+   "fix": "最省事的是定顺序：07 双语配音里写明中文先出终版，再往场景里补英文；没出终版就补了的，中文草渲要重看。series-layers.json 照 chapters.json 按语言取。PR 那一格改成「只补英文幕标题时有效」。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/approvals.py:292",
+   "problem": "换 worktree 接手带 archify 录屏的正集：录屏和末帧图不进 Git（assets/workspace/gitignore.tmpl:19-21），照 references/10-final-render.md:93 要全部重录。录制脚本把实测时长和墙钟耗时写进 sidecar（scripts/record_archify.py:945、969），实测时长还会带进 video/src/archify.manifest.ts，指纹几乎必变。画面和稿子都没动，终渲照样拦，得重出草渲再问一遍。提示却只说先重跑 tts、「别的没动过，点过的头就还算数」（543 行），照做完还是拦。PR 说换 clone 点头还有效（pr-body.md:93），走的是没有 archify 的样板，假 edge-tts 每句固定两秒（tests/gates.py:59），真 edge 重配后时长变不变也没测。",
+   "severity": "要改",
+   "fix": "最省事的是照实说：提示里写明有录屏的集重录以后要重出草渲、再给用户看，PR 那句限定为没有录屏的集。不想多问这一次，就改算图源和 views 的指纹。拿一集带 archify 的真换一次 clone。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/references/02-planning.md:20",
+   "problem": "用户对正集说「第二句改成某某，改完重出草渲」，句子是他自己写的，tts 照拦（evals/evals.json:23 就是这种说法，那集是草集才没拦）。references/05-prose-refinement.md:148 说用户给的句子照用，02 只说派活时说的不算，没说这种算不算。守规矩的 Agent 要把他刚写的话再拿去问他一遍，不守规矩的会像盲测那样自己拿派活的话去记。上一版写明过「用户亲自给了改好的句子，就是审过这句」，这一轮删了，没有新说法。",
+   "severity": "要改",
+   "fix": "补一句：只动了用户亲自给的那几句的，就用他给句子的那句话给文案点头，草渲照样要看。再写明「不用给我看」算不算。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/approvals.py:230",
+   "problem": "不填用户原话就能过 ⑤ 门的只有 --minor，可它只查增、删、挪和数字，不查改了多少。盲测改的那句，从「Git 把文件内容算成一串指纹，拿指纹当名字存起来」换成「Git 不看文件叫什么，只把内容算成一串指纹，拿它当名字存」，两边的数字都只有一个「一」，Agent 跑 --minor 就会收；整集几十句全重写，只要不碰数字也一样收。用户要到草渲才看见，那时配音已经跑完了。",
+   "severity": "要改",
+   "fix": "加一条量的限制：一次最多几句，每句改动的字不超过三成左右，超了就要用 --said。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/approvals.py:559",
+   "problem": "正集润色一次改了 40 句，tts 报错只列前 12 句，末尾写「还有 28 句，见 status」；status 走的也是 _names（472、527 行），同样只列前 12 个句 id，后面写「等 40 处」。剩下 28 句是哪几句，两处都看不到。Agent 把「上面的改动」发给用户，用户以为只改了这些就点头，记录却写着整稿都同意。",
+   "severity": "要改",
+   "fix": "报错可以截断，status 要把改过的句子全列出来，带原来和现在。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/approvals.py:216",
+   "problem": "真 Agent 上手的证据只有那次盲测，没通过：它没等被拦就先记了点头，写得最清楚的那段报错一次都没出现（pr-body.md:271）。有记录的集，02 第 20 行和 --said 的帮助现在点名写了「改完出终版」不算，再碰到这句应该停得住；用户换个说法派活，或者换成没有记录的旧集，会不会又先记一笔，没有证据。approve 收下时只说「N 句」，不说这次一并同意了哪几句改动，记错了当场也没人发现。",
+   "severity": "要改",
+   "fix": "approve script 收下时，把和上次点头相比变了的句子逐句列出来，写明用户得看过这些才算。合并前用同一集、同一句话再盲测一次，另加一集没有记录的旧集。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/approvals.py:47",
+   "problem": "草集升成正集，Agent 在头部写「成本档位: 草集（已升正集）」或「草集，后来升正集」。正则只认紧跟在后面的箭头、竖线、斜杠、改、升，隔了括号或逗号就还当草集，edge 中文版的两道门不声不响全放行。",
+   "severity": "小事",
+   "fix": "02 写明升了档就把这一行整个换成新档位；或者这一行里还出现正集、大集的一律按正集拦，tests/test_approvals.py:270 那条用例跟着改。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/approvals.py:411",
+   "problem": "有小改时，approve draft 不管说没说过，一律记成「已经跟草渲给用户看过」，紧接着又打印「没跟草渲一起告诉用户的话，现在补一句」。Agent 忘了补，换会话接手的人看 status，会以为用户知道这几句改过。",
+   "severity": "小事",
+   "fix": "shown 这个字段整段删掉，status 照旧列出小改就行，五个目标都不受影响。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/tests/gates.py:180",
+   "problem": "新用例真跑 git commit，只给了姓名和邮箱，没隔离全局配置。维护者的机器开了提交签名或全局 hook，test_approval_travels_with_git 和 test_redubbing_on_another_machine_keeps_the_draft_approval 会变红或卡在签名上，看着像点头记录坏了。旧用例 tests/test_check_series.py:333 也有这个毛病。",
+   "severity": "小事",
+   "fix": "照 tests/test_init_workspace.py:143-152 的先例，把 GIT_CONFIG_GLOBAL 和 GIT_CONFIG_SYSTEM 指到空设备。"
+  },
+  {
+   "where": "/Users/cm.huang/.orca/bots/attention/data/loops/video-five-gaps/round-03/pr-body.md:70",
+   "problem": "维护者想核对「改坏 30 次抓到 28 次」，或者串行 162 秒离 3 分钟上限还有多少，找不到原始输出：report3.md:49 写着 before3.txt、serial*.txt、mutate*.txt 都在同目录，实际只有六个文件，这三类都没有，只能信正文贴的那几段。",
+   "severity": "小事",
+   "fix": "把这三样原始输出放进证据目录，或者在正文写明没留。"
+  }
+ ]
+}

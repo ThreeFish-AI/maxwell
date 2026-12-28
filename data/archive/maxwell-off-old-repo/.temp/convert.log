@@ -1,0 +1,25 @@
+Sun Dec 27 23:51:09 +08 2026
+第 1 到 11 页转完了，共 11 页
+整页补了 0 页：[]；补段落的有 4 页：[2, 5, 9, 10]；存成整页图片的图表 6 张
+  可能转错字的 1 行（行号在 meta.json）：TABLE IV Scheduling Options Compared Cloud Desktop
+loop-check-run：11 页，正文在 11，整页图 0，字很少 0，目录 0
+      128.80 real        38.74 user         6.61 sys
+          2067595264  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              546268  page reclaims
+               28328  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  22  messages sent
+                 754  messages received
+                   0  signals received
+                3334  voluntary context switches
+              468210  involuntary context switches
+          2284304492  instructions retired
+           920201084  cycles elapsed
+            24019400  peak memory footprint
+exit 0
+Sun Dec 27 23:53:18 +08 2026

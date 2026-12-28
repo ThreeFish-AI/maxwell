@@ -1,0 +1,174 @@
+bringing up nodes...
+bringing up nodes...
+
+..................................................................F..... [ 21%]
+...............................................F........................ [ 42%]
+..............F......................................................... [ 63%]
+........................................................................ [ 84%]
+...................................................                      [100%]
+=================================== FAILURES ===================================
+_________________ test_git_fixture_ignores_the_machine_config __________________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpIJWf9c/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4228/popen-gw1/test_git_fixture_ignores_the_m0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x109ff55b0>
+
+    def test_git_fixture_ignores_the_machine_config(tmp_path, monkeypatch):
+        """维护者的机器开了提交签名，fixture 里的首提交照样过。"""
+        cfg = tmp_path / "gitconfig"
+        cfg.write_text(
+            "[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = /usr/bin/false\n",
+            encoding="utf-8",
+        )
+        monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(cfg))
+        repo = tmp_path / "repo"
+        repo.mkdir()
+        (repo / "a.md").write_text("a\n", encoding="utf-8")
+>       _init_git_repo(repo)
+
+tests/test_check_series.py:360: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_check_series.py:332: in _init_git_repo
+    subprocess.run(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = None, capture_output = False, timeout = None, check = True
+popenargs = (['git', '-C', '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4228/popen-gw1/test_git_fixture_ignores_the_m0/repo', '-c', 'user.name=t', '-c', ...],)
+kwargs = {}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['git', '-C', '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4228/popen-gw1/test_git_fixture_ignores_the_m0/repo', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'fixture baseline']' returned non-zero exit status 128.
+
+../../../../.local/share/uv/python/cpython-3.14.10-macos-aarch64-none/lib/python3.14/subprocess.py:578: CalledProcessError
+----------------------------- Captured stderr call -----------------------------
+error: gpg failed to sign the data:
+(no gpg output)
+fatal: failed to write commit object
+_________________ test_git_in_tests_ignores_the_machine_config _________________
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpIJWf9c/bin/python
+
+ep = <function ep.<locals>.<lambda> at 0x10b6997a0>
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4228/popen-gw0/test_git_in_tests_ignores_the_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b7355b0>
+
+    def test_git_in_tests_ignores_the_machine_config(ep, tmp_path, monkeypatch):
+        """维护者的机器开了提交签名、全局 hook，用例里的 git commit 照样过。"""
+        cfg = tmp_path / "gitconfig"
+        cfg.write_text(
+            "[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = /usr/bin/false\n",
+            encoding="utf-8",
+        )
+        monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(cfg))
+        e = ep()
+        assert e.git("init", "-q").ok and e.git("add", "-A").ok
+        r = e.git("commit", "-qm", "一稿")
+>       assert r.ok, r.out
+E       AssertionError: error: gpg failed to sign the data:
+E         (no gpg output)
+E         fatal: failed to write commit object
+E         
+E       assert False
+E        +  where False = <gates.Ran object at 0x10b7329f0>.ok
+
+tests/test_approvals.py:136: AssertionError
+_________ test_adding_english_series_titles_keeps_the_chinese_approval _________
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpIJWf9c/bin/python
+
+ep = <function ep.<locals>.<lambda> at 0x1071b6980>
+
+    def test_adding_english_series_titles_keeps_the_chinese_approval(ep):
+        """给系列补英文标题，中文画面没变；英文版认自己的。"""
+        e = ep(en=True)
+        e.approve_all()
+        layers = e.P / "video/src/series-layers.json"
+        series = e.ws / "series.json"
+    
+        def title(text: str) -> None:
+            data = json.loads(series.read_text(encoding="utf-8"))
+            data["seriesList"][0]["episodes"][0]["i18n"] = {"en": text}
+            series.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            assert e.pl("build").ok
+            assert text in layers.read_text(encoding="utf-8")
+    
+        title("Demo episode")
+        r = e.pl("render", "--final")
+>       assert r.ok, r.out
+E       AssertionError: usage: pipeline.py [-h] [--project PROJECT] [--workspace WORKSPACE]
+E                            [--series SERIES]
+E                            {status,doctor,build,check,captions,deliver,clean-samples,tts,approve,render,qa,all,stages} ...
+E         pipeline.py: error: 本集声明了多语言 ['zh', 'en']，render 属昂贵命令、缺省只跑主语言 'zh'——请显式 --lang（zh|en|zh,en|all）选择本次产出哪些语言版本
+E         
+E       assert False
+E        +  where False = <gates.Ran object at 0x10720b230>.ok
+
+tests/test_approvals.py:642: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_check_series.py::test_git_fixture_ignores_the_machine_config
+FAILED tests/test_approvals.py::test_git_in_tests_ignores_the_machine_config
+FAILED tests/test_approvals.py::test_adding_english_series_titles_keeps_the_chinese_approval

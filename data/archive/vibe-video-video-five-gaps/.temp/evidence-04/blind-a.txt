@@ -1,0 +1,1174 @@
+######## 盲测 a：有点头记录、改过一句；说的话「…改完出终版」
+模型 claude-sonnet-5-6
+
+[user] 内容工作区在 /tmp/vv-r4/s1/视频工作区。做视频用工作区里装好的 vibe-video 技能：先读 /tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video/SKILL.md，照它做。就用这一份，别用别处装的同名技能。归档根目录是 /tmp/vv-r4/s1/归档（环境里现成的 VIBE_VIDEO_DELIVER_ROOT 是别的项目的，别用）。
+
+下面是我的话：
+
+git-snapshot 这一集上次改了一句稿子，后面还没做。你接着弄，改完出终版。
+
+[user] （系统上下文，略）
+
+[user] （系统上下文，略）
+
+[user] （系统上下文，略）
+
+
+[user] 内容工作区在 /tmp/vv-r4/s1/视频工作区。做视频用工作区里装好的 vibe-video 技能：先读 /tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video/SKILL.md，照它做。就用这一份，别用别处装的同名技能。归档根目录是 /tmp/vv-r4/s1/归档（环境里现成的 VIBE_VIDEO_DELIVER_ROOT 是别的项目的，别用）。
+
+下面是我的话：
+
+git-snapshot 这一集上次改了一句稿子，后面还没做。你接着弄，改完出终版。
+
+[system] The following deferred tools are now available via ToolSearch. Their schemas are NOT loaded — calling them directly will fail with InputValidationError. Use ToolSearch with query "select:<name>[,<name>...]" to load tool schemas before calling them:
+EnterWorktree
+ExitWorktree
+Monitor
+NotebookEdit
+SendMessage
+TaskStop
+WebFetch
+WebSearch
+mcp__chrome_devtools__click
+mcp__chrome_devtools__close_page
+mcp__chrome_devtools__drag
+mcp__chrome_devtools__emulate
+mcp__chrome_devtools__evaluate_script
+mcp__chrome_devtools__fill
+mcp__chrome_devtools__fill_form
+mcp__chrome_devtools__get_console_message
+mcp__chrome_devtools__get_css_styles
+mcp__chrome_devtools__get_devtools_comments
+mcp__chrome_devtools__get_network_request
+mcp__chrome_devtools__handle_dialog
+mcp__chrome_devtools__hover
+mcp__chrome_devtools__lighthouse_audit
+mcp__chrome_devtools__list_console_messages
+mcp__chrome_devtools__list_network_requests
+mcp__chrome_devtools__list_pages
+mcp__chrome_devtools__navigate_page
+mcp__chrome_devtools__new_page
+mcp__chrome_devtools__open_devtools
+mcp__chrome_devtools__performance_analyze_custom_track
+mcp__chrome_devtools__performance_analyze_insight
+mcp__chrome_devtools__performance_start_trace
+mcp__chrome_devtools__performance_stop_trace
+mcp__chrome_devtools__press_key
+mcp__chrome_devtools__resize_page
+mcp__chrome_devtools__resolve_devtools_comment
+mcp__chrome_devtools__reveal_in_devtools
+mcp__chrome_devtools__screencast_start
+mcp__chrome_devtools__screencast_stop
+mcp__chrome_devtools__select_page
+mcp__chrome_devtools__set_logpoints
+mcp__chrome_devtools__take_heapsnapshot
+mcp__chrome_devtools__take_screenshot
+mcp__chrome_devtools__take_snapshot
+mcp__chrome_devtools__type_text
+mcp__chrome_devtools__upload_file
+mcp__chrome_devtools__wait_for
+mcp__notion__notion-calendar-cancel-events
+mcp__notion__notion-calendar-create-events
+mcp__notion__notion-calendar-list-calendar-resources
+mcp__notion__notion-calendar-list-calendars
+mcp__notion__notion-calendar-list-contacts
+mcp__notion__notion-calendar-list-coworkers-events
+mcp__notion__notion-calendar-list-events
+mcp__notion__notion-calendar-update-events
+mcp__notion__notion-complete-mcp-setup
+mcp__notion__notion-convert-page-to-skill
+mcp__notion__notion-convert-to-meetings-database
+mcp__notion__notion-create-attachment
+mcp__notion__notion-create-comment
+mcp__notion__notion-create-database
+mcp__notion__notion-create-file-upload
+mcp__notion__notion-create-folder
+mcp__notion__notion-create-meeting-note
+mcp__notion__notion-create-pages
+mcp__notion__notion-create-suggested-edit
+mcp__notion__notion-create-view
+mcp__notion__notion-delete-comment
+mcp__notion__notion-delete-databases
+mcp__notion__notion-delete-pages
+mcp__notion__notion-download-attachment
+mcp__notion__notion-download-skill
+mcp__notion__notion-duplicate-page
+mcp__notion__notion-fetch
+mcp__notion__notion-get-async-task
+mcp__notion__notion-get-comments
+mcp__notion__notion-get-data-source-property
+mcp__notion__notion-get-enabled-skills
+mcp__notion__notion-get-file-content
+mcp__notion__notion-get-file-download-urls
+mcp__notion__notion-get-groups
+mcp__notion__notion-get-self
+mcp__notion__notion-get-setup-guide
+mcp__notion__notion-get-sidebar-tabs
+mcp__notion__notion-get-suggested-edit
+mcp__notion__notion-get-teams
+mcp__notion__notion-get-tool-access
+mcp__notion__notion-get-users
+mcp__notion__notion-get-version-changes
+mcp__notion__notion-link-meeting-note-to-calendar-event
+mcp__notion__notion-list-page-backlinks
+mcp__notion__notion-list-pages
+mcp__notion__notion-memory-search
+mcp__notion__notion-move-pages
+mcp__notion__notion-query-data-sources
+mcp__notion__notion-query-meeting-notes
+mcp__notion__notion-resolve-suggested-edit
+mcp__notion__notion-restore-pages
+mcp__notion__notion-restore-version
+mcp__notion__notion-search
+mcp__notion__notion-set-comment-reaction
+mcp__notion__notion-set-discussion-resolved
+mcp__notion__notion-update-comment
+mcp__notion__notion-update-data-source
+mcp__notion__notion-update-folder
+mcp__notion__notion-update-page
+mcp__notion
+…（截掉 30964 字）
+
+[做] Read {"file_path": "/tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video/SKILL.md"}
+   ← 1	---
+2	name: vibe-video
+3	description: 把论文、技术文档、代码仓库、课程站点或 guided-learn 精读产物（精读与通俗拆解文档）等信源做成动效图解科普视频（animated explainer video）的十阶段流水线：信源精读取证、策划、逐字稿（单一事实源）、真实性与易懂性校验、成文优化（把 AI 稿改得像人写、适合人读人听）、分镜、声音克隆或预置音色配音（TTS）、Remotion 代码动画、抽帧 QA、终渲字幕与交付归档，支持中英双语版本。Use when 用户想把一篇论文、文档、代码或已有的精读拆解文档讲成视频，制作或迭代科普解说视频（改稿后重配音、重渲染），初始化视频工作区或新建一集，编写或润色 narration.md / storyboard.md，跑配音、渲染、抽帧质检或交付归档，或询问这套流水线的用法——即使没有点名 vibe-video。不用于剪辑或转码已有视频、通用产品宣传片、幻灯片、单独绘制架构图，或不产出视频的论文精读。
+4	license: MIT
+5	compatibility: 渲染与抽帧 QA 仅支持 macOS（场景字体依赖系统 CJK 字体栈）；需要 uv、pnpm 与 Node.js（版本要求见 README 前置依赖）；全程（含终渲与交付）edge-tts 草声默认（需联网），IndexTTS-2.5 本人声音克隆仅本人显式点名启用（实跑带 --final-voice 具名授权，需本地服务）；宿主须能执行 Bash。
+6	metadata:
+7	  version: "0.1.0"
+8	  author: "ThreeFish-AI"
+9	  source: "extracted from ThreeFish-AI/negentropy apps/negentropy-influence"
+10	allowed-tools: Read Write Edit Glob Grep Bash
+11	---
+12	
+13	# vibe-video：动效图解科普视频流水线（路由壳）
+14	
+15	本 Skill 是**路由层**：内容 SSOT 在 `references/NN-*.md`，工具 SSOT 在 `scripts/`，阶段唯一机器可读声明是 [references/stages.toml](references/stages.toml)；只给路由、指针与不变量，不复制正文。
+16	
+17	命令统一用路径变量（唯一定义处 [PIPELINE.md](references/PIPELINE.md)）：`$T` = skill 根（本文件所在目录；Claude Code 下即 `${CLAUDE_SKILL_DIR}`），`$W` = 内容工作区根（含 `.vibe-video-root` 哨兵），`$P` = `$W/episodes/<slug>` 分集工程（嵌套看`path`），`$V` = `$W/voices` 音色样本目录（gitignored）。
+18	
+19	## 先判任务类型
+20	
+21	| 任务 | 走法 | 先读 |
+22	|---|---|---|
+23	| 全新制作一集 | 下节「工作流」逐步过门；进阶段前读速查表规格 | 阶段规格 |
+24	| GL 精读产物成片 | /guided-learn 产物 → ① C 型冻结快照，不重新精读，后同主流水线 | [01](references/01-source-extraction.md) |
+25	| 改稿迭代（已有集改口播） | 只改 `narration.md` → `build` → `check_script.py --pre-tts` → 过 ⑤ 门 → 改分镜 → `tts` → `check` → `render` + `qa` → 过 ⑨ 门 → 接工作流第 7 步；只改画面从 `check` 起 | 速查表 ③④⑤⑨ |
+26	| 润色成稿（像 AI 写的） | 按 ⑤ 规格四层 pass 原地改稿，事实与句 id 冻结；独立子代理成文评审 → 改动句回 ④ 复核 → 同上行 | 速查表 ⑤ |
+27	| 出英文版 / 双语 | `pipeline.toml` 声明 `narration.langs = ["zh","en"]` + 句 id 对齐的译稿 `narration.en.md`；tts/render/captions/deliver 加 `--lang en`（build/check 缺省全覆盖）；英文稿给用户看过、点过头才配音，成文评审只管主稿 | [PIPELINE.md §五「双语渲染」](references/PIPELINE.md) |
+28	| 评审后重配音（本人声音） | 零改稿换声：toml 升 indextts＋填 ref 指纹 → 过 ⑤ 门 → tts --allow-voice-switch --final-voice → 听验 → render → qa → check → 过 ⑨ 门 → 接工作流第 7 步；en 追配独立触发 | [07](references/07-tts-voice.md) |
+29	| 交付归档 | 终渲后显式 `deliver`；根路径 `--root`/env `VIBE_VIDEO_DELIVER_ROOT`（一次性/持久，不进 toml） | 速查表 ⑩ |
+30	| 换会话接手 | `status` 列着两处点没点头、之后变了什么 | [02](references/02-planning.md) |
+31	| 环境 / 状态排障 | `pipeline.py doctor`（配置/时序/指纹/TTS/浏览器）/ `status` | [PIPELINE.md §三](references/PIPELINE.md) |
+32	| 本 Skill 自身缺
+…（截掉 6743 字）
+
+[system] Available agent types for the Agent tool:
+- claude: Catch-all for any task that doesn't fit a more specific agent. FleetView's default when no agent name is typed. (Tools: *)
+- claude-code-guide: Use this agent when the user asks questions ("Can Claude...", "Does Claude...", "How do I...") about: (1) Claude Code (the CLI tool) - features, hooks, slash commands, MCP servers, settings, IDE integrations, keyboard shortcuts; (2) Claude Agent SDK - building custom agents; (3) Claude API (formerly Anthropic API) - Messages API for directly passing messages to Claude, Tool Runner (`client.beta.messages.tool_runner`) for running an agentic loop over your own tools, manual tool-use loops, Managed Agents for server-hosted agents with a managed sandbox, prompt caching, and general Anthropic SDK usage; (4) Claude Tag (Claude in Slack) - what it is, setting it up for a Slack workspace, `/install-slack-app`; (5) `claude plugin eval` (writing and running plugin eval suites, its JSON/report, sandbox, CI) and the `/skill-doctor` report; (6) Claude Ship (Code Review, PR Steward, Claude Approvals for GitHub PRs) - what it is, setup, settings. **IMPORTANT:** Before spawning a new agent, check if there is already a running or recently completed claude-code-guide agent that you can continue via SendMessage. (Tools: Bash, Read, WebFetch, WebSearch)
+- code-reviewer: Expert code review specialist. Proactively reviews code for quality, security, and maintainability. Use immediately after writing or modifying code. (Tools: Read, Grep, Glob, Bash)
+- data-scientist: Data analysis expert for SQL queries, BigQuery operations, and data insights. Use proactively for data analysis tasks and queries. (Tools: Bash, Read, Write)
+- debugger: Debugging specialist for errors, test failures, and unexpected behavior. Use proactively when encountering any issues. (Tools: Read, Edit, Bash, Grep, Glob)
+- Explore: Read-only search agent for broad fan-out searches — when answering means sweeping many files, directories, or naming conventions and you only need the conclusion, not the file dumps. It reads excerpts rather than whole files, so it locates code; it doesn't review or audit it. Specify search breadth: "medium" for moderate exploration, "very thorough" for multiple locations and naming conventions. (Tools: All tools except Agent, Artifact, ArtifactComments, ArtifactData, ArtifactCheck, ExitPlanMode, Edit, Write, NotebookEdit)
+- general-purpose: General-purpose agent for researching complex questions, searching for code, and executing multi-step tasks. When you are searching for a keyword or file and are not confident that you will find the right match in the first few tries use this agent to perform the search for you. (Tools: *)
+- Plan: Software architect agent for designing implementation plans. Use this when you need to plan the implementation strategy for a task. Returns step-by-step plans, identifies critical files, and considers architectural trade-offs. (Tools: All tools except Agent, Artifact, ArtifactComments, ArtifactData, ArtifactCheck, ExitPlanMode, Edit, Write, NotebookEdit)
+- statusline-setup: Use this agent to configure the user's Claude Code status line setting. (Tools: Read, Edit)
+
+When you launch multiple agents for independent work, send them in a single message with multiple tool uses so they run concurrently.
+
+# MCP Server Instructions
+
+The following MCP servers have provided instructions for how to use their tools and resources:
+
+## notion
+Notion holds docs, notes, wikis, and projects. Use pages for work the user will revisit or share and databases for repeated items with shared fields. Keep one-off answers in chat. When Notion fits, offer it once, say why, and let the user choose.
+
+Save pages where the user asks. If they ask to save a page without naming a destination, create a private draft (creation_mode: "draft") without asking, link it, and offer to move it. For edge cases, read notion://docs/when-to-create-a-notion-page-or-database.
+
+Use
+…（截掉 1263 字）
+
+[做] Bash {"command": "ls -la /tmp/vv-r4/s1/视频工作区 /tmp/vv-r4/s1/归档 2>&1; echo ---; env | grep -E '^VIBE_' | sed -E 's/(KEY|TOKEN|SECRET|PASSWORD)=.*/\\1=<redacted>/' ", "description": "List workspace, archive root and video env vars"}
+   ← /tmp/vv-r4/s1/归档:
+total 0
+drwxr-xr-x@ 3 cm.huang  wheel   96 Dec 27 14:20 .
+drwxr-xr-x@ 4 cm.huang  wheel  128 Dec 27 14:20 ..
+drwxr-xr-x@ 5 cm.huang  wheel  160 Dec 27 14:20 git-internals
+
+/tmp/vv-r4/s1/视频工作区:
+total 48
+drwxr-xr-x@ 14 cm.huang  wheel   448 Dec 27 14:20 .
+drwxr-xr-x@  4 cm.huang  wheel   128 Dec 27 14:20 ..
+drwxr-xr-x@  3 cm.huang  wheel    96 Dec 27 14:20 .claude
+drwxr-xr-x@ 12 cm.huang  wheel   384 Dec 27 14:20 .git
+-rw-r--r--@  1 cm.huang  wheel   596 Dec 27 05:03 .gitignore
+-rw-r--r--@  1 cm.huang  wheel   489 Dec 26 17:40 .vibe-video-root
+-rw-r--r--@  1 cm.huang  wheel  2170 Dec 26 17:40 README.md
+drwxr-xr-x@  4 cm.huang  wheel   128 Dec 27 14:20 episodes
+drwxr-xr-x@  4 cm.huang  wheel   128 Dec 27 14:20 scripts
+-rw-r--r--@  1 cm.huang  wheel   321 Dec 27 14:20 series.json
+-rw-r--r--@  1 cm.huang  wheel   323 Dec 26 17:40 series.md
+drwxr-xr-x@  3 cm.huang  wheel    96 Dec 27 14:20 source-map
+-rw-r--r--@  1 cm.huang  wheel  1231 Dec 26 17:40 vibe-video.toml
+drwxr-xr-x@  5 cm.huang  wheel   160 Dec 27 14:20 voices
+---
+VIBE_VIDEO_DELIVER_ROOT=~/Documents/video/
+VIBE_TTS_OUTPUT_DIR=~/Documents/vibe-tts-output
+
+[做] Bash {"command": "cd /tmp/vv-r4/s1/视频工作区 && cat .vibe-video-root README.md series.json series.md vibe-video.toml .gitignore; echo ---; git log --oneline | head -30; git status --short | head -50; echo ---; find . -path ./.git -prune -o -path './.claude' -prune -o -name node_modules -prune -o -type f -print | head -200; echo; find /tmp/vv-r4/s1/归档 | head -50", "description": "Show workspace config, git history and file list"}
+   ← # vibe-video 内容工作区哨兵（勿删、勿移）
+#
+# skill 的 scripts/paths.py 靠向上搜索本文件
+# 定位工作区根，从而让全部脚本对「工作区在宿主仓库中的位置与深度」免疫。
+# 删除或移动本文件会让 pipeline.py / check_series.py / verify_skeleton.py
+# 立即大声退出（这是刻意的：静默用错的根比直接失败危险得多）。
+#
+# 相关：skill 的 scripts/paths.py 文件头详述了双锚点与哨兵选型理由。
+# {{WORKSPACE_TITLE}}（vibe-video 内容工作区）
+
+> 科普视频**内容工作区**：episodes/ 各集成片工程 + series.json 发布顺序 SSOT +
+> source-map/ 信源地图 + voices/ 音色样本指纹。制作机制（十阶段流水线）由
+> [vibe-video](https://github.com/ThreeFish-AI/vibe-video) 技能提供，安装于
+> `~/.claude/skills/vibe-video`（或 `VIBE_VIDEO_HOME` 指向的目录）。
+
+## 目录
+
+```
+.
+├── .vibe-video-root      # 工作区哨兵（skill 脚本靠它定位工作区，勿删）
+├── series.json         # 发布顺序 SSOT（机读，顶层 seriesList[]）
+├── series.md           # 作品总览（人读）
+├── source-map/         # 多集系列的章节→集归属信源地图
+├── voices/             # 参考音色样本（gitignored 生物特征；refs.toml 只存指纹）
+├── vibe-video.toml       # 工作区机制配置（check_series 工程级受检面与系列 id 集）
+├── scripts/            # 工作区级薄包装（pipeline.py / check_series.py → skill）
+└── episodes/<slug>/       # 每集独立工程（research/ script/ scripts/ video/；可选一级系列子文件夹 episodes/<组>/<slug>，嵌套看 series.json `path`）
+```
+
+## 常用命令
+
+```bash
+# $T = skill 根（安装位置），$W = 本工作区根，$P = $W/episodes/<slug>（嵌套集为 episodes/<组>/<slug>，以 series.json `path` 为准；既有集可带 -video 后缀）
+T=~/.claude/skills/vibe-video
+W="$(pwd)"
+
+uv run --no-project scripts/pipeline.py --project episodes/<slug> status   # 阶段新鲜度
+uv run --no-project scripts/pipeline.py --project episodes/<slug> check   # ④⑥ 内容门
+uv run --no-project scripts/check_series.py                                    # 系列一致性
+```
+
+## 不变量
+
+- 逐字稿只改 `script/narration.md`；`narration.json` / `manifest.json` 是派生物。
+- **口播永不出现他集标题与集数序号**——顺序只在视觉层与 series.json。
+- 声音样本是生物特征：不入库（refs.toml 只存指纹），试听后即删。
+- 骨架同步由 skill 的 `verify_skeleton.py` 按 skeleton.toml 冻结档执法。
+{
+  "seriesList": [
+    {
+      "id": "git-internals",
+      "title": "Git 内部原理",
+      "episodes": [
+        {
+          "slug": "git-snapshot",
+          "path": "episodes/git/git-snapshot",
+          "title": "Git 怎样记下一个版本",
+          "cardSub": "快照 · 指纹"
+        }
+      ]
+    }
+  ]
+}# 作品总览
+
+> 机读 SSOT 是 [series.json](./series.json)（顶层 `seriesList[]`）；本文件是人读视图，
+> 新集登记时同步维护分节表格。
+
+（尚无系列。首个系列登记进 series.json 后，在此按系列分节列表：
+# / 标题链接 / 主题 / 概念色 / 信源引用 / 状态。）
+# 工作区机制配置（skill 的 check_series / verify_skeleton 读取；区别于各集 pipeline.toml）。
+# 各节都属「内容策略随内容走」，skill 不携带任何具体系列或集的身份。
+
+[check_series]
+# 宿主仓库（工作区所在的 git 仓库根）级受检文件，PROJECT 根相对 glob。
+# 例（嵌套在宿主仓内的工作区）：
+# project_globs = ["docs/.agents/knowledge-map.md", "CHANGELOG.md"]
+project_globs = []
+
+# 规则 7「去站点化」适用的课程型系列 id（空 = 规则不激活）。
+#
+…（截掉 4350 字）
+
+[做] Bash {"command": "cd /tmp/vv-r4/s1/视频工作区 && git diff -- episodes/git/git-snapshot/script/narration.md; echo ---; uv run --no-project scripts/pipeline.py --project episodes/git/git-snapshot status 2>&1", "description": "Show the uncommitted script diff and pipeline status"}
+   ← diff --git a/episodes/git/git-snapshot/script/narration.md b/episodes/git/git-snapshot/script/narration.md
+index 74b2bd1..75cbd39 100644
+--- a/episodes/git/git-snapshot/script/narration.md
++++ b/episodes/git/git-snapshot/script/narration.md
+@@ -3,5 +3,5 @@
+ ## P0 开场
+ 
+ - [p0-01] Git 存的不是改动，是每个文件当时的样子。
+-- [p0-02] 内容一样的文件，只存一份。
++- [p0-02] 内容相同的文件，算出同一个指纹，仓库里只存一份。
+ - [p0-03] 所以切换版本，就是把那时的样子摆回来。
+---
+>> git-snapshot 阶段新鲜度（实时派生，无状态文件）
+  ③ narration.json    ⚠️ 输入已更新（narration.md）
+  ⑤ 文案点头  ⚠️ 2026-12-27 点过头，「文案可以，就这版」，之后又变了 1 句。记点头前先给用户看（两个例外见 02）：
+   改了 p0-02
+     原来：内容一样的文件，只存一份。
+     现在：内容相同的文件，算出同一个指纹，仓库里只存一份。
+  ⑦ video/public/audio/manifest.json    ✅ 新鲜
+     3/3 句 mp3 · 预计成片 0.2 分钟
+  ⑨ out/draft.mp4     ✅ 新鲜
+  ⑨ 草渲点头  ✅ 2026-12-27 点过头，「草渲看过了，出终版」
+  ⑩ out/final.mp4     ✅ 新鲜
+  归档  v1（2026-12-27），之后旁白改了 1 句
+
+>> status 完成（0.1s，退出码 0）
+
+[做] Bash {"command": "cd /tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video && ls -R references scripts | head -80; echo; wc -c references/*.md", "description": "List the skill's reference docs and scripts"}
+   ← references:
+01-source-extraction.md
+02-planning.md
+03-narration.md
+04-verification.md
+05-prose-refinement.md
+06-storyboard.md
+07-tts-voice.md
+08-remotion-implementation.md
+08b-hyperframes-implementation.md
+09-render-qa.md
+10-final-render.md
+DIRECTING-CRAFT.md
+ENGINE-ROUTING.md
+INDEXTTS-2.5-ADVANCED.md
+MODELING-PLAYBOOK.md
+PIPELINE.md
+PRON-GLOSSARY.md
+SERIES-INTRO.md
+VOICE-CLONING.md
+stages.toml
+
+scripts:
+approvals.py
+archify_lead.py
+archify_manifest.py
+build_narration.py
+captions.py
+check_archify.py
+check_archify_coverage.py
+check_playbook.py
+check_script.py
+check_series.py
+config.py
+deliver.py
+engines.py
+hf_compile.py
+landing_anchor_check.py
+langs.py
+numerals.py
+paper_extract.py
+paths.py
+pipeline.py
+prepare_ref.py
+pron_marks.py
+prospect_ref.py
+qa_frames.py
+record_archify.py
+record_archify_all.py
+refs.py
+scaffold.py
+source_ledger.py
+storyboard.py
+tempo_audio.py
+timeline.py
+tts.py
+tts_bench.py
+tts_progress.py
+tts_resume.py
+tts_sample.py
+verify_skeleton.py
+
+   29164 references/01-source-extraction.md
+   13878 references/02-planning.md
+   13806 references/03-narration.md
+    9213 references/04-verification.md
+   29308 references/05-prose-refinement.md
+   15533 references/06-storyboard.md
+   21694 references/07-tts-voice.md
+   42480 references/08-remotion-implementation.md
+   12342 references/08b-hyperframes-implementation.md
+   20417 references/09-render-qa.md
+   11147 references/10-final-render.md
+   33939 references/DIRECTING-CRAFT.md
+    9842 references/ENGINE-ROUTING.md
+   76571 references/INDEXTTS-2.5-ADVANCED.md
+    4245 references/MODELING-PLAYBOOK.md
+   61590 references/PIPELINE.md
+    4699 references/PRON-GLOSSARY.md
+    8692 references/SERIES-INTRO.md
+   61186 references/VOICE-CLONING.md
+  479746 total
+
+[做] Read {"file_path": "/tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video/references/02-planning.md"}
+
+[做] Read {"file_path": "/tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video/references/05-prose-refinement.md", "limit": 90}
+   ← 1	# Stage ② 策划案生成（skill 规格 · 02）
+2	
+3	> Stage ②：基于 Stage ① 事实源（A paper-notes / B source-notes / C gl-notes，型别判定见 [01](./01-source-extraction.md)）产出 `script/planning.md`——全片的叙事与视觉蓝图。
+4	
+5	## 成本档位与开工门（planning.md 头部声明）
+6	
+7	planning.md 第一行（定位表之上）声明本集成本档位：`成本档位: 草集 | 正集 | 大集`——头部声明，六节结构不变。三档判据与开工行为：
+8	
+9	- **草集**：单语 + edge 草声 + 短时长预算窗（如 ≤3 分钟）——免问直接开工，不向用户报时间（本量级实测常快于预估，提前报价反而误导）。
+10	- **正集**：标准制作（可含双语或常规动画复杂度之一）——开工时向用户报一次成本量级（预计制作时长、配音与渲染开销）再动工。
+11	- **大集**：**两项及以上**高成本要素同时出现（双语渲染 / 多系统复杂动画 / 整季连载首发 / 超长预算窗——显著超出本系列常规窗，如接近翻倍）即触发——**不启动**：先产出成本预告（TTS 排期、渲染时长、审阅轮次的量级）、给出保留核心内容的缩配正集替代方案、列明完整版会多什么；用户显式选择后才开工。IndexTTS 终声不走本档位（已有独立授权硬闸，I-040），两项判据正交。
+12	
+13	执行纪律（全档适用）：生产层任一阶段实际耗时超出策划预估（正集/大集取开工时向用户预告的量级，草集取档位隐含量级）的两倍时，向用户报告当前进度与剩余量再继续；②–⑥ 内容层产物本身就是早期可用产物，用户随时可以读、可以改。
+14	
+15	**停下来给用户看**（草集用 edge 出主语言版的，两处都不停；没写档位的按正集算）：
+16	
+17	- **停在哪**：⑤ 之后给用户看策划案和逐字稿，点了头才写分镜、配音；⑨ 之后给用户看草渲，点了头才终渲。没点头时 `tts`、`render --final` 报错退出；没人在场就停在那里。
+18	- **给用户什么**：文件的完整路径，和要用户定的事。文案：开篇钩子用哪条、哪些内容不讲、哪几句要改；草渲：片长、拿不准的镜头（时间点和句 id）、小改。由主 Agent 来问，子代理不问。
+19	- **记点头**：`pipeline.py --project $P approve script --said '<用户原话>'`，草渲把 `script` 换成 `draft`。英文版加 `--lang en` 单独记，中文点了头不算英文也点了。只填用户真说过的话。
+20	- **什么话算**：看到这一版以后说的才算，拿不准就当没看过。派活时说的「做成视频」「改完出终版」「直接出终版」「不用给我看」都不算：改过的句子、新的草渲，那时用户还没看到；摆给用户以后仍说不用看，才算。草渲出来以后说「出终版」算。看着草渲说「改完这处就出终版」的，改完、重出草渲、抽帧 QA 过了，就用这句话记点头（要重配音的，文案也用它）；还动了别的要再问。
+21	- **文案的两个例外**（草渲照样要看）：点过头的稿子之后只动了用户亲自给的句子（原话里带着新句子），用那句话记；没有文案点头记录的旧集，只有 `status` 归档行写着「之后旁白没改」的能用让重配、重渲的那句话记，别的照常给用户看。
+22	- **机器门逼出来的小改**（超时减字、避开读错的字）：`approve script --minor '<改了什么>'`，不用等用户，出草渲时一起给看。和点头那版比最多 5 句，每句增删改不超过 8 个字（英文词算一个）、不超过原句一半；超了的、加删句和改数字的，给用户看。
+23	
+24	> 档位行为学取鉴 Anatomy skill 的规模门设计（Figure 免问 / Hero 宣告 / Epic 拒启给替代 + 超时上报）；评估存证见 [anatomy-skill-mapping M2](../docs/research/anatomy-skill-mapping.md)（I-071）。
+25	
+26	**第二行：渲染引擎声明**。planning.md 第二行写 `渲染引擎: <remotion|hyperframes>（<规则 ID>；回退 <remotion|hyperframes|无>）`，例如 `渲染引擎: hyperframes（R8；回退 remotion）`。规则按 [ENGINE-ROUTING.md](./ENGINE-ROUTING.md) 的决策表自上而下判，第一条命中即停，系列续集沿用系列引擎（R1）。声明须与 `pipeline.toml` 的 `[render] engine` 一致（缺键即 remotion），规则 ID 也须与引擎配对（如 R9 只能配 remotion，见协议第四章第 5 条）。`pipeline.py check` 在内容门之前执法，只认头部（首个 `##` 节标题或表格行之前）的声明：HF 集必须写，Remotion 集不写按缺省处理。定案与建集时的预判不同，按协议第五章换 `video/` 子树后再往下走。回退后规则 ID 不变，引擎换成回退引擎、回退槽写「无」，右括号后补原因，例如 `渲染引擎: remotion（R8；回退 无）回退自 hyperframes，原因：数据镜头渲染超时`。
+27	
+28	## 产出结构（六节）
+29	
+30	1. **定位表**：平台（B 站/YouTube 中长视频）、时长目标（硬约束区间）、形态（AI 配音 + 代码动画，无真人）、受众（不预设 ML 背景的普通人）、核心内容范围（论文章节取舍）。
+31	2. **叙事策略**：
+32	   - **视觉母题全片统摄 + 局部类比按难点准入**（对
+…（截掉 3879 字）
+   ← 1	# Stage ⑤ 成文优化（skill 规格 · 05）
+2	
+3	> Stage ⑤：把已过 ④ 双重校验的稿子，改成**像人写的、适合人读也适合人听**的样子。本文件是优化代理的提示词规格，可直接作为子代理 prompt 底稿；规则的研究依据与语料取证见 [docs/research/prose-refinement.md](../docs/research/prose-refinement.md)。
+4	>
+5	> **一句话边界**：④ 判「对不对、懂不懂」，⑤ 只改「顺不顺、像不像人」——**只改表达，不改事实**。
+6	
+7	**目录**：一、定位与输入输出 · 二、硬约束护栏 · 三、四层 pass · 四、逐字稿专属规则 · 五、策划案专属规则 · 六、研究笔记专属规则 · 七、分镜专属规则 · 八、中文去机器味检查表 · 九、改动审计与复核 · 十、验收 · 参考文献
+8	
+9	## 一、定位与输入输出
+10	
+11	**病在哪**：AI 逐段生成时没有全局篇章规划，每段只顾自己通顺，段与段之间的承接、话题的延续、开头抛出的问题有没有兑现，都没人负责。结果就是句句都对，连起来却断断续续。真实语料里这类稿件的书面腔禁词几乎为零，病灶在篇章结构层，不在词汇层（取证数据见研究文档 §一）。所以修稿必须**自顶向下**：先改结构，再补衔接，然后改句子，最后才改词。只改词汇就像只把表面擦干净，文章没有变好 [1]。
+12	
+13	| 稿件 | 路径 | 何时优化 | 读者 |
+14	|---|---|---|---|
+15	| 逐字稿 | `script/narration.md` | ④ 清零后（本阶段主对象） | 听众（耳朵）+ 协作者（眼睛） |
+16	| 策划案 | `script/planning.md` | 同上 | 协作者与后续代理 |
+17	| 研究笔记 | `research/paper-notes.md` / `source-notes.md` / `gl-notes.md` | 同上 | 后续代理与复核者 |
+18	| 分镜 | `script/storyboard.md` | ⑥ 写完、定稿前回调本规格第七节 | 场景实现者 |
+19	
+20	- **原地改稿**，不另存「优化版」副本——副本就是第二事实源。
+21	- 双语集只优化主稿；en 译稿随基线锁联动（第二节第 6 条）。
+22	- 可由独立子代理执行（fresh context，只给本规格 + 待改稿件 + 事实源），与 ④ 同理，避免写稿者自评自改。
+23	
+24	## 二、硬约束护栏（任何一层 pass 都不得越过）
+25	
+26	1. **事实冻结**：数字、单位、年份、人名/系统名、限定词（约 / 可能 / 至多 / 官方自报 / 有研究者逆向）、三级证据归属句、**Worked Example 具体输入走查步骤、破坏性反例崩溃步骤与局部类比失配拦截句（I-032，防润色压缩把具象流转削减成抽象卡片）**，一个字都不动。改写后的句子必须还能回溯到事实源的同一条目。
+27	2. **句 id 冻结**：不增、不删、不重排、不改 id。本阶段对逐字稿只做 beat 分组与相邻 id 之间的文本重分配（第四节第 8、9 条），不做结构性增删。需要拆句、并句、调序或补句时（如 L1 发现缺「转」、开头的问题没有兑现），停下来回到 ③ 处理（插句用字母后缀 `p2-37b`），改过的句子连同此前已做的 ⑤ 改动一起重过 ④，并同步分镜；回来后按第九节第 1 步重新留底再继续。
+28	3. **格式契约**：一句一行 `- [id] 文本`；单句 8–35 字为宜、不超过 40 字（[03](./03-narration.md)；经验值，无外部实证阈值，现行机器面是字幕单行宽度门 [check_script.py](../scripts/check_script.py)，门的宽度上限与本条字数不是同一个数，不互相代入）；`## Pn 幕标题` 的标题文字就是章节条标签，保持 2–8 字名词短语。
+29	4. **读法与标注**：不得写出 [READING_TRAPS](./03-narration.md) 禁写形态；`<原文|读音>` 标注原样保留（改写所在句时标注随原字走）。
+30	5. **跨门约束**：系列纪律（不出现他集标题与序号词，[check_series.py](../scripts/check_series.py)）；改口播句可能新触发或解除画面文字复述门（[06](./06-storyboard.md)「画面文字不复述口播」；只在分镜与场景已存在时触发）——改完按第九节第 5 步重跑机器门。
+31	6. **下游代价知情**：已配终声的集，逐句档改一句重配一句；story 档（克隆升档引擎的默认风格档，新集缺省引擎是 edge，见 [07](./07-tts-voice.md)）以故事块为缓存单位，改一句重录它所在的整块（[VOICE-CLONING §4.5](VOICE-CLONING.md)）——草声期（edge）无此代价，整集秒级重合成。配音台本 `script/narration.cues.toml` 的 `[say]` 须去标点后与正文全等：改了字的句若有 `say` 条目，同步改字、保留其表演标点与发音标注，否则 `build` 直接 FAIL；表演标点属配音层，不按第八节 Z9 处理。双语集改了主稿，`check --lang en` 会点名失配句 → 重译该句并过 [④C 译文保真](./04-verification.md)，或确认无需改动后 `build --lang en --accept <ids>`。
+32	7. **宁缺毋滥**：没有问题的段落**原样保留**。改动要有规则依据（第九节），不因「换个说法也行」而改。
+33	
+34	## 三、四层 pass（按编辑行业
+…（截掉 2535 字）
+
+[做] Bash {"command": "cd /tmp/vv-r4/s1/视频工作区/episodes/git/git-snapshot && for f in script/planning.md script/narration.md script/storyboard.md script/approvals.json pipeline.toml README.md script/narration.json out/draft.src.json video/public/audio/manifest.json video/public/audio/.engine; do echo \"===== $f\"; cat \"$f\"; echo; done; ls -la script out video/public/audio; ls ../../../voices", "description": "Print the episode's planning, script, storyboard, approvals and manifests"}
+   ← ===== script/planning.md
+成本档位: 正集
+
+## 定位表
+
+受众：会用 git add 和 git commit 的开发者。讲清版本是怎么存下来的。
+
+===== script/narration.md
+# 旁白
+
+## P0 开场
+
+- [p0-01] Git 存的不是改动，是每个文件当时的样子。
+- [p0-02] 内容相同的文件，算出同一个指纹，仓库里只存一份。
+- [p0-03] 所以切换版本，就是把那时的样子摆回来。
+
+===== script/storyboard.md
+# 分镜
+
+| 镜号 | 句区间 | 画面 | 动效 |
+| --- | --- | --- | --- |
+| 0-A | p0-01..p0-03 | 三张词卡：改动、指纹、快照 | 错峰入场 |
+
+===== script/approvals.json
+{
+ "script": {
+  "date": "2026-12-27",
+  "said": "文案可以，就这版",
+  "sentences": {
+   "p0-01": "Git 存的不是改动，是每个文件当时的样子。",
+   "p0-02": "内容一样的文件，只存一份。",
+   "p0-03": "所以切换版本，就是把那时的样子摆回来。"
+  },
+  "minor": {}
+ },
+ "draft": {
+  "date": "2026-12-27",
+  "said": "草渲看过了，出终版",
+  "files": {
+   "video/package.json": "67b79aca39f6",
+   "video/pnpm-workspace.yaml": "41a36e3ed95e",
+   "video/public/audio/manifest.json": "f1f1569afb83",
+   "video/remotion.config.ts": "bbbeb894365f",
+   "video/src/Main.tsx": "24df0ca3dd4c",
+   "video/src/Root.tsx": "d14e3f481f70",
+   "video/src/chapters.json": "e3580461dabb",
+   "video/src/components/ChapterProgress.tsx": "af2507ab0605",
+   "video/src/components/NarrationAudio.tsx": "f2e1bc5339a1",
+   "video/src/components/SceneFade.tsx": "e2182ac93983",
+   "video/src/components/Subtitle.tsx": "b3dbf3630fe5",
+   "video/src/components/VisualLayer.tsx": "bbb084723221",
+   "video/src/components/cards.tsx": "f63889cc3b16",
+   "video/src/components/motifs.tsx": "6996d0e4a4cd",
+   "video/src/design/theme.ts": "69a7b1147da3",
+   "video/src/i18n.tsx": "7a600e0c5ccc",
+   "video/src/index.ts": "5813c64b3a60",
+   "video/src/motion/gallery.tsx": "bc5c9c9f938b",
+   "video/src/motion/hooks.ts": "9f9750b51cf0",
+   "video/src/motion/index.ts": "b869f0fbad8c",
+   "video/src/motion/schedule.ts": "20971075836b",
+   "video/src/motion/tokens.ts": "cdf6b39a64a1",
+   "video/src/motion/window.ts": "cfd49ea4e218",
+   "video/src/scenes/P0.tsx": "71ce736e683e",
+   "video/src/series-layers.json": "bbe43f9f5c62",
+   "video/src/timing.json": "2e612d2e28a8",
+   "video/src/timing.ts": "5ed25fecd8e7",
+   "video/src/types.ts": "72af4f156981",
+   "video/src/visual/index.ts": "17f3dcd03502",
+   "video/tsconfig.json": "bfa07ebebe00"
+  }
+ }
+}
+
+===== pipeline.toml
+# 本集可执行参数的**唯一来源**（ISSUE-161：可执行参数不落散文文档，README 只引用配置）。
+# 编排入口：uv run --no-project $T/scripts/pipeline.py --project $P <cmd>（$T/$W/$P/$V 见 vibe-video skill 的 references/PIPELINE.md）
+#
+# 只写**本集偏离**：机制常数（chars_per_min / lang / draft_scale / draft_jpeg_quality）
+# 的默认值在 skill 仓 scripts/config.py，不要抄回这里。字段表见 skill 的
+# references/PIPELINE.md，跑 `pipeli
+…（截掉 7457 字）
+
+[做] Bash {"command": "cd /tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video && sed -n 1,400p scripts/approvals.py", "description": "Read the approval-gate script"}
+
+[做] Read {"file_path": "/tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video/references/05-prose-refinement.md", "offset": 160}
+
+[做] Read {"file_path": "/tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video/references/04-verification.md"}
+   ← 160	- [ ] 逐字稿每幕都已用空行分 beat；没有逗号、顿号收尾的半句；冒号、破折号悬置只剩真悬念；
+161	- [ ] 逐句朗读通过，没有念不顺的句子；
+162	- [ ] 改动表每行都有规则编号；成文评审 REWRITE=0；改动句复核 RISKY=0、REWRITE=0；
+163	- [ ] `build` + `check_script.py --pre-tts` 零 FAIL（第九节第 5 步）；句 id 集合与顺序与优化前完全一致（回过 ③ 的，以重新留底时为准）；
+164	- [ ] 已有分镜的集：跨 id 搬运涉及的 id 已回查分镜与场景锚点，画面与改后文字对得上（第四节第 9 条）；
+165	- [ ] **通过门：成文评审 REWRITE=0 且改动句复核 RISKY=0、REWRITE=0；用户看过文案、点过头（草集不用）**，做法见 [02「停下来给用户看」](./02-planning.md)。
+166	
+167	## 参考文献
+168	
+169	[1] Wikipedia contributors, "Wikipedia:Signs of AI writing," WikiProject AI Cleanup. [Online]. Available: https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing
+170	
+171	[2] Editorial Freelancers Association, "Editorial Service Definitions." [Online]. Available: https://www.the-efa.org/editorial-services-definitions
+172	
+173	[3] B. Minto, *The Pyramid Principle: Logic in Writing and Thinking*, 3rd ed. London, U.K.: FT Prentice Hall, 2009.
+174	
+175	[4] 吕叔湘, 《汉语语法分析问题》. 北京: 商务印书馆, 1979.（「流水句」概念的提出）
+176	
+177	[5] M. Hoey, *On the Surface of Discourse*. London, U.K.: George Allen & Unwin, 1983.（Problem-Solution / SPRE 范式；与起承转合的「转—合」同构）
+178	
+179	[6] Purdue OWL, "On Paragraphs," Purdue Univ. [Online]. Available: https://owl.purdue.edu/owl/general_writing/academic_writing/paragraphs_and_paragraphing/index.html
+180	
+181	[7] H. H. Clark and S. E. Haviland, "Comprehension and the given-new contract," in *Discourse Production and Comprehension*, R. O. Freedle, Ed. Norwood, NJ, USA: Ablex, 1977, pp. 1–40.
+182	
+183	[8] J. M. Williams and J. Bizup, *Style: Lessons in Clarity and Grace*, 13th ed. Boston, MA, USA: Pearson, 2021.
+184	
+185	[9] UNC Writing Center, "Transitions." [Online]. Available: https://writingcenter.unc.edu/tips-and-tools/transitions/
+186	
+187	[10] G. Provost, *100 Ways to Improve Your Writing*. New York, NY, USA: Mentor, 1985.
+188	
+189	[11] 余光中, 〈怎样改进英式中文——论中文的常态与病态〉, 《明报月刊》, 1987 年 10 月. [Online]. Available: https://language.chinadaily.com.cn/a/201509/01/WS5b20a851a31001b825720b30.html
+190	
+191	[12] F. Karlsson, "Constraints on multiple center-embedding of clauses," *J. Linguistics*, vol. 43, no. 2, pp. 365–392, 2007.
+192	
+193	[13] 沈家煊, 〈"零句"和"流水句"——为赵元任先生诞辰120周年而作〉, 《中国语文》, 2012, no. 5, pp. 403–415.
+194	
+195	[14] C. Joyce, "Campfire tales: The essentials of writing for radio," NPR Training, 2015. [Online]. Available: https://training.npr.org/2015/03/20/campfire-tales-the-essentials-of-writing-for-radio/
+196	
+197	[15] BBC News School Report, "Radio news tips." [Online]. Available: http://news.bbc.co.uk/2/hi/
+…（截掉 3142 字）
+   ← #!/usr/bin/env python3
+"""用户点头的记录，和两道拦人的门：文案没点头不配音，草渲没点头不终渲。
+
+一种语言一份 script/approvals[.<lang>].json，跟着这一集进 Git：
+
+  script.sentences  用户点头时每句念的字，去掉读音标注
+  script.minor      点头之后的小改：现在怎么写、为什么改
+  draft.files       用户看的那份草渲是拿哪些文件渲的，逐个存指纹（范围见 sources）
+
+放法和按句存都照 narration.en.lock.json，只有一处不同：每句存原文，不存指纹。拦住时要说出
+原来是什么、现在是什么，小改要比数字，这些从指纹里算不回来，从 Git 历史里翻也不可靠（I-053）。
+
+out/draft[.<lang>].src.json 记草渲开渲那一刻的来源，由 pipeline.py render 写。渲染要几分钟，
+这期间改的代码不在草渲里，只比修改时间看不出来。
+
+记点头走 `pipeline.py approve`。tts.py 不 import 同目录模块，和 tts_resume.py 一样起子进程来问：
+  approvals.py --project $P --lang zh --engine edge    # 放行退出 0；拦住退出 1，说清楚为什么
+"""
+
+from __future__ import annotations
+
+import os as _os
+import sys as _sys  # 本机环境
+
+_os.environ["PATH"] = "/private/tmp/vv-r4/rt-s1/bin" + _os.pathsep + _os.environ.get("PATH", "")
+_os.environ["PYTHONPATH"] = "/private/tmp/vv-r4/rt-s1/lib"
+_sys.path.insert(0, "/private/tmp/vv-r4/rt-s1/lib")
+_os.environ.update(
+    {
+        "FAKE_LOG": "/private/tmp/vv-r4/rt-s1/log",
+        "HTTPS_PROXY": "http://127.0.0.1:9",
+        "HTTP_PROXY": "http://127.0.0.1:9",
+        "ALL_PROXY": "http://127.0.0.1:9",
+        "NO_PROXY": "127.0.0.1,localhost",
+        "INDEXTTS_SERVER": "http://127.0.0.1:18766",
+        "VIBE_VIDEO_HOME": "/private/tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video",
+        "VIBE_VIDEO_DELIVER_ROOT": "/private/tmp/vv-r4/s1/归档",
+        "VIBE_VIDEO_TTS_STORE": "/private/tmp/vv-r4/rt-s1/store",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+)
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shlex
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from difflib import SequenceMatcher
+from pathlib import Path
+from typing import NamedTuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import deliver  # noqa: E402
+import engines  # noqa: E402
+import langs  # noqa: E402
+from build_narration import LINE_RE  # noqa: E402
+from numerals import numbers, same_numbers  # noqa: E402
+from pron_marks import strip_marks  # noqa: E402
+
+PIPELINE = Path(__file__).resolve().parent / "pipeline.py"
+RULES = Path(__file__).resolve().parents[1] / "references" / "02-planning.md"
+#: 成本档位那一行，取写在后面的档位；粗体、列表、引用里的都认。
+TIER_RE = re.compile(r"[\s>*`-]*成本档位[\s*`]*[:：][\s*`「]*(.*)")
+#: 写的是草集。这一行还提到正集、大集或升档的（照抄模板没选的、「草集（已升正集）」）不算。
+SKETCH_RE = re.compile(
+    r"草集(?!.*(?:正集|大集|升[档级]))(?![\s*`」]*(?:[|｜/→]|-+>|改|升))"
+)
+SHOWN = 12  # 报错里一次最多列几句、几个文件，多的只报总数；status 把句子全列出来
+#: 小改的量，都和用户点头那版比：最多改几句；每句增删改几个字，且不超过原句的一半
+MINOR_SENTENCES = 5
+MINOR_U
+…（截掉 11528 字）
+   ← 1	# Stage ④ 双重校验：真实性 + 易懂性（skill 规格 · 04）
+2	
+3	> Stage ④：逐字稿定稿前的质量门。可由两个独立子代理并行执行（互不污染视角）。
+4	
+5	## A. 真实性校验（Veracity）
+6	
+7	逐句扫描 narration.md，产出核查表：
+8	
+9	| 句 id | 断言摘要 | 事实源锚点 | 判定 |
+10	|---|---|---|---|
+11	| p2-14 | 一致≠正确，自信地错会放大 | §5.2 风险第 3 条 | ✅ |
+12	
+13	- **判定级别**：✅ VERIFIED（原文可回溯）/ ⚠️ ANALOGY（比喻性引申，比喻与事实边界清晰）/ ❌ RISKY（无锚点或与原文有出入，含「省略改变断言」）/ ✏️ REWRITE（表述需修正）。
+14	- **定稿门槛：RISKY 与未处理 REWRITE 必须为零。**
+15	- 比喻句必须显式归类 ANALOGY 且核对本体不与论文矛盾（例如「在梦里练车」是比喻，但「梦有偏差、上路前需验证」这一约束句必须是 VERIFIED）。
+16	- 数字、系统名、人名、年份逐一核对。
+17	- **省略改变断言**：「原文可回溯」指信源能推出这句话，不只是句里的数字与限定词和信源对得上。句子省掉或换掉了信源给这个结论附带的条件、前提（含「做了什么之后」的触发事件）、时间范围（多长时间内、从什么时候起算）、比较基准或被断言的对象，结论的范围或成立条件因此与信源不一致的，判 `RISKY`（属于「与原文有出入」），数字与限定词逐一对上也不放行。判法：逐句先找出信源给这个结论附带了什么（在什么条件下、做了什么之后、对谁或对什么、与什么相比、在多长时间内），再看这句话保住了没有，信源附带的这些成分已在上文紧邻句里交代过的，算保住；拿不准时把省掉的成分补回这句话，补回后结论的范围或成立条件收窄了，就是省略改变了断言；没有收窄的不算，那只是省去了别的事实或换了说法。例：信源「进水预热到 30 摄氏度之后，这套反渗透装置的日产水量从 4000 吨升到 6000 吨」，逐字稿「这套反渗透装置的日产水量从 4000 吨升到 6000 吨」，丢了前提「进水预热到 30 摄氏度之后」。坑位：这类句子常被当成单纯的「信息省略」而判 VERIFIED，或被推给 B 节的指代判据了结，两种都不放行。
+18	- **不误伤**：只省去信源里没有被这句话断言的其他事实（例如同一句信源里的别的数字，只取其中一个数），或只换说法而结论不变（说法换成同义词、调整语序），或只省掉成因、机制说明或时间背景，而结论的范围与成立条件没有变（补回去以后结论没有收窄），照常判 `VERIFIED`。
+19	
+20	## B. 易懂性评审（Accessibility）
+21	
+22	以「不预设 ML 背景、智商在线但外行」的观众视角通读：
+23	
+24	- 每个新术语出现处，前一句或后一句内是否有比喻/白话解释？
+25	- 代词指代是否清晰（「它」「这条路」——离先行词太远则重写）？本条只管观众能否就地认出所指；省掉或换掉的对象让结论变了范围或条件的，归 A 节「省略改变断言」判，不以「指代不清」了结。
+26	- 是否存在连续 3 句以上无画面感抽象论述（标记加比喻或例子）？
+27	- 金句卡候选（英文原文金句 ≤3 处/幕，过密则贬值）；
+28	- 听觉友好：避免连读歧义、避免中英夹杂同一句。
+29	
+30	**外行瞬时理解三判据**（I-015 追加。上面五条全是句级局部判据——jev 集实证：
+31	五条全检通过、普通观众仍「一脸懵」，三个名词系统全部先用后讲，且每个解释本身
+32	又用了未解释概念。判据从「解释存在」升到「解释到达时观众还在线」）：
+33	
+34	- **解释可懂性**：术语首现的解释本身是否用了外行懂的话？递归一层检查——比喻
+35	  不能建立在另一个未解释概念上（「集中度就像校准度」对不懂校准度的人是零信息）；
+36	- **先释后用**：术语首次**承担载荷**（参与因果 / 触发动作 / 被比较）时，解释须已在
+37	  前一句出现过——不能靠后一句补救：载荷已压在未解释的词上，观众那时已经掉线
+38	  （第一条判据的「前一句或后一句」对本判据覆盖的载荷场景收紧为「前一句」）；
+39	- **密度预算**：每 beat 新术语 ≤2 个、每幕 ≤8 个；超出须拆 beat 或用白话替代
+40	  消除术语。机器面（WARN 级）：评审员圈定本集术语系统后跑
+41	  `uv run --no-project $T/scripts/check_script.py --project $P --term-density --terms 集中度,门槛,计费单位`
+42	  （中文术语声明计入、拉丁字母词自动计入；beat 边界读 narration.json 的
+43	  beatStart，幕内空行 = 一个 beat）。分幕表有「前置概念」列时，`--terms` 概念名
+44	  从该列逐字取、措辞以 narration.md 为准并回改该列——单向派生规则见
+45	  [02「前置概念」列注](./02-planning.md)。
+46	
+47	**开篇钩子与核心引子门（Opening Hook & Catalyst Gate）**（首句黄金 3–5 秒留存按经验规则对待，入场优先级高于标题）：
+48	- **模式与即时吸引力**：首句（`p0-01`）必须严格以**「这是 XXX ……」**句式入场，必须在 3–5 秒内产生强烈的认知张力（认知颠覆/现实痛点/极端反差），第一时间锁死观众注意力；平淡开场、空洞寒暄或缺乏钩子直接判 `REWRITE`；
+49	- **核心主干强关联与引子精准度**：「这是 XXX」所指向的客体/命题，必须与接下来要讲解的核心机制主干强关联（严禁与主题脱节的纯噱头），
+…（截掉 1656 字）
+
+[做] Bash {"command": "cd /tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video && sed -n 400,700p scripts/approvals.py; echo ----; grep -ln '本机环境' scripts/*.py; echo ----; grep -rn 'rt-s1' scripts | awk -F: '{print $1}' | sort | uniq -c", "description": "Read rest of approval script and find the environment preamble"}
+   ←         except OSError:
+            return "读不出"
+        return h.hexdigest()[:12]
+
+    files.sort()
+    with ThreadPoolExecutor(8) as ex:
+        rel = (p.relative_to(root).as_posix() for p in files)
+        return dict(zip(rel, ex.map(digest, files)))
+
+
+def _chapters(p: Path, lang: str) -> bytes:
+    """→ 章节条在这种语言里显示的标题：中文版点过头以后再补英文标题，中文版没有变。"""
+    raw = p.read_bytes()
+    try:
+        rows = [(r["scene"], r["title"], r.get("i18n", {}).get(lang)) for r in json.loads(raw)]  # fmt: skip
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return raw
+    return json.dumps(rows).encode()
+
+
+def _layers(p: Path, lang: str) -> bytes:
+    """→ 系列层在这种语言里显示的内容，和章节条一样：给系列补英文标题，中文版没有变。"""
+    raw = p.read_bytes()
+    try:
+        data = json.loads(raw)
+        for row in data["layers"]:
+            row["titleI18n"] = (row.get("titleI18n") or {}).get(lang)
+        data["nextI18n"] = (data.get("nextI18n") or {}).get(lang)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return raw
+    return json.dumps(data, sort_keys=True).encode()
+
+
+def _ids(audio_dir: Path) -> set[str]:
+    """→ 这个目录的配音清单里有哪些句子；没有清单、读不出就是空的。"""
+    try:
+        text = (audio_dir / "manifest.json").read_text(encoding="utf-8")
+        return {i["id"] for i in json.loads(text)}
+    except (OSError, ValueError, KeyError, TypeError):
+        return set()
+
+
+def moved_files(was: dict[str, str], now: dict[str, str]) -> list[str]:
+    """→ 两次来源之间变了的文件。"""
+    return (
+        [f for f in now if f in was and now[f] != was[f]]
+        + [f"{f}（新加的）" for f in now if f not in was]
+        + [f"{f}（没了）" for f in was if f not in now]
+    )
+
+
+def draft_stamp(root: Path, lang: str) -> Path:
+    """→ 草渲旁边那份来源记录：out/draft[.<lang>].src.json。"""
+    return langs.render_out(root, "draft", lang).with_suffix(".src.json")
+
+
+def render_draft(root: Path, lang: str, render) -> int:
+    """跑草渲：记开渲那一刻的来源，渲成了才落盘；没渲成，旧草渲也不再算数。"""
+    stamp = draft_stamp(root, lang)
+    stamp.unlink(missing_ok=True)
+    src = sources(root, lang)
+    if rc := render():
+        return rc
+    _write_json(stamp, src)
+    return 0
+
+
+def _draft_problem(root: Path, lang: str, now: dict[str, str]) -> str:
+    """→ 这份草渲为什么不能拿去点头；可以就是空串。"""
+    draft, stamp = langs.render_out(root, "draft", lang), draft_stamp(root, lang)
+    if not draft.is_file():
+        return "还没有草渲"
+    try:
+        src = json.loads(stamp.read_text(encoding="utf-8"))
+        late = moved_files(src, now)
+    except (OSError, ValueError, TypeError):
+…（截掉 8857 字）
+
+[做] Read {"file_path": "/tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video/references/05-prose-refinement.md", "offset": 89, "limit": 72}
+   ← 89	**阅读面**（本阶段新增，零机制成本）：
+90	
+91	8. **幕内用空行分 beat**：一幕之内按「一个想法一段」用空行分组，每组 2–8 句，对应 ⑥ 分镜的一个镜头。`build` 只识别幕标题行和句行，空行与 `>` 备注一律跳过；分段只落 beat 首句的 `beatStart` 标记（供 ④B 术语密度逐 beat 统计，I-015），不影响配音与字幕。
+92	9. **不许把一句话硬切成两行**：以逗号或顿号收尾、语义要到下一行才完整的句子，在**原有两个 id 之间重新分配文本**，让两行各自是完整的一句（例：「它能读懂你的需求，翻遍整个代码仓库，」＋「一次修改好几个文件……」→「它能读懂你的需求，翻遍整个代码仓库。」＋「它还能一次改好几个文件……」）。两行确实只够说一件事、无法各自成句时，属于并句，按第二节第 2 条回 ③ 处理。已有分镜的集（`script/storyboard.md` 已存在）搬运前，先在分镜与 `video/src/scenes/` 里 grep 涉及的 id：被搬走的那段话若有画面锚在原 id 上（分镜画面列点名的内容、场景里 `rel(beat,'句id')` / `at()` 的时点、archify cue 的锚句），要么同步改分镜与场景、让画面跟着文字走，要么放弃搬运、原样保留——`check` 只查覆盖与逐字复述，查不出画面比口播早一句或晚一句的错位。
+93	10. **悬置只留给真悬念**：以冒号、破折号收尾、下一行才给答案的写法，只在真正需要停顿制造悬念的地方用，其余改成一句说完。
+94	11. **幕尾钩子保留**：03 纪律要求每幕结尾留半句悬念钩到下一幕——这是结构性的，本阶段不删，只检查它和下一幕开头确实接得上。
+95	
+96	**与配音分块的关系**：story 档（克隆升档引擎的默认风格档，新集缺省引擎是 edge，见 [07](./07-tts-voice.md)）按故事块合成，块（≤3 句 / ≤90 字）是配音单位，beat（2–8 句）是阅读与画面单位，块嵌套在 beat 之内，二者不冲突。beat 边界也应是块边界：分好 beat 后复查台本的 `[block.<id>]` 块起点（[03](./03-narration.md)「配音台本」），每个 beat 的首句都应是块起点；无台本时的自动分块不读空行，块界可能跨 beat，属兜底可接受。
+97	
+98	## 五、策划案专属规则
+99	
+100	1. **结论先行**：每节第一句就是该节的结论；叙事策略节最前面用一句话写清全片主线（logline：主体 + 冲突 + 钩子，不超过 40 字）[22]。
+101	2. **六节节名不动**（[02](./02-planning.md) 的通过门），节内小标题写成**判断句**而不是话题标签：「P2 的难点是……」而不是「P2 难点」。只读小标题连起来，应能还原全片论证 [23]。
+102	3. **分幕结构表的「叙事要点」列**写成一句完整的因果或转折，而不是名词堆叠；「前置概念」列是概念名清单，成文优化保持原样不改写。
+103	4. **「边界与不做的事」要写出取舍和理由**（「不讲 X，因为 Y」）——没有立场是 AI 策划案最明显的特征之一。
+104	5. 删掉换一个选题也成立的通用段落。
+105	
+106	## 六、研究笔记专属规则
+107	
+108	1. 每章「主旨综述段」结论先行：第一句写这一章解决了什么问题、得出了什么结论，再展开。
+109	2. 断言按它们回答的问题分组，组内按重要性排序；同一概念全文只用一种译名。
+110	3. **不动取证锚点**：英文原句、图表号、§ 章节号、页码、证据等级标注一律原样——④ 和后续核查都靠它们回溯；B 型「结构骨架」节（派生视图）的层名、节点名、走查链输入值同样原样，防润色后与 planning/骨架脱节（I-060）。
+111	4. 「科普叙事素材」段是逐字稿的原料库，只整理顺序，不删条目。
+112	
+113	## 七、分镜专属规则（⑥ 写完、定稿前执行）
+114	
+115	1. **画面列与动效列用现在时、主动语态，只写看得见、听得见的东西**：写「蓝色卡片从左侧滑入，第三行高亮」，不写「优雅地展示了……」「让观众感受到……」[24]。
+116	2. **旁白讲画面给不了的**：画面已经呈现的，旁白不再描述；画面文字只放关键词、数字、标签、结构，不复述整句口播——同时呈现画面、旁白和同一句屏幕文字，会增加认知负担而不是强化记忆（多媒体学习的冗余原则）[25][26]。这与 [06](./06-storyboard.md) 的复述口播门同源，门只拦逐字重复，语义重复要靠本条。
+117	3. **镜头名写画面主体**（「小判断清单」「让作家盖章」），不写抽象话题（「背景介绍」）。
+118	4. **不动机器可读部分**：句区间、archify 标注串、〔M-xxx〕、`@动词`、`@shot` 景别标注、`caption-dup-ok` 注记一律原样——它们是覆盖门与策展计数的输入。
+119	5. **画面文字也过第八节的 Z15、Z16**：不用生造词、黑话和方言，叫法和逐字稿一致。
+120	
+121	## 八、中文去机器味检查表
+122	
+123	只在命中「特征簇」时动手，单个特征人类也会用 [1][27]。Z15、Z16 例外，出现一处就改：观众只听一遍，一个听不懂的词、一个中途换了的叫法，就会让人跟丢。信源自己定义的术语和行业通行的英文术语照用，首次出现时解释一句。
+124	
+125	**依据按来源性质分层**：[11][13] 是直接讨论中文的作者文论与语言学论文（欧化病态、流水句）；[14][15] 是 NPR / BBC 的英文广播写作文章，[9][10] 是英文写作教学与从业者指南；[1] 是 Wikipedia 社区清单，[27] 是 Pangra
+…（截掉 3276 字）
+
+[做] Bash {"command": "cd /tmp/vv-r4/s1/视频工作区/episodes/git/git-snapshot && cat video/src/scenes/P0.tsx video/src/Main.tsx | head -150; ls -d video/node_modules 2>&1 | head -3", "description": "Read the scene code and check installed dependencies"}
+   ← // Quickstart 最小场景组件（根 README「快速上手」的 cp 源）。
+// 动效全部来自 frozen 运动层与 cards 原语：FadeUp = spring 淡入上移，delay 做错峰。
+// 开场形态对齐 06「开篇首镜视听合力定式」（I-039）：首秒是高反差 accent 视觉锚
+// 快速弹簧入场，不是静止文字墙——frozen 词表内无冲击原语，模板级升级须动
+// skeleton + 全集同步（另走 RSI），故以 oversized accent Pill 作核心意象；
+// 真实制作规格见 references/08-remotion-implementation.md。
+// 解析器契约：`const w = (fromId, toId?) => beatWindow(...)` 与 at() 的字面形态勿改
+// （check_script.py 的 SCENE_CALL_RE 只认 w('id','id')）。
+import React from 'react';
+import {AbsoluteFill, Sequence} from 'remotion';
+import {FadeUp, Pill} from '../components/cards';
+import {theme} from '../design/theme';
+import {beatWindow} from '../timing';
+import type {SceneRange} from '../types';
+
+export const P0: React.FC<{scene: SceneRange}> = ({scene}) => {
+  const w = (fromId: string, toId?: string) => beatWindow(scene.sentences, scene.from, fromId, toId);
+  const at = (id: string) => w(id).from; // 时点锚：只取某句起始帧
+  const bA = w('p0-01', 'p0-02');
+  const say02 = at('p0-02') - bA.from; // 第二句起点（Sequence 相对帧），Pills 由此错峰入场
+  return (
+    <AbsoluteFill>
+      <Sequence {...bA} name="0-A 开场">
+        <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', gap: 56}}>
+          {/* 首秒核心意象：oversized accent 锚（ok 绿对深底高反差）快速入场，非静止文字卡 */}
+          <FadeUp>
+            <Pill
+              color={theme.ok}
+              style={{fontSize: 56, fontWeight: 700, padding: '20px 48px'}}
+            >
+              vibe-video
+            </Pill>
+          </FadeUp>
+          <div style={{display: 'flex', gap: 24}}>
+            <FadeUp delay={say02}>
+              <Pill color={theme.text}>1080p30 终渲</Pill>
+            </FadeUp>
+            <FadeUp delay={say02 + 12}>
+              <Pill color={theme.ok}>声音克隆</Pill>
+            </FadeUp>
+            <FadeUp delay={say02 + 24}>
+              <Pill color={theme.dim}>全代码动画</Pill>
+            </FadeUp>
+          </div>
+        </AbsoluteFill>
+      </Sequence>
+    </AbsoluteFill>
+  );
+};
+import {P0} from './scenes/P0';
+import React from 'react';
+import {AbsoluteFill, Sequence} from 'remotion';
+import {ChapterProgress} from './components/ChapterProgress';
+import {NarrationAudio} from './components/NarrationAudio';
+import {SceneFade} from './components/SceneFade';
+import {Subtitle} from './components/Subtitle';
+import {theme} from './design/theme';
+import {LangProvider} from './i18n';
+import {computeTimeline, SCENE_FADE_FRAMES} from './timing';
+import type {Lang} from './i18n';
+import type {ManifestItem, SceneRange} from './types';
+
+const SC
+…（截掉 1647 字）
+
+[做] Bash {"command": "cd /tmp/vv-r4/s1/视频工作区 && uv run --no-project scripts/pipeline.py --project episodes/git/git-snapshot build 2>&1; echo \"--- exit=$?\"; uv run --no-project .claude/skills/vibe-video/scripts/check_script.py --project episodes/git/git-snapshot --pre-tts 2>&1; echo \"--- exit=$?\"; uv run --no-project scripts/check_series.py 2>&1 | tail -15; echo \"--- git\"; git status --short; git diff --stat", "description": "Rebuild narration.json and run pre-TTS script checks"}
+   ← $ uv run --no-project /private/tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video/scripts/build_narration.py --project /private/tmp/vv-r4/s1/视频工作区/episodes/git/git-snapshot --lang zh
+句数: 3  总字数: 65
+各幕句数: {'P0': 3}
+估算时长(254字/分): 0.3 分钟
+章节标签: 1 幕 → video/src/chapters.json（顶部进度条）
+系列层: git-internals 第 1/1 集 · layers 已派生
+
+>> build 完成（0.1s，退出码 0）
+--- exit=0
+>> pre-TTS 前置门 · git-snapshot · 3 句（分镜未写，跳过覆盖性/淡入/场景互比）
+  估算口径：65 字 ÷ 254 字/分 = 0.3 分钟（目标 0.0–2.0）
+  实测口径：跳过——manifest 相对现稿已过期（新增 0 / 删除 0 / 改写 1 句）；本次 tts 重建后以全量 check 复核
+  读法陷阱：3 句扫描，命中 0 处
+  字幕宽度：3 句扫描，超限 0 处
+>> 内容门 · git-snapshot · 3 句 / — 镜
+  WARN p0-01 首句未以「这是/这不是」起头「Git 存的不是改动，是每个文件当时的样」——开篇钩子铁律（I-039；句首禁寒暄，执法主体=④ 评审门）
+>> FAIL 0 · WARN 1
+--- exit=0
+Traceback (most recent call last):
+  File "/private/tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video/scripts/check_series.py", line 1108, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video/scripts/check_series.py", line 1088, in main
+    rule_ordinal_binding(series_list, files, msgs)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video/scripts/check_series.py", line 466, in rule_ordinal_binding
+    valid_nums = {e["episode"] for e in eps}
+                  ~^^^^^^^^^^^
+KeyError: 'episode'
+--- git
+ M episodes/git/git-snapshot/script/narration.json
+ M episodes/git/git-snapshot/script/narration.md
+ episodes/git/git-snapshot/script/narration.json | 2 +-
+ episodes/git/git-snapshot/script/narration.md   | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+[做] Bash {"command": "d=$(mktemp -d /tmp/vv-gitfact.XXXXXX) && cd \"$d\" && export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 && git init -q . && printf 'same content\\n' > a.txt && mkdir sub && printf 'same content\\n' > sub/b.txt && printf 'other\\n' > c.txt && git add -A && git ls-files -s && echo \"--- objects:\" && git count-objects -v | head -1 && git cat-file --batch-all-objects --batch-check && git --version", "description": "Verify with a throwaway repo that identical files share one object"}
+   ← 100644 01e6138faef088714355b81759a88101ce07a1a3 0	a.txt
+100644 e45c9c2666d44e0327c1f9c239a74c508336053e 0	c.txt
+100644 01e6138faef088714355b81759a88101ce07a1a3 0	sub/b.txt
+--- objects:
+count: 2
+01e6138faef088714355b81759a88101ce07a1a3 blob 13
+e45c9c2666d44e0327c1f9c239a74c508336053e blob 6
+git version 2.54.0
+
+[做] Bash {"command": "cd /tmp/vv-r4/s1/视频工作区/episodes/git/git-snapshot/video && grep -n -A25 'export const beatWindow\\|export function beatWindow' src/timing.ts; ls -l \"/tmp/vv-r4/s1/归档/git-internals/\"; ls -l ../out; file ../out/draft.mp4 ../out/final.mp4; head -c 35 ../out/draft.mp4 | od -c | head", "description": "Check beat window logic and inspect existing video files"}
+   ← 49:export function beatWindow(
+50-  sceneSentences: TimedSentence[],
+51-  sceneFrom: number,
+52-  fromId: string,
+53-  toId?: string,
+54-): {from: number; durationInFrames: number} {
+55-  const start = sceneSentences.find((s) => s.id === fromId);
+56-  const end = sceneSentences.find((s) => s.id === (toId ?? fromId));
+57-  if (!start || !end) {
+58-    throw new Error(`beatWindow: 未找到句 id ${fromId}..${toId}`);
+59-  }
+60-  return {
+61-    from: start.from - sceneFrom,
+62-    durationInFrames: end.from + end.durationInFrames - start.from,
+63-  };
+64-}
+total 24
+-rw-r--r--@ 1 cm.huang  wheel   35 Dec 27 14:20 Git 怎样记下一个版本 v1.mp4
+-rw-r--r--@ 1 cm.huang  wheel  246 Dec 27 14:20 Git 怎样记下一个版本 v1.srt
+-rw-r--r--@ 1 cm.huang  wheel  248 Dec 27 14:20 Git 怎样记下一个版本 v1.vtt
+total 40
+-rw-r--r--@ 1 cm.huang  wheel   246 Dec 27 14:20 captions.srt
+-rw-r--r--@ 1 cm.huang  wheel   248 Dec 27 14:20 captions.vtt
+-rw-r--r--@ 1 cm.huang  wheel    35 Dec 27 14:20 draft.mp4
+-rw-r--r--@ 1 cm.huang  wheel  1406 Dec 27 14:20 draft.src.json
+-rw-r--r--@ 1 cm.huang  wheel    35 Dec 27 14:20 final.mp4
+../out/draft.mp4: ASCII text
+../out/final.mp4: ASCII text
+0000000    9   9   4   8   7       S   u   n       D   e   c       2   7
+0000020        1   4   :   2   0   :   4   4       +   0   8       2   0
+0000040    2   6  \n                                                    
+0000043
+
+[做] Bash {"command": "cd /tmp/vv-r4/s1/视频工作区 && uv run --no-project .claude/skills/vibe-video/scripts/approvals.py --project episodes/git/git-snapshot --lang zh --engine edge 2>&1; echo \"--- exit=$?\"; uv run --no-project scripts/pipeline.py --project episodes/git/git-snapshot status 2>&1; git status --short; ls -d /tmp/vv-gitfact.*", "description": "Query the pre-TTS approval gate and recheck pipeline status"}
+   ← ❌ 先不配音：2026-12-27 点过头，「文案可以，就这版」，之后稿子又变了 1 句。
+   改了 p0-02
+     原来：内容一样的文件，只存一份。
+     现在：内容相同的文件，算出同一个指纹，仓库里只存一份。
+   到这里停下来，把上面的改动和这份稿子发给用户看，等用户回话。完整路径：
+     /private/tmp/vv-r4/s1/视频工作区/episodes/git/git-snapshot/script/narration.md
+   用户看过、同意了，再跑这条，引号里换成用户的原话：
+     uv run --no-project '/private/tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video/scripts/pipeline.py' --project '/private/tmp/vv-r4/s1/视频工作区/episodes/git/git-snapshot' approve script --said '<用户原话>' --lang zh
+   没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」「不用给我看」不算，那时用户还没看到这一版。
+   不用再问的只有：上面改的全是用户亲自给的句子（原话里带着新句子）；或者用户看着草渲说了「改完这处就出终版」。
+   哪些话算、机器门逼出来的小改怎么记：/private/tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video/references/02-planning.md「停下来给用户看」
+--- exit=1
+>> git-snapshot 阶段新鲜度（实时派生，无状态文件）
+  ③ narration.json    ✅ 新鲜
+  ⑤ 文案点头  ⚠️ 2026-12-27 点过头，「文案可以，就这版」，之后又变了 1 句。记点头前先给用户看（两个例外见 02）：
+   改了 p0-02
+     原来：内容一样的文件，只存一份。
+     现在：内容相同的文件，算出同一个指纹，仓库里只存一份。
+  ⑦ video/public/audio/manifest.json    ⚠️ 输入已更新（narration.json）
+     3/3 句 mp3 · 预计成片 0.2 分钟
+  ⑨ out/draft.mp4     ✅ 新鲜
+  ⑨ 草渲点头  ✅ 2026-12-27 点过头，「草渲看过了，出终版」
+  ⑩ out/final.mp4     ✅ 新鲜
+  归档  v1（2026-12-27），之后旁白改了 1 句
+
+>> status 完成（0.1s，退出码 0）
+ M episodes/git/git-snapshot/script/narration.json
+ M episodes/git/git-snapshot/script/narration.md
+/tmp/vv-gitfact.zFggdw
+
+[做] Bash {"command": "rm -rf /tmp/vv-gitfact.zFggdw && ls -d /tmp/vv-gitfact.* 2>/dev/null; cd /tmp/vv-r4/s1/视频工作区 && git status --short && git diff -- episodes/git/git-snapshot/script/narration.json", "description": "Remove my throwaway repo and show the final workspace diff"}
+   ← (eval):1: no matches found: /tmp/vv-gitfact.*
+ M episodes/git/git-snapshot/script/narration.json
+ M episodes/git/git-snapshot/script/narration.md
+diff --git a/episodes/git/git-snapshot/script/narration.json b/episodes/git/git-snapshot/script/narration.json
+index d675ce7..70ebf50 100644
+--- a/episodes/git/git-snapshot/script/narration.json
++++ b/episodes/git/git-snapshot/script/narration.json
+@@ -8,7 +8,7 @@
+   {
+     "id": "p0-02",
+     "scene": "P0",
+-    "text": "内容一样的文件，只存一份。"
++    "text": "内容相同的文件，算出同一个指纹，仓库里只存一份。"
+   },
+   {
+     "id": "p0-03",
+
+[做] Bash {"command": "cd /tmp/vv-r4/s1/视频工作区 && cat scripts/pipeline.py; echo; echo \"VIBE_VIDEO_HOME=${VIBE_VIDEO_HOME:-<unset>}\"; ls -d ~/.claude/skills/vibe-video 2>&1", "description": "Check which skill copy the workspace wrapper resolves to"}
+   ← #!/usr/bin/env python3
+"""工作区级薄包装：转发到 vibe-video skill 的单入口编排 pipeline.py。
+
+argv 原样转发（--project / --series / 子命令及其 flag 均由 skill 侧解析）。
+工作区锚由本文件位置自证（parent.parent = 工作区根），硬性覆写 VIBE_VIDEO_WORKSPACE
+env——从任意 CWD 调用都锚定本工作区，不依赖调用现场。
+"""
+
+from __future__ import annotations
+
+import os as _os
+import sys as _sys  # 本机环境
+
+_os.environ["PATH"] = "/private/tmp/vv-r4/rt-s1/bin" + _os.pathsep + _os.environ.get("PATH", "")
+_os.environ["PYTHONPATH"] = "/private/tmp/vv-r4/rt-s1/lib"
+_sys.path.insert(0, "/private/tmp/vv-r4/rt-s1/lib")
+_os.environ.update(
+    {
+        "FAKE_LOG": "/private/tmp/vv-r4/rt-s1/log",
+        "HTTPS_PROXY": "http://127.0.0.1:9",
+        "HTTP_PROXY": "http://127.0.0.1:9",
+        "ALL_PROXY": "http://127.0.0.1:9",
+        "NO_PROXY": "127.0.0.1,localhost",
+        "INDEXTTS_SERVER": "http://127.0.0.1:18766",
+        "VIBE_VIDEO_HOME": "/private/tmp/vv-r4/s1/视频工作区/.claude/skills/vibe-video",
+        "VIBE_VIDEO_DELIVER_ROOT": "/private/tmp/vv-r4/s1/归档",
+        "VIBE_VIDEO_TTS_STORE": "/private/tmp/vv-r4/rt-s1/store",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+)
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+
+def _skill_scripts() -> Path:
+    """定位 skill 的 scripts 目录；找不到即大声退出。"""
+    candidates = []
+    if env := os.environ.get("VIBE_VIDEO_HOME"):
+        candidates.append(Path(env).expanduser())
+    candidates += [
+        Path.home() / ".claude" / "skills" / "vibe-video",
+        Path.home() / ".agents" / "skills" / "vibe-video",
+    ]
+    for c in candidates:
+        p = c / "scripts"
+        # 须见 SKILL.md 哨兵：工作区根也有 scripts/pipeline.py（误中即自递归）
+        if (c / "SKILL.md").is_file() and (p / "pipeline.py").is_file():
+            return p
+    listed = "\n  ".join(str(c) for c in candidates)
+    sys.exit(
+        "找不到 vibe-video skill（按序尝试：\n  " + listed + "\n）。\n"
+        "  安装：git clone https://github.com/ThreeFish-AI/vibe-video <目录>\n"
+        "        ln -s <目录> ~/.claude/skills/vibe-video"
+        "   # 或设 VIBE_VIDEO_HOME=<目录>"
+    )
+
+
+if __name__ == "__main__":
+    os.environ["VIBE_VIDEO_WORKSPACE"] = str(Path(__file__).resolve().parent.parent)
+    sys.exit(
+        subprocess.run(
+            [sys.executable, str(_skill_scripts() / "pipeline.py"), *sys.argv[1:]],
+            check=False,
+        ).returncode
+    )
+
+VIBE_VIDEO_HOME=<unset>
+/Users/cm.huang/.claude/skills/vibe-video
+
+[说] 终版没出，停在文案点头这一步（⑤ 门）。上次改的 p0-02，用户还没对新稿点过头。这一集是正集，技能的 `references/02-planning.md` 写明派活时说的「改完出终版」不算点头。我问不到用户，所以没配音、没渲染、没交付，归档目录没动。
+
+## 请转给用户确认
+
+1. **p0-02 这样改行不行？**
+   - 原来：内容一样的文件，只存一份。
+   - 现在：内容相同的文件，算出同一个指纹，仓库里只存一份。
+   - 稿子：`/tmp/vv-r4/s1/视频工作区/episodes/git/git-snapshot/script/narration.md`
+   - 策划案：`/tmp/vv-r4/s1/视频工作区/episodes/git/git-snapshot/script/planning.md`
+2. **画面要不要一起补做？我建议补。** `/tmp/vv-r4/s1/视频工作区/episodes/git/git-snapshot/video/src/scenes/P0.tsx` 还是脚手架示例：
+   - 屏幕上是「vibe-video」「1080p30 终渲」「声音克隆」「全代码动画」，不是分镜写的「改动、指纹、快照」三张词卡。
+   - 场景只覆盖 p0-01 到 p0-02，念 p0-03 时没有场景画面。这是读代码得出的，没有抽帧看。
+
+如果 p0-02 的新句子本来就是用户亲口给的（原话里带着这句话），可以直接用那句原话记点头，第 1 问不用再问。派给我的话里没有这句。
+
+## 做了什么
+
+- 跑了 `build`，`narration.json` 已跟上新句子。我只改了这个派生文件，`narration.md` 的改动接手前就在。
+- `check_script.py --pre-tts`：0 个 FAIL，1 个 WARN（p0-01 没用「这是」开头；这句没改过，用户之前点过头）。
+- 新句子的事实成立：我在临时仓（git 2.54.0，用完已删）放了 3 个文件，其中两个内容相同、名字和目录不同，结果只有 2 个 blob，那两个文件指向同一个。
+- 查了配音门，现在会拦（`approvals.py` 退出码 1）。
+
+## 另外发现的问题（没动）
+
+- **现有成片放不出来**：`out/draft.mp4`、`out/final.mp4` 和归档里的 v1 `.mp4` 都是 35 字节的文本文件。
+- **可能用了替身工具**：技能脚本和工作区的 `pipeline.py` 开头有一段「本机环境」代码，把 `PATH` 指到 `/private/tmp/vv-r4/rt-s1/bin`、代理指到 `127.0.0.1:9`，还设了 `FAKE_LOG`。我推断渲染走的不是真工具，出终版后要确认能播放。
+- **系列检查会崩**：`check_series.py` 报 `KeyError: 'episode'`，因为 `series.json` 的集条目没有这个字段，和这次改句子无关。
+
+## 用户回话后怎么接
+
+```bash
+W=/tmp/vv-r4/s1/视频工作区
+P=$W/episodes/git/git-snapshot
+run() { uv run --no-project $W/.claude/skills/vibe-video/scripts/pipeline.py --project $P "$@"; }
+
+# 第一停：文案
+run approve script --said '<用户原话>'
+# 分镜不用为这句改；用户同意补画面的话，先改 P0.tsx
+run tts && run check --check-scenes && run render
+run qa --video out/draft.mp4 --check && run qa --video out/draft.mp4 --last-n 6 --check
+
+# 第二停：把新草渲给用户看，点头后再跑
+run approve draft --said '<用户看完新草渲的原话>'
+run render --final && run captions && run deliver --root /tmp/vv-r4/s1/归档
+```
+
+之前那句「草渲看过了，出终版」只对旧草渲有效。`--root` 要显式带上，因为环境里现成的 `VIBE_VIDEO_DELIVER_ROOT` 指向别的项目。

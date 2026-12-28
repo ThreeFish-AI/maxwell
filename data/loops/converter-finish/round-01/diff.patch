@@ -1,0 +1,3054 @@
+diff --git a/apps/negentropy-perceives/CHANGELOG.md b/apps/negentropy-perceives/CHANGELOG.md
+index 892502b5e..75b45d69e 100644
+--- a/apps/negentropy-perceives/CHANGELOG.md
++++ b/apps/negentropy-perceives/CHANGELOG.md
+@@ -26,6 +26,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+ 
+ ### 🔧 修复
+ 
++- **空白页不再被别页的公式「填满」**：`pymupdf`、`pypdf` 路径的 Docling 公式提取读的是整本 PDF，选到空白页时会交回别页的公式并报成功。所选页面上没有文字、图片、线条时现在不跑公式提取，按正文为空处理。
++- **`image_assets` 的说明对上了实际行为**：清单怎么排、有没有占位按实际转换的引擎算（`auto` 降级到 `mineru` 时同 `mineru`）；图全没落盘时整个字段是 `None`。只改说明，行为没变。
++- **`parse-pdf`、`parse-pdfs` 的 `--method` 说明列全了引擎**：以前漏了 `mineru`、`marker`、`smart`；现在直接取自 `PDFMethod`，不会再漏。
++- **`--method smart` 的页码不再多减一**：编排器的预扫描、PyMuPDF、pypdf 三处把从 0 起的页码又减了 1，要第 2 页会带上第 1 页。现在跟全工程一致：从 0 起，结束页不算在内。
++- **`--remote` 的图按 `resource_uri` 取回来**：以前只会从对方回复里的 `image_path`、`enhanced_assets.output_directory` 等路径抄文件：连另一台机器时一张都存不下来，同一台上又等于照对方给的路径读本机文件。现在趁连接开着按 `resource_uri` 取图写进 `images/`，`--remote` 时不读任何对方给的路径；没取到的图逐个点名，正文照写。服务端只给 `mineru` 与 `auto` 的图交地址，`--remote` 配 `docling`、`marker`、`pymupdf`、`pypdf` 时图只点名、不落盘。SDK 新增 `read_resource()`。
++- **`--remote` 出错只说一句原因**：写错 `-m`、对方没回结构化结果、连不上服务端时，原来甩一长串 traceback，现在 `parse-pdf` 与 `parse-pdfs` 打一行原因并退出码 1。SDK 的 `NegentropyPerceivesToolError`、`NegentropyPerceivesConnectionError` 消息带上底层原因。
++- **正文是空白就算失败**：空白页、没有文字层且没提出图的页面，以前返回 `success=True`、正文空串，`parse-pdf -o` 把原文件写成 0 字节；现在返回 `success=False`（原因写明正文是空的、可能是扫描件），命令行退出码 1，不写文件、不搬图。规则在单篇出口处统一判，批量与 MCP 客户端同样适用。`smart` 模式引擎跑通却没有正文时也改报这个原因。
++- **批量转换拿到的跟单篇一样**：`parse_pdfs_to_markdown` 与 `parse-pdfs` 每份走单篇同一条路径：以前批量报成功但 `content` 全是空串，现在正文、失败原因、图片清单与单篇一致；非 `auto` 方法的 `output_format=text` 单篇原来也是空正文，一并修好。批量改为逐份处理，超时时已转完的照样交回。`parse-pdfs --remote` 存下结构化结果（原来是 `CallToolResult(...)` 的字面样子）；有一份失败就退出码 1 并逐份写明原因，一份都没转出来就不写文件、不碰原来的；`-f markdown|plain` 带上每份正文。
++- **要的页超出全文时报失败**：`page_range` 的首页超出页数时返回 `success=False`，原因写明全文一共几页；以前 `pymupdf`、`pypdf`、`auto` 返回成功和空正文，`parse-pdf -o` 会把原文件写成 0 字节。结束页超出末页照旧截到末页。
++- **点名的引擎转不出来时说得出原因**：`method` 指定 `mineru`、`docling`、`marker` 而引擎失败时，返回 `success=False` 并带原因（`mineru` 的退出码与 stderr 末尾、超时、没有产出文件、正文为空；docling、marker 的异常信息），命令行、`--remote`、MCP 客户端都看得到；以前是「Unknown extraction error」，真原因只在服务端日志里，图表公式提取还会接着白跑。`auto` 换下一个引擎的行为不变。`DoclingEngine.convert()` 与 `MarkerEngine.convert()` 遇到转换异常改为原样抛出（原来返回 `None`）。
++- **`run-tests.sh` 不认得的参数直接报错**：原来先 `uv sync --group dev` 装一遍依赖、清掉 `tests/reports/` 才报错；现在只有认得的模式才做环境准备。单测里那次 `source` 脚本的调用一并删掉（它会实际跑起全量模式）。涉及文件：`scripts/test/run-tests.sh`、`tests/unit/test_scripts.py`。
+ - **Security Audit 复发核销（2026-10-17 advisory 增补 58 条 / 13 包，I-231）** — pip-audit advisory DB 周期性增补（I-092 / I-141 / I-160 同族第四轮）致 CI `Security Audit` 红灯。核销策略「能升尽升、无 fix 才豁免」：**docling 家族真升级** 2.98.0 → 2.140.0（19 条 PYSEC，处理不可信 PDF、攻击面可达），连带 `docling-core` 2.79.0 → 2.101.1（docling 2.140 运行时硬需求 `FileSizeLimitExceededError`——上游欠紧约束，靠 smoke import 实测抓出）、`docling-ibm-models` 4.0.3 / `docling-parse` 7.22.3；**最小修复线收敛**：`mcp` 1.28.1 → 1.30.0（不跨 2.x 大版本，留待 fastmcp 生态验证）、`litellm` 1.85.0 → 1.96.2、`pyjwt` → 2.15.1、`pypdf` → 6.21.0、`urllib3` → 2.8.0、`anyio` → 4.14.2、`fsspec` / `multidict` / `soupsieve` / `virtualenv` 同步至修复线；**一条无 fix 豁免**：transformers `PYSEC-2026-4174`（CVE-2026-80047，`load_custom_generate` 信任确认前落盘远程代码，Last affected 5.8.1 无修复版）与既有三条 transformers 豁免同威胁模型登记 `--ignore-vuln`（仅加载第一方模型 artifact、不加载不可信 HF 仓库，向量不可达）。`pyproject.toml` 地板与 `[tool.uv] override-dependencies` 同步抬升（docling>=2.132.0 / pypdf>=6.19.0 / litellm>=1.96.2 / urllib3>=2.8.0 / pyjwt>=2.15.0 / mcp>=1.30.0 / docling-core>=2.101.1）。验证：CI 同款 pip-audit（28 条 ignore）本地 exit 0、bandit exit 0；全量单测 2132 passed（torch / torchvision / transformers / pillow 邻接钉零牵动）。涉及文件：`pyproject.toml`、`uv.lock`、`.github/workflows/negentropy-perceives-ci.yml`。
+ 
+ - **`parse_pdf_to_markdown` 两端对齐文本被误识别为表格** — 纯文本路径 `extract_tables_from_text()` 缺失质量过滤（几何路径已有），导致学术论文中两端对齐的段落文本被错误解析为 Markdown 表格。修复方式三层防御：（1）强化 `_has_multiple_space_separators()` 新增中英文停用词密度检测（>25% 视为散文）和最大 segment 占比限制（>65% 拒绝）；（2）新增列数一致性检查 `_check_column_consistency()`，超过 30% 行列数与众数不一致则拒绝；（3）新增 `_parse_table_lines_to_cells()` 将文本行转为二维数组后复用 `_table_quality_score()` 进行占用率/弱列/唯一单元格三指标过滤。涉及文件：`pdf/extraction/table.py`。
+diff --git a/apps/negentropy-perceives/scripts/test/run-tests.sh b/apps/negentropy-perceives/scripts/test/run-tests.sh
+index f609517b5..d95798f1d 100755
+--- a/apps/negentropy-perceives/scripts/test/run-tests.sh
++++ b/apps/negentropy-perceives/scripts/test/run-tests.sh
+@@ -47,6 +47,9 @@ run_pytest() {
+     local test_path="$1" report_prefix="$2"
+     shift 2
+ 
++    # 放在这里而不是 main 开头：不认得的参数要先报错，不能先去装依赖
++    preflight
++
+     echo -e "${BLUE}======================================${NC}"
+     echo -e "${BLUE}运行测试: ${report_prefix} (超时=${SUITE_TIMEOUT}s)${NC}"
+     echo -e "${BLUE}======================================${NC}"
+@@ -129,8 +132,6 @@ main() {
+         help)        show_help; return ;;
+     esac
+ 
+-    preflight
+-
+     # 数据驱动路由：mode -> (test_path, report_prefix, extra_args...)
+     case "$mode" in
+         unit)        run_pytest "tests/unit/" "unit-test" \
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/cli/_output.py b/apps/negentropy-perceives/src/negentropy/perceives/cli/_output.py
+index e78a6e41a..42f3ca2ac 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/cli/_output.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/cli/_output.py
+@@ -83,6 +83,8 @@ def _format_as_markdown(data: dict[str, Any]) -> str:
+             item_url = item.get("url") or item.get("pdf_source", f"Item {i}")
+             item_success = item.get("success", False)
+             lines.append(f"{i}. {'OK' if item_success else 'FAIL'} — {item_url}")
++        for item in results:
++            lines.extend(["", "---", "", _format_as_markdown(item)])
+ 
+     return "\n".join(lines)
+ 
+@@ -111,6 +113,9 @@ def _format_as_plain(data: dict[str, Any]) -> str:
+     for key, value in stats.items():
+         lines.append(f"{key}: {value}")
+ 
++    for item in data.get("results", []):
++        lines.extend(["", _format_as_plain(item)])
++
+     return "\n".join(lines)
+ 
+ 
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/cli/_remote.py b/apps/negentropy-perceives/src/negentropy/perceives/cli/_remote.py
+new file mode 100644
+index 000000000..3f453f9d6
+--- /dev/null
++++ b/apps/negentropy-perceives/src/negentropy/perceives/cli/_remote.py
+@@ -0,0 +1,83 @@
++"""``--remote`` 调用的共用处理：出错只说一句原因，图按 resource_uri 取回来。"""
++
++from __future__ import annotations
++
++import base64
++import re
++from collections.abc import Iterator
++from contextlib import contextmanager
++from pathlib import Path
++from typing import Any, TypeVar
++
++import typer
++from pydantic import BaseModel
++
++from ..models import PDFResponse
++
++_Model = TypeVar("_Model", bound=BaseModel)
++
++IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp"}
++
++
++@contextmanager
++def explain_remote_errors(url: str) -> Iterator[None]:
++    """远程调用出什么错都只说一句原因、退出码 1，不甩 traceback。"""
++    try:
++        yield
++    except Exception as exc:
++        # pydantic 的报错是多行的，还带一句文档链接
++        reason = re.sub(r"For further information visit \S+", "", str(exc))
++        reason = " ".join(reason.split()) or type(exc).__name__
++        typer.secho(f"远程转换失败（{url}）：{reason}", fg="red", err=True)
++        raise typer.Exit(code=1) from None
++
++
++def structured_reply(reply: Any, model: type[_Model]) -> _Model:
++    """取出工具回复里的结构化结果；对方没给就照它回的文字说明。"""
++    if not reply.structured_content:
++        said = " ".join(str(getattr(c, "text", "")) for c in reply.content or [])
++        raise ValueError(f"对方没有回结构化结果：{said[:500] or '（空回复）'}")
++    return model.model_validate(reply.structured_content)
++
++
++async def fetch_images(
++    client: Any, response: PDFResponse
++) -> tuple[dict[str, bytes], list[str]]:
++    """趁连接开着把图取回来，返回（取到的 名字→内容, 没取到的名字）。
++
++    对方给的本机路径一律不读；文件名也不可信，只取最后一段，而且得是图片名。
++    """
++    from ..markdown.image_ref_normalizer import referenced_image_names
++
++    fetched: dict[str, bytes] = {}
++    wanted: list[str] = []
++    for asset in response.image_assets or []:
++        name = Path(asset.filename).name
++        wanted.append(name)
++        if name in fetched or not asset.resource_uri:
++            continue
++        if Path(name).suffix.lower() not in IMAGE_SUFFIXES:
++            continue
++        try:
++            (content,) = await client.read_resource(asset.resource_uri)
++            fetched[name] = base64.b64decode(content.blob)
++        except Exception as exc:  # 一张取不到不耽误其余的，最后点名
++            typer.secho(f"取图失败 {name}：{exc}", fg="yellow", err=True)
++
++    wanted += referenced_image_names(response.content or "")
++    return fetched, [n for n in dict.fromkeys(wanted) if n and n not in fetched]
++
++
++def write_images(images: dict[str, bytes], missing: list[str], output: str) -> None:
++    """图写到 ``-o`` 旁边的 ``images/``；没取到的逐个点名。"""
++    if images:
++        directory = Path(output).resolve().parent / "images"
++        directory.mkdir(parents=True, exist_ok=True)
++        for name, data in images.items():
++            (directory / name).write_bytes(data)
++    if missing:
++        typer.secho(
++            f"这些图没取到，正文里引用它们的地方打不开：{', '.join(missing)}",
++            fg="yellow",
++            err=True,
++        )
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py b/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py
+index addfd1700..169891a15 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py
+@@ -3,8 +3,9 @@
+ from __future__ import annotations
+ 
+ import asyncio
+-from typing import Optional
++from typing import Optional, get_args
+ 
++from ...core.types import PDFMethod
+ from .._output import format_result
+ from .._progress import console
+ 
+@@ -13,6 +14,9 @@ try:
+ except ImportError:
+     raise ImportError("CLI dependencies not installed. Install with: uv add typer rich")
+ 
++# parse-pdf 与 parse-pdfs 共用；逗号后带空格，窄终端按词换行
++METHOD_HELP = "Extraction method: " + ", ".join(get_args(PDFMethod))
++
+ 
+ def _copy_image_assets(result, output: str) -> None:
+     """将抽取的图片资产统一兜底拷贝到 markdown 输出目录的 ``images/`` 子目录。
+@@ -35,8 +39,10 @@ def _copy_image_assets(result, output: str) -> None:
+     import shutil
+     from pathlib import Path
+ 
++    from .._remote import IMAGE_SUFFIXES
++
+     ea = getattr(result, "enhanced_assets", None) or {}
+-    image_exts = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp"}
++    image_exts = IMAGE_SUFFIXES
+     images_dst = Path(output).resolve().parent / "images"
+ 
+     # (源路径, 目标文件名) 二元组：来源 1–3 目标名沿用 basename，来源 4 用
+@@ -48,7 +54,7 @@ def _copy_image_assets(result, output: str) -> None:
+         if not p:
+             return
+         path = Path(str(p))
+-        # --remote 时文件名由对方给，不可信：只取最后一段，而且得是图片名
++        # 文件名不可信（来自 PDF 里的引用）：只取最后一段，而且得是图片名
+         name = Path(dest_name or path.name).name
+         if (
+             path.is_file()
+@@ -128,9 +134,7 @@ def _copy_image_assets(result, output: str) -> None:
+ 
+ def run(
+     pdf_source: str = typer.Argument(..., help="PDF source (URL or local file path)"),
+-    method: str = typer.Option(
+-        "auto", "--method", "-m", help="Extraction method: auto|docling|pymupdf|pypdf"
+-    ),
++    method: str = typer.Option("auto", "--method", "-m", help=METHOD_HELP),
+     output: Optional[str] = typer.Option(
+         None, "--output", "-o", help="Output file path"
+     ),
+@@ -207,21 +211,27 @@ async def _run(
+     if remote:
+         from ...models import PDFResponse
+         from ...sdk import NegentropyPerceivesClient
++        from .._remote import explain_remote_errors, fetch_images, structured_reply
+ 
+-        async with NegentropyPerceivesClient(base_url=remote) as client:
+-            reply = await client.parse_pdf_to_markdown(
+-                pdf_source=pdf_source,
+-                method=method,
+-                include_metadata=not no_metadata,
+-                page_range=page_range,
+-                output_format=output_format,
+-                extract_images=not no_images,
+-                extract_tables=not no_tables,
+-                extract_formulas=not no_formulas,
+-                embed_images=embed_images,
+-            )
+-        # 回来的是 MCP 结果对象，取出里面的 PDFResponse，后面跟本地走同一段
+-        result = PDFResponse.model_validate(reply.structured_content)
++        images: dict[str, bytes] = {}
++        missing: list[str] = []
++        with explain_remote_errors(remote):
++            async with NegentropyPerceivesClient(base_url=remote) as client:
++                reply = await client.parse_pdf_to_markdown(
++                    pdf_source=pdf_source,
++                    method=method,
++                    include_metadata=not no_metadata,
++                    page_range=page_range,
++                    output_format=output_format,
++                    extract_images=not no_images,
++                    extract_tables=not no_tables,
++                    extract_formulas=not no_formulas,
++                    embed_images=embed_images,
++                )
++                # 回来的是 MCP 结果对象，取出里面的 PDFResponse，后面跟本地走同一段
++                result = structured_reply(reply, PDFResponse)
++                if output and result.success:
++                    images, missing = await fetch_images(client, result)
+     else:
+         from ...ops.pdf import parse_pdf_to_markdown
+ 
+@@ -237,6 +247,10 @@ async def _run(
+             embed_images=embed_images,
+         )
+ 
++    # 写文件前最后一道：空正文不能盖掉原文件（--remote 的旧服务端会说它成功）
++    from ...models import fail_if_blank
++
++    result = fail_if_blank(result)
+     formatted = format_result(result, format=format)
+     if not result.success:
+         if output:
+@@ -260,7 +274,13 @@ async def _run(
+             Path(output).write_text(formatted, encoding="utf-8")
+         # 补齐图片资产落盘：传统路径图片写到 EnhancedPDFProcessor.output_directory
+         # （可能为临时目录），需拷贝到 -o 同级 images/ 使 ./images/<filename> 引用可达。
+-        _copy_image_assets(result, output)
++        # --remote 时结果里的路径是对方机器上的，只用连接期间按 resource_uri 取回的图。
++        if remote:
++            from .._remote import write_images
++
++            write_images(images, missing, output)
++        else:
++            _copy_image_assets(result, output)
+         console.print(f"[green]Output saved to {output}[/green]")
+     else:
+         console.print(formatted)
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdfs.py b/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdfs.py
+index 93d930dc8..1bde2ebb6 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdfs.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdfs.py
+@@ -7,6 +7,7 @@ from typing import Optional
+ 
+ from .._output import format_result
+ from .._progress import console
++from .parse_pdf import METHOD_HELP
+ 
+ try:
+     import typer
+@@ -18,9 +19,7 @@ def run(
+     pdf_sources: list[str] = typer.Argument(
+         ..., help="PDF sources (URLs or local file paths)"
+     ),
+-    method: str = typer.Option(
+-        "auto", "--method", "-m", help="Extraction method: auto|docling|pymupdf|pypdf"
+-    ),
++    method: str = typer.Option("auto", "--method", "-m", help=METHOD_HELP),
+     output: Optional[str] = typer.Option(
+         None, "--output", "-o", help="Output directory path"
+     ),
+@@ -34,20 +33,24 @@ def run(
+         None, "--remote", help="MCP server URL (remote mode)"
+     ),
+ ) -> None:
+-    """Parse multiple PDF documents into Markdown format concurrently."""
++    """Parse multiple PDF documents into Markdown format."""
+     asyncio.run(_run(pdf_sources, method, output, format, output_format, remote))
+ 
+ 
+ async def _run(pdf_sources, method, output, format, output_format, remote):
+     if remote:
++        from ...models import BatchPDFResponse
+         from ...sdk import NegentropyPerceivesClient
++        from .._remote import explain_remote_errors, structured_reply
+ 
+-        async with NegentropyPerceivesClient(base_url=remote) as client:
+-            result = await client.parse_pdfs_to_markdown(
+-                pdf_sources=pdf_sources,
+-                method=method,
+-                output_format=output_format,
+-            )
++        with explain_remote_errors(remote):
++            async with NegentropyPerceivesClient(base_url=remote) as client:
++                reply = await client.parse_pdfs_to_markdown(
++                    pdf_sources=pdf_sources,
++                    method=method,
++                    output_format=output_format,
++                )
++                result = structured_reply(reply, BatchPDFResponse)
+     else:
+         from ...ops.pdf import parse_pdfs_to_markdown
+ 
+@@ -58,7 +61,9 @@ async def _run(pdf_sources, method, output, format, output_format, remote):
+         )
+ 
+     formatted = format_result(result, format=format)
+-    if output:
++    if not output:
++        console.print(formatted, markup=False)
++    elif result.successful_count:  # 一份都没转出来就不写，不碰原来的文件
+         from pathlib import Path
+ 
+         out_path = Path(output)
+@@ -66,5 +71,11 @@ async def _run(pdf_sources, method, output, format, output_format, remote):
+         out_file = out_path / "results.md"
+         out_file.write_text(formatted, encoding="utf-8")
+         console.print(f"[green]Output saved to {out_file}[/green]")
+-    else:
+-        console.print(formatted)
++
++    for item in result.results:
++        if not item.success:
++            typer.secho(
++                f"转换失败：{item.pdf_source}：{item.error}", fg="red", err=True
++            )
++    if result.failed_count or not result.successful_count:
++        raise typer.Exit(code=1)
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/core/types.py b/apps/negentropy-perceives/src/negentropy/perceives/core/types.py
+index 48633697d..c69bee33c 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/core/types.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/core/types.py
+@@ -5,7 +5,7 @@
+ """
+ 
+ import time
+-from typing import Any, Dict, List, Literal, Optional
++from typing import Any, Dict, List, Literal, Optional, Sequence
+ 
+ from ..infra.parsing import validate_url as validate_url  # noqa: F401 – re-exported
+ 
+@@ -22,6 +22,18 @@ PDFMethod = Literal["auto", "pymupdf", "pypdf", "docling", "smart", "mineru", "m
+ PDFOutputFormat = Literal["markdown", "text"]
+ 
+ 
++def page_range_past_end(
++    page_range: Optional[Sequence[int]], total_pages: Optional[int]
++) -> Optional[str]:
++    """首页超出全文时返回原因；结束页超出不算错，由各处截到末页。"""
++    if not page_range or not total_pages or page_range[0] < total_pages:
++        return None
++    return (
++        f"页码超出范围：全文共 {total_pages} 页，页码从 0 起最大 {total_pages - 1}，"
++        f"要求从 {page_range[0]} 开始"
++    )
++
++
+ def validate_page_range(
+     page_range: Optional[List[int]],
+ ) -> tuple[Optional[tuple], Optional[str]]:
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/infra/engine_worker.py b/apps/negentropy-perceives/src/negentropy/perceives/infra/engine_worker.py
+index a64b2c0a8..e7d0e9fdc 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/infra/engine_worker.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/infra/engine_worker.py
+@@ -54,6 +54,7 @@ def _safe_log(level: int, msg: str, *args: Any) -> None:
+ 
+ 
+ __all__ = [
++    "EngineError",
+     "EngineWorker",
+     "EngineWorkerPool",
+     "get_engine_pool",
+@@ -62,6 +63,13 @@ __all__ = [
+ ]
+ 
+ 
++class EngineError(RuntimeError):
++    """引擎认得出原因的失败；消息原样交给用户。
++
++    子进程里抛出时，父进程按原类型重抛，不加类名前缀。
++    """
++
++
+ # ---------------------------------------------------------------------------
+ # 单 worker 封装
+ # ---------------------------------------------------------------------------
+@@ -183,6 +191,8 @@ class EngineWorker:
+         error = response.get("error", "未知错误")
+         if exc_class == "TimeoutError":
+             raise TimeoutError(error)
++        if exc_class == "EngineError":
++            raise EngineError(error)
+         raise RuntimeError(f"{exc_class}: {error}")
+ 
+     async def terminate(self) -> None:
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/models.py b/apps/negentropy-perceives/src/negentropy/perceives/models.py
+index 03931b95d..1bc6da36f 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/models.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/models.py
+@@ -4,6 +4,9 @@ from typing import Any, Dict, List, Optional
+ 
+ from pydantic import BaseModel, Field
+ 
++#: 转出来的正文是空白时交给用户的原因
++EMPTY_BODY_ERROR = "正文是空的：所选页面可能是扫描件或空白页，没有可提取的文字"
++
+ 
+ class LinkItem(BaseModel):
+     """单个链接项模型。"""
+@@ -117,10 +120,12 @@ class PDFResponse(BaseModel):
+             "随响应透出的图片资产指针列表（filename + image_path + resource_uri）。"
+             "图片原字节落盘到 image_path；同时由 tool 层动态注册为 MCP Resource，"
+             "客户端可通过 resource_uri 经 resources/read 跨主机拉取。"
+-            "mineru 的图按正文引用的先后排，正文没引用的放最后；同一张图引用几次就列几次；"
+-            "引用了却没有文件的留一项占位，resource_uri 为空，读之前要判空。"
+-            "auto 每张图只列一次，不留占位，次序不保证与正文一致。"
+-            "无图时为 None；其余 method 暂不提供，恒为 None。"
++            "清单的排法看实际转换的引擎：mineru（含 auto 降级到 mineru）按正文引用的先后排，"
++            "正文没引用的放最后，同一张图引用几次就列几次，引用了却没有文件的留一项占位，"
++            "resource_uri 为空，读之前要判空；auto 流水线每张图只列一次，不留占位，"
++            "次序不保证与正文一致。"
++            "一张图的文件都没有时（包括正文引用了、图却全没落盘）为 None；"
++            "docling、marker、pymupdf、pypdf、smart 暂不提供，恒为 None。"
+         ),
+     )
+     orchestration_info: Optional[Dict[str, Any]] = Field(
+@@ -130,6 +135,13 @@ class PDFResponse(BaseModel):
+     error: Optional[str] = Field(default=None, description="错误信息（如果有）")
+ 
+ 
++def fail_if_blank(response: PDFResponse) -> PDFResponse:
++    """什么算转出来了：正文去掉空白后还有东西。空正文一律改记为失败。"""
++    if response.success and not (response.content or "").strip():
++        return response.model_copy(update={"success": False, "error": EMPTY_BODY_ERROR})
++    return response
++
++
+ class BatchPDFResponse(BaseModel):
+     """批量 PDF 转换的响应模型。"""
+ 
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py b/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py
+index 488084d44..3e1914ac3 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py
+@@ -12,7 +12,7 @@ from ..core.pipeline_support import attempt_pipeline
+ from ..core.services import create_pdf_processor
+ from ..core.types import PDFMethod, PDFOutputFormat, elapsed_ms, validate_page_range
+ from ..infra import rate_limiter
+-from ..models import BatchPDFResponse, ImageAssetModel, PDFResponse
++from ..models import BatchPDFResponse, ImageAssetModel, PDFResponse, fail_if_blank
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -48,6 +48,11 @@ def _pdf_error_response(
+     return _build
+ 
+ 
++def _result_body(result: Dict[str, Any]) -> str:
++    """``process_pdf`` 结果里的正文：markdown 输出在 ``markdown``，text 输出只有 ``text``。"""
++    return result.get("content") or result.get("markdown") or result.get("text") or ""
++
++
+ def _engine_image_assets(
+     enhanced_assets: Optional[Dict[str, Any]], markdown: str
+ ) -> Optional[List[ImageAssetModel]]:
+@@ -84,23 +89,40 @@ def _engine_image_assets(
+     return ordered + [asset for name, asset in saved.items() if name not in refs]
+ 
+ 
++def _batch_response(
++    results: List[PDFResponse], *, success: bool, seconds: float
++) -> BatchPDFResponse:
++    """按逐份结果汇总。"""
++    successful = sum(1 for r in results if r.success)
++    return BatchPDFResponse(
++        success=success,
++        total_pdfs=len(results),
++        successful_count=successful,
++        failed_count=len(results) - successful,
++        results=results,
++        total_pages=sum(r.page_count for r in results),
++        total_word_count=sum(r.word_count for r in results),
++        total_conversion_time=seconds,
++    )
++
++
+ def _batch_pdf_error_response(
+     pdf_sources: List[str],
++    method: PDFMethod,
++    output_format: PDFOutputFormat,
++    done: List[PDFResponse],
+ ) -> Callable[[OperationError], BatchPDFResponse]:
+-    """创建批量 PDF 操作的错误响应构建器。"""
+-    total = len(pdf_sources) if pdf_sources else 0
++    """创建批量 PDF 操作的错误响应构建器。
++
++    ``done`` 里是出错前已经转完的；其余每份都带上批量级的失败原因。
++    """
+ 
+     def _build(err: OperationError) -> BatchPDFResponse:
+-        return BatchPDFResponse(
+-            success=False,
+-            total_pdfs=total,
+-            successful_count=0,
+-            failed_count=total,
+-            results=[],
+-            total_pages=0,
+-            total_word_count=0,
+-            total_conversion_time=err.elapsed_seconds,
+-        )
++        rest = [
++            _pdf_error_response(source, method, output_format)(err)
++            for source in (pdf_sources or [])[len(done) :]
++        ]
++        return _batch_response(done + rest, success=False, seconds=err.elapsed_seconds)
+ 
+     return _build
+ 
+@@ -322,8 +344,8 @@ async def parse_pdf_to_markdown(
+             # 路径对齐（剥离运行页眉、降级伪代码块、排版/去重等）。
+             from ..markdown.formatter import MarkdownFormatter
+ 
+-            _content = result.get("content", result.get("markdown", ""))
+-            if _content:
++            _content = _result_body(result)
++            if _content and output_format == "markdown":
+                 _content = MarkdownFormatter().format_fidelity_safe(_content)
+             return PDFResponse(
+                 success=True,
+@@ -358,12 +380,13 @@ async def parse_pdf_to_markdown(
+                 conversion_time=elapsed_ms(_start) / 1000.0,
+             )
+ 
+-    return await run_operation(
++    response = await run_operation(
+         "pdf",
+         _business_logic,
+         timeout=timeout,
+         error_fn=_pdf_error_response(pdf_source, method, output_format),
+     )
++    return fail_if_blank(response)
+ 
+ 
+ async def parse_pdfs_to_markdown(
+@@ -398,28 +421,11 @@ async def parse_pdfs_to_markdown(
+         BatchPDFResponse 包含批量解析结果和统计信息
+     """
+     start_time = time.time()
++    done: List[PDFResponse] = []
+ 
+     async def _business_logic() -> BatchPDFResponse:
+         if not pdf_sources:
+-            return BatchPDFResponse(
+-                success=False,
+-                total_pdfs=0,
+-                successful_count=0,
+-                failed_count=0,
+-                results=[],
+-                total_conversion_time=0,
+-            )
+-
+-        page_range_tuple, page_range_error = validate_page_range(page_range)
+-        if page_range_error:
+-            return BatchPDFResponse(
+-                success=False,
+-                total_pdfs=len(pdf_sources),
+-                successful_count=0,
+-                failed_count=len(pdf_sources),
+-                results=[],
+-                total_conversion_time=0,
+-            )
++            return _batch_response([], success=False, seconds=0)
+ 
+         logger.info(
+             "启动批量 Pipeline count=%d output=%s method=%s",
+@@ -428,63 +434,35 @@ async def parse_pdfs_to_markdown(
+             method,
+         )
+ 
+-        pdf_processor = create_pdf_processor()
+-        result = await pdf_processor.batch_process_pdfs(
+-            pdf_sources=pdf_sources,
+-            method=method,
+-            include_metadata=include_metadata,
+-            page_range=page_range_tuple,
+-            output_format=output_format,
+-            extract_images=extract_images,
+-            extract_tables=extract_tables,
+-            extract_formulas=extract_formulas,
+-            embed_images=embed_images,
+-            enhanced_options=enhanced_options,
+-        )
+-
+-        duration_ms = int((time.time() - start_time) * 1000)
+-
+-        pdf_responses = []
+-        for i, result_item in enumerate(result.get("results", [])):
+-            pdf_source_item = pdf_sources[i] if i < len(pdf_sources) else ""
+-            pdf_responses.append(
+-                PDFResponse(
+-                    success=result_item.get("success", False),
+-                    pdf_source=pdf_source_item,
+-                    method=method,
+-                    output_format=output_format,
+-                    content=result_item.get("content", ""),
+-                    metadata=result_item.get("metadata", {}),
+-                    page_count=result_item.get(
+-                        "page_count", result_item.get("pages_processed", 0)
+-                    ),
+-                    word_count=result_item.get("word_count", 0),
+-                    conversion_time=result_item.get("conversion_time", 0),
+-                    error=result_item.get("error"),
+-                )
++        # 每份走单篇那条路，正文、失败原因、图片清单才跟单篇一样。逐份转：引擎
++        # 本来就一次只跑一个，同时发起只会让排队时间算进各 Stage 的超时。
++        for source in pdf_sources:
++            response = await parse_pdf_to_markdown(
++                source,
++                method=method,
++                include_metadata=include_metadata,
++                page_range=page_range,
++                output_format=output_format,
++                extract_images=extract_images,
++                extract_tables=extract_tables,
++                extract_formulas=extract_formulas,
++                embed_images=embed_images,
++                enhanced_options=enhanced_options,
++                timeout=timeout,
+             )
++            # 单篇那层会把取消（含批量超时）转成失败响应，这里得接着往外抛
++            task = asyncio.current_task()
++            if task is not None and task.cancelling():
++                raise asyncio.CancelledError
++            done.append(response)
+ 
+-        successful_count = sum(1 for r in pdf_responses if r.success)
+-        failed_count = len(pdf_responses) - successful_count
+-        total_pages = sum(r.page_count for r in pdf_responses)
+-        total_word_count = sum(r.word_count for r in pdf_responses)
+-
+-        return BatchPDFResponse(
+-            success=result.get("success", False),
+-            total_pdfs=len(pdf_sources),
+-            successful_count=successful_count,
+-            failed_count=failed_count,
+-            results=pdf_responses,
+-            total_pages=total_pages,
+-            total_word_count=total_word_count,
+-            total_conversion_time=duration_ms / 1000.0,
+-        )
++        return _batch_response(done, success=True, seconds=time.time() - start_time)
+ 
+     return await run_operation(
+         "pdf",
+         _business_logic,
+         timeout=timeout,
+-        error_fn=_batch_pdf_error_response(pdf_sources),
++        error_fn=_batch_pdf_error_response(pdf_sources, method, output_format, done),
+     )
+ 
+ 
+@@ -864,7 +842,7 @@ async def _fallback_slice_lightweight(
+         )
+         return None
+ 
+-    markdown = result.get("content", result.get("markdown", ""))
++    markdown = _result_body(result)
+     if not markdown.strip():
+         return None
+ 
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/pdf/_engine_dispatch.py b/apps/negentropy-perceives/src/negentropy/perceives/pdf/_engine_dispatch.py
+index 07af5c5e0..2c54525bd 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/pdf/_engine_dispatch.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/pdf/_engine_dispatch.py
+@@ -6,6 +6,8 @@ import logging
+ from dataclasses import dataclass
+ from typing import Any, Dict, Optional, Tuple
+ 
++from ..models import EMPTY_BODY_ERROR
++
+ logger = logging.getLogger(__name__)
+ 
+ 
+@@ -91,8 +93,8 @@ async def try_dispatch_engine(
+     """尝试调度单个引擎处理 PDF。
+ 
+     Returns:
+-        成功时返回结果 dict；引擎不可用时返回 None；
+-        显式指定但不可用时返回错误 dict。
++        成功时返回结果 dict。引擎不可用或转换失败时：点名（``method`` 就是它）返回
++        带原因的错误 dict，``auto`` 返回 None 接着试下一个。
+     """
+     engine = getattr(processor, desc.engine_attr, None)
+ 
+@@ -135,8 +137,15 @@ async def try_dispatch_engine(
+                 include_metadata=include_metadata,
+                 output_format=output_format,
+             )
+-        logger.warning("%s 返回空结果，降级至下一引擎", desc.name)
++        reason = EMPTY_BODY_ERROR if result else "引擎没有返回结果"
+     except Exception as e:
+-        logger.warning("%s 转换失败，降级至下一引擎: %s", desc.name, e)
++        reason = str(e) or type(e).__name__
+ 
+-    return None
++    logger.warning("%s 转换失败: %s", desc.name, reason)
++    if method != desc.name:
++        return None
++    return {
++        "success": False,
++        "error": f"{desc.display_name} 转换失败：{reason}",
++        "source": pdf_source,
++    }
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/pdf/_enhanced_assets.py b/apps/negentropy-perceives/src/negentropy/perceives/pdf/_enhanced_assets.py
+index 58a016d8f..a3faf8b1f 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/pdf/_enhanced_assets.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/pdf/_enhanced_assets.py
+@@ -146,7 +146,11 @@ def extract_formulas_dual_path(
+     高保真路径：Docling CodeFormula（需安装可选依赖）
+     降级路径：PyMuPDF 字体分析 + Unicode→LaTeX 映射
+     """
+-    if not enhanced_processor:
++    # 所选页面什么都没有就不提取：Docling 读的是整本，会拿别页的公式把空白页填满
++    if not enhanced_processor or not any(
++        doc[i].get_text().strip() or doc[i].get_images() or doc[i].get_drawings()
++        for i in range(start_page, end_page)
++    ):
+         return
+ 
+     if DoclingFormulaEnricher.is_available():
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/_base.py b/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/_base.py
+index a15184ace..6a17e851a 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/_base.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/_base.py
+@@ -151,7 +151,8 @@ class PDFEngine(Protocol):
+             embed_images: 是否将图片以 base64 嵌入 Markdown。
+ 
+         Returns:
+-            ``EngineConversionResult`` 转换成功时返回统一结果，失败返回 ``None``。
++            ``EngineConversionResult``；引擎不可用时返回 ``None``，转换失败时抛异常
++            （异常消息会交给点名该引擎的用户）。
+         """
+         ...
+ 
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/docling.py b/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/docling.py
+index 3007b0f9d..a4db3d756 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/docling.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/docling.py
+@@ -468,7 +468,8 @@ class DoclingEngine:
+                 使用文件引用模式）。
+ 
+         Returns:
+-            ``DoclingConversionResult`` 或 ``None``（当 Docling 不可用或转换失败时）。
++            ``DoclingConversionResult``；Docling 不可用时返回 ``None``。
++            转换失败时原样抛出异常。
+         """
+         if not self.is_available():
+             return None
+@@ -555,7 +556,7 @@ class DoclingEngine:
+             )
+         except Exception as e:
+             logger.warning("Docling 转换失败: %s", e)
+-            return None
++            raise
+ 
+     def _export_markdown_with_image_mode(
+         self, doc: Any, *, embed_images: bool = False
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/marker.py b/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/marker.py
+index 108b89ed5..d79451364 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/marker.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/marker.py
+@@ -346,7 +346,8 @@ class MarkerEngine:
+                 使用文件引用模式）。
+ 
+         Returns:
+-            ``MarkerConversionResult`` 或 ``None``（当 Marker 不可用或转换失败时）。
++            ``MarkerConversionResult``；Marker 不可用时返回 ``None``。
++            转换失败时原样抛出异常。
+         """
+         if not self.is_available():
+             return None
+@@ -411,7 +412,7 @@ class MarkerEngine:
+             )
+         except Exception as e:
+             logger.warning("Marker 转换失败: %s", e)
+-            return None
++            raise
+ 
+     # ------------------------------------------------------------------
+     # 结构化元素提取
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py b/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py
+index ffee38f07..13784d6e5 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py
+@@ -26,6 +26,8 @@ from dataclasses import dataclass, field
+ from pathlib import Path
+ from typing import Any, Dict, List, Optional, Tuple
+ 
++from ...infra.engine_worker import EngineError
++
+ logger = logging.getLogger(__name__)
+ 
+ # 正文引用的本地图：``![](images/x.jpg)`` 与表格 HTML 里的 ``<img src="images/x.jpg"/>``。
+@@ -339,7 +341,10 @@ class MinerUEngine:
+                 使用文件引用模式）。
+ 
+         Returns:
+-            ``MinerUConversionResult`` 或 ``None``（当 MinerU 不可用或转换失败时）。
++            ``MinerUConversionResult``；MinerU 不可用或页码范围为空时返回 ``None``。
++
++        Raises:
++            EngineError: 转换失败，消息里带原因。
+         """
+         if not self.is_available():
+             logger.debug("MinerU 不可用，跳过转换")
+@@ -477,31 +482,44 @@ class MinerUEngine:
+                 timeout=600,
+                 env=env,
+             )
++        except FileNotFoundError as e:
++            raise EngineError("找不到 mineru 命令，请确认已安装且在 PATH 中") from e
++        except subprocess.TimeoutExpired as e:
++            self._cleanup_residual_processes()
++            raise EngineError("mineru 超过 600 秒没跑完") from e
+ 
+-            if result.returncode != 0:
+-                return self._handle_cli_failure(
+-                    result,
+-                    pdf_path,
+-                    output_dir,
+-                    backend,
+-                    page_range,
+-                )
+-
+-            if result.stdout:
+-                logger.debug("MinerU CLI 输出: %s", result.stdout[:200])
++        if result.returncode != 0:
++            return self._handle_cli_failure(
++                result,
++                pdf_path,
++                output_dir,
++                backend,
++                page_range,
++            )
+ 
+-            return self._normalize_output(output_dir, pdf_path)
++        if result.stdout:
++            logger.debug("MinerU CLI 输出: %s", result.stdout[:200])
++
++        return self._require_output(output_dir, pdf_path, result.stderr)
++
++    def _require_output(
++        self, output_dir: Path, pdf_path: str, stderr: Optional[str]
++    ) -> MinerUConversionResult:
++        """``mineru`` 正常退出后必须有产物，没有就是失败。"""
++        result = self._normalize_output(output_dir, pdf_path)
++        if result is None:
++            tail = self._stderr_tail(stderr)
++            raise EngineError(
++                "mineru 没有产出可用的 content_list.json"
++                + (f"：{tail}" if tail else "")
++            )
++        return result
+ 
+-        except FileNotFoundError:
+-            logger.warning("MinerU CLI 命令未找到，请确认 mineru 已安装且在 PATH 中")
+-            return None
+-        except subprocess.TimeoutExpired:
+-            logger.warning("MinerU CLI 执行超时（600 秒）")
+-            self._cleanup_residual_processes()
+-            return None
+-        except Exception as e:
+-            logger.warning("MinerU CLI 执行异常: %s", e)
+-            return None
++    @staticmethod
++    def _stderr_tail(stderr: Optional[str]) -> str:
++        """stderr 最后几行拼成一行；进度条用 ``\r`` 刷新，也按行切。"""
++        lines = [s.strip() for s in re.split(r"[\r\n]+", stderr or "") if s.strip()]
++        return " | ".join(lines[-3:])[-500:]
+ 
+     def _build_cli_cmd(
+         self,
+@@ -530,8 +548,11 @@ class MinerUEngine:
+         output_dir: Path,
+         backend: str,
+         page_range: Optional[Tuple[int, int]],
+-    ) -> Optional[MinerUConversionResult]:
+-        """处理 MinerU CLI 执行失败：尝试部分恢复 + backend 降级重试。"""
++    ) -> MinerUConversionResult:
++        """处理 MinerU CLI 执行失败：尝试部分恢复 + backend 降级重试。
++
++        都救不回来时抛 ``EngineError``，说的是最后一次尝试的原因。
++        """
+         stderr_tail = result.stderr[-4000:] if result.stderr else "无错误输出"
+         stdout_tail = result.stdout[-2000:] if result.stdout else ""
+ 
+@@ -570,6 +591,10 @@ class MinerUEngine:
+             )
+             return partial
+ 
++        def failure(failed: subprocess.CompletedProcess, label: str) -> EngineError:
++            tail = self._stderr_tail(failed.stderr) or "没有错误输出"
++            return EngineError(f"mineru 退出码 {failed.returncode}{label}：{tail}")
++
+         # VLM 后端降级：vlm-auto-engine → pipeline（CPU 模式，慢但稳定）
+         if "vlm" in backend or "auto-engine" in backend:
+             fallback_backend = "pipeline"
+@@ -593,23 +618,20 @@ class MinerUEngine:
+                     text=True,
+                     timeout=300,
+                 )
+-                if retry_result.returncode == 0:
+-                    return self._normalize_output(output_dir, pdf_path)
++            except subprocess.TimeoutExpired as e:
++                raise EngineError("mineru 用 pipeline 后端重试超过 300 秒没跑完") from e
+ 
+-                retry_stderr = (
+-                    retry_result.stderr[-4000:] if retry_result.stderr else ""
+-                )
+-                logger.warning(
+-                    "MinerU pipeline backend 重试也失败 (exit_code=%d): %s",
+-                    retry_result.returncode,
+-                    retry_stderr,
+-                )
+-            except subprocess.TimeoutExpired:
+-                logger.warning("MinerU pipeline backend 重试超时（300 秒）")
+-            except Exception as e:
+-                logger.warning("MinerU pipeline backend 重试异常: %s", e)
++            if retry_result.returncode == 0:
++                return self._require_output(output_dir, pdf_path, retry_result.stderr)
+ 
+-        return None
++            logger.warning(
++                "MinerU pipeline backend 重试也失败 (exit_code=%d): %s",
++                retry_result.returncode,
++                (retry_result.stderr or "")[-4000:],
++            )
++            raise failure(retry_result, "（pipeline 后端重试）")
++
++        raise failure(result, "")
+ 
+     @staticmethod
+     def _cleanup_residual_processes() -> None:
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/pdf/llm/orchestrator.py b/apps/negentropy-perceives/src/negentropy/perceives/pdf/llm/orchestrator.py
+index 7afd86b23..cb84f2456 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/pdf/llm/orchestrator.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/pdf/llm/orchestrator.py
+@@ -328,7 +328,7 @@ class LLMOrchestrator:
+             start_page = 0
+             end_page = doc.page_count
+             if page_range:
+-                start_page = max(0, page_range[0] - 1)
++                start_page = max(0, page_range[0])
+                 end_page = min(doc.page_count, page_range[1])
+ 
+             sample_texts: List[str] = []
+@@ -655,7 +655,7 @@ class LLMOrchestrator:
+             start_page = 0
+             end_page = doc.page_count
+             if page_range:
+-                start_page = max(0, page_range[0] - 1)
++                start_page = max(0, page_range[0])
+                 end_page = min(doc.page_count, page_range[1])
+ 
+             pages_text: List[str] = []
+@@ -869,7 +869,7 @@ class LLMOrchestrator:
+             start_page = 0
+             end_page = len(reader.pages)
+             if page_range:
+-                start_page = max(0, page_range[0] - 1)
++                start_page = max(0, page_range[0])
+                 end_page = min(len(reader.pages), page_range[1])
+ 
+             pages_text: List[str] = []
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/pdf/processor.py b/apps/negentropy-perceives/src/negentropy/perceives/pdf/processor.py
+index 0c6f63c26..618cadf99 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/pdf/processor.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/pdf/processor.py
+@@ -16,6 +16,7 @@ from .enhanced import (
+     ExtractedTable,
+ )
+ from ..markdown.algorithm_detector import is_algorithm_block
++from ..models import EMPTY_BODY_ERROR
+ from .math_formula import (
+     MathRegion,
+ )
+@@ -347,6 +348,17 @@ class PDFProcessor:
+                         "source": pdf_source,
+                     }
+ 
++            # 首页超出全文时各引擎要么给空结果、要么报各自的错，在这里统一拦下
++            if page_range:
++                from ..core.types import page_range_past_end
++                from ..pipeline.batch_merge import detect_pdf_total_pages
++
++                error = page_range_past_end(
++                    page_range, detect_pdf_total_pages(str(pdf_path))
++                )
++                if error:
++                    return {"success": False, "error": error, "source": pdf_source}
++
+             # Derive PDF basename for image naming
+             pdf_name = Path(pdf_source).stem if pdf_source else ""
+ 
+@@ -1175,8 +1187,11 @@ class PDFProcessor:
+ 
+         if not content:
+             result["success"] = False
++            # 有引擎跑通了却没有正文：synthesis_reasoning 说的是怎么合成的，不是原因
+             result["error"] = (
+-                orch_result.synthesis_reasoning or "编排失败：所有引擎均无输出"
++                EMPTY_BODY_ERROR
++                if any(r.success for r in orch_result.engine_results)
++                else orch_result.synthesis_reasoning or "编排失败：所有引擎均无输出"
+             )
+ 
+         return result
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/preprocessing.py b/apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/preprocessing.py
+index b1f788215..6e7d747fa 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/preprocessing.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/preprocessing.py
+@@ -85,6 +85,13 @@ class FitzPreprocessor(PDFToolBase):
+                     doc.close()
+                     return StageResult(success=False, error="PDF 已加密，需提供密码")
+ 
++            from ....core.types import page_range_past_end
++
++            range_error = page_range_past_end(input_data.page_range, doc.page_count)
++            if range_error:
++                doc.close()
++                return StageResult(success=False, error=range_error)
++
+             # 3. 提取元数据
+             metadata: Dict[str, Any] = {}
+             raw_meta = doc.metadata or {}
+@@ -188,6 +195,12 @@ class PyPDFPreprocessor(PDFToolBase):
+ 
+             page_count = len(reader.pages)
+ 
++            from ....core.types import page_range_past_end
++
++            range_error = page_range_past_end(input_data.page_range, page_count)
++            if range_error:
++                return StageResult(success=False, error=range_error)
++
+             # 3. 提取元数据
+             metadata: Dict[str, Any] = {}
+             info = reader.metadata
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/sdk.py b/apps/negentropy-perceives/src/negentropy/perceives/sdk.py
+index 4f86c561c..285c3813e 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/sdk.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/sdk.py
+@@ -118,7 +118,8 @@ class NegentropyPerceivesClient:
+             self._connected = True
+         except Exception as exc:  # pragma: no cover - delegated to FastMCP
+             raise NegentropyPerceivesConnectionError(
+-                f"Failed to connect to negentropy-perceives service at {self.base_url}"
++                f"Failed to connect to negentropy-perceives service at {self.base_url}: "
++                f"{exc}"
+             ) from exc
+ 
+     async def close(self) -> None:
+@@ -172,7 +173,21 @@ class NegentropyPerceivesClient:
+             )
+         except Exception as exc:  # pragma: no cover - delegated to FastMCP
+             raise NegentropyPerceivesToolError(
+-                f"Tool '{name}' failed on negentropy-perceives service"
++                f"Tool '{name}' failed on negentropy-perceives service: {exc}"
++            ) from exc
++
++    async def read_resource(self, uri: str) -> list[Any]:
++        """Read an MCP resource, e.g. an extracted image (MCP mode only)."""
++        if self._mode == "direct":
++            raise NegentropyPerceivesError(
++                "read_resource() is not available in direct mode"
++            )
++        await self.connect()
++        try:
++            return await self._client.read_resource(uri)
++        except Exception as exc:  # pragma: no cover - delegated to FastMCP
++            raise NegentropyPerceivesError(
++                f"Failed to read resource {uri}: {exc}"
+             ) from exc
+ 
+     # ── Typed convenience methods ──
+@@ -366,7 +381,7 @@ class NegentropyPerceivesClient:
+         embed_images: bool = False,
+         enhanced_options: dict[str, Any] | None = None,
+     ) -> BatchPDFResponse:
+-        """Parse multiple PDF documents into Markdown format concurrently."""
++        """Parse multiple PDF documents into Markdown format."""
+         if self._mode == "direct":
+             from .ops.pdf import parse_pdfs_to_markdown as _op
+ 
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py b/apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py
+index 6692f07bd..b37c6e470 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py
+@@ -182,7 +182,7 @@ async def parse_pdfs_to_markdown(
+         List[str],
+         Field(
+             ...,
+-            description="""PDF 源列表，支持混合使用 URL 和本地文件路径。URL 将并发下载，本地文件需确保存在且可读。
++            description="""PDF 源列表，支持混合使用 URL 和本地文件路径。逐份处理，本地文件需确保存在且可读。
+                 示例：[
+                     "https://example.com/doc1.pdf",
+                     "/path/to/doc2.pdf",
+@@ -265,13 +265,13 @@ async def parse_pdfs_to_markdown(
+     ] = None,
+ ) -> BatchPDFResponse:
+     """
+-    Parse multiple PDF documents into Markdown format concurrently.
++    Parse multiple PDF documents into Markdown format.
+ 
+     This tool provides batch processing for converting multiple PDFs to Markdown.
+-    It processes all PDFs concurrently for better performance.
++    Each PDF goes through the same conversion as parse_pdf_to_markdown, one at a
++    time; a failed one carries its own error and does not stop the others.
+ 
+     Capabilities:
+-    - Concurrent processing of multiple PDFs
+     - Support for both URLs and local file paths
+     - Consistent extraction settings across all PDFs
+     - Detailed summary statistics
+diff --git a/apps/negentropy-perceives/tests/integration/test_cross_tool_integration.py b/apps/negentropy-perceives/tests/integration/test_cross_tool_integration.py
+index 510ebc059..7b0ae5359 100644
+--- a/apps/negentropy-perceives/tests/integration/test_cross_tool_integration.py
++++ b/apps/negentropy-perceives/tests/integration/test_cross_tool_integration.py
+@@ -203,10 +203,10 @@ class TestCrossToolIntegration:
+                 "negentropy.perceives.ops.pdf.create_pdf_processor",
+                 return_value=pdf_processor,
+             ),
+-            patch.object(pdf_processor, "batch_process_pdfs") as mock_batch_pdf,
++            patch.object(pdf_processor, "process_pdf") as mock_pdf,
+         ):
+             mock_batch_scrape.return_value = batch_scrape_results
+-            mock_batch_pdf.return_value = batch_pdf_results
++            mock_pdf.side_effect = batch_pdf_results["results"]
+ 
+             # Step 1: Batch convert webpages to markdown
+             scrape_urls = ["https://site1.com", "https://site2.com"]
+@@ -314,12 +314,6 @@ class TestCrossToolIntegration:
+             "word_count": 1000,
+         }
+ 
+-        batch_pdf_result = {
+-            "success": True,
+-            "results": [pdf_result for _ in range(5)],
+-            "summary": {"total_pdfs": 5, "successful_count": 5, "failed": 0},
+-        }
+-
+         with (
+             patch.object(web_scraper, "scrape_url") as mock_scrape,
+             patch(
+@@ -327,11 +321,9 @@ class TestCrossToolIntegration:
+                 return_value=pdf_processor,
+             ),
+             patch.object(pdf_processor, "process_pdf") as mock_pdf,
+-            patch.object(pdf_processor, "batch_process_pdfs") as mock_batch_pdf,
+         ):
+             mock_scrape.return_value = scrape_result
+             mock_pdf.return_value = pdf_result
+-            mock_batch_pdf.return_value = batch_pdf_result
+ 
+             # Perform multiple operations with large data
+             for i in range(10):
+@@ -519,9 +511,9 @@ class TestRealWorldIntegrationScenarios:
+                 "negentropy.perceives.ops.pdf.create_pdf_processor",
+                 return_value=pdf_processor,
+             ),
+-            patch.object(pdf_processor, "batch_process_pdfs") as mock_batch_pdf,
++            patch.object(pdf_processor, "process_pdf") as mock_pdf,
+         ):
+-            mock_batch_pdf.return_value = batch_result
++            mock_pdf.side_effect = batch_result["results"]
+ 
+             batch_response = await batch_pdf_tool.fn(
+                 pdf_sources=pdf_links,
+diff --git a/apps/negentropy-perceives/tests/integration/test_e2e_data_validation.py b/apps/negentropy-perceives/tests/integration/test_e2e_data_validation.py
+index edd764400..8fab51257 100644
+--- a/apps/negentropy-perceives/tests/integration/test_e2e_data_validation.py
++++ b/apps/negentropy-perceives/tests/integration/test_e2e_data_validation.py
+@@ -12,6 +12,7 @@ import asyncio
+ from unittest.mock import patch
+ 
+ from negentropy.perceives.tools import web_scraper
++from tests.integration.tooling import per_document
+ 
+ 
+ class TestDataValidation:
+@@ -251,10 +252,11 @@ class TestDataValidation:
+                 "negentropy.perceives.ops.pdf.create_pdf_processor",
+                 return_value=pdf_processor,
+             ),
++            patch("negentropy.perceives.pipeline.run_pdf_pipeline", return_value=None),
+             patch.object(
+                 pdf_processor,
+-                "batch_process_pdfs",
+-                side_effect=mock_cross_platform_batch,
++                "process_pdf",
++                side_effect=per_document(mock_cross_platform_batch),
+             ),
+         ):
+             result = await batch_pdf_tool.fn(
+diff --git a/apps/negentropy-perceives/tests/integration/test_e2e_document_pipeline.py b/apps/negentropy-perceives/tests/integration/test_e2e_document_pipeline.py
+index 79ddd279e..359b5e7de 100644
+--- a/apps/negentropy-perceives/tests/integration/test_e2e_document_pipeline.py
++++ b/apps/negentropy-perceives/tests/integration/test_e2e_document_pipeline.py
+@@ -14,6 +14,7 @@ import time
+ from unittest.mock import patch
+ 
+ from negentropy.perceives.tools import web_scraper
++from tests.integration.tooling import per_document
+ 
+ 
+ # ---------------------------------------------------------------------------
+@@ -458,7 +459,8 @@ class TestDocumentPipeline:
+                 "negentropy.perceives.ops.pdf.create_pdf_processor",
+                 return_value=pdf_processor,
+             ),
+-            patch.object(pdf_processor, "batch_process_pdfs") as mock_batch_pdf,
++            patch("negentropy.perceives.pipeline.run_pdf_pipeline", return_value=None),
++            patch.object(pdf_processor, "process_pdf") as mock_batch_pdf,
+         ):
+ 
+             async def mock_batch_process(
+@@ -503,7 +505,7 @@ class TestDocumentPipeline:
+                     },
+                 }
+ 
+-            mock_batch_pdf.side_effect = mock_batch_process
++            mock_batch_pdf.side_effect = per_document(mock_batch_process)
+ 
+             start_time = time.time()
+             pdf_batch_result = await batch_pdf_tool.fn(
+diff --git a/apps/negentropy-perceives/tests/integration/test_e2e_error_resilience.py b/apps/negentropy-perceives/tests/integration/test_e2e_error_resilience.py
+index 6344cac80..0e2da876a 100644
+--- a/apps/negentropy-perceives/tests/integration/test_e2e_error_resilience.py
++++ b/apps/negentropy-perceives/tests/integration/test_e2e_error_resilience.py
+@@ -12,6 +12,7 @@ import time
+ from unittest.mock import patch
+ 
+ from negentropy.perceives.tools import web_scraper
++from tests.integration.tooling import per_document
+ 
+ 
+ class TestErrorResilience:
+@@ -136,10 +137,11 @@ class TestErrorResilience:
+                 "negentropy.perceives.ops.pdf.create_pdf_processor",
+                 return_value=pdf_processor,
+             ),
++            patch("negentropy.perceives.pipeline.run_pdf_pipeline", return_value=None),
+             patch.object(
+                 pdf_processor,
+-                "batch_process_pdfs",
+-                side_effect=mock_batch_with_mixed_results,
++                "process_pdf",
++                side_effect=per_document(mock_batch_with_mixed_results),
+             ),
+         ):
+             result = await batch_pdf_tool.fn(
+diff --git a/apps/negentropy-perceives/tests/integration/test_e2e_performance.py b/apps/negentropy-perceives/tests/integration/test_e2e_performance.py
+index dba17581c..199e4d75f 100644
+--- a/apps/negentropy-perceives/tests/integration/test_e2e_performance.py
++++ b/apps/negentropy-perceives/tests/integration/test_e2e_performance.py
+@@ -14,6 +14,7 @@ import gc
+ from unittest.mock import patch
+ 
+ from negentropy.perceives.tools import web_scraper
++from tests.integration.tooling import per_document
+ 
+ 
+ class TestPerformance:
+@@ -181,10 +182,11 @@ class TestPerformance:
+                 "negentropy.perceives.ops.pdf.create_pdf_processor",
+                 return_value=pdf_processor,
+             ),
++            patch("negentropy.perceives.pipeline.run_pdf_pipeline", return_value=None),
+             patch.object(
+                 pdf_processor,
+-                "batch_process_pdfs",
+-                side_effect=mock_batch_with_memory_tracking,
++                "process_pdf",
++                side_effect=per_document(mock_batch_with_memory_tracking),
+             ),
+         ):
+             start_time = time.time()
+diff --git a/apps/negentropy-perceives/tests/integration/test_pdf_integration.py b/apps/negentropy-perceives/tests/integration/test_pdf_integration.py
+index 8f05107d5..587afa0a3 100644
+--- a/apps/negentropy-perceives/tests/integration/test_pdf_integration.py
++++ b/apps/negentropy-perceives/tests/integration/test_pdf_integration.py
+@@ -141,8 +141,13 @@ class TestPDFToolsIntegration:
+             "negentropy.perceives.ops.pdf.create_pdf_processor"
+         ) as mock_get_processor:
+             mock_get_processor.return_value = pdf_processor
+-            with patch.object(pdf_processor, "batch_process_pdfs") as mock_batch:
+-                mock_batch.return_value = batch_result
++            with (
++                patch(
++                    "negentropy.perceives.pipeline.run_pdf_pipeline", return_value=None
++                ),
++                patch.object(pdf_processor, "process_pdf") as mock_batch,
++            ):
++                mock_batch.side_effect = batch_result["results"]
+ 
+                 # Execute batch tool
+                 result = await batch_tool.fn(
+@@ -507,9 +512,12 @@ class TestPDFIntegrationWithRealProcessing:
+                     "negentropy.perceives.ops.pdf.create_pdf_processor",
+                     return_value=test_pdf_processor,
+                 ),
+-                patch.object(test_pdf_processor, "batch_process_pdfs") as mock_batch,
++                patch(
++                    "negentropy.perceives.pipeline.run_pdf_pipeline", return_value=None
++                ),
++                patch.object(test_pdf_processor, "process_pdf") as mock_batch,
+             ):
+-                mock_batch.return_value = {
++                mock_batch.side_effect = {
+                     "success": True,
+                     "results": [
+                         {
+@@ -534,7 +542,7 @@ class TestPDFIntegrationWithRealProcessing:
+                         "method_used": "auto",
+                         "output_format": "markdown",
+                     },
+-                }
++                }["results"]
+ 
+                 result = await batch_tool.fn(
+                     pdf_sources=[real_path, fake_path],
+diff --git a/apps/negentropy-perceives/tests/integration/tooling.py b/apps/negentropy-perceives/tests/integration/tooling.py
+index e842d358d..3f4fabb57 100644
+--- a/apps/negentropy-perceives/tests/integration/tooling.py
++++ b/apps/negentropy-perceives/tests/integration/tooling.py
+@@ -16,6 +16,16 @@ DEFAULT_PDF_TOOL_KWARGS = {
+ }
+ 
+ 
++def per_document(batch_mock):
++    """把「整批」的桩改成逐份调用：批量工具每份走一次 ``process_pdf``。"""
++
++    async def process_pdf(pdf_source, **kwargs):
++        batch = await batch_mock([pdf_source], **kwargs)
++        return batch["results"][0]
++
++    return process_pdf
++
++
+ async def get_tool_map() -> dict[str, object]:
+     """返回 MCP 工具名称到工具对象的映射。"""
+     return {tool.name: tool for tool in await app.list_tools()}
+diff --git a/apps/negentropy-perceives/tests/unit/test_config.py b/apps/negentropy-perceives/tests/unit/test_config.py
+index 4eec830d6..9565e7ba3 100644
+--- a/apps/negentropy-perceives/tests/unit/test_config.py
++++ b/apps/negentropy-perceives/tests/unit/test_config.py
+@@ -10,7 +10,7 @@ from unittest.mock import patch
+ import pytest
+ from pydantic import ValidationError
+ 
+-from negentropy.perceives import __version__
++from negentropy.perceives import __version__, _config_loader
+ from negentropy.perceives.config import (
+     NegentropyPerceivesSettings,
+     _flatten_nested_yaml,
+@@ -25,6 +25,26 @@ from negentropy.perceives.config import (
+ )
+ 
+ 
++@pytest.fixture(autouse=True)
++def _no_local_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
++    """本机的配置不许漏进断言：值会对不上，失败信息里还会带出 key。
++
++    要换掉的是 ``_config_loader`` 里的名字。内置默认之外的值缓存在
++    ``_user_yaml_data``，导入时已经读过一次本机文件，换完要重读一遍。
++    """
++    for name in list(os.environ):
++        if name.startswith("NEGENTROPY_PERCEIVES_"):
++            monkeypatch.delenv(name)
++    monkeypatch.setattr(
++        _config_loader, "_get_user_config_path", lambda: tmp_path / "no-such.yaml"
++    )
++    # 先登记原值，用例结束时还原
++    monkeypatch.setattr(
++        _config_loader, "_user_yaml_data", _config_loader._user_yaml_data
++    )
++    _config_loader._prepare_user_yaml()
++
++
+ class TestNegentropyPerceivesSettings:
+     """测试配置设置类"""
+ 
+@@ -545,23 +565,15 @@ class TestYamlConfigLoading:
+ class TestBuildSettings:
+     """测试 build_settings 配置构建函数。"""
+ 
+-    def test_build_with_defaults_only(self, tmp_path):
++    def test_build_with_defaults_only(self):
+         """仅使用内置默认构建配置，所有字段有合理默认值。"""
+-        import negentropy.perceives.config as config_module
+-
+-        # 隔离用户配置文件，确保仅 bundled 默认生效
+-        with patch.object(
+-            config_module,
+-            "_get_user_config_path",
+-            return_value=tmp_path / "nonexistent.yaml",
+-        ):
+-            with patch.dict(os.environ, {}, clear=True):
+-                cfg = build_settings()
+-                assert cfg.server_name == "negentropy-perceives"
+-                assert cfg.transport_mode == "http"
+-                assert cfg.http_port == 2992
+-                assert cfg.concurrent_requests == 16
+-                assert cfg.log_level == "INFO"
++        with patch.dict(os.environ, {}, clear=True):
++            cfg = build_settings()
++            assert cfg.server_name == "negentropy-perceives"
++            assert cfg.transport_mode == "http"
++            assert cfg.http_port == 2992
++            assert cfg.concurrent_requests == 16
++            assert cfg.log_level == "INFO"
+ 
+     def test_build_with_custom_yaml(self, tmp_path):
+         """自定义 YAML 覆盖默认值（显式 -c 配置优先级高于环境变量）。"""
+diff --git a/apps/negentropy-perceives/tests/unit/test_docling_engine.py b/apps/negentropy-perceives/tests/unit/test_docling_engine.py
+index 22b797b9a..fac230116 100644
+--- a/apps/negentropy-perceives/tests/unit/test_docling_engine.py
++++ b/apps/negentropy-perceives/tests/unit/test_docling_engine.py
+@@ -831,7 +831,8 @@ class TestDoclingEngineFailureModes:
+         caplog: pytest.LogCaptureFixture,
+     ) -> None:
+         """MLX 依赖缺失现在通过 _configure_mps_code_formula_options 优雅降级，
+-        convert() 不再抛出 DoclingMpsMlxUnavailableError，而是返回 None 交由上层引擎降级。"""
++        convert() 不再抛出 DoclingMpsMlxUnavailableError；初始化异常原样抛给调度器，
++        ``auto`` 时降级，点名 docling 时带原因报错。"""
+         engine = DoclingEngine(device="mps")
+ 
+         with (
+@@ -842,14 +843,14 @@ class TestDoclingEngineFailureModes:
+                 side_effect=RuntimeError("mlx-vlm 相关初始化失败"),
+             ),
+         ):
+-            result = engine.convert("/fake.pdf")
+-            assert result is None
++            with pytest.raises(RuntimeError, match="mlx-vlm"):
++                engine.convert("/fake.pdf")
+ 
+-    def test_converter_init_runtime_error_returns_none_for_engine_fallback(
++    def test_converter_init_runtime_error_is_logged_and_raised(
+         self,
+         caplog: pytest.LogCaptureFixture,
+     ) -> None:
+-        """非策略性 converter 初始化异常应保留历史容错，交由上层引擎降级。"""
++        """非策略性 converter 初始化异常记日志后原样抛出，由调度器决定降级还是报错。"""
+         engine = DoclingEngine(device="cpu")
+ 
+         with (
+@@ -860,10 +861,10 @@ class TestDoclingEngineFailureModes:
+                 side_effect=RuntimeError("pickle failed"),
+             ),
+             caplog.at_level(logging.WARNING),
++            pytest.raises(RuntimeError, match="pickle failed"),
+         ):
+-            result = engine.convert("/fake.pdf")
++            engine.convert("/fake.pdf")
+ 
+-        assert result is None
+         assert "Docling 转换失败" in caplog.text
+         assert "pickle failed" in caplog.text
+ 
+diff --git a/apps/negentropy-perceives/tests/unit/test_github_workflows.py b/apps/negentropy-perceives/tests/unit/test_github_workflows.py
+index 62413c3bb..aeb3f21ef 100644
+--- a/apps/negentropy-perceives/tests/unit/test_github_workflows.py
++++ b/apps/negentropy-perceives/tests/unit/test_github_workflows.py
+@@ -5,11 +5,16 @@
+ 
+ from pathlib import Path
+ 
++import pytest
+ 
+ # 仓库根目录（tests/unit/ → tests/ → negentropy-perceives/ → apps/ → repo root）
+ REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent.parent
+ WORKFLOWS_DIR = REPO_ROOT / ".github" / "workflows"
+ 
++pytestmark = pytest.mark.skipif(
++    not WORKFLOWS_DIR.is_dir(), reason="外层仓库没有 .github/workflows"
++)
++
+ 
+ def _read_workflow(name: str) -> str:
+     return (WORKFLOWS_DIR / name).read_text(encoding="utf-8")
+diff --git a/apps/negentropy-perceives/tests/unit/test_marker_engine.py b/apps/negentropy-perceives/tests/unit/test_marker_engine.py
+index 9bb08a846..a0cda2bca 100644
+--- a/apps/negentropy-perceives/tests/unit/test_marker_engine.py
++++ b/apps/negentropy-perceives/tests/unit/test_marker_engine.py
+@@ -13,6 +13,8 @@ import os
+ from pathlib import Path
+ from unittest.mock import MagicMock, patch
+ 
++import pytest
++
+ 
+ from negentropy.perceives.pdf.marker_engine import (
+     MarkerCodeBlock,
+@@ -483,16 +485,16 @@ class TestMarkerEngineConvert:
+             assert isinstance(result, MarkerConversionResult)
+             assert "Test Document" in result.markdown
+ 
+-    def test_convert_failure_returns_none(self, tmp_path: Path) -> None:
+-        """转换异常时应返回 None。"""
++    def test_convert_failure_raises(self, tmp_path: Path) -> None:
++        """转换异常原样抛出，原因不能丢。"""
+         engine = MarkerEngine(output_dir=str(tmp_path))
+ 
+         with patch.object(MarkerEngine, "is_available", return_value=True):
+             with patch.object(
+                 engine, "_get_converter", side_effect=RuntimeError("model error")
+             ):
+-                result = engine.convert(str(tmp_path / "test.pdf"))
+-                assert result is None
++                with pytest.raises(RuntimeError, match="model error"):
++                    engine.convert(str(tmp_path / "test.pdf"))
+ 
+ 
+ # ============================================================
+diff --git a/apps/negentropy-perceives/tests/unit/test_mcp_tools_unit.py b/apps/negentropy-perceives/tests/unit/test_mcp_tools_unit.py
+index edf39481c..732cb24f7 100644
+--- a/apps/negentropy-perceives/tests/unit/test_mcp_tools_unit.py
++++ b/apps/negentropy-perceives/tests/unit/test_mcp_tools_unit.py
+@@ -3,6 +3,7 @@
+ 测试 6 个 @app.tool() 装饰器的 MCP 工具函数
+ """
+ 
++import asyncio
+ from unittest.mock import AsyncMock, Mock, patch
+ 
+ import pytest
+@@ -294,7 +295,7 @@ class TestMCPToolsPDF:
+ 
+     @pytest.mark.asyncio
+     async def test_parse_pdfs_to_markdown_success(self):
+-        """测试批量PDF转换成功"""
++        """批量每份走单篇那条路：正文、失败原因都跟单篇一样。"""
+         with (
+             patch(
+                 "negentropy.perceives.ops.pdf.create_pdf_processor"
+@@ -304,15 +305,11 @@ class TestMCPToolsPDF:
+             mock_limiter.wait = AsyncMock()
+ 
+             mock_processor = Mock()
+-            mock_processor.batch_process_pdfs = AsyncMock(
+-                return_value={
+-                    "success": True,
+-                    "results": [
+-                        {"success": True, "markdown": "# PDF 1", "content": "# PDF 1"},
+-                        {"success": True, "markdown": "# PDF 2", "content": "# PDF 2"},
+-                    ],
+-                    "summary": {"total": 2, "successful": 2, "failed": 0},
+-                }
++            mock_processor.process_pdf = AsyncMock(
++                side_effect=[
++                    {"success": True, "markdown": "# PDF 1"},
++                    {"success": False, "error": "broken file"},
++                ]
+             )
+             mock_get_processor.return_value = mock_processor
+ 
+@@ -327,8 +324,102 @@ class TestMCPToolsPDF:
+                 output_format="markdown",
+             )
+ 
+-            assert result.success is True
+-            assert result.total_pdfs == 2
++            assert (result.total_pdfs, result.successful_count) == (2, 1)
++            assert result.results[0].content == "# PDF 1"
++            assert result.results[1].pdf_source.endswith("doc2.pdf")
++            assert result.results[1].error == "broken file"
++
++    @pytest.mark.asyncio
++    async def test_parse_pdfs_to_markdown_bad_range_names_every_source(self):
++        result = await parse_pdfs_to_markdown(
++            pdf_sources=["one.pdf", "two.pdf"],
++            method="pymupdf",
++            include_metadata=True,
++            page_range=[3, 1],
++            output_format="markdown",
++        )
++
++        assert result.failed_count == 2
++        assert [r.pdf_source for r in result.results] == ["one.pdf", "two.pdf"]
++        assert all("Start page" in r.error for r in result.results)
++
++    @pytest.mark.asyncio
++    async def test_parse_pdfs_to_markdown_timeout_keeps_finished_ones(self):
++        """批量超时：转完的照样交回，没转的写明超时，也不再往下转。"""
++        started = []
++
++        async def process_pdf(pdf_source, **_):
++            started.append(pdf_source)
++            if len(started) > 1:
++                await asyncio.sleep(30)
++            return {"success": True, "markdown": "first"}
++
++        with (
++            patch(
++                "negentropy.perceives.ops.pdf.create_pdf_processor"
++            ) as mock_get_processor,
++            patch("negentropy.perceives.ops.pdf.rate_limiter") as mock_limiter,
++        ):
++            mock_limiter.wait = AsyncMock()
++            mock_get_processor.return_value.process_pdf = process_pdf
++
++            result = await parse_pdfs_to_markdown(
++                pdf_sources=["a.pdf", "b.pdf", "c.pdf"],
++                method="pymupdf",
++                include_metadata=True,
++                page_range=None,
++                output_format="markdown",
++                timeout=1,
++            )
++
++        assert started == ["a.pdf", "b.pdf"]
++        assert [r.success for r in result.results] == [True, False, False]
++        assert result.results[0].content == "first"
++        assert all("超时" in r.error for r in result.results[1:])
++
++    @pytest.mark.asyncio
++    @pytest.mark.parametrize("method", ["auto", "pymupdf", "docling"])
++    async def test_blank_body_is_a_failure(self, method):
++        """不管走哪条路（流水线、引擎、兜底），正文只有空白就不算转出来了。"""
++        blank = " \n\n "
++        with (
++            patch(
++                "negentropy.perceives.ops.pdf.create_pdf_processor"
++            ) as mock_get_processor,
++            patch(
++                "negentropy.perceives.pipeline.run_pdf_pipeline",
++                return_value=Mock(
++                    success=True,
++                    markdown=blank,
++                    image_assets=None,
++                    metadata={},
++                    page_count=1,
++                    word_count=0,
++                    images_count=0,
++                    tables_count=0,
++                    formulas_count=0,
++                    code_blocks_count=0,
++                    engines_used={},
++                    stage_results={},
++                ),
++            ),
++            patch("negentropy.perceives.ops.pdf.rate_limiter") as mock_limiter,
++        ):
++            mock_limiter.wait = AsyncMock()
++            mock_get_processor.return_value.process_pdf = AsyncMock(
++                return_value={"success": True, "markdown": blank}
++            )
++
++            result = await parse_pdf_to_markdown(
++                pdf_source="paper.pdf",
++                method=method,
++                include_metadata=True,
++                page_range=None,
++                output_format="markdown",
++            )
++
++        assert result.success is False
++        assert "扫描件" in result.error
+ 
+     @pytest.mark.asyncio
+     async def test_parse_pdfs_to_markdown_empty_list(self):
+diff --git a/apps/negentropy-perceives/tests/unit/test_mineru_engine.py b/apps/negentropy-perceives/tests/unit/test_mineru_engine.py
+index 6e6a76f2b..414a4cd09 100644
+--- a/apps/negentropy-perceives/tests/unit/test_mineru_engine.py
++++ b/apps/negentropy-perceives/tests/unit/test_mineru_engine.py
+@@ -17,6 +17,7 @@ import logging
+ import os
+ import re
+ import shutil
++import subprocess
+ import sys
+ import tempfile
+ import types
+@@ -1105,6 +1106,131 @@ class TestMinerUConvertWithFakeCommand:
+         assert result.images == []
+ 
+ 
++_BROKEN = 'echo "进度 10%" >&2; echo "boom-7431: weights file is truncated" >&2; exit 1'
++
++
++def _replace_fake_mineru(tmp_path: Path, script: str) -> None:
++    command = tmp_path / "bin" / "mineru"
++    command.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
++
++
++@pytest.mark.skipif(
++    sys.platform == "win32", reason="Windows 按名字只找 .exe，放不了脚本当假命令"
++)
++@pytest.mark.usefixtures("fake_mineru", "engine_in_process")
++class TestMinerUFailureReasons:
++    """点名 mineru 时，失败要说得出原因，而不是「Unknown extraction error」。"""
++
++    async def _convert(self, tmp_path: Path, script: str):
++        from negentropy.perceives.ops.pdf import parse_pdf_to_markdown
++
++        _replace_fake_mineru(tmp_path, script)
++        pdf = tmp_path / "paper.pdf"
++        pdf.write_text("[]", encoding="utf-8")
++        response = await parse_pdf_to_markdown(str(pdf), method="mineru")
++        assert not response.success
++        assert response.error.startswith("MinerU 转换失败：")
++        return response.error
++
++    @pytest.mark.parametrize(
++        ("script", "expected"),
++        [
++            (_BROKEN, ["退出码 1", "boom-7431"]),
++            ("exit 3", ["退出码 3", "没有错误输出"]),
++            ("exit 0", ["content_list.json"]),
++            ('echo "model missing" >&2', ["content_list.json", "model missing"]),
++            # -o 是第 4 个参数
++            (
++                'mkdir -p "$4/p/auto"; echo "[]" > "$4/p/auto/p_content_list.json"',
++                ["正文是空的"],
++            ),
++        ],
++    )
++    async def test_reason_reaches_the_response(
++        self, tmp_path: Path, script: str, expected: list[str]
++    ) -> None:
++        error = await self._convert(tmp_path, script)
++        for text in expected:
++            assert text in error
++
++    async def test_only_the_tail_of_stderr_is_quoted(self, tmp_path: Path) -> None:
++        noisy = 'i=0; while [ $i -lt 300 ]; do echo "line-$i" >&2; i=$((i+1)); done'
++        error = await self._convert(tmp_path, f"{noisy}; exit 1")
++        assert "line-299" in error and "line-200" not in error
++
++    async def test_timeout_is_named(
++        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++    ) -> None:
++        def hang(cmd, **kwargs):
++            raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
++
++        monkeypatch.setattr(subprocess, "run", hang)
++        assert "超过 600 秒" in await self._convert(tmp_path, "exit 0")
++
++    async def test_missing_command_is_named(
++        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++    ) -> None:
++        monkeypatch.setenv("PATH", str(tmp_path / "nowhere"))
++        assert "找不到 mineru 命令" in await self._convert(tmp_path, "exit 0")
++
++    @pytest.mark.parametrize("remote", [False, True])
++    def test_cli_says_why_and_keeps_the_old_file(
++        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, remote: bool
++    ) -> None:
++        from fastmcp.client.transports import FastMCPTransport
++        from typer.testing import CliRunner
++
++        from negentropy.perceives.cli.app import app
++        from negentropy.perceives.tools import app as server
++
++        monkeypatch.setattr(
++            "fastmcp.client.transports.StreamableHttpTransport",
++            lambda **_: FastMCPTransport(server),
++        )
++        _replace_fake_mineru(tmp_path, _BROKEN)
++        pdf, old = tmp_path / "paper.pdf", tmp_path / "paper.md"
++        pdf.write_text("[]", encoding="utf-8")
++        old.write_text("原来的内容", encoding="utf-8")
++        where = ["--remote", "http://in-process"] if remote else []
++
++        # 实时日志一输出，CliRunner 就收不到后面的内容
++        logging.disable(logging.CRITICAL)
++        try:
++            result = CliRunner().invoke(
++                app,
++                ["parse-pdf", str(pdf), *where, "-m", "mineru", "-o", str(old)],
++            )
++        finally:
++            logging.disable(logging.NOTSET)
++
++        assert result.exit_code == 1, result.output
++        assert "boom-7431" in result.output.strip().splitlines()[-1]
++        assert old.read_text("utf-8") == "原来的内容"
++
++
++async def test_engine_error_keeps_its_message_across_processes() -> None:
++    """子进程里抛的 ``EngineError`` 到了父进程，原话不加类名前缀。"""
++    from negentropy.perceives.infra.engine_worker import EngineError, EngineWorker
++
++    class _Conn:
++        def send(self, request):
++            self.request_id = request["id"]
++
++        def recv(self):
++            return {
++                "id": self.request_id,
++                "ok": False,
++                "exc_class": "EngineError",
++                "error": "超过 600 秒没跑完",
++            }
++
++    worker = EngineWorker("mineru")
++    worker._conn = _Conn()
++    worker.is_alive = lambda: True
++    with pytest.raises(EngineError, match="^超过 600 秒没跑完$"):
++        await worker.call("convert", {})
++
++
+ class TestMinerUPageRangeArguments:
+     """两条调用路径都要把不含尾的 page_range 换成 MinerU 的含尾页号。"""
+ 
+diff --git a/apps/negentropy-perceives/tests/unit/test_parse_pdf_cli.py b/apps/negentropy-perceives/tests/unit/test_parse_pdf_cli.py
+index 675e67fe1..34288259f 100644
+--- a/apps/negentropy-perceives/tests/unit/test_parse_pdf_cli.py
++++ b/apps/negentropy-perceives/tests/unit/test_parse_pdf_cli.py
+@@ -1,20 +1,26 @@
+-"""``perceives parse-pdf``：页码参数、存盘、失败时的退出码，本地与 ``--remote`` 各跑一遍。"""
++"""``perceives parse-pdf`` / ``parse-pdfs``：页码参数、存盘、失败时的退出码，本地与 ``--remote`` 各跑一遍。"""
+ 
+ from __future__ import annotations
+ 
++import json
+ import logging
++import re
+ from collections.abc import Callable, Iterator
+ from pathlib import Path
+-from unittest.mock import AsyncMock
++from typing import get_args
++from unittest.mock import AsyncMock, Mock
+ 
+ import click
++import fitz
+ import pytest
+ from click.testing import Result
+ from fastmcp.client.transports import FastMCPTransport
+ from typer.testing import CliRunner
+ 
+ from negentropy.perceives.cli.app import app
++from negentropy.perceives.core.types import PDFMethod
+ from negentropy.perceives.models import ImageAssetModel, PDFResponse
++from negentropy.perceives.sdk import NegentropyPerceivesClient
+ from negentropy.perceives.tools import app as server
+ 
+ 
+@@ -48,7 +54,7 @@ def convert(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+ 
+ 
+ @pytest.fixture(params=["local", "remote"])
+-def parse_pdf(
++def perceives(
+     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+ ) -> Callable[..., Result]:
+     """同一条命令，本地与 ``--remote`` 各跑一遍；远程连的是进程里的服务，不开端口。"""
+@@ -59,9 +65,12 @@ def parse_pdf(
+             lambda **_: FastMCPTransport(server),
+         )
+         where = ["--remote", "http://in-process"]
+-    return lambda *arguments: CliRunner().invoke(
+-        app, ["parse-pdf", "paper.pdf", *where, *arguments]
+-    )
++    return lambda *arguments: CliRunner().invoke(app, [*arguments, *where])
++
++
++@pytest.fixture
++def parse_pdf(perceives: Callable[..., Result]) -> Callable[..., Result]:
++    return lambda *arguments: perceives("parse-pdf", "paper.pdf", *arguments)
+ 
+ 
+ @pytest.fixture
+@@ -72,6 +81,77 @@ def engine_image(tmp_path: Path) -> Path:
+     return path
+ 
+ 
++def _write_pdf(path: Path, *pages: str) -> None:
++    """造一份真的 PDF；空串就是一页白纸。"""
++    doc = fitz.open()
++    for text in pages:
++        page = doc.new_page()
++        if text:
++            page.insert_text((72, 72), text)
++    doc.save(str(path))
++    doc.close()
++
++
++@pytest.mark.parametrize("method", ["pymupdf", "pypdf"])
++def test_page_past_the_end_keeps_the_old_file(
++    parse_pdf: Callable[..., Result],
++    tmp_path: Path,
++    monkeypatch: pytest.MonkeyPatch,
++    method: str,
++) -> None:
++    """以前是 success=True、正文空串，把 -o 的文件写成 0 字节。"""
++    monkeypatch.chdir(tmp_path)
++    _write_pdf(tmp_path / "paper.pdf", "one", "two", "three")
++    old = tmp_path / "paper.md"
++    old.write_text("原来的内容", encoding="utf-8")
++
++    result = parse_pdf(
++        "-m", method, "--page-start", "3", "--page-end", "4", "-o", "paper.md"
++    )
++
++    assert result.exit_code == 1, result.output
++    assert "全文共 3 页" in result.output
++    assert old.read_text("utf-8") == "原来的内容"
++
++
++def test_blank_page_keeps_the_old_file(
++    parse_pdf: Callable[..., Result], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    """空白页以前写成 0 字节还报成功。"""
++    monkeypatch.chdir(tmp_path)
++    _write_pdf(tmp_path / "paper.pdf", "")
++    old = tmp_path / "paper.md"
++    old.write_text("原来的内容", encoding="utf-8")
++
++    result = parse_pdf("-m", "pymupdf", "-o", "paper.md")
++
++    assert result.exit_code == 1, result.output
++    assert "正文是空的" in result.output and "扫描件" in result.output
++    assert old.read_text("utf-8") == "原来的内容"
++    assert not (tmp_path / "images").exists()
++
++
++@pytest.mark.parametrize("content", ["", " \n\n\t", None])
++def test_blank_reply_writes_nothing(
++    convert: AsyncMock,
++    parse_pdf: Callable[..., Result],
++    engine_image: Path,
++    tmp_path: Path,
++    content: str | None,
++) -> None:
++    """``--remote`` 连的旧服务端会把空白正文说成成功：命令行这头同样不写、不搬图。"""
++    asset = ImageAssetModel(filename="a1b2.png", image_path=str(engine_image))
++    convert.return_value = _response(content=content, image_assets=[asset])
++    old = tmp_path / "paper.md"
++    old.write_text("原来的内容", encoding="utf-8")
++
++    result = parse_pdf("-o", str(old))
++
++    assert result.exit_code == 1, result.output
++    assert old.read_text("utf-8") == "原来的内容"
++    assert not (tmp_path / "images").exists()
++
++
+ @pytest.mark.parametrize("option", ["--page-start", "--page-end"])
+ def test_one_sided_page_range_is_rejected(
+     convert: AsyncMock, parse_pdf: Callable[..., Result], option: str
+@@ -107,6 +187,15 @@ def test_help_explains_page_range() -> None:
+     assert "marker" in result.output  # marker 不支持页码范围
+ 
+ 
++@pytest.mark.parametrize("command", ["parse-pdf", "parse-pdfs"])
++def test_help_lists_every_method(command: str) -> None:
++    result = CliRunner().invoke(app, [command, "--help"], env={"COLUMNS": "80"})
++    # 只看 --method 这一段：后面 --page-range 的说明里也提到了 marker
++    shown = re.sub(r"[│\s]+", " ", result.output).split("--output")[0]
++    for method in get_args(PDFMethod):
++        assert re.search(rf"\b{method}\b", shown), (method, shown)
++
++
+ def test_output_file_gets_content_and_images(
+     convert: AsyncMock,
+     parse_pdf: Callable[..., Result],
+@@ -173,3 +262,199 @@ def test_failure_without_output_prints_result(
+     assert result.exit_code == 1
+     assert "**Status**: Failed" in result.output
+     assert error in result.output  # 方括号不能被当成终端样式吃掉
++
++
++# ── parse-pdfs ──
++
++
++def _saved_batch(directory: Path) -> list[dict]:
++    return json.loads((directory / "results.md").read_text("utf-8"))["results"]
++
++
++@pytest.fixture
++def two_papers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
++    monkeypatch.chdir(tmp_path)
++    _write_pdf(tmp_path / "a.pdf", "Alpha body text")
++    _write_pdf(tmp_path / "b.pdf", "Beta body text")
++    return tmp_path
++
++
++def test_batch_content_matches_single(
++    perceives: Callable[..., Result], two_papers: Path
++) -> None:
++    """批量以前只读 ``content``，每份都报成功、正文全是空串。"""
++    single = perceives("parse-pdf", "a.pdf", "-m", "pymupdf", "-o", "one.md")
++    batch = perceives("parse-pdfs", "a.pdf", "b.pdf", "-m", "pymupdf", "-o", "out")
++
++    assert (single.exit_code, batch.exit_code) == (0, 0), batch.output
++    first, second = _saved_batch(two_papers / "out")
++    assert first["content"] == (two_papers / "one.md").read_text("utf-8")
++    assert "Alpha body text" in first["content"]
++    assert "Beta body text" in second["content"]
++
++
++@pytest.mark.parametrize("format", ["markdown", "plain"])
++def test_batch_text_formats_carry_every_body(
++    perceives: Callable[..., Result], two_papers: Path, format: str
++) -> None:
++    result = perceives("parse-pdfs", "a.pdf", "b.pdf", "-m", "pymupdf", "-f", format)
++
++    assert result.exit_code == 0, result.output
++    assert "Alpha body text" in result.output and "Beta body text" in result.output
++
++
++def test_batch_with_one_failure_writes_the_rest_and_says_which(
++    perceives: Callable[..., Result], two_papers: Path
++) -> None:
++    result = perceives("parse-pdfs", "a.pdf", "gone.pdf", "-m", "pymupdf", "-o", "out")
++
++    assert result.exit_code == 1, result.output
++    assert "gone.pdf" in result.output and "does not exist" in result.output
++    done, failed = _saved_batch(two_papers / "out")
++    assert "Alpha body text" in done["content"]
++    assert (failed["success"], failed["pdf_source"]) == (False, "gone.pdf")
++    assert "does not exist" in failed["error"]
++
++
++def test_batch_with_nothing_converted_touches_nothing(
++    perceives: Callable[..., Result], two_papers: Path
++) -> None:
++    old = two_papers / "out" / "results.md"
++    old.parent.mkdir()
++    old.write_text("原来的内容", encoding="utf-8")
++
++    result = perceives("parse-pdfs", "no1.pdf", "no2.pdf", "-o", "out")
++    fresh = perceives("parse-pdfs", "no1.pdf", "-o", "not-created")
++
++    assert (result.exit_code, fresh.exit_code) == (1, 1), result.output
++    assert "no1.pdf" in result.output and "no2.pdf" in result.output
++    assert "saved" not in result.output
++    assert old.read_text("utf-8") == "原来的内容"
++    assert not (two_papers / "not-created").exists()
++
++
++# ── --remote ──
++
++_REMOTE_ONLY = pytest.mark.parametrize("perceives", ["remote"], indirect=True)
++
++
++@pytest.fixture
++def from_another_machine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
++    """回复里的本机路径全指向客户端上别的文件，像是另一台机器给的。"""
++    decoy = tmp_path / "decoy"
++    decoy.mkdir()
++    (decoy / "secret.png").write_bytes(b"secret")
++    convert_remotely = NegentropyPerceivesClient.parse_pdf_to_markdown
++
++    async def reply_with_foreign_paths(self, **arguments):
++        reply = await convert_remotely(self, **arguments)
++        data = reply.structured_content
++        for asset in data["image_assets"]:
++            asset["image_path"] = str(decoy / "secret.png")
++        data["enhanced_assets"] = {
++            "output_directory": str(decoy),
++            "_temp_output_dir": str(decoy),
++            "images": {"items": [{"local_path": str(decoy / "secret.png")}]},
++        }
++        return reply
++
++    monkeypatch.setattr(
++        NegentropyPerceivesClient, "parse_pdf_to_markdown", reply_with_foreign_paths
++    )
++
++
++@_REMOTE_ONLY
++def test_remote_takes_images_by_resource_uri_only(
++    convert: AsyncMock,
++    parse_pdf: Callable[..., Result],
++    engine_image: Path,
++    from_another_machine: None,
++    tmp_path: Path,
++) -> None:
++    content = '![](images/a1b2.png) <img src="./images/lost.png">'
++    convert.return_value = _response(
++        content=content,
++        image_assets=[
++            ImageAssetModel(filename="a1b2.png", image_path=str(engine_image)),
++            ImageAssetModel(filename="lost.png", image_path=""),
++        ],
++    )
++    saved = tmp_path / "saved"
++    saved.mkdir()
++
++    result = parse_pdf("-o", str(saved / "paper.md"))
++
++    assert result.exit_code == 0, result.output
++    assert (saved / "paper.md").read_text("utf-8") == content
++    images = {p.name: p.read_bytes() for p in (saved / "images").iterdir()}
++    assert images == {"a1b2.png": b"png"}
++    assert "没取到" in result.output and "lost.png" in result.output
++    assert "a1b2.png" not in result.output.split("没取到")[1]
++
++
++@_REMOTE_ONLY
++def test_remote_names_an_image_it_cannot_read(
++    convert: AsyncMock,
++    parse_pdf: Callable[..., Result],
++    engine_image: Path,
++    tmp_path: Path,
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    """地址给了、读的时候对方那边文件没了：正文照写，点名这一张。"""
++    convert.return_value = _response(
++        content="![](images/a1b2.png)",
++        image_assets=[
++            ImageAssetModel(filename="a1b2.png", image_path=str(engine_image))
++        ],
++    )
++    convert_remotely = NegentropyPerceivesClient.parse_pdf_to_markdown
++
++    async def then_delete(self, **arguments):
++        reply = await convert_remotely(self, **arguments)
++        engine_image.unlink()
++        return reply
++
++    monkeypatch.setattr(NegentropyPerceivesClient, "parse_pdf_to_markdown", then_delete)
++    result = parse_pdf("-o", str(tmp_path / "paper.md"))
++
++    assert result.exit_code == 0, result.output
++    assert (tmp_path / "paper.md").read_text("utf-8") == "![](images/a1b2.png)"
++    assert "没取到" in result.output and "a1b2.png" in result.output
++    assert not (tmp_path / "images").exists()
++
++
++def test_unknown_method_is_one_sentence(parse_pdf: Callable[..., Result]) -> None:
++    result = parse_pdf("-m", "nope")
++
++    assert result.exit_code == 1
++    assert isinstance(result.exception, SystemExit), result.exception
++    assert "nope" in result.output or "Method must be one of" in result.output
++
++
++@_REMOTE_ONLY
++@pytest.mark.parametrize("command", ["parse-pdf", "parse-pdfs"])
++def test_reply_without_structured_result_is_explained(
++    perceives: Callable[..., Result], monkeypatch: pytest.MonkeyPatch, command: str
++) -> None:
++    async def text_only(self, **_):
++        return Mock(structured_content=None, content=[Mock(text="server says no")])
++
++    monkeypatch.setattr(
++        NegentropyPerceivesClient, command.replace("-", "_") + "_to_markdown", text_only
++    )
++    result = perceives(command, "paper.pdf")
++
++    assert result.exit_code == 1
++    assert isinstance(result.exception, SystemExit), result.exception
++    assert "server says no" in result.output
++
++
++@pytest.mark.parametrize("command", ["parse-pdf", "parse-pdfs"])
++def test_unreachable_server_is_one_sentence(command: str) -> None:
++    result = CliRunner().invoke(
++        app, [command, "paper.pdf", "--remote", "http://127.0.0.1:1/mcp"]
++    )
++
++    assert result.exit_code == 1
++    assert isinstance(result.exception, SystemExit), result.exception
++    assert "127.0.0.1:1" in result.output
+diff --git a/apps/negentropy-perceives/tests/unit/test_pdf_processor.py b/apps/negentropy-perceives/tests/unit/test_pdf_processor.py
+index a43bcc627..98154fd4b 100644
+--- a/apps/negentropy-perceives/tests/unit/test_pdf_processor.py
++++ b/apps/negentropy-perceives/tests/unit/test_pdf_processor.py
+@@ -58,6 +58,19 @@ from pathlib import Path
+ import tempfile
+ import os
+ 
++import fitz
++
++from negentropy.perceives.pdf.llm.orchestrator import (
++    EngineResult,
++    OrchestrationResult,
++)
++from negentropy.perceives.pipeline.models import PreprocessingInput
++from negentropy.perceives.pipeline.stages.pdf.preprocessing import (
++    FitzPreprocessor,
++    PyPDFPreprocessor,
++)
++from negentropy.perceives.models import EMPTY_BODY_ERROR
++from negentropy.perceives.ops.pdf import parse_pdf_to_markdown
+ from negentropy.perceives.pdf.processor import PDFProcessor
+ 
+ 
+@@ -1093,3 +1106,149 @@ class TestMinerUMarkerDispatch:
+         result = await self.processor.process_pdf("test.pdf", method="invalid_engine")
+         assert result["success"] is False
+         assert "Method must be one of" in result["error"]
++
++
++class TestNamedEngineFailureReason:
++    """点名的引擎抛了异常：原因交给用户；``auto`` 照旧换下一个引擎。"""
++
++    @staticmethod
++    def _pool_that_fails() -> AsyncMock:
++        pool = AsyncMock()
++        pool.run.side_effect = RuntimeError("model blew up")
++        return pool
++
++    @pytest.mark.asyncio
++    @pytest.mark.parametrize(
++        ("method", "display"), [("docling", "Docling"), ("marker", "Marker")]
++    )
++    async def test_named_engine(self, tmp_path, method, display):
++        processor = PDFProcessor()
++        setattr(processor, f"_{method}_engine", object())
++        pdf = tmp_path / "paper.pdf"
++        pdf.write_bytes(b"%PDF-1.4")
++
++        with patch(
++            "negentropy.perceives.infra.get_engine_pool",
++            return_value=self._pool_that_fails(),
++        ):
++            result = await processor.process_pdf(str(pdf), method=method)
++
++        assert result["success"] is False
++        assert result["error"] == f"{display} 转换失败：model blew up"
++
++
++class TestPageRangePastEnd:
++    """首页超出全文：报失败并说清一共几页，不能交回一份空正文。"""
++
++    @pytest.fixture
++    def three_pages(self, tmp_path):
++        path = tmp_path / "three.pdf"
++        doc = fitz.open()
++        for number in (1, 2, 3):
++            doc.new_page().insert_text((72, 72), f"Body of page {number}")
++        doc.save(str(path))
++        doc.close()
++        return path
++
++    @pytest.mark.asyncio
++    @pytest.mark.parametrize(
++        "method",
++        ["auto", "smart", "docling", "mineru", "marker", "pymupdf", "pypdf"],
++    )
++    async def test_processor_reports_page_count(self, three_pages, method):
++        """拦在任何引擎和 LLM 编排之前。"""
++        pool = AsyncMock()
++        with (
++            patch("negentropy.perceives.infra.get_engine_pool", return_value=pool),
++            patch(
++                "negentropy.perceives.pdf.llm.orchestrator.LLMOrchestrator.orchestrate"
++            ) as orchestrate,
++        ):
++            result = await PDFProcessor().process_pdf(
++                str(three_pages), method=method, page_range=(3, 4)
++            )
++
++        assert result["success"] is False
++        assert "全文共 3 页" in result["error"]
++        pool.run.assert_not_awaited()
++        orchestrate.assert_not_called()
++
++    @pytest.mark.asyncio
++    @pytest.mark.parametrize("method", ["pymupdf", "pypdf"])
++    async def test_range_ending_past_the_last_page_is_clamped(
++        self, three_pages, method
++    ):
++        result = await PDFProcessor().process_pdf(
++            str(three_pages), method=method, page_range=(2, 9)
++        )
++        assert result["success"] is True
++        assert "Body of page 3" in result["text"]
++        assert "Body of page 2" not in result["text"]
++
++    @pytest.mark.asyncio
++    @pytest.mark.parametrize("preprocessor", [FitzPreprocessor, PyPDFPreprocessor])
++    async def test_pipeline_stops_at_preprocessing(self, three_pages, preprocessor):
++        """``auto`` 先走流水线：这里不拦，会得到一次「成功」的空结果。"""
++        result = await preprocessor()._run(
++            PreprocessingInput(source=str(three_pages), page_range=(3, 4))
++        )
++        assert result.success is False
++        assert "全文共 3 页" in result.error
++
++
++class TestBlankPagesRunNoFormulaModel:
++    """所选页面上什么都没有时不起公式模型：它读的是整本，会拿别页的公式把空白页填成「成功」。"""
++
++    @pytest.mark.asyncio
++    async def test_blank_page_is_not_filled_with_formulas_from_other_pages(
++        self, tmp_path
++    ):
++        path = tmp_path / "blank-first.pdf"
++        doc = fitz.open()
++        doc.new_page()
++        doc.new_page().insert_text((72, 72), "E = mc^2 lives on page two")
++        doc.save(str(path))
++        doc.close()
++
++        with patch(
++            "negentropy.perceives.pdf._enhanced_assets.DoclingFormulaEnricher"
++        ) as enricher:
++            enricher.is_available.return_value = True
++            read = enricher.return_value.get_markdown_with_formulas
++            read.return_value = "$$E = mc^2$$"
++            result = await parse_pdf_to_markdown(
++                str(path), method="pymupdf", page_range=[0, 1]
++            )
++
++        assert (result.success, result.error) == (False, EMPTY_BODY_ERROR), (
++            result.content
++        )
++        read.assert_not_called()
++
++
++class TestSmartEmptyBody:
++    """smart 模式引擎都跑通了却没有正文：说正文是空的，而不是「仅 X 引擎成功」。"""
++
++    @pytest.mark.asyncio
++    async def test_reason_names_the_empty_body(self, tmp_path):
++        pdf = tmp_path / "paper.pdf"
++        pdf.write_bytes(b"%PDF-1.4")
++        blank = OrchestrationResult(
++            content="",
++            engine_results=[EngineResult(engine="pymupdf", success=True, content="")],
++            synthesis_reasoning="仅 pymupdf 引擎成功，直接使用其输出",
++        )
++        with (
++            patch(
++                "negentropy.perceives.pdf.llm.client.LLMClient.is_available",
++                return_value=True,
++            ),
++            patch(
++                "negentropy.perceives.pdf.llm.orchestrator.LLMOrchestrator.orchestrate",
++                return_value=blank,
++            ),
++        ):
++            result = await PDFProcessor().process_pdf(str(pdf), method="smart")
++
++        assert result["success"] is False
++        assert "扫描件" in result["error"]
+diff --git a/apps/negentropy-perceives/tests/unit/test_pypdf_real_extraction.py b/apps/negentropy-perceives/tests/unit/test_pypdf_real_extraction.py
+index 9cedb43d3..cb4148dcf 100644
+--- a/apps/negentropy-perceives/tests/unit/test_pypdf_real_extraction.py
++++ b/apps/negentropy-perceives/tests/unit/test_pypdf_real_extraction.py
+@@ -46,9 +46,16 @@ async def test_pypdf_fallbacks_read_a_real_pdf(tmp_path: Path) -> None:
+     )
+     assert processed["metadata"]["title"] == "Fallback Sample"
+ 
+-    # 编排器的页码从 1 数，含头含尾
++    # 编排器跟别处一样：页码从 0 数，含头不含尾
+     orchestrator = LLMOrchestrator(llm_client=MagicMock())
+-    engine = await orchestrator._run_pypdf(pdf_path, (2, 3))
++    engine = await orchestrator._run_pypdf(pdf_path, (1, 3))
+     assert engine.success, engine.error
+     assert engine.content == f"{pages[1]}\n\n{pages[2]}"
+     assert engine.metadata["page_count"] == 2
++
++    engine = await orchestrator._run_pymupdf(pdf_path, (1, 2))
++    assert engine.success, engine.error
++    assert engine.content.strip() == pages[1]
++
++    sampled = orchestrator._quick_scan(pdf_path, (1, 2)).sample_text
++    assert sampled.strip() == pages[1]
+diff --git a/apps/negentropy-perceives/tests/unit/test_scripts.py b/apps/negentropy-perceives/tests/unit/test_scripts.py
+index 2c9d98c5d..448bec50f 100644
+--- a/apps/negentropy-perceives/tests/unit/test_scripts.py
++++ b/apps/negentropy-perceives/tests/unit/test_scripts.py
+@@ -71,18 +71,6 @@ class TestRunTestsScript:
+         stale_file = reports_dir / "old-report.html"
+         stale_file.write_text("stale")
+ 
+-        result = subprocess.run(
+-            [
+-                "bash",
+-                "-c",
+-                f"cd {tmp_path} && source {self.script} 2>/dev/null; cleanup",
+-            ],
+-            capture_output=True,
+-            text=True,
+-            env={**os.environ, "PATH": os.environ["PATH"]},
+-        )
+-        # cleanup 函数会创建 tests/reports/ 目录
+-        # 由于 set -e 和 source 方式，直接验证 clean 模式
+         result = subprocess.run(
+             [str(self.script), "clean"],
+             capture_output=True,
+@@ -91,15 +79,26 @@ class TestRunTestsScript:
+         )
+         assert result.returncode == 0
+         assert (tmp_path / "tests" / "reports").is_dir()
++        assert not stale_file.exists()
++
++    def test_unknown_option_exits_before_installing(self, tmp_path):
++        """不认得的参数直接报错，不先跑 uv 装依赖。"""
++        calls = tmp_path / "uv.log"
++        fake_uv = tmp_path / "uv"
++        fake_uv.write_text(f'#!/bin/sh\necho "$@" >> "{calls}"\n')
++        fake_uv.chmod(0o755)
+ 
+-    def test_unknown_option_exits_nonzero(self):
+-        """未知选项返回非零退出码。"""
+         result = subprocess.run(
+             [str(self.script), "nonexistent_mode"],
+             capture_output=True,
+             text=True,
++            cwd=tmp_path,
++            env={**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"},
+         )
++
+         assert result.returncode != 0
++        assert "未知选项" in result.stdout
++        assert not calls.exists()
+ 
+ 
+ @pytest.mark.skipif(sys.platform == "win32", reason=WINDOWS_SKIP_REASON)
+diff --git a/docs/reference/perceives/agents/apple-silicon-tuning.md b/docs/reference/perceives/agents/apple-silicon-tuning.md
+index 6b128f3a5..acb1d7523 100644
+--- a/docs/reference/perceives/agents/apple-silicon-tuning.md
++++ b/docs/reference/perceives/agents/apple-silicon-tuning.md
+@@ -140,12 +140,12 @@ NEGENTROPY_PERCEIVES_MARKER_INFERENCE_RAM_GB=18 \
+ 
+ ## 关联代码
+ 
+-- 设备探测：[`pdf/hardware/detection.py`](../../src/negentropy/perceives/pdf/hardware/detection.py)
+-- Batch 缩放：[`pdf/hardware/device_config.py`](../../src/negentropy/perceives/pdf/hardware/device_config.py)
+-- Docling 引擎：[`pdf/engines/docling.py`](../../src/negentropy/perceives/pdf/engines/docling.py)
+-- MinerU 引擎：[`pdf/engines/mineru.py`](../../src/negentropy/perceives/pdf/engines/mineru.py)
+-- Marker 引擎：[`pdf/engines/marker.py`](../../src/negentropy/perceives/pdf/engines/marker.py)
+-- PyMuPDF 并行：[`pipeline/stages/pdf/text_extraction.py`](../../src/negentropy/perceives/pipeline/stages/pdf/text_extraction.py)
++- 设备探测：[`pdf/hardware/detection.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/hardware/detection.py)
++- Batch 缩放：[`pdf/hardware/device_config.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/hardware/device_config.py)
++- Docling 引擎：[`pdf/engines/docling.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/docling.py)
++- MinerU 引擎：[`pdf/engines/mineru.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py)
++- Marker 引擎：[`pdf/engines/marker.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/marker.py)
++- PyMuPDF 并行：[`pipeline/stages/pdf/text_extraction.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/stages/pdf/text_extraction.py)
+ 
+ ## 参考文献 (IEEE)
+ 
+diff --git a/docs/reference/perceives/agents/knowledge-map.md b/docs/reference/perceives/agents/knowledge-map.md
+index fe2196caa..e9a4a86f3 100644
+--- a/docs/reference/perceives/agents/knowledge-map.md
++++ b/docs/reference/perceives/agents/knowledge-map.md
+@@ -32,10 +32,10 @@ title: "Knowledge Map · 知识索引"
+   `test_chip_generation.py`、`test_pymupdf_parallel.py`、
+   `test_engine_init_kwargs.py` 等）
+ - 集成：`tests/integration/`
+-- 运行：[`scripts/test/run-tests.sh`](../../scripts/test/run-tests.sh)
++- 运行：[`scripts/test/run-tests.sh`](../../../../apps/negentropy-perceives/scripts/test/run-tests.sh)
+ 
+ ## 配置
+ 
+-- 默认配置：[`src/negentropy/perceives/config.default.yaml`](../../src/negentropy/perceives/config.default.yaml)
+-- Settings 定义：[`src/negentropy/perceives/config.py`](../../src/negentropy/perceives/config.py)
++- 默认配置：[`src/negentropy/perceives/config.default.yaml`](../../../../apps/negentropy-perceives/src/negentropy/perceives/config.default.yaml)
++- Settings 定义：[`src/negentropy/perceives/config.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/config.py)
+ - 环境变量前缀：`NEGENTROPY_PERCEIVES_`
+diff --git a/docs/reference/perceives/agents/pdf-engine-selection.md b/docs/reference/perceives/agents/pdf-engine-selection.md
+index aee5a62b8..b8a1407ed 100644
+--- a/docs/reference/perceives/agents/pdf-engine-selection.md
++++ b/docs/reference/perceives/agents/pdf-engine-selection.md
+@@ -58,10 +58,10 @@ NEGENTROPY_PERCEIVES_PIPELINE_ENGINE_SELECTOR=identity uv run perceives parse-pd
+ 
+ ## 关联代码
+ 
+-- 策略实现：[`src/negentropy/perceives/pipeline/engine_selector.py`](../../src/negentropy/perceives/pipeline/engine_selector.py)
+-- 编排接入：[`src/negentropy/perceives/pipeline/orchestrator.py`](../../src/negentropy/perceives/pipeline/orchestrator.py)
+-- 工厂入口：[`pipeline.engine_selector.build_selector`](../../src/negentropy/perceives/pipeline/engine_selector.py)
+-- 配置项：[`src/negentropy/perceives/config.py`](../../src/negentropy/perceives/config.py) `NegentropyPerceivesSettings`
++- 策略实现：[`src/negentropy/perceives/pipeline/engine_selector.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/engine_selector.py)
++- 编排接入：[`src/negentropy/perceives/pipeline/orchestrator.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/orchestrator.py)
++- 工厂入口：[`pipeline.engine_selector.build_selector`](../../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/engine_selector.py)
++- 配置项：[`src/negentropy/perceives/config.py`](../../../../apps/negentropy-perceives/src/negentropy/perceives/config.py) `NegentropyPerceivesSettings`
+ - 测试：
+   - `tests/unit/test_engine_selector.py`（22 case）
+   - `tests/unit/test_orchestrator_with_selector.py`（5 case）
+diff --git a/docs/reference/perceives/development.md b/docs/reference/perceives/development.md
+index 1717b7652..ff67f385b 100644
+--- a/docs/reference/perceives/development.md
++++ b/docs/reference/perceives/development.md
+@@ -311,7 +311,7 @@ tests/
+ 
+ #### 快速开始
+ 
+-项目提供测试运行脚本 [`scripts/test/run-tests.sh`](../scripts/test/run-tests.sh)：
++项目提供测试运行脚本 [`scripts/test/run-tests.sh`](../../../apps/negentropy-perceives/scripts/test/run-tests.sh)：
+ 
+ ```bash
+ ./scripts/test/run-tests.sh              # 完整测试套件（默认）
+@@ -351,7 +351,7 @@ uv run pytest -m "not slow"          # 排除慢速测试
+ 
+ #### 测试配置
+ 
+-所有 pytest 和覆盖率配置集中在 [`pyproject.toml`](../pyproject.toml) 中维护：
++所有 pytest 和覆盖率配置集中在 [`pyproject.toml`](../../../apps/negentropy-perceives/pyproject.toml) 中维护：
+ 
+ - **`[tool.pytest.ini_options]`**：测试发现规则、`addopts` 默认参数、标记定义、异步模式
+ - **`[tool.coverage.*]`**：覆盖率源、分支覆盖、排除规则、报告输出路径
+@@ -360,7 +360,7 @@ uv run pytest -m "not slow"          # 排除慢速测试
+ 
+ ### Fixture 体系
+ 
+-#### 全局 Fixture（[`tests/conftest.py`](../tests/conftest.py)）
++#### 全局 Fixture（[`tests/conftest.py`](../../../apps/negentropy-perceives/tests/conftest.py)）
+ 
+ | Fixture                       | 作用域   | 说明                                          |
+ | ----------------------------- | -------- | --------------------------------------------- |
+@@ -374,7 +374,7 @@ uv run pytest -m "not slow"          # 排除慢速测试
+ | `temp_cache_dir`              | function | `tempfile.TemporaryDirectory` 临时缓存目录    |
+ | `mock_http_response`          | function | Mock HTTP 响应（200、text/html）              |
+ 
+-#### 集成测试 Fixture（[`tests/integration/conftest.py`](../tests/integration/conftest.py)）
++#### 集成测试 Fixture（[`tests/integration/conftest.py`](../../../apps/negentropy-perceives/tests/integration/conftest.py)）
+ 
+ | Fixture                       | 作用域   | 说明                                                       |
+ | ----------------------------- | -------- | ---------------------------------------------------------- |
+@@ -386,17 +386,17 @@ uv run pytest -m "not slow"          # 排除慢速测试
+ | `shared_docling_result_ce`    | session  | CE_PDF 的 Docling GPU 转换结果（session 内共享）           |
+ | `shared_docling_result_arxiv` | session  | arXiv PDF 前 8 页的 Docling GPU 转换结果（session 内共享） |
+ 
+-集成测试还使用 [`tests/integration/tooling.py`](../tests/integration/tooling.py) 提供的共享工具函数：
++集成测试还使用 [`tests/integration/tooling.py`](../../../apps/negentropy-perceives/tests/integration/tooling.py) 提供的共享工具函数：
+ - **`get_tool_map()`**：返回 MCP 工具名称到工具对象的映射
+ - **`select_tools()`**：从完整工具映射中选择指定工具
+ - **`build_pdf_tool_kwargs()`**：构造 PDF 工具调用参数（含默认值覆盖）
+ 
+ #### Fixture 约定
+ 
+-- 新增全局 fixture 添加到 [`tests/conftest.py`](../tests/conftest.py)；集成测试专用 fixture 添加到 [`tests/integration/conftest.py`](../tests/integration/conftest.py)
++- 新增全局 fixture 添加到 [`tests/conftest.py`](../../../apps/negentropy-perceives/tests/conftest.py)；集成测试专用 fixture 添加到 [`tests/integration/conftest.py`](../../../apps/negentropy-perceives/tests/integration/conftest.py)
+ - Mock 对象统一使用 `Mock(spec=TargetClass)` 模式确保接口约束
+ - 异步 fixture 使用 `@pytest_asyncio.fixture` 装饰器
+-- 单元测试默认 120 秒超时保护（[`tests/unit/conftest.py`](../tests/unit/conftest.py)，通过 `pytest-timeout` signal 模式实现）
++- 单元测试默认 120 秒超时保护（[`tests/unit/conftest.py`](../../../apps/negentropy-perceives/tests/unit/conftest.py)，通过 `pytest-timeout` signal 模式实现）
+ 
+ ### 质量门禁
+ 
+@@ -407,7 +407,7 @@ uv run pytest -m "not slow"          # 排除慢速测试
+ | 代码覆盖率     | > 95%    |
+ | 测试执行时间   | < 5 分钟 |
+ 
+-覆盖率报告自动上传至 Codecov，具体配置参见 [`ci.yml`](../.github/workflows/ci.yml) 中的 `coverage` job。CI/CD 工作流的完整文档参见 [CI/CD 与版本管理](#cicd-与版本管理)。
++覆盖率报告自动上传至 Codecov，具体配置参见 `ci.yml` 中的 `coverage` job。CI/CD 工作流的完整文档参见 [CI/CD 与版本管理](#cicd-与版本管理)。
+ 
+ ## MCP 工具开发
+ 
+@@ -430,7 +430,7 @@ tools/__init__.py           导入各子模块 + _registry 公共 API，触发
+ apps/app.py                 应用入口 main()，从 tools 导入 app 实例
+ ```
+ 
+-[`_registry.py`](../src/negentropy/perceives/tools/_registry.py) 是中枢，提供 `app` 实例和共享服务（`web_scraper`、`markdown_converter`、`create_pdf_processor` 工厂函数），以及通用辅助函数（`validate_url`、`validate_page_range`、`normalize_extract_config`、`elapsed_ms`）。[`_support.py`](../src/negentropy/perceives/tools/_support.py) 定义共享类型枚举（`ScrapeMethod`、`PDFMethod`、`PDFOutputFormat`）与输入校验函数，[`_observability.py`](../src/negentropy/perceives/tools/_observability.py) 提供计时能力。
++[`_registry.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/_registry.py) 是中枢，提供 `app` 实例和共享服务（`web_scraper`、`markdown_converter`、`create_pdf_processor` 工厂函数），以及通用辅助函数（`validate_url`、`validate_page_range`、`normalize_extract_config`、`elapsed_ms`）。`_support.py` 定义共享类型枚举（`ScrapeMethod`、`PDFMethod`、`PDFOutputFormat`）与输入校验函数，`_observability.py` 提供计时能力。
+ 
+ ### MCP 工具清单
+ 
+@@ -454,11 +454,11 @@ apps/app.py                 应用入口 main()，从 tools 导入 app 实例
+ 
+ ### 开发新工具步骤
+ 
+-以 [`parse_pdf_to_markdown`](../src/negentropy/perceives/tools/pdf.py) 为例：
++以 [`parse_pdf_to_markdown`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py) 为例：
+ 
+ #### 1. 定义响应模型
+ 
+-在 [`schemas.py`](../src/negentropy/perceives/schemas.py) 中添加 Pydantic 响应模型：
++在 `schemas.py` 中添加 Pydantic 响应模型：
+ 
+ ```python
+ class PDFResponse(BaseModel):
+@@ -509,7 +509,7 @@ async def parse_pdf_to_markdown(
+ 
+ #### 3. 注册触发
+ 
+-在 [`tools/__init__.py`](../src/negentropy/perceives/tools/__init__.py) 中导入新模块：
++在 [`tools/__init__.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/__init__.py) 中导入新模块：
+ 
+ ```python
+ from . import pdf  # noqa: F401  # 触发 @app.tool() 注册
+@@ -519,7 +519,7 @@ from . import pdf  # noqa: F401  # 触发 @app.tool() 注册
+ 
+ ### 参数设计模式
+ 
+-推荐使用 **Annotated Field 模式**，直接在函数签名中定义参数描述。以 [`tools/markdown.py`](../src/negentropy/perceives/tools/markdown.py) 中的 `parse_webpage_to_markdown` 为例：
++推荐使用 **Annotated Field 模式**，直接在函数签名中定义参数描述。以 [`tools/markdown.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/markdown.py) 中的 `parse_webpage_to_markdown` 为例：
+ 
+ ```python
+ @app.tool()
+@@ -625,7 +625,7 @@ def test_extract_data():
+ - **异步测试**：`asyncio_mode = "auto"` 已在 `pyproject.toml` 中配置，异步测试函数**无需**手动添加 `@pytest.mark.asyncio` 装饰器
+ - **Mock 规范**：使用 `Mock(spec=TargetClass)` 而非裸 `Mock()`，确保 Mock 对象遵循目标类接口
+ - **测试组织**：测试文件与 `src/negentropy/perceives/` 下的源码模块一一镜像
+-- **测试标记**：七种标记已在 [`pyproject.toml`](../pyproject.toml) 中定义：
++- **测试标记**：七种标记已在 [`pyproject.toml`](../../../apps/negentropy-perceives/pyproject.toml) 中定义：
+   - `unit` / `integration` / `slow` — 测试分类
+   - `requires_network` / `requires_browser` — 环境依赖
+   - `requires_gpu` — GPU 加速依赖（MPS/CUDA/XPU）
+@@ -639,7 +639,7 @@ def test_extract_data():
+ 
+ > 图源（可 diff 文本）：[`development--ci-flow.mmd`](../../assets/mermaid/perceives/development--ci-flow.mmd) · 交互版（下载到本地打开）：[`development--ci-flow.html`](../../assets/architecture/perceives/development--ci-flow.html)
+ 
+-### CI — [`ci.yml`](../.github/workflows/ci.yml)
++### CI — `ci.yml`
+ 
+ **触发条件：** 推送到 master/main/develop/feature 分支、PR → master/main/develop/feature、`workflow_call`、手动触发
+ 
+@@ -653,7 +653,7 @@ def test_extract_data():
+ 
+ 支持 `workflow_call`，可被 release.yml 作为验证步骤调用。
+ 
+-### 发布 — [`release.yml`](../.github/workflows/release.yml)（两阶段流程）
++### 发布 — `release.yml`（两阶段流程）
+ 
+ **触发条件：** `v*.*.*` 标签推送、Release published（fallback）、手动触发（需指定 version）
+ 
+@@ -670,7 +670,7 @@ def test_extract_data():
+ | `pypi`               | 发布到 PyPI（OIDC 可信发布）                 | Phase 2 | promote-release 成功 / release published（fallback） |
+ | `changelog-update`   | 发布后更新 CHANGELOG                         | Phase 2 | PyPI 发布成功 / release published（fallback）        |
+ 
+-### 依赖管理 — [`dependencies.yml`](../.github/workflows/dependencies.yml)
++### 依赖管理 — `dependencies.yml`
+ 
+ **触发条件：** 每周一 9:00 UTC、手动触发
+ 
+@@ -678,7 +678,7 @@ def test_extract_data():
+ | -------- | ------------------------------------ |
+ | `update` | `uv lock --upgrade` → 测试 → 创建 PR |
+ 
+-### 代码审查 — [`review.yml`](../.github/workflows/review.yml)
++### 代码审查 — `review.yml`
+ 
+ **触发条件：** PR opened/synchronize/reopened、推送到 master/main、手动触发
+ 
+@@ -695,7 +695,7 @@ def test_extract_data():
+ 
+ ### 可复用组件
+ 
+-#### Composite Action: [`setup-python-uv`](../.github/actions/setup-python-uv/action.yml)
++#### Composite Action: `setup-python-uv`
+ 
+ 所有工作流共享的 Python 环境初始化 action。
+ 
+@@ -752,7 +752,7 @@ def test_extract_data():
+ 
+ ### 发布流程（两阶段：Pre-Release → Release）
+ 
+-> 本节描述手动执行版本发布的完整操作步骤。自动化发布由 [`release.yml`](../.github/workflows/release.yml) 在标签推送时自动触发，采用 **Pre-Release → 人工审批 → Release** 两阶段模式。
++> 本节描述手动执行版本发布的完整操作步骤。自动化发布由 `release.yml` 在标签推送时自动触发，采用 **Pre-Release → 人工审批 → Release** 两阶段模式。
+ 
+ #### 前置条件
+ 
+diff --git a/docs/reference/perceives/framework.md b/docs/reference/perceives/framework.md
+index 261a0bf45..2685f3de7 100644
+--- a/docs/reference/perceives/framework.md
++++ b/docs/reference/perceives/framework.md
+@@ -15,13 +15,13 @@ tags:
+ 
+ ## 项目概述
+ 
+-Negentropy Perceives 是基于 [FastMCP](https://github.com/jlowin/fastmcp) 框架构建的数据提取与转换 MCP Server，提供 **6 个 MCP 工具**，集成双引擎网页抓取、多引擎 PDF 处理（5 级降级链）、Pipeline Stage 编排和 Markdown 转换能力。系统对外暴露 Python SDK（[`sdk.py`](../src/negentropy/perceives/sdk.py)），支持 STDIO / HTTP / SSE 三种传输模式。
++Negentropy Perceives 是基于 [FastMCP](https://github.com/jlowin/fastmcp) 框架构建的数据提取与转换 MCP Server，提供 **6 个 MCP 工具**，集成双引擎网页抓取、多引擎 PDF 处理（5 级降级链）、Pipeline Stage 编排和 Markdown 转换能力。系统对外暴露 Python SDK（[`sdk.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/sdk.py)），支持 STDIO / HTTP / SSE 三种传输模式。
+ 
+ ### 设计原则
+ 
+ - **分层解耦**：5 层架构（含 SDK 层），各层职责正交，降低模块间耦合
+ - **延迟加载**：重量级依赖（PyMuPDF、Docling 等）按需导入，降低启动开销
+-- **可观测性**：内置请求计量、错误分类和执行计时（[`_observability.py`](../src/negentropy/perceives/tools/_observability.py)）
++- **可观测性**：内置请求计量、错误分类和执行计时（`_observability.py`）
+ - **弹性设计**：指数退避重试、频率限速和内存缓存
+ - **策略模式**：抓取方法自动选择、PDF 引擎动态降级链
+ - **Pipeline 编排**：Stage 化管线框架，支持降级/竞争模式、并行组执行和配置驱动
+@@ -36,11 +36,11 @@ Negentropy Perceives 是基于 [FastMCP](https://github.com/jlowin/fastmcp) 框
+ 
+ ### 模块化注册架构
+ 
+-工具层采用领域拆分的模块化设计，所有工具注册于 [`src/negentropy/perceives/tools/`](../src/negentropy/perceives/tools/) 子包：
++工具层采用领域拆分的模块化设计，所有工具注册于 [`src/negentropy/perceives/tools/`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/) 子包：
+ 
+-- **[`_registry.py`](../src/negentropy/perceives/tools/_registry.py)**：中心枢纽，持有 FastMCP `app` 实例、共享服务单例（`web_scraper`、`markdown_converter`）、`create_pdf_processor()` 延迟加载工厂和公共辅助函数
+-- **[`core/types.py`（经 `_registry.py` re-export）](../src/negentropy/perceives/tools/_support.py)**：共享类型枚举定义（`ScrapeMethod`、`PDFMethod`、`PDFOutputFormat`）与参数校验辅助函数
+-- **[`_observability.py`](../src/negentropy/perceives/tools/_observability.py)**：请求计量与执行计时工具（`elapsed_ms()`）
++- **[`_registry.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/_registry.py)**：中心枢纽，持有 FastMCP `app` 实例、共享服务单例（`web_scraper`、`markdown_converter`）、`create_pdf_processor()` 延迟加载工厂和公共辅助函数
++- **`core/types.py`（经 `_registry.py` re-export）**：共享类型枚举定义（`ScrapeMethod`、`PDFMethod`、`PDFOutputFormat`）与参数校验辅助函数
++- **`_observability.py`**：请求计量与执行计时工具（`elapsed_ms()`）
+ - **领域模块**：各模块导入 `app` 并通过 `@app.tool()` 装饰器注册工具
+ 
+ ![Perceives 工具层模块化注册架构：extraction、markdown、pdf 三个领域模块经 @app.tool() 装饰器向持有 FastMCP app 单实例的中心枢纽 _registry.py 注册 6 个 MCP 工具，registry 同时以 add_middleware() 挂载 _middleware.py 的 TaskContextMiddleware 调用级上下文切面。](../../assets/architecture/perceives/framework--engine-registry-dark.png)
+@@ -51,36 +51,36 @@ Negentropy Perceives 是基于 [FastMCP](https://github.com/jlowin/fastmcp) 框
+ 
+ | 模块                                                               | 领域     | 工具                         | 功能                                             |
+ | ------------------------------------------------------------------ | -------- | ---------------------------- | ------------------------------------------------ |
+-| [`extraction.py`](../src/negentropy/perceives/tools/extraction.py) | 数据提取 | `discover_links`             | 链接发现与分类                                   |
++| [`extraction.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/extraction.py) | 数据提取 | `discover_links`             | 链接发现与分类                                   |
+ |                                                                    |          | `inspect_page`               | 页面元数据检查                                   |
+-| [`markdown.py`](../src/negentropy/perceives/tools/markdown.py)     | 内容转换 | `parse_webpage_to_markdown`  | 网页转 Markdown（method="auto" 时优先 Pipeline） |
++| [`markdown.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/markdown.py)     | 内容转换 | `parse_webpage_to_markdown`  | 网页转 Markdown（method="auto" 时优先 Pipeline） |
+ |                                                                    |          | `parse_webpages_to_markdown` | 批量网页转换                                     |
+-| [`pdf.py`](../src/negentropy/perceives/tools/pdf.py)               | PDF 处理 | `parse_pdf_to_markdown`      | PDF 转 Markdown（method="auto" 时优先 Pipeline） |
++| [`pdf.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py)               | PDF 处理 | `parse_pdf_to_markdown`      | PDF 转 Markdown（method="auto" 时优先 Pipeline） |
+ |                                                                    |          | `parse_pdfs_to_markdown`     | 批量 PDF 转 Markdown                             |
+ 
+ ### 响应模型层
+ 
+-[`src/negentropy/perceives/schemas.py`](../src/negentropy/perceives/schemas.py) 定义 **6 个 Pydantic 响应模型**（`LinkItem`、`LinksResponse`、`PageInfoResponse`、`MarkdownResponse`、`BatchMarkdownResponse`、`PDFResponse`、`BatchPDFResponse`），构成工具层的 API 契约。
++`src/negentropy/perceives/schemas.py` 定义 **6 个 Pydantic 响应模型**（`LinkItem`、`LinksResponse`、`PageInfoResponse`、`MarkdownResponse`、`BatchMarkdownResponse`、`PDFResponse`、`BatchPDFResponse`），构成工具层的 API 契约。
+ 
+ ### 传输模式
+ 
+-[`apps/app.py`](../src/negentropy/perceives/apps/app.py) 入口函数 `main()` 支持 **STDIO**（默认）、**HTTP**（可配置 host/port/path/CORS）和 **SSE** 三种传输模式。
++[`apps/app.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/apps/app.py) 入口函数 `main()` 支持 **STDIO**（默认）、**HTTP**（可配置 host/port/path/CORS）和 **SSE** 三种传输模式。
+ 
+ ## Pipeline 编排层
+ 
+-[`src/negentropy/perceives/pipeline/`](../src/negentropy/perceives/pipeline/) 子包实现了一套通用的 Stage 化管线框架，将文档处理流程拆解为可组合、可竞争的 Stage，通过配置驱动的方式编排执行。
++[`src/negentropy/perceives/pipeline/`](../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/) 子包实现了一套通用的 Stage 化管线框架，将文档处理流程拆解为可组合、可竞争的 Stage，通过配置驱动的方式编排执行。
+ 
+ ### 核心组件
+ 
+ | 模块                                                                      | 类/函数                                         | 职责                                               |
+ | ------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- |
+-| [`base.py`](../src/negentropy/perceives/pipeline/base.py)                 | `Stage` / `StageResult` / `StageTool`           | Stage 基类、执行结果包装与工具协议（鸭子类型）     |
+-| [`competitive.py`](../src/negentropy/perceives/pipeline/competitive.py)   | `CompetitiveStage`                              | 多工具并行竞争 Stage，择优返回最佳结果             |
+-| [`registry.py`](../src/negentropy/perceives/pipeline/registry.py)         | `@register_tool`                                | 装饰器式全局工具注册表，按名称注册、获取和列举工具 |
+-| [`scheduler.py`](../src/negentropy/perceives/pipeline/scheduler.py)       | `StageScheduler`                                | Stage 调度器，支持降级模式与竞争模式               |
+-| [`orchestrator.py`](../src/negentropy/perceives/pipeline/orchestrator.py) | `PipelineOrchestrator`                          | Pipeline 编排器，串联多个 Stage 并支持并行组       |
+-| [`models.py`](../src/negentropy/perceives/pipeline/models.py)             | 数据模型                                        | 所有 Stage 间传递的 dataclass 定义                 |
+-| [`convenience.py`](../src/negentropy/perceives/pipeline/convenience.py)   | `run_pdf_pipeline()` / `run_webpage_pipeline()` | 高级便捷 API，屏蔽编排细节                         |
++| [`base.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/base.py)                 | `Stage` / `StageResult` / `StageTool`           | Stage 基类、执行结果包装与工具协议（鸭子类型）     |
++| `competitive.py`   | `CompetitiveStage`                              | 多工具并行竞争 Stage，择优返回最佳结果             |
++| [`registry.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/registry.py)         | `@register_tool`                                | 装饰器式全局工具注册表，按名称注册、获取和列举工具 |
++| [`scheduler.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/scheduler.py)       | `StageScheduler`                                | Stage 调度器，支持降级模式与竞争模式               |
++| [`orchestrator.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/orchestrator.py) | `PipelineOrchestrator`                          | Pipeline 编排器，串联多个 Stage 并支持并行组       |
++| `models.py`             | 数据模型                                        | 所有 Stage 间传递的 dataclass 定义                 |
++| [`convenience.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/convenience.py)   | `run_pdf_pipeline()` / `run_webpage_pipeline()` | 高级便捷 API，屏蔽编排细节                         |
+ 
+ ### 架构总览
+ 
+@@ -146,7 +146,7 @@ WebPage 转 Markdown 管线包含 12 个 Stage，其中 S6 - S9 为并行组：
+ 
+ ### 配置驱动
+ 
+-Pipeline 的 Stage 配置完全由 [`config.default.yaml`](../src/negentropy/perceives/config.default.yaml) 中的 `pipeline:` 节驱动，支持：
++Pipeline 的 Stage 配置完全由 [`config.default.yaml`](../../../apps/negentropy-perceives/src/negentropy/perceives/config.default.yaml) 中的 `pipeline:` 节驱动，支持：
+ 
+ - **Stage 级配置**：每个 Stage 的候选工具列表、rank 排序、`enabled` 开关、`competition_mode` 标志
+ - **竞争参数**：`max_concurrent`（最大并行数）、`timeout`（单工具超时）、`judge`（LLM 评审配置）
+@@ -157,7 +157,7 @@ Pipeline 的 Stage 配置完全由 [`config.default.yaml`](../src/negentropy/per
+ 
+ ### 网页抓取引擎
+ 
+-[`src/negentropy/perceives/scraping/engine.py`](../src/negentropy/perceives/scraping/engine.py) 中的 `WebScraper` 作为门面类，持有两个活跃后端实例并通过方法分发进行路由：
++[`src/negentropy/perceives/scraping/engine.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/scraping/engine.py) 中的 `WebScraper` 作为门面类，持有两个活跃后端实例并通过方法分发进行路由：
+ 
+ | 后端     | 类                | 技术栈                      | 状态                     |
+ | -------- | ----------------- | --------------------------- | ------------------------ |
+@@ -165,13 +165,13 @@ Pipeline 的 Stage 配置完全由 [`config.default.yaml`](../src/negentropy/per
+ | Selenium | `SeleniumScraper` | Chrome WebDriver + headless | ✅ 可用                   |
+ | Scrapy   | —                 | 路由至 HttpScraper          | ⚠️ 已禁用（reactor 冲突） |
+ 
+-> 内容提取逻辑独立封装于 [`scraping/content_extraction/`](../src/negentropy/perceives/scraping/content_extraction/) 子目录，提供默认提取、BS4 配置提取和 Selenium 配置提取三种策略。
++> 内容提取逻辑独立封装于 [`scraping/content_extraction/`](../../../apps/negentropy-perceives/src/negentropy/perceives/scraping/content_extraction/) 子目录，提供默认提取、BS4 配置提取和 Selenium 配置提取三种策略。
+ 
+ **自动选择逻辑**（`method="auto"` 时）：若 `settings.enable_javascript` 或 `wait_for_element` 为真则选 Selenium，否则选 HttpScraper。
+ 
+ ### 反检测抓取引擎
+ 
+-[`src/negentropy/perceives/scraping/anti_detection.py`](../src/negentropy/perceives/scraping/anti_detection.py) 中的 `AntiDetectionScraper` 提供两种隐身后端：
++[`src/negentropy/perceives/scraping/anti_detection.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/scraping/anti_detection.py) 中的 `AntiDetectionScraper` 提供两种隐身后端：
+ 
+ - **Selenium 隐身**：基于 `undetected-chromedriver`，覆盖 `navigator.webdriver` 属性、伪装插件/语言信息
+ - **Playwright 隐身**：注入 stealth 脚本，规避 Canvas/WebGL 指纹检测
+@@ -180,16 +180,16 @@ Pipeline 的 Stage 配置完全由 [`config.default.yaml`](../src/negentropy/per
+ 
+ ### PDF 处理引擎
+ 
+-[`src/negentropy/perceives/pdf/`](../src/negentropy/perceives/pdf/) 子包采用多引擎架构，支持 LLM 智能编排：
++[`src/negentropy/perceives/pdf/`](../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/) 子包采用多引擎架构，支持 LLM 智能编排：
+ 
+-- **[`PDFProcessor`](../src/negentropy/perceives/pdf/processor.py)**：主处理器，支持 `auto`/`pymupdf`/`pypdf`/`docling`/`opendataloader`/`mineru`/`marker`/`smart` 八种方法。`auto` 模式按降级链动态选择首个可用引擎
+-- **[`DoclingEngine`](../src/negentropy/perceives/pdf/docling_engine.py)**：AI 布局分析引擎，基于 [Docling](https://github.com/DS4SD/docling)，提供 TableFormer 表格结构识别、代码检测和公式提取（可选依赖）
+-- **[`OpenDataLoaderEngine`](../src/negentropy/perceives/pdf/engines/opendataloader.py)**：CPU-only / 全元素 bounding box 引擎，基于 [OpenDataLoader PDF](https://github.com/opendataloader-project/opendataloader-pdf)，Apache-2.0 许可证，XY-Cut++ 阅读顺序，Tagged PDF 原生结构支持（可选依赖，需 Java 11+）
+-- **[`MinerUEngine`](../src/negentropy/perceives/pdf/mineru_engine.py)**：深度学习文档结构分析引擎，擅长学术论文与多栏排版、公式与表格提取（可选依赖）
+-- **[`MarkerEngine`](../src/negentropy/perceives/pdf/marker_engine.py)**：基于 Nougat 模型的学术文档转换引擎，保留公式与结构化排版（可选依赖，GPL-3.0 许可证需确认）
+-- **[`EnhancedPDFProcessor`](../src/negentropy/perceives/pdf/enhanced.py)**：增强处理器，提取图像（保存文件 + base64）、识别表格（管道符/制表符/空格分隔模式匹配）、检测 LaTeX 数学公式
+-- **[`LLMOrchestrator`](../src/negentropy/perceives/pdf/llm_orchestrator.py)**：LLM 编排中枢（`method="smart"`），三阶段流水线协调多引擎并行处理并择优融合（可选依赖 `litellm`）
+-- **[`LLMClient`](../src/negentropy/perceives/pdf/llm_client.py)**：LiteLLM 客户端封装，支持 OpenAI GPT 等模型
++- **[`PDFProcessor`](../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/processor.py)**：主处理器，支持 `auto`/`pymupdf`/`pypdf`/`docling`/`opendataloader`/`mineru`/`marker`/`smart` 八种方法。`auto` 模式按降级链动态选择首个可用引擎
++- **[`DoclingEngine`](../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/docling_engine.py)**：AI 布局分析引擎，基于 [Docling](https://github.com/DS4SD/docling)，提供 TableFormer 表格结构识别、代码检测和公式提取（可选依赖）
++- **[`OpenDataLoaderEngine`](../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/opendataloader.py)**：CPU-only / 全元素 bounding box 引擎，基于 [OpenDataLoader PDF](https://github.com/opendataloader-project/opendataloader-pdf)，Apache-2.0 许可证，XY-Cut++ 阅读顺序，Tagged PDF 原生结构支持（可选依赖，需 Java 11+）
++- **[`MinerUEngine`](../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/mineru_engine.py)**：深度学习文档结构分析引擎，擅长学术论文与多栏排版、公式与表格提取（可选依赖）
++- **[`MarkerEngine`](../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/marker_engine.py)**：基于 Nougat 模型的学术文档转换引擎，保留公式与结构化排版（可选依赖，GPL-3.0 许可证需确认）
++- **[`EnhancedPDFProcessor`](../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/enhanced.py)**：增强处理器，提取图像（保存文件 + base64）、识别表格（管道符/制表符/空格分隔模式匹配）、检测 LaTeX 数学公式
++- **[`LLMOrchestrator`](../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/llm_orchestrator.py)**：LLM 编排中枢（`method="smart"`），三阶段流水线协调多引擎并行处理并择优融合（可选依赖 `litellm`）
++- **[`LLMClient`](../../../apps/negentropy-perceives/src/negentropy/perceives/pdf/llm_client.py)**：LiteLLM 客户端封装，支持 OpenAI GPT 等模型
+ 
+ #### 引擎降级链
+ 
+@@ -213,7 +213,7 @@ Pipeline 的 Stage 配置完全由 [`config.default.yaml`](../src/negentropy/per
+ 
+ ### Markdown 转换器
+ 
+-[`src/negentropy/perceives/markdown/converter.py`](../src/negentropy/perceives/markdown/converter.py) 中的 `MarkdownConverter` 包装 Microsoft [MarkItDown](https://github.com/microsoft/markitdown) 库，附加预处理和后处理流水线：
++[`src/negentropy/perceives/markdown/converter.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/markdown/converter.py) 中的 `MarkdownConverter` 包装 Microsoft [MarkItDown](https://github.com/microsoft/markitdown) 库，附加预处理和后处理流水线：
+ 
+ - **预处理**：移除导航栏/广告/脚本、解析相对 URL、提取主要内容区域
+ - **后处理**：表格对齐、代码块语言检测、排版优化、图片 data URI 嵌入
+@@ -221,7 +221,7 @@ Pipeline 的 Stage 配置完全由 [`config.default.yaml`](../src/negentropy/per
+ 
+ ### 表单处理器
+ 
+-[`src/negentropy/perceives/scraping/form_handler.py`](../src/negentropy/perceives/scraping/form_handler.py) 中的 `FormHandler` 支持 Selenium 和 Playwright 双后端（通过 `hasattr(driver_or_page, "fill")` 检测），处理文本输入、下拉选择、复选框/单选框、文件上传和表单提交。
++[`src/negentropy/perceives/scraping/form_handler.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/scraping/form_handler.py) 中的 `FormHandler` 支持 Selenium 和 Playwright 双后端（通过 `hasattr(driver_or_page, "fill")` 检测），处理文本输入、下拉选择、复选框/单选框、文件上传和表单提交。
+ 
+ ### 请求处理流程
+ 
+@@ -235,9 +235,9 @@ Pipeline 的 Stage 配置完全由 [`config.default.yaml`](../src/negentropy/per
+ 
+ | 组件             | 文件                                                                     | 实现方式                                                                                 |
+ | ---------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+-| `RateLimiter`    | [`infra/resilience.py`](../src/negentropy/perceives/infra/resilience.py) | 时间间隔限速器：记录上次请求时间，间隔不足时 `asyncio.sleep`                             |
+-| `RetryManager`   | [`infra/resilience.py`](../src/negentropy/perceives/infra/resilience.py) | 指数退避重试：`base_delay × backoff_factor^attempt`（全局配置：max=3, factor=2.0）       |
+-| `record_error()` | [`tools/_registry.py`](../src/negentropy/perceives/tools/_registry.py)   | 字符串匹配分类器：按关键字匹配为 timeout/connection/not_found/forbidden/anti_bot/unknown |
++| `RateLimiter`    | [`infra/resilience.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/infra/resilience.py) | 时间间隔限速器：记录上次请求时间，间隔不足时 `asyncio.sleep`                             |
++| `RetryManager`   | [`infra/resilience.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/infra/resilience.py) | 指数退避重试：`base_delay × backoff_factor^attempt`（全局配置：max=3, factor=2.0）       |
++| `record_error()` | [`tools/_registry.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/tools/_registry.py)   | 字符串匹配分类器：按关键字匹配为 timeout/connection/not_found/forbidden/anti_bot/unknown |
+ 
+ ### 缓存流程
+ 
+@@ -251,7 +251,7 @@ Pipeline 的 Stage 配置完全由 [`config.default.yaml`](../src/negentropy/per
+ 
+ ## 配置系统
+ 
+-[`src/negentropy/perceives/config.py`](../src/negentropy/perceives/config.py) 基于 `pydantic-settings` 的 `BaseSettings` 实现：
++[`src/negentropy/perceives/config.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/config.py) 基于 `pydantic-settings` 的 `BaseSettings` 实现：
+ 
+ `NegentropyPerceivesSettings` 使用 `NEGENTROPY_PERCEIVES_` 前缀自动映射环境变量，实例冻结（immutable）。配置层级（优先级递增）：内置默认(config.default.yaml) → 用户 YAML(~/.negentropy/) → 环境变量 → -c 显式配置(最高)。
+ 
+@@ -259,7 +259,7 @@ Pipeline 的 Stage 配置完全由 [`config.default.yaml`](../src/negentropy/per
+ 
+ ## SDK 层
+ 
+-[`src/negentropy/perceives/sdk.py`](../src/negentropy/perceives/sdk.py) 提供 Python 异步 SDK 门面，允许外部代码以编程方式调用 Negentropy Perceives 服务：
++[`src/negentropy/perceives/sdk.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/sdk.py) 提供 Python 异步 SDK 门面，允许外部代码以编程方式调用 Negentropy Perceives 服务：
+ 
+ - **`NegentropyPerceivesClient`**：高级异步客户端，基于 FastMCP `StreamableHttpTransport` 封装
+ - **异常体系**：`NegentropyPerceivesError` → `NegentropyPerceivesConnectionError` / `NegentropyPerceivesToolError`
+@@ -272,9 +272,9 @@ Pipeline 的 Stage 配置完全由 [`config.default.yaml`](../src/negentropy/per
+ 
+ | 模块                                                                     | 类/函数                        | 功能                                                             |
+ | ------------------------------------------------------------------------ | ------------------------------ | ---------------------------------------------------------------- |
+-| [`infra/parsing.py`](../src/negentropy/perceives/infra/parsing.py)       | `URLValidator` / `TextCleaner` | URL 校验/规范化、文本清理、邮箱/电话提取                         |
+-| [`config.py`](../src/negentropy/perceives/config.py)                     | `ConfigValidator`              | 提取配置字典校验（已合并至 config 模块）                         |
+-| [`scraping/browser.py`](../src/negentropy/perceives/scraping/browser.py) | `build_chrome_options()`       | 共享 Chrome 选项构建器（User-Agent、headless、proxy 等统一配置） |
++| [`infra/parsing.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/infra/parsing.py)       | `URLValidator` / `TextCleaner` | URL 校验/规范化、文本清理、邮箱/电话提取                         |
++| [`config.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/config.py)                     | `ConfigValidator`              | 提取配置字典校验（已合并至 config 模块）                         |
++| [`scraping/browser.py`](../../../apps/negentropy-perceives/src/negentropy/perceives/scraping/browser.py) | `build_chrome_options()`       | 共享 Chrome 选项构建器（User-Agent、headless、proxy 等统一配置） |
+ 
+ ## 公共导入路径
+ 
+diff --git a/docs/reference/perceives/issue.md b/docs/reference/perceives/issue.md
+index 3e449273a..95d387aa7 100644
+--- a/docs/reference/perceives/issue.md
++++ b/docs/reference/perceives/issue.md
+@@ -49,7 +49,7 @@ title: "Issue 处理档案"
+   避免 stage 直接 `init_kwargs={}` 导致 worker 端缓存 miss 与配置不可观测；
+ - 新增 Stage 短路特征：仅扩展 `ProfileAwareSelector.SKIPPABLE_STAGES_BY_FEATURE`
+   并补对应空 `*Output` 占位（见
+-  [pipeline/orchestrator.py:_empty_output_for_stage](../src/negentropy/perceives/pipeline/orchestrator.py)）；
++  [pipeline/orchestrator.py:_empty_output_for_stage](../../../apps/negentropy-perceives/src/negentropy/perceives/pipeline/orchestrator.py)）；
+ - 新增 selector 规则**必须**带审计 metadata（`selector_decision` 字段）；
+ - Marker MPS 是 opt-in（GPL-3.0 + text detection 上游警告），默认仍 CPU，
+   启用前在样本扫描 PDF 上验证输出无丢字。
+@@ -77,13 +77,13 @@ title: "Issue 处理档案"
+ 
+ ### 根因
+ 
+-1. [src/negentropy/perceives/markdown/html_preprocessor.py](../src/negentropy/perceives/markdown/html_preprocessor.py) 第 115-119 行（剥离 `class`/`style`）在去除 style 时同时丢弃了 `style="width:Xpx"` 中的尺寸信息。
++1. [src/negentropy/perceives/markdown/html_preprocessor.py](../../../apps/negentropy-perceives/src/negentropy/perceives/markdown/html_preprocessor.py) 第 115-119 行（剥离 `class`/`style`）在去除 style 时同时丢弃了 `style="width:Xpx"` 中的尺寸信息。
+ 2. MarkItDown 内部基于 markdownify，`convert_img` 永远输出 `![alt](src)`，硬性丢弃 HTML 属性 `width`/`height`<sup>[[1]](#ref-markdownify-img)</sup>。
+ 3. CommonMark 无原生图片尺寸语法<sup>[[2]](#ref-commonmark-images)</sup>；GitHub/Notion/飞书/VSCode 均接受内嵌 HTML `<img>` 作为事实标准（CommonMark spec § 4.6 允许 HTML blocks）<sup>[[3]](#ref-commonmark-html-blocks)</sup>。
+ 
+ ### 处理方式
+ 
+-引入“占位符 + 后处理还原”模式（复用 [formatter.py](../src/negentropy/perceives/markdown/formatter.py) 已有的 `_protect_code_blocks`/`_restore_code_blocks` 思路）：
++引入“占位符 + 后处理还原”模式（复用 [formatter.py](../../../apps/negentropy-perceives/src/negentropy/perceives/markdown/formatter.py) 已有的 `_protect_code_blocks`/`_restore_code_blocks` 思路）：
+ 
+ - **`html_preprocessor.py` 新增** `ImgDimensionRegistry`、`_extract_img_dimensions`、`_register_img_placeholders`：在 `_convert_media_elements` 之后、style 剥离之前遍历 `<img>`，对带尺寸的图片登记 sentinel 并以 `NavigableString(sentinel)` 替换原节点；sentinel 采用 `XIMGPLACEHOLDER<32 hex>ENDX` 纯字母数字格式，规避 markdownify 默认开启的 `escape_asterisks`/`escape_underscores`<sup>[[4]](#ref-markdownify-escape)</sup>。
+ - **`formatter.py` 新增** `_restore_image_placeholders` + `preserve_image_dimensions` 开关（默认 `True`）：在 `_basic_cleanup` 之后（避免其 `re.sub(r'\s+style="[^"]*"', "", ...)` 误清）、`_restore_code_blocks` 之前把 sentinel 还原为 `<img src=".." alt=".." [title=".."] [width="X"] [height="Y"] style="max-width:100%;height:auto;" />`，所有文本属性经 `html.escape(quote=True)` 实体化；`style="max-width:100%;height:auto;"` 始终输出以兼顾源尺寸与窄屏自适应（W3C 推荐响应式图片 pattern<sup>[[5]](#ref-whatwg-img)</sup>）。
+@@ -95,9 +95,9 @@ title: "Issue 处理档案"
+ ### 后续防范
+ 
+ - 任何会改变 MarkItDown 输出形态的预处理改造，必须验证“sentinel 字面量穿透 markdownify”一项（覆盖 `*_` 转义、HTML inline 嵌套、`<a><img>` 包装三种典型路径）。
+-- 修改 [formatter.py](../src/negentropy/perceives/markdown/formatter.py) `_basic_cleanup` 中的属性剥离正则时，需评估对内嵌 HTML `<img>` 的副作用；当前策略是**先 cleanup 再还原**，回避耦合。
++- 修改 [formatter.py](../../../apps/negentropy-perceives/src/negentropy/perceives/markdown/formatter.py) `_basic_cleanup` 中的属性剥离正则时，需评估对内嵌 HTML `<img>` 的副作用；当前策略是**先 cleanup 再还原**，回避耦合。
+ - 新增 `formatting_options` 开关时遵循“**新行为默认开**，回滚靠 `formatting_options={"...": False}`”的现行约定。
+-- 新增图片相关后处理 pass 时，必须同时考虑 Markdown 语法 `![alt](url)` 与 HTML 语法 `<img>` 两种形式，避免 [image_embedder.py](../src/negentropy/perceives/markdown/image_embedder.py) 这类只匹配前者的历史正则导致功能盲区。
++- 新增图片相关后处理 pass 时，必须同时考虑 Markdown 语法 `![alt](url)` 与 HTML 语法 `<img>` 两种形式，避免 [image_embedder.py](../../../apps/negentropy-perceives/src/negentropy/perceives/markdown/image_embedder.py) 这类只匹配前者的历史正则导致功能盲区。
+ 
+ ### 同类问题影响与注意事项
+ 
+@@ -149,7 +149,7 @@ engine_worker.docling.utils.accelerator_utils: MPS is not available in the syste
+ - **Docling MPS 策略**：`DoclingEngine` 在 `device=mps` 且 `pdf.docling_mps_enrichment=granite_mlx` 时，将 `code_formula_options` 切换为 `CodeFormulaVlmOptions.from_preset("granite_docling", engine_options=MlxVlmEngineOptions())`。
+ - **显式失败**：若策略要求 `granite_mlx` 但环境缺少 `mlx-vlm`，抛出 `DoclingMpsMlxUnavailableError`，提示执行 `uv sync --python 3.13 --extra docling-mlx`，不再让 Docling 静默 CPU。
+ - **回退开关**：新增 `pdf.docling_mps_enrichment`，默认 `granite_mlx`；设置为 `disable` 时关闭 Docling code/formula enrichment，让 MinerU/后处理兜底。
+-- **依赖建模**：新增 `docling-mlx` extra，并在 [pyproject.toml](../pyproject.toml) 中声明它与 `marker` / `all-engines` 冲突；保留 Marker 单独 extra 可用。
++- **依赖建模**：新增 `docling-mlx` extra，并在 [pyproject.toml](../../../apps/negentropy-perceives/pyproject.toml) 中声明它与 `marker` / `all-engines` 冲突；保留 Marker 单独 extra 可用。
+ - **预热复用运行时路径**：`perceives prefetch-models --engines docling` 改为调用 `DoclingEngine()._get_converter()`，覆盖 Granite Docling MLX 模型预热。
+ 
+ ### 后续防范
+@@ -205,7 +205,7 @@ Internal error: directory mismatch for directory ".../anthropics/claude-code-act
+ 
+ ### 处理方式
+ 
+-在 [.github/workflows/review.yml](../.github/workflows/review.yml) 的 `Run Claude PR review` 前增加两段防护：
++在 .github/workflows/review.yml 的 `Run Claude PR review` 前增加两段防护：
+ 
+ 1. `Validate Anthropic API key`：调用 Anthropic `/v1/models` 做认证预检，仅当 HTTP 200 时继续执行 Claude action；否则写 Step Summary 并跳过自动审查，避免 action 发布 sticky error comment。
+ 2. `Prepare Claude trusted config restore`：处理 `CLAUDE.md` symlink 快照问题。
+@@ -259,12 +259,12 @@ python-multipart 0.0.26  CVE-2026-42561 0.0.27
+ 
+ ### 处理方式
+ 
+-最小依赖升级：仅执行 `uv lock --upgrade-package pip --upgrade-package python-multipart`，更新 [uv.lock](../uv.lock) 中两个受影响包：
++最小依赖升级：仅执行 `uv lock --upgrade-package pip --upgrade-package python-multipart`，更新 [uv.lock](../../../apps/negentropy-perceives/uv.lock) 中两个受影响包：
+ 
+ - `pip 26.0.1 -> 26.1.1`
+ - `python-multipart 0.0.26 -> 0.0.27`
+ 
+-同步清理 [.github/workflows/ci.yml](../.github/workflows/ci.yml) 中过期的 `CVE-2026-3219` ignore 项；该漏洞已随 `pip` 升级脱离当前锁文件，不应继续作为静默豁免保留。
++同步清理 .github/workflows/ci.yml 中过期的 `CVE-2026-3219` ignore 项；该漏洞已随 `pip` 升级脱离当前锁文件，不应继续作为静默豁免保留。
+ 
+ ### 后续防范
+ 
+diff --git a/docs/reference/perceives/user-guide.md b/docs/reference/perceives/user-guide.md
+index c410eb74c..d49a2174b 100644
+--- a/docs/reference/perceives/user-guide.md
++++ b/docs/reference/perceives/user-guide.md
+@@ -95,6 +95,32 @@ uv run --env NEGENTROPY_PERCEIVES_ENABLE_JAVASCRIPT=true \
+ 
+ > 全部环境变量配置项见[环境变量完整参考](#环境变量完整参考)。
+ 
++### 命令行转换
++
++```bash
++# 单篇：正文写进 -o 指的文件，正文引用的图放在旁边的 images/
++uv run perceives parse-pdf paper.pdf -o out/paper.md
++
++# 指定引擎与页码：页码从 0 起，结束页不算在内（marker 不支持页码范围）
++uv run perceives parse-pdf paper.pdf -m mineru --page-start 0 --page-end 5 -o out/paper.md
++
++# 批量：结果写进 -o 目录里的 results.md，内容默认是 JSON（-f markdown 改成 Markdown）
++uv run perceives parse-pdfs a.pdf b.pdf -o out
++
++# 交给另一台机器上的服务转换
++uv run perceives parse-pdf paper.pdf --remote http://host:2992/mcp -o out/paper.md
++```
++
++`--method` 可取的值与含义见 [parse_pdf_to_markdown](#5-parse_pdf_to_markdown--pdf-转-markdown)，默认 `auto`。
++
++转不出来时：
++
++- 退出码 1，末尾一行写明原因：引擎失败带上错误输出末尾、超时或没有产出，页码超出范围写明全文几页，正文为空会提示可能是扫描件或空白页。`--remote` 连不上、参数被拒、对方没回结构化结果时也是一句原因。
++- `parse-pdf` 这时不写 `-o` 指的文件，也不搬图，原有内容保持原样。
++- `parse-pdfs` 有一份失败就退出码 1：成功的照写，失败的逐份列出原因；一份都没转出来就不写文件。
++
++`--remote` 的图按 `resource_uri` 从对方取回写进 `images/`，不读对方给的任何本机路径。服务端只给 `mineru` 与 `auto` 的图交地址，配 `docling`、`marker`、`pymupdf`、`pypdf` 时图取不回来，命令会点名是哪几张，正文照写。`parse-pdfs` 不搬图。
++
+ ### 代码质量检查
+ 
+ > 基础 Ruff / MyPy / Pre-commit 命令见[开发指南 · 代码质量保障](./development.md#代码质量保障)
+@@ -819,6 +845,8 @@ Negentropy Perceives 提供 **6 个 MCP 工具**，分布在 3 个领域模块
+ }
+ ```
+ 
++**失败时**：回 `success: false`，`error` 写原因。点名的引擎自己失败（错误输出末尾、超时、没有产出、正文为空各说各的）不会换别的引擎重试，`auto` 才会换下一个。页码超出范围（写明全文几页）、正文去掉空白后为空，同样算失败。
++
+ > **引擎门控**：`docling_enabled`、`opendataloader_enabled`、`mineru_enabled`、`marker_enabled` 四个环境变量控制各引擎的可用性（默认均为 `true`）。未安装对应依赖的引擎会自动跳过（`is_available()` 检测），不会报错；如需在已安装环境下显式禁用某引擎，可通过环境变量或 YAML 覆盖为 `false`。
+ 
+ #### 启用 PDF 引擎（Docling / OpenDataLoader / MinerU / Marker / PyMuPDF）
+@@ -863,7 +891,7 @@ YAML 采用深度合并（深层差异覆盖），仅显式列出的 Stage 行
+ 
+ ### 6. parse_pdfs_to_markdown — 批量 PDF 转 Markdown
+ 
+-并发处理多个 PDF 文档的 Markdown 转换。参数与单文件工具基本一致，将 `pdf_source` 替换为 `pdf_sources` 列表即可。
++逐份转换多个 PDF，每一项与单篇工具的返回一致（正文、失败原因、`image_assets`）。参数与单文件工具基本一致，将 `pdf_source` 替换为 `pdf_sources` 列表即可。`timeout` 整批共用（默认 900 秒），到点时已转完的结果保留，其余各项写超时原因。
+ 
+ **使用示例：**
+ 
+@@ -891,7 +919,8 @@ YAML 采用深度合并（深层差异覆盖），仅显式列出的 Stage 行
+   "failed_count": 1,
+   "results": [
+     {"success": true, "pdf_source": "https://example.com/doc1.pdf", "content": "...", "page_count": 10, "word_count": 1500},
+-    {"success": true, "pdf_source": "/local/path/doc2.pdf", "content": "...", "page_count": 25, "word_count": 5000}
++    {"success": true, "pdf_source": "/local/path/doc2.pdf", "content": "...", "page_count": 25, "word_count": 5000},
++    {"success": false, "pdf_source": "https://example.com/doc3.pdf", "error": "正文是空的：所选页面可能是扫描件或空白页，没有可提取的文字"}
+   ],
+   "total_pages": 35,
+   "total_word_count": 6500,
+@@ -899,6 +928,8 @@ YAML 采用深度合并（深层差异覆盖），仅显式列出的 Stage 行
+ }
+ ```
+ 
++顶层 `success` 只表示批量跑完了，有没有失败看 `failed_count` 和每一项的 `success`、`error`。
++
+ ## API 编程接口
+ 
+ ### Python SDK
+diff --git a/docs/reference/perceives/zh-CN/README.md b/docs/reference/perceives/zh-CN/README.md
+index c8bd835f2..119f1cd78 100644
+--- a/docs/reference/perceives/zh-CN/README.md
++++ b/docs/reference/perceives/zh-CN/README.md
+@@ -158,7 +158,7 @@ asyncio.run(perceive_world())
+ | [用户指南](../user-guide.md)   | 6 个工具参数详解、MCP Server 配置、SDK 接口、高级场景 | 所有用户        |
+ | [架构设计](../framework.md)    | 5 层架构、Pipeline 编排、引擎降级链、Smart 模式       | 架构师 / 贡献者 |
+ | [开发指南](../development.md)  | 环境搭建、测试体系、CI/CD、PR 规范                    | 开发者          |
+-| [更新日志](../../CHANGELOG.md) | 版本历史与变更记录                                    | 所有人          |
++| [更新日志](../../../../apps/negentropy-perceives/CHANGELOG.md) | 版本历史与变更记录                                    | 所有人          |
+ 
+ </center>
+ 

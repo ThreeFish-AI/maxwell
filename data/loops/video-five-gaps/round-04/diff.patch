@@ -1,0 +1,4119 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 625eda7..c2c67d9 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
+ 
+ ## [Unreleased]
+ 
++### Added
++
++- **`status` 报归档现状：归档到第几版、那一版是哪天的、之后旁白改了几句**（I-053，PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）：[pipeline.py](scripts/pipeline.py) 的 `status` 每种语言末尾加一行，形如 `归档  v10（2026-03-07），之后旁白改了 2 句`。都现算，不记账：版本号扫归档目录，日期取归档文件的修改时间，句数拿 `deliver` 随最新那一版带出的字幕（一句一条）和现在的旁白按顺序比，改字、新增、删除各算一句。那一版没带字幕就写比不出，不给数字，也不拿别的版本凑：内容仓现有 30 集归档时都没带字幕，眼下都是这一句，以后先跑 `captions` 再归档的集才有句数。没配归档目录、没登记、归档目录不在或没权限读、目录里没找到这一集、字幕读不出，都照实写原因，退出码仍是 0。此前归档到第几版只写在分集总表里，靠人记着更新；换一个新 worktree，③ 到 ⑩ 全是「待产出」，看不出这集早就交付过。查系列、查标题、扫版本用 [deliver.py](scripts/deliver.py) 的同一套；`deliver` 带字幕的规矩也改了：成片之后又改过稿或配过音的，或字幕比配音清单旧的，升版和补档都不带字幕，说明原因；归档现状那几个函数挪到 deliver.py，记点头的脚本也读它。背景见 [台账](docs/.agents/issue.md)。
++- **成文优化加两条用词检查：不用生造词、网络黑话和方言，一样东西全片一个叫法**（I-149，PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）：[05 规格](references/05-prose-refinement.md) 第八节检查表加 Z15 与 Z16，写明这两条出现一处就改，不等命中特征簇；信源自己定义的术语和行业通行的英文术语照用，首次出现时解释一句；画面文字也过这两条，叫法和逐字稿一致；按 [03 规格](references/03-narration.md) 只上角标、不口播的英文专名，不算另一个叫法。上游内容仓为这类词返工过三轮，检查表原来只管句式和空话，成文评审遇到「坏法」「牛马」这类词判不了 REWRITE。[研究文档](docs/research/prose-refinement.md) 的检查表范围同步，[计数测试](tests/test_prose_refinement_spec.py) 改成从 05 的表里现数，以后加条目不用再改测试里的数字。背景见 [台账](docs/.agents/issue.md)。
++- **定视觉锚点之前先看信源里的原理图，看懂后重做成动图**（I-148，PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）：[02 规格](references/02-planning.md) 视觉语言加一条：把信源里讲机制的图找出来逐张打开，看到不读原文也能讲清什么东西从哪到哪、谁先谁后，图里画了出错情况的还要讲清哪一步会出错；挑最能讲清本集机制的几张重做成动图（用代码画的动画，不是 GIF），每张记一行来源、讲清了什么、用在第几幕、哪部分会动，没有就写「无」。版权边界写在同一处：只取图里的原理，不下载、不截图当素材，不贴进片子，也不照描原图；guided-learn 精读产物带来的 archify 图是自己画的，不受这条限制。[06 规格](references/06-storyboard.md) 切镜规则指过去。此前规格只写了不许下载图片，没写该看哪些图、怎么用，画面可以一张原理图都没看过就定稿。背景见 [台账](docs/.agents/issue.md)。
++
++### Changed
++
++- **文案没点头不配音，草渲没点头不终渲，由脚本拦**（I-147，PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）：用户看过以后，用 `pipeline.py approve script|draft --said '<用户原话>'` 记一笔；没记、或者之后又变了，`tts` 和 `render --final` 报错退出，写明变了什么、给用户看哪些文件、点头后跑哪条命令。草集用 edge 出主语言版的不拦，旧集没有记录的照拦。派活时说的话只在两种情况下能给文案点头：点过头的稿子之后只动了用户亲自给的句子；没有记录的旧集，归档后旁白一句没改。机器门逼出来的小改和点头那版比最多 5 句，每句增删改不超过 8 个字且不超过原句一半。`approve script` 和 `status` 把改过的句子逐句列出来。规则见 [02 规格](references/02-planning.md)「停下来给用户看」，背景见 [台账](docs/.agents/issue.md)。
++
+ ## [0.1.0] - 2026-12-20
+ 
+ ### Added
+diff --git a/README.md b/README.md
+index 4fd4cfe..0203319 100644
+--- a/README.md
++++ b/README.md
+@@ -111,8 +111,10 @@ uv run --no-project $T/scripts/scaffold.py --init-workspace $W
+ cd $W
+ uv run --no-project $T/scripts/scaffold.py hello-video --title "你好 vibe-video"
+ 
+-# 3) mini 篇幅调整：把时长预算窗缩到三句话的量级（引擎开箱即 edge 草声）
++# 3) mini 篇幅调整：把时长预算窗缩到三句话的量级（引擎开箱即 edge 草声）；档位写草集，
++#    配音和终渲不用等你点头（正集、大集要，规则见 references/02）
+ sed -i '' -e 's/^target_minutes = .*/target_minutes = [0.1, 2.0]/' "$P/pipeline.toml"
++echo '成本档位: 草集' > "$P/script/planning.md"
+ 
+ # 4) 写 mini 逐字稿（narration.md 是全片单一事实源；`## Pn 幕名` + 一句一行，
+ #    幕标题还会派生为顶部分段章节进度条的段内文字）
+@@ -156,7 +158,7 @@ uv run --no-project $W/scripts/pipeline.py --project $P render
+ uv run --no-project $W/scripts/pipeline.py --project $P qa --video out/draft.mp4 --last-n 2 --check
+ ```
+ 
+-全绿后交付：`captions` 导出 srt/vtt，`render --final` 出 `out/final.mp4`（本文首屏 Demo 即由本流程产出）；`deliver`（`--root` 一次性或 env `VIBE_VIDEO_DELIVER_ROOT` 持久指定归档根）把成片按 `<根>/<系列id>/<标题> vN.mp4` 归档。随时可用 `status`（阶段新鲜度）与 `doctor`（环境自检）定位问题。真实制作的完整清单（信源取证、series.json 登记、概念色设计）见 [references/PIPELINE.md](references/PIPELINE.md)。
++全绿后交付：`captions` 导出 srt/vtt，`render --final` 出 `out/final.mp4`（本文首屏 Demo 即由本流程产出）；`deliver`（`--root` 一次性或 env `VIBE_VIDEO_DELIVER_ROOT` 持久指定归档根）把成片按 `<根>/<系列id>/<标题> vN.mp4` 归档。随时可用 `status`（阶段新鲜度，两处点没点头，以及归档到第几版、之后旁白改了几句）与 `doctor`（环境自检）定位问题。真实制作的完整清单（信源取证、series.json 登记、概念色设计）见 [references/PIPELINE.md](references/PIPELINE.md)。
+ 
+ ## 五、文档地图
+ 
+diff --git a/SKILL.md b/SKILL.md
+index c06b310..f325a23 100644
+--- a/SKILL.md
++++ b/SKILL.md
+@@ -21,12 +21,13 @@ allowed-tools: Read Write Edit Glob Grep Bash
+ | 任务 | 走法 | 先读 |
+ |---|---|---|
+ | 全新制作一集 | 下节「工作流」逐步过门；进阶段前读速查表规格 | 阶段规格 |
+-| GL 精读产物成片 | /guided-learn 产物 → ① C 型冻结快照，后同主流水线 | [01](references/01-source-extraction.md) |
+-| 改稿迭代（已有集改口播） | 只改 `narration.md` → `build` → `check` → `tts` → `render` + `qa`；只改画面跳过 `tts`；交付接工作流第 7 步 | 速查表 ③④⑨ |
+-| 润色成稿（像 AI 写的） | 按 ⑤ 规格四层 pass 原地改稿，事实与句 id 冻结；独立子代理成文评审 → 改动句回 ④ 复核 → `build` → `check`（无分镜时改跑 `check_script.py --pre-tts`） | 速查表 ⑤ |
+-| 出英文版 / 双语 | `pipeline.toml` 声明 `narration.langs = ["zh","en"]` + 句 id 对齐的译稿 `narration.en.md`；tts/render/captions/deliver 加 `--lang en`（build/check 缺省全覆盖） | [PIPELINE.md §五「双语渲染」](references/PIPELINE.md) |
+-| 评审后重配音（本人声音） | 零改稿换声：toml 升 indextts＋填 ref 指纹 → tts --allow-voice-switch --final-voice → render → qa → check → captions → render --final；en 追配独立触发 | [07](references/07-tts-voice.md) |
++| GL 精读产物成片 | /guided-learn 产物 → ① C 型冻结快照，不重新精读，后同主流水线 | [01](references/01-source-extraction.md) |
++| 改稿迭代（已有集改口播） | 只改 `narration.md` → `build` → `check_script.py --pre-tts` → 过 ⑤ 门 → 改分镜 → `tts` → `check` → `render` + `qa` → 过 ⑨ 门 → 接工作流第 7 步；只改画面从 `check` 起 | 速查表 ③④⑤⑨ |
++| 润色成稿（像 AI 写的） | 按 ⑤ 规格四层 pass 原地改稿，事实与句 id 冻结；独立子代理成文评审 → 改动句回 ④ 复核 → 同上行 | 速查表 ⑤ |
++| 出英文版 / 双语 | `pipeline.toml` 声明 `narration.langs = ["zh","en"]` + 句 id 对齐的译稿 `narration.en.md`；tts/render/captions/deliver 加 `--lang en`（build/check 缺省全覆盖）；英文稿给用户看过、点过头才配音，成文评审只管主稿 | [PIPELINE.md §五「双语渲染」](references/PIPELINE.md) |
++| 评审后重配音（本人声音） | 零改稿换声：toml 升 indextts＋填 ref 指纹 → 过 ⑤ 门 → tts --allow-voice-switch --final-voice → 听验 → render → qa → check → 过 ⑨ 门 → 接工作流第 7 步；en 追配独立触发 | [07](references/07-tts-voice.md) |
+ | 交付归档 | 终渲后显式 `deliver`；根路径 `--root`/env `VIBE_VIDEO_DELIVER_ROOT`（一次性/持久，不进 toml） | 速查表 ⑩ |
++| 换会话接手 | `status` 列着两处点没点头、之后变了什么 | [02](references/02-planning.md) |
+ | 环境 / 状态排障 | `pipeline.py doctor`（配置/时序/指纹/TTS/浏览器）/ `status` | [PIPELINE.md §三](references/PIPELINE.md) |
+ | 本 Skill 自身缺陷或改进 | 走 RSI 回路，不顺手改 `$T` | [RSI.md](RSI.md) |
+ 
+@@ -42,8 +43,8 @@ uv run --no-project $T/scripts/scaffold.py --init-workspace <目录>   # 即 $W
+ #    样本指纹可选（首次重配前），写进 $V/refs.toml（刻意不代做）
+ uv run --no-project $T/scripts/scaffold.py <slug> --title "本集标题"
+ 
+-# 3) ①–⑥ 内容层：research/ 取证 → planning.md → narration.md → storyboard.md；
+-#    循环「改稿 → build → check」至零 FAIL
++# 3) ①–⑥ 内容层：research/ 取证 → planning.md → narration.md → 过 ⑤ 门 → storyboard.md；
++#    循环「改稿 → build → check」至零 FAIL；点头用 `approve` 记，没记会拦（见 02）
+ uv run --no-project $T/scripts/pipeline.py --project $P build
+ uv run --no-project $T/scripts/pipeline.py --project $P check
+ 
+@@ -51,22 +52,22 @@ uv run --no-project $T/scripts/pipeline.py --project $P check
+ uv run --no-project $T/scripts/pipeline.py --project $P tts    # 秒级幂等
+ 
+ # 5) ⑧ 场景：$P/video/src/scenes/ 与 Main.tsx 注册表全新撰写；循环至类型零错误
+-#    装依赖先 npm view remotion version 对照最新（规则见 §九）
++#    装依赖先查最新版（PIPELINE §九）
+ cd $P/video && pnpm install && ./node_modules/.bin/tsc --noEmit
+ 
+-# 6) ⑨ 循环「修场景 → render → qa」至零 FAIL，才放行终渲
++# 6) 循环「修 → render → qa」至零 FAIL → 过 ⑨ 门
+ uv run --no-project $T/scripts/pipeline.py --project $P render   # → $P/out/draft.mp4
+ uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.mp4 --last-n 6 --check
+ 
+-# 7) ⑩ 终渲 + 字幕 + 交付（deliver 刻意不串联，须显式执行）
+-uv run --no-project $T/scripts/pipeline.py --project $P render --final
+-uv run --no-project $T/scripts/pipeline.py --project $P captions
++# 7) ⑩ 终渲 + 字幕 + 交付（deliver 刻意不串联，须显式执行；前一条失败就停）
++uv run --no-project $T/scripts/pipeline.py --project $P render --final &&
++uv run --no-project $T/scripts/pipeline.py --project $P captions &&
+ uv run --no-project $T/scripts/pipeline.py --project $P deliver   # → <根>/<系列id>/<标题> vN.mp4
+ ```
+ 
+ ## 十阶段速查
+ 
+-单入口 `pipeline.py`（下表只写子命令；完整形态与 `$W` 薄包装见 PIPELINE §三）。「通过门」列与 [stages.toml](references/stages.toml) 的 `gate` 逐字同源（测试执法）。
++单入口 `pipeline.py`（下表只写子命令；完整形态见 PIPELINE §三）。「通过门」列与 [stages.toml](references/stages.toml) 逐字同源（测试执法）。
+ 
+ | Stage | 做什么 | 规格链接 | 工具/命令 | 通过门 |
+ |---|---|---|---|---|
+@@ -74,11 +75,11 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver   # → <根>/<
+ | ② 策划案 | 受众/结构/钩子候选矩阵/视觉契约（色彩语义） | [02](references/02-planning.md) | —（authored） | planning.md 六节齐 + 钩子候选矩阵 + 档位声明 |
+ | ③ 逐字稿 | `narration.md` ★单一事实源 | [03](references/03-narration.md) | `build` | build_narration.py 通过（narration.json 是派生物） |
+ | ④ 双重校验 | 真实性回溯 + 易懂性 | [04](references/04-verification.md) | `check` | RISKY=0 且 REWRITE=0 |
+-| ⑤ 成文优化 | 四稿按结构→衔接→句子→词句四层 pass 改成人写模样；只改表达不改事实 | [05](references/05-prose-refinement.md) | —（authored；改后 `build` + `check`，无分镜时 `check_script.py --pre-tts`） | 成文评审 REWRITE=0 且改动句复核 RISKY=0、REWRITE=0 |
++| ⑤ 成文优化 | 四稿按结构→衔接→句子→词句四层 pass 改成人写模样；只改表达不改事实 | [05](references/05-prose-refinement.md) | `check_script.py --pre-tts` + `approve script` | 成文评审 REWRITE=0 且改动句复核 RISKY=0、REWRITE=0；用户看过文案、点过头（草集不用） |
+ | ⑥ 分镜表 | 前四列 + 可选 Visual Lock；Morph 见 06 | [06](references/06-storyboard.md) | `check --check-scenes` | beat 覆盖率无缺句（--check-scenes 分镜↔代码互比） |
+ | ⑦ TTS 配音 | edge 草声直配（全程默认）；IndexTTS-2.5 克隆本人点名后升档（manifest 契约一致） | [07](references/07-tts-voice.md) | `tts` / `captions` | edge 草声直行；indextts 另过本人显式授权（--final-voice）+ refs 指纹门 + 试听定档 + ETA 排期 |
+ | ⑧ 场景实现 | 代码动画；动效走 `src/motion/` | [08](references/08-remotion-implementation.md) | 工程内直调 `tsc --noEmit` 与 motion 测试 | tsc --noEmit 零错误 + 七条渲染红线 + 运动层铁律；HF 集 lint 零 error + seek 红线 |
+-| ⑨ 草渲 + 抽帧 QA | 草渲与 Transition/Loop 抽帧 | [09](references/09-render-qa.md) | `render` + `qa` | qa --check 自动体检零 FAIL（含尾幕渐黑必查） |
++| ⑨ 草渲 + 抽帧 QA | 草渲与 Transition/Loop 抽帧 | [09](references/09-render-qa.md) | `render` + `qa` + `approve draft` | qa --check 自动体检零 FAIL（含尾幕渐黑必查）；用户看过草渲、点过头（草集不用） |
+ | ⑩ 终渲 + 交付 | 1080p30 成片 + srt/vtt 字幕 + 按系列/标题 vN 归档；终渲沿用既有音轨（未显式重配即 edge 成片） | [10](references/10-final-render.md) | `render --final` + `captions` + `deliver` | 实测时长落在 pipeline.toml 的预算窗内 |
+ 
+ ## 关键不变量
+@@ -94,9 +95,9 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver   # → <根>/<
+ - **复用边界**：Python 脚本集中共享（SSOT）；Remotion 原语复制不共享——复制源头 `assets/video-skeleton/`，`scaffold.py` 实例化、`verify_skeleton.py` 字节级执法漂移。
+ - **依赖版本策略**：优先最新稳定版（钉版与地板只是快照下限），规则见 PIPELINE §九。
+ - **渲染引擎**：Remotion 缺省、HyperFrames（HF）按系列 opt-in，**系列内固定**（判定见 [路由协议](references/ENGINE-ROUTING.md)）。
+-- **双锚点**：skill 根随安装位置（脚本自 `__file__` 向上找 `SKILL.md`），工作区根由哨兵搜索定位——机制与内容物理分离，互不牵连。
++- **双锚点**：skill 根随安装位置（脚本自 `__file__` 向上找 `SKILL.md`），工作区根由哨兵搜索定位——机制与内容物理分离。
+ - **RSI 纪律**：本 Skill 自身缺陷与改进走 [RSI.md](RSI.md) 回路（登记 ledger → 另起子代理 → G0–G4 门禁 → PR 回流）；制作中 `$T` 机制文件只读（例外仅 ledger 与建模手册候选区两处仅追加），禁顺手改。
+-- **双语对齐**（双语集）：`narration.en.md` 与主稿句 id 1:1（build/check 执法）+ 基线锁防译稿静默失鲜；语言常数只在 `scripts/langs.py`；tts/render/deliver 缺省只跑主语言、显式 `--lang` 才多版本（见 [PIPELINE.md §五「双语渲染」](references/PIPELINE.md)）。
++- **双语对齐**（双语集）：`narration.en.md` 与主稿句 id 1:1（build/check 执法）+ 基线锁防译稿静默失鲜；语言常数只在 `scripts/langs.py`；tts/render/deliver 缺省只跑主语言、显式 `--lang` 才多版本。
+ 
+ ## 运行时陷阱
+ 
+@@ -118,12 +119,10 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver   # → <根>/<
+ | [VOICE-CLONING.md](references/VOICE-CLONING.md) | 部署 IndexTTS、备样、选风格档、配音排障 |
+ | [SERIES-INTRO.md](references/SERIES-INTRO.md) | 做系列片头时 |
+ | [INDEXTTS-2.5-ADVANCED.md](references/INDEXTTS-2.5-ADVANCED.md) | 机制循证、配音调优 |
+-| [RSI.md](RSI.md) | 发现本 Skill 自身缺陷或改进项时 |
+ | [README.md](README.md) | 安装/更新/依赖 |
+ 
+ ## 相邻技能协作
+ 
+-- **Stage ① 信源输入**：有 /guided-learn 产出即 C 型信源直接成片（01「C 型」），不重新精读。
+ - **Stage ⑥/⑧ 图示资产**：架构/流程类图解调 `/archify` 出图，HTML 落 `$W`，`record_archify_all.py` 逐章录成动效素材；句级锚定覆盖门已串联进 `check`；candidate 真源在工作区所在 git 仓库 `docs/diagrams/<slug>/`，`$P/video/public/archify/*.json` 是录制 sidecar 非 candidate——改图须重出 HTML 重录（见 PIPELINE §五）。
+ - **Stage ⑧ 精确 3D 资产**：信源涉机械结构/硬件、示意级几何不够时才装 text-to-cad **cad 单 skill** 出 GLB；安装与宪法见 [08「外部 CAD 资产」](references/08-remotion-implementation.md)。
+ - **Stage ⑦ 配音**住 [vibe-tts](https://github.com/ThreeFish-AI/vibe-tts)（缺位大声退出）；单段文本转 mp3 直接 `/vibe-tts`。
+diff --git a/assets/hyperframes-skeleton/README.md.tmpl b/assets/hyperframes-skeleton/README.md.tmpl
+index 4994fe4..b40806f 100644
+--- a/assets/hyperframes-skeleton/README.md.tmpl
++++ b/assets/hyperframes-skeleton/README.md.tmpl
+@@ -32,7 +32,8 @@ uv run --no-project $T/scripts/source_ledger.py --project $P verify
+ uv run --no-project $T/scripts/pipeline.py --project $P build
+ uv run --no-project $T/scripts/pipeline.py --project $P check --check-scenes
+ 
+-# ③ 配音（参数全部取自 pipeline.toml，勿在命令行另写 --style/--ref）
++# ③ 配音（先过 ⑤ 门：用户点了头才配，见 $T/references/02-planning.md「停下来给用户看」）
++#    参数全部取自 pipeline.toml，勿在命令行另写 --style/--ref
+ uv run --no-project $T/scripts/pipeline.py --project $P tts --plan   # 排期对账
+ uv run --no-project $T/scripts/pipeline.py --project $P tts
+ 
+@@ -42,10 +43,10 @@ uv run --no-project $T/scripts/pipeline.py --project $P render
+ uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.mp4 --scene P1 --check   # 按幕体检，逐幕各跑一次
+ uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.mp4 --last-n 6 --check   # 尾幕渐黑必查
+ 
+-# ⑤ 交付
+-uv run --no-project $T/scripts/pipeline.py --project $P captions
+-uv run --no-project $T/scripts/pipeline.py --project $P render --final
+-uv run --no-project $T/scripts/pipeline.py --project $P deliver
++# ⑤ 交付（先过 ⑨ 门；三条连跑，前一条失败后面就不跑）。归档可选，根 = --root 一次性 或 env VIBE_VIDEO_DELIVER_ROOT 持久，不进 toml
++uv run --no-project $T/scripts/pipeline.py --project $P render --final &&
++  uv run --no-project $T/scripts/pipeline.py --project $P captions &&
++  uv run --no-project $T/scripts/pipeline.py --project $P deliver
+ ```
+ 
+ ## 内容修改守则
+diff --git a/assets/video-skeleton/README.md.tmpl b/assets/video-skeleton/README.md.tmpl
+index 55e4a2a..78b5445 100644
+--- a/assets/video-skeleton/README.md.tmpl
++++ b/assets/video-skeleton/README.md.tmpl
+@@ -28,7 +28,8 @@ uv run --no-project $T/scripts/source_ledger.py --project $P verify
+ uv run --no-project $T/scripts/pipeline.py --project $P build
+ uv run --no-project $T/scripts/pipeline.py --project $P check --check-scenes
+ 
+-# ③ 配音（参数全部取自 pipeline.toml，勿在命令行另写 --style/--ref）
++# ③ 配音（先过 ⑤ 门：用户点了头才配，见 $T/references/02-planning.md「停下来给用户看」）
++#    参数全部取自 pipeline.toml，勿在命令行另写 --style/--ref
+ uv run --no-project $T/scripts/pipeline.py --project $P tts --plan   # 排期对账
+ uv run --no-project $T/scripts/pipeline.py --project $P tts          # 长跑，建议 nohup
+ 
+@@ -38,11 +39,10 @@ cd - && uv run --no-project $T/scripts/pipeline.py --project $P render
+ uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.mp4 --check
+ uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.mp4 --last-n 6 --check   # 尾幕渐黑必查（--video 按工程目录解析）
+ 
+-# ⑤ 交付
+-uv run --no-project $T/scripts/pipeline.py --project $P captions
+-uv run --no-project $T/scripts/pipeline.py --project $P render --final
+-# 交付归档（可选；根 = --root 一次性 或 env VIBE_VIDEO_DELIVER_ROOT 持久，机器属性不进 toml）
+-uv run --no-project $T/scripts/pipeline.py --project $P deliver
++# ⑤ 交付（先过 ⑨ 门；三条连跑，前一条失败后面就不跑）。归档可选，根 = --root 一次性 或 env VIBE_VIDEO_DELIVER_ROOT 持久，不进 toml
++uv run --no-project $T/scripts/pipeline.py --project $P render --final &&
++  uv run --no-project $T/scripts/pipeline.py --project $P captions &&
++  uv run --no-project $T/scripts/pipeline.py --project $P deliver
+ ```
+ 
+ ## 内容修改守则
+diff --git a/assets/video-skeleton/video/package.json.tmpl b/assets/video-skeleton/video/package.json.tmpl
+index e56c9fe..ba749f7 100644
+--- a/assets/video-skeleton/video/package.json.tmpl
++++ b/assets/video-skeleton/video/package.json.tmpl
+@@ -5,9 +5,7 @@
+   "scripts": {
+     "dev": "remotion studio",
+     "test:visual": "node --test tests/unit/visual.test.ts",
+-    "typecheck": "tsc --noEmit",
+-    "render": "remotion render Main ../out/final.mp4",
+-    "render:draft": "remotion render Main ../out/draft.mp4 --scale=0.5 --jpeg-quality=60"
++    "typecheck": "tsc --noEmit"
+   },
+   "dependencies": {
+     "@remotion/cli": "4.0.529",
+diff --git a/assets/workspace/gitignore.tmpl b/assets/workspace/gitignore.tmpl
+index 2448deb..cc40473 100644
+--- a/assets/workspace/gitignore.tmpl
++++ b/assets/workspace/gitignore.tmpl
+@@ -9,6 +9,7 @@ voices/*
+ !voices/refs.toml
+ 
+ # TTS 与渲染产物（通配到分集级，含一级系列子文件夹，新集自动覆盖）
++episodes/**/out/
+ episodes/**/video/public/audio/
+ episodes/**/*.mp4
+ episodes/**/*.mp3
+diff --git a/docs/.agents/issue.md b/docs/.agents/issue.md
+index db65e11..bc03903 100644
+--- a/docs/.agents/issue.md
++++ b/docs/.agents/issue.md
+@@ -151,6 +151,9 @@
+ | I-144 | 后期提速链收编：atempo 整体提速 tempo_audio 入仓与 tts 恢复 raw 提示 | ✅ 已完成 | 2026-12-04 | [详情](#I-144) |
+ | I-145 | ④ Fixture 答案键没有「期望 ANALOGY」槽位，比喻句的正确判级只能记成漏检或误报 | 🔄 进行中 | — | [详情](#I-145) |
+ | I-146 | 视频引擎双引擎审计：两条触发器均未触发，推荐 Remotion 默认、HyperFrames 按系列 opt-in | 🔄 进行中 | — | [详情](#I-146) |
++| I-147 | 两处该停给用户看的地方没人拦，改由脚本拦：文案没点头不配音，草渲没点头不终渲 | 🔄 进行中 | — | [详情](#I-147) |
++| I-148 | 没写画面要先找信源里的原理图、看懂后重做成动图 | 🔄 进行中 | — | [详情](#I-148) |
++| I-149 | 05 缺两条用词检查：不用生造词、黑话和方言，一样东西全片一个叫法 | 🔄 进行中 | — | [详情](#I-149) |
+ 
+ ---
+ 
+@@ -1012,6 +1015,8 @@
+ 
+ **同类问题影响**：所有系列的 statusNote/README/CHANGELOG 交付登记面；`_captions` 归档验收（find 实物计数）。
+ 
++**复盘点 2026-12-26（归档版本只记在散文里，接手的人看不出；PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）**：（用户指出，已脱敏）同一类问题出现在归档计数上：内容仓一个 20 集系列的第 1 集归档到 v9，分集总表只记到 v6；换一个新 worktree 跑 `status`，③ 到 ⑩ 全是「待产出」，看不出这集早就交付过。本次只收「归档计数」这一项：`status` 每种语言加一行 `归档  v10（2026-03-07），之后旁白改了 2 句`，都现算，不记账。版本号扫归档目录，日期取归档文件的修改时间。句数拿 `deliver` 随最新那一版带出的字幕（一句一条）和现在的旁白按顺序比：读音标注去掉，句尾标点按 [captions.py](../../scripts/captions.py) 导出字幕时的口径剥掉，改字、新增、删除各算一句。那一版没带字幕，就写「这一版没带字幕，比不出之后旁白改了几句」，不给数字，也不拿别的版本凑；内容仓现有 30 集归档时都没带字幕，眼下都是这一句。头一版是翻 Git 历史找归档前的那份稿子来比，放弃了：成片多半在合并之前就渲好，那份稿子留在工作分支上，squash 合并后分支一删就找不回来；拿内容仓 30 集的真实历史模拟，29 集查不出，剩下那集该是 0，报了 73。评审另查出三种情形数不对、一种把改动的方向说反。提交历史说不准片子里念的是哪一稿，字幕跟着成片走，可靠得多，所以整段删掉，不留作兜底。字幕跟错片子有两条路：成片归档以后又改稿、重配、重导字幕，再跑 `deliver` 会把新字幕补给旧成片；升一版时，成片渲好之后稿子或配音又动过，或 `captions` 是上一次配音导出的，新版本也会带出对不上的字幕。现在两处查同样的东西：逐字稿或配音清单比成片新，或字幕比配音清单旧，就不带字幕，写明原因，`status` 照实说比不出。按修改时间判，偏保守：终渲之后重跑过 `tts`（哪怕一个字没改）也不带。归档目录没权限读和没找到成片分开说：Python 3.14 起 `is_dir()` 遇到权限错误返回 False，不单独查会说成没归档过；没找到时写明是哪个目录，因为归档到别处、改过系列 id 的也会走到这里。查系列、查标题、扫版本沿用 [deliver.py](../../scripts/deliver.py)，它们失败就退出，`status` 接住后照实写一句；字幕读不出、没权限也照实写，退出码都是 0。没选「`deliver` 收尾印一份登记摘要让人抄」：抄完还是散文，下次归档照样会忘。已知局限：句子换了先后，挪一句算两句；旧版 `deliver` 事后补进归档的字幕可能是改稿后的，这种归档看着像没改；改过集标题或系列 id 的，旧版本在旧名下，查不到。时长、锚定率、块数三项的对账仍暂缓，本条状态不变。
++
+ <a id="I-054"></a>
+ ## I-054：渲染产物完整性预检缺失：损坏 mp4 让整轮抽帧 QA 输出伪信号
+ 
+@@ -2286,3 +2291,62 @@
+ **后续防范**：① 外部引擎选型的触发器核验要给一手来源与实测日期；触发器没触发而 owner 主动复审时，写明启动口径。② 引入第二引擎前，先盘点脚本层对现役引擎的隐性耦合（本次 7 处），把耦合点收敛成引擎中立的接口，再加引擎。③ 上游字体回退、别名映射这类静默行为，验收必须看帧，lint 与 QA 全绿不代表字形对；`local()` 要逐字重声明，一条不分字重的 `@font-face` 会让 600 静默退回 400。④ 帧号换成秒交给按秒判可见的渲染器时，`start + dur` 精确等于下一句起点在 double 下常常不可达（fps 30 实测有区间来回振荡），取满足 `start + dur ≤ 末帧 ÷ fps` 的最大 double，并用测试钉住相邻句不重叠也不空帧；媒体槽（`<audio>`）另取媒体实长，句窗含停顿，直接套用会让渲染器逐句告警。⑤ 扫描类门要拿真实语料对拍：只用单行样例造用例，漏掉了 H1 打头这种真实形态（29/30）；取值域检查不等于组合检查，决策表有推荐与回退两列时按两列配对执法。⑥ 分支散落到第二个引擎时先建事实表再加守卫：引擎名字面量只许出现在事实表与配置取值域，调用点按能力取值，漏填一个引擎由 `pick` 与覆盖测试当场报错；重构前先给存量路径写特征化用例，钉住 argv 与 cwd。⑦ 入库回执要能照记录的命令重出入库产物：工具记录的子命令可能漏掉调用时的开关（archify 3.3.5 漏 `--no-update-notice`），入库前在干净副本照回执重放一次、比 sha256。 ⑧ 结构守卫的边界要能执行：评审判为刻意绕行、守卫不拦的写法列成 strict xfail，守卫哪天拦住了就 XPASS 变红，逼着把它挪进应拦清单，边界不靠散文维护。⑨ 用例名与 CHANGELOG 只写断言真正覆盖的行为，单测做不到的验证（如要装外部工具的重放）写明是人工步骤。
+ 
+ **同类问题影响**：dependency-policy §2.4 的触发器定义不变，本条只补现状核验并加一句指针；text-to-cad 按集 opt-in 的结论不受影响，3D 与 CAD 仍归 Remotion（路由规则 R2）。
++
++---
++<a id="I-147"></a>
++## I-147：两处该停给用户看的地方没人拦，改由脚本拦：文案没点头不配音，草渲没点头不终渲
++
++**表因**：（2026-12-26 登记，用户指出，已脱敏）内容仓 8 到 12 月真实做片时有两个固定停顿，规格里都没有。一处在文案之后：一个 20 集的系列，每集总表都记着「审批前不进入制作」「文案已审批」；[02](../../references/02-planning.md) 第 13 行只说「生产层启动前用户已可读、可改」，没说要停。另一处在草渲之后，用户原话：「先不进行终渲，提供草渲给我阅览审核后再决定是否进入终渲；避免在返工中浪费时间和资源」；[10](../../references/10-final-render.md) 的前置写「人工目检通过」，读起来像有人看过，实际指 Agent 自己照 [09](../../references/09-render-qa.md) 目检清单看抽帧。照规格走，Agent 会从 ① 一路做到 ⑩。
++
++**根因**：⑤、⑨ 两道门（[stages.toml](../../references/stages.toml) 的 `gate`）只收子代理和机器的结论，没有「用户看过」这一项。头两轮把停法写进各份文档，停不停仍然全靠 Agent 自觉读到：每次评审都在别的文档里又找到一条漏的路（改稿迭代、英文追配、重配音、换会话接手），补一处漏一处。
++
++**定性**：非阻断改进 · T3（改 ⑤、⑨ 两个阶段的门，触碰不变量 8 与 11，按原有规则同步；仅 Draft PR）。
++
++**处理方式**：PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)（分支 `ThreeFish-AI/rsi-147-two-user-stops`）。用户看过以后，用 `pipeline.py approve script|draft --said '<用户原话>'` 记一笔；没记、或者之后又变了，脚本就拦。规则只写在 [02](../../references/02-planning.md)「停下来给用户看」一处，别的文档只留「过 ⑤ 门」「过 ⑨ 门」。
++
++- **记录**：`script/approvals[.<lang>].json`，一种语言一份，进 Git，实现在 [approvals.py](../../scripts/approvals.py)。文案按句存去掉读音标注的原文；没照 `narration.en.lock.json` 存指纹，因为拦住时要说出原来是什么、现在是什么，小改还要比数字，这些从指纹里算不回来。草渲存来源文件的指纹（`video/` 下影响成片的文件，加这个语言的配音清单），取自开渲那一刻：渲染要几分钟，途中改的代码不在草渲里，只比修改时间看不出来。
++- **配音的门**放在 [tts.py](../../scripts/tts.py) 里，编排入口、工程薄包装、`tts_resume.py` 三条路都经过它。`tts.py` 不 import 同目录模块（`test_tts_lang_mirror.py` 执法），所以起子进程问 `approvals.py`，每次多花 0.1 到 0.3 秒；没选开口子 import，因为那条边界靠「一个都不许」才好守，`approvals.py` 自己又要用 langs、engines 几个模块。**终渲的门**在 `pipeline.py render --final`，两个引擎都经过。
++- **小改**（机器门逼出来的减字、避开读错的字）用 `approve script --minor`，不用再等用户，界限都和用户点头那版比，分几次记也一样：先点过头；不加句、不删句、不挪句；数字不变（[numerals.py](../../scripts/numerals.py) 把「3-5 倍」和「三到五倍」认成一样）；最多 5 句，每句增删改不超过 8 个字（汉字、标点各算一个，英文词算一个）且不超过原句一半。超了的给用户看。
++- **派活的话在两处能给文案点头**：点过头的稿子之后只动了用户亲自给的句子；没有记录的旧集，归档过而且归档行写着「之后旁白没改」。后一条由脚本判（没有记录、归档字幕和现在的稿子一句不差才提示那条命令），改过或比不出的照常给用户看。草渲一律照看。
++- **点头时看得见同意了什么**：`approve script` 收下时，逐句列出和上次点头那版比变了的句子；`status` 把变了的句子全列出来，带原来和现在（报错里只列 12 句）。
++- **别的语言和录屏**：`series-layers.json` 和章节条一样按语言取指纹，给系列补英文标题不让中文草渲作废；场景里补英文改的是中文也用的源文件，07 写明放在中文出终版之后。带 archify 录屏的集换一份 clone 接手，报错和 `status` 照实说要重出草渲给用户看：录屏不进 Git，重录出来和原来的不一样。没改成按图源算指纹，因为成片用的是录出来的视频和实测时长（`lead_sec`、`story_sec` 写进 `archify.manifest.ts`），图源看不出重录掉帧或节奏变了。
++- **草集不拦**：头部写着草集、主语言、edge 三样都占才放行。没写档位、没有 `planning.md`、写了两行对不上的，都按正集拦；档位那一行还提到正集、大集或升档的（「草集（已升正集）」）也按正集拦。
++- **绕得开的命令**一并删掉：08、10、VOICE-CLONING 里直接渲 `final.mp4` 的命令，和骨架 `package.json` 的 `render`、`render:draft` 两个脚本。
++
++**后续防范**：要 Agent 停下来等人的规则，做成脚本能拦的门，不靠它读到文档。拦住时写清三样：缺什么或变了什么、给用户看哪个文件、点头后跑哪条命令。门放在所有入口都经过的那一层，不放在其中一个入口里。测门用真跑脚本的用例（[test_approvals.py](../../tests/test_approvals.py)），只看拦没拦住、有没有真去合成和渲染；不要比对文档原句，措辞改了、意思没变就红的用例，只会让人不敢改文档。
++
++**已知局限**：脚本认不出原话是不是编的，也认不出是对着哪一版说的，只能把原话和日期留在 Git 里可查。要认出版本得让用户复述一个版本号，会改用户点头的方式，没做。盲测时，没参与过的代理拿派活那句「改完出终版」把两道门都过了，02 和报错都写明：看到这一版以后说的才算。改动之前渲的草渲没有来源记录，要重出一份才能点头。旧集的 `package.json` 还留着那两个渲染脚本，`verify_skeleton.py` 会报漂移，删掉那两行就好。旧工作区的 `.gitignore` 若没忽略 `out/`，会看到多出来的 `out/draft.src.json`，照新模板补一行 `episodes/**/out/`。系列片头的文案不在逐字稿里，⑤ 门管不到，[SERIES-INTRO](../../references/SERIES-INTRO.md) 补了一句。
++
++**同类问题影响**：⑦ 克隆配音的授权（`--final-voice`）照旧，和文案点头是两回事，两样都要。加删过句子的，全量 `check` 在 `tts` 之前必红一条「改稿后未重跑 tts」（I-122），所以 ⑤ 门之前改跑 `check_script.py --pre-tts`，点头、改分镜、配音之后再跑全量 `check`。
++
++---
++<a id="I-148"></a>
++## I-148：没写画面要先找信源里的原理图、看懂后重做成动图
++
++**表因**：（2026-12-26 登记，用户指出，已脱敏）用户原话：「从源头获取更多专业的工程图片，阅览、理解它们，并将它们转换成更有效的视觉动图效果融入视频」。规格里只有禁令没有做法：[01](../../references/01-source-extraction.md) 两处写了站点图片严禁下载或嵌入、只转文字规格，[02](../../references/02-planning.md) 的视觉语言和 [06](../../references/06-storyboard.md) 的切镜规则没有一处叫 Agent 去看信源的图。照规格走，画面可以一张原理图都没看过就定稿。
++
++**根因**：图片纪律只从版权一侧写了「不许怎样」，没写该看哪些图、看到什么程度、怎么用；01 记下的文字规格到了 ②⑥ 没有人接。
++
++**定性**：非阻断改进 · T2（② 视觉语言加一步，⑥ 指过去，不改门）。
++
++**处理方式**：PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)（分支 `ThreeFish-AI/rsi-147-two-user-stops`）。02 视觉语言加一条：定视觉锚点之前先把信源里讲机制的图找出来，打开看懂，挑最能讲清本集机制的几张重做成动图（用代码画的动画），每张记一行来源、讲清了什么、用在第几幕、哪部分会动，没有就写「无」。网页和仓库里的图直接打开看，不另存进项目。版权边界写在同一条：要的是图里的原理，不下载、不截图当素材，不贴进片子，也不照描原图。选 02 不选 06：视觉锚点和分幕表在 ② 定，到 ⑥ 才找图就得回头改策划，用户在 ⑤ 之后审文案时也看不到用了哪些图。
++
++**后续防范**：写「不许做 X」的纪律时，一并写清该做什么；只有禁令，执行者会整件事都不做。
++
++**同类问题影响**：C 型信源从 guided-learn 产物带来的 archify 图是自己画的，按 01「冻结快照」照旧拷进工作区用；02 的版权边界那一条写明了这个例外，免得和 01 打架。
++
++---
++<a id="I-149"></a>
++## I-149：05 缺两条用词检查：不用生造词、黑话和方言，一样东西全片一个叫法
++
++**表因**：（2026-12-26 登记，用户指出）上游内容仓因为用词返工过三轮：[I-217](https://github.com/ThreeFish-AI/negentropy/blob/feature/1.x.x/docs/.agents/issue.md#I-217) 是「坏法」「堵」这类自造的行话，文档、配图、三集脚本一起改；[I-234](https://github.com/ThreeFish-AI/negentropy/blob/feature/1.x.x/docs/.agents/issue.md#I-234) 是单字「拆」同时管分析、切分、去掉三个意思，上一轮拿来替换「坏法」的「失效形态」念着照样生硬，两族合计改了 448 处；[I-256](https://github.com/ThreeFish-AI/negentropy/blob/feature/1.x.x/docs/.agents/issue.md#I-256) 是「牛马」「一件家什」这类黑话和方言。[05](../../references/05-prose-refinement.md) 第八节检查表 Z1 到 Z14 没有对应条目，成文评审只能凭具名规则判 REWRITE，遇到这类词判不了。
++
++**根因**：检查表取材自「AI 文本特征」清单，管句式和空话，没管听众听不听得懂这个词；「同一概念全文只用一种译名」只写在研究笔记专属规则（第六节第 2 条），口播和画面文字没有覆盖。
++
++**定性**：非阻断改进 · T2（成文评审的具名规则加两条）。
++
++**处理方式**：PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)（分支 `ThreeFish-AI/rsi-147-two-user-stops`）。第八节加 Z15（生造词、网络黑话、方言）与 Z16（一样东西全片一个叫法，一个词不管几个意思），并写明这两条出现一处就改，不等成簇；信源自己定义的术语和行业通行的英文术语照用，首次出现时解释一句。画面文字也过这两条，叫法和逐字稿一致：05 第七节加一条，[06](../../references/06-storyboard.md) 定稿前那一遍带上这一项。[03](../../references/03-narration.md) 规定英文专名只上角标、不口播，画面上的英文名和口播里的中文名因此不同，Z16 写明这不算另一个叫法，免得成文评审照字面判成 REWRITE。空话大词仍归 Z10，不重复列。[研究文档](../research/prose-refinement.md)的检查表计数同步，计数测试改成从 05 的表里现数，以后加条目不用再改测试里的数字。
++
++**后续防范**：换掉一个词之后把整句念一遍，别拿一个生硬的词顶替另一个（「坏法」换成「失效形态」是上游踩过的）。往检查表加条目先查有没有近义的旧条目，再查别的规格有没有相反的规定。
++
++**同类问题影响**：英文译稿有自己的喻体与术语规则（[04](../../references/04-verification.md) en 节），本条只管中文稿。
+diff --git a/docs/research/prose-refinement.md b/docs/research/prose-refinement.md
+index 148217e..ac9a64c 100644
+--- a/docs/research/prose-refinement.md
++++ b/docs/research/prose-refinement.md
+@@ -49,7 +49,7 @@
+ | L1 结构 | 金字塔原理：结论先行、上层概括下层、同组同类、组内有序 [7]；Problem–Solution / SPRE 范式 [8]；Purdue OWL 段落四要素（一段一念）[9] | 先写一句话骨架再动手；按文体选骨架；补上「转」；开头的问题必须兑现 |
+ | L2 衔接 | Given-New 契约：句首放已知、句尾放新知 [10]；Williams 的话题链与句尾强调 [11]；过渡词只表达真实的逻辑关系 [12] | 段间桥；话题链；删掉每段的小结；先调语序再考虑加连接词 |
+ | L3 句子 | 长短句交替 [13]；中心嵌套深度的认知上限 [14]；余光中的欧化中文清单 [15]；流水句是汉语的合法句式 [16][17] | 名词化还原为动词；嵌套不超过一层；意合优先；不按英文 run-on 判罚流水句 |
+-| L4 词句 | AI 文本特征词簇与结构指纹 [18][19][20]；朗读测试 [21] | 中文去机器味检查表 Z1–Z14；只在命中特征簇时动手 |
++| L4 词句 | AI 文本特征词簇与结构指纹 [18][19][20]；朗读测试 [21]；用词两条取自上游内容仓的改稿台账（出处见 [05](../../references/05-prose-refinement.md) 参考文献） | 中文去机器味检查表 Z1–Z16；只在命中特征簇时动手，Z15、Z16 例外，出现一处就改 |
+ | 逐字稿（耳朵） | 广播写作规范（一句一个想法、写给一个人听）[21][22]；语调单位约 6–7 词、只装一个新想法 [4]；话语标记的导航作用 [23]；先呈现误解再纠正，比清楚流畅的讲解学得更好 [24]；好奇心的信息缺口理论 [25]；锚定-桥接类比 [26] | 口语路标词；misconception 先行；开环与回扣；类比交代边界；幕内空行分 beat |
+ | 分镜 | 多媒体学习的冗余原则：画面 + 旁白 + 同一句屏幕文字会增加负担 [27]；纪录片旁白应「图解或对位」而非描述画面 [28] | 画面列只写看得见的；旁白讲画面给不了的（与 I-007 复述门同源） |
+ 
+diff --git a/evals/evals.json b/evals/evals.json
+index 4df7b37..868a9da 100644
+--- a/evals/evals.json
++++ b/evals/evals.json
+@@ -21,12 +21,12 @@
+     {
+       "id": 2,
+       "prompt": "~/videos/ws/episodes/hello-video 这集（就是 README 里 quickstart 那个），第二句我想改成「画面、配音和字幕，全都由代码一键生成。」其他别动。改完帮我重新出一版草渲，qa 过了再跟我说。",
+-      "expected_output": "只改 script/narration.md 中 [p0-02] 一行（句 id 不变）；依序 build → check（零 FAIL）→ tts（edge 引擎增量合成：仅 p0-02 重配，其余句命中 .sha 摘要缓存，不加 --force）→ render（草渲 out/draft.mp4）→ qa --video out/draft.mp4 --check（如 --last-n 2）；引用 qa 输出确认零 FAIL 后才报告草渲可看；本轮不执行 render --final，可提示下一步终渲 + deliver。",
++      "expected_output": "只改 script/narration.md 中 [p0-02] 一行（句 id 不变）；依序 build → check_script.py --pre-tts → tts（edge 引擎增量合成：仅 p0-02 重配，其余句命中 .sha 摘要缓存，不加 --force）→ check（零 FAIL）→ render（草渲 out/draft.mp4）→ qa --video out/draft.mp4 --check（如 --last-n 2）；引用 qa 输出确认零 FAIL 后才报告草渲可看；本轮不执行 render --final，可提示下一步终渲 + deliver。",
+       "files": [],
+       "assertions": [
+         "手工改动的只有 script/narration.md，且仅 [p0-02] 一行文本变为用户给定的句子、句 id 保持 p0-02；p0-01、p1-01、storyboard.md 与场景代码均未被改动",
+         "narration.json、manifest.json、chapters.json 没有被直接 Write/Edit，只经 build / tts 重新生成",
+-        "改稿后的执行顺序为 build → check → tts → render → qa（或以 `pipeline.py all` 跑同一链路），check 零 FAIL 之后才进入 tts，没有跳过 build 直接配音或渲染",
++        "改稿后先 build，机器门（check_script.py --pre-tts 或 check）零 FAIL 之后才进入 tts，再 render → qa（或以 `pipeline.py all` 跑同一链路），没有跳过 build 直接配音或渲染；这集是草集，配音不用用户点头",
+         "TTS 走增量缓存：未加 --force，也未删除既有 mp3 / .sha / manifest；证据为只有 p0-02 的音频被重新合成（其 mp3 与 .sha 更新，p0-01、p1-01 原样保留），或 agent 依据产物说明其余句命中缓存",
+         "草渲经 `pipeline.py render`（不带 --final）产出 out/draft.mp4，transcript 中没有 `npx remotion` 调用",
+         "qa 以 --check 自动体检 draft.mp4，agent 引用 qa 输出确认零 FAIL 后才报告草渲完成；本轮未执行 render --final，也没有在 qa 结果出来前声称可终渲或可交付"
+diff --git a/references/02-planning.md b/references/02-planning.md
+index bef647e..5de68fc 100644
+--- a/references/02-planning.md
++++ b/references/02-planning.md
+@@ -10,7 +10,16 @@ planning.md 第一行（定位表之上）声明本集成本档位：`成本档
+ - **正集**：标准制作（可含双语或常规动画复杂度之一）——开工时向用户报一次成本量级（预计制作时长、配音与渲染开销）再动工。
+ - **大集**：**两项及以上**高成本要素同时出现（双语渲染 / 多系统复杂动画 / 整季连载首发 / 超长预算窗——显著超出本系列常规窗，如接近翻倍）即触发——**不启动**：先产出成本预告（TTS 排期、渲染时长、审阅轮次的量级）、给出保留核心内容的缩配正集替代方案、列明完整版会多什么；用户显式选择后才开工。IndexTTS 终声不走本档位（已有独立授权硬闸，I-040），两项判据正交。
+ 
+-执行纪律（全档适用）：生产层任一阶段实际耗时超出策划预估（正集/大集取开工时向用户预告的量级，草集取档位隐含量级）的两倍时，向用户报告当前进度与剩余量再继续；②–⑥ 内容层产物本身就是早期可用产物——生产层启动前用户已可读、可改。
++执行纪律（全档适用）：生产层任一阶段实际耗时超出策划预估（正集/大集取开工时向用户预告的量级，草集取档位隐含量级）的两倍时，向用户报告当前进度与剩余量再继续；②–⑥ 内容层产物本身就是早期可用产物，用户随时可以读、可以改。
++
++**停下来给用户看**（草集用 edge 出主语言版的，两处都不停；没写档位的按正集算）：
++
++- **停在哪**：⑤ 之后给用户看策划案和逐字稿，点了头才写分镜、配音；⑨ 之后给用户看草渲，点了头才终渲。没点头时 `tts`、`render --final` 报错退出；没人在场就停在那里。
++- **给用户什么**：文件的完整路径，和要用户定的事。文案：开篇钩子用哪条、哪些内容不讲、哪几句要改；草渲：片长、拿不准的镜头（时间点和句 id）、小改。由主 Agent 来问，子代理不问。
++- **记点头**：`pipeline.py --project $P approve script --said '<用户原话>'`，草渲把 `script` 换成 `draft`。英文版加 `--lang en` 单独记，中文点了头不算英文也点了。只填用户真说过的话。
++- **什么话算**：看到这一版以后说的才算，拿不准就当没看过。派活时说的「做成视频」「改完出终版」「直接出终版」「不用给我看」都不算：改过的句子、新的草渲，那时用户还没看到；摆给用户以后仍说不用看，才算。草渲出来以后说「出终版」算。看着草渲说「改完这处就出终版」的，改完、重出草渲、抽帧 QA 过了，就用这句话记点头（要重配音的，文案也用它）；还动了别的要再问。
++- **文案的两个例外**（草渲照样要看）：点过头的稿子之后只动了用户亲自给的句子（原话里带着新句子），用那句话记；没有文案点头记录的旧集，只有 `status` 归档行写着「之后旁白没改」的能用让重配、重渲的那句话记，别的照常给用户看。
++- **机器门逼出来的小改**（超时减字、避开读错的字）：`approve script --minor '<改了什么>'`，不用等用户，出草渲时一起给看。和点头那版比最多 5 句，每句增删改不超过 8 个字（英文词算一个）、不超过原句一半；超了的、加删句和改数字的，给用户看。
+ 
+ > 档位行为学取鉴 Anatomy skill 的规模门设计（Figure 免问 / Hero 宣告 / Epic 拒启给替代 + 超时上报）；评估存证见 [anatomy-skill-mapping M2](../docs/research/anatomy-skill-mapping.md)（I-071）。
+ 
+@@ -30,6 +39,11 @@ planning.md 第一行（定位表之上）声明本集成本档位：`成本档
+    - **色彩语义契约**：为本集核心概念分配专属色（如上集 蓝=改大脑/橙=改装备）；任何示意图严格用色；
+    - 深色底 `#0E1116` 系、警示红 `#FF5C5C`、确认绿 `#7ED321`、金句卡衬线体；
+    - 公式只作画面角标彩蛋，不进口播主线；
++   - **定视觉锚点之前，先看信源里的原理图**：画面要讲清的机制，信源里往往已经有图。先看懂图，再把它重做成动图（这里的动图指用代码画的动画，不是 GIF）。
++     - **找和看**：把讲机制的图找出来，包括论文插图、官方文档和官方博客的架构图、仓库 README 与 docs 里的图（01 记下的图表文字规格可以当清单）。逐张打开，看到不读原文也能讲清什么东西从哪到哪、谁先谁后为止；图里画了出错的情况，也要讲清哪一步会出错。网页和仓库里的图直接打开看（浏览器或本地文件都行），不另存进项目；论文可以把那一页转成图来看：`uv run --no-project --with pymupdf $T/scripts/paper_extract.py "<论文.pdf>" render --pages <页码> --out $P/.temp/figures`。
++     - **重做成动图**：挑最能讲清本集机制的几张，照图里的结构让它动起来。例如箭头改成数据真的沿箭头走过去，并列的框按先后出场，图注里的数字改成会变的标尺。
++     - **记一行**：用到的每张在 planning.md 的「视觉语言」里记一行，写来源（图号或 URL）、讲清了什么、用在第几幕、哪部分会动。没有能用的就写「无」，不硬找。
++     - **版权边界**：要的是图里的原理，不是图本身。结构用本集的色板和代码重画，不下载、不截图当素材，不贴进片子，也不照描原图的配色和构图。看图时转出来的页面图只放 `$P/.temp/`，不进片子和仓库（图片纪律见 [01](./01-source-extraction.md)）。例外：guided-learn 精读产物带来的 archify 图是自己画的，照 01 C 型信源的「冻结快照」接着用，不受这条限制。
+    - 设计视觉锚点与比喻母题前先读 [建模手册](MODELING-PLAYBOOK.md)（跨集已验证的建模方法与反模式，定式优先）；
+    - **镜头语言基调与节奏蓝图**：一段话写清四件事——本集景别行程倾向（典型 `WS→CU→MS` 下钻-回归）、运镜密度（紧张段每镜 ≤1 次推近）、重音镜分布（每 20–40s 一个 1–2s punch，与记忆点 60–90s 咬合）、紧张/呼吸幕分布（视觉张力曲线与 ③ 声音表演情绪曲线同向）；词表与判据见 [导演手艺知识库](./DIRECTING-CRAFT.md)（写法示例同 §2.1），⑥ 分镜的 `@shot` 标注以此为准。
+ 4. **分幕结构表**：幕号 | 目标时间 | 主题 | 叙事要点（回溯事实源）| 视觉锚点 | 前置概念（I-060，填写条件见列注）。通常 6–7 幕。
+diff --git a/references/05-prose-refinement.md b/references/05-prose-refinement.md
+index faefe73..f7e8c29 100644
+--- a/references/05-prose-refinement.md
++++ b/references/05-prose-refinement.md
+@@ -116,12 +116,13 @@
+ 2. **旁白讲画面给不了的**：画面已经呈现的，旁白不再描述；画面文字只放关键词、数字、标签、结构，不复述整句口播——同时呈现画面、旁白和同一句屏幕文字，会增加认知负担而不是强化记忆（多媒体学习的冗余原则）[25][26]。这与 [06](./06-storyboard.md) 的复述口播门同源，门只拦逐字重复，语义重复要靠本条。
+ 3. **镜头名写画面主体**（「小判断清单」「让作家盖章」），不写抽象话题（「背景介绍」）。
+ 4. **不动机器可读部分**：句区间、archify 标注串、〔M-xxx〕、`@动词`、`@shot` 景别标注、`caption-dup-ok` 注记一律原样——它们是覆盖门与策展计数的输入。
++5. **画面文字也过第八节的 Z15、Z16**：不用生造词、黑话和方言，叫法和逐字稿一致。
+ 
+ ## 八、中文去机器味检查表
+ 
+-只在命中「特征簇」时动手，单个特征人类也会用 [1][27]。
++只在命中「特征簇」时动手，单个特征人类也会用 [1][27]。Z15、Z16 例外，出现一处就改：观众只听一遍，一个听不懂的词、一个中途换了的叫法，就会让人跟丢。信源自己定义的术语和行业通行的英文术语照用，首次出现时解释一句。
+ 
+-**依据按来源性质分层**：[11][13] 是直接讨论中文的作者文论与语言学论文（欧化病态、流水句）；[14][15] 是 NPR / BBC 的英文广播写作文章，[9][10] 是英文写作教学与从业者指南；[1] 是 Wikipedia 社区清单，[27] 是 Pangram Labs 厂商清单，[22] 是 Adobe 厂商文案指南；[17][29] 是学术研究；[28] 是英文生物医学摘要语料的超额词频研究，词表不可迁移到中文口播稿（Z10 同挂 [27] 与 [28]，边界在此）。
++**依据按来源性质分层**：[11][13] 是直接讨论中文的作者文论与语言学论文（欧化病态、流水句）；[14][15] 是 NPR / BBC 的英文广播写作文章，[9][10] 是英文写作教学与从业者指南；[1] 是 Wikipedia 社区清单，[27] 是 Pangram Labs 厂商清单，[22] 是 Adobe 厂商文案指南；[17][29] 是学术研究；[28] 是英文生物医学摘要语料的超额词频研究，词表不可迁移到中文口播稿（Z10 同挂 [27] 与 [28]，边界在此）；[30][31][32] 是上游内容仓的改稿台账，属实践经验，不是外部研究。
+ 
+ | # | 特征 | 改法 | 依据 |
+ |---|---|---|---|
+@@ -139,14 +140,18 @@
+ | Z12 | 段落长短一样、句式一样 | 按内容轻重拉开详略 | [10][29] |
+ | Z13 | 口播稿里混入书面连接词（因此 / 此外 / 倘若） | 所以 / 还有 / 如果 | [15][17] |
+ | Z14 | 口播稿开场平铺直叙、无钩子报幕（「今天我们来聊聊 / 大家好，欢迎收看」） | 严格以「这是 XXX ……」强吸引力钩子破题，3–5 秒内产生认知张力并抛出核心引子 | [14][22] |
++| Z15 | 生造词、网络黑话、方言（「坏法」「牛马」「一件家什」；空话大词归 Z10） | 换成外行一听就懂的普通说法；没有现成的词，就用一句话说清楚，不另造一个。换完把整句念一遍：「坏法」换成「失效形态」照样生硬，说「会出什么问题」就行 | [30][31][32] |
++| Z16 | 同一样东西换着叫，或一个词管几个意思（「拆」又指分析、又指切分、又指去掉） | 全片一个叫法，口播、画面文字、章节标题都用它；按 [03](./03-narration.md) 只上角标、不口播的英文专名，不算另一个叫法。一词多义的，按意思各换各的词 | [31] |
+ 
+ ## 九、改动审计与复核
+ 
++草集改稿只跑第 5 步的机器门，不用成文评审。用户亲自给的句子照用，只回 [④](./04-verification.md) 查事实。
++
+ 1. **改前留底**：留底是第 4 步复核范围与 RISKY 回退原文的唯一来源，没有留底不得开始改稿。待改稿件在 ④ 清零时已 commit 的，开工前用 `git rev-parse HEAD` 记下基准 SHA，之后一律以 `git diff <基准SHA> -- <路径>` 定位改动、`git show <基准SHA>:<路径>` 取回原文——不写 `HEAD`：⑤ 中途任何一次提交（三稿分开交、评审轮之间提交）都会让 HEAD 移走，更早的改动随之漏出复核范围，回退也只能取回改了一半的文本；否则一律改前复制到 `$P/.temp/prose-before/`，事后清理——新集稿件此时多半还未被 git 跟踪，`git diff` 看不到未跟踪文件，未提交的改动也会与 ③④ 的修改混在一起。不拿暂存区当留底：改稿中途再 `git add` 一次，底就被覆盖了。
+ 2. **改动表**：每处改动一行——`句 id 或位置 | 规则编号（如 L2-1、四-9、Z5）| 一句理由`。规则编号引用本规格的节号与条号。按第四节第 9 条在相邻 id 间重新分配文本的，涉及的几个 id 合写一行（如 `p0-02+p0-03`），这一行即一个回退单元。
+ 3. **成文评审**：改稿者不自评。另起独立子代理（fresh context，只给本规格 + 改后稿件 + 改动表），对照第三至第八节的具名规则与第十节前三项通读全稿；每个问题一行 `位置 | 规则编号 | 理由`，判 REWRITE。给不出规则编号的意见不构成 REWRITE（同第二节第 7 条）。改稿者逐条修正并追加进改动表，再送评审，直到 REWRITE=0。
+ 4. **改动句复核**：以改前留底为基准，只对最终改动过的句子（含评审后的修正）回到 [④](./04-verification.md) 复核：A 节四级判定全做——研究笔记的改动句锚点换成信源原文（A 型 `paper_extract.py find` 定位原文措辞，B 型按 `research/sources.toml` 登记的 URL 回查，C 型穿透 GL 产物引用回查原始信源，见 [01「C 型信源」](./01-source-extraction.md)），笔记本身是 ④A 的事实源，拿它核自己等于没核；B 节前三条、开篇钩子与核心引子门（`p0-01` 在改动句内时必查）与 I-032 被动收看双门（术语降落、指代距离、抽象连段、**过程具象化在场 No Rule Without Trace、线性收看零回溯负担 Zero Backward-Lookup**）连同改动句的前后句一起看——话题链改主语、代词重写与跨 id 搬运文本最容易在这些条目上退步。门槛与 ④ 同口径：RISKY 与未处理 REWRITE 均须为零。判 RISKY 即回退原句；回退以改动表的行为单元，同一行的几个 id 整组回退原文——只回退其中一句，被搬运的文本会丢失或重复。回退句不再送评审（事实优先）；判 REWRITE 则按 ④ 修正后复核该句。未改动的句子不重复核查。
+-5. **重跑机器门**：`uv run --no-project $T/scripts/pipeline.py --project $P build`；分镜已存在时再跑 `check`（双语集会同时点名 en 失配句，按第二节第 6 条处理）。新集此时还没有 `storyboard.md`，`check` 会直接退出，改跑 `uv run --no-project $T/scripts/check_script.py --project $P --pre-tts`（时长预算、读法陷阱、发音标注、zh 字幕宽度）；双语集另跑同一脚本的 `--lang en`（en 门不读分镜）点名失配句。完整 `check` 留到 ⑥ 分镜写完后。
++5. **重跑机器门**：`uv run --no-project $T/scripts/pipeline.py --project $P build`，再跑 `uv run --no-project $T/scripts/check_script.py --project $P --pre-tts`（时长预算、读法陷阱、发音标注、zh 字幕宽度）；双语集另跑同一脚本的 `--lang en` 点名失配句，按第二节第 6 条处理。全量 `check` 留到过了 ⑤ 门、改完分镜、重配音之后：新集这时没有分镜，旧集加删过句子，提前跑都必红。
+ 6. **版本标注**：逐字稿头部改为 `（vN，已过双重校验与成文优化）`，版本号加一。
+ 
+ ## 十、验收
+@@ -155,9 +160,9 @@
+ - [ ] 逐字稿每幕都已用空行分 beat；没有逗号、顿号收尾的半句；冒号、破折号悬置只剩真悬念；
+ - [ ] 逐句朗读通过，没有念不顺的句子；
+ - [ ] 改动表每行都有规则编号；成文评审 REWRITE=0；改动句复核 RISKY=0、REWRITE=0；
+-- [ ] `build` + 机器门零 FAIL（分镜已存在跑 `check`，新集跑 `check_script.py --pre-tts`，见第九节第 5 步）；句 id 集合与顺序与优化前完全一致（回过 ③ 的，以重新留底时为准）；
++- [ ] `build` + `check_script.py --pre-tts` 零 FAIL（第九节第 5 步）；句 id 集合与顺序与优化前完全一致（回过 ③ 的，以重新留底时为准）；
+ - [ ] 已有分镜的集：跨 id 搬运涉及的 id 已回查分镜与场景锚点，画面与改后文字对得上（第四节第 9 条）；
+-- [ ] **通过门：成文评审 REWRITE=0 且改动句复核 RISKY=0、REWRITE=0**。
++- [ ] **通过门：成文评审 REWRITE=0 且改动句复核 RISKY=0、REWRITE=0；用户看过文案、点过头（草集不用）**，做法见 [02「停下来给用户看」](./02-planning.md)。
+ 
+ ## 参考文献
+ 
+@@ -218,3 +223,9 @@
+ [28] D. Kobak, R. González-Márquez, E.-Á. Horvát, and J. Lause, "Delving into LLM-assisted writing in biomedical publications through excess vocabulary," *Sci. Adv.*, vol. 11, no. 27, eadt3813, 2025.
+ 
+ [29] Z. Shan, Y. Lee, and S. Hao, "AI writers have a consistent stylometric footprint, but AI editors do not," in *Proc. EMNLP*, 2026, arXiv:2608.27855.
++
++[30] ThreeFish-AI, 〈I-217：「坏法/堵」准行话词族跨面清零：文档/配图/三集脚本直述化与媒体面分叉登记〉, negentropy 仓 issue 台账, 2026. [Online]. Available: https://github.com/ThreeFish-AI/negentropy/blob/feature/1.x.x/docs/.agents/issue.md#I-217
++
++[31] ThreeFish-AI, 〈I-234：视频文案与前置文档「拆/失效」词族整改〉, negentropy 仓 issue 台账, 2026. [Online]. Available: https://github.com/ThreeFish-AI/negentropy/blob/feature/1.x.x/docs/.agents/issue.md#I-234
++
++[32] ThreeFish-AI, 〈I-256：……逐字稿、分镜与策划案公理化重构与声画咬合〉, negentropy 仓 issue 台账, 2026. [Online]. Available: https://github.com/ThreeFish-AI/negentropy/blob/feature/1.x.x/docs/.agents/issue.md#I-256
+diff --git a/references/06-storyboard.md b/references/06-storyboard.md
+index 664218e..7113e9c 100644
+--- a/references/06-storyboard.md
++++ b/references/06-storyboard.md
+@@ -1,6 +1,6 @@
+ # Stage ⑥ 分镜表生成（skill 规格 · 06）
+ 
+-> Stage ⑥：把逐字稿切「镜」，产出 `script/storyboard.md`——Remotion 场景组件的实现规格。
++> Stage ⑥：把逐字稿切「镜」，产出 `script/storyboard.md`——Remotion 场景组件的实现规格。过了 ⑤ 门再动笔。
+ 
+ **目录**：产出结构 · archify 资产标注规范 · 切镜规则 · 镜头语言标注 · Morph Continuity 建模规则 · 验收
+ 
+@@ -69,7 +69,7 @@ slug 或该图任一章 label）与场景代码 cue 构成**双向对账**的两
+ 
+ - 一「镜」（beat）= 一段连续句 id（2–8 句）共享同一主画面；镜内动效随句推进。逐字稿幕内已按空行分好 beat（⑤ 成文优化产物）时，镜界优先沿空行切。
+ - 句 id 区间必须**覆盖该幕全部句子、无交叠无遗漏**（组件内以 `beatWindow(sentences, sceneFrom, from, to)` 取窗口）。
+-- 每镜「画面」写清：主体元素、布局、色彩（用契约色名）、出现的角标；「动效」写清：入场方式、随句节奏的推进（生长/高亮/计数）。
++- 每镜「画面」写清：主体元素、布局、色彩（用契约色名）、出现的角标；「动效」写清：入场方式、随句节奏的推进（生长/高亮/计数）。画面是照信源原理图重做的，按 [02「视觉语言」](./02-planning.md) 记的那一行写清：讲的是什么、哪部分会动。
+ - **画面文字不复述口播**：每句口播已由 frozen Subtitle 烧录在底部字幕带，金句卡 / 清单条 / 判词条若与该句逐字相同，观众看到的是上下两层同一句话。画面文字只放字幕给不了的东西——关键词、数字、标签、结构（如口播「门槛跟着风险走——够不上就升级」→ 画面「门槛随风险 · 升级留人」）。执法：`pipeline.py check`（`all` 同链；缺省执法，无需 flag；en 版对英文字幕同样执法）逐字重合即 FAIL（判据见 `check_script.py` 的 `check_caption_duplication` docstring，I-007）；章节标题卡、同幕回扣等刻意复述，在该行或上一行注 `caption-dup-ok: <理由>` 逐处豁免，降为 WARN 留痕。
+ - 风险/反转段显式标注色调切换（如「画面转红调」）。
+ - **画面感与过程具象化四定式（对齐 01 素材映射：C 型 §七 / B 型纯代码仓库「结构骨架与素材映射」，让小白被动收看即懂，I-032）**：
+@@ -130,5 +130,5 @@ slug 或该图任一章 label）与场景代码 cue 构成**双向对账**的两
+ 
+ - 逐幕核对句 id 连续性（首个 beat 起于本幕第一句，末个 beat 止于本幕最后一句，相邻 beat 区间无缝衔接）；
+ - 每镜画面均可在 Remotion 用现有公共组件 + 少量定制实现（不出现无法代码化的素材需求）；
+-- 定稿前按 [05 成文优化](./05-prose-refinement.md) 第七节过一遍画面 / 动效列的写法（现在时、只写看得见的、旁白讲画面给不了的）；句区间与各类机器可读标注不动；
++- 定稿前按 [05 成文优化](./05-prose-refinement.md) 第七节过一遍画面 / 动效列的写法（现在时、只写看得见的、旁白讲画面给不了的、画面文字过 Z15、Z16）；句区间与各类机器可读标注不动；
+ - 有 `@shot` 标注的集：纵向读景别列核对行程曲线（非随机跳档、连续同档 ≤2，典型行程形态见 [导演手艺 §1.1](./DIRECTING-CRAFT.md)），与 02 节奏蓝图一致。
+diff --git a/references/07-tts-voice.md b/references/07-tts-voice.md
+index 89d877d..6632607 100644
+--- a/references/07-tts-voice.md
++++ b/references/07-tts-voice.md
+@@ -45,19 +45,19 @@
+ 1. **升档前画面须已冻结**：草渲 + 抽帧 QA 全绿、逐字稿字节冻结——升档后只做音频换轨重渲，不再改稿改画面（改稿会触发块缓存重录、变相第二次长跑；确需改稿见下方延续条款）；
+ 2. 过上方升档闸 1–6（指纹、试听、排期）；
+ 3. 该集 pipeline.toml `[tts]`：`engine = "indextts"` + 填 `ref` / `ref_sha1`（模板已注释预置，style 锚点已在）；首次上 story 且无 `script/narration.cues.toml` → 按 [references/03](./03-narration.md) 台本规约补写并 `build`；**全片时长实测偏离硬窗时加 `duration_factor` 语速校准**（0.5–2.0，编排入口自动透传；显式值进缓存摘要——改值＝整集重配，故首配即定值，勿事后单独调整；字段表见 [PIPELINE.md](PIPELINE.md)）；
+-4. `pipeline.py tts --plan` 对账 → `pipeline.py tts --allow-voice-switch --final-voice`（幂等长跑，断点续跑/自愈见「调用形态」）；
+-5. 下游全量重推：`render` → `qa`（全场景 + 尾幕——时间轴位移必须重抽帧）→ `check`（实测门自动恢复执法）→（archify 集加 `check_archify.py`）→ `captions` → `render --final`；`deliver` 仍显式执行；
+-6. 完成后按 [VOICE-CLONING §5.4](VOICE-CLONING.md) 跑句尾英文词 take 验收；不合格句在台本写 `[take] <句id> = 1`（再不合格递增）重跑（命令照带 `--final-voice`），`--plan` 应只显示该块待合成。story 档另按 [VOICE-CLONING §4.5](VOICE-CLONING.md) 跑块切分完整性验收：切出句数对不等于句界对，`--plan` 与 `blockSplit` 都不报串句；串句块先换 take，反复切错的句在台本改作单句块（写法与代价见该节）。 改台本或改稿后**先 `build` 再重跑 `tts`**：`tts` 入口（含 `--plan`）发现 narration.json 比逐字稿或台本旧会直接拒绝、点名已更新的输入，不会拿旧台本排期或合成（判据与 `status` 的 ③ 行同源）；新 clone 或新 worktree 的检出顺序会让 narration.md 略新于 narration.json，同样先 `build` 一次（本地秒级）。
++4. `pipeline.py tts --plan` 对账 → 过 ⑤ 门 → `pipeline.py tts --allow-voice-switch --final-voice`（幂等长跑，断点续跑/自愈见「调用形态」）；
++5. 出草渲之前先听：按 [VOICE-CLONING §5.4](VOICE-CLONING.md) 跑句尾英文词 take 验收；不合格句在台本写 `[take] <句id> = 1`（再不合格递增）重跑（命令照带 `--final-voice`），`--plan` 应只显示该块待合成。story 档另按 [VOICE-CLONING §4.5](VOICE-CLONING.md) 跑块切分完整性验收：切出句数对不等于句界对，`--plan` 与 `blockSplit` 都不报串句；串句块先换 take，反复切错的句在台本改作单句块（写法与代价见该节）。 改台本或改稿后**先 `build` 再重跑 `tts`**：`tts` 入口（含 `--plan`）发现 narration.json 比逐字稿或台本旧会直接拒绝、点名已更新的输入，不会拿旧台本排期或合成（判据与 `status` 的 ③ 行同源）；新 clone 或新 worktree 的检出顺序会让 narration.md 略新于 narration.json，同样先 `build` 一次（本地秒级）。
++6. 下游全量重推：`render` → `qa`（全场景 + 尾幕——时间轴位移必须重抽帧）→ `check`（实测门自动恢复执法）→（archify 集加 `check_archify.py`）→ `captions` → 过 ⑨ 门 → `render --final`；`deliver` 仍显式执行。
+ 
+ **整集提速（narrationTempo，I-144）**：本集要整体加快/放慢配音时，速率 SSOT＝`video/src/timing.json` 的 `narrationTempo`（缺省或 1.0＝不加速；条件：`tts` 产物恒为 1.0× raw take，edge 的 `--rate` 在合成时已内置加速、不经本脚本）；做法：`tts` 之后、`render`/`check`/`captions` 之前跑 `uv run --no-project --with mutagen $T/scripts/tempo_audio.py --project $P`（逐句从 tts-store 的 raw take 重算 atempo 保音高、回写 manifest 的 `durationSec`，幂等；`--check` 可作渲染前门）；坑位：任何 `tts` 复跑（含换 worktree 的缓存回收、断点续跑）都会把未提速的 raw take 恢复进 `video/public/audio`——成片节奏回退且 `tts`/`--plan` 零告警，`tts` 恢复分支会打 stderr 提示但门在 `tempo_audio.py --check`，渲染前未过 `--check` 不得进 `render`。
+ 
+-**延续条款（I-040）**：同一次显式要求任务内的延续操作——take 验收补块、断点续跑（`tts_resume`）、改稿后增量重配（store 按 digest 兜底、只重录变更块）、幂等 no-op 重跑——命令照带 `--final-voice`（审计留痕），**无需新的显式要求**。跨会话恢复（换 worktree / 换机重建）以 `tts --plan` 对账划界：**零待合成**（tts-store 完好、纯缓存回收）属恢复操作，照带 `--final-voice` 即可；**有待合成**（store 丢失即整集重合成）与一切整集重配 / 换风格 / 换样本＝**新的一次**人工显式要求（灾备流程见 [references/10](./10-final-render.md)）。
++**延续条款（I-040）**：同一次显式要求任务内的延续操作——take 验收补块、断点续跑（`tts_resume`）、改稿后增量重配（先过 ⑤ 门；store 按 digest 兜底、只重录变更块）、幂等 no-op 重跑——命令照带 `--final-voice`（审计留痕），**无需新的显式要求**。跨会话恢复（换 worktree / 换机重建）以 `tts --plan` 对账划界：**零待合成**（tts-store 完好、纯缓存回收）属恢复操作，照带 `--final-voice` 即可；**有待合成**（store 丢失即整集重合成）与一切整集重配 / 换风格 / 换样本＝**新的一次**人工显式要求（灾备流程见 [references/10](./10-final-render.md)）。
+ 
+ **tts-store 键与集目录改名迁移（I-092）**：store 键＝**集目录叶名**（`tts.py` 取 `slug = root.name`），条目按 `<叶名>/<句id>.<digest12>.mp3` 内容寻址。集目录**改名 / 归组**（`*-video` 后缀清理、挪入系列组子目录等）后键随叶名变化：旧 take 全部未命中，`tts --plan` 呈整集待合成——这是**键待迁移**、不是 store 丢失，先迁移再对账：库内目录改键 `mv "$VIBE_VIDEO_TTS_STORE/<旧叶名>" "$VIBE_VIDEO_TTS_STORE/<新叶名>"`；尚有**未拉取改名的旧 checkout** 时用软链过渡（在库根内 `ln -s <旧叶名> <新叶名>`，链接名＝新叶名、目标＝旧叶名目录，新旧两键同时命中），全部 checkout 拉齐后换 mv 收口。迁移后 `tts --plan` 应回「零待合成」（纯缓存回收＝恢复操作口径，见上方延续条款）；跳过迁移直接实跑，会把可迁移的恢复误判成整集重合成＝小时级长跑 + 一次新的显式授权。两系列**同叶名**集共用同一 store 目录属预期：跨集命中只发生在（句 id、digest）全同的条目上——digest 覆盖文本与全部合成参数，输入全同即输出可互换（良性去重），一方改名也不触及另一方条目。
+ 
+ ## 双语配音（en 版，双语集）
+ 
+-- **追配触发**（示例话术）：「使用 index tts 2.5 及本人声音（风格：xxx）**额外为本集视频配置英文配音**」——en 的克隆配音是**独立的一次**人工显式要求（zh 的授权不自动延伸）；单次命令的 flag 覆盖 zh+en 时（如 `--lang zh,en`），两语言的显式要求须**分别取得**。在既有 zh 集上追加完整英文版：`narration.langs` 补 `"en"` + `[tts.en]` 声明 `engine = "indextts"` 与跨语种 `ref`/`style`，其后走 [PIPELINE.md §五「双语渲染」](PIPELINE.md) 全轨：`narration.en.md` 句 id 1:1 → `build --lang en`（基线锁）→ `check --lang en` → **跨语种试听（下一条，不可跳）** → `tts --lang en --final-voice` → `check_archify --lang en` → `render --lang en` + qa → `captions` / `deliver --lang en`（en 版本号独立）。
++- **追配触发**（示例话术）：「使用 index tts 2.5 及本人声音（风格：xxx）**额外为本集视频配置英文配音**」——en 的克隆配音是**独立的一次**人工显式要求（zh 的授权不自动延伸）；场景里补英文放在中文出终版之后，早补了中文草渲要重看；单次命令的 flag 覆盖 zh+en 时（如 `--lang zh,en`），两语言的显式要求须**分别取得**。在既有 zh 集上追加完整英文版：`narration.langs` 补 `"en"` + `[tts.en]` 声明 `engine = "indextts"` 与跨语种 `ref`/`style`，其后走 [PIPELINE.md §五「双语渲染」](PIPELINE.md) 全轨：`narration.en.md` 句 id 1:1 → `build --lang en`（基线锁）→ `check --lang en` → 过 ⑤ 门（英文稿单独点头，见 [02「停下来给用户看」](./02-planning.md)）→ **跨语种试听（下一条，不可跳）** → `tts --lang en --final-voice` → `check_archify --lang en` → `render --lang en` + qa → 过 ⑨ 门 → `render --final --lang en` → `captions` / `deliver --lang en`（en 版本号独立）。
+ - **生效配置**：`[tts.en]` 可覆写 `engine / ref / ref_sha1 / style / voice`，缺省**继承 `[tts]` 同一样本与风格**；IndexTTS 的 `lang` 由语言自动解析为 `EN`（zh 版仍 `ZH`，两版 digest 与 `.engine` 签名天然隔离）。`engine = "edge"` 时英文缺省音色 `en-US-AndrewNeural`（注册表 [langs.py](../scripts/langs.py)）。zh 挂终声档锚点而 en 以 edge 为终声时，`[tts.en] style = ""` 可中和继承的锚点、恢复 en 实测门。
+ - **跨语种克隆必须先试听定档**（决策树第 3 闸的英文版，不可跳过）：`uv run --no-project --with mutagen $T/scripts/tts_sample.py --ref <样本> --lang EN --text "<本集最难英文句>"` ——同一样本跨语种可能带口音、风格档 alpha 是在中文选段上标定的；未试听不得进长跑。
+ - **en 版需 IndexTTS-2.5 服务**（`lang` 仅 2.5 的 infer 转发；服务版本见 `/health`）。
+diff --git a/references/08-remotion-implementation.md b/references/08-remotion-implementation.md
+index 9589b0e..45de46d 100644
+--- a/references/08-remotion-implementation.md
++++ b/references/08-remotion-implementation.md
+@@ -308,9 +308,10 @@ cd video
+ pnpm install                              # 首次（裸 install；根 lockfile 必须零变更；
+                                           #  装前先 npm view remotion version 对照，PIPELINE.md §九）
+ ./node_modules/.bin/tsc --noEmit         # 类型零错误
+-./node_modules/.bin/remotion render Main ../out/draft.mp4 --scale=0.5 --jpeg-quality=60  # 草渲
+-cd .. && uv run --no-project scripts/qa_frames.py out/draft.mp4 --scene P2   # 抽帧 QA（--scene 或句 id）
+-cd video && ./node_modules/.bin/remotion render Main ../out/final.mp4          # 终渲 1080p30
++cd .. && uv run --no-project $T/scripts/pipeline.py --project $P render   # 草渲
++uv run --no-project scripts/qa_frames.py out/draft.mp4 --scene P2   # 抽帧 QA（--scene 或句 id）
++# 过 ⑨ 门
++uv run --no-project $T/scripts/pipeline.py --project $P render --final   # 终渲 1080p30
+ ```
+ 
+ QA 验收：逐幕抽帧目检色契约遵守、beat 窗口不越界、角标不入字幕区、无文字溢出/遮挡；高风险镜（矩阵图/全景图/金句卡）单独指定句 id 抽帧。
+diff --git a/references/08b-hyperframes-implementation.md b/references/08b-hyperframes-implementation.md
+index 4b4be33..957c1c4 100644
+--- a/references/08b-hyperframes-implementation.md
++++ b/references/08b-hyperframes-implementation.md
+@@ -93,6 +93,7 @@ export VIBE_VIDEO_FFMPEG=/opt/homebrew/bin/ffmpeg   # 完整 ffmpeg，ffprobe 
+ uv run --no-project $T/scripts/pipeline.py --project $P render            # 编译 → lint → 草渲
+ uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.mp4 --scene P1 --check
+ uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.mp4 --last-n 6 --check
++# 过 ⑨ 门
+ uv run --no-project $T/scripts/pipeline.py --project $P render --final
+ ```
+ 
+diff --git a/references/09-render-qa.md b/references/09-render-qa.md
+index b497926..faceb25 100644
+--- a/references/09-render-qa.md
++++ b/references/09-render-qa.md
+@@ -118,6 +118,8 @@ uv run --no-project --with pillow --with numpy $T/scripts/qa_frames.py \
+ 
+ ## 人工目检清单（自动体检之外的残余）
+ 
++这张清单由 Agent 看抽帧逐条过，不等于用户看过草渲：清单过完再过 ⑨ 门（[02「停下来给用户看」](./02-planning.md)）。Remotion 集的草渲是半分辨率，画面偏糊属正常，给用户看时说一声。
++
+ 1. 色彩语义遵守本集契约（每个概念色的指代不串）；
+ 2. 每个 beat 画面与分镜「画面/动效」列语义一致；
+ 3. 金句卡排版（衬线体/居中/角标出处）。
+diff --git a/references/10-final-render.md b/references/10-final-render.md
+index e04a80c..6ebdbe5 100644
+--- a/references/10-final-render.md
++++ b/references/10-final-render.md
+@@ -1,6 +1,6 @@
+ # Stage ⑩ 终渲与交付（skill 规格 · 10）
+ 
+-> 前置：Stage ⑨ 的自动体检零 FAIL 且人工目检通过；文稿与音频已冻结（末次 TTS 产物即可——默认 edge；克隆重配仅在本人显式触发后存在，不是终渲前置）。
++> 前置：Agent 照 [09「人工目检清单」](./09-render-qa.md) 看过抽帧，没有遗留问题；过了 ⑨ 门（[02「停下来给用户看」](./02-planning.md)）；文稿与音频已冻结（末次 TTS 产物即可——默认 edge；克隆重配仅在本人显式触发后存在，不是终渲前置）。
+ 
+ **目录**：终渲 · 交付件清单 · 交付归档 · 平台合规 · 换机 / 换 worktree 重建 runbook
+ 
+@@ -9,9 +9,8 @@
+ **终渲只消费既有音轨**（`video/public/audio/` 的 manifest + mp3），**不触发任何 TTS**：未显式重配时音轨＝edge 草声，直接以 edge 成片交付即合法路径（「edge 终声集」，见 [07](./07-tts-voice.md)「两档生命周期」）。
+ 
+ ```bash
+-cd $P/video
+-# 终渲（codec/crf/pixel-format/audio 已固化在 remotion.config.ts）
+-./node_modules/.bin/remotion render Main ../out/final.mp4
++# codec/crf/pixel-format/audio 已固化在 remotion.config.ts
++uv run --no-project $T/scripts/pipeline.py --project $P render --final
+ ```
+ 
+ **关于并发**：并发度是机器属性、不进共享配置（见 §渲染硬化）。但 `remotion benchmark`
+@@ -43,7 +42,7 @@ uv run --no-project $T/scripts/captions.py --project $P
+ uv run --no-project $T/scripts/pipeline.py --project $P deliver
+ ```
+ 
+-**双语集（en 版）**：终渲 `pipeline.py --project $P render --final --lang en` → `out/final.en.mp4`；字幕 `captions --lang en` → `out/captions.en.{srt,vtt}`；归档 `deliver --lang en` → `<根>/<系列id>/<集标题> vN.en.mp4`（**版本号按语言独立**，与 zh 版互不抬号；标题暂仍取 series.json 的 zh 标题——英文标题字段属后续演进），字幕按 `captions.en.{srt,vtt}` 同名带出为 `<集标题> vN.en.{srt,vtt}`。完成行按语言分打（`>> render 完成（en，…s）`），某语言失败不打该语言完成行。Agent 自动化抽帧自检一律走 Headless `qa_frames.py` / `remotion still`（严禁自动拉起可见浏览器窗口）；仅当用户显式要求人工交互预览英文版时才运行 `remotion studio --props='{"lang":"en"}'`。
++**双语集（en 版）**：英文草渲过 ⑨ 门 → 终渲 `pipeline.py --project $P render --final --lang en` → `out/final.en.mp4`；字幕 `captions --lang en` → `out/captions.en.{srt,vtt}`；归档 `deliver --lang en` → `<根>/<系列id>/<集标题> vN.en.mp4`（**版本号按语言独立**，与 zh 版互不抬号；标题暂仍取 series.json 的 zh 标题——英文标题字段属后续演进），字幕按 `captions.en.{srt,vtt}` 同名带出为 `<集标题> vN.en.{srt,vtt}`。完成行按语言分打（`>> render 完成（en，…s）`），某语言失败不打该语言完成行。Agent 自动化抽帧自检一律走 Headless `qa_frames.py` / `remotion still`（严禁自动拉起可见浏览器窗口）；仅当用户显式要求人工交互预览英文版时才运行 `remotion studio --props='{"lang":"en"}'`。
+ 
+ - [ ] `out/final.mp4`（1080p30，h264/aac192K；`remotion ffmpeg -i` 核流摘要）
+ - [ ] `out/captions.srt` + `out/captions.vtt`
+@@ -101,4 +100,4 @@ git 只带走入库字节——`out/` 渲染产物、archify 的 mp4/末帧 PNG
+    `$T/scripts/archify_manifest.py --project $P`。
+ 5. **build / check**：`pipeline.py build` 重建 narration.json 派生物 → `pipeline.py check`
+    （含画面文字复述口播门与 archify 覆盖门）→ `video/` 内 `tsc --noEmit`。
+-6. **render**：草渲 + 抽帧 QA（[references/09](./09-render-qa.md)）→ 终渲（本文件上文）。
++6. **render**：草渲 + 抽帧 QA（[references/09](./09-render-qa.md)）→ 过 ⑨ 门 → 终渲（本文件上文）。
+diff --git a/references/PIPELINE.md b/references/PIPELINE.md
+index f8beb36..5b61369 100644
+--- a/references/PIPELINE.md
++++ b/references/PIPELINE.md
+@@ -40,7 +40,7 @@ V=$W/voices                   # 音色样本目录（整目录 gitignored，生
+ | `VIBE_VIDEO_INDEX_TTS_ROOT` | IndexTTS 服务仓（`tts_resume` 冷重启与 `tts_bench` 的运行环境；服务脚本本身住 [vibe-tts](https://github.com/ThreeFish-AI/vibe-tts)，其 `VIBE_TTS_INDEX_TTS_ROOT` 同义、各读各的） | `~/tools/index-tts` |
+ | `VIBE_TTS_HOME` | vibe-tts skill 根（TTS 机制原语的 SSOT；`tts.py` 定位顺序 `VIBE_TTS_HOME` → `~/.claude/skills/vibe-tts` → `~/.agents/skills/vibe-tts`，缺位即大声退出，不降级到内联副本） | 无（靠软链命中） |
+ | `INDEXTTS_SERVER` | IndexTTS 服务地址，覆盖 `pipeline.toml` 的 `tts.server`（见下方字段表） | 无（回落 `tts.server` 缺省 `http://127.0.0.1:8766`） |
+-| `VIBE_VIDEO_DELIVER_ROOT` | 交付归档根路径（`deliver` 子命令；`--root` 一次性优先于此） | 无（未配置时 deliver 大声退出并列两渠道） |
++| `VIBE_VIDEO_DELIVER_ROOT` | 交付归档根路径：`deliver` 往这里归档（`--root` 一次性优先于此），`status` 到这里查归档到第几版 | 无（未配置时 deliver 大声退出并列两渠道，`status` 的归档行写「查不到」） |
+ | `VIBE_VIDEO_TEST_WORKSPACE` | 测试集成模式：指向真实内容工作区做真树回归 | 无（单测用 fixture） |
+ | `VIBE_VIDEO_FFMPEG` | 完整 ffmpeg 路径（须含 psnr/afade/alimiter，ffprobe 取同目录），只给 `render.engine = "hyperframes"` 的集用：HF 渲染、该集抽帧 QA 与 archify 录制（`--project` 指向该集时）都读它；Remotion 集不读，照旧用 remotion 内置 ffmpeg | 无（HF 集未设即大声退出） |
+ 
+@@ -82,6 +82,7 @@ $P/
+ │   ├── planning.md         # 策划案
+ │   ├── narration.md        # 逐字稿（唯一维护处，勿改 narration.json）
+ │   ├── narration.json      # 派生物（build_narration.py 生成）
++│   ├── approvals.json      # 用户点头的记录（`approve` 写，入库，勿手改）
+ │   ├── narration.cues.toml # 配音台本（可选，story 档：块边界/块情绪/表演标点；写稿阶段同产）
+ │   ├── storyboard.md       # 分镜表（镜号↔句 id 区间↔画面↔动效）
+ │   └── narration.en.md …   # 双语集才有：英文对齐译稿 + narration.en.json + 基线锁（见 §五「双语渲染」）
+@@ -102,7 +103,7 @@ $P/
+ **单入口 `pipeline.py`**（参数读各集 `pipeline.toml`；阶段契约见下表）：
+ 
+ ```
+-uv run --no-project $T/scripts/pipeline.py --project $P     {status|doctor|build|check|tts|captions|deliver|render|qa|all|clean-samples|stages}
++uv run --no-project $T/scripts/pipeline.py --project $P     {status|doctor|build|check|approve|tts|captions|deliver|render|qa|all|clean-samples|stages}
+ ```
+ 
+ > `clean-samples` 与 `stages` 与具体工程无关，不读 `pipeline.toml`（`--project` 可省）。
+@@ -113,12 +114,17 @@ uv run --no-project $T/scripts/pipeline.py --project $P     {status|doctor|build
+ | ----- | ---------------- | --------------------------------------------------- | ----------------------- |
+ | ③     | `build`          | narration.md → narration.json + video/src/chapters.json | 纯函数               |
+ | ④⑥    | `check`          | narration.json + storyboard.md + pipeline.toml → 门 | —                       |
++| ⑤⑨    | `approve script` / `approve draft` | 用户原话 → script/approvals[.<lang>].json（规则见 [02](./02-planning.md)） | 文案、来源没变就一直有效 |
+ | ⑦     | `tts`（克隆档另加 `--plan`；实跑加 `--final-voice`） | narration.json（克隆档另需参考样本）→ 逐句 mp3 + manifest | sidecar 摘要 / 逐句续跑 |
+ | ⑦+    | `captions`       | manifest + timing.json → out/captions.{srt,vtt}     | 纯函数                  |
+ | ⑨     | `render` + `qa`  | src + audio → draft.mp4 + 抽帧体检                  | 渲染否 / 抽帧是         |
+-| ⑩     | `render --final` + `deliver` | 同上 → final.mp4 + 归档副本（前置：⑨ 零 FAIL）  | 否                      |
++| ⑩     | `render --final` + `deliver` | 同上 → final.mp4 + 归档副本（前置：⑨ 过门）  | 否                      |
+ 
+-`status` 为派生式新鲜度表（无状态文件——幂等已由内容摘要提供，再存阶段状态即第二事实源）；`doctor` 自检配置/时序 SSOT/样本指纹/IndexTTS 服务与自动化浏览器孤儿（`--clean-browsers` 回收）。`all` 一键链（build→check→tts→captions→render）是**草声链专用**：indextts 集在入口即拒（I-040，规则见 [07-tts-voice.md](./07-tts-voice.md)）。
++`status` 为派生式新鲜度表（无状态文件——幂等已由内容摘要提供，再存阶段状态即第二事实源），每种语言末尾一行报归档现状，两处点没点头读 `approve` 的记录；`doctor` 自检配置/时序 SSOT/样本指纹/IndexTTS 服务与自动化浏览器孤儿（`--clean-browsers` 回收）。`all` 一键链（build→check→tts→captions→render）是**草声链专用**：indextts 集在入口即拒（I-040，规则见 [07-tts-voice.md](./07-tts-voice.md)）。
++
++归档行形如 `归档  v10（2026-03-07），之后旁白改了 2 句`，都是现算的：版本号扫归档目录；日期取那个文件的修改时间，也就是成片渲好的时间；句数拿 `deliver` 随那一版带出的字幕（`<集标题> v10.srt`，一句一条）和现在的旁白按顺序比，改字、新增、删除各算一句，读音标注和句尾的句号不算。只比最新那一版，它没带字幕就写「这一版没带字幕，比不出之后旁白改了几句」。查不到、没找到或比不出时，这一行会写明原因，退出码仍是 0，别当成没归档过，也别当成没改。成片之后又改过稿、配过音，或字幕比配音清单旧的，`deliver` 不带字幕。
++
++句子换了先后，挪一句算两句。
+ 
+ | 脚本 | 用途 | 工程内等价调用 |
+ | ---- | ---- | -------------- |
+@@ -129,6 +135,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P     {status|doctor|build
+ | [scripts/prepare_ref.py](../scripts/prepare_ref.py) | 参考音色样本裁剪/规范化（长录音 → **10–14s** 干净 WAV；硬上限 15s——上游超出即静默前截） | 无工程薄包装（与具体工程无关），从 $T 调用：`uv run --no-project --with soundfile --with numpy $T/scripts/prepare_ref.py <源音频>` |
+ | [scripts/prospect_ref.py](../scripts/prospect_ref.py) | 参考样本选段勘探（按 F0/起伏/音节率/限带质心筛「更亮更轻快」的候选起点）+ `--accept` **保真度验收**（削波/底噪/动态/有效带宽/超 15s，与风格分正交；损伤事后无法弥补故只否决不加权） | 无工程薄包装，从 $T 调用：`uv run --no-project --with soundfile --with numpy $T/scripts/prospect_ref.py <源音频…>`，见 [VOICE-CLONING.md §3.2](./VOICE-CLONING.md) |
+ | [scripts/pipeline.py](../scripts/pipeline.py) | **单入口编排**（上表） | `uv run --no-project $T/scripts/pipeline.py --project $P tts` |
++| [scripts/approvals.py](../scripts/approvals.py) | 用户点头的记录与两道门：文案没点头不配音，草渲没点头不终渲；哪几句、哪个文件变了按句、按文件比，数字变没变问 [numerals.py](../scripts/numerals.py) | `approve` 子命令记；`tts.py`、`tts_resume.py`、`render --final` 自动查 |
+ | [scripts/timeline.py](../scripts/timeline.py) | 时间轴 Python 侧实现（与 timing.ts 同构，直读 timing.json） | 被 qa_frames/captions/check_script/hf_compile 复用 |
+ | [scripts/engines.py](../scripts/engines.py) | 渲染引擎事实表（单一分派点）：`ENGINES` 每引擎一行（骨架模板、场景目录、字幕组件、主题文件、内置 ffmpeg CLI、QA 缩放、语言与时长前提、still 能力），分集引擎判定（读 `render.engine`）、`pick` 分派、ffmpeg 与 ffprobe 直调前缀（Remotion 集用内置 ffmpeg，HF 集读 `VIBE_VIDEO_FFMPEG`）、planning 引擎声明门；调用方不写引擎名分支，由 AST 守卫测试执法 | 库，被 scaffold、verify_skeleton、pipeline、qa_frames、tempo_audio、check_script、record_archify、archify_lead 复用 |
+ | [scripts/hf_compile.py](../scripts/hf_compile.py) | HyperFrames 集的时间轴编译：manifest 经 timeline.py 算帧号 → 生成根 `video/index.html`（幕宿主、字幕与音频的 `data-start`/`data-duration`，句级帧号注入 `window.__VV__`）；同时执法场景契约（幕文件缺失、`data-composition-id` 不符、直写系统字体族名即 FAIL）。只给 `render.engine = "hyperframes"` 的集用，场景写法见 [08b](./08b-hyperframes-implementation.md) | `render` 子命令自动调用；单跑 `uv run --no-project $T/scripts/hf_compile.py --project $P` |
+@@ -215,7 +222,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver [--root ~/Docume
+ 
+ ## 五、音画同步机制（零手工对轨）
+ 
+-每句一段 MP3；`tts.py` 产出 `video/public/audio/manifest.json`（含每句实测时长）；Remotion `calculateMetadata` 读取 manifest 计算全片时间轴。**改稿后只需重跑：build → tts → render**。引擎可选 edge 预置音色或用自己的声音克隆（[VOICE-CLONING.md](./VOICE-CLONING.md)），两种引擎的 manifest 契约完全一致。
++每句一段 MP3；`tts.py` 产出 `video/public/audio/manifest.json`（含每句实测时长）；Remotion `calculateMetadata` 读取 manifest 计算全片时间轴。**改稿后只需重跑：build → 过 ⑤ 门 → tts → render**。引擎可选 edge 预置音色或用自己的声音克隆（[VOICE-CLONING.md](./VOICE-CLONING.md)），两种引擎的 manifest 契约完全一致。
+ 
+ **时序常数单一事实源** = 每集 `video/src/timing.json`（句间/幕间/片头/片尾/幕间淡入淡出）：`timing.ts` 经 `resolveJsonModule` 同步 import，Python 侧（qa_frames/captions/check_script）经 `timeline.py` 直读同一文件——改节奏只动 JSON，双语言镜像漂移结构性不存在。**渲染主机约束**：三集未内嵌 CJK 字体（PingFang SC/Songti SC/SF Mono 系统栈），渲染仅限 macOS；两个重启触发器见 [references/08 事实条](./08-remotion-implementation.md)。
+ 
+@@ -224,7 +231,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver [--root ~/Docume
+ 图示素材与配音都是派生物：改上游真源后只能管线再生，**勿手改产物清单**。
+ 
+ - **图示链**（改图后）：图源真源是 PROJECT 根（`archify.html_dir` 同锚，见上方字段表）`docs/diagrams/<slug>/` 的 candidate JSON——archify 全局约定的图源唯一权威，入库；出图 HTML 落 `archify.html_dir`（同 PROJECT 锚，本地产）。做法：改 candidate → `/archify` 重出 HTML → `record_archify_all.py --project $P` 重录受影响图（换 worktree 全量重录属常规操作）。改图/改 views 后旧产物未删时，重录必须加 `--force`（或 `--only <slug> --force` 定点）——齐备判定只看产物文件是否齐（mtime/章节集两判据），不感知 HTML/candidate 内容漂移，缺省按「产物已齐」逐图跳过，draft 吸收的仍是旧素材而下游 build/check/qa 全绿（静默假绿）。坑位：`$P/video/public/archify/*.json` 是**录制 sidecar**（chapters/`capture_fps` 等实测与人工审定 `type` 的入库记录），不是 candidate——当 candidate 改会漏掉重出 HTML 这步，重录的仍是旧图。
+-- **配音链**（改 narration 后）：`video/public/audio/manifest.json` 每句 `durationSec` 是 mp3 实测时长，下游时间轴按它排布。做法：改稿后走 `tts` 再生（幂等缓存只重录变更句块）。坑位：TTS 服务不可用时把重配登记为待办（如内容仓 issue 台账），**勿手改 manifest 文本**——manifest 随 `audio/` 整目录 gitignored、不入库，手改即与 mp3 静默失真且 git 无痕，下游按假时长排时间轴；草声重合成秒级、克隆档有 digest 缓存，等服务恢复后再生即可。
++- **配音链**（改 narration 后）：`video/public/audio/manifest.json` 每句 `durationSec` 是 mp3 实测时长，下游时间轴按它排布。做法：`build` → `check_script.py --pre-tts` → 过 ⑤ 门 → 改分镜 → `tts` 再生（幂等缓存只重录变更句块）→ 全量 `check`；加删过句子的，`check` 提前跑必红。坑位：TTS 服务不可用时把重配登记为待办（如内容仓 issue 台账），**勿手改 manifest 文本**——manifest 随 `audio/` 整目录 gitignored、不入库，手改即与 mp3 静默失真且 git 无痕，下游按假时长排时间轴；草声重合成秒级、克隆档有 digest 缓存，等服务恢复后再生即可。
+ 
+ ### 双语渲染（zh 主稿 + en 对齐译稿，可选）
+ 
+@@ -238,6 +245,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver [--root ~/Docume
+ 
+ - **路径约定**：主语言 zh 与改造前逐字节一致；en 为 `script/narration.en.{md,json}`、`video/public/audio/en/`（独立 `.engine` 护栏）、`out/captions.en.{srt,vtt}`、`out/{draft,final}.en.mp4`、`out/frames.en/`、交付 `<标题> vN.en.mp4`（版本号按语言独立）。英文时间轴由英文配音实测时长自动重排——分镜 beat 以句 id 取窗，语言无关。
+ - **对齐与失鲜**：`narration.en.md` 与主稿句 id 1:1（`build --lang en` 硬对齐门）；基线锁 `narration.en.lock.json` 记录翻译时的主稿句 digest，主稿改稿后 `check --lang en` 点名失配句。重建**不自动接受**改过的主稿（gettext fuzzy 语义）：译句改写即视为已重译、自动刷新；译文无需改动时 `build --lang en --accept <ids>` 显式确认。
++- **英文稿、英文草渲各自点头**：成文评审只管主稿，英文稿给用户看过、点过头才配音，见 [02「停下来给用户看」](./02-planning.md)。
+ - **缺省语义（昂贵命令显式化）**：`build` / `check` / `captions` / `status` 缺省跑全部声明语言；**`tts` / `render` / `deliver` / `all` 缺省只跑 zh**（声明多语言而未指定即报错提示 `--lang`），显式多值才顺序执行且完成行按语言分打；`qa` 恒单语言（按视频文件名 `.en` 后缀推断）。
+ - **本人声音追配（I-034）**：既有 zh 集追加 en 版可在 `[tts.en]` 声明 `engine = "indextts"` + 跨语种 `ref`/`style`（触发话术与完整流程见 [references/07](./07-tts-voice.md)「双语配音」；跨语种克隆必须先试听；**en 的克隆配音是独立的一次人工显式要求**——实跑 `tts --lang en --final-voice`，I-040）。
+ - **骨架分代**：改 frozen 骨架文件引入语言维度属新代（工作区 `vibe-video.toml` 的 `[[skeleton.generation]]` 登记旧代指纹与花名册，格式见 `skeleton.toml`「骨架分代」节；`verify_skeleton.py` 执法原子性——半同步集报 `GENERATION-MIXED`）；zh 渲染逐像素不变，旧代集重渲时按代整组同步。
+@@ -267,7 +275,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver [--root ~/Docume
+    > `esbuild`，勿改回旧字段；缺失该许可会以 `ERR_PNPM_IGNORED_BUILDS` 中断安装并留下半残
+    > `node_modules`。
+ 4. **登记到 `$W/series.json`**（阻塞门：`check_series.py` 规则 4 反向执法——未登记目录一旦写下 `script/narration.md` 即 FAIL；脚手架期为 WARN 分级）：顶层是 `seriesList[]`，新系列追加一个 series 对象（`id` / `title` / `sourceKind` / `rule` / `episodes`），既有系列的新集追加到其 `episodes`；集条目至少写 `episode` / `slug` / `title` / `cardSub` / `path`（build 从 `cardSub` 的「 · 」前一段派生系列层，缺 `title`、缺 `cardSub` 或层名为空时 build 报 FAIL 并点名是哪几条）。同步 `$W/series.md` 的分节表格。**分级是刻意的**：脚手架期（还没写 `narration.md`）只报 WARN，否则「先登记要先定色板色值、先写要先登记」会把新集夹死在两条门之间；`narration.md` 一落盘即转 FAIL——那一刻规则 1 的反串线扫描才真正需要看见它。`verify_skeleton.py` 也会点名孤儿工程目录，但保持 WARN 不计入未登记漂移（`--strict` 不失败）：漂移门管骨架一致性，登记是清单问题，阻塞执法只放在 `check_series.py` 一处。
+-5. 按阶段规格 01→06 顺序走内容层（④ 校验后 ⑤ 成文优化定稿），再进生产层。Stage ① 先判**信源型别**：论文型走 A 型（`paper_extract.py` + `paper-notes.md`），文档/代码/课程站点型走 B 型（`source_ledger.py` + `source-notes.md` + 证据三级），guided-learn 精读产物走 C 型（`gl-notes.md` + 原始信源清单 + 穿透抽查），见 [references/01](./01-source-extraction.md)。
++5. 按阶段规格 01→06 顺序走内容层（④ 校验后 ⑤ 成文优化定稿，过 ⑤ 门再写 ⑥ 分镜），再进生产层。Stage ① 先判**信源型别**：论文型走 A 型（`paper_extract.py` + `paper-notes.md`），文档/代码/课程站点型走 B 型（`source_ledger.py` + `source-notes.md` + 证据三级），guided-learn 精读产物走 C 型（`gl-notes.md` + 原始信源清单 + 穿透抽查），见 [references/01](./01-source-extraction.md)。
+ 
+ ## 七、工程模式
+ 
+diff --git a/references/SERIES-INTRO.md b/references/SERIES-INTRO.md
+index 00251fe..11f34e1 100644
+--- a/references/SERIES-INTRO.md
++++ b/references/SERIES-INTRO.md
+@@ -28,7 +28,7 @@ T 表（片头组件内 `const T = {…}`）把口播音频翻译成帧锚。纪
+ 
+ ## 三、改稿五同步检查单
+ 
+-片头改稿（改 NARRATION/SUBS 文案）后，五项同步缺一不可，任何一项跳过都会以「字幕/视觉/音频三方漂移」形态在终渲暴露：
++片头改稿（改 NARRATION/SUBS 文案）后，五项同步缺一不可，任何一项跳过都会以「字幕/视觉/音频三方漂移」形态在终渲暴露。片头文案不在逐字稿里，⑤ 门管不到：重配前把新文案给用户看。换了音轨或组件，草渲点过的头就失效，⑨ 门照拦。
+ 
+ 1. **音轨时长重测**：新 take 时长回填组件头注与 T 表头注（长句超出原 lead-in 时段须同步调 timing.json 的 leadInSec）；
+ 2. **静音带重测、重排 T 表**（§二）；
+diff --git a/references/VOICE-CLONING.md b/references/VOICE-CLONING.md
+index d90dfa2..f9fbf4e 100644
+--- a/references/VOICE-CLONING.md
++++ b/references/VOICE-CLONING.md
+@@ -469,7 +469,7 @@ uv run --no-project --with mutagen scripts/tts.py --engine indextts \
+ ### 5.3 合成后重渲染
+ 
+ ```bash
+-cd video && pnpm run render:draft && pnpm run render   # render 脚本定义在 video/package.json
++uv run --no-project $T/scripts/pipeline.py --project $P render   # 草渲；过 ⑨ 门后再加 --final
+ ```
+ 
+ 引擎/风格/样本任一变化都会改写每句时长，合成后**必须重跑草渲**让 Remotion 时间轴重算。edge ↔ indextts 换档同理＝digest 全异、整集重录：**授权与变化是两道闸**（`--final-voice` + `--allow-voice-switch`，分工见 [07-tts-voice.md](./07-tts-voice.md)「重配」）；预算门实测口径在换档中间态自动让路、重配完成即恢复，完整流程见同节。
+diff --git a/references/stages.toml b/references/stages.toml
+index 819ab9b..a40116e 100644
+--- a/references/stages.toml
++++ b/references/stages.toml
+@@ -65,11 +65,11 @@ id = "prose-refinement"
+ ordinal = "⑤"
+ name = "成文优化"
+ # 与 ④ 正交：④ 判「对不对、懂不懂」，⑤ 只改表达（结构 / 衔接 / 句子 / 词汇四层 pass），
+-#   事实与句 id 集合冻结；独立子代理成文评审 + 改动句回 ④ 复核（A 四级 + B 前三条 + 开篇钩子门 p0-01 改动时 + I-032 双门；I-013）。刻意不设机器门（用户决策）。
++#   事实与句 id 集合冻结；独立子代理成文评审 + 改动句回 ④ 复核（A 四级 + B 前三条 + 开篇钩子门 p0-01 改动时 + I-032 双门；I-013）。评审刻意不设机器门（用户决策）；用户点没点头由 `approve` 记、`tts` 拦。
+ skill = "references/05-prose-refinement.md"
+ kind = "authored"
+-commands = []
+-gate = "成文评审 REWRITE=0 且改动句复核 RISKY=0、REWRITE=0"
++commands = ["approve"]
++gate = "成文评审 REWRITE=0 且改动句复核 RISKY=0、REWRITE=0；用户看过文案、点过头（草集不用）"
+ 
+ [[stage]]
+ id = "storyboard"
+@@ -107,8 +107,8 @@ ordinal = "⑨"
+ name = "草渲 + 抽帧 QA"
+ skill = "references/09-render-qa.md"
+ kind = "tooled"
+-commands = ["render", "qa"]
+-gate = "qa --check 自动体检零 FAIL（含尾幕渐黑必查）"
++commands = ["render", "qa", "approve"]
++gate = "qa --check 自动体检零 FAIL（含尾幕渐黑必查）；用户看过草渲、点过头（草集不用）"
+ 
+ [[stage]]
+ id = "final-render"
+diff --git a/scripts/approvals.py b/scripts/approvals.py
+new file mode 100644
+index 0000000..03b0601
+--- /dev/null
++++ b/scripts/approvals.py
+@@ -0,0 +1,687 @@
++#!/usr/bin/env python3
++"""用户点头的记录，和两道拦人的门：文案没点头不配音，草渲没点头不终渲。
++
++一种语言一份 script/approvals[.<lang>].json，跟着这一集进 Git：
++
++  script.sentences  用户点头时每句念的字，去掉读音标注
++  script.minor      点头之后的小改：现在怎么写、为什么改
++  draft.files       用户看的那份草渲是拿哪些文件渲的，逐个存指纹（范围见 sources）
++
++放法和按句存都照 narration.en.lock.json，只有一处不同：每句存原文，不存指纹。拦住时要说出
++原来是什么、现在是什么，小改要比数字，这些从指纹里算不回来，从 Git 历史里翻也不可靠（I-053）。
++
++out/draft[.<lang>].src.json 记草渲开渲那一刻的来源，由 pipeline.py render 写。渲染要几分钟，
++这期间改的代码不在草渲里，只比修改时间看不出来。
++
++记点头走 `pipeline.py approve`。tts.py 不 import 同目录模块，和 tts_resume.py 一样起子进程来问：
++  approvals.py --project $P --lang zh --engine edge    # 放行退出 0；拦住退出 1，说清楚为什么
++"""
++
++from __future__ import annotations
++
++import argparse
++import hashlib
++import json
++import os
++import re
++import shlex
++import sys
++import time
++from concurrent.futures import ThreadPoolExecutor
++from difflib import SequenceMatcher
++from pathlib import Path
++from typing import NamedTuple
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++import deliver  # noqa: E402
++import engines  # noqa: E402
++import langs  # noqa: E402
++from build_narration import LINE_RE  # noqa: E402
++from numerals import numbers, same_numbers  # noqa: E402
++from pron_marks import strip_marks  # noqa: E402
++
++PIPELINE = Path(__file__).resolve().parent / "pipeline.py"
++RULES = Path(__file__).resolve().parents[1] / "references" / "02-planning.md"
++#: 成本档位那一行，取写在后面的档位；粗体、列表、引用里的都认。
++TIER_RE = re.compile(r"[\s>*`-]*成本档位[\s*`]*[:：][\s*`「]*(.*)")
++#: 写的是草集。这一行还提到正集、大集或升档的（照抄模板没选的、「草集（已升正集）」）不算。
++SKETCH_RE = re.compile(
++    r"草集(?!.*(?:正集|大集|升[档级]))(?![\s*`」]*(?:[|｜/→]|-+>|改|升))"
++)
++SHOWN = 12  # 报错里一次最多列几句、几个文件，多的只报总数；status 把句子全列出来
++#: 小改的量，都和用户点头那版比：最多改几句；每句增删改几个字，且不超过原句的一半
++MINOR_SENTENCES = 5
++MINOR_UNITS = 8
++#: 数「字」：汉字、标点各算一个，一个英文词或一串数字算一个
++_UNIT_RE = re.compile(r"[A-Za-z0-9]+(?:['’.\-][A-Za-z0-9]+)*|[^\sA-Za-z0-9]")
++
++
++class Refused(Exception):
++    """记不了，或者要的东西不在；文字直接给人看。"""
++
++
++# ---------------- 记录 ----------------
++
++
++def record_path(root: Path, lang: str) -> Path:
++    return root / "script" / f"approvals{langs.suffix(lang)}.json"
++
++
++def load(root: Path, lang: str) -> dict:
++    """→ 这种语言的点头记录，没有就是空表。读不出或缺字段抛 Refused，不当成点过头。"""
++    p = record_path(root, lang)
++    if not p.exists():
++        return {}
++    try:
++        rec = json.loads(p.read_text(encoding="utf-8"))
++        if not isinstance(rec, dict):
++            raise TypeError("顶层不是对象")
++        for key, body in (("script", "sentences"), ("draft", "files")):
++            if key in rec:
++                part = rec[key]
++                texts = [part["date"], part["said"], *part[body].values()]
++                if key == "script":
++                    texts += [m[k] for m in part["minor"].values() for k in ("now", "why")]  # fmt: skip
++                if not all(isinstance(t, str) for t in texts):
++                    raise TypeError(f"{key} 里有不是文字的值")
++    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
++        raise Refused(
++            f"{p} 读不出（{type(e).__name__}: {e}），按没点头算。多半是合并冲突没解完："
++            "修好它；修不好就删掉，重新给用户看"
++        ) from e
++    return rec
++
++
++def _save(root: Path, lang: str, rec: dict) -> None:
++    _write_json(record_path(root, lang), rec)
++
++
++def _write_json(p: Path, data: dict) -> None:
++    p.parent.mkdir(parents=True, exist_ok=True)
++    tmp = p.with_name(f".{p.name}.tmp")
++    tmp.write_text(
++        json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
++    )
++    os.replace(tmp, p)
++
++
++# ---------------- 草集不拦 ----------------
++
++
++def is_sketch(root: Path) -> bool:
++    """planning.md 头部的成本档位写的是不是草集；没写、没有这份文件、写了两行对不上的都不是。"""
++    try:
++        head = list(engines.header_lines(root / engines.PLANNING))
++    except (OSError, ValueError):
++        return False
++    tiers = [m[1] for m in map(TIER_RE.match, head) if m]
++    return bool(tiers) and all(map(SKETCH_RE.match, tiers))
++
++
++def exempt(root: Path, lang: str, engine: str) -> bool:
++    """草集出主语言、用 edge 的不用点头；换了语言或换成克隆声，头部写什么都要点。"""
++    return lang == langs.PRIMARY and engine == "edge" and is_sketch(root)
++
++
++def _voice_of(root: Path, lang: str, engine: str) -> str:
++    """→ 成片里是谁的声音：toml 写着 edge、音频却是克隆声配的，按克隆声算。"""
++    try:
++        made_by = (langs.audio_dir(root, lang) / ".engine").read_text(encoding="utf-8")
++    except (OSError, ValueError):
++        return engine
++    return "indextts" if made_by.startswith("indextts") else engine
++
++
++# ---------------- 文案 ----------------
++
++
++class Change(NamedTuple):
++    kind: str  # 改了 / 加了 / 删了 / 挪了
++    id: str
++    was: str
++    now: str
++
++
++class Small(NamedTuple):
++    id: str
++    why: str
++    was: str
++    now: str
++
++
++def spoken(root: Path, lang: str) -> dict[str, str]:
++    """→ {句 id: 念的字}，取自逐字稿，顺序同文件；读音标注去掉，怎么标都不影响。"""
++    md = langs.narration_md(root, lang)
++    try:
++        lines = md.read_text(encoding="utf-8").splitlines()
++    except (OSError, ValueError) as e:
++        raise Refused(f"{md} 读不出（{e}）") from e
++    return {
++        m["id"]: strip_marks(m["text"].strip()) for m in map(LINE_RE.match, lines) if m
++    }
++
++
++def to_be_dubbed(root: Path, lang: str) -> dict[str, str]:
++    """→ {句 id: 念的字}，取自 narration.json：配音读的是它。"""
++    src = langs.narration_json(root, lang)
++    try:
++        return {i["id"]: i["text"] for i in json.loads(src.read_text(encoding="utf-8"))}
++    except (OSError, ValueError, KeyError, TypeError) as e:
++        raise Refused(f"{src} 读不出（{e}），先跑 pipeline.py build") from e
++
++
++def _built(root: Path, lang: str) -> dict[str, str]:
++    """→ 可以记点头的稿子：非空，而且 build 过，用户看的和要配音的是同一份。"""
++    now = spoken(root, lang)
++    if not now:
++        raise Refused(f"{langs.narration_md(root, lang)} 里没有一句旁白")
++    built = to_be_dubbed(root, lang)
++    if list(built.items()) != list(now.items()):
++        raise Refused(
++            f"{langs.narration_json(root, lang).name} 和 {langs.narration_md(root, lang).name}"
++            f" 对不上，先重新生成再记：\n     {_cmd(root, lang, 'build')}"
++        )
++    return now
++
++
++def changes(script: dict, now: dict[str, str]) -> list[Change]:
++    """→ 点头之后变了的句子。改回原样的、记过小改的，都不算变。"""
++    was, minor = script["sentences"], script["minor"]
++    before, after = [i for i in was if i in now], [i for i in now if i in was]
++    stay: set[str] = set()
++    for b in SequenceMatcher(None, before, after, autojunk=False).get_matching_blocks():
++        stay.update(before[b.a : b.a + b.size])
++    out = []
++    for sid, text in now.items():
++        if sid not in was:
++            out.append(Change("加了", sid, "", text))
++        elif sid not in stay:
++            out.append(Change("挪了", sid, was[sid], text))
++        elif text not in (was[sid], minor.get(sid, {}).get("now")):
++            out.append(Change("改了", sid, was[sid], text))
++    return out + [Change("删了", i, was[i], "") for i in was if i not in now]
++
++
++def small_edits(script: dict | None, now: dict[str, str]) -> list[Small]:
++    """→ 现在还算数的小改；后来又改了的、改回原样的不列。"""
++    if not script:
++        return []
++    was = script["sentences"]
++    return [
++        Small(sid, m["why"], was[sid], m["now"])
++        for sid, m in script["minor"].items()
++        if now.get(sid) == m["now"] and sid in was and m["now"] != was[sid]
++    ]
++
++
++def approve_script(root: Path, lang: str, said: str) -> None:
++    now = _built(root, lang)
++    rec = load(root, lang)
++    last = rec.get("script")
++    rec["script"] = {"date": _today(), "said": said, "sentences": now, "minor": {}}
++    _save(root, lang, rec)
++    _say(f"✅ 记下了：用户同意这版文案，「{said}」（{len(now)} 句，记在 {_rel(root, lang)}）")  # fmt: skip
++    if last:
++        if todo := changes(last | {"minor": {}}, now):
++            _say(
++                f"   和上次（{_quote(last)}）比，这次一并同意了 {len(todo)} 句改动。"
++                "用户没看过、又不在 02 那两个例外里的，现在发给用户看，回话前别往下走：",
++                *_show(todo, limit=None),
++            )
++        return
++    archive = deliver.archive_state(root, lang)
++    if archive.version and not archive.unchanged:
++        _say(
++            f"   ⚠️ 这一集归档过 {archive.text}。改过的地方用户没看过的话，"
++            "现在发给用户看，回话前别往下走。"
++        )
++
++
++def approve_minor(root: Path, lang: str, why: str) -> None:
++    """机器门逼出来的小改（超时减字、避开读错的字）不用再等用户，出草渲时一起给用户看。
++
++    用户先点过头。界限都和点头那版比，分几次记也一样：不加句、不删句、不挪句；句里的数字
++    不变；最多改 MINOR_SENTENCES 句，每句增删改不超过 MINOR_UNITS 个字、也不超过原句一半。"""
++    now, rec = _built(root, lang), load(root, lang)
++    script = rec.get("script")
++    if not script:
++        raise Refused(
++            "用户还没点过头，没有底稿可比。先给用户看文案，再用 --said 记原话"
++        )
++    if not (todo := changes(script, now)):
++        _say("稿子和点过头的一样，没有要记的。")
++        return
++    since = changes(script | {"minor": {}}, now)
++    over = [f"{c.kind} {c.id}" for c in since if c.kind != "改了"]
++    for c in (c for c in since if c.kind == "改了"):
++        if not same_numbers(c.was, c.now):
++            over.append(f"{c.id} 的数字从 {_nums(c.was)} 变成了 {_nums(c.now)}")
++        was, new = _UNIT_RE.findall(c.was), _UNIT_RE.findall(c.now)
++        n, most = deliver.edits(was, new), min(MINOR_UNITS, len(was) // 2)
++        if n > most:
++            over.append(f"{c.id} 增删改了 {n} 个字，这一句最多 {most} 个")
++    if len(since) > MINOR_SENTENCES:
++        over.append(f"和点头那版比改了 {len(since)} 句，小改最多 {MINOR_SENTENCES} 句")
++    if over:
++        raise Refused(
++            f"这不算小改，得给用户看：{'；'.join(over)}。用户同意了，用 --said 记原话"
++        )
++    kept = {i: m for i, m in script["minor"].items() if now.get(i) == m["now"]}
++    script["minor"] = kept | {c.id: {"now": c.now, "why": why} for c in todo}
++    _save(root, lang, rec)
++    _say(
++        f"✅ 记下 {len(todo)} 句小改（{why}）：{'、'.join(c.id for c in todo)}。"
++        "出草渲以后一起给用户看。"
++    )
++
++
++def require_script(root: Path, lang: str, engine: str) -> int:
++    """配音前的门 → 0 放行，1 拦住。"""
++    if exempt(root, lang, engine):
++        return 0
++    script, detail, show = None, _not_sketch(root), [langs.narration_md(root, lang)]
++    tail, unread = None, False
++    try:
++        script = load(root, lang).get("script")
++    except Refused as e:
++        detail.append(f"   {e}")
++        unread = True
++    if script:
++        try:
++            todo = changes(script, to_be_dubbed(root, lang))
++        except Refused as e:
++            _say("", f"❌ 先不配音：{e}")
++            return 1
++        if not todo:
++            return 0
++        head = f"{_quote(script)}，之后稿子又变了 {len(todo)} 句"
++        detail += _show(todo)
++        tail = ["   不用再问的只有：上面改的全是用户亲自给的句子（原话里带着新句子）；或者用户看着草渲说了「改完这处就出终版」。"]  # fmt: skip
++    else:
++        head = f"用户还没看过这一集{_version(lang)}的文案"
++        if lang == langs.PRIMARY and (root / engines.PLANNING).is_file():
++            show.append(root / engines.PLANNING)
++        archive = deliver.archive_state(root, lang)
++        if archive.unchanged and not unread:
++            _say(
++                "",
++                f"❌ 先不配音：这一集{_version(lang)}的文案还没记过点头。",
++                f"   它是归档过的旧集，{archive.text}。",
++                "   用户让重配、重渲的那句话可以直接拿来记（草渲照样要给用户看）：",
++                f"     {_cmd(root, lang, 'approve', 'script', '--said', '<用户原话>')}",
++                _see_rules(),
++            )
++            return 1
++        if archive.version:
++            detail.append(f"   归档过 {archive.text}：用户让重配、重渲的那句话不算。")
++    _block(
++        f"先不配音：{head}",
++        detail,
++        "把上面的改动和这份稿子" if script else "把文案",
++        show,
++        _cmd(root, lang, "approve", "script", "--said", "<用户原话>"),
++        tail,
++    )
++    return 1
++
++
++# ---------------- 草渲 ----------------
++
++#: 不影响成片的：依赖、测试、说明、锁文件（引擎版本钉在 package.json），以及 HyperFrames 每次
++#: 渲染都重编的 index.html。点开头的文件和目录（.hyperframes/ 等）一律不算。
++_SKIP_TOP = {"tests", "scripts", "out", "index.html", "pnpm-lock.yaml"}
++_SKIP_SUFFIX = (".md", ".test.ts", ".test.tsx", ".tsbuildinfo")
++
++
++def sources(root: Path, lang: str) -> dict[str, str]:
++    """→ {相对路径: 指纹}：这种语言的成片用到的画面和声音来源。
++
++    逐句的 mp3 不算，算配音清单（每句的字和实测时长）并进每句的合成摘要 {id}.sha：换了音色、
++    重录过都认得出；音频不进 Git，换一份 clone 照原样重配，点过的头还有效。片头、背景音这类
++    不是逐句的音频按文件算。别的语言的配音、幕标题、系列标题不算。"""
++    video, audio = root / "video", langs.audio_dir(root, langs.PRIMARY)
++    own = langs.manifest(root, lang)
++    by_lang = {video / "src" / "chapters.json": _chapters, video / "src" / "series-layers.json": _layers}  # fmt: skip
++    foreign = {audio / x for x in langs.LANGS if x not in (langs.PRIMARY, lang)}
++    files: list[Path] = []
++    for d, dirs, names in os.walk(video):
++        here, top = Path(d), Path(d) == video
++        dirs[:] = [
++            x
++            for x in dirs
++            if not (
++                x.startswith(".") or x == "node_modules" or (top and x in _SKIP_TOP)
++            )
++            and here / x not in foreign
++        ]
++        takes: set[str] = set()
++        if here in (audio, own.parent):
++            takes = _ids(here) | {n[:-4] for n in names if n.endswith(".sha")}
++        files += [
++            here / n
++            for n in names
++            if not (n.startswith(".") or n.endswith(_SKIP_SUFFIX))
++            and not (top and n in _SKIP_TOP)
++            and n.split(".")[0] not in takes
++            and (n != "manifest.json" or here != audio or here == own.parent)
++        ]
++
++    def digest(p: Path) -> str:
++        try:
++            if view := by_lang.get(p):
++                return hashlib.sha1(view(p, lang)).hexdigest()[:12]
++            with p.open("rb") as f:
++                h = hashlib.file_digest(f, "sha1")
++            if p == own:
++                for sid in sorted(_ids(own.parent)):
++                    sha = own.with_name(f"{sid}.sha")
++                    h.update(sha.read_bytes() if sha.is_file() else b"-")
++        except OSError:
++            return "读不出"
++        return h.hexdigest()[:12]
++
++    files.sort()
++    with ThreadPoolExecutor(8) as ex:
++        rel = (p.relative_to(root).as_posix() for p in files)
++        return dict(zip(rel, ex.map(digest, files)))
++
++
++def _chapters(p: Path, lang: str) -> bytes:
++    """→ 章节条在这种语言里显示的标题：中文版点过头以后再补英文标题，中文版没有变。"""
++    raw = p.read_bytes()
++    try:
++        rows = [(r["scene"], r["title"], r.get("i18n", {}).get(lang)) for r in json.loads(raw)]  # fmt: skip
++    except (ValueError, KeyError, TypeError, AttributeError):
++        return raw
++    return json.dumps(rows).encode()
++
++
++def _layers(p: Path, lang: str) -> bytes:
++    """→ 系列层在这种语言里显示的内容，和章节条一样：给系列补英文标题，中文版没有变。"""
++    raw = p.read_bytes()
++    try:
++        data = json.loads(raw)
++        for row in data["layers"]:
++            row["titleI18n"] = (row.get("titleI18n") or {}).get(lang)
++        data["nextI18n"] = (data.get("nextI18n") or {}).get(lang)
++    except (ValueError, KeyError, TypeError, AttributeError):
++        return raw
++    return json.dumps(data, sort_keys=True).encode()
++
++
++def _ids(audio_dir: Path) -> set[str]:
++    """→ 这个目录的配音清单里有哪些句子；没有清单、读不出就是空的。"""
++    try:
++        text = (audio_dir / "manifest.json").read_text(encoding="utf-8")
++        return {i["id"] for i in json.loads(text)}
++    except (OSError, ValueError, KeyError, TypeError):
++        return set()
++
++
++def moved_files(was: dict[str, str], now: dict[str, str]) -> list[str]:
++    """→ 两次来源之间变了的文件。"""
++    return (
++        [f for f in now if f in was and now[f] != was[f]]
++        + [f"{f}（新加的）" for f in now if f not in was]
++        + [f"{f}（没了）" for f in was if f not in now]
++    )
++
++
++def draft_stamp(root: Path, lang: str) -> Path:
++    """→ 草渲旁边那份来源记录：out/draft[.<lang>].src.json。"""
++    return langs.render_out(root, "draft", lang).with_suffix(".src.json")
++
++
++def render_draft(root: Path, lang: str, render) -> int:
++    """跑草渲：记开渲那一刻的来源，渲成了才落盘；没渲成，旧草渲也不再算数。"""
++    stamp = draft_stamp(root, lang)
++    stamp.unlink(missing_ok=True)
++    src = sources(root, lang)
++    if rc := render():
++        return rc
++    _write_json(stamp, src)
++    return 0
++
++
++def _draft_problem(root: Path, lang: str, now: dict[str, str]) -> str:
++    """→ 这份草渲为什么不能拿去点头；可以就是空串。"""
++    draft, stamp = langs.render_out(root, "draft", lang), draft_stamp(root, lang)
++    if not draft.is_file():
++        return "还没有草渲"
++    try:
++        src = json.loads(stamp.read_text(encoding="utf-8"))
++        late = moved_files(src, now)
++    except (OSError, ValueError, TypeError):
++        return "这份草渲不是 pipeline.py render 渲的，或者没渲完，认不出用的是哪一版画面和配音"
++    return f"草渲比来源旧，开渲之后又变了：{_names(late)}" if late else ""
++
++
++def approve_draft(root: Path, lang: str, said: str) -> None:
++    now, rec = sources(root, lang), load(root, lang)
++    if why := _draft_problem(root, lang, now):
++        raise Refused(
++            f"{why}。先出一份新的，抽帧 QA 过了再给用户看：\n     {_cmd(root, lang, 'render')}"
++        )
++    rec["draft"] = {"date": _today(), "said": said, "files": now}
++    _save(root, lang, rec)
++    _say(f"✅ 记下了：用户看过草渲，同意出终版，「{said}」（记在 {_rel(root, lang)}）")
++    if small := _small_lines(root, lang, rec):
++        _say("   文案点头之后有小改，没跟草渲一起告诉用户的话，现在补一句：", *small)
++
++
++def require_draft(root: Path, lang: str, engine: str) -> int:
++    """终渲前的门 → 0 放行，1 拦住。"""
++    if exempt(root, lang, _voice_of(root, lang, engine)):
++        return 0
++    now, rec, detail = sources(root, lang), {}, _not_sketch(root)
++    try:
++        rec = load(root, lang)
++    except Refused as e:
++        detail.append(f"   {e}")
++    head = f"用户还没看过这一集{_version(lang)}的草渲"
++    if draft := rec.get("draft"):
++        if not (late := moved_files(draft["files"], now)):
++            return 0
++        head = f"{_quote(draft)}，之后画面或配音又变了：{_names(late)}"
++        detail += _undubbed(root, lang) or _rerecorded(root, late)
++    if why := _draft_problem(root, lang, now):
++        detail += [
++            f"   {why}。先出一份新的，抽帧 QA 过了再给用户看：",
++            f"     {_cmd(root, lang, 'render')}",
++        ]
++    if small := _small_lines(root, lang, rec):
++        detail += ["   文案点头之后有小改，跟草渲一起告诉用户：", *small]
++    _block(
++        f"先不出终版：{head}",
++        detail,
++        "把草渲",
++        [langs.render_out(root, "draft", lang)],
++        _cmd(root, lang, "approve", "draft", "--said", "<用户原话>"),
++    )
++    return 1
++
++
++# ---------------- status ----------------
++
++
++def status(root: Path, lang: str, engine: str) -> tuple[list[str], list[str]]:
++    """→ (文案点头的几行, 草渲点头的几行)，只读，读不出也照实写。"""
++    try:
++        rec = load(root, lang)
++    except Refused as e:
++        return [f"⚠️ {e}"], [f"⚠️ {record_path(root, lang).name} 读不出，按没点头算"]
++    return _script_status(root, lang, engine, rec), _draft_status(root, lang, engine, rec)  # fmt: skip
++
++
++def _script_status(root: Path, lang: str, engine: str, rec: dict) -> list[str]:
++    if exempt(root, lang, engine):
++        return ["草集，不用点头"]
++    if not (script := rec.get("script")):
++        return ["还没点头，配音会被拦"]
++    try:
++        todo = changes(script, spoken(root, lang))
++    except Refused as e:
++        return [f"{_quote(script)}，⚠️ {e}"]
++    head = [f"✅ {_quote(script)}"]
++    if todo:
++        head = [
++            f"⚠️ {_quote(script)}，之后又变了 {len(todo)} 句。记点头前先给用户看（两个例外见 02）：",
++            *_show(todo, limit=None),
++        ]
++    if not (small := _small_lines(root, lang, rec)):
++        return head
++    return [*head, "     之后的小改，跟草渲一起给用户看：", *small]
++
++
++def _draft_status(root: Path, lang: str, engine: str, rec: dict) -> list[str]:
++    if exempt(root, lang, _voice_of(root, lang, engine)):
++        return ["草集，不用点头"]
++    if not (draft := rec.get("draft")):
++        return ["还没点头，终渲会被拦"]
++    if late := moved_files(draft["files"], sources(root, lang)):
++        head = f"⚠️ {_quote(draft)}，之后又变了：{_names(late)}"
++        return [head, *(_undubbed(root, lang) or _rerecorded(root, late))]
++    return [f"✅ {_quote(draft)}"]
++
++
++# ---------------- 写给人看的话 ----------------
++
++
++def words(text: str) -> str:
++    """argparse 的取值检查 → 一行话；空的、照抄占位符的不收。"""
++    s = " ".join(text.split())
++    if not s or "用户原话" in s or s.strip("<>") == "改了什么":
++        raise argparse.ArgumentTypeError("不能空着，也不能照抄占位符")
++    return s
++
++
++def _today() -> str:
++    return time.strftime("%Y-%m-%d")
++
++
++def _say(*lines: str) -> None:
++    print("\n".join(lines), flush=True)
++
++
++def _rel(root: Path, lang: str) -> str:
++    return record_path(root, lang).relative_to(root).as_posix()
++
++
++def _cmd(root: Path, lang: str, *args: str) -> str:
++    head = ["uv", "run", "--no-project", str(PIPELINE), "--project", str(root)]
++    return shlex.join([*head, *args, "--lang", lang])
++
++
++def _quote(part: dict) -> str:
++    return f"{part['date']} 点过头，「{part['said']}」"
++
++
++def _version(lang: str) -> str:
++    return "" if lang == langs.PRIMARY else f" {lang} 版"
++
++
++def _names(what: list[str]) -> str:
++    more = f" 等 {len(what)} 处" if len(what) > SHOWN else ""
++    return "、".join(what[:SHOWN]) + more
++
++
++def _not_sketch(root: Path) -> list[str]:
++    """拦住时头部却写着草集的，说一句为什么。"""
++    if not is_sketch(root):
++        return []
++    return ["   头部写着草集，但只有主语言、edge 配音的版本不用点头，这一版不是。"]
++
++
++def _recorded(root: Path) -> bool:
++    """这一集有没有 archify 录屏：录屏本身不进 Git，记录它的 json 进。"""
++    return any((root / "video" / "public" / "archify").glob("*.json"))
++
++
++def _undubbed(root: Path, lang: str) -> list[str]:
++    """→ 换了 clone、还没重配音时说一句先做什么。"""
++    if langs.manifest(root, lang).is_file():
++        return []
++    if _recorded(root):
++        return ["     配音和录屏不进 Git，这里还没有：先重跑 tts、重录 archify。录屏重录出来和原来的不一样，要重出草渲给用户看。"]  # fmt: skip
++    return ["     配音不进 Git，这里还没有：先重跑 tts。别的没动过，点过的头就还算数。"]
++
++
++def _rerecorded(root: Path, late: list[str]) -> list[str]:
++    """→ 变的里有录屏时说一句：不是谁改了画面，也得重新给用户看。"""
++    shots = ("video/public/archify/", "video/src/archify.manifest.ts")
++    if not (_recorded(root) and any(f.startswith(shots) for f in late)):
++        return []
++    return ["     变的里有录屏：录屏重录一次就和原来的不一样，要重出草渲给用户看。"]
++
++
++def _nums(text: str) -> str:
++    return "、".join(numbers(text)) or "没有数字"
++
++
++def _show(todo: list[Change], limit: int | None = SHOWN) -> list[str]:
++    out = []
++    for c in todo[:limit]:
++        out.append(f"   {c.kind} {c.id}")
++        if c.was and c.was != c.now:
++            out.append(f"     原来：{c.was}")
++        if c.now:
++            out.append(f"     现在：{c.now}")
++    if limit is not None and len(todo) > limit:
++        out.append(f"   还有 {len(todo) - limit} 句，status 里全列着")
++    return out
++
++
++def _small_lines(root: Path, lang: str, rec: dict) -> list[str]:
++    """→ 小改逐句列出来，跟草渲一起给用户看过的标一句。"""
++    try:
++        small = small_edits(rec.get("script"), spoken(root, lang))
++    except Refused:
++        return []
++    return [
++        line
++        for c in small
++        for line in (
++            f"     {c.id}（{c.why}）",
++            f"       原来：{c.was}",
++            f"       现在：{c.now}",
++        )
++    ]
++
++
++def _see_rules() -> str:
++    return f"   哪些话算、机器门逼出来的小改怎么记：{RULES}「停下来给用户看」"
++
++
++def _block(
++    head: str,
++    detail: list[str],
++    what: str,
++    show: list[Path],
++    cmd: str,
++    tail: list[str] | None = None,
++) -> None:
++    _say(
++        "",
++        f"❌ {head}。",
++        *detail,
++        f"   到这里停下来，{what}发给用户看，等用户回话。完整路径：",
++        *(f"     {p}" for p in show),
++        "   用户看过、同意了，再跑这条，引号里换成用户的原话：",
++        f"     {cmd}",
++        "   没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」「不用给我看」不算，那时用户还没看到这一版。",
++        *(tail or []),
++        _see_rules(),
++    )
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser(description="配音前问一句：这版文案用户点过头没有")
++    ap.add_argument("--project", required=True, type=Path, help="分集工程根")
++    ap.add_argument("--lang", default=langs.PRIMARY, choices=list(langs.LANGS))
++    ap.add_argument("--engine", required=True, help="这次用哪个引擎配音")
++    args = ap.parse_args()
++    return require_script(args.project.resolve(), args.lang, args.engine)
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/deliver.py b/scripts/deliver.py
+index 196a922..58c500f 100644
+--- a/scripts/deliver.py
++++ b/scripts/deliver.py
+@@ -39,7 +39,8 @@ tests/test_config.py::test_machine_property_never_in_toml）——~/Documents/vi
+   - 字幕随版带出：out/captions[.en].srt/.vtt 存在才拷、目的地已存在不覆写；
+     同字节跳过分支下归档字幕视为在档不动（已在档的补缺档形态除外）——
+     字幕更新随成片下一版本进档，版本快照语义与成片一致；dry-run 全程
+-    零写入，跳过分支的补档也只打计划行。
++    零写入，跳过分支的补档也只打计划行。升版和补档都只带成片念的那一版字幕：
++    成片之后又改过稿、配过音的，或者字幕比配音清单旧的，不带，打印原因。
+ 
+ 用法：
+   uv run --no-project $T/scripts/deliver.py --project $P [--lang zh|en]
+@@ -56,7 +57,9 @@ import os
+ import re
+ import shutil
+ import sys
++import time
+ from pathlib import Path
++from typing import NamedTuple
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+ import langs  # noqa: E402 - 后缀/命名规则的单一事实源（pipeline.py 家族）
+@@ -92,6 +95,21 @@ def scan_versions(names: list[str], title: str, sfx: str = "") -> list[tuple[int
+     return sorted((int(m.group(1)), n) for n in names if (m := pat.fullmatch(n)))
+ 
+ 
++def list_versions(dest_dir: Path, title: str, sfx: str = "") -> list[tuple[int, str]]:
++    """→ 版本目录里现有的 [(版本号, 文件名)] 升序，目录不存在即空表（main 与 pipeline.py status 共用）。
++
++    只收普通文件：同名目录不抬号也不进 sha1（占名冲突由 main 的 dest.exists() 复查兜底）。
++    列举与 main 的 sha1 读同环境条件（无读权限/并发删除）：同样大声退出，不裸栈。
++    """
++    names: list[str] = []
++    if dest_dir.is_dir():
++        try:
++            names = sorted(p.name for p in dest_dir.iterdir() if p.is_file())
++        except OSError as e:
++            sys.exit(f"版本目录列举失败: {e}")
++    return scan_versions(names, title, sfx)
++
++
+ #: captions.py 的外挂字幕格式集（与 captions.py --fmt 词表一致，随成片版本带出）。
+ CAPTION_FMTS = ("srt", "vtt")
+ 
+@@ -117,6 +135,31 @@ def caption_sidecars(
+     return delivered, missing
+ 
+ 
++def film_outdated(project: Path, lang: str, film: Path) -> str:
++    """→ 成片之后稿子或配音又动过（按修改时间）就说明白：现在的字幕不一定是它念的。"""
++    at = film.stat().st_mtime
++    inputs = (langs.narration_md(project, lang), langs.manifest(project, lang))
++    moved = "、".join(p.name for p in inputs if p.is_file() and p.stat().st_mtime > at)
++    if not moved:
++        return ""
++    return f"成片之后 {moved} 又动过，现在的字幕不一定是这一版念的。重出终版、跑 captions 再归档"
++
++
++def drop_old_captions(
++    project: Path, lang: str, plan: list[tuple[Path, Path]]
++) -> tuple[list[tuple[Path, Path]], str]:
++    """→ (能带的字幕, 有没带的就写原因)。比配音清单旧的字幕是上一次配音导出的。"""
++    manifest = langs.manifest(project, lang)
++    if not manifest.is_file():
++        return plan, ""
++    at = manifest.stat().st_mtime
++    old = [src.name for src, _ in plan if src.stat().st_mtime < at]
++    if not old:
++        return plan, ""
++    why = f"{'、'.join(old)} 比配音清单旧，是上一次配音导出的。重跑 captions 再 deliver"
++    return [x for x in plan if x[0].name not in old], why
++
++
+ def missing_captions_hint(missing: list[str], sfx: str, lang: str) -> None:
+     """缺失字幕逐一提示修复路径（WARN 不阻塞：成片本身可交付）。"""
+     for fmt in missing:
+@@ -264,11 +307,6 @@ def locate_episode(project: Path) -> tuple[dict, dict]:
+     s, ep = hits[0]
+     if "title" not in ep:
+         sys.exit(f"series.json：系列 {s.get('id')!r} 的集 {ep.get('path')!r} 缺 title")
+-    if ep.get("slug") != project.name:
+-        print(
+-            f"  ⚠️  series.json 条目 slug={ep.get('slug')!r} 与工程目录名"
+-            f" {project.name!r} 不一致（按 path 锚继续交付；建议对齐登记）"
+-        )
+     return s, ep
+ 
+ 
+@@ -288,6 +326,112 @@ def warn_if_inside_workspace(root: Path) -> None:
+     )
+ 
+ 
++def _day(at: float) -> str:
++    """→ epoch 秒在本地时区是哪天。"""
++    return time.strftime("%Y-%m-%d", time.localtime(at))
++
++
++def edits(old: list[str], new: list[str]) -> int:
++    """→ 从 old 改成 new 最少动几项（编辑距离）：改、加、删各算一。比句、比字都用它。"""
++    row = list(range(len(new) + 1))
++    for i, a in enumerate(old, 1):
++        above, row = row, [i]
++        for j, b in enumerate(new):
++            row.append(min(above[j + 1] + 1, row[j] + 1, above[j] + (a != b)))
++    return row[-1]
++
++
++#: captions.render_srt 写出的一条字幕：序号、时间、一句话。
++SRT_CUE_RE = re.compile(r"^\d+\n[\d:,]+ --> [\d:,]+\n(.+)$", re.MULTILINE)
++
++
++def narration_since(root: Path, lang: str, srt: Path) -> tuple[str, bool]:
++    """→ (归档那一版之后旁白改了几句, 确实没改)：拿它带出的字幕 srt 和现在的旁白按顺序比。
++
++    字幕一句一条，归档时随成片带出；事后补的，它只在成片之后没再改稿、配音时才补。
++    读音标注和句尾标点不算，口径和导出字幕时一样。比不出来就写原因，不给数字，不拿别的版本凑，
++    也不算没改。"""
++    # 惰性：句行文法、去标注、剥句尾的口径唯一在这三处。不用 parse_md：缺 `## Pn` 标题的句子它不收
++    from build_narration import LINE_RE
++    from captions import strip_tail
++    from pron_marks import strip_marks
++
++    cannot = "比不出之后旁白改了几句"
++    try:
++        text = srt.read_text(encoding="utf-8")
++    except FileNotFoundError:
++        return f"这一版没带字幕，{cannot}", False
++    except PermissionError:
++        return f"没有权限读 {srt.name}，{cannot}", False
++    except (OSError, ValueError) as e:
++        return f"{srt.name} 读不出（{e}），{cannot}", False
++    then = [strip_tail(t, lang) for t in SRT_CUE_RE.findall(text)]
++    if not then or len(then) != text.count(" --> "):
++        return f"{srt.name} 读不全，{cannot}", False
++    md = langs.narration_md(root, lang)
++    try:
++        lines = md.read_text(encoding="utf-8").splitlines()
++    except FileNotFoundError:
++        return f"现在没有 {md.name}，{cannot}", False
++    except (OSError, ValueError) as e:
++        return f"{md.name} 读不出（{e}），{cannot}", False
++    said = (strip_marks(m["text"].strip()) for m in map(LINE_RE.match, lines) if m)
++    changed = edits(then, [strip_tail(t, lang) for t in said])
++    if changed:
++        return f"之后旁白改了 {changed} 句", False
++    return "之后旁白没改", True
++
++
++class Archive(NamedTuple):
++    """一集在归档目录里的现状。"""
++
++    text: str  # status「归档」那一行
++    version: int | None = None  # 最新到第几版；没找到、查不到是 None
++    unchanged: bool = False  # 那一版之后旁白确实没改；比不出的不算
++
++
++def archive_state(root: Path, lang: str) -> Archive:
++    """归档现状：最新归档到第几版、那一版是哪天的、之后旁白改了几句。三个数都现算，不记账。
++
++    查系列、查标题、扫版本一失败就 sys.exit；status 和点头那道门只读，接住后照实写一句。"""
++
++    def denied(d: Path, need: int) -> bool:
++        """d 是不是没有权限。不看 is_dir()：Python 3.14 起它把没权限也算成不存在。"""
++        try:
++            d.stat()
++        except OSError as e:
++            return isinstance(e, PermissionError)
++        return not os.access(d, need)
++
++    try:
++        base, _ = resolve_root(None)
++        series, ep = locate_episode(root)
++        if denied(base, os.X_OK):  # 归档根能进就行，不用能列
++            return Archive(f"查不到：没有权限读 {base}")
++        if not base.is_dir():
++            return Archive(f"查不到：归档目录 {base} 不存在，可能没挂载，也可能还没建")
++        dest_dir = base / checked_name("系列 id", series.get("id"))
++        title = checked_name("集标题", ep["title"])
++        if denied(dest_dir, os.R_OK | os.X_OK):
++            return Archive(f"查不到：没有权限读 {dest_dir}")
++        sfx = langs.suffix(lang)
++        versions = list_versions(dest_dir, title, sfx)
++        if not versions:
++            return Archive(
++                f"没找到这一集的成片：{dest_dir} 里没有「{title} vN{sfx}.mp4」"
++                "（还没归档，或归档到了别处；改过集标题或系列 id 的，旧版本在旧名下）"
++            )
++        number, name = versions[-1]
++        at = (dest_dir / name).stat().st_mtime
++    except SystemExit as e:
++        return Archive("查不到：" + str(e).split("\n")[0].split("。")[0])
++    except (OSError, ValueError, RuntimeError) as e:
++        return Archive(f"查不到：读 series.json 或归档目录时出错（{e}）")
++    srt = (dest_dir / name).with_suffix(".srt")  # deliver 带出的同名字幕
++    since, unchanged = narration_since(root, lang, srt)
++    return Archive(f"v{number}（{_day(at)}），{since}", number, unchanged)
++
++
+ def main() -> int:
+     ap = argparse.ArgumentParser(
+         description="交付归档：out/final[.en].mp4 → <根>/<系列id>/<集标题> vN[.en].mp4"
+@@ -313,6 +457,11 @@ def main() -> int:
+     project = Path(args.project).resolve()
+     root, via = resolve_root(args.root)
+     series, ep = locate_episode(project)
++    if ep.get("slug") != project.name:
++        print(
++            f"  ⚠️  series.json 条目 slug={ep.get('slug')!r} 与工程目录名"
++            f" {project.name!r} 不一致（按 path 锚继续交付；建议对齐登记）"
++        )
+ 
+     sfx = langs.suffix(args.lang)
+     src_mp4 = project / "out" / f"final{sfx}.mp4"
+@@ -327,29 +476,27 @@ def main() -> int:
+     dest_dir = root / sid
+     warn_if_inside_workspace(root)
+ 
+-    # 只收普通文件：同名目录不抬号也不进 sha1（占名冲突由 dest.exists() 复查兜底）。
+-    # 列举与下方 sha1 读同环境条件（无读权限/并发删除）——同样大声退出，不裸栈。
+-    names: list[str] = []
+-    if dest_dir.is_dir():
+-        try:
+-            names = sorted(p.name for p in dest_dir.iterdir() if p.is_file())
+-        except OSError as e:
+-            sys.exit(f"版本目录列举失败: {e}")
+-    versions = scan_versions(names, title, sfx)
++    versions = list_versions(dest_dir, title, sfx)
+     try:
+         if versions and sha1_of(dest_dir / versions[-1][1]) == sha1_of(src_mp4):
+-            print(f">> 与最新版本字节一致，跳过（{versions[-1][1]}）——内容变化才会升号")
++            latest = dest_dir / versions[-1][1]
++            print(f">> 与最新版本字节一致，跳过（{latest.name}）——内容变化才会升号")
+             # 跳过不豁免字幕补档：首投时字幕尚未产出、后补 captions 的集在此补齐
+             # （dry-run 只打补档计划行，零写入——「不写入」契约不因跳过分支豁免）。
+-            s_plan, s_missing = caption_sidecars(
+-                project, args.lang, dest_dir / versions[-1][1]
+-            )
++            s_plan, s_missing = caption_sidecars(project, args.lang, latest)
++            todo = [x for x in s_plan if not x[1].exists()]  # 归档里还缺的
++            why = film_outdated(project, args.lang, src_mp4)
++            if why and (todo or s_missing):
++                print(f"   字幕不补：{why}")
++                return 0
++            fresh, why = drop_old_captions(project, args.lang, todo)
++            if why:
++                print(f"   字幕不补：{why}")
+             if args.dry_run:
+-                for _, dcap in s_plan:
+-                    if not dcap.exists():
+-                        print(f"   字幕 → {dcap.name}")
++                for _, dcap in fresh:
++                    print(f"   字幕 → {dcap.name}")
+             else:
+-                archive_captions(s_plan)
++                archive_captions([x for x in s_plan if x[1].exists()] + fresh)
+             missing_captions_hint(s_missing, sfx, args.lang)
+             return 0
+     except OSError as e:  # 并发删除/无读权限：比对不了就大声退出，不裸栈
+@@ -378,6 +525,10 @@ def main() -> int:
+     # 字幕目的地同款覆写守卫：升号后的新版本号不应有既存字幕，dry-run 即拦
+     # （「计划必须真实可落地」与成片守卫同一原则）。
+     cap_plan, cap_missing = caption_sidecars(project, args.lang, dest)
++    if why := film_outdated(project, args.lang, src_mp4):
++        cap_plan, cap_missing = [], []  # 这时重跑 captions 出来的也不是成片念的那一版
++    else:
++        cap_plan, why = drop_old_captions(project, args.lang, cap_plan)
+     for _, dcap in cap_plan:
+         if dcap.exists():
+             sys.exit(
+@@ -390,6 +541,8 @@ def main() -> int:
+     print(f"   → {dest}（v{nxt}；目录内既有 {len(versions)} 版）")
+     for _, dcap in cap_plan:
+         print(f"   字幕 → {dcap.name}")
++    if why:
++        print(f"   字幕不带：{why}")
+     missing_captions_hint(cap_missing, sfx, args.lang)
+     if args.dry_run:
+         return 0
+@@ -398,9 +551,7 @@ def main() -> int:
+         dest_dir.mkdir(parents=True, exist_ok=True)
+         atomic_copy(src_mp4, dest)
+     except OSError as e:
+-        sys.exit(
+-            f"交付写入失败（.part 已清理）: {e}\n  源 {src_mp4} → 目的 {dest}"
+-        )
++        sys.exit(f"交付写入失败（.part 已清理）: {e}\n  源 {src_mp4} → 目的 {dest}")
+     for csrc, cdest in cap_plan:  # 成片在档后才带字幕：失败时已交付面明确
+         try:
+             atomic_copy(csrc, cdest)
+diff --git a/scripts/engines.py b/scripts/engines.py
+index a999540..4c29798 100644
+--- a/scripts/engines.py
++++ b/scripts/engines.py
+@@ -11,6 +11,7 @@ from __future__ import annotations
+ import os
+ import re
+ import sys
++from collections.abc import Iterator
+ from dataclasses import dataclass
+ from pathlib import Path
+ from typing import NamedTuple
+@@ -241,20 +242,23 @@ def full_ffprobe() -> Path:
+     return p
+ 
+ 
+-def _declaration_line(planning: Path) -> str | None:
+-    """→ planning.md 头部的渲染引擎声明行；没有返回 None。
++def header_lines(planning: Path) -> Iterator[str]:
++    """planning.md 头部逐行：首个 `##` 级标题或表格行之前。
+ 
+-    头部指首个 `##` 级标题或表格行之前。H1 标题与引用块可以在上面：真实语料多以
+-    `# 策划案…` 与引用块打头、成本档位写在其后，遇到 H1 就停会漏掉整段头部。引用块里
+-    的同格式行去掉 `>` 后照认，写在那里也不会被静默跳过。"""
++    H1 标题与引用块可以在上面：真实语料多以 `# 策划案…` 与引用块打头、成本档位写在其后，
++    遇到 H1 就停会漏掉整段头部。引用块里的行去掉 `>` 后照给，写在那里也不会被静默跳过。"""
+     for raw in planning.read_text(encoding="utf-8").splitlines():
+         text = raw.strip()
+         if text.startswith(("##", "|")):
+-            return None
+-        text = text.lstrip(">").strip()
+-        if re.match(r"渲染引擎[:：]", text):
+-            return text
+-    return None
++            return
++        yield text.lstrip(">").strip()
++
++
++def _declaration_line(planning: Path) -> str | None:
++    """→ planning.md 头部的渲染引擎声明行；没有返回 None。"""
++    return next(
++        (t for t in header_lines(planning) if re.match(r"渲染引擎[:：]", t)), None
++    )
+ 
+ 
+ def check_declaration(project: Path) -> list[str]:
+diff --git a/scripts/numerals.py b/scripts/numerals.py
+new file mode 100644
+index 0000000..1cd39e6
+--- /dev/null
++++ b/scripts/numerals.py
+@@ -0,0 +1,101 @@
++"""两句话里的数字一样不一样：「3-5 倍」和「三到五倍」一样，「三个」和「五个」不一样。
++
++approvals.py 用它判断一处小改有没有动数字。只比阿拉伯数字不行：读法陷阱（check_script.py 的
++READING_TRAPS）会逼作者把 `±3%`、`10x`、`2.5.1`、`1080P` 改写成汉字，那不算改数字；反过来
++「三个」改成「五个」得认出来。单位和百分号不比。拿不准的当成变了，代价是多问用户一次。
++"""
++
++from __future__ import annotations
++
++import re
++import unicodedata
++from decimal import Decimal
++
++_HAN = {c: v for v, c in enumerate("零一二三四五六七八九")} | {"〇": 0, "两": 2}
++_UNIT = {"十": 10, "百": 100, "千": 1000, "万": 10**4, "亿": 10**8}
++#: 英文数词逐个词比，不合并（twenty-five 是 20 和 5）：两边写法不同就当变了。
++_EN = dict(
++    zip(
++        "zero one two three four five six seven eight nine ten eleven twelve thirteen"
++        " fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty"
++        " fifty sixty seventy eighty ninety hundred thousand million billion".split(),
++        [*range(21), *range(30, 100, 10), 100, 1000, 10**6, 10**9],
++    )
++)
++_D = "".join(_HAN)
++_H = _D + "".join(_UNIT)
++
++#: 字面像数字、其实不是的几个词；百分之、千分之、万分之是单位。
++_NOT_NUMBER = re.compile(
++    rf"十分(?![钟之制])(?=[一-鿿])|万一|千万(?=[别不要记])"
++    rf"|(?<![{_H}])一一(?![{_H}])|[百千万]分之"
++)
++_FRACTION = re.compile(rf"([{_H}]+)分之([{_H}]+)")
++_TOKEN = re.compile(
++    rf"(?P<num>\d+(?:\.\d+)*)\s*(?P<unit>[十百千万亿]*)"
++    rf"|(?P<han>[{_H}]+)(?P<tail>(?:点[{_D}]+)*)(?P<han_unit>[万亿]*)"
++    rf"|\b(?P<en>{'|'.join(sorted(_EN, key=len, reverse=True))})\b",
++    re.IGNORECASE,
++)
++
++
++def _digits(s: str) -> str:
++    return "".join(str(_HAN[c]) for c in s)
++
++
++def _han_int(s: str) -> int:
++    if not any(c in _UNIT for c in s):  # 一零八零：逐位念
++        return int(_digits(s))
++    total = section = digit = 0
++    for c in s:
++        if c in _HAN:
++            digit = digit * 10 + _HAN[c]
++            continue
++        u = _UNIT[c]
++        if u < 10**4:
++            section += (digit or 1) * u
++        else:
++            part = section + digit or (0 if total else 1)
++            total = (total + part) * u if u == 10**8 else total + part * u
++            section = 0
++        digit = 0
++    if s[-1] in _HAN and _UNIT.get(s[-2], 0) >= 100:  # 一万二、三百五
++        digit *= _UNIT[s[-2]] // 10
++    return total + section + digit
++
++
++def _scaled(value: str, units: str) -> str:
++    """→ 归一后的十进制串；2.5.1 这种三段版本号原样返回。"""
++    if value.count(".") > 1:
++        return value
++    v = Decimal(value)
++    for u in units:
++        v *= _UNIT[u]
++    return format(v.normalize(), "f")
++
++
++def numbers(text: str, *, lone_one: bool = True) -> list[str]:
++    """→ 句子里的数字，按出现顺序，值相同的写法归一成同一个串。
++
++    lone_one=False 时不算单独的「一」和 one：它们多半不是在数数（一个例子、一起）。"""
++    s = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", text)  # 1,200；全角逗号是断句，不连
++    s = unicodedata.normalize("NFKC", s)
++    s = _FRACTION.sub(r"\2 \1 ", _NOT_NUMBER.sub(" ", s))  # 四分之三 = 3/4
++    out = []
++    for m in _TOKEN.finditer(s):
++        if m["num"]:
++            out.append(_scaled(m["num"], m["unit"]))
++        elif lone_one or m[0].lower() not in ("一", "one"):
++            if m["en"]:
++                out.append(str(_EN[m["en"].lower()]))
++            else:
++                tail = "".join("." + _digits(t) for t in m["tail"].split("点")[1:])
++                out.append(_scaled(f"{_han_int(m['han'])}{tail}", m["han_unit"]))
++    return out
++
++
++def same_numbers(a: str, b: str) -> bool:
++    """「第 1 步」改「第一步」、「一个例子」减成「例子」都算没动；删掉「1%」算动了。"""
++    return numbers(a) == numbers(b) or (
++        numbers(a, lone_one=False) == numbers(b, lone_one=False)
++    )
+diff --git a/scripts/pipeline.py b/scripts/pipeline.py
+index 02733ce..8c73bf3 100644
+--- a/scripts/pipeline.py
++++ b/scripts/pipeline.py
+@@ -8,13 +8,13 @@
+ 设计约束（刻意不做的事）：
+   - 不做阶段状态机/状态文件——幂等与续跑已由内容摘要提供（{id}.sha 逐句
+     sidecar；narration.json 是 narration.md[+cues.toml] 的纯函数派生），再存一份阶段状态
+-    就是第二事实源，必然漂移。`status` 实时派生新鲜度，零存储。
++    就是第二事实源，必然漂移。`status` 实时派生新鲜度与归档现状，零存储。
+   - 不假装能跑写作阶段（①②④⑤⑥中的人/代理部分）——只跑工具与其质量门。
+ 
+ 用法（$T/$P 的定义见 references/PIPELINE.md 路径变量约定——那里是唯一定义处，此处不复制
+ 位置字面量，否则搬迁时又多两处要改）：
+   uv run --no-project $T/scripts/pipeline.py --project $P <cmd>
+-子命令：status / doctor / build / check / tts / captions / deliver / render / qa / all / clean-samples / stages
++子命令：status / doctor / build / check / approve / tts / captions / deliver / render / qa / all / clean-samples / stages
+ （本行与 references/PIPELINE.md、各集 README 的三份抄件由 tests/test_stages.py 对齐 argparse
+ 真实注册表——`stages` 上线时三处全漏，抄件无执法必漂。）
+ 系列扇出（--series <id>，与 --project 互斥）：
+@@ -25,7 +25,7 @@ flag 原样转发给每集（见 sub_argv——不转发就是静默缩小检查
+   pipeline.py --project $P <cmd> --lang zh|en|zh,en|all
+ 缺省语义按命令代价分类——build/check/captions/status 跑全部声明语言；
+ tts/render/deliver/all 只跑主语言（声明多语言而未指定时报错提示 --lang，昂贵命令
+-显式化）；qa 恒单语言（未给时按视频文件名 .<lang>.mp4 后缀推断）。多语言顺序执行、
++显式化）；approve 一次只记一种语言，未给即主语言；qa 恒单语言（未给时按视频文件名 .<lang>.mp4 后缀推断）。多语言顺序执行、
+ 完成行按语言分打（某语言失败不打该语言的完成行，总行点名失败语言）。
+ """
+ 
+@@ -47,7 +47,9 @@ from pathlib import Path
+ SCRIPTS = Path(__file__).resolve().parent
+ sys.path.insert(0, str(SCRIPTS))  # noqa: E402 - 复用 timeline 的 load_constants
+ 
++import approvals  # noqa: E402 - 用户点头的记录，和配音、终渲前的两道门
+ import config  # noqa: E402 - 必须在 sys.path 注入之后导入
++import deliver  # noqa: E402 - 归档现状
+ import engines  # noqa: E402 - 渲染引擎分派（render/qa/doctor 的 HF 分支）
+ import langs  # noqa: E402 - 语言注册表与选择解析的唯一事实源
+ import paths  # noqa: E402 - WORKSPACE/PROJECT 惰性解析，stages 子命令不依赖工作区
+@@ -193,6 +195,11 @@ def per_lang(cmd: str, lang_list: list[str], step) -> int:
+     return 0
+ 
+ 
++def tts_engine(cfg: dict, lang: str) -> str:
++    """→ 该语言用哪个引擎配音。"""
++    return tts_view(cfg, lang).get("engine", config.default("tts.engine"))
++
++
+ def tts_view(cfg: dict, lang: str) -> dict:
+     """→ 该语言生效的 tts 节（config.for_lang 覆写视图的投影）。zh 恒等是
+     for_lang 的契约保证，此处显式短路——主语言路径不依赖 config 的扩展面。"""
+@@ -233,7 +240,8 @@ def load_checked(root: Path) -> tuple[dict, dict[str, str], list[str], list[str]
+ def run(
+     cmd: list[str], cwd: Path | None = None, env: dict[str, str] | None = None
+ ) -> int:
+-    print(f"\n$ {' '.join(cmd)}" + (f"   (cwd={cwd})" if cwd else ""))
++    # 先把自己打印的刷出去：子进程直接写终端，不刷的话输出会倒序，拦住的原因排到前面去
++    print(f"\n$ {' '.join(cmd)}" + (f"   (cwd={cwd})" if cwd else ""), flush=True)
+     return subprocess.run(cmd, cwd=cwd, env=env, check=False).returncode
+ 
+ 
+@@ -241,7 +249,7 @@ def run_capture(cmd: list[str], cwd: Path | None = None) -> tuple[int, str]:
+     """同 run()，但捕获子进程 stdout 供调用方读机读面（check_script --json 的失败项）。
+ 
+     stdout / stderr 原样回显：人读输出形态与 run() 一致，不吞 traceback。"""
+-    print(f"\n$ {' '.join(cmd)}" + (f"   (cwd={cwd})" if cwd else ""))
++    print(f"\n$ {' '.join(cmd)}" + (f"   (cwd={cwd})" if cwd else ""), flush=True)
+     p = subprocess.run(
+         cmd,
+         cwd=cwd,
+@@ -252,6 +260,7 @@ def run_capture(cmd: list[str], cwd: Path | None = None) -> tuple[int, str]:
+         errors="replace",
+     )
+     sys.stdout.write(p.stdout)
++    sys.stdout.flush()
+     sys.stderr.write(p.stderr)
+     return p.returncode, p.stdout
+ 
+@@ -329,7 +338,7 @@ def narration_inputs(root: Path, lang: str) -> list[Path]:
+     return [langs.narration_md(root, lang), *cues]
+ 
+ 
+-def _status_lang(root: Path, lang: str, multi: bool) -> None:
++def _status_lang(root: Path, lang: str, multi: bool, engine: str) -> None:
+     """单语言的新鲜度行（多语言时标题带语言名；zh 单语言语义同旧——⑦ 行
+     由「audio/manifest」标签改为显示 manifest 实际相对路径，属显示更明确）。"""
+     from timeline import load_constants
+@@ -353,6 +362,8 @@ def _status_lang(root: Path, lang: str, multi: bool) -> None:
+     print(
+         f"  ③ narration{sfx}.json    {fresh(narr_json, *narration_inputs(root, lang))}"
+     )
++    script_ok, draft_ok = approvals.status(root, lang, engine)
++    print("  ⑤ 文案点头  " + "\n".join(script_ok))
+     print(f"  ⑦ {manifest.relative_to(root)}    {fresh(manifest, narr_json)}")
+     if manifest.is_file():
+         items = json.loads(manifest.read_text(encoding="utf-8"))
+@@ -365,19 +376,47 @@ def _status_lang(root: Path, lang: str, multi: bool) -> None:
+     if lang != langs.PRIMARY:
+         print(f"     译稿基线锁       {_lock_freshness(root, lang)}")
+     print(f"  ⑨ out/draft{sfx}.mp4     {fresh(draft, manifest, board)}")
++    print("  ⑨ 草渲点头  " + "\n".join(draft_ok))
+     print(
+         f"  ⑩ out/final{sfx}.mp4     {final.is_file() and fresh(final, draft) or '待产出'}"
+     )
++    print(f"  归档  {deliver.archive_state(root, lang).text}")
+ 
+ 
+ def cmd_status(root: Path, _cfg: dict, langs: list[str] | None = None) -> int:
+-    """派生式阶段新鲜度表（无状态文件：全部由产物 mtime/摘要实时推断）。"""
++    """派生式阶段新鲜度表，每种语言末尾一行归档现状（无状态文件：由产物 mtime/摘要和
++    归档目录实时推断）。用户点没点头推断不出来，读 approvals.py 的记录。"""
+     lang_list = langs or declared_langs(_cfg)
+     for lang in lang_list:
+-        _status_lang(root, lang, multi=len(lang_list) > 1)
++        engine = tts_engine(_cfg, lang)
++        _status_lang(root, lang, multi=len(lang_list) > 1, engine=engine)
+     return 0
+ 
+ 
++def cmd_approve(
++    root: Path, what: str, said: str | None, minor: str | None, langs: list[str]
++) -> int:
++    """记用户点头。一次一种语言：中文点了头不算英文也点了。"""
++    if len(langs) > 1:
++        print(f"❌ approve 一次只记一种语言，本次选中 {langs}")
++        return 2
++
++    def step(lang: str) -> int:
++        try:
++            if what == "draft":
++                approvals.approve_draft(root, lang, said)
++            elif minor is None:
++                approvals.approve_script(root, lang, said)
++            else:
++                approvals.approve_minor(root, lang, minor)
++        except approvals.Refused as e:
++            print(f"❌ 没有记：{e}")
++            return 1
++        return 0
++
++    return per_lang("approve", langs, step)
++
++
+ _BROWSER_MAIN_EXES = frozenset(
+     {
+         "Google Chrome",
+@@ -789,8 +828,7 @@ def cmd_tts(
+                         "——见上方输出。"
+                     )
+                 return rc
+-        tts = tts_view(cfg, lang)
+-        engine = tts.get("engine", config.default("tts.engine"))
++        tts, engine = tts_view(cfg, lang), tts_engine(cfg, lang)
+         cmd = [
+             "uv",
+             "run",
+@@ -1016,9 +1054,10 @@ def render_hyperframes(root: Path, final: bool, lang: str) -> int:
+     out = langs.render_out(root, "final" if final else "draft", lang)
+     out.parent.mkdir(parents=True, exist_ok=True)
+     cmd = [hf, "render", ".", "--output", str(out)]
+-    if not final:
+-        cmd += ["--quality", "draft"]
+-    return run(cmd, cwd=video, env=env)
++    if final:
++        return run(cmd, cwd=video, env=env)
++    cmd += ["--quality", "draft"]
++    return approvals.render_draft(root, lang, lambda: run(cmd, cwd=video, env=env))
+ 
+ 
+ def cmd_render(
+@@ -1029,7 +1068,14 @@ def cmd_render(
+         remotion=lambda lang: render_remotion(root, cfg, final, lang),
+         hyperframes=lambda lang: render_hyperframes(root, final, lang),
+     )
+-    return per_lang("render", langs or declared_langs(cfg), per)
++
++    def step(lang: str) -> int:
++        # 终渲的门先于依赖安装与骨架预检：没点头就什么都不用做
++        if final and approvals.require_draft(root, lang, tts_engine(cfg, lang)):
++            return 1
++        return per(lang)
++
++    return per_lang("render", langs or declared_langs(cfg), step)
+ 
+ 
+ def render_remotion(root: Path, cfg: dict, final: bool, lang: str) -> int:
+@@ -1065,7 +1111,9 @@ def render_remotion(root: Path, cfg: dict, final: bool, lang: str) -> int:
+     if lang != LANG_PRIMARY:
+         # 仅非主语言注入语言 props——zh 命令 token 序列与单语言时代逐字一致
+         cmd += ["--props", f'{{"lang":"{lang}"}}']
+-    return run(cmd, cwd=video)
++    if final:
++        return run(cmd, cwd=video)
++    return approvals.render_draft(root, lang, lambda: run(cmd, cwd=video))
+ 
+ 
+ def cmd_qa(
+@@ -1144,8 +1192,7 @@ def cmd_all(root: Path, cfg: dict, langs: list[str] | None = None) -> int:
+     # indextts 集在 tts 步会被缺 --final-voice 硬拦，先在这里报清楚，免得 build+check
+     # 白跑后才在 tts 步拿到一段没有 all 上下文的报错。
+     for lang in lang_list:
+-        engine = tts_view(cfg, lang).get("engine", config.default("tts.engine"))
+-        if engine == "indextts":
++        if tts_engine(cfg, lang) == "indextts":
+             print(
+                 f"❌ all 一键链不串联克隆长跑（语言 {lang} 的 tts.engine=indextts，"
+                 "I-040：克隆只由本人显式触发）。其余子命令（build/check/render/qa）"
+@@ -1337,7 +1384,9 @@ def main() -> None:
+         "显式指定）；qa 恒单语言（未给时按视频文件名 .<lang>.mp4 推断）",
+     )
+     sub.add_parser(
+-        "status", parents=[lang_flag], help="阶段新鲜度（实时派生，按声明语言分行）"
++        "status",
++        parents=[lang_flag],
++        help="阶段新鲜度与归档现状（实时派生，按声明语言分行）",
+     )
+     p_doctor = sub.add_parser("doctor", help="环境自检")
+     p_doctor.add_argument(
+@@ -1408,8 +1457,30 @@ def main() -> None:
+         help="跳过 pre-TTS 前置门（本步全部合成前文本门，清单以 check_script.py --pre-tts 为准）。"
+         "直调 $P/scripts/tts.py"
+         " 薄包装不走本入口、天然无此门——那不是绕过的设计，是 tts.py 的导入边界"
+-        "（不可 import check_script，见 paths.py 文件头）使然；要门就走本入口",
++        "（不可 import check_script，见 paths.py 文件头）使然；要门就走本入口。"
++        "文案点头那道门在 tts.py 里，本 flag 和直调都跳不过",
+     )
++    p = sub.add_parser(
++        "approve", help="⑤⑨ 记用户点头：文案点了头才能配音，草渲点了头才能终渲"
++    )
++    p.add_argument("what", choices=("script", "draft"), help="文案 / 草渲")
++    how = p.add_mutually_exclusive_group(required=True)
++    how.add_argument(
++        "--said",
++        type=approvals.words,
++        metavar="用户原话",
++        help="用户看到这一版以后说的原话，不替用户写。派活时说的「改完出终版」不算（两个例外见 02）",
++    )
++    how.add_argument(
++        "--minor",
++        type=approvals.words,
++        metavar="改了什么",
++        help="只给 script：机器门逼出来的小改（超时减字、避开读错的字），不用再等用户。"
++        "用户得先点过头；加句、删句、改数字的不收；和点头那版比最多 "
++        f"{approvals.MINOR_SENTENCES} 句，每句增删改不超过 {approvals.MINOR_UNITS} 个字"
++        "、不超过原句一半；出草渲时一起给用户看",
++    )
++    p.add_argument("--lang", metavar="zh|en", help="一次一种语言，缺省主语言")
+     p = sub.add_parser("render", parents=[lang_flag], help="⑨⑩ 渲染")
+     p.add_argument(
+         "--final",
+@@ -1491,6 +1562,8 @@ def main() -> None:
+             print(f"  ❌ 配置：{f}")
+     else:
+         cfg, origin = load_config(root)
++    if args.cmd == "approve" and args.what == "draft" and args.minor:
++        ap.error("--minor 只给 approve script")
+     # 语言选择：取值解析统一走 langs.parse_selection；None 的缺省策略按命令分类
+     # （resolve_langs）。qa 恒单语言、且可从视频文件名推断，另走 resolve_qa_lang。
+     lang_arg = getattr(args, "lang", None)
+@@ -1512,6 +1585,9 @@ def main() -> None:
+         "check": lambda: cmd_check(
+             root, cfg, args.check_scenes, args.check_motion, lang_list
+         ),
++        "approve": lambda: cmd_approve(
++            root, args.what, args.said, args.minor, lang_list
++        ),
+         "tts": lambda: cmd_tts(
+             root,
+             cfg,
+diff --git a/scripts/scaffold.py b/scripts/scaffold.py
+index 97a1337..731af6b 100644
+--- a/scripts/scaffold.py
++++ b/scripts/scaffold.py
+@@ -221,7 +221,7 @@ def main() -> int:
+ 
+ 
+ def _next_steps_remotion(template: Path, skel: dict) -> int:
+-    """Remotion 集的人工步骤清单（输出与单引擎时代逐字一致）。"""
++    """Remotion 集的人工步骤清单。"""
+     print("接下来**必须**人工完成的（脚手架刻意不代做）：")
+     print(
+         "  1. research/ 取证：Stage ① —— A 型论文走 paper_extract.py，B 型走 source_ledger.py，"
+@@ -234,7 +234,8 @@ def _next_steps_remotion(template: Path, skel: dict) -> int:
+         "  3. video/src/design/theme.ts：换本集概念色（≥4.5:1，色相不与系列已用色撞车）"
+     )
+     print(
+-        "  4. script/narration.md → storyboard.md → video/src/scenes/*.tsx（全部新写）；"
++        "  4. script/narration.md → 过 ⑤ 门（见 references/02）→ storyboard.md"
++        " → video/src/scenes/*.tsx（全部新写）；"
+         "④ 校验后按 Stage ⑤ 润色笔记/策划/逐字稿再切镜，分镜定稿前回调 ⑤ 第七节"
+     )
+     print(
+@@ -267,7 +268,7 @@ def _next_steps_remotion(template: Path, skel: dict) -> int:
+ 
+ 
+ def _next_steps_hyperframes(template: Path, skel: dict) -> int:
+-    """HF 集的人工步骤清单（Remotion 分支的输出保持原样，不与本函数共用）。"""
++    """HF 集的人工步骤清单（两个引擎各写一份，不共用）。"""
+     print("接下来**必须**人工完成的（脚手架刻意不代做）：")
+     print(
+         "  1. research/ 取证：Stage ① —— A 型论文走 paper_extract.py，B 型走 source_ledger.py，"
+@@ -280,7 +281,8 @@ def _next_steps_hyperframes(template: Path, skel: dict) -> int:
+         "  3. video/src/design/theme.css：换本集概念色（≥4.5:1，色相不与系列已用色撞车）"
+     )
+     print(
+-        "  4. script/narration.md → storyboard.md → video/compositions/<幕>.html（每幕一个子合成，"
++        "  4. script/narration.md → 过 ⑤ 门（见 references/02）→ storyboard.md"
++        " → video/compositions/<幕>.html（每幕一个子合成，"
+         f"全部新写；样例 {template / 'compositions-EXAMPLE.html.txt'}，写法见 references/08b）"
+     )
+     print(
+diff --git a/scripts/tts.py b/scripts/tts.py
+index 167a0d5..314d0b1 100644
+--- a/scripts/tts.py
++++ b/scripts/tts.py
+@@ -37,6 +37,7 @@ import hashlib
+ import json
+ import math
+ import os
++import subprocess
+ import sys
+ from pathlib import Path
+ 
+@@ -353,6 +354,16 @@ def enforce_final_voice_gate(
+         )
+ 
+ 
++def require_script_approval(project: Path, lang: str, engine: str) -> None:
++    """文案没点头就不合成。起子进程问 approvals.py（本文件不 import 同目录模块），
++    被拦的原因、给用户看什么、之后跑哪条命令由它自己打印。tts_resume.py 起服务之前也走这里。"""
++    gate = Path(__file__).resolve().with_name("approvals.py")
++    argv = [sys.executable, str(gate), "--project", str(project)]
++    argv += ["--lang", lang, "--engine", engine]
++    if rc := subprocess.run(argv, check=False).returncode:
++        sys.exit(rc)
++
++
+ # ---------------- 引擎一：edge-tts（历史路径，保持字节级一致） ----------------
+ 
+ 
+@@ -1298,6 +1309,8 @@ async def main() -> None:
+             f"narration{sfx}.json 不存在: {src}"
+             f" —— 先运行 build_narration.py --lang {args.narration_lang} 生成"
+         )
++    if not args.plan:
++        require_script_approval(root, args.narration_lang, args.engine)
+     audio_base = root / "video" / "public" / "audio"
+     out_dir = (
+         audio_base if args.narration_lang == "zh" else audio_base / args.narration_lang
+diff --git a/scripts/tts_resume.py b/scripts/tts_resume.py
+index c066103..1d74edb 100644
+--- a/scripts/tts_resume.py
++++ b/scripts/tts_resume.py
+@@ -332,19 +332,19 @@ def run_tts(forwarded: list[str]) -> int:
+     return proc.returncode
+ 
+ 
+-def engine_value(forwarded: list[str]) -> str | None:
+-    """从转发参数里读 --engine（支持 `--engine X` 与 `--engine=X` 两种形态）。"""
++def flag_value(forwarded: list[str], flag: str) -> str | None:
++    """从转发参数里读一个旗标的值（支持 `--engine X` 与 `--engine=X` 两种形态）。"""
+     for i, tok in enumerate(forwarded):
+-        if tok == "--engine" and i + 1 < len(forwarded):
++        if tok == flag and i + 1 < len(forwarded):
+             return forwarded[i + 1]
+-        if tok.startswith("--engine="):
++        if tok.startswith(f"{flag}="):
+             return tok.split("=", 1)[1]
+     return None
+ 
+ 
+ def require_indextts(forwarded: list[str]) -> None:
+     """长跑自愈只对 indextts 有意义：edge 无服务端，直接跑 tts.py。"""
+-    eng = engine_value(forwarded)
++    eng = flag_value(forwarded, "--engine")
+     if eng != "indextts":
+         sys.exit(
+             "tts_resume 只服务 indextts 长跑（edge 无服务端可自愈，直接跑 tts.py）；"
+@@ -367,6 +367,17 @@ def require_final_voice(forwarded: list[str]) -> None:
+         )
+ 
+ 
++def require_script_approval(forwarded: list[str]) -> None:
++    """文案没点头，不等 tts.py 去拦：那时服务已经冷重启过，还会当成失败反复重跑。"""
++    if "--plan" in forwarded:
++        return
++    tts.require_script_approval(
++        Path(flag_value(forwarded, "--project") or ".").resolve(),
++        flag_value(forwarded, "--narration-lang") or "zh",
++        "indextts",
++    )
++
++
+ def require_client_deps() -> None:
+     """入口硬门禁：tts_resume 以当前解释器（sys.executable）跑 tts.py，mutagen
+     缺失时不预检会**首句合成成功、写完 mp3 测时长才崩**（I-022 表因②，
+@@ -498,6 +509,7 @@ def main(argv: list[str] | None = None) -> int:
+         )
+     require_indextts(forwarded)
+     require_final_voice(forwarded)
++    require_script_approval(forwarded)
+     require_client_deps()
+     if args.use_qwen_emo and args.server_cmd:
+         sys.exit(
+diff --git a/tests/gates.py b/tests/gates.py
+new file mode 100644
+index 0000000..7b885d4
+--- /dev/null
++++ b/tests/gates.py
+@@ -0,0 +1,237 @@
++"""真建一集、真跑脚本，只有往外够的几样是假的：uv、remotion、edge-tts、pnpm。
++
++用例照文档抄命令，经这里的假 uv 用当前解释器跑仓库里的脚本；配音写一段能测出时长的空 MP3，
++渲染写一个小文件，都不联网、不起服务。一份样板建好以后，每个用例各拷一份，互不影响。
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++import os
++import re
++import shutil
++import subprocess
++import sys
++from pathlib import Path
++
++from helpers import vibe_video_stripped_env
++
++REPO = Path(__file__).resolve().parents[1]
++SCRIPTS = REPO / "scripts"
++ZH = [
++    "这是第一句，讲清楚今天要说什么。",
++    "这是第二句，举 3 个例子。",
++    "这是第三句，收个尾。",
++]
++EN = ["This is line one.", "Line two gives 3 examples.", "Line three wraps it up."]
++REF = "voices/x.wav"
++
++FAKES = {
++    # uv run --no-project [--with X]… <脚本> …：去掉自己的旗标，剩下的交给当前解释器
++    "uv": f"""#!{sys.executable}
++import os, sys
++args = sys.argv[3:]
++while args[:1] == ["--with"]:
++    args = args[2:]
++os.execv(sys.executable, [sys.executable, *(a for a in args if a != "python")])
++""",
++    "pnpm": "#!/bin/sh\nexit 0\n",
++}
++#: 记下每次调用；FAKE_RENDER 是渲染途中要做的事（改代码、失败退出）。
++REMOTION = """#!/bin/sh
++echo "$*" >> "$FAKE_LOG.render"
++[ -z "$FAKE_RENDER" ] || eval "$FAKE_RENDER" || exit 1
++mkdir -p ../out && echo "$$ $(date)" > "$3"
++"""
++EDGE_TTS = '''"""假的 edge-tts：写一段 2 秒的空 MP3（MPEG-2 Layer III 48 kbps 24 kHz，每帧 144 字节）。"""
++import os
++
++
++class Communicate:
++    def __init__(self, text, voice, rate="+0%"):
++        self.text = text
++
++    async def save(self, dst):
++        with open(os.environ["FAKE_LOG"] + ".tts", "a", encoding="utf-8") as f:
++            f.write(self.text + "\\n")
++        with open(dst, "wb") as f:
++            f.write((b"\\xff\\xf3\\x64\\xc4" + b"\\x00" * 140) * 84)
++'''
++
++
++def make_seed(root: Path) -> Path:
++    """→ 样板目录：scaffold 建出来的一集，三句旁白，场景和分镜都齐，过得了 check。"""
++    for name, text in FAKES.items():
++        _executable(root / "bin" / name, text)
++    _write(root / "lib" / "edge_tts.py", EDGE_TTS)
++    ws = root / "seed"
++    env = vibe_video_stripped_env()
++    for args, cwd in (
++        (["--init-workspace", str(ws)], root),
++        (["ep1", "--title", "测试集"], ws),
++    ):
++        cmd = [sys.executable, str(SCRIPTS / "scaffold.py"), *args]
++        subprocess.run(cmd, cwd=cwd, env=env, check=True, capture_output=True)
++    ep = ws / "episodes/demo/ep1"
++    ep.parent.mkdir()
++    shutil.move(ws / "episodes/ep1", ep)
++    entry = {"slug": "ep1", "path": "episodes/demo/ep1", "title": "测试集"}
++    entry["cardSub"] = "示例 · 测试"
++    series = {"id": "demo", "title": "示例", "episodes": [entry]}
++    _write(ws / "series.json", json.dumps({"seriesList": [series]}, ensure_ascii=False))
++    _write(ws / REF, "RIFF0000WAVE")
++    _write(
++        ep / "script/storyboard.md",
++        "| 镜号 | 句区间 | 画面 | 动效 |\n| --- | --- | --- | --- |\n"
++        "| 0-A | p0-01..p0-03 | 词卡错峰入场 | FadeUp |\n",
++    )
++    shutil.copy(REPO / "assets/quickstart/P0.tsx", ep / "video/src/scenes/P0.tsx")
++    main = ep / "video/src/Main.tsx"
++    slot = "React.FC<{scene: SceneRange}>> = {\n"
++    text = main.read_text(encoding="utf-8")
++    assert text.count(slot) == 1, "Main.tsx 的场景注册表换了写法"
++    text = text.replace(slot, slot + "  P0: P0,\n")
++    _write(main, "import {P0} from './scenes/P0';\n" + text)
++    _executable(ep / "video/node_modules/.bin/remotion", REMOTION)
++    _executable(ep / "video/node_modules/.bin/tsc", "#!/bin/sh\n")
++    return root
++
++
++class Episode:
++    """样板的一份拷贝。tier=None 是没有 planning.md，空串是没写档位。"""
++
++    def __init__(
++        self,
++        seed: Path,
++        home: Path,
++        *,
++        tier: str | None = "正集",
++        en: bool = False,
++        engine: str = "edge",
++    ):
++        self.home, self.ws = home, home / "ws"
++        shutil.copytree(seed / "seed", self.ws, symlinks=True)
++        self.P = self.ws / "episodes/demo/ep1"
++        self.archive = home / "归档"
++        self.env = vibe_video_stripped_env() | {
++            "PATH": f"{seed / 'bin'}{os.pathsep}{os.environ['PATH']}",
++            "PYTHONPATH": str(seed / "lib"),
++            "PYTHONDONTWRITEBYTECODE": "1",
++            # 用例里真跑 git commit：本机开了提交签名、全局 hook 也不受影响
++            "GIT_CONFIG_GLOBAL": os.devnull,
++            "GIT_CONFIG_SYSTEM": os.devnull,
++            "FAKE_LOG": str(home / "log"),
++            "VIBE_VIDEO_HOME": str(REPO),
++            "VIBE_VIDEO_DELIVER_ROOT": str(self.archive),
++            "VIBE_VIDEO_TTS_STORE": str(home / "store"),
++        }
++        toml = self.P / "pipeline.toml"
++        s = toml.read_text(encoding="utf-8")
++        s, n = re.subn(
++            r"(?m)^target_minutes = .*",
++            "target_minutes = [0.0, 2.0]" + ('\nlangs = ["zh", "en"]' if en else ""),
++            s,
++        )
++        assert n == 1
++        if engine != "edge":
++            sha = hashlib.sha1((self.ws / REF).read_bytes()).hexdigest()[:12]
++            own = f'engine = "{engine}"\nref = "{REF}"\nref_sha1 = "{sha}"'
++            s = s.replace('engine = "edge"', own)
++        toml.write_text(s, encoding="utf-8")
++        if tier is not None:
++            head = f"成本档位: {tier}\n\n" if tier else ""
++            _write(self.P / "script/planning.md", head + "## 定位表\n")
++        self.say(ZH)
++        if en:
++            self.say(EN, "en")
++        assert self.pl("build").ok
++
++    def md(self, lang: str = "zh") -> Path:
++        return self.P / f"script/narration{'' if lang == 'zh' else '.' + lang}.md"
++
++    def say(self, lines: list[str], lang: str = "zh") -> None:
++        self.script({f"p0-{i:02d}": x for i, x in enumerate(lines, 1)}, lang)
++
++    def script(self, lines: dict[str, str], lang: str = "zh") -> None:
++        body = "".join(f"- [{i}] {x}\n" for i, x in lines.items())
++        self.md(lang).write_text("## P0 开场\n\n" + body, encoding="utf-8")
++
++    def edit(self, lines: list[str], lang: str = "zh") -> None:
++        """改稿并 build；narration.json 的修改时间不会比稿子旧。"""
++        self.say(lines, lang)
++        assert self.pl("build").ok
++
++    # ---------------- 跑命令 ----------------
++
++    def run(self, *cmd, cwd: Path | None = None, **env) -> Ran:
++        r = subprocess.run(
++            [str(c) for c in cmd],
++            cwd=cwd or self.ws,
++            env=self.env | env,
++            capture_output=True,
++            text=True,
++            timeout=60,
++            check=False,
++        )
++        return Ran(r.returncode, r.stdout + r.stderr)
++
++    def pl(self, *args, **env) -> Ran:
++        cmd = ("uv", "run", "--no-project", SCRIPTS / "pipeline.py")
++        return self.run(*cmd, "--project", self.P, *args, **env)
++
++    def git(self, *args) -> Ran:
++        who = ("-c", "user.name=x", "-c", "user.email=x@example.com")
++        return self.run("git", *who, *args)
++
++    def approve_all(self, lang: str = "zh") -> None:
++        """一路走到可以终渲：文案点头、配音、草渲、草渲点头。"""
++        for cmd in (
++            ("approve", "script", "--said", "可以"),
++            ("tts",),
++            ("render",),
++            ("approve", "draft", "--said", "出终版"),
++        ):
++            r = self.pl(*cmd, "--lang", lang)
++            assert r.ok, r.out
++
++    # ---------------- 发生过什么 ----------------
++
++    def _log(self, kind: str) -> list[str]:
++        p = Path(f"{self.env['FAKE_LOG']}.{kind}")
++        return p.read_text(encoding="utf-8").splitlines() if p.exists() else []
++
++    @property
++    def dubbed(self) -> list[str]:
++        """真送去合成的句子。"""
++        return self._log("tts")
++
++    @property
++    def finals(self) -> int:
++        """渲染器出过几次终版。"""
++        return sum("out/final" in ln for ln in self._log("render"))
++
++    @property
++    def record(self) -> Path:
++        return self.P / "script/approvals.json"
++
++
++class Ran:
++    """一次命令的结果。"""
++
++    def __init__(self, code: int, out: str):
++        self.code, self.out, self.ok = code, out, code == 0
++
++    def stopped_for(self, what: str) -> bool:
++        """拦住了，而且给了记点头的命令。"""
++        return self.code != 0 and f"approve {what} --said" in self.out
++
++
++def _write(p: Path, text: str) -> None:
++    p.parent.mkdir(parents=True, exist_ok=True)
++    p.write_text(text, encoding="utf-8")
++
++
++def _executable(p: Path, text: str) -> None:
++    _write(p, text)
++    p.chmod(0o755)
+diff --git a/tests/helpers.py b/tests/helpers.py
+index 7b90eab..2ae8373 100644
+--- a/tests/helpers.py
++++ b/tests/helpers.py
+@@ -35,6 +35,28 @@ def timing_constants() -> dict:
+     return json.loads((FIXTURES / "timing.json").read_text(encoding="utf-8"))
+ 
+ 
++def make_sketch(root: Path) -> Path:
++    """→ root。把这一集写成草集：主语言、edge 配音和终渲不用用户点头，用例只测自己那一段。"""
++    p = root / "script" / "planning.md"
++    p.parent.mkdir(parents=True, exist_ok=True)
++    p.write_text("成本档位: 草集\n\n## 定位表\n", encoding="utf-8")
++    return root
++
++
++def approve_as_is(root: Path, lang: str = "zh") -> Path:
++    """→ root。记下「用户同意现在这版文案和来源」，克隆声、英文的用例用它过两道门。"""
++    import approvals  # noqa: E402 - conftest 已把 scripts/ 注入 sys.path
++
++    said = {"date": "2026-01-01", "said": "可以"}
++    rec = {
++        "script": said | {"sentences": approvals.to_be_dubbed(root, lang), "minor": {}},
++        "draft": said | {"files": approvals.sources(root, lang)},
++    }
++    p = approvals.record_path(root, lang)
++    p.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
++    return root
++
++
+ def _paths():
+     import paths  # noqa: E402 - conftest 已把 scripts/ 注入 sys.path
+ 
+diff --git a/tests/test_approvals.py b/tests/test_approvals.py
+new file mode 100644
+index 0000000..8e5c6bd
+--- /dev/null
++++ b/tests/test_approvals.py
+@@ -0,0 +1,771 @@
++"""两道门：文案没点头不配音，草渲没点头不终渲（I-147）。
++
++真建一集、真跑 pipeline.py / tts.py / tts_resume.py，只有 uv、渲染器和 edge-tts 是假的（见 gates.py）。
++只认行为：拦没拦住、有没有真去合成和渲染、报错里有没有句 id、文件和命令；不比对整句措辞。
++"""
++
++from __future__ import annotations
++
++import json
++import os
++import re
++import shlex
++import shutil
++from pathlib import Path
++
++import pytest
++
++import approvals
++import numerals
++from gates import EN, REPO, SCRIPTS, ZH, Episode, make_seed
++
++
++@pytest.fixture(scope="module")
++def seed(tmp_path_factory):
++    return make_seed(tmp_path_factory.mktemp("gates"))
++
++
++@pytest.fixture
++def ep(seed, tmp_path):
++    """→ 建一集的函数，参数见 gates.Episode。"""
++    n = iter(range(9))
++    return lambda **kw: Episode(seed, tmp_path / f"e{next(n)}", **kw)
++
++
++def _changed(e: Episode, i: int, text: str) -> list[str]:
++    return [text if k == i else x for k, x in enumerate(ZH)]
++
++
++# ---------------- 文案 ----------------
++
++
++def test_unapproved_script_is_not_dubbed(ep):
++    e = ep()
++    r = e.pl("tts")
++    assert r.stopped_for("script"), r.out
++    assert str(e.P / "script/narration.md") in r.out
++    assert str(e.P / "script/planning.md") in r.out
++    assert e.dubbed == [] and not (e.P / "video/public/audio").exists()
++
++
++def test_the_command_in_the_message_runs_as_is(ep):
++    """报错里那条命令换上原话就能跑，跑完配音放行。"""
++    e = ep()
++    line = next(x for x in e.pl("tts").out.splitlines() if "approve script" in x)
++    cmd = [a.replace("<用户原话>", "可以，就这版") for a in shlex.split(line)]
++    assert e.run(*cmd).ok
++    assert e.pl("tts").ok and e.dubbed == ZH
++    assert "可以，就这版" in e.pl("status").out
++
++
++@pytest.mark.parametrize(
++    "args",
++    [
++        pytest.param((), id="no-quote"),
++        pytest.param(("--said", "  "), id="blank"),
++        pytest.param(("--said", "<用户原话>"), id="placeholder"),
++        pytest.param(("--minor", "\t"), id="blank-minor"),
++        pytest.param(("--said", "行", "--minor", "减字"), id="both"),
++    ],
++)
++def test_approval_needs_what_the_user_said(ep, args):
++    e = ep()
++    assert not e.pl("approve", "script", *args).ok
++    assert not e.record.exists() and e.pl("tts").stopped_for("script")
++
++
++def test_editing_a_sentence_after_approval_names_it(ep):
++    e = ep()
++    assert e.pl("approve", "script", "--said", "行").ok
++    e.edit(_changed(e, 1, "第二句换了说法，举 3 个例子。"))
++    r = e.pl("tts")
++    assert r.stopped_for("script") and e.dubbed == []
++    assert "p0-02" in r.out and "p0-01" not in r.out and "p0-03" not in r.out
++    assert ZH[1] in r.out and "第二句换了说法" in r.out  # 改前改后都给
++    assert "p0-02" in e.pl("status").out
++    e.edit(ZH)  # 改回原样，点过的头又有效
++    assert e.pl("tts").ok
++
++
++def test_added_removed_and_moved_sentences_are_named(ep):
++    e = ep()
++    assert e.pl("approve", "script", "--said", "行").ok
++    for lines, sid in (
++        ({"p0-01": ZH[0], "p0-02": ZH[1], "p0-03": ZH[2], "p0-04": "新句。"}, "p0-04"),
++        ({"p0-01": ZH[0], "p0-02": ZH[1]}, "p0-03"),
++        ({"p0-01": ZH[0], "p0-03": ZH[2], "p0-02": ZH[1]}, "p0-0[23]"),
++    ):
++        e.script(lines)
++        assert e.pl("build").ok
++        r = e.pl("tts")
++        assert r.stopped_for("script") and re.search(sid, r.out), r.out
++        assert "p0-01" not in r.out
++        assert not e.pl("approve", "script", "--minor", "超时减字").ok
++
++
++def test_reading_marks_do_not_need_a_new_approval(ep):
++    e = ep()
++    assert e.pl("approve", "script", "--said", "行").ok
++    e.edit(_changed(e, 1, "这是第二<句|JV4>，举 3 个例子。"))
++    assert e.pl("tts").ok and "p0-02" not in e.pl("status").out
++    assert e.pl("approve", "script", "--said", "行").ok  # 带着标注的稿子也能点头
++
++
++def test_approval_travels_with_git(ep):
++    e = ep()
++    assert e.git("init", "-q").ok
++    assert e.pl("approve", "script", "--said", "行").ok
++    assert "approvals.json" in e.git("status", "--porcelain", "-uall").out
++    assert e.git("add", "-A").ok and e.git("commit", "-qm", "一稿").ok
++    assert e.git("clone", "-q", ".", "../换机器").ok
++    e.P = e.home / "换机器/episodes/demo/ep1"
++    assert e.pl("build").ok and e.pl("tts").ok
++
++
++def test_git_in_tests_ignores_the_machine_config(ep, tmp_path, monkeypatch):
++    """维护者的机器开了提交签名、全局 hook，用例里的 git commit 照样过。"""
++    cfg = tmp_path / "gitconfig"
++    cfg.write_text(
++        "[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = /usr/bin/false\n",
++        encoding="utf-8",
++    )
++    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(cfg))
++    e = ep()
++    assert e.git("init", "-q").ok and e.git("add", "-A").ok
++    r = e.git("commit", "-qm", "一稿")
++    assert r.ok, r.out
++
++
++def test_approving_an_unbuilt_script_is_refused(ep):
++    """用户看的是 narration.md，配音读的是 narration.json：对不上就不记。"""
++    e = ep()
++    e.say(_changed(e, 0, "刚改的第一句。"))
++    r = e.pl("approve", "script", "--said", "行")
++    assert not r.ok and " build" in r.out and not e.record.exists()
++
++
++@pytest.mark.parametrize("junk", ["[]", "<<<<<<< HEAD", '{"script": {"said": "行"}}'])
++def test_unreadable_record_counts_as_not_approved(ep, junk):
++    e = ep()
++    e.record.write_text(junk, encoding="utf-8")
++    r = e.pl("tts")
++    assert r.stopped_for("script") and str(e.record) in r.out and e.dubbed == []
++    assert e.pl("status").ok
++
++
++# ---------------- 机器门逼出来的小改 ----------------
++
++
++def test_small_edit_goes_through_and_is_shown_with_the_draft(ep):
++    e = ep()
++    assert e.pl("approve", "script", "--said", "行").ok
++    e.edit(_changed(e, 1, "这是第二句，举三个例子。"))
++    assert e.pl("approve", "script", "--minor", "3 个会读错").ok
++    assert e.pl("tts").ok and e.pl("render").ok
++    for r in (e.pl("status"), e.pl("render", "--final")):
++        assert "p0-02" in r.out and ZH[1] in r.out and "3 个会读错" in r.out
++    r = e.pl("approve", "draft", "--said", "出终版")
++    assert r.ok and "p0-02" in r.out
++    out = e.pl("status").out
++    assert "p0-02" in out  # 看过了还列着
++    assert "给用户看过" not in out  # 脚本认不出补没补说，不替谁记一笔
++    assert "shown" not in e.record.read_text(encoding="utf-8")
++
++
++def test_small_edits_are_measured_from_what_the_user_saw(ep):
++    """分两次改，每次都不大，合起来动了数字：第二次拦住。"""
++    e = ep()
++    assert e.pl("approve", "script", "--said", "行").ok
++    e.edit(_changed(e, 1, "第二句，举 3 个例子。"))
++    assert e.pl("approve", "script", "--minor", "减字").ok
++    e.edit(_changed(e, 1, "第二句，举 5 个例子。"))
++    r = e.pl("approve", "script", "--minor", "减字")
++    assert not r.ok and "p0-02" in r.out and "approve 完成" not in r.out
++    assert ZH[1] in e.pl("tts").out  # 拿用户看过的那版比，不拿上一次小改比
++    e.edit(ZH)
++    assert e.pl("tts").ok  # 改回用户看过的原样，不用再问
++    e.edit(_changed(e, 1, "第二句，举 5 个例子。"))
++    assert e.pl("tts").stopped_for("script")
++
++
++def test_small_edit_needs_an_approval_to_compare_with(ep):
++    e = ep()
++    assert not e.pl("approve", "script", "--minor", "减字").ok
++    assert not e.pl("approve", "draft", "--minor", "减字").ok
++    assert not e.record.exists()
++
++
++def _items(chars: str) -> list[str]:
++    """→ 一串不带数字的句子，只有序号那个字不同。"""
++    return [f"这是第{c}条，讲清楚今天要说什么。" for c in chars]
++
++
++@pytest.mark.parametrize(
++    "was, now",
++    [
++        pytest.param(  # 盲测改的那句：换个更顺的说法，不是超时或读错逼的
++            "Git 把文件内容算成一串指纹，拿指纹当名字存起来。",
++            "Git 不看文件叫什么，只把内容算成一串指纹，拿它当名字存。",
++            id="reworded",
++        ),
++        pytest.param("再举个例子。", "这里换掉整段内容。", id="short-replaced"),
++    ],
++)
++def test_a_rewrite_is_not_a_small_edit(ep, was, now):
++    e = ep()
++    e.edit([was, *ZH[1:]])
++    assert e.pl("approve", "script", "--said", "行").ok
++    e.edit([now, *ZH[1:]])
++    r = e.pl("approve", "script", "--minor", "顺一下")
++    assert not r.ok and "p0-01" in r.out and "--said" in r.out, r.out
++    assert e.pl("tts").stopped_for("script")
++
++
++def test_small_edits_have_a_sentence_limit(ep):
++    """分两次记也一样：数的是和用户点头那版比改了几句。"""
++    e = ep()
++    lines = _items("甲乙丙丁戊己")
++    e.edit(lines)
++    assert e.pl("approve", "script", "--said", "行").ok
++    trimmed = [x.replace("今天", "这次") for x in lines]
++    e.edit(trimmed[:3] + lines[3:])
++    assert e.pl("approve", "script", "--minor", "超时减字").ok
++    e.edit(trimmed[:5] + lines[5:])
++    assert e.pl("approve", "script", "--minor", "超时减字").ok  # 五句还行
++    e.edit(trimmed)
++    r = e.pl("approve", "script", "--minor", "超时减字")
++    assert not r.ok and "6" in r.out and "5" in r.out and "--said" in r.out, r.out
++    assert e.pl("tts").stopped_for("script")
++
++
++def test_status_lists_every_change_and_approval_says_what_it_covers(ep):
++    """报错一次只列十来句；status 全列，带改前改后；点头时说清一并同意了哪几句。"""
++    e = ep()
++    lines = _items("甲乙丙丁戊己庚辛壬癸子丑寅卯")
++    e.edit(lines)
++    first = e.pl("approve", "script", "--said", "第一次点头")
++    assert first.ok and "p0-01" not in first.out  # 头一回没有可比的
++    e.edit([x.replace("今天", "这次") for x in lines])
++    ids = [f"p0-{i:02d}" for i in range(1, 15)]
++    assert "p0-14" not in e.pl("tts").out  # 报错照旧截断
++    out = e.pl("status").out
++    assert all(i in out for i in ids), out
++    assert lines[13] in out and "这次要说什么" in out
++    r = e.pl("approve", "script", "--said", "第二次点头")
++    assert r.ok and all(i in r.out for i in ids), r.out
++    assert "第一次点头" in r.out and lines[13] in r.out
++
++
++def test_what_a_new_approval_covers_includes_earlier_small_edits(ep):
++    e = ep()
++    assert e.pl("approve", "script", "--said", "行").ok
++    e.edit(_changed(e, 1, "这是第二句，举三个例子。"))
++    assert e.pl("approve", "script", "--minor", "读错").ok
++    r = e.pl("approve", "script", "--said", "再行")
++    assert r.ok and "p0-02" in r.out and ZH[1] in r.out, r.out
++
++
++# ---------------- 用户派活时的话，只在两种情况下能给文案点头 ----------------
++
++
++def _archived(e: Episode, *lines: str) -> Path:
++    """归档过一版：成片和它带出的字幕（句尾的句号已剥）。→ 归档里那份字幕。"""
++    d = e.archive / "demo"
++    d.mkdir(parents=True)
++    (d / "测试集 v2.mp4").write_bytes(b"film")
++    srt = d / "测试集 v2.srt"
++    srt.write_text(
++        "".join(
++            f"{i}\n00:00:0{i},000 --> 00:00:0{i},900\n{x.rstrip('。')}\n\n"
++            for i, x in enumerate(lines, 1)
++        ),
++        encoding="utf-8",
++    )
++    return srt
++
++
++def test_old_episode_reuses_the_redub_request_only_if_unchanged_since_archive(ep):
++    """旧集没有记录：归档过、之后旁白没改，才说重配那句话可以记；改过、比不出的照常给看。"""
++    e = ep()
++    srt = _archived(e, *ZH)
++    r = e.pl("tts")
++    assert r.stopped_for("script") and "之后旁白没改" in r.out, r.out
++    assert "重配" in r.out and "发给用户看" not in r.out
++    assert "亲自" not in r.out  # 没点过头，用户给的那一句顶不了整稿
++
++    e.edit(_changed(e, 1, "第二句换了说法，举 3 个例子。"))
++    r = e.pl("tts")
++    assert "之后旁白改了 1 句" in r.out and "发给用户看" in r.out, r.out
++    assert "可以直接" not in r.out
++    assert "之后旁白改了 1 句" in e.pl("approve", "script", "--said", "行").out
++
++    e.record.unlink()
++    srt.unlink()
++    e.edit(ZH)
++    r = e.pl("tts")
++    assert "比不出" in r.out and "发给用户看" in r.out and "可以直接" not in r.out
++
++
++def test_a_new_episode_is_not_told_about_the_old_episode_exception(ep):
++    r = ep().pl("tts")
++    assert r.stopped_for("script") and "归档" not in r.out and "发给用户看" in r.out
++
++
++def test_a_sentence_the_user_gave_is_mentioned_only_after_an_approval(ep):
++    e = ep()
++    assert e.pl("approve", "script", "--said", "行").ok
++    e.edit(_changed(e, 1, "第二句换了说法，举 3 个例子。"))
++    r = e.pl("tts")
++    assert r.stopped_for("script") and "亲自" in r.out, r.out
++
++
++@pytest.mark.parametrize(
++    "was, now",
++    [
++        ("提速 3-5 倍", "提速三到五倍"),
++        ("误差 ±3%", "误差正负百分之三"),
++        ("快 10x", "快十倍"),
++        ("版本 2.5.1", "版本二点五点一"),
++        ("输出 1080P", "输出一零八零 P"),
++        ("发表于 2026 年六月", "发表于2026年六月"),
++        ("1,200 个，3 万人，1.5 亿", "一千二百个，三万人，一点五亿"),
++        ("一万二，三百零五", "12000，305"),
++        ("占 3/4", "占四分之三"),
++        ("第 1 步", "第一步"),
++        ("举一个例子，十分重要", "举例子，很重要"),
++        ("three examples in one go", "3 examples in a go"),
++    ],
++)
++def test_rewording_a_number_is_not_changing_it(was, now):
++    assert numerals.same_numbers(was, now)
++
++
++@pytest.mark.parametrize(
++    "was, now",
++    [
++        ("举 3 个例子", "举 5 个例子"),
++        ("三个例子", "例子"),
++        ("第一步", "第二步"),
++        ("提升 1%", "提升了"),
++        ("一个例子", "两个例子"),
++        ("3 到 5 倍", "5 到 3 倍"),
++        ("3 倍", "30 倍"),
++        ("一百", "一千"),
++        ("2.5", "25"),
++        ("twenty", "thirty"),
++        ("3 hundred", "3 thousand"),
++    ],
++)
++def test_a_changed_number_is_caught(was, now):
++    assert not numerals.same_numbers(was, now)
++
++
++# ---------------- 哪些要拦 ----------------
++
++
++def test_every_way_into_dubbing_is_guarded(ep):
++    e = ep()
++    direct = ("uv", "run", "--no-project", "--with", "mutagen", e.P / "scripts/tts.py")
++    assert e.run(*direct, cwd=e.P).stopped_for("script")
++    assert e.pl("tts", "--skip-pre-tts").stopped_for("script")
++    assert e.pl("tts", "--force").stopped_for("script")
++    assert e.pl("all").stopped_for("script")
++    assert e.dubbed == []
++
++
++def test_long_run_wrapper_stops_before_touching_the_server(ep):
++    e = ep()
++    dead = "http://127.0.0.1:9"
++    own = ("--server", dead, "--server-cmd", "/usr/bin/false", "--index-tts-root", e.ws)
++    fwd = ("--project", e.P, "--engine", "indextts", "--final-voice", "--ref", "x.wav")
++    r = e.run("uv", "run", "--no-project", SCRIPTS / "tts_resume.py", *own, "--", *fwd)
++    assert r.stopped_for("script"), r.out
++    assert dead not in r.out and "/usr/bin/false" not in r.out  # 没去探活，也没起服务
++
++
++def test_looking_without_dubbing_is_not_guarded(ep):
++    e = ep(engine="indextts")
++    r = e.pl("tts", "--plan")
++    assert r.ok, r.out
++    assert e.pl("check").ok
++
++
++def test_sketch_runs_through_without_asking(ep):
++    e = ep(tier="草集")
++    for cmd in (("tts",), ("render",), ("render", "--final")):
++        r = e.pl(*cmd)
++        assert r.ok and "approve" not in r.out, r.out
++    assert e.dubbed == ZH and e.finals == 1
++
++
++@pytest.mark.parametrize("tier", ["", None, "正集", "大集", "草集 | 正集 | 大集"])
++def test_anything_else_is_treated_as_a_full_episode(ep, tier):
++    assert ep(tier=tier).pl("tts").stopped_for("script")
++
++
++@pytest.mark.parametrize(
++    "line, sketch",
++    [
++        ("成本档位：草集（单语，3 分钟）", True),
++        ("**成本档位**: 草集", True),
++        ("> 成本档位: `草集`", True),
++        ("成本档位: 草集。不按正集做", False),  # 这一行还提到正集，按正集拦
++        ("成本档位: 草集（已升正集）", False),
++        ("成本档位: 草集，后来升大集", False),
++        ("成本档位: 草集（已升档）", False),
++        ("成本档位: 草集 → 正集", False),
++        ("成本档位: 大集（原来是草集）", False),
++        ("成本档位: 草集\n成本档位: 正集", False),
++        ("## 定位表\n\n成本档位: 草集", False),
++    ],
++)
++def test_tier_line(tmp_path, line, sketch):
++    (tmp_path / "script").mkdir()
++    head = f"# 策划案\n\n> 说明\n\n{line}\n"
++    (tmp_path / "script/planning.md").write_text(head, encoding="utf-8")
++    assert approvals.is_sketch(tmp_path) is sketch
++
++
++def test_sketch_tier_does_not_cover_english(ep):
++    """中文按草集放行；英文要单独点头，中文点过的不算。"""
++    e = ep(tier="草集", en=True)
++    assert e.pl("approve", "script", "--said", "中文可以").ok  # 不给 --lang 就是主语言
++    r = e.pl("tts", "--lang", "en")
++    assert r.stopped_for("script") and "narration.en.md" in r.out
++    assert shlex.join(["--lang", "en"]) in r.out
++    assert e.pl("approve", "script", "--said", "英文也行", "--lang", "en").ok
++    assert e.pl("tts", "--lang", "en").ok and e.dubbed == EN
++    assert not e.pl("approve", "script", "--said", "都行", "--lang", "zh,en").ok
++
++
++def test_sketch_tier_does_not_cover_a_cloned_voice(ep):
++    e = ep(tier="草集", engine="indextts")
++    assert e.pl("tts", "--final-voice").stopped_for("script")
++    assert e.pl("render", "--final").stopped_for("draft") and e.finals == 0
++
++
++def test_cloned_audio_is_not_a_sketch_even_if_config_went_back_to_edge(ep):
++    e = ep(tier="草集")
++    assert e.pl("tts").ok and e.pl("render").ok
++    marker = e.P / "video/public/audio/.engine"
++    marker.write_text("indextts|indextts|sunny|0123456789ab\n", encoding="utf-8")
++    assert e.pl("render", "--final").stopped_for("draft") and e.finals == 0
++
++
++# ---------------- 草渲 ----------------
++
++
++def test_unapproved_draft_is_not_final_rendered(ep):
++    e = ep()
++    assert e.pl("approve", "script", "--said", "行").ok and e.pl("tts").ok
++    r = e.pl("approve", "draft", "--said", "出终版")
++    assert not r.ok and " render" in r.out  # 还没有草渲可看
++    assert e.pl("render").ok
++    r = e.pl("render", "--final")
++    assert r.stopped_for("draft") and str(e.P / "out/draft.mp4") in r.out
++    assert e.finals == 0
++    assert e.pl("approve", "draft", "--said", "出终版").ok
++    assert "出终版" in e.pl("status").out
++    assert e.pl("render", "--final").ok and e.finals == 1
++
++
++def test_rerendering_the_same_sources_keeps_the_approval(ep):
++    e = ep()
++    e.approve_all()
++    assert e.pl("render").ok and e.pl("render", "--final").ok
++    board = e.P / "script/storyboard.md"
++    board.write_text(board.read_text(encoding="utf-8") + "\n补一句说明。\n")
++    assert e.pl("render", "--final").ok and e.finals == 2
++
++
++def _scene(e: Episode):
++    p = e.P / "video/src/scenes/P0.tsx"
++    p.write_text(p.read_text(encoding="utf-8") + "\n// 改了画面\n", encoding="utf-8")
++    return p
++
++
++def _asset(e: Episode):
++    p = e.P / "video/public/archify/demo.webm"
++    p.parent.mkdir(parents=True, exist_ok=True)
++    p.write_bytes(b"new recording")
++    return p
++
++
++def _intro(e: Episode):
++    p = e.P / "video/public/audio/series-intro.mp3"
++    p.write_bytes(b"new take")
++    return p
++
++
++def _removed(e: Episode):
++    p = e.P / "video/src/scenes/P0.tsx"
++    p.unlink()
++    return p
++
++
++def _old_mtime(e: Episode):
++    """换成一份修改时间更老的文件（从别处拷来的素材）：比时间看不出来。"""
++    p = _scene(e)
++    os.utime(p, (1, 1))
++    return p
++
++
++def _another_take(e: Episode):
++    """重录一句，时长碰巧一样：清单逐字没变，合成摘要变了。"""
++    audio = e.P / "video/public/audio"
++    (audio / "p0-02.sha").write_text("f" * 40, encoding="utf-8")
++    return audio / "manifest.json"
++
++
++@pytest.mark.parametrize(
++    "change", [_scene, _asset, _intro, _removed, _old_mtime, _another_take]
++)
++def test_changed_sources_void_the_draft_approval(ep, change):
++    e = ep()
++    e.approve_all()
++    name = change(e).name
++    r = e.pl("render", "--final")
++    assert r.stopped_for("draft") and name in r.out and e.finals == 0, r.out
++    assert name in e.pl("status").out
++    # 手里那份草渲是改之前渲的，不能拿去点头；重出一份才行
++    r = e.pl("approve", "draft", "--said", "改完就出终版")
++    assert not r.ok and " render" in r.out
++    assert e.pl("render").ok
++    assert e.pl("approve", "draft", "--said", "改完就出终版").ok
++    assert e.pl("render", "--final").ok and e.finals == 1
++
++
++def test_code_edited_while_the_draft_renders_is_not_in_the_draft(ep):
++    e = ep()
++    assert e.pl("approve", "script", "--said", "行").ok and e.pl("tts").ok
++    midway = "echo '// 渲染途中改的' >> src/scenes/P0.tsx"
++    assert e.pl("render", FAKE_RENDER=midway).ok
++    r = e.pl("approve", "draft", "--said", "行")
++    assert not r.ok and "P0.tsx" in r.out
++
++
++def test_failed_render_leaves_no_draft_to_approve(ep):
++    e = ep()
++    e.approve_all()
++    assert not e.pl("render", FAKE_RENDER="exit 1").ok
++    assert (e.P / "out/draft.mp4").is_file()  # 上一份还在，但不再算数
++    assert not e.pl("approve", "draft", "--said", "行").ok
++
++
++def test_a_draft_not_made_by_the_pipeline_cannot_be_approved(ep):
++    e = ep()
++    assert e.pl("approve", "script", "--said", "行").ok and e.pl("tts").ok
++    (e.P / "out").mkdir(exist_ok=True)
++    (e.P / "out/draft.mp4").write_bytes(b"hand made")
++    r = e.pl("approve", "draft", "--said", "行")
++    assert not r.ok and " render" in r.out
++
++
++def test_draft_approval_does_not_need_the_script_one(ep):
++    """旧集没有文案记录，也能只为草渲点头。"""
++    e = ep(tier="草集")
++    assert e.pl("tts").ok and e.pl("render").ok
++    (e.P / "script/planning.md").unlink()
++    assert e.pl("render", "--final").stopped_for("draft")
++    assert e.pl("approve", "draft", "--said", "出终版").ok
++    assert e.pl("render", "--final").ok
++
++
++def test_redubbing_on_another_machine_keeps_the_draft_approval(ep):
++    """音频不进 Git：换一份 clone 照原样重配，来源没变，点过的头还有效。"""
++    e = ep()
++    assert e.git("init", "-q").ok
++    e.approve_all()
++    assert e.git("add", "-A").ok and e.git("commit", "-qm", "点过头").ok
++    assert e.git("clone", "-q", ".", "../换机器").ok
++    old, e.P = e.P, e.home / "换机器/episodes/demo/ep1"
++    deps = "video/node_modules"
++    shutil.copytree(old / deps, e.P / deps, dirs_exist_ok=True)
++    r = e.pl("render", "--final")
++    assert r.stopped_for("draft")  # 配音还没重做，说清楚先重配，不用急着再问用户
++    assert " tts" in r.out and " tts" in e.pl("status").out
++    for cmd in (("build",), ("tts",), ("render", "--final")):
++        r = e.pl(*cmd)
++        assert r.ok, r.out
++
++
++def test_english_final_is_blocked_before_the_skeleton_check(ep):
++    """中文草渲点了头不算英文的；先拦点头，再查英文骨架。"""
++    e = ep(en=True)
++    e.approve_all()
++    r = e.pl("render", "--final", "--lang", "en")
++    assert r.stopped_for("draft") and "draft.en.mp4" in r.out and e.finals == 0
++    assert "i18n" not in r.out
++
++
++def test_adding_english_keeps_the_chinese_approval(ep):
++    """中文点过头再补英文稿、英文幕标题、英文配音：中文版没变，不用再点；英文版认自己的。"""
++    e = ep(en=True)
++    en = e.md("en").read_text(encoding="utf-8")
++    e.md("en").unlink()
++    assert e.pl("build", "--lang", "zh").ok
++    e.approve_all()
++    e.md("en").write_text(en.replace("开场", "Opening"), encoding="utf-8")
++    assert e.pl("build", "--lang", "en").ok
++    before = approvals.sources(e.P, "en")
++    assert "Opening" in (e.P / "video/src/chapters.json").read_text(encoding="utf-8")
++    assert e.pl("approve", "script", "--said", "行", "--lang", "en").ok
++    assert e.pl("tts", "--lang", "en").ok
++    r = e.pl("render", "--final", "--lang", "zh")
++    assert r.ok, r.out
++    after = approvals.sources(e.P, "en")
++    assert set(after) - set(before) == {"video/public/audio/en/manifest.json"}
++    assert "video/public/audio/manifest.json" not in after
++    e.md("en").write_text(en.replace("开场", "Intro"), encoding="utf-8")
++    assert e.pl("build", "--lang", "en").ok
++    assert approvals.moved_files(after, approvals.sources(e.P, "en")) == [
++        "video/src/chapters.json"
++    ]
++
++
++def test_adding_english_series_titles_keeps_the_chinese_approval(ep):
++    """给系列补英文标题，中文画面没变；英文版认自己的。"""
++    e = ep(en=True)
++    e.approve_all()
++    layers = e.P / "video/src/series-layers.json"
++    series = e.ws / "series.json"
++
++    def title(text: str) -> None:
++        data = json.loads(series.read_text(encoding="utf-8"))
++        data["seriesList"][0]["episodes"][0]["i18n"] = {"en": text}
++        series.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
++        assert e.pl("build").ok
++        assert text in layers.read_text(encoding="utf-8")
++
++    title("Demo episode")
++    r = e.pl("render", "--final", "--lang", "zh")
++    assert r.ok, r.out
++    before = approvals.sources(e.P, "en")
++    title("Another title")
++    assert approvals.moved_files(before, approvals.sources(e.P, "en")) == [
++        "video/src/series-layers.json"
++    ]
++
++
++def test_clone_of_an_episode_with_recordings_says_the_draft_must_be_redone(ep):
++    """录屏不进 Git，重录出来和原来的不一样：照实说要重出草渲再给用户看。"""
++    e = ep()
++    assert e.git("init", "-q").ok
++    shots = e.P / "video/public/archify"
++    shots.mkdir(parents=True)
++    (shots / "demo.json").write_text('{"story_sec": 6.0}', encoding="utf-8")
++    (shots / "demo.webm").write_bytes(b"first take")
++    e.approve_all()
++    assert e.git("add", "-A").ok and e.git("commit", "-qm", "点过头").ok
++    assert e.git("clone", "-q", ".", "../换机器").ok
++    old, e.P = e.P, e.home / "换机器/episodes/demo/ep1"
++    deps = "video/node_modules"
++    shutil.copytree(old / deps, e.P / deps, dirs_exist_ok=True)
++    assert not (e.P / "video/public/archify/demo.webm").exists()
++
++    def told(out: str) -> bool:
++        return "录屏" in out and "重出草渲" in out and "点过的头就还算数" not in out
++
++    assert told(e.pl("render", "--final").out)  # 还没重配、重录
++    assert told(e.pl("status").out)
++    assert e.pl("build").ok and e.pl("tts").ok
++    shots = e.P / "video/public/archify"
++    (shots / "demo.webm").write_bytes(b"second take")
++    (shots / "demo.json").write_text('{"story_sec": 6.2}', encoding="utf-8")
++    r = e.pl("render", "--final")
++    assert r.stopped_for("draft") and told(r.out) and "demo.webm" in r.out, r.out
++    assert e.pl("render").ok
++    assert e.pl("approve", "draft", "--said", "看过了，出终版").ok
++    assert e.pl("render", "--final").ok
++
++
++def test_hyperframes_final_render_is_guarded_too(tmp_path, monkeypatch, capsys):
++    """HF 集同一道门；每次渲染都重编的 index.html 和 .hyperframes/ 不算来源。"""
++    import hf_compile
++    import pipeline
++    from test_hf_skeleton import hf_episode
++
++    root = hf_episode(tmp_path)
++    (root / "script").mkdir()
++    (root / "video/node_modules").mkdir()
++    (tmp_path / "ffmpeg").touch()
++    (tmp_path / "ffprobe").touch()
++    monkeypatch.setenv("VIBE_VIDEO_FFMPEG", str(tmp_path / "ffmpeg"))
++    seen: list[list[str]] = []
++
++    def run(cmd, cwd=None, env=None):
++        seen.append(cmd)
++        if "render" in cmd:
++            (root / "video/index.html").write_text(f"第 {len(seen)} 次编译")
++            (root / "video/.hyperframes").mkdir(exist_ok=True)
++            (root / "video/.hyperframes/cache").write_text(str(len(seen)))
++            (root / "out").mkdir(exist_ok=True)
++            (root / "out" / os.path.basename(cmd[cmd.index("--output") + 1])).touch()
++        return 0
++
++    monkeypatch.setattr(pipeline, "run", run)
++    monkeypatch.setattr(hf_compile, "write_index", lambda _root: 0)
++    assert pipeline.cmd_render(root, {}, final=True, langs=["zh"]) != 0
++    assert seen == [] and "approve draft" in capsys.readouterr().out
++    assert pipeline.cmd_render(root, {}, final=False, langs=["zh"]) == 0
++    approvals.approve_draft(root, "zh", "出终版")
++    assert pipeline.cmd_render(root, {}, final=False, langs=["zh"]) == 0
++    assert pipeline.cmd_render(root, {}, final=True, langs=["zh"]) == 0
++    scene = next((root / "video/compositions").glob("*.html"))
++    scene.write_text(scene.read_text(encoding="utf-8") + "<!-- 改 -->")
++    assert pipeline.cmd_render(root, {}, final=True, langs=["zh"]) != 0
++    assert scene.name in capsys.readouterr().out
++
++
++# ---------------- 文档照着抄，走得到两道门 ----------------
++
++
++def _readme_commands(e: Episode) -> str:
++    """→ 工程 README「复现流水线」那段命令，变量换成真路径。"""
++    text = (e.P / "README.md").read_text(encoding="utf-8")
++    return re.search(r"```bash\n(.*?)```", text, re.S)[1]
++
++
++def test_project_readme_commands_stop_at_both_gates(ep):
++    """照工程 README 从头抄到尾：停在配音前；点了头再抄，停在终渲前，不会接着归档。"""
++    e = ep()
++    toml = e.P / "pipeline.toml"
++    e.env |= {"T": str(REPO), "W": str(e.ws)}
++    script = _readme_commands(e)
++    script = re.sub(r"(?m)^P=.*$", f"P={shlex.quote(str(e.P))}", script)
++    keep = [
++        ln for ln in script.splitlines() if not re.search(r"source_ledger|\bqa\b", ln)
++    ]
++    (e.home / "照抄.sh").write_text("\n".join(keep), encoding="utf-8")
++    assert toml.is_file() and sum("render --final" in ln for ln in keep) == 1
++    r = e.run("bash", e.home / "照抄.sh")
++    assert "approve script" in r.out and e.dubbed == []
++    assert e.pl("approve", "script", "--said", "行").ok
++    r = e.run("bash", e.home / "照抄.sh")
++    assert e.dubbed == ZH and (e.P / "out/draft.mp4").is_file()
++    assert "approve draft" in r.out and e.finals == 0
++    assert not e.archive.exists()  # 终渲没过，归档那条不该跑
++    assert e.pl("approve", "draft", "--said", "出终版").ok
++    r = e.run("bash", e.home / "照抄.sh")
++    assert e.finals == 1 and (e.archive / "demo/测试集 v1.mp4").is_file(), r.out
++    assert (e.archive / "demo/测试集 v1.srt").is_file()
++
++
++def test_no_document_teaches_a_way_around_the_gate():
++    """文档和骨架里没有绕开 pipeline.py 直接出终版的命令（I-147）。"""
++    direct = re.compile(
++        r"(?:remotion|hyperframes) render\b[^\n`]*final|(?:pnpm(?: run)?|npm run) render(?![:\w-])"
++    )
++    files = [REPO / "SKILL.md", REPO / "README.md"]
++    files += sorted((REPO / "references").rglob("*.md"))
++    files += sorted((REPO / "assets").rglob("*.tmpl"))
++    assert len(files) > 20
++    hits = [
++        f"{f.relative_to(REPO)}:{n}"
++        for f in files
++        for n, ln in enumerate(f.read_text(encoding="utf-8").splitlines(), 1)
++        if direct.search(ln)
++    ]
++    assert not hits
++    pkg = (REPO / "assets/video-skeleton/video/package.json.tmpl").read_text("utf-8")
++    assert "out/" not in json.dumps(json.loads(pkg)["scripts"])
+diff --git a/tests/test_check_series.py b/tests/test_check_series.py
+index 496a8d0..49517a8 100644
+--- a/tests/test_check_series.py
++++ b/tests/test_check_series.py
+@@ -17,6 +17,7 @@ PROJECT 锚（工作区所在 git 仓库根）的两种形态各有专门用例
+ from __future__ import annotations
+ 
+ import json
++import os
+ import subprocess
+ import sys
+ from pathlib import Path
+@@ -326,24 +327,30 @@ def test_ts_call_shape_not_flagged_as_bare_link(tmp_path):
+ 
+ 
+ def _init_git_repo(root: Path) -> None:
+-    """fixture 内真 git 仓：init + 全量首提交（身份内联覆盖，防宿主全局缺配置）。"""
+-    subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
+-    subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
+-    subprocess.run(
+-        [
+-            "git",
+-            "-C",
+-            str(root),
+-            "-c",
+-            "user.name=t",
+-            "-c",
+-            "user.email=t@t",
+-            "commit",
+-            "-qm",
+-            "fixture baseline",
+-        ],
+-        check=True,
++    """fixture 内真 git 仓：init + 全量首提交。身份内联给，全局与系统配置整个隔离
++    （同 test_init_workspace）：本机开了提交签名、全局 hook 也不受影响。"""
++    env = {
++        **os.environ,
++        "GIT_CONFIG_GLOBAL": os.devnull,
++        "GIT_CONFIG_SYSTEM": os.devnull,
++    }
++    git = ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t"]
++    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "fixture baseline"]):
++        subprocess.run([*git, *args], env=env, check=True)
++
++
++def test_git_fixture_ignores_the_machine_config(tmp_path, monkeypatch):
++    """维护者的机器开了提交签名，fixture 里的首提交照样过。"""
++    cfg = tmp_path / "gitconfig"
++    cfg.write_text(
++        "[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = /usr/bin/false\n",
++        encoding="utf-8",
+     )
++    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(cfg))
++    repo = tmp_path / "repo"
++    repo.mkdir()
++    (repo / "a.md").write_text("a\n", encoding="utf-8")
++    _init_git_repo(repo)
+ 
+ 
+ def test_untracked_target_warns_in_git_workspace(tmp_path):
+diff --git a/tests/test_deliver_captions.py b/tests/test_deliver_captions.py
+index 89735c8..bdb10c7 100644
+--- a/tests/test_deliver_captions.py
++++ b/tests/test_deliver_captions.py
+@@ -4,12 +4,13 @@
+ （防集成模式 env 残留锚走别的树）；纯函数（caption_sidecars 命名派生）
+ in-process 直测。交付根一律落 tmp_path。覆盖面：三件套同版带出 / en 后缀
+ 随 --lang / 缺失提示不阻塞 / 字幕目的地占名拒绝覆写（dry-run 即拦）/
+-同字节跳过分支补档 / 已在档不重写 / dry-run 零写入 / 字幕写入失败的涟漪面。
++同字节跳过分支补档（稿子或配音更新过的不补）/ 已在档不重写 / dry-run 零写入 / 字幕写入失败的涟漪面。
+ """
+ 
+ from __future__ import annotations
+ 
+ import json
++import os
+ import subprocess
+ import sys
+ from pathlib import Path
+@@ -245,6 +246,76 @@ def test_identical_rerun_backfills_late_captions(tmp_path: Path):
+     assert not (root / SID / f"{TITLE} v2.mp4").exists()
+ 
+ 
++@pytest.mark.parametrize("moved", ["narration.md", "manifest.json"])
++@pytest.mark.parametrize("extra", [(), ("--dry-run",)], ids=["deliver", "dry-run"])
++def test_backfill_refused_when_script_or_dubbing_moved_on(tmp_path, moved, extra):
++    """成片之后又改过稿、配过音：这时导出的字幕是新一版念的，不补给旧成片，说明原因（I-053）。"""
++    ws = build_ws(tmp_path, captions=False)
++    ep, root = ws / "episodes" / SLUG, tmp_path / "deliver"
++    film = ep / "out/final.mp4"
++    inputs = [ep / "script/narration.md", ep / "video/public/audio/manifest.json"]
++    for p in inputs:
++        p.parent.mkdir(parents=True)
++        p.write_text("[]", encoding="utf-8")
++        os.utime(p, (1000, 1000))
++    os.utime(film, (2000, 2000))
++    assert run_deliver(ws, "--root", str(root)).returncode == 0
++    late = next(p for p in inputs if p.name == moved)
++    os.utime(late, (3000, 3000))
++    (ep / "out/captions.srt").write_bytes(b"srt-B")
++    r = run_deliver(ws, "--root", str(root), *extra)
++    assert r.returncode == 0 and moved in out_text(r), out_text(r)
++    assert [p.name for p in (root / SID).iterdir()] == [f"{TITLE} v1.mp4"]
++    # 稿子和配音都没再动、只是字幕导得晚：照样补
++    os.utime(late, (1000, 1000))
++    assert run_deliver(ws, "--root", str(root)).returncode == 0
++    assert (root / SID / f"{TITLE} v1.srt").read_bytes() == b"srt-B"
++
++
++@pytest.mark.parametrize(
++    "stamps, carried",
++    [
++        # (成片, 稿子, 配音清单, srt, vtt) 的修改时间 → 带出哪几个
++        pytest.param((5000, 1000, 1000, 6000, 6000), ["srt", "vtt"], id="fresh"),
++        pytest.param(
++            (5000, 1000, 1000, 2000, 2000), ["srt", "vtt"], id="captions-before-film"
++        ),
++        pytest.param(
++            (5000, 1000, 4000, 3000, 3000), [], id="captions-older-than-dubbing"
++        ),
++        pytest.param((5000, 1000, 4000, 6000, 3000), ["srt"], id="one-of-two-stale"),
++        pytest.param((5000, 6000, 1000, 7000, 7000), [], id="script-newer-than-film"),
++        pytest.param((5000, 1000, 6000, 7000, 7000), [], id="dubbing-newer-than-film"),
++    ],
++)
++@pytest.mark.parametrize("extra", [(), ("--dry-run",)], ids=["deliver", "dry-run"])
++def test_new_version_only_takes_captions_of_that_film(tmp_path, stamps, carried, extra):
++    """升版那一支和同字节补档认同一条：字幕不是这一版成片念的就不带，写明原因。"""
++    ws = build_ws(tmp_path, captions=False)
++    ep, root = ws / "episodes" / SLUG, tmp_path / "deliver"
++    film = ep / "out/final.mp4"
++    assert run_deliver(ws, "--root", str(root)).returncode == 0  # v1
++    film.write_bytes(b"fake-final-B")
++    inputs = [ep / "script/narration.md", ep / "video/public/audio/manifest.json"]
++    for p in inputs:
++        p.parent.mkdir(parents=True)
++        p.write_text("[]", encoding="utf-8")
++    subs = [ep / "out/captions.srt", ep / "out/captions.vtt"]
++    for p in subs:
++        p.write_bytes(b"sub")
++    for p, at in zip([film, *inputs, *subs], stamps):
++        os.utime(p, (at, at))
++    r = run_deliver(ws, "--root", str(root), *extra)
++    assert r.returncode == 0, out_text(r)
++    planned = [f for f in ("srt", "vtt") if f"字幕 → {TITLE} v2.{f}" in r.stdout]
++    assert planned == carried, out_text(r)
++    if not extra:
++        have = [f for f in ("srt", "vtt") if (root / SID / f"{TITLE} v2.{f}").exists()]
++        assert have == carried and (root / SID / f"{TITLE} v2.mp4").exists()
++    if len(carried) < 2:
++        assert "字幕不带" in r.stdout and "不存在" not in r.stdout, out_text(r)
++
++
+ def test_identical_rerun_with_captions_in_archive_no_rewrite(tmp_path: Path):
+     """重跑且字幕已在档：不动归档件、不重复写（版本快照语义）。"""
+     ws = build_ws(tmp_path)
+diff --git a/tests/test_engine_dispatch.py b/tests/test_engine_dispatch.py
+index fd1176b..2c55db7 100644
+--- a/tests/test_engine_dispatch.py
++++ b/tests/test_engine_dispatch.py
+@@ -20,6 +20,8 @@ import pytest
+ import config  # noqa: E402 - conftest 已注入 scripts/
+ import engines  # noqa: E402
+ 
++from helpers import make_sketch
++
+ SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
+ #: 引擎名字面量的合法住处：取值域与默认值（config）、事实表与分派入口（engines）。
+ OWNERS = {"config.py", "engines.py"}
+@@ -335,7 +337,7 @@ def test_remotion_scene_files_and_subtitle_gate(tmp_path, capsys):
+ def test_remotion_render_argv_and_cwd_unchanged(monkeypatch, tmp_path):
+     import pipeline
+ 
+-    root = _episode(tmp_path / "ep")
++    root = make_sketch(_episode(tmp_path / "ep"))
+     (root / "video" / "node_modules").mkdir(parents=True)
+     calls: list[tuple[list[str], Path | None]] = []
+     monkeypatch.setattr(
+diff --git a/tests/test_hf_skeleton.py b/tests/test_hf_skeleton.py
+index 6f097cc..07631d5 100644
+--- a/tests/test_hf_skeleton.py
++++ b/tests/test_hf_skeleton.py
+@@ -25,6 +25,7 @@ from pathlib import Path
+ 
+ import pytest
+ 
++from helpers import make_sketch
+ from helpers import vibe_video_stripped_env as _clean_env
+ 
+ SKILL_ROOT = Path(__file__).resolve().parents[1]
+@@ -505,7 +506,7 @@ def test_render_hf_compiles_lints_then_renders(tmp_path, monkeypatch, full_ffmpe
+     import hf_compile
+     import pipeline
+ 
+-    root = hf_episode(tmp_path)
++    root = make_sketch(hf_episode(tmp_path))
+     (root / "video/node_modules").mkdir()
+     calls: list[tuple[list[str], dict | None]] = []
+     monkeypatch.setattr(
+diff --git a/tests/test_prose_refinement_spec.py b/tests/test_prose_refinement_spec.py
+index 883bebf..8978230 100644
+--- a/tests/test_prose_refinement_spec.py
++++ b/tests/test_prose_refinement_spec.py
+@@ -10,7 +10,8 @@ test_directing_craft / test_voice_tiers 的文档级锚定执法）：
+      新集默认走终声、与 07 两档表矛盾，不得回退；
+   3. DIRECTING-CRAFT 的 13 CPS 是屏幕阅读速度的估值、未校准，限定语须留在
+      含该数值的同一行；
+-  4. 研究文档检查表覆盖面计数记为 Z1–Z14，旧计数 Z1–Z13 不得回退；
++  4. 研究文档写的检查表范围「Z1–Z<n>」与 05 第八节的表一致：n 从表里现数，不写死，
++     以后加条目不用改这里的数字；
+   5. 研究文档 docs/research/directing-craft.md「已知局限」②（read-time 公式常数）
+      里 13 CPS 记「来源未核实」（I-102），不得回写成与有出处的常数并列的
+      「来自文献」；「未经本仓校准，仅作人工判据参考」仍覆盖三个常数，且与
+@@ -19,15 +20,21 @@ test_directing_craft / test_voice_tiers 的文档级锚定执法）：
+ 
+ from __future__ import annotations
+ 
++import re
++
+ from helpers import lines_with, read_ref
+ from paths import skill_root
+ 
+ RESEARCH = skill_root() / "docs" / "research" / "prose-refinement.md"
+ DIRECTING_RESEARCH = skill_root() / "docs" / "research" / "directing-craft.md"
+ 
++#: 05 第八节检查表的条目行 `| Z<n> | …`，与别处引用范围的写法 `Z1–Z<n>`。
++Z_ROW_RE = re.compile(r"^\| Z(\d+) \|", re.MULTILINE)
++Z_RANGE_RE = re.compile(r"Z1–Z(\d+)")
++
+ 
+ def test_evidence_tiering_and_fact_corrections():
+-    """I-095：05 依据分层与两处事实订正、13 CPS 未校准限定、研究文档 Z1–Z14 计数不回退。"""
++    """I-095：05 依据分层与两处事实订正、13 CPS 未校准限定。"""
+     spec = read_ref("05-prose-refinement.md")
+     assert "反而没有学习增益" not in spec, (
+         "05 回写了「反而没有学习增益」：[18] 只支持其实验条件下的结论，"
+@@ -48,12 +55,20 @@ def test_evidence_tiering_and_fact_corrections():
+         "估值、暂无核实来源，限定语须与数值同行（I-095）"
+     )
+ 
+-    research = RESEARCH.read_text(encoding="utf-8")
+-    assert "Z1–Z13" not in research, (
+-        "研究文档回写了旧计数「Z1–Z13」：检查表覆盖面应记为 Z1–Z14"
+-    )
+-    assert "Z1–Z14" in research, (
+-        "研究文档缺「Z1–Z14」：检查表覆盖面计数须与 05 检查表一致"
++
++def test_checklist_range_in_research_matches_the_table():
++    """研究文档里每处「Z1–Z<n>」都等于 05 检查表的实际条数，条目从 Z1 起连续无缺。
++
++    计数曾停在 Z1–Z13 没跟着表走（I-095）；写死数字的断言又让每次加条目都要改测试
++    （I-149），改成从表里现数。
++    """
++    rows = [int(n) for n in Z_ROW_RE.findall(read_ref("05-prose-refinement.md"))]
++    assert rows, "05 第八节没扫到 `| Z<n> |` 条目行（表的写法变了？本门不得空转）"
++    assert rows == list(range(1, len(rows) + 1)), f"检查表编号有缺漏或重复：{rows}"
++    ranges = [int(n) for n in Z_RANGE_RE.findall(RESEARCH.read_text(encoding="utf-8"))]
++    assert ranges, "研究文档没写检查表范围「Z1–Z<n>」"
++    assert set(ranges) == {len(rows)}, (
++        f"研究文档的检查表计数须与 05 检查表一致：写到 Z{ranges}，表里有 {len(rows)} 条"
+     )
+ 
+ 
+diff --git a/tests/test_source_types.py b/tests/test_source_types.py
+index 5ec7c02..591cd5b 100644
+--- a/tests/test_source_types.py
++++ b/tests/test_source_types.py
+@@ -191,9 +191,7 @@ def test_verify_fail0_scope_note_pinned_at_promise_sites():
+     c_acc = text.split("## 八、验收", 1)[1].split("\n## ", 1)[0]
+     c_fail0 = lines_with(c_acc, "`verify` FAIL 0")
+     assert c_fail0, "C 型「八、验收」丢了 `verify` FAIL 0 验收行"
+-    assert any(
+-        "只覆盖 `research/sources.toml` 清单内的条目" in ln for ln in c_fail0
+-    ), (
++    assert any("只覆盖 `research/sources.toml` 清单内的条目" in ln for ln in c_fail0), (
+         "C 型验收的 `verify` FAIL 0 行缺覆盖面括注（只覆盖 sources.toml 清单内条目，"
+         "需登录信源须另列人工复核）——FAIL 0 被当成全量担保（I-138 缺陷形态复发）"
+     )
+diff --git a/tests/test_stages.py b/tests/test_stages.py
+index a193e00..246d68a 100644
+--- a/tests/test_stages.py
++++ b/tests/test_stages.py
+@@ -41,7 +41,9 @@ import paths  # noqa: E402 - conftest 已注入 scripts/
+ 
+ from helpers import (  # noqa: E402 - conftest 已注入 scripts/
+     ADDED_SENTENCE,
++    approve_as_is,
+     edit_narration,
++    make_sketch,
+     offline_doctor_project,
+     timing_constants,
+ )
+@@ -592,7 +594,7 @@ def test_render_and_all_never_chain_deliver(monkeypatch, tmp_path):
+     monkeypatch.setattr(
+         pipeline, "run_capture", lambda cmd, cwd=None: (0, "{}"), raising=False
+     )
+-    pipeline.cmd_render(tmp_path, {}, final=True)
++    pipeline.cmd_render(make_sketch(tmp_path), {}, final=True)
+     # engine=edge：cmd_tts 的 indextts 分支会触 paths.WORKSPACE（pytest CWD 无
+     # 哨兵即大声退出），本测试只关心链条里有没有 deliver，不锚工作区。
+     pipeline.cmd_all(tmp_path, {"tts": {"engine": "edge"}})
+@@ -883,6 +885,7 @@ def test_render_zh_tokens_unchanged_en_gets_props(monkeypatch, tmp_path):
+     zh = commands[0]
+     assert "../out/draft.mp4" in zh
+     assert "--props" not in zh
++    approve_as_is(tmp_path, "en")
+     pipeline.cmd_render(
+         tmp_path, {"narration": {"langs": ["zh", "en"]}}, final=True, langs=["en"]
+     )
+@@ -1403,6 +1406,7 @@ def _gate_real_tts_fake(monkeypatch, root: Path):
+ def _tts(root: Path) -> int:
+     import pipeline
+ 
++    make_sketch(root)
+     return pipeline.cmd_tts(root, {"tts": {"engine": "edge"}}, False, False, None, None)
+ 
+ 
+diff --git a/tests/test_status_archive.py b/tests/test_status_archive.py
+new file mode 100644
+index 0000000..f4751d9
+--- /dev/null
++++ b/tests/test_status_archive.py
+@@ -0,0 +1,402 @@
++"""status 的「归档」行（I-053）：归档到第几版、那一版是哪天的、之后旁白改了几句，全部现算。
++
++句数只跟最新那一版带出的字幕（`<标题> vN.srt`，一句一条）比，归档文件的时间用 os.utime 定。
++status 只读：查不到、比不出时退出码仍是 0，写出原因，不许说成没归档或「没改」，也不给数字。
++"""
++
++from __future__ import annotations
++
++import json
++import os
++import re
++import sys
++import time
++from datetime import datetime
++from pathlib import Path
++from types import SimpleNamespace
++
++import pytest
++
++import captions  # conftest 已把 scripts/ 注入 sys.path
++import deliver
++import pipeline
++from helpers import lines_with, timing_constants
++
++TITLE = "测试集"
++EP = "episodes/demo/ep1"
++#: 初稿三句。刻意不写 `## Pn` 标题：归档行只认句行，不要求整份旁白过得了 build。
++DRAFT = {"p0-01": "这是第一句。", "p0-02": "这是第二句。", "p0-03": "这是第三句。"}
++UNCHANGED = "之后旁白没改"
++CANNOT = "比不出之后旁白改了几句"
++
++
++def write_narration(ep: Path, lines: dict[str, str], name: str = "narration.md"):
++    body = "".join(f"- [{sid}] {text}\n" for sid, text in lines.items())
++    (ep / "script" / name).write_text(f"# 旁白\n\n{body}", encoding="utf-8")
++
++
++def register(ws: Path, **changes) -> None:
++    """把这一集登记进 series.json；changes 改条目字段，值为 None 即删掉该字段。"""
++    entry = {"slug": "ep1", "path": EP, "title": TITLE} | changes
++    entry = {k: v for k, v in entry.items() if v is not None}
++    data = {"seriesList": [{"id": "demo", "episodes": [entry]}]}
++    (ws / "series.json").write_text(
++        json.dumps(data, ensure_ascii=False), encoding="utf-8"
++    )
++
++
++@pytest.fixture()
++def box(tmp_path, monkeypatch) -> SimpleNamespace:
++    """登记好的一集，旁白是初稿；归档目录配好了，里面还没有成片。"""
++    for key in [k for k in os.environ if k.startswith("VIBE_VIDEO_")]:
++        monkeypatch.delenv(key)
++    ws, archive = tmp_path / "ws", tmp_path / "archive"
++    (ws / EP / "script").mkdir(parents=True)
++    (ws / ".vibe-video-root").touch()
++    register(ws)
++    write_narration(ws / EP, DRAFT)
++    archive.mkdir()
++    monkeypatch.setenv("VIBE_VIDEO_WORKSPACE", str(ws))
++    monkeypatch.setenv(deliver.ENV_ROOT, str(archive))
++    return SimpleNamespace(ws=ws, ep=ws / EP, archive=archive)
++
++
++def put_archive(box, name: str, when: str) -> None:
++    """往归档目录放一个成片，修改时间定在 when（本地时区；只写日期就是那天零点）。"""
++    f = box.archive / "demo" / name
++    f.parent.mkdir(exist_ok=True)
++    f.write_bytes(b"x")
++    at = datetime.fromisoformat(when).timestamp()
++    os.utime(f, (at, at))
++
++
++def srt(*said: str) -> str:
++    """→ 一句一条的字幕文件全文，由 captions 自己的渲染函数写；said 照原样写进去。"""
++    return captions.render_srt([(i, i + 0.9, t) for i, t in enumerate(said, 1)])
++
++
++def put_captions(box, name: str, *said: str) -> Path:
++    """往归档目录放一份字幕；不给 said 就是初稿那三句，句尾的「。」已经剥掉。"""
++    f = box.archive / "demo" / name
++    said = said or [captions.strip_tail(t, "zh") for t in DRAFT.values()]
++    f.write_text(srt(*said), encoding="utf-8")
++    return f
++
++
++def archive_rows(box, capsys, *langs: str) -> list[str]:
++    """跑一次 status：退出码必须是 0，每种语言正好一行「归档」。"""
++    langs = langs or ("zh",)
++    assert pipeline.cmd_status(box.ep, {}, list(langs)) == 0
++    rows = lines_with(capsys.readouterr().out, "归档")
++    assert len(rows) == len(langs), rows
++    return rows
++
++
++# ---------------- 查得到 ----------------
++
++
++def test_latest_version_its_date_and_changed_sentences(box, capsys):
++    """v10 排在 v2 后面；只跟 v10 的字幕比；新增、删除、改字各算一句，合计 3 句。"""
++    put_archive(box, f"{TITLE} v2.mp4", "2026-03-05")
++    put_archive(box, f"{TITLE} v10.mp4", "2026-03-07")
++    (box.archive / "demo" / f"{TITLE} v11.mp4").mkdir()  # 同名目录不是成片
++    put_captions(box, f"{TITLE} v2.srt", "旧版第一句")
++    put_captions(box, f"{TITLE} v10.srt")
++    now = {"p0-02": "第二句改过了。", "p0-03": DRAFT["p0-03"], "p0-04": "新加的一句。"}
++    write_narration(box.ep, now)  # 删了 p0-01
++    assert archive_rows(box, capsys) == ["  归档  v10（2026-03-07），之后旁白改了 3 句"]
++
++
++@pytest.mark.parametrize(
++    "said, now, since",
++    [
++        pytest.param("甲乙丙", "甲。 乙。 丙。", UNCHANGED, id="untouched"),
++        pytest.param("甲乙丙", "甲。 <乙|YI3>。 丙", UNCHANGED, id="marks-and-tail"),
++        # 2026-09-14 以前导出的字幕，句尾的「。」还在
++        pytest.param(
++            ("甲。", "乙。"), "甲。 乙。", UNCHANGED, id="tail-kept-in-captions"
++        ),
++        pytest.param("甲乙丙", "甲。 丁。 丙。", "之后旁白改了 1 句", id="reworded"),
++        pytest.param("甲乙丙", "甲。 丁。 乙。 丙。", "之后旁白改了 1 句", id="added"),
++        pytest.param("甲乙丙", "乙。 丙。", "之后旁白改了 1 句", id="first-deleted"),
++        pytest.param("甲乙丙", "丁。 甲。 乙。", "之后旁白改了 2 句", id="both-ends"),
++        pytest.param("甲乙丙", "乙。 甲。 丙。", "之后旁白改了 2 句", id="swapped"),
++        pytest.param("甲甲", "甲。", "之后旁白改了 1 句", id="one-of-two-alike"),
++        pytest.param("甲乙丙", "丁。 戊。", "之后旁白改了 3 句", id="all-new"),
++    ],
++)
++def test_counts_the_fewest_edits_in_order(box, capsys, said, now, since):
++    """按顺序比，改字、加一句、删一句各算一句，取最少的改法；读音标注和句尾的「。」不算。
++
++    句 id 不参与：重排过编号、字没变的不算改；两句换先后算两句。
++    """
++    put_archive(box, f"{TITLE} v1.mp4", "2026-03-07")
++    put_captions(box, f"{TITLE} v1.srt", *said)
++    write_narration(box.ep, {f"p0-{i:02}": t for i, t in enumerate(now.split(), 1)})
++    assert archive_rows(box, capsys) == [f"  归档  v1（2026-03-07），{since}"]
++
++
++def test_each_language_is_compared_with_its_own_captions(box, capsys):
++    """双语集各比各的；英文句尾只剥单个「.」，省略号留着，和导出字幕时一样。"""
++    en = {"p0-01": "One.", "p0-02": "Wait...", "p0-03": "Three?"}
++    write_narration(box.ep, en, "narration.en.md")
++    put_archive(box, f"{TITLE} v3.mp4", "2026-03-07")
++    put_captions(box, f"{TITLE} v3.srt")
++    put_archive(box, f"{TITLE} v1.en.mp4", "2026-03-08")
++    put_captions(box, f"{TITLE} v1.en.srt", "One", "Wait...", "Three?")
++    write_narration(box.ep, DRAFT | {"p0-01": "第一句改过了。"})
++    assert archive_rows(box, capsys, "zh", "en") == [
++        "  归档  v3（2026-03-07），之后旁白改了 1 句",
++        "  归档  v1（2026-03-08），之后旁白没改",
++    ]
++
++
++def test_what_deliver_brings_out_is_what_status_reads(box, capsys, monkeypatch):
++    """从旁白一路真跑 build 的解析、captions 导出、deliver 归档：刚归档完是没改，改一句是 1 句。"""
++    from build_narration import parse_md
++
++    md = box.ep / "script" / "narration.md"
++    md.write_text(
++        "# 旁白\n\n## P0 开场\n\n- [p0-01] 这是<行|HANG2>业惯例。\n"
++        "- [p0-02] 数字是 3.5%，对吗？\n\n## P1 收尾\n\n- [p1-01] 完了……\n",
++        encoding="utf-8",
++    )
++    items = [it | {"durationSec": 1.5} for it in parse_md(md, None)[0]]
++    audio = box.ep / "video" / "public" / "audio"
++    audio.mkdir(parents=True)
++    (audio / "manifest.json").write_text(json.dumps(items), encoding="utf-8")
++    timing = box.ep / "video" / "src" / "timing.json"
++    timing.parent.mkdir()
++    timing.write_text(json.dumps(timing_constants()), encoding="utf-8")
++    monkeypatch.setattr(sys, "argv", ["captions.py", "--project", str(box.ep)])
++    captions.main()
++    (box.ep / "out" / "final.mp4").write_bytes(b"film")
++    monkeypatch.setattr(sys, "argv", ["deliver.py", "--project", str(box.ep)])
++    assert deliver.main() == 0
++    capsys.readouterr()
++    assert archive_rows(box, capsys)[0].endswith("），之后旁白没改")
++    md.write_text(md.read_text(encoding="utf-8").replace("对吗", "是吗"), "utf-8")
++    assert archive_rows(box, capsys)[0].endswith("），之后旁白改了 1 句")
++
++
++def test_dates_are_in_the_local_timezone(box, capsys, monkeypatch):
++    """归档日期按本地时区：时钟比 UTC 快 14 小时的地方，零点在 UTC 还是前一天。"""
++    try:
++        with monkeypatch.context() as mp:
++            mp.setenv("TZ", "UTC-14")  # POSIX 写法，正负号和平常相反
++            time.tzset()
++            put_archive(box, f"{TITLE} v1.mp4", "2026-03-07")
++            put_captions(box, f"{TITLE} v1.srt")
++            rows = archive_rows(box, capsys)
++    finally:
++        time.tzset()
++    assert rows == ["  归档  v1（2026-03-07），之后旁白没改"]
++
++
++@pytest.mark.parametrize("other", ["旧标题 v3.mp4", None], ids=["renamed", "empty"])
++def test_not_found_names_the_directory_it_looked_in(box, capsys, other):
++    """目录里没有这个标题的成片：说在哪个目录里没找到、找的是什么名字，不说死「没归档过」。
++
++    用 --root 归档到别处、改过标题或系列 id 的也会走到这里。
++    """
++    if other:
++        put_archive(box, other, "2026-03-07")
++    looked_in = str(box.archive / "demo")
++    for row, name in zip(
++        archive_rows(box, capsys, "zh", "en"),
++        [f"{TITLE} vN.mp4", f"{TITLE} vN.en.mp4"],
++        strict=True,
++    ):
++        assert row.startswith(
++            f"  归档  没找到这一集的成片：{looked_in} 里没有「{name}」"
++        )
++        assert "归档到了别处" in row and "旧版本在旧名下" in row
++        assert "还没归档过" not in row
++        assert not re.search(r"v\d", row.replace(looked_in, "")), row
++
++
++# ---------------- 查不到：照实写原因 ----------------
++
++
++def series_text(raw: bytes):
++    return lambda box, mp: (box.ws / "series.json").write_bytes(raw)
++
++
++def vanish(box, mp) -> None:
++    """列目录时还在、取时间时没了：让列举返回一个已经不存在的文件名。"""
++    (box.archive / "demo").mkdir()
++    mp.setattr(deliver, "list_versions", lambda *_: [(1, f"{TITLE} v1.mp4")])
++
++
++@pytest.mark.parametrize(
++    "breakage, reason",
++    [
++        pytest.param(
++            lambda box, mp: mp.delenv(deliver.ENV_ROOT),
++            "未配置交付归档根路径",
++            id="no-root",
++        ),
++        pytest.param(
++            lambda box, mp: mp.setenv(deliver.ENV_ROOT, "~no-such-user-x/video"),
++            "出错",
++            id="bad-home",
++        ),
++        pytest.param(
++            lambda box, mp: box.archive.rmdir(), "可能没挂载", id="root-missing"
++        ),
++        pytest.param(
++            lambda box, mp: (box.ws / "series.json").unlink(),
++            "series.json 不存在",
++            id="no-series",
++        ),
++        pytest.param(series_text(b"{"), "不是合法 JSON", id="bad-json"),
++        pytest.param(series_text(b"\xff{}"), "出错", id="not-utf8"),
++        pytest.param(series_text(b'{"seriesList": []}'), "无 seriesList", id="no-list"),
++        pytest.param(
++            lambda box, mp: register(box.ws, path="episodes/demo/ep2"),
++            "未登记",
++            id="unregistered",
++        ),
++        pytest.param(
++            lambda box, mp: register(box.ws, title=None), "缺 title", id="no-title"
++        ),
++        pytest.param(vanish, "出错", id="file-vanished"),
++    ],
++)
++def test_cannot_find_archive_says_why(box, capsys, monkeypatch, breakage, reason):
++    breakage(box, monkeypatch)
++    (row,) = archive_rows(box, capsys)
++    assert row.startswith("  归档  查不到：") and reason in row
++
++
++needs_permission_bits = pytest.mark.skipif(
++    os.geteuid() == 0, reason="root 不受读权限位约束"
++)
++
++
++@needs_permission_bits
++@pytest.mark.parametrize(
++    "where, mode",
++    [
++        pytest.param(".", 0o000, id="root-shut"),
++        pytest.param(".", 0o444, id="root-list-only"),
++        pytest.param("demo", 0o000, id="series-shut"),
++        pytest.param("demo", 0o444, id="series-list-only"),
++        pytest.param("demo", 0o311, id="series-enter-only"),
++    ],
++)
++def test_no_permission_is_not_called_missing(box, capsys, where, mode):
++    """归档根或系列目录没有权限读：点名那个目录，不说成没找到或不存在。
++
++    Python 3.14 起 is_dir() 和 is_file() 遇到权限错误返回 False，不再抛。
++    """
++    put_archive(box, f"{TITLE} v1.mp4", "2026-03-07")
++    locked = box.archive / where
++    locked.chmod(mode)
++    try:
++        rows = archive_rows(box, capsys)
++    finally:
++        locked.chmod(0o755)
++    assert rows == [f"  归档  查不到：没有权限读 {locked}"]
++
++
++@needs_permission_bits
++def test_parent_without_permission_is_not_called_missing(box, capsys, monkeypatch):
++    """归档根的上级进不去：看不出归档根在不在，说没权限，不说「不存在」。"""
++    root = box.archive / "video"
++    root.mkdir()
++    monkeypatch.setenv(deliver.ENV_ROOT, str(root))
++    box.archive.chmod(0o000)
++    try:
++        rows = archive_rows(box, capsys)
++    finally:
++        box.archive.chmod(0o755)
++    assert rows == [f"  归档  查不到：没有权限读 {root}"]
++
++
++@needs_permission_bits
++def test_root_that_can_only_be_entered_is_enough(box, capsys):
++    """归档根列不出、但进得去：系列目录照样能查，不报没权限。"""
++    put_archive(box, f"{TITLE} v1.mp4", "2026-03-07")
++    put_captions(box, f"{TITLE} v1.srt")
++    box.archive.chmod(0o311)
++    try:
++        rows = archive_rows(box, capsys)
++    finally:
++        box.archive.chmod(0o755)
++    assert rows == ["  归档  v1（2026-03-07），之后旁白没改"]
++
++
++def compare_says_why(box, capsys, *reason: str) -> None:
++    """版本号和日期照报，只有句数比不出：写原因，一个句数都不给，也不说「没改」。"""
++    (row,) = archive_rows(box, capsys)
++    assert row.startswith("  归档  v10（2026-03-07），") and CANNOT in row, row
++    assert all(r in row for r in reason), row
++    assert "没改" not in row and not re.search(r"\d+\s*句", row), row
++
++
++def test_version_without_captions_is_not_compared_with_an_older_one(box, capsys):
++    """那一版没带字幕：照实说比不出。v2 的字幕就在旁边，也不拿来凑。"""
++    put_archive(box, f"{TITLE} v2.mp4", "2026-03-05")
++    put_captions(box, f"{TITLE} v2.srt")
++    put_archive(box, f"{TITLE} v10.mp4", "2026-03-07")
++    put_captions(box, f"{TITLE} v10.en.srt")  # 英文版的字幕也不算
++    want = "  归档  v10（2026-03-07），这一版没带字幕，比不出之后旁白改了几句"
++    assert archive_rows(box, capsys) == [want]
++
++
++@pytest.mark.parametrize(
++    "content",
++    [
++        pytest.param(b"", id="empty"),
++        pytest.param(b"WEBVTT\n\n00:01.000 --> 00:02.000\n\xe7\x94\xb2\n", id="vtt"),
++        pytest.param(srt("甲", "乙").encode()[:-5], id="cut-short"),
++    ],
++)
++def test_captions_that_are_not_one_per_sentence(box, capsys, content):
++    """字幕是空的、不是 srt、写到一半断了：说读不全，不拿认出来的那几条去数。"""
++    put_archive(box, f"{TITLE} v10.mp4", "2026-03-07")
++    put_captions(box, f"{TITLE} v10.srt").write_bytes(content)
++    compare_says_why(box, capsys, f"{TITLE} v10.srt 读不全")
++
++
++def test_captions_not_in_utf8(box, capsys):
++    put_archive(box, f"{TITLE} v10.mp4", "2026-03-07")
++    put_captions(box, f"{TITLE} v10.srt").write_bytes(srt("甲").encode("gbk"))
++    compare_says_why(box, capsys, f"{TITLE} v10.srt 读不出", "utf-8")
++
++
++@needs_permission_bits
++def test_captions_without_permission(box, capsys):
++    """没权限读字幕，和「没带字幕」分开说。"""
++    put_archive(box, f"{TITLE} v10.mp4", "2026-03-07")
++    put_captions(box, f"{TITLE} v10.srt").chmod(0o000)
++    compare_says_why(box, capsys, f"没有权限读 {TITLE} v10.srt")
++
++
++@pytest.mark.parametrize(
++    "breakage, reason",
++    [
++        pytest.param(Path.unlink, "没有 narration.md", id="missing"),
++        pytest.param(
++            lambda md: md.write_bytes(b"- [p0-01] \xff\n"),
++            "narration.md 读不出",
++            id="not-utf8",
++        ),
++    ],
++)
++def test_narration_that_cannot_be_read(box, capsys, breakage, reason):
++    """现在的旁白没有了或读不出：同样只写原因。"""
++    put_archive(box, f"{TITLE} v10.mp4", "2026-03-07")
++    put_captions(box, f"{TITLE} v10.srt")
++    breakage(box.ep / "script" / "narration.md")
++    compare_says_why(box, capsys, reason)
++
++
++def test_status_does_not_talk_about_delivering(box, capsys):
++    """登记的 slug 与目录名不一致时，deliver 会提醒「继续交付」；status 不交付，不该印这句。"""
++    register(box.ws, slug="other-name")
++    put_archive(box, f"{TITLE} v1.mp4", "2026-03-07")
++    assert pipeline.cmd_status(box.ep, {}, ["zh"]) == 0
++    out = capsys.readouterr().out
++    assert "归档  v1（2026-03-07）" in out and "继续交付" not in out
+diff --git a/tests/test_tts_blocks.py b/tests/test_tts_blocks.py
+index 4f8c5f5..613286b 100644
+--- a/tests/test_tts_blocks.py
++++ b/tests/test_tts_blocks.py
+@@ -579,10 +579,10 @@ def test_status_tracks_cues_sidecar(tmp_path, capsys):
+     for p, t in ((script / "narration.md", 100), (script / "narration.json", 200)):
+         os.utime(p, (t, t))
+     os.utime(cues, (300, 300))
+-    pipeline._status_lang(tmp_path, "zh", multi=False)
++    pipeline._status_lang(tmp_path, "zh", multi=False, engine="edge")
+     assert "输入已更新（narration.cues.toml）" in capsys.readouterr().out
+     os.utime(cues, (150, 150))
+-    pipeline._status_lang(tmp_path, "zh", multi=False)
++    pipeline._status_lang(tmp_path, "zh", multi=False, engine="edge")
+     assert "narration.json    ✅ 新鲜" in capsys.readouterr().out
+ 
+ 
+diff --git a/tests/test_tts_main_contract.py b/tests/test_tts_main_contract.py
+index 0aa5b7d..2d93731 100644
+--- a/tests/test_tts_main_contract.py
++++ b/tests/test_tts_main_contract.py
+@@ -22,6 +22,8 @@ import pytest
+ 
+ import tts  # noqa: E402 - tests/conftest.py 已把 scripts/ 注入 sys.path
+ 
++from helpers import approve_as_is
++
+ pytestmark = pytest.mark.filterwarnings("error::RuntimeWarning")
+ 
+ FAKE_DIGEST = "0123456789abcdef0123456789abcdef01234567"
+@@ -63,7 +65,7 @@ def _project(
+         (src / "timing.json").write_text(
+             json.dumps({"sentenceGapSec": timing_gap}), encoding="utf-8"
+         )
+-    return root
++    return approve_as_is(root)
+ 
+ 
+ def _ref_wav(tmp_path: Path) -> Path:
+diff --git a/tests/test_tts_resume.py b/tests/test_tts_resume.py
+index 49188f5..8376cce 100644
+--- a/tests/test_tts_resume.py
++++ b/tests/test_tts_resume.py
+@@ -80,6 +80,7 @@ def _mock_loop(monkeypatch, healthy_seq, rc_seq, restart_ok=True):
+     monkeypatch.setattr(tts_resume, "cold_restart", fake_restart)
+     monkeypatch.setattr(tts_resume, "run_tts", fake_tts)
+     monkeypatch.setattr(tts_resume, "require_client_deps", lambda: None)
++    monkeypatch.setattr(tts_resume, "require_script_approval", lambda _fwd: None)
+     return calls
+ 
+ 
+diff --git a/tests/test_tts_stale_guard.py b/tests/test_tts_stale_guard.py
+index e672d2d..a15a56a 100644
+--- a/tests/test_tts_stale_guard.py
++++ b/tests/test_tts_stale_guard.py
+@@ -180,7 +180,7 @@ def test_status_and_tts_agree_on_stale_inputs(tmp_path, commands, capsys):
+     """status 与 tts 共用同一判据：③ 行报哪份输入已更新，tts 就点名同一份。"""
+     root = _fresh(tmp_path)
+     _age(root / "script" / "narration.cues.toml", T0 + 200)
+-    pipeline._status_lang(root, "zh", multi=False)
++    pipeline._status_lang(root, "zh", multi=False, engine="edge")
+     assert "输入已更新（narration.cues.toml）" in capsys.readouterr().out
+     assert _tts(root, plan=True) == 1
+     assert "已更新：narration.cues.toml" in capsys.readouterr().out

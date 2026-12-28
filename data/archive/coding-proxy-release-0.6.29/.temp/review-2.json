@@ -1,0 +1,21 @@
+{
+  "score": 93,
+  "goal_met": true,
+  "evidence": "上一轮三条都照字面改到了：配额守卫句（CHANGELOG.md:10、:12 和 PR 正文）、九个包入口加 native_api（CHANGELOG.md:14）、400 限定到两个接口（CHANGELOG.md:13）。新旧两版实跑：九个包入口 0.6.29 下公开名字都是 0 个；native_api 的 __all__ 由 9 个减到 4 个（读代码）。usage 为 null：Anthropic 格式非流式 0.6.28『EXC AttributeError』、0.6.29『(200, 0)』；Copilot 流式 0.6.28『EXC TypeError』、0.6.29『ok chunks=6 input=0』；Copilot 非流式和 Anthropic 流式解析两版一样。读代码：0.6.28 只有 execute_stream 调 record_success，启动时按库里旧行装基线（server/app.py:81-93、logging/db.py:624），所以『运行中』和『旧记录仍按旧数计』成立；透传的记账标签 openai、gemini、anthropic-native、antigravity-gateway 对不上任何层名，不进守卫；没找到漏写的读数方，方向没写反。两个管理接口回 400 读 server/routes.py 核过，旧版行为沿用上一轮实跑。本轮新增行扫公司名、本机路径、CVE/GHSA、密钥样式命中 0，PR 正文通读没看到。流式首家抛非 HTTP 异常那处不值得单独补：要首层抛这类异常且后面全被跳过才出现，客户端从 invalid_request_error『无可用供应商层级』变成 api_error，更贴实情，用户不用做事。没跑：Claude Code 实跑的两句、管理接口本轮实跑、全量测试。",
+  "cause": "",
+  "lesson": "改窄一个事实的说法时，PR 正文里同一事实的另一处也要带上范围；列『以前哪些路径会报错』时把 Antigravity 的转换层也跑一遍。",
+  "issues": [
+    {
+      "where": ".temp/pr-body.md:50（PR #376 正文 Merge Danger 第 3 条，对照同页 :23）",
+      "problem": "『上游把 usage 写成 null……两版一样』没带范围。评审人或发版人会以为这版没改这个行为，和 Summary 里『0.6.28 在部分路径上会报内部错误』对不上；走 Copilot 层的流式请求两版实际不一样。复跑：两帧 usage:null 的 OpenAI SSE 过 normalize_anthropic_compatible_stream 再过 parse_usage_from_chunk，0.6.28 抛 TypeError，0.6.29 正常。",
+      "severity": "小事",
+      "fix": "改成『Anthropic 格式的上游把 usage 写成 null：……两版一样』。"
+    },
+    {
+      "where": "CHANGELOG.md:11（代码 src/coding/proxy/convert/gemini_to_anthropic.py:67、convert/gemini_sse_adapter.py:47）",
+      "problem": "『此前 Anthropic 格式的非流式请求和流式的 Copilot 会回内部错误或换下一家』漏了 Antigravity 供应商：usageMetadata 为 null 时 0.6.28 的 extract_usage 抛 AttributeError、adapt_sse_stream 抛 TypeError，0.6.29 都正常（两版直接调这两个函数跑过）。在 0.6.28 上碰过这个错的 Antigravity 用户在日志里找不到这条修复；升级后不用做什么，真实的 Google 接口会不会回 null 没验。",
+      "severity": "小事",
+      "fix": "改成『此前 Anthropic 格式的非流式请求、Antigravity 供应商和流式的 Copilot 会回内部错误或换下一家』。"
+    }
+  ]
+}

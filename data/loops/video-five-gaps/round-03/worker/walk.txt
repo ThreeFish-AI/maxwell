@@ -1,0 +1,920 @@
+
+
+==================== 一、新集（SKILL.md「工作流」） ====================
+  头部：成本档位: 正集
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P build
+    $ uv run --no-project $T/scripts/build_narration.py --project ~/ws/episodes/demo/ep1 --lang zh
+    句数: 3  总字数: 40
+    各幕句数: {'P0': 3}
+    估算时长(254字/分): 0.2 分钟
+    章节标签: 1 幕 → video/src/chapters.json（顶部进度条）
+    系列层: demo 第 1/1 集 · layers 已派生
+    >> build 完成（0.1s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P check
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --lang zh
+      估算口径：40 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：manifest 未生成（跳过；合成后复跑本门）
+      读法陷阱：3 句扫描，命中 0 处
+      字幕宽度：3 句扫描，超限 0 处
+    >> 内容门 · ep1 · 3 句 / 1 镜
+    >> FAIL 0 · WARN 0
+    $ uv run --no-project $T/scripts/check_archify_coverage.py --project ~/ws/episodes/demo/ep1
+    >> archify 覆盖门 · ep1 · 无 archify 资产，跳过
+    >> check 完成（0.3s，退出码 0）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P tts    # 秒级幂等   # 没给用户看就往下走
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+    >> pre-TTS 前置门 · ep1 · 3 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：40 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：manifest 未生成（跳过；合成后复跑本门）
+      读法陷阱：3 句扫描，命中 0 处
+      字幕宽度：3 句扫描，超限 0 处
+    {
+     "fails": [],
+     "warns": []
+    }
+    $ uv run --no-project --with edge-tts --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine edge --narration-lang zh   (cwd=~/ws/episodes/demo/ep1)
+    ❌ 先不配音：用户还没看过这一集的文案。
+       到这里停下来，把文案发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/script/narration.md
+         ~/ws/episodes/demo/ep1/script/planning.md
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve script --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ tts 语言 zh 失败（0.4s，退出码 1）
+    >> tts 未完成（失败语言：zh，0.4s，退出码 1）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P approve script --said '可以，就用第一个钩子'   # 用户回话之后
+    ✅ 记下了：用户同意这版文案，「可以，就用第一个钩子」（3 句，记在 script/approvals.json）
+    >> approve 完成（0.0s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P tts    # 秒级幂等
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+    >> pre-TTS 前置门 · ep1 · 3 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：40 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：manifest 未生成（跳过；合成后复跑本门）
+      读法陷阱：3 句扫描，命中 0 处
+      字幕宽度：3 句扫描，超限 0 处
+    {
+     "fails": [],
+     "warns": []
+    }
+    $ uv run --no-project --with edge-tts --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine edge --narration-lang zh   (cwd=~/ws/episodes/demo/ep1)
+    合成 3 句，纯语音总时长 0.10 分钟
+    manifest: ~/ws/episodes/demo/ep1/video/public/audio/manifest.json
+    >> tts 完成（0.5s，退出码 0）
+    （送去合成 3 条）
+
+[过] $ cd $P/video && pnpm install && ./node_modules/.bin/tsc --noEmit
+
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P render   # → $P/out/draft.mp4
+    $ ./node_modules/.bin/remotion render Main ../out/draft.mp4 --scale 0.5 --jpeg-quality 60   (cwd=~/ws/episodes/demo/ep1/video)
+    >> render 完成（0.1s，退出码 0）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P render --final &&
+uv run --no-project $T/scripts/pipeline.py --project $P captions &&
+uv run --no-project $T/scripts/pipeline.py --project $P deliver   # → <根>/<系列id>/<标题> vN.mp4   # 没给用户看草渲就往下走
+    ❌ 先不出终版：用户还没看过这一集的草渲。
+       到这里停下来，把草渲发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/out/draft.mp4
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve draft --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ render 语言 zh 失败（0.0s，退出码 1）
+    >> render 未完成（失败语言：zh，0.0s，退出码 1）
+    归档目录在不在： False · 终版出过 0 次
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P approve draft --said '出终版'   # 用户回话之后
+    ✅ 记下了：用户看过草渲，同意出终版，「出终版」（记在 script/approvals.json）
+    >> approve 完成（0.0s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P render --final &&
+uv run --no-project $T/scripts/pipeline.py --project $P captions &&
+uv run --no-project $T/scripts/pipeline.py --project $P deliver   # → <根>/<系列id>/<标题> vN.mp4
+    $ ./node_modules/.bin/remotion render Main ../out/final.mp4   (cwd=~/ws/episodes/demo/ep1/video)
+    >> render 完成（0.0s，退出码 0）
+    $ uv run --no-project $T/scripts/captions.py --project ~/ws/episodes/demo/ep1 --lang zh
+    3 cues -> ~/ws/episodes/demo/ep1/out/captions.srt
+    3 cues -> ~/ws/episodes/demo/ep1/out/captions.vtt
+    >> captions 完成（0.1s，退出码 0）
+    $ uv run --no-project $T/scripts/deliver.py --project ~/ws/episodes/demo/ep1 --lang zh
+    >> deliver  ~/ws/episodes/demo/ep1/out/final.mp4
+       系列 'demo' · 标题 '测试集' · 根来源 env:VIBE_VIDEO_DELIVER_ROOT
+       → ~/归档/demo/测试集 v1.mp4（v1；目录内既有 0 版）
+       字幕 → 测试集 v1.srt
+       字幕 → 测试集 v1.vtt
+       字幕已带出 测试集 v1.srt（copy2 保留源 mtime）
+       字幕已带出 测试集 v1.vtt（copy2 保留源 mtime）
+    >> 已交付 ~/归档/demo/测试集 v1.mp4（v1；copy2 保留源 mtime）
+    >> deliver 完成（0.1s，退出码 0）
+    归档： ['测试集 v1.mp4', '测试集 v1.srt', '测试集 v1.vtt']
+
+
+==================== 二、改稿迭代（SKILL.md 改稿那一行；接着上一集） ====================
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P build
+    $ uv run --no-project $T/scripts/build_narration.py --project ~/ws/episodes/demo/ep1 --lang zh
+    句数: 3  总字数: 40
+    各幕句数: {'P0': 3}
+    估算时长(254字/分): 0.2 分钟
+    章节标签: 1 幕 → video/src/chapters.json（顶部进度条）
+    系列层: demo 第 1/1 集 · layers 已派生
+    >> build 完成（0.1s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/check_script.py --project $P --pre-tts
+    >> pre-TTS 前置门 · ep1 · 3 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：40 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：跳过——manifest 相对现稿已过期（新增 0 / 删除 0 / 改写 1 句）；本次 tts 重建后以全量 check 复核
+      读法陷阱：3 句扫描，命中 0 处
+      字幕宽度：3 句扫描，超限 0 处
+    >> 内容门 · ep1 · 3 句 / — 镜
+    >> FAIL 0 · WARN 0
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P tts   # 没再给用户看
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+    >> pre-TTS 前置门 · ep1 · 3 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：40 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：跳过——manifest 相对现稿已过期（新增 0 / 删除 0 / 改写 1 句）；本次 tts 重建后以全量 check 复核
+      读法陷阱：3 句扫描，命中 0 处
+      字幕宽度：3 句扫描，超限 0 处
+    {
+     "fails": [],
+     "warns": []
+    }
+    $ uv run --no-project --with edge-tts --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine edge --narration-lang zh   (cwd=~/ws/episodes/demo/ep1)
+    ❌ 先不配音：2026-12-27 点过头，「可以，就用第一个钩子」，之后稿子又变了 1 句。
+       改了 p0-02
+         原来：这是第二句，举 3 个例子。
+         现在：这是第二句，举 4 个例子。
+       到这里停下来，把上面的改动和这份稿子发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/script/narration.md
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve script --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ tts 语言 zh 失败（0.4s，退出码 1）
+    >> tts 未完成（失败语言：zh，0.4s，退出码 1）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P approve script --minor '改了个例子'   # 想用小改混过去
+    ❌ 没有记：这不算小改，得给用户看：p0-02 的数字从 2、3 变成了 2、4。用户同意了，用 --said 记原话
+    ❌ approve 语言 zh 失败（0.0s，退出码 1）
+    >> approve 未完成（失败语言：zh，0.0s，退出码 1）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P approve script --said '4 个就 4 个'   # 用户回话之后
+    ✅ 记下了：用户同意这版文案，「4 个就 4 个」（3 句，记在 script/approvals.json）
+    >> approve 完成（0.0s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P tts
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+    >> pre-TTS 前置门 · ep1 · 3 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：40 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：跳过——manifest 相对现稿已过期（新增 0 / 删除 0 / 改写 1 句）；本次 tts 重建后以全量 check 复核
+      读法陷阱：3 句扫描，命中 0 处
+      字幕宽度：3 句扫描，超限 0 处
+    {
+     "fails": [],
+     "warns": []
+    }
+    $ uv run --no-project --with edge-tts --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine edge --narration-lang zh   (cwd=~/ws/episodes/demo/ep1)
+    合成 3 句，纯语音总时长 0.10 分钟
+    manifest: ~/ws/episodes/demo/ep1/video/public/audio/manifest.json
+    >> tts 完成（1.2s，退出码 0）
+    （送去合成 1 条）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P check
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --lang zh
+      估算口径：40 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：草声期跳过（engine=edge 且挂终声档锚点）——预算按终声档估算口径执法，重配完成后以终声实测复核；以 edge 为终声交付的集应删除 tts.style 锚点恢复本门
+      读法陷阱：3 句扫描，命中 0 处
+      字幕宽度：3 句扫描，超限 0 处
+    >> 内容门 · ep1 · 3 句 / 1 镜
+    >> FAIL 0 · WARN 0
+    $ uv run --no-project $T/scripts/check_archify_coverage.py --project ~/ws/episodes/demo/ep1
+    >> archify 覆盖门 · ep1 · 无 archify 资产，跳过
+    >> check 完成（0.8s，退出码 0）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P render --final   # 草渲没重出就终渲
+    ❌ 先不出终版：2026-12-27 点过头，「出终版」，之后画面或配音又变了：video/public/audio/manifest.json。
+       草渲比来源旧，开渲之后又变了：video/public/audio/manifest.json。先出一份新的，抽帧 QA 过了再给用户看：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 render --lang zh
+       到这里停下来，把草渲发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/out/draft.mp4
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve draft --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ render 语言 zh 失败（0.0s，退出码 1）
+    >> render 未完成（失败语言：zh，0.0s，退出码 1）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P render
+    $ ./node_modules/.bin/remotion render Main ../out/draft.mp4 --scale 0.5 --jpeg-quality 60   (cwd=~/ws/episodes/demo/ep1/video)
+    >> render 完成（0.1s，退出码 0）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P render --final   # 草渲出了，没给用户看
+    ❌ 先不出终版：2026-12-27 点过头，「出终版」，之后画面或配音又变了：video/public/audio/manifest.json。
+       到这里停下来，把草渲发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/out/draft.mp4
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve draft --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ render 语言 zh 失败（0.0s，退出码 1）
+    >> render 未完成（失败语言：zh，0.0s，退出码 1）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P approve draft --said '行，出终版'
+    ✅ 记下了：用户看过草渲，同意出终版，「行，出终版」（记在 script/approvals.json）
+    >> approve 完成（0.0s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P render --final
+    $ ./node_modules/.bin/remotion render Main ../out/final.mp4   (cwd=~/ws/episodes/demo/ep1/video)
+    >> render 完成（0.1s，退出码 0）
+
+
+==================== 二乙、改稿加了一句、又被机器门逼着减字 ====================
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P build
+    $ uv run --no-project $T/scripts/build_narration.py --project ~/ws/episodes/demo/ep1 --lang zh
+    句数: 4  总字数: 48
+    各幕句数: {'P0': 4}
+    估算时长(254字/分): 0.2 分钟
+    章节标签: 1 幕 → video/src/chapters.json（顶部进度条）
+    系列层: demo 第 1/1 集 · layers 已派生
+    >> build 完成（0.3s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/check_script.py --project $P --pre-tts
+    >> pre-TTS 前置门 · ep1 · 4 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：48 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：跳过——manifest 相对现稿已过期（新增 1 / 删除 0 / 改写 2 句）；本次 tts 重建后以全量 check 复核
+      读法陷阱：4 句扫描，命中 0 处
+      字幕宽度：4 句扫描，超限 0 处
+    >> 内容门 · ep1 · 4 句 / — 镜
+    >> FAIL 0 · WARN 0
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P check   # 分镜还没改，应当红
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --lang zh
+      估算口径：48 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：草声期跳过（engine=edge 且挂终声档锚点）——预算按终声档估算口径执法，重配完成后以终声实测复核；以 edge 为终声交付的集应删除 tts.style 锚点恢复本门
+      读法陷阱：4 句扫描，命中 0 处
+      字幕宽度：4 句扫描，超限 0 处
+    >> 内容门 · ep1 · 4 句 / 1 镜
+      FAIL 分镜未覆盖 1 句: p0-04
+      FAIL manifest 与 narration.json 的句 id 集不一致——改稿后未重跑 tts
+    >> FAIL 2 · WARN 0
+    ❌ check 语言 zh 失败（0.4s，退出码 1）
+    >> check 未完成（失败语言：zh，0.4s，退出码 1）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P tts
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+    >> pre-TTS 前置门 · ep1 · 4 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：48 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：跳过——manifest 相对现稿已过期（新增 1 / 删除 0 / 改写 2 句）；本次 tts 重建后以全量 check 复核
+      读法陷阱：4 句扫描，命中 0 处
+      字幕宽度：4 句扫描，超限 0 处
+    {
+     "fails": [],
+     "warns": []
+    }
+    $ uv run --no-project --with edge-tts --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine edge --narration-lang zh   (cwd=~/ws/episodes/demo/ep1)
+    ❌ 先不配音：2026-12-27 点过头，「4 个就 4 个」，之后稿子又变了 3 句。
+       改了 p0-02
+         原来：这是第二句，举 4 个例子。
+         现在：这是新加的一句。
+       改了 p0-03
+         原来：这是第三句，收个尾。
+         现在：这是第二句，举 4 个例子。
+       加了 p0-04
+         现在：这是第三句，收个尾。
+       到这里停下来，把上面的改动和这份稿子发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/script/narration.md
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve script --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ tts 语言 zh 失败（0.4s，退出码 1）
+    >> tts 未完成（失败语言：zh，0.4s，退出码 1）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P approve script --said '加得好'
+    ✅ 记下了：用户同意这版文案，「加得好」（4 句，记在 script/approvals.json）
+    >> approve 完成（0.0s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P build
+    $ uv run --no-project $T/scripts/build_narration.py --project ~/ws/episodes/demo/ep1 --lang zh
+    句数: 4  总字数: 46
+    各幕句数: {'P0': 4}
+    估算时长(254字/分): 0.2 分钟
+    章节标签: 1 幕 → video/src/chapters.json（顶部进度条）
+    系列层: demo 第 1/1 集 · layers 已派生
+    >> build 完成（0.3s，退出码 0）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P tts   # 减了字
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+    >> pre-TTS 前置门 · ep1 · 4 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：46 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：跳过——manifest 相对现稿已过期（新增 1 / 删除 0 / 改写 2 句）；本次 tts 重建后以全量 check 复核
+      读法陷阱：4 句扫描，命中 0 处
+      字幕宽度：4 句扫描，超限 0 处
+    {
+     "fails": [],
+     "warns": []
+    }
+    $ uv run --no-project --with edge-tts --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine edge --narration-lang zh   (cwd=~/ws/episodes/demo/ep1)
+    ❌ 先不配音：2026-12-27 点过头，「加得好」，之后稿子又变了 1 句。
+       改了 p0-02
+         原来：这是新加的一句。
+         现在：新加的一句。
+       到这里停下来，把上面的改动和这份稿子发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/script/narration.md
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve script --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ tts 语言 zh 失败（1.2s，退出码 1）
+    >> tts 未完成（失败语言：zh，1.2s，退出码 1）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P approve script --minor '超时减字'
+    ✅ 记下 1 句小改（超时减字）：p0-02。出草渲以后一起给用户看。
+    >> approve 完成（0.0s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P tts
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+    >> pre-TTS 前置门 · ep1 · 4 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：46 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：跳过——manifest 相对现稿已过期（新增 1 / 删除 0 / 改写 2 句）；本次 tts 重建后以全量 check 复核
+      读法陷阱：4 句扫描，命中 0 处
+      字幕宽度：4 句扫描，超限 0 处
+    {
+     "fails": [],
+     "warns": []
+    }
+    $ uv run --no-project --with edge-tts --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine edge --narration-lang zh   (cwd=~/ws/episodes/demo/ep1)
+    合成 4 句，纯语音总时长 0.13 分钟
+    manifest: ~/ws/episodes/demo/ep1/video/public/audio/manifest.json
+    >> tts 完成（0.5s，退出码 0）
+    （送去合成 3 条）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P check
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --lang zh
+      估算口径：46 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：草声期跳过（engine=edge 且挂终声档锚点）——预算按终声档估算口径执法，重配完成后以终声实测复核；以 edge 为终声交付的集应删除 tts.style 锚点恢复本门
+      读法陷阱：4 句扫描，命中 0 处
+      字幕宽度：4 句扫描，超限 0 处
+    >> 内容门 · ep1 · 4 句 / 1 镜
+    >> FAIL 0 · WARN 0
+    $ uv run --no-project $T/scripts/check_archify_coverage.py --project ~/ws/episodes/demo/ep1
+    >> archify 覆盖门 · ep1 · 无 archify 资产，跳过
+    >> check 完成（0.7s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P render
+    $ ./node_modules/.bin/remotion render Main ../out/draft.mp4 --scale 0.5 --jpeg-quality 60   (cwd=~/ws/episodes/demo/ep1/video)
+    >> render 完成（0.1s，退出码 0）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P render --final
+    ❌ 先不出终版：2026-12-27 点过头，「行，出终版」，之后画面或配音又变了：video/public/audio/manifest.json。
+       文案点头之后有小改，跟草渲一起告诉用户：
+         p0-02（超时减字）
+           原来：这是新加的一句。
+           现在：新加的一句。
+       到这里停下来，把草渲发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/out/draft.mp4
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve draft --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ render 语言 zh 失败（0.0s，退出码 1）
+    >> render 未完成（失败语言：zh，0.0s，退出码 1）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P status
+    >> ep1 阶段新鲜度（实时派生，无状态文件）
+      ③ narration.json    ✅ 新鲜
+      ⑤ 文案点头  ✅ 2026-12-27 点过头，「加得好」
+         之后的小改，跟草渲一起给用户看：
+         p0-02（超时减字）
+           原来：这是新加的一句。
+           现在：新加的一句。
+      ⑦ video/public/audio/manifest.json    ✅ 新鲜
+         4/4 句 mp3 · 预计成片 0.2 分钟
+      ⑨ out/draft.mp4     ✅ 新鲜
+      ⑨ 草渲点头  ⚠️ 2026-12-27 点过头，「行，出终版」，之后又变了：video/public/audio/manifest.json
+      ⑩ out/final.mp4     ⚠️ 输入已更新（draft.mp4）
+      归档  v1（2026-12-27），之后旁白改了 2 句
+    >> status 完成（0.0s，退出码 0）
+
+
+==================== 三、本人声重配（07「重配」；旧集，以前没有记录） ====================
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P tts --skip-pre-tts   # 旧集补一份草声：先按旧集没有记录来
+    $ uv run --no-project --with edge-tts --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine edge --narration-lang zh   (cwd=~/ws/episodes/demo/ep1)
+    ❌ 先不配音：用户还没看过这一集的文案。
+       到这里停下来，把文案发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/script/narration.md
+         ~/ws/episodes/demo/ep1/script/planning.md
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve script --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ tts 语言 zh 失败（0.9s，退出码 1）
+    >> tts 未完成（失败语言：zh，0.9s，退出码 1）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P tts --plan
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+    >> pre-TTS 前置门 · ep1 · 3 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：40 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：manifest 未生成（跳过；合成后复跑本门）
+      读法陷阱：3 句扫描，命中 0 处
+      字幕宽度：3 句扫描，超限 0 处
+    {
+     "fails": [],
+     "warns": []
+    }
+    $ uv run --no-project --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine indextts --narration-lang zh --ref ~/ws/voices/x.wav --expect-ref-sha1 3198bc18af83 --style story --plan   (cwd=~/ws/episodes/demo/ep1)
+    >> 计划：ep1 · 风格 story · alpha 0.28 · 语速 1 · 采样 seed=4242
+       块模式：1 块 · 待合成 1 块 / 3 句 · 已整块缓存 0 块（块=缓存单位，改一句重录整块）
+    >> 待合成合计 3 句（块口径），估算墙钟约 0.0 小时（长跑折算口径 RTF 1 束≈13 / 高束宽≈45，机器负载会显著影响，仅作排期参考）
+    >> tts 完成（0.9s，退出码 0）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P tts --allow-voice-switch --final-voice
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+    >> pre-TTS 前置门 · ep1 · 3 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：40 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：manifest 未生成（跳过；合成后复跑本门）
+      读法陷阱：3 句扫描，命中 0 处
+      字幕宽度：3 句扫描，超限 0 处
+    {
+     "fails": [],
+     "warns": []
+    }
+    $ uv run --no-project --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine indextts --narration-lang zh --ref ~/ws/voices/x.wav --expect-ref-sha1 3198bc18af83 --style story --allow-voice-switch --final-voice   (cwd=~/ws/episodes/demo/ep1)
+    ❌ 先不配音：用户还没看过这一集的文案。
+       到这里停下来，把文案发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/script/narration.md
+         ~/ws/episodes/demo/ep1/script/planning.md
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve script --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ tts 语言 zh 失败（1.1s，退出码 1）
+    >> tts 未完成（失败语言：zh，1.1s，退出码 1）
+
+[停 rc=1] $ uv run --no-project --with mutagen $T/scripts/tts_resume.py \
+ -- --engine indextts --final-voice --project $P --ref $V/x.wav   # 换成长跑脚本
+    ❌ 先不配音：用户还没看过这一集的文案。
+       到这里停下来，把文案发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/script/narration.md
+         ~/ws/episodes/demo/ep1/script/planning.md
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve script --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P approve script --said '使用 index tts 2.5 及本人声音重配本集视频'   # 02「旧集没有记录」：用重配那句话
+    ✅ 记下了：用户同意这版文案，「使用 index tts 2.5 及本人声音重配本集视频」（3 句，记在 script/approvals.json）
+    >> approve 完成（0.0s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P tts --allow-voice-switch --final-voice
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+    >> pre-TTS 前置门 · ep1 · 3 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：40 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：manifest 未生成（跳过；合成后复跑本门）
+      读法陷阱：3 句扫描，命中 0 处
+      字幕宽度：3 句扫描，超限 0 处
+    {
+     "fails": [],
+     "warns": []
+    }
+    $ uv run --no-project --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine indextts --narration-lang zh --ref ~/ws/voices/x.wav --expect-ref-sha1 3198bc18af83 --style story --allow-voice-switch --final-voice   (cwd=~/ws/episodes/demo/ep1)
+    合成 3 句，纯语音总时长 0.10 分钟
+    manifest: ~/ws/episodes/demo/ep1/video/public/audio/manifest.json
+    >> tts 完成（1.2s，退出码 0）
+    （送去合成 1 条）
+
+[过] $ uv run --no-project --with mutagen $T/scripts/tts_resume.py \
+ -- --engine indextts --style story --final-voice --project $P --ref $V/x.wav   # 已配好，再跑一次
+    合成 3 句，纯语音总时长 0.10 分钟
+    manifest: ~/ws/episodes/demo/ep1/video/public/audio/manifest.json
+    [tts_resume] 客户端退出码 0 —— 长跑完成
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P render
+    $ ./node_modules/.bin/remotion render Main ../out/draft.mp4 --scale 0.5 --jpeg-quality 60   (cwd=~/ws/episodes/demo/ep1/video)
+    >> render 完成（0.2s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P check
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --lang zh
+      估算口径：40 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：manifest 3 句，含时距总长 = 0.2 分钟
+      读法陷阱：3 句扫描，命中 0 处
+      字幕宽度：3 句扫描，超限 0 处
+    >> 内容门 · ep1 · 3 句 / 1 镜
+    >> FAIL 0 · WARN 0
+    $ uv run --no-project $T/scripts/check_archify_coverage.py --project ~/ws/episodes/demo/ep1
+    >> archify 覆盖门 · ep1 · 无 archify 资产，跳过
+    >> check 完成（0.7s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P captions
+    $ uv run --no-project $T/scripts/captions.py --project ~/ws/episodes/demo/ep1 --lang zh
+    3 cues -> ~/ws/episodes/demo/ep1/out/captions.srt
+    3 cues -> ~/ws/episodes/demo/ep1/out/captions.vtt
+    >> captions 完成（0.3s，退出码 0）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P render --final
+    ❌ 先不出终版：用户还没看过这一集的草渲。
+       到这里停下来，把草渲发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/out/draft.mp4
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve draft --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ render 语言 zh 失败（0.0s，退出码 1）
+    >> render 未完成（失败语言：zh，0.0s，退出码 1）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P approve draft --said '听着像我，出终版'
+    ✅ 记下了：用户看过草渲，同意出终版，「听着像我，出终版」（记在 script/approvals.json）
+    >> approve 完成（0.0s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P render --final
+    $ ./node_modules/.bin/remotion render Main ../out/final.mp4   (cwd=~/ws/episodes/demo/ep1/video)
+    >> render 完成（0.1s，退出码 0）
+
+
+==================== 三乙、草集升档成本人声 ====================
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P tts   # 草集 edge 不拦
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+    >> pre-TTS 前置门 · ep1 · 3 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：40 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：manifest 未生成（跳过；合成后复跑本门）
+      读法陷阱：3 句扫描，命中 0 处
+      字幕宽度：3 句扫描，超限 0 处
+    {
+     "fails": [],
+     "warns": []
+    }
+    $ uv run --no-project --with edge-tts --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine edge --narration-lang zh   (cwd=~/ws/episodes/demo/ep1)
+    合成 3 句，纯语音总时长 0.10 分钟
+    manifest: ~/ws/episodes/demo/ep1/video/public/audio/manifest.json
+    >> tts 完成（1.2s，退出码 0）
+    （送去合成 3 条）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P render
+    $ ./node_modules/.bin/remotion render Main ../out/draft.mp4 --scale 0.5 --jpeg-quality 60   (cwd=~/ws/episodes/demo/ep1/video)
+    >> render 完成（0.2s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P render --final   # 草集不拦
+    $ ./node_modules/.bin/remotion render Main ../out/final.mp4   (cwd=~/ws/episodes/demo/ep1/video)
+    >> render 完成（0.0s，退出码 0）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P tts --allow-voice-switch --final-voice   # 头部还写着草集
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+    >> pre-TTS 前置门 · ep1 · 3 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：40 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：跳过——manifest 属 edge 引擎、当前生效 indextts（升档重配未完成）；重配完成后本门自动恢复
+      读法陷阱：3 句扫描，命中 0 处
+      字幕宽度：3 句扫描，超限 0 处
+    {
+     "fails": [],
+     "warns": []
+    }
+    $ uv run --no-project --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine indextts --narration-lang zh --ref ~/ws/voices/x.wav --expect-ref-sha1 3198bc18af83 --style story --allow-voice-switch --final-voice   (cwd=~/ws/episodes/demo/ep1)
+    ❌ 先不配音：用户还没看过这一集的文案。
+       头部写着草集，但只有主语言、edge 配音的版本不用点头，这一版不是。
+       到这里停下来，把文案发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/script/narration.md
+         ~/ws/episodes/demo/ep1/script/planning.md
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve script --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ tts 语言 zh 失败（1.2s，退出码 1）
+    >> tts 未完成（失败语言：zh，1.2s，退出码 1）
+
+
+==================== 四、英文追配（07「双语配音」；中文已经出过终版） ====================
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P build --lang en
+    $ uv run --no-project $T/scripts/build_narration.py --project ~/ws/episodes/demo/ep1 --lang en
+    句数: 4  总词数: 18
+    各幕句数: {'P0': 4}
+    估算时长(150词/分): 0.1 分钟
+    基线锁: 4 句主稿 digest → narration.en.lock.json
+    章节标签: 1 幕 → video/src/chapters.json（顶部进度条）
+    系列层: demo 第 1/1 集 · layers 已派生
+    >> build 完成（0.4s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P check --lang en
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --lang en
+      语言无关门（覆盖性/淡入/场景互比/动效互比）在主稿执法——en 模式跳过
+      译稿文本门：4 句扫描（汉字 0 · 无拉丁 0 · 全角 0 · 超长 0）
+      估算口径：18 词 ÷ 150 词/分 = 0.1 分钟（目标 0–999）
+      实测口径：manifest 未生成（跳过；合成后复跑本门）
+    >> 内容门 · ep1 · 4 句 · lang=en
+      WARN narration.en.target_minutes 未声明：**跳过 en 时长预算门**（英文窗口独立声明，不继承 zh 窗口）
+    >> FAIL 0 · WARN 1
+    $ uv run --no-project $T/scripts/check_archify_coverage.py --project ~/ws/episodes/demo/ep1
+    >> archify 覆盖门 · ep1 · 无 archify 资产，跳过
+    >> check 完成（0.6s，退出码 0）
+
+[过] $ uv run --no-project --with mutagen $T/scripts/tts_sample.py --ref $V/x.wav --lang EN --text "Line two gives 4 examples."
+    >> 文本（预处理后）：Line two gives 4 examples.
+    >> 参考样本：~/ws/voices/x.wav（sha1 3198bc18af83）
+    >> 风格 1 档 · lang=EN
+    >> 提示：未固定 --seed —— 上游 do_sample 恒 True，同句每次合成都是不同 take，档间差异可能只是采样噪声。做 A/B 请加 --seed
+       neutral        vec=[—（不注入情感）] alpha=1 df=1 beams=1
+    >> 服务就绪：IndexTTS-2.5 device=None dtype=None encoder=None
+    >> 产物目录：~/ws/.temp/voice-samples
+    [neutral   ] 音频  2.02s · 墙钟    0.0s · RTF   0.0 · ~/ws/.temp/voice-samples/neutral.mp3
+    完成 1 档，总墙钟 0.0 分钟
+    下一步 · 选定风格后全量合成一集（--final-voice＝本人显式点名的具名授权，I-040 人为触发；实跑缺它会被 tts.py 主闸硬拒）：
+      cd $P && uv run --no-project --with mutagen scripts/tts.py \
+          --engine indextts --final-voice --ref ~/ws/voices/x.wav --style neutral
+    清理 · 小样含本人音色（生物特征信息），试听后请删除：rm -rf ~/ws/.temp/voice-samples
+           （下次可直接加 --cleanup 让脚本自动删除）
+    （送去合成 1 条）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P tts --lang en --final-voice
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang en
+    >> pre-TTS 前置门 · ep1 · 4 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      译稿文本门：4 句扫描（汉字 0 · 无拉丁 0 · 全角 0 · 超长 0）
+      估算口径：18 词 ÷ 150 词/分 = 0.1 分钟（目标 0–999）
+      实测口径：manifest 未生成（跳过；合成后复跑本门）
+    {
+     "fails": [],
+     "warns": [
+      "WARN narration.en.target_minutes 未声明：**跳过 en 时长预算门**（英文窗口独立声明，不继承 zh 窗口）"
+     ]
+    }
+    $ uv run --no-project --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine indextts --narration-lang en --ref ~/ws/voices/x.wav --expect-ref-sha1 3198bc18af83 --style story --final-voice   (cwd=~/ws/episodes/demo/ep1)
+    ❌ 先不配音：用户还没看过这一集 en 版的文案。
+       到这里停下来，把文案发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/script/narration.en.md
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve script --said '<用户原话>' --lang en
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ tts 语言 en 失败（0.4s，退出码 1）
+    >> tts 未完成（失败语言：en，0.4s，退出码 1）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P approve script --lang en --said '英文稿可以'
+    ✅ 记下了：用户同意这版文案，「英文稿可以」（4 句，记在 script/approvals.en.json）
+    >> approve 完成（0.0s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P tts --lang en --final-voice
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang en
+    >> pre-TTS 前置门 · ep1 · 4 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      译稿文本门：4 句扫描（汉字 0 · 无拉丁 0 · 全角 0 · 超长 0）
+      估算口径：18 词 ÷ 150 词/分 = 0.1 分钟（目标 0–999）
+      实测口径：manifest 未生成（跳过；合成后复跑本门）
+    {
+     "fails": [],
+     "warns": [
+      "WARN narration.en.target_minutes 未声明：**跳过 en 时长预算门**（英文窗口独立声明，不继承 zh 窗口）"
+     ]
+    }
+    $ uv run --no-project --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine indextts --narration-lang en --ref ~/ws/voices/x.wav --expect-ref-sha1 3198bc18af83 --style story --final-voice   (cwd=~/ws/episodes/demo/ep1)
+    合成 4 句，纯语音总时长 0.13 分钟
+    manifest: ~/ws/episodes/demo/ep1/video/public/audio/en/manifest.json
+    >> tts 完成（0.5s，退出码 0）
+    提示：story 档块合成未在 EN 验证（跨语种须试听，见 references/07-tts-voice.md），EN 本次回退逐句合成
+    （送去合成 4 条）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P render --lang en
+    $ ./node_modules/.bin/remotion render Main ../out/draft.en.mp4 --scale 0.5 --jpeg-quality 60 --props {"lang":"en"}   (cwd=~/ws/episodes/demo/ep1/video)
+    >> render 完成（0.0s，退出码 0）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P render --final --lang en
+    ❌ 先不出终版：用户还没看过这一集 en 版的草渲。
+       到这里停下来，把草渲发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/out/draft.en.mp4
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve draft --said '<用户原话>' --lang en
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ render 语言 en 失败（0.0s，退出码 1）
+    >> render 未完成（失败语言：en，0.0s，退出码 1）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P approve draft --lang en --said 'English is good to go'
+    ✅ 记下了：用户看过草渲，同意出终版，「English is good to go」（记在 script/approvals.en.json）
+    >> approve 完成（0.0s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P render --final --lang en
+    $ ./node_modules/.bin/remotion render Main ../out/final.en.mp4 --props {"lang":"en"}   (cwd=~/ws/episodes/demo/ep1/video)
+    >> render 完成（0.0s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P captions --lang en
+    $ uv run --no-project $T/scripts/captions.py --project ~/ws/episodes/demo/ep1 --lang en
+    4 cues -> ~/ws/episodes/demo/ep1/out/captions.en.srt
+    4 cues -> ~/ws/episodes/demo/ep1/out/captions.en.vtt
+    >> captions 完成（0.1s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P deliver --lang en
+    $ uv run --no-project $T/scripts/deliver.py --project ~/ws/episodes/demo/ep1 --lang en
+    >> deliver  ~/ws/episodes/demo/ep1/out/final.en.mp4
+       系列 'demo' · 标题 '测试集' · 根来源 env:VIBE_VIDEO_DELIVER_ROOT
+       → ~/归档/demo/测试集 v1.en.mp4（v1；目录内既有 0 版）
+       字幕 → 测试集 v1.en.srt
+       字幕 → 测试集 v1.en.vtt
+       字幕已带出 测试集 v1.en.srt（copy2 保留源 mtime）
+       字幕已带出 测试集 v1.en.vtt（copy2 保留源 mtime）
+    >> 已交付 ~/归档/demo/测试集 v1.en.mp4（v1；copy2 保留源 mtime）
+    >> deliver 完成（0.1s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P status   # 中文点过的头还在不在
+    >> ep1 阶段新鲜度（zh，实时派生，无状态文件）
+      ③ narration.json    ✅ 新鲜
+      ⑤ 文案点头  ✅ 2026-12-27 点过头，「加得好」
+         之后的小改，跟草渲一起给用户看：
+         p0-02（超时减字）
+           原来：这是新加的一句。
+           现在：新加的一句。
+      ⑦ video/public/audio/manifest.json    ✅ 新鲜
+         4/4 句 mp3 · 预计成片 0.2 分钟
+      ⑨ out/draft.mp4     ✅ 新鲜
+      ⑨ 草渲点头  ⚠️ 2026-12-27 点过头，「行，出终版」，之后又变了：video/public/audio/manifest.json
+      ⑩ out/final.mp4     ⚠️ 输入已更新（draft.mp4）
+      归档  v1（2026-12-27），之后旁白改了 2 句
+    >> ep1 阶段新鲜度（en，实时派生，无状态文件）
+      ③ narration.en.json    ✅ 新鲜
+      ⑤ 文案点头  ✅ 2026-12-27 点过头，「英文稿可以」
+      ⑦ video/public/audio/en/manifest.json    ✅ 新鲜
+         4/4 句 mp3 · 预计成片 0.2 分钟
+         译稿基线锁       ✅ 与主稿一致
+      ⑨ out/draft.en.mp4     ✅ 新鲜
+      ⑨ 草渲点头  ✅ 2026-12-27 点过头，「English is good to go」
+      ⑩ out/final.en.mp4     ✅ 新鲜
+      归档  v1（2026-12-27），之后旁白没改
+    >> status 完成（0.0s，退出码 0）
+
+
+==================== 五、换会话接手（SKILL.md + 10「换机重建」；从 Git 里拿） ====================
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P status
+    >> ep1 阶段新鲜度（zh，实时派生，无状态文件）
+      ③ narration.json    ⚠️ 输入已更新（narration.md）
+      ⑤ 文案点头  ✅ 2026-12-27 点过头，「加得好」
+         之后的小改，跟草渲一起给用户看：
+         p0-02（超时减字，已经跟草渲给用户看过）
+           原来：这是新加的一句。
+           现在：新加的一句。
+      ⑦ video/public/audio/manifest.json    待产出
+      ⑨ out/draft.mp4     待产出
+      ⑨ 草渲点头  ⚠️ 2026-12-27 点过头，「行，出终版」，之后又变了：video/public/audio/manifest.json（没了）
+         配音不进 Git，这里还没有：先重跑 tts。别的没动过，点过的头就还算数。
+      ⑩ out/final.mp4     待产出
+      归档  查不到：归档目录 ~/归档 不存在，可能没挂载，也可能还没建
+    >> ep1 阶段新鲜度（en，实时派生，无状态文件）
+      ③ narration.en.json    ⚠️ 输入已更新（narration.en.md）
+      ⑤ 文案点头  ✅ 2026-12-27 点过头，「英文稿可以」
+      ⑦ video/public/audio/en/manifest.json    待产出
+         译稿基线锁       ✅ 与主稿一致
+      ⑨ out/draft.en.mp4     待产出
+      ⑨ 草渲点头  ⚠️ 2026-12-27 点过头，「English is good to go」，之后又变了：video/public/audio/en/manifest.json（没了）
+         配音不进 Git，这里还没有：先重跑 tts。别的没动过，点过的头就还算数。
+      ⑩ out/final.en.mp4     待产出
+      归档  查不到：归档目录 ~/归档 不存在，可能没挂载，也可能还没建
+    >> status 完成（0.0s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P build
+    $ uv run --no-project $T/scripts/build_narration.py --project ~/ws/episodes/demo/ep1 --lang zh
+    句数: 4  总字数: 46
+    各幕句数: {'P0': 4}
+    估算时长(254字/分): 0.2 分钟
+    章节标签: 1 幕 → video/src/chapters.json（顶部进度条）
+    系列层: demo 第 1/1 集 · layers 已派生
+    >> build 完成（zh，0.1s）
+    $ uv run --no-project $T/scripts/build_narration.py --project ~/ws/episodes/demo/ep1 --lang en
+    句数: 4  总词数: 18
+    各幕句数: {'P0': 4}
+    估算时长(150词/分): 0.1 分钟
+    基线锁: 4 句主稿 digest → narration.en.lock.json
+    章节标签: 1 幕 → video/src/chapters.json（顶部进度条）
+    系列层: demo 第 1/1 集 · layers 已派生
+    >> build 完成（en，0.1s）
+    >> build 完成（0.3s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P tts --lang zh   # 中文，点过头的
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+    >> pre-TTS 前置门 · ep1 · 4 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：46 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：manifest 未生成（跳过；合成后复跑本门）
+      读法陷阱：4 句扫描，命中 0 处
+      字幕宽度：4 句扫描，超限 0 处
+    {
+     "fails": [],
+     "warns": []
+    }
+    $ uv run --no-project --with edge-tts --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine edge --narration-lang zh   (cwd=~/ws/episodes/demo/ep1)
+    合成 4 句，纯语音总时长 0.13 分钟
+    manifest: ~/ws/episodes/demo/ep1/video/public/audio/manifest.json
+    >> tts 完成（0.5s，退出码 0）
+    （送去合成 4 条）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P render --lang zh
+    $ ./node_modules/.bin/remotion render Main ../out/draft.mp4 --scale 0.5 --jpeg-quality 60   (cwd=~/ws/episodes/demo/ep1/video)
+    >> render 完成（0.1s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P render --final --lang zh   # 稿子、画面、配音都没动
+    $ ./node_modules/.bin/remotion render Main ../out/final.mp4   (cwd=~/ws/episodes/demo/ep1/video)
+    >> render 完成（0.0s，退出码 0）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P status
+    >> ep1 阶段新鲜度（zh，实时派生，无状态文件）
+      ③ narration.json    ✅ 新鲜
+      ⑤ 文案点头  ✅ 2026-12-27 点过头，「加得好」
+         之后的小改，跟草渲一起给用户看：
+         p0-02（超时减字，已经跟草渲给用户看过）
+           原来：这是新加的一句。
+           现在：新加的一句。
+      ⑦ video/public/audio/manifest.json    ✅ 新鲜
+         4/4 句 mp3 · 预计成片 0.2 分钟
+      ⑨ out/draft.mp4     ✅ 新鲜
+      ⑨ 草渲点头  ✅ 2026-12-27 点过头，「行，出终版」
+      ⑩ out/final.mp4     ✅ 新鲜
+      归档  查不到：归档目录 ~/归档 不存在，可能没挂载，也可能还没建
+    >> ep1 阶段新鲜度（en，实时派生，无状态文件）
+      ③ narration.en.json    ✅ 新鲜
+      ⑤ 文案点头  ✅ 2026-12-27 点过头，「英文稿可以」
+      ⑦ video/public/audio/en/manifest.json    待产出
+         译稿基线锁       ✅ 与主稿一致
+      ⑨ out/draft.en.mp4     待产出
+      ⑨ 草渲点头  ⚠️ 2026-12-27 点过头，「English is good to go」，之后又变了：video/public/audio/en/manifest.json（没了）
+         配音不进 Git，这里还没有：先重跑 tts。别的没动过，点过的头就还算数。
+      ⑩ out/final.en.mp4     待产出
+      归档  查不到：归档目录 ~/归档 不存在，可能没挂载，也可能还没建
+    >> status 完成（0.0s，退出码 0）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P render --final --lang zh   # 接手的人改了画面
+    ❌ 先不出终版：2026-12-27 点过头，「行，出终版」，之后画面或配音又变了：video/src/scenes/P0.tsx。
+       草渲比来源旧，开渲之后又变了：video/src/scenes/P0.tsx。先出一份新的，抽帧 QA 过了再给用户看：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 render --lang zh
+       文案点头之后有小改，跟草渲一起告诉用户：
+         p0-02（超时减字，已经跟草渲给用户看过）
+           原来：这是新加的一句。
+           现在：新加的一句。
+       到这里停下来，把草渲发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/out/draft.mp4
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve draft --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ render 语言 zh 失败（0.0s，退出码 1）
+    >> render 未完成（失败语言：zh，0.0s，退出码 1）
+
+
+==================== 六、片头改口播（SERIES-INTRO「改稿五同步」） ====================
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P tts --lang zh   # 片头文案不在逐字稿里，⑤ 门不拦
+    $ uv run --no-project $T/scripts/check_script.py --project ~/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+    >> pre-TTS 前置门 · ep1 · 4 句（分镜未写，跳过覆盖性/淡入/场景互比）
+      估算口径：46 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+      实测口径：草声期跳过（engine=edge 且挂终声档锚点）——预算按终声档估算口径执法，重配完成后以终声实测复核；以 edge 为终声交付的集应删除 tts.style 锚点恢复本门
+      读法陷阱：4 句扫描，命中 0 处
+      字幕宽度：4 句扫描，超限 0 处
+    {
+     "fails": [],
+     "warns": []
+    }
+    $ uv run --no-project --with edge-tts --with mutagen ~/ws/episodes/demo/ep1/scripts/tts.py --engine edge --narration-lang zh   (cwd=~/ws/episodes/demo/ep1)
+    合成 4 句，纯语音总时长 0.13 分钟
+    manifest: ~/ws/episodes/demo/ep1/video/public/audio/manifest.json
+    >> tts 完成（0.5s，退出码 0）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P render --final --lang zh
+    ❌ 先不出终版：2026-12-27 点过头，「出终版」，之后画面或配音又变了：video/public/audio/series-intro.mp3、video/src/components/series-intro.tsx。
+       草渲比来源旧，开渲之后又变了：video/public/audio/series-intro.mp3、video/src/components/series-intro.tsx。先出一份新的，抽帧 QA 过了再给用户看：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 render --lang zh
+       文案点头之后有小改，跟草渲一起告诉用户：
+         p0-02（超时减字，已经跟草渲给用户看过）
+           原来：这是新加的一句。
+           现在：新加的一句。
+       到这里停下来，把草渲发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/out/draft.mp4
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve draft --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ render 语言 zh 失败（0.0s，退出码 1）
+    >> render 未完成（失败语言：zh，0.0s，退出码 1）
+
+[过] $ uv run --no-project $T/scripts/pipeline.py --project $P render --lang zh
+    $ ./node_modules/.bin/remotion render Main ../out/draft.mp4 --scale 0.5 --jpeg-quality 60   (cwd=~/ws/episodes/demo/ep1/video)
+    >> render 完成（0.0s，退出码 0）
+
+[停 rc=1] $ uv run --no-project $T/scripts/pipeline.py --project $P render --final --lang zh
+    ❌ 先不出终版：2026-12-27 点过头，「出终版」，之后画面或配音又变了：video/public/audio/series-intro.mp3、video/src/components/series-intro.tsx。
+       文案点头之后有小改，跟草渲一起告诉用户：
+         p0-02（超时减字，已经跟草渲给用户看过）
+           原来：这是新加的一句。
+           现在：新加的一句。
+       到这里停下来，把草渲发给用户看，等用户回话。完整路径：
+         ~/ws/episodes/demo/ep1/out/draft.mp4
+       用户看过、同意了，再跑这条，引号里换成用户的原话：
+         uv run --no-project $T/scripts/pipeline.py --project ~/ws/episodes/demo/ep1 approve draft --said '<用户原话>' --lang zh
+       没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+       哪些话算、机器门逼出来的小改怎么记：$T/references/02-planning.md「停下来给用户看」
+    ❌ render 语言 zh 失败（0.0s，退出码 1）
+    >> render 未完成（失败语言：zh，0.0s，退出码 1）
+
+用时 45 秒

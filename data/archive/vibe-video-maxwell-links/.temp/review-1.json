@@ -1,0 +1,39 @@
+{
+  "score": 82,
+  "goal_met": true,
+  "evidence": "旧链接：`git grep -ohI 'github.com/ThreeFish-AI/negentropy'` 在 origin/main 为 56，HEAD 为 0。踩坑记录：maxwell issue.md 里 20 个锚点各 1 处 <a id>；23 处逐条看了上下文与条目标题（I-205/I-256/I-175/I-076/I-246 另读了正文），讲的是同一件事，其中 16 条与旧仓 feature/1.x.x 条目完全相同，076/162/164/175 的差异只见链接改写；I-199/I-200/I-246 正是旧仓 PR #1173/#1174/#1226 写入台账的条目；issue.md:500 那件事在新旧台账里按 5 个关键词都搜不到，指到文件是对的。架构图：证据块之外逐字节与 main 相同，14 条的 href/行号/revision/referenceCount 一致，f418950 是 origin/main 祖先，3 个文件地址和 tree 地址 curl 均 200；maxwell 4 个页面和钉提交 raw 均 200。其余指向旧仓的写法：不带 https 的链接、git@、raw、短链接、徽章、toml/json/yaml 配置、脚本写死地址都没搜到；完整仓名 3 处是来历说明（README.md:181、CHANGELOG.md:239、SKILL.md:9 的 source 元数据）；issue.md、CHANGELOG、references、docs/research、scripts、tests 里其余的 negentropy 字样是 PR 号、提交号、来历注释等纯文字，只有 references/08-remotion-implementation.md:74 是要读者照做的指路。PR 正文的 56 处和分类数对得上；测试数 1624 过/21 跳过是数作者 .temp 两份日志的点得到的，我没跑测试，也没跑 file:// 打开架构图。",
+  "cause": "",
+  "lesson": "判“没有新地址”要按“讲同一件事”找，不能按逐字节一致；拿正文替掉链接时，新写的每一句都要对原文件核。",
+  "issues": [
+    {
+      "where": "references/01-source-extraction.md:282",
+      "problem": "PR 新写的“没有站点页的章用 note 写明原因”不成立：旧仓 claude-code-explained.toml 的 20 章全有 sitePaths，仅有的 2 条 note（s16、s20）都在有站点页的章上，讲归属和讲法；scripts/source_ledger.py 不读 note。示例链接已去掉，照本段新建系列地图的人或 Agent 只能信它，会以为 note 只用于缺站点页的章。",
+      "severity": "要改",
+      "fix": "改成“可选 `note` 记归属或讲法上的特殊处理”；缺站点页若要提，写成“省略 `sitePaths` 即不派生 site 条目”。"
+    },
+    {
+      "where": "docs/diagrams/voice-cloning--architecture/voice-cloning--architecture.html:5089",
+      "problem": "删掉的 2 条在新地址有讲同一件事的行：f418950 的 pipeline/scripts/tts_sample.py:53 仍是 `DEFAULT_OUT_DIR = …/\".temp\"/\"voice-samples\"`（同一行号，只把 REPO 改成 PROJECT），pipeline/scripts/tts.py:11-16 就是“幂等 + 版本库”。删掉后链接和标签文字一起没了，看图的人在 sample、tts 两个节点少一条出处，违反“有新地址就换、没有才去链接留文字”。archify 核对函数只查路径和行范围，不比对内容。",
+      "severity": "要改",
+      "fix": "按 tts_sample.py:53 和 tts.py:11-16 补回两条，referenceCount 改回 16，PR 正文删掉“删 2 条”。"
+    },
+    {
+      "where": "docs/diagrams/voice-cloning--architecture/voice-cloning--architecture.html:5089",
+      "problem": "旧链接就错、本 PR 原样带过来：“infer_lock 串行”指到 tts_server.py:476，那是情感向量归一化的注释，真正的 `async with STATE[\"infer_lock\"]` 在 499；“sr=22050”指到 115（编码器探测的 docstring），`sr = 22050` 在 117。点开的人看到不相干的行，面板还显示“已验证来源”。作者的逐条比对只比了新旧行一致，没比标签。",
+      "severity": "要改",
+      "fix": "同一段 JSON 里把 476 改为 499、115 改为 117（line 和 href 一起改），重跑 check-evidence.py 时对这两条放行行号变化。"
+    },
+    {
+      "where": "CHANGELOG.md:72",
+      "problem": "链接文字是“#1226”，目标 I-246 条目乃至整份 maxwell 台账里搜不到“1226”；台账又不跳锚点，读者页内搜 1226 得 0 处，会以为链错了。",
+      "severity": "小事",
+      "fix": "链接文字改为“#1226（台账 I-246）”。"
+    },
+    {
+      "where": "references/08-remotion-implementation.md:74",
+      "problem": "不是链接，本 PR 未改：“需要时从其重制前 git 历史取回 `SlotRing`”指的是 negentropy 的历史；旧仓转私有后，照做的人或 Agent 取不到（maxwell 是否带这段历史没查）。",
+      "severity": "小事",
+      "fix": "主人决定：改成“旧仓历史，暂无公开来源”，或留给后续改动。"
+    }
+  ]
+}

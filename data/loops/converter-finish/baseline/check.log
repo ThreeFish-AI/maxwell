@@ -1,0 +1,119 @@
+通过  搬出去以后加载的是搬出去的那份源码
+通过  --remote：正文引用的四张图都取回来了，内容没串
+不通过  --remote：不照对方给的本机路径去读文件
+        ['cell.jpg', 'chart.jpg', 'logo.png', 'one.png', 'secret.png', 'two.jpg']
+不通过  批量，一份都没转出来：退出码 1，不碰原来的文件
+        exit=0 Marker 引擎已安装且已启用，但 GPL-3.0 许可证未确认。请设置 NEGENTROPY_PERCEIVES_MARKER_LICENSE_ACKNOWLEDGED=true 以启用 Marker 引擎。
+        Output saved to /private/tmp/tmpi13xbmyd/tmp4sev1sry/d/results.md
+        
+不通过  点名 mineru，它自己失败：说得出原因，不碰原来的文件
+        exit=1，文件剩 5 字：4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+        Docling 公式提取失败，降级至 PyMuPDF 字体分析: MPS is not supported by this model. Supported devices: ['cpu', 'cuda', 'xpu']
+        转换失败，没有写 /private/tmp/tmpi13xbmyd/tmp6pr5jeu0/0.md：Unknown extraction error
+        atexit 强杀未清理的 engine worker engine=mineru pid=97137
+        Consider using the pymupdf_layout package for a greatly improved page layout analysis.
+不通过  点名 mineru，它自己失败，--remote：说得出原因，不碰原来的文件
+        exit=1，文件剩 5 字：4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+        Docling 公式提取失败，降级至 PyMuPDF 字体分析: MPS is not supported by this model. Supported devices: ['cpu', 'cuda', 'xpu']
+        转换失败，没有写 /private/tmp/tmpi13xbmyd/tmp6pr5jeu0/1.md：Unknown extraction error
+        atexit 强杀未清理的 engine worker engine=mineru pid=97152
+        Consider using the pymupdf_layout package for a greatly improved page layout analysis.
+不通过  15 页的 PDF 要第 16 页，pymupdf：说得出原因，不碰原来的文件
+        exit=0，文件剩 0 字：havior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+        Docling 公式提取失败，降级至 PyMuPDF 字体分析: MPS is not supported by this model. Supported devices: ['cpu', 'cuda', 'xpu']
+        图片资产落盘：未发现任何图片源（enhanced_assets keys=['images', 'tables', 'formulas', 'output_directory'], image_assets=0, sample_paths=[]）——候选 ./images/* 引用可能死链
+        Output saved to /private/tmp/tmpi13xbmyd/tmp6pr5jeu0/2.md
+不通过  15 页的 PDF 要第 16 页，pypdf：说得出原因，不碰原来的文件
+        exit=0，文件剩 0 字：havior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+        Docling 公式提取失败，降级至 PyMuPDF 字体分析: MPS is not supported by this model. Supported devices: ['cpu', 'cuda', 'xpu']
+        图片资产落盘：未发现任何图片源（enhanced_assets keys=['images', 'tables', 'formulas', 'output_directory'], image_assets=0, sample_paths=[]）——候选 ./images/* 引用可能死链
+        Output saved to /private/tmp/tmpi13xbmyd/tmp6pr5jeu0/3.md
+不通过  批量，本地：每份的正文跟单份转的一样
+        [(True, 0), (True, 0)]
+通过  批量，本地：退出码对，失败的那份写着原因
+不通过  批量，--remote：写下来的是能读的结果
+        JSONDecodeError：CallToolResult(content=[TextContent(type='text', text='{"success":true,"total_pdfs":2,"successful_count":2,"failed_count":0,"results":[{"success":true,"pdf_source":"/Users/cm.huang/.orca/bots/attentio
+不通过  批量，有一份不存在：每份的正文跟单份转的一样
+        [(True, 0), (False, 0)]
+不通过  批量，有一份不存在：退出码对，失败的那份写着原因
+        exit=0 del. Supported devices: ['cpu', 'cuda', 'xpu']
+        Consider using the pymupdf_layout package for a greatly improved page layout analysis.
+        Output saved to /private/tmp/tmpi13xbmyd/tmp4sev1sry/c/results.md
+        
+不通过  smart：要第 2 页就只有第 2 页
+        _run_pymupdf 'alphaone   filler words here\n\n\nbravotwo   filler words here\n'
+        _run_pypdf 'alphaone   filler words here\n\nbravotwo   filler words here'
+        _quick_scan 'alphaone   filler words here\n\nbravotwo   filler words here\n'
+不通过  --help 里列全了能点名的引擎
+         Usage: -c parse-pdf [OPTIONS] PDF_SOURCE Parse a PDF document into structured Markdown. ╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮ * pdf_source TEXT PDF source (URL or local file path) [required] ╰────────────────────────────────────────────
+不通过  15 页的 PDF 要第 16 页，auto：说得出原因，不碰原来的文件
+        exit=0，文件剩 0 字：. You'll still be able to use a slow processor with `use_fast=False`.
+        图片资产落盘：未发现任何图片源（enhanced_assets keys=['images_extracted', 'tables_extracted', 'formulas_extracted', 'code_blocks_detected', 'engines_used', 'stage_breakdown'], image_assets=0, 
+        sample_paths=[]）——候选 ./images/* 引用可能死链
+        Output saved to /private/tmp/tmpi13xbmyd/tmp6pr5jeu0/4.md
+        atexit 强杀未清理的 engine worker engine=docling pid=97177
+        atexit 强杀未清理的 engine worker engine=mineru pid=97178
+        atexit 强杀未清理的 engine worker engine=marker pid=97179
+不通过  15 页的 PDF 要第 16 页，--remote：说得出原因，不碰原来的文件
+        exit=0，文件剩 0 字：havior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+        Docling 公式提取失败，降级至 PyMuPDF 字体分析: MPS is not supported by this model. Supported devices: ['cpu', 'cuda', 'xpu']
+        图片资产落盘：未发现任何图片源（enhanced_assets keys=['images', 'tables', 'formulas', 'output_directory'], image_assets=0, sample_paths=[]）——候选 ./images/* 引用可能死链
+        Output saved to /private/tmp/tmpi13xbmyd/tmp6pr5jeu0/5.md
+不通过  空白页：说得出原因，不碰原来的文件
+        exit=0，文件剩 0 字： minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+        Docling 公式提取失败，降级至 PyMuPDF 字体分析: MPS is not supported by this model. Supported devices: ['cpu', 'cuda', 'xpu']
+        Consider using the pymupdf_layout package for a greatly improved page layout analysis.
+        图片资产落盘：未发现任何图片源（enhanced_assets keys=['images', 'tables', 'formulas', 'output_directory'], image_assets=0, sample_paths=[]）——候选 ./images/* 引用可能死链
+        Output saved to /private/tmp/tmpi13xbmyd/tmp6pr5jeu0/6.md
+不通过  空白页，--remote：说得出原因，不碰原来的文件
+        exit=0，文件剩 0 字： minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+        Docling 公式提取失败，降级至 PyMuPDF 字体分析: MPS is not supported by this model. Supported devices: ['cpu', 'cuda', 'xpu']
+        Consider using the pymupdf_layout package for a greatly improved page layout analysis.
+        图片资产落盘：未发现任何图片源（enhanced_assets keys=['images', 'tables', 'formulas', 'output_directory'], image_assets=0, sample_paths=[]）——候选 ./images/* 引用可能死链
+        Output saved to /private/tmp/tmpi13xbmyd/tmp6pr5jeu0/7.md
+不通过  写错 -m，--remote：说得出原因，不碰原来的文件
+        exit=1，文件剩 5 字：
+        │ ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯                                                                           │
+        ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+        NegentropyPerceivesToolError: Tool 'parse_pdf_to_markdown' failed on negentropy-perceives service
+通过  跑的是这个 worktree 的代码
+通过  命令行：结束页不算在内，传给 MinerU 前减一；不给范围就不传
+通过  Python 接口：同样减一
+不通过  本机有自己的配置时，test_config.py 照样全过，不打印它的内容
+        ===================================================================================== 3 failed, 97 passed in 2.65s =====================================================================================
+通过  只给起始页：报错，或者只转那几页
+通过  只给结束页：报错，或者只转那几页
+通过  --page-end 的帮助写清楚了不算在内
+通过  经 MCP 点名 mineru 调得通，跑的是这个 worktree
+通过  正文里四处引用都还在
+通过  图按正文引用的先后交回来，正文没引用的不许插在前面
+通过  每张图都能照 resource_uri 取到，内容没串
+通过  图的类型按扩展名来
+通过  parse_pdf_to_markdown 的说明写清楚了结束页不算在内
+通过  parse_pdfs_to_markdown 的说明写清楚了结束页不算在内
+通过  空的页码范围：报错，不碰原来的文件
+通过  文件不存在：报错，不碰原来的文件
+通过  空的页码范围，不给 -o：报错，不碰原来的文件
+通过  空的页码范围，--remote：报错，不碰原来的文件
+不通过  搬出去以后，全量单测一条不红，不少于 2064 条
+        ================================================================= 10 failed, 2063 passed, 11 skipped, 50 warnings in 100.44s (0:01:40) =================================================================
+        FAILED tests/unit/test_config.py::TestBuildSettings::test_build_with_defaults_only - AssertionError: assert 32 == 16
+        FAILED tests/unit/test_github_workflows.py::TestReviewWorkflow::test_uses_official_claude_action - FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/tmpi13xbmyd/tmpq0va4sef/.git...
+        FAILED tests/unit/test_github_workflows.py::TestReviewWorkflow::test_removes_legacy_cli_loop - FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/tmpi13xbmyd/tmpq0va4sef/.github/...
+        FAILED tests/unit/test_github_workflows.py::TestReviewWorkflow::test_non_blocking_failure_policy_is_present - FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/tmpi13xbmyd/tmpq0...
+        FAILED tests/unit/test_github_workflows.py::TestReviewWorkflow::test_review_permissions_include_oidc - FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/tmpi13xbmyd/tmpq0va4sef/...
+        FAILED tests/unit/test_github_workflows.py::TestReviewWorkflow::test_does_not_reference_secrets_directly_in_if - FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/tmpi13xbmyd/tm...
+        FAILED tests/unit/test_github_workflows.py::TestWorkflowActionVersions::test_setup_uv_uses_v5_or_later - FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/tmpi13xbmyd/tmpq0va4se...
+        FAILED tests/unit/test_github_workflows.py::TestWorkflowActionVersions::test_dependencies_workflow_uses_latest_pr_action - FileNotFoundError: [Errno 2] No such file or directory
+        10 failed, 2063 passed, 11 skipped, 50 warnings in 100.44s (0:01:40)
+不通过  跑单测不会现场装依赖
+        --version
+        sync --group dev --quiet
+        run pytest tests/ --cov=negentropy.perceives --cov-report=term-missing --html=tests/reports/full-test-report.html --self-contained-html --json-report --json-report-f
+通过  点名 mineru 才交出图的地址，docling、marker 照旧为空
+通过  转得出来，--remote：存下来的是正文
+        真转第 4 页用了 102 秒，2621 字
+通过  第 4 页的字在
+通过  没带出第 5 页的字
+通过  正文里引用的图都在
+不通过：--remote：不照对方给的本机路径去读文件；批量，一份都没转出来：退出码 1，不碰原来的文件；点名 mineru，它自己失败：说得出原因，不碰原来的文件；点名 mineru，它自己失败，--remote：说得出原因，不碰原来的文件；15 页的 PDF 要第 16 页，pymupdf：说得出原因，不碰原来的文件；15 页的 PDF 要第 16 页，pypdf：说得出原因，不碰原来的文件；批量，本地：每份的正文跟单份转的一样；批量，--remote：写下来的是能读的结果；批量，有一份不存在：每份的正文跟单份转的一样；批量，有一份不存在：退出码对，失败的那份写着原因；smart：要第 2 页就只有第 2 页；--help 里列全了能点名的引擎；15 页的 PDF 要第 16 页，auto：说得出原因，不碰原来的文件；15 页的 PDF 要第 16 页，--remote：说得出原因，不碰原来的文件；空白页：说得出原因，不碰原来的文件；空白页，--remote：说得出原因，不碰原来的文件；写错 -m，--remote：说得出原因，不碰原来的文件；本机有自己的配置时，test_config.py 照样全过，不打印它的内容；搬出去以后，全量单测一条不红，不少于 2064 条；跑单测不会现场装依赖（193 秒）

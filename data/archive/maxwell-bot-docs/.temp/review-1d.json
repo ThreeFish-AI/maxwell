@@ -1,0 +1,15 @@
+{
+  "score": 95,
+  "goal_met": true,
+  "evidence": "网站这一半，head d4a7d86。副本里基线：Test Files 18 passed、Tests 141 passed；改过的 4 个文件 eslint exit=0。逐个拆：directory=null、删 WikiDirectory 渲染、目录只列第一页 → entry-page-directory.test.tsx 各红 1 条；删 check 模式的 throw、出错改成 exit(0) → redirects.test.ts:99 红；prebuild 去掉 check、postbuild 去掉 write 或顺序反过来 → :120 红；关掉原样重复检查 → :88 红；站名常量改回旧名 → site-name 两条都红。新测试没有把被测函数换成空实现。重复键：真表 60 键，正则命中与 Object.keys 一致；原样重复、压成一行、/a 与 /a/ 都点名；随机 3000 轮合法表误报 0、原样重复漏报 0；值带冒号照常通过，带引号报「要去的地址写法不对」。大小写不同的两条放行（网址本来区分大小写）；\\/ 或 \\u002f 转义写出的重复键抓不到（静默只剩 1 条），表是手写的、现有 60 条没有转义，不列问题。`gh pr view 8 --json files` 只回前 100 条且全在 apps/perceives/；这 100 条都在本地 origin/move-converter 的改动里，该分支有 docs/reference/perceives 源文件，本分支和 origin/main 是 0 个。按源文件路径对 live.txt：negentropy/ 167 个 = 本分支有源文件 97 + 跳转 60 + 只能靠 #8 的 reference/perceives 10 个。PR #9 正文本机没有副本、联网只许查 #8，原文没读到，只核了任务和报告转述的事实。本轮和全分支 apps/wiki 新增行、9 条提交说明扫公司名、本机路径、用户名、密钥样式均 0 命中。没做整站构建；目录页只列直接子项（子目录以链接出现），按此理解「下面每一页」。",
+  "cause": "目标达到。前提是 #8 先合再发布；上一轮 3 条意见都改到位，拆了会红。",
+  "lesson": "下一轮带上：读真实数据表的测试，要拿脚本本来就接受的写法（目标带尾斜杠、指向 publication 根）改一遍表，确认不会误红。",
+  "issues": [
+    {
+      "where": "apps/wiki/tests/unit/scripts/redirects.test.ts:101",
+      "problem": "以后往跳转表加行的人，目标带尾斜杠（脚本允许，trimSlash 会去掉）时构建能过，pnpm test 却红，只报「expected 1 to be +0」；首条目标改成 /negentropy 这种 publication 根时，去掉它照样算存在，测试也红（expected +0 to be 1）。两种都在副本里实测过，会让人以为表写错了。",
+      "severity": "小事",
+      "fix": "goals 归一后再用：to.split(\"#\")[0].replace(/(?<=.)\\/+$/, \"\")；缺页那次不要固定去掉 goals[0]，改成挑一个含子路径（不是 / 也不是 publication 根）的目标。"
+    }
+  ]
+}

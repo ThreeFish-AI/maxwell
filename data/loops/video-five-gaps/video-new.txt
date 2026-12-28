@@ -1,0 +1,10 @@
+契约指纹 a20cf9a300f0（记到 Item 里，judge 时要用）
+
+给 worker 的说明，原样放进 --spec：
+
+目标：补上 vibe-video 缺的 5 处：文案审完才做画面；草渲给用户看过才终渲；画面先找信源里的原理图，看懂后重做成动图；不用生造词、黑话和方言，一样东西全片一个叫法；status 说得出归档到第几版、哪天的、那之后旁白改了几句。
+不做：不改渲染、配音和现有的门；不加新依赖；草集照旧免问直接开工；不碰内容工作区；不合并。
+验收命令：python3 /Users/cm.huang/.orca/bots/attention/data/checks/vibe-video-gaps/check.py
+下面这些文件不能改，改了这一轮作废：**/conftest.py、.pre-commit-config.yaml、/Users/cm.huang/.orca/bots/attention/data/checks/vibe-video-gaps/check.py
+每一轮只解决一个根因，做完提交到工作分支。不合并，不推主分支，不碰生产数据库，不对外发消息。
+验收命令要是本身有问题，停下来说清楚，不要改它。

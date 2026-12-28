@@ -1,0 +1,14 @@
+通过  清干净了：is_retryable_error|is_retryable_status|has_tokens|clear_diagnostics|ex
+通过  清干净了：retry_config
+通过  清干净了：^_[a-z_]*backend[a-z_]*
+通过  清干净了：^(from|import)
+通过  清干净了：BackendTier|_BACKEND_EXCLUSIVE_FIELDS|ModelConcurrencyLimiter|copilot_
+通过  清干净了：NoCompatibleBackendError
+通过  清干净了："(NativeApiConfig|NativeProviderConfig|OperationClassifier|StreamingUs
+通过  测试只动了用到旧名字的那几份
+通过  对外接口快照在，没改过
+通过  文档许诺留到 v2 的 10 个旧名字都在
+通过  每个模块单独导入都行
+通过  ruff 检查和格式
+通过  全量测试：2565 条过，不少于 2565
+        源码和文档净变 -447 行

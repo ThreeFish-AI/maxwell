@@ -1,0 +1,32 @@
+{
+ "name": "cp-deps",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/coding-proxy",
+ "base_ref": "origin/feature/1.x.x",
+ "base": "c138c4e66d213e7f4fdf2f171a884e4aa90cffa4",
+ "goal": "锁文件里没有已知漏洞，低危也算；全套测试、面板页面和静态文件跟升级前一样",
+ "out_of_scope": "不改业务代码和测试，不动 pyproject 里的版本下限和版本号，不升清单外的包（被带着一起动的写进报告），不碰主人正开着的代理",
+ "check": "uv lock --check -q && uv sync --frozen --all-extras --dev -q && git diff --quiet \"$(git merge-base HEAD origin/feature/1.x.x)\" -- src tests pyproject.toml && .venv/bin/ruff check -q . && .venv/bin/ruff format -q --check . && find tests -name 'test_*.py' -not -path '*/e2e/*' | sort | xargs -n 26 -P 4 bash /Users/cm.huang/.orca/bots/attention/data/checks/coding-proxy/box.sh .venv/bin/python -m pytest -q --tb=short -o addopts= -m 'not e2e' -p no:cacheprovider --deselect tests/test_copilot.py::test_copilot_stream_421_retries_alternate_base_url && python3 -B -I /Users/cm.huang/.orca/bots/attention/skills/action/scripts/osv_left.py low",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml",
+  "pyproject.toml",
+  "tests/**"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/skills/action/scripts/osv_left.py": "0c6f7b1a1b9ba9fb7b4617d5ffeb741f665bd21ed2aa9c8ef4745836934770ba",
+  "/Users/cm.huang/.orca/bots/attention/skills/action/scripts/alerts_left.py": "a4bc254a4d89fc6ec4eb037616979959f22f361083935d83414b868cc22425c2",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/coding-proxy/box.sh": "d7367cfed6dd1fdfb21772624a349ea50908ab25bc858fbb013fbcf8e5b5467f"
+ },
+ "rounds": 5,
+ "usd": 10.0,
+ "until": null,
+ "created": "2026-12-28T04:16:40"
+}

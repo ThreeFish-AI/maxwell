@@ -1,0 +1,1041 @@
+bringing up nodes...
+bringing up nodes...
+
+.................................FFFF......F..............F..F...F...F.F [ 30%]
+.F...F..F...............................................F............... [ 61%]
+.........F...............................................F.............. [ 91%]
+......FFFF..FFF.F..                                                      [100%]
+=================================== FAILURES ===================================
+_ test_tier_line[\u6210\u672c\u6863\u4f4d: \u8349\u96c6\u3002\u4e0d\u6309\u6b63\u96c6\u505a-False] _
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw2/test_tier_line__u6210_u672c_u61')
+line = '成本档位: 草集。不按正集做', sketch = False
+
+    @pytest.mark.parametrize(
+        "line, sketch",
+        [
+            ("成本档位：草集（单语，3 分钟）", True),
+            ("**成本档位**: 草集", True),
+            ("> 成本档位: `草集`", True),
+            ("成本档位: 草集。不按正集做", False),  # 这一行还提到正集，按正集拦
+            ("成本档位: 草集（已升正集）", False),
+            ("成本档位: 草集，后来升大集", False),
+            ("成本档位: 草集（已升档）", False),
+            ("成本档位: 草集 → 正集", False),
+            ("成本档位: 大集（原来是草集）", False),
+            ("成本档位: 草集\n成本档位: 正集", False),
+            ("## 定位表\n\n成本档位: 草集", False),
+        ],
+    )
+    def test_tier_line(tmp_path, line, sketch):
+        (tmp_path / "script").mkdir()
+        head = f"# 策划案\n\n> 说明\n\n{line}\n"
+        (tmp_path / "script/planning.md").write_text(head, encoding="utf-8")
+>       assert approvals.is_sketch(tmp_path) is sketch
+E       AssertionError: assert True is False
+E        +  where True = <function is_sketch at 0x10b800300>(PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw2/test_tier_line__u6210_u672c_u61'))
+E        +    where <function is_sketch at 0x10b800300> = approvals.is_sketch
+
+tests/test_approvals.py:426: AssertionError
+_ test_tier_line[\u6210\u672c\u6863\u4f4d: \u8349\u96c6\uff08\u5df2\u5347\u6b63\u96c6\uff09-False] _
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw2/test_tier_line__u6210_u672c_u62')
+line = '成本档位: 草集（已升正集）', sketch = False
+
+    @pytest.mark.parametrize(
+        "line, sketch",
+        [
+            ("成本档位：草集（单语，3 分钟）", True),
+            ("**成本档位**: 草集", True),
+            ("> 成本档位: `草集`", True),
+            ("成本档位: 草集。不按正集做", False),  # 这一行还提到正集，按正集拦
+            ("成本档位: 草集（已升正集）", False),
+            ("成本档位: 草集，后来升大集", False),
+            ("成本档位: 草集（已升档）", False),
+            ("成本档位: 草集 → 正集", False),
+            ("成本档位: 大集（原来是草集）", False),
+            ("成本档位: 草集\n成本档位: 正集", False),
+            ("## 定位表\n\n成本档位: 草集", False),
+        ],
+    )
+    def test_tier_line(tmp_path, line, sketch):
+        (tmp_path / "script").mkdir()
+        head = f"# 策划案\n\n> 说明\n\n{line}\n"
+        (tmp_path / "script/planning.md").write_text(head, encoding="utf-8")
+>       assert approvals.is_sketch(tmp_path) is sketch
+E       AssertionError: assert True is False
+E        +  where True = <function is_sketch at 0x10b800300>(PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw2/test_tier_line__u6210_u672c_u62'))
+E        +    where <function is_sketch at 0x10b800300> = approvals.is_sketch
+
+tests/test_approvals.py:426: AssertionError
+_ test_tier_line[\u6210\u672c\u6863\u4f4d: \u8349\u96c6\uff0c\u540e\u6765\u5347\u5927\u96c6-False] _
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw2/test_tier_line__u6210_u672c_u63')
+line = '成本档位: 草集，后来升大集', sketch = False
+
+    @pytest.mark.parametrize(
+        "line, sketch",
+        [
+            ("成本档位：草集（单语，3 分钟）", True),
+            ("**成本档位**: 草集", True),
+            ("> 成本档位: `草集`", True),
+            ("成本档位: 草集。不按正集做", False),  # 这一行还提到正集，按正集拦
+            ("成本档位: 草集（已升正集）", False),
+            ("成本档位: 草集，后来升大集", False),
+            ("成本档位: 草集（已升档）", False),
+            ("成本档位: 草集 → 正集", False),
+            ("成本档位: 大集（原来是草集）", False),
+            ("成本档位: 草集\n成本档位: 正集", False),
+            ("## 定位表\n\n成本档位: 草集", False),
+        ],
+    )
+    def test_tier_line(tmp_path, line, sketch):
+        (tmp_path / "script").mkdir()
+        head = f"# 策划案\n\n> 说明\n\n{line}\n"
+        (tmp_path / "script/planning.md").write_text(head, encoding="utf-8")
+>       assert approvals.is_sketch(tmp_path) is sketch
+E       AssertionError: assert True is False
+E        +  where True = <function is_sketch at 0x10b800300>(PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw2/test_tier_line__u6210_u672c_u63'))
+E        +    where <function is_sketch at 0x10b800300> = approvals.is_sketch
+
+tests/test_approvals.py:426: AssertionError
+_ test_tier_line[\u6210\u672c\u6863\u4f4d: \u8349\u96c6\uff08\u5df2\u5347\u6863\uff09-False] _
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw2/test_tier_line__u6210_u672c_u64')
+line = '成本档位: 草集（已升档）', sketch = False
+
+    @pytest.mark.parametrize(
+        "line, sketch",
+        [
+            ("成本档位：草集（单语，3 分钟）", True),
+            ("**成本档位**: 草集", True),
+            ("> 成本档位: `草集`", True),
+            ("成本档位: 草集。不按正集做", False),  # 这一行还提到正集，按正集拦
+            ("成本档位: 草集（已升正集）", False),
+            ("成本档位: 草集，后来升大集", False),
+            ("成本档位: 草集（已升档）", False),
+            ("成本档位: 草集 → 正集", False),
+            ("成本档位: 大集（原来是草集）", False),
+            ("成本档位: 草集\n成本档位: 正集", False),
+            ("## 定位表\n\n成本档位: 草集", False),
+        ],
+    )
+    def test_tier_line(tmp_path, line, sketch):
+        (tmp_path / "script").mkdir()
+        head = f"# 策划案\n\n> 说明\n\n{line}\n"
+        (tmp_path / "script/planning.md").write_text(head, encoding="utf-8")
+>       assert approvals.is_sketch(tmp_path) is sketch
+E       AssertionError: assert True is False
+E        +  where True = <function is_sketch at 0x10b800300>(PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw2/test_tier_line__u6210_u672c_u64'))
+E        +    where <function is_sketch at 0x10b800300> = approvals.is_sketch
+
+tests/test_approvals.py:426: AssertionError
+___________ test_small_edit_goes_through_and_is_shown_with_the_draft ___________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+ep = <function ep.<locals>.<lambda> at 0x107e501a0>
+
+    def test_small_edit_goes_through_and_is_shown_with_the_draft(ep):
+        e = ep()
+        assert e.pl("approve", "script", "--said", "行").ok
+        e.edit(_changed(e, 1, "这是第二句，举三个例子。"))
+        assert e.pl("approve", "script", "--minor", "3 个会读错").ok
+        assert e.pl("tts").ok and e.pl("render").ok
+        for r in (e.pl("status"), e.pl("render", "--final")):
+            assert "p0-02" in r.out and ZH[1] in r.out and "3 个会读错" in r.out
+        r = e.pl("approve", "draft", "--said", "出终版")
+        assert r.ok and "p0-02" in r.out
+        out = e.pl("status").out
+        assert "p0-02" in out  # 看过了还列着
+>       assert "给用户看过" not in out  # 脚本认不出补没补说，不替谁记一笔
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert '给用户看过' not in '>> ep1 阶段新鲜....0s，退出码 0）\n'
+E         
+E         '给用户看过' is contained here:
+E           个会读错，已经跟草渲给用户看过）
+E         ?           +++++
+E                  原来：这是第二句，举 3 个例子。
+E                  现在：这是第二句，举三个例子。
+E             ⑦ video/public/audio/manifest.json    ✅ 新鲜...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_approvals.py:171: AssertionError
+_________________ test_a_rewrite_is_not_a_small_edit[reworded] _________________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+ep = <function ep.<locals>.<lambda> at 0x107e505c0>
+was = 'Git 把文件内容算成一串指纹，拿指纹当名字存起来。', now = 'Git 不看文件叫什么，只把内容算成一串指纹，拿它当名字存。'
+
+    @pytest.mark.parametrize(
+        "was, now",
+        [
+            pytest.param(  # 盲测改的那句：换个更顺的说法，不是超时或读错逼的
+                "Git 把文件内容算成一串指纹，拿指纹当名字存起来。",
+                "Git 不看文件叫什么，只把内容算成一串指纹，拿它当名字存。",
+                id="reworded",
+            ),
+            pytest.param("再举个例子。", "这里换掉整段内容。", id="short-replaced"),
+        ],
+    )
+    def test_a_rewrite_is_not_a_small_edit(ep, was, now):
+        e = ep()
+        e.edit([was, *ZH[1:]])
+        assert e.pl("approve", "script", "--said", "行").ok
+        e.edit([now, *ZH[1:]])
+        r = e.pl("approve", "script", "--minor", "顺一下")
+>       assert not r.ok and "p0-01" in r.out and "--said" in r.out, r.out
+E       AssertionError: ✅ 记下 1 句小改（顺一下）：p0-01。出草渲以后一起给用户看。
+E         
+E         >> approve 完成（0.0s，退出码 0）
+E         
+E       assert (not True)
+E        +  where True = <gates.Ran object at 0x107e2bbf0>.ok
+
+tests/test_approvals.py:220: AssertionError
+______________ test_a_rewrite_is_not_a_small_edit[short-replaced] ______________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+ep = <function ep.<locals>.<lambda> at 0x107e52560>, was = '再举个例子。'
+now = '这里换掉整段内容。'
+
+    @pytest.mark.parametrize(
+        "was, now",
+        [
+            pytest.param(  # 盲测改的那句：换个更顺的说法，不是超时或读错逼的
+                "Git 把文件内容算成一串指纹，拿指纹当名字存起来。",
+                "Git 不看文件叫什么，只把内容算成一串指纹，拿它当名字存。",
+                id="reworded",
+            ),
+            pytest.param("再举个例子。", "这里换掉整段内容。", id="short-replaced"),
+        ],
+    )
+    def test_a_rewrite_is_not_a_small_edit(ep, was, now):
+        e = ep()
+        e.edit([was, *ZH[1:]])
+        assert e.pl("approve", "script", "--said", "行").ok
+        e.edit([now, *ZH[1:]])
+        r = e.pl("approve", "script", "--minor", "顺一下")
+>       assert not r.ok and "p0-01" in r.out and "--said" in r.out, r.out
+E       AssertionError: ✅ 记下 1 句小改（顺一下）：p0-01。出草渲以后一起给用户看。
+E         
+E         >> approve 完成（0.0s，退出码 0）
+E         
+E       assert (not True)
+E        +  where True = <gates.Ran object at 0x107e14410>.ok
+
+tests/test_approvals.py:220: AssertionError
+____________________ test_small_edits_have_a_sentence_limit ____________________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+ep = <function ep.<locals>.<lambda> at 0x107e52da0>
+
+    def test_small_edits_have_a_sentence_limit(ep):
+        """分两次记也一样：数的是和用户点头那版比改了几句。"""
+        e = ep()
+        lines = _items("甲乙丙丁戊己")
+        e.edit(lines)
+        assert e.pl("approve", "script", "--said", "行").ok
+        trimmed = [x.replace("今天", "这次") for x in lines]
+        e.edit(trimmed[:3] + lines[3:])
+        assert e.pl("approve", "script", "--minor", "超时减字").ok
+        e.edit(trimmed[:5] + lines[5:])
+        assert e.pl("approve", "script", "--minor", "超时减字").ok  # 五句还行
+        e.edit(trimmed)
+        r = e.pl("approve", "script", "--minor", "超时减字")
+>       assert not r.ok and "6" in r.out and "5" in r.out and "--said" in r.out, r.out
+E       AssertionError: ✅ 记下 1 句小改（超时减字）：p0-06。出草渲以后一起给用户看。
+E         
+E         >> approve 完成（0.0s，退出码 0）
+E         
+E       assert (not True)
+E        +  where True = <gates.Ran object at 0x107e17530>.ok
+
+tests/test_approvals.py:237: AssertionError
+_______ test_status_lists_every_change_and_approval_says_what_it_covers ________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+ep = <function ep.<locals>.<lambda> at 0x107569430>
+
+    def test_status_lists_every_change_and_approval_says_what_it_covers(ep):
+        """报错一次只列十来句；status 全列，带改前改后；点头时说清一并同意了哪几句。"""
+        e = ep()
+        lines = _items("甲乙丙丁戊己庚辛壬癸子丑寅卯")
+        e.edit(lines)
+        first = e.pl("approve", "script", "--said", "第一次点头")
+        assert first.ok and "p0-01" not in first.out  # 头一回没有可比的
+        e.edit([x.replace("今天", "这次") for x in lines])
+        ids = [f"p0-{i:02d}" for i in range(1, 15)]
+        assert "p0-14" not in e.pl("tts").out  # 报错照旧截断
+        out = e.pl("status").out
+>       assert all(i in out for i in ids), out
+E       AssertionError: >> ep1 阶段新鲜度（实时派生，无状态文件）
+E           ③ narration.json    ✅ 新鲜
+E           ⑤ 文案点头  ⚠️ 2026-12-27 点过头，「第一次点头」，之后又变了：改了 p0-01、改了 p0-02、改了 p0-03、改了 p0-04、改了 p0-05、改了 p0-06、改了 p0-07、改了 p0-08、改了 p0-09、改了 p0-10、改了 p0-11、改了 p0-12 等 14 处
+E           ⑦ video/public/audio/manifest.json    待产出
+E           ⑨ out/draft.mp4     待产出
+E           ⑨ 草渲点头  还没点头，终渲会被拦
+E           ⑩ out/final.mp4     待产出
+E           归档  查不到：归档目录 /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_status_lists_every_change0/e0/归档 不存在，可能没挂载，也可能还没建
+E         
+E         >> status 完成（0.0s，退出码 0）
+E         
+E       assert False
+E        +  where False = all(<generator object test_status_lists_every_change_and_approval_says_what_it_covers.<locals>.<genexpr> at 0x107e404a0>)
+
+tests/test_approvals.py:252: AssertionError
+_________ test_what_a_new_approval_covers_includes_earlier_small_edits _________
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+ep = <function ep.<locals>.<lambda> at 0x107e52ae0>
+
+    def test_what_a_new_approval_covers_includes_earlier_small_edits(ep):
+        e = ep()
+        assert e.pl("approve", "script", "--said", "行").ok
+        e.edit(_changed(e, 1, "这是第二句，举三个例子。"))
+        assert e.pl("approve", "script", "--minor", "读错").ok
+        r = e.pl("approve", "script", "--said", "再行")
+>       assert r.ok and "p0-02" in r.out and ZH[1] in r.out, r.out
+E       AssertionError: ✅ 记下了：用户同意这版文案，「再行」（3 句，记在 script/approvals.json）
+E         
+E         >> approve 完成（0.0s，退出码 0）
+E         
+E       assert (True and 'p0-02' in '✅ 记下了：用户同意这版文案，「再行」（3 句，记在 script/approvals.json）\n\n>> approve 完成（0.0s，退出码 0）\n')
+E        +  where True = <gates.Ran object at 0x107e14650>.ok
+E        +  and   '✅ 记下了：用户同意这版文案，「再行」（3 句，记在 script/approvals.json）\n\n>> approve 完成（0.0s，退出码 0）\n' = <gates.Ran object at 0x107e14650>.out
+
+tests/test_approvals.py:265: AssertionError
+__ test_old_episode_reuses_the_redub_request_only_if_unchanged_since_archive ___
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+ep = <function ep.<locals>.<lambda> at 0x107e52c40>
+
+    def test_old_episode_reuses_the_redub_request_only_if_unchanged_since_archive(ep):
+        """旧集没有记录：归档过、之后旁白没改，才说重配那句话可以记；改过、比不出的照常给看。"""
+        e = ep()
+        srt = _archived(e, *ZH)
+        r = e.pl("tts")
+>       assert r.stopped_for("script") and "之后旁白没改" in r.out, r.out
+E       AssertionError: 
+E         $ uv run --no-project /Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/check_script.py --project /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_old_episode_reuses_the_re0/e0/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+E         >> pre-TTS 前置门 · ep1 · 3 句（分镜未写，跳过覆盖性/淡入/场景互比）
+E           估算口径：40 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+E           实测口径：manifest 未生成（跳过；合成后复跑本门）
+E           读法陷阱：3 句扫描，命中 0 处
+E           字幕宽度：3 句扫描，超限 0 处
+E         {
+E          "fails": [],
+E          "warns": []
+E         }
+E         
+E         $ uv run --no-project --with edge-tts --with mutagen /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_old_episode_reuses_the_re0/e0/ws/episodes/demo/ep1/scripts/tts.py --engine edge --narration-lang zh   (cwd=/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_old_episode_reuses_the_re0/e0/ws/episodes/demo/ep1)
+E         
+E         ❌ 先不配音：用户还没看过这一集的文案。
+E            到这里停下来，把文案发给用户看，等用户回话。完整路径：
+E              /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_old_episode_reuses_the_re0/e0/ws/episodes/demo/ep1/script/narration.md
+E              /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_old_episode_reuses_the_re0/e0/ws/episodes/demo/ep1/script/planning.md
+E            用户看过、同意了，再跑这条，引号里换成用户的原话：
+E              uv run --no-project /Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/pipeline.py --project /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_old_episode_reuses_the_re0/e0/ws/episodes/demo/ep1 approve script --said '<用户原话>' --lang zh
+E            没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+E            哪些话算、机器门逼出来的小改怎么记：/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/references/02-planning.md「停下来给用户看」
+E         
+E         ❌ tts 语言 zh 失败（0.4s，退出码 1）
+E         
+E         >> tts 未完成（失败语言：zh，0.4s，退出码 1）
+E         
+E       assert (True and '之后旁白没改' in '\n$ uv run --no-project /Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/check_script.py --project ...o/video-five-gaps/references/02-planning.md「停下来给用户看」\n\n❌ tts 语言 zh 失败（0.4s，退出码 1）\n\n>> tts 未完成（失败语言：zh，0.4s，退出码 1）\n')
+E        +  where True = stopped_for('script')
+E        +    where stopped_for = <gates.Ran object at 0x107e161b0>.stopped_for
+E        +  and   '\n$ uv run --no-project /Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/check_script.py --project ...o/video-five-gaps/references/02-planning.md「停下来给用户看」\n\n❌ tts 语言 zh 失败（0.4s，退出码 1）\n\n>> tts 未完成（失败语言：zh，0.4s，退出码 1）\n' = <gates.Ran object at 0x107e161b0>.out
+
+tests/test_approvals.py:292: AssertionError
+_________________ test_git_in_tests_ignores_the_machine_config _________________
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+ep = <function ep.<locals>.<lambda> at 0x107b73e20>
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw0/test_git_in_tests_ignores_the_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x107237360>
+
+    def test_git_in_tests_ignores_the_machine_config(ep, tmp_path, monkeypatch):
+        """维护者的机器开了提交签名、全局 hook，用例里的 git commit 照样过。"""
+        cfg = tmp_path / "gitconfig"
+        cfg.write_text(
+            "[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = /usr/bin/false\n",
+            encoding="utf-8",
+        )
+        monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(cfg))
+        e = ep()
+        assert e.git("init", "-q").ok and e.git("add", "-A").ok
+        r = e.git("commit", "-qm", "一稿")
+>       assert r.ok, r.out
+E       AssertionError: error: gpg failed to sign the data:
+E         (no gpg output)
+E         fatal: failed to write commit object
+E         
+E       assert False
+E        +  where False = <gates.Ran object at 0x107b09430>.ok
+
+tests/test_approvals.py:136: AssertionError
+______ test_a_sentence_the_user_gave_is_mentioned_only_after_an_approval _______
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+ep = <function ep.<locals>.<lambda> at 0x107e53740>
+
+    def test_a_sentence_the_user_gave_is_mentioned_only_after_an_approval(ep):
+        e = ep()
+        assert e.pl("approve", "script", "--said", "行").ok
+        e.edit(_changed(e, 1, "第二句换了说法，举 3 个例子。"))
+        r = e.pl("tts")
+>       assert r.stopped_for("script") and "亲自" in r.out, r.out
+E       AssertionError: 
+E         $ uv run --no-project /Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/check_script.py --project /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_a_sentence_the_user_gave_0/e0/ws/episodes/demo/ep1 --pre-tts --json --lang zh
+E         >> pre-TTS 前置门 · ep1 · 3 句（分镜未写，跳过覆盖性/淡入/场景互比）
+E           估算口径：42 字 ÷ 254 字/分 = 0.2 分钟（目标 0.0–2.0）
+E           实测口径：manifest 未生成（跳过；合成后复跑本门）
+E           读法陷阱：3 句扫描，命中 0 处
+E           字幕宽度：3 句扫描，超限 0 处
+E         {
+E          "fails": [],
+E          "warns": []
+E         }
+E         
+E         $ uv run --no-project --with edge-tts --with mutagen /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_a_sentence_the_user_gave_0/e0/ws/episodes/demo/ep1/scripts/tts.py --engine edge --narration-lang zh   (cwd=/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_a_sentence_the_user_gave_0/e0/ws/episodes/demo/ep1)
+E         
+E         ❌ 先不配音：2026-12-27 点过头，「行」，之后稿子又变了 1 句。
+E            改了 p0-02
+E              原来：这是第二句，举 3 个例子。
+E              现在：第二句换了说法，举 3 个例子。
+E            到这里停下来，把上面的改动和这份稿子发给用户看，等用户回话。完整路径：
+E              /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_a_sentence_the_user_gave_0/e0/ws/episodes/demo/ep1/script/narration.md
+E            用户看过、同意了，再跑这条，引号里换成用户的原话：
+E              uv run --no-project /Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/pipeline.py --project /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_a_sentence_the_user_gave_0/e0/ws/episodes/demo/ep1 approve script --said '<用户原话>' --lang zh
+E            没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」不算，那时他还没看到这一版。
+E            哪些话算、机器门逼出来的小改怎么记：/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/references/02-planning.md「停下来给用户看」
+E         
+E         ❌ tts 语言 zh 失败（0.4s，退出码 1）
+E         
+E         >> tts 未完成（失败语言：zh，0.4s，退出码 1）
+E         
+E       assert (True and '亲自' in '\n$ uv run --no-project /Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/check_script.py --project ...o/video-five-gaps/references/02-planning.md「停下来给用户看」\n\n❌ tts 语言 zh 失败（0.4s，退出码 1）\n\n>> tts 未完成（失败语言：zh，0.4s，退出码 1）\n')
+E        +  where True = stopped_for('script')
+E        +    where stopped_for = <gates.Ran object at 0x107e175f0>.stopped_for
+E        +  and   '\n$ uv run --no-project /Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/check_script.py --project ...o/video-five-gaps/references/02-planning.md「停下来给用户看」\n\n❌ tts 语言 zh 失败（0.4s，退出码 1）\n\n>> tts 未完成（失败语言：zh，0.4s，退出码 1）\n' = <gates.Ran object at 0x107e175f0>.out
+
+tests/test_approvals.py:319: AssertionError
+_________ test_adding_english_series_titles_keeps_the_chinese_approval _________
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+ep = <function ep.<locals>.<lambda> at 0x10c093e20>
+
+    def test_adding_english_series_titles_keeps_the_chinese_approval(ep):
+        """给系列补英文标题，中文画面没变；英文版认自己的。"""
+        e = ep(en=True)
+        e.approve_all()
+        layers = e.P / "video/src/series-layers.json"
+        series = e.ws / "series.json"
+    
+        def title(text: str) -> None:
+            data = json.loads(series.read_text(encoding="utf-8"))
+            data["seriesList"][0]["episodes"][0]["i18n"] = {"en": text}
+            series.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            assert e.pl("build").ok
+            assert text in layers.read_text(encoding="utf-8")
+    
+        title("Demo episode")
+        r = e.pl("render", "--final")
+>       assert r.ok, r.out
+E       AssertionError: usage: pipeline.py [-h] [--project PROJECT] [--workspace WORKSPACE]
+E                            [--series SERIES]
+E                            {status,doctor,build,check,captions,deliver,clean-samples,tts,approve,render,qa,all,stages} ...
+E         pipeline.py: error: 本集声明了多语言 ['zh', 'en']，render 属昂贵命令、缺省只跑主语言 'zh'——请显式 --lang（zh|en|zh,en|all）选择本次产出哪些语言版本
+E         
+E       assert False
+E        +  where False = <gates.Ran object at 0x10c0a86b0>.ok
+
+tests/test_approvals.py:642: AssertionError
+____ test_clone_of_an_episode_with_recordings_says_the_draft_must_be_redone ____
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+ep = <function ep.<locals>.<lambda> at 0x10c0933d0>
+
+    def test_clone_of_an_episode_with_recordings_says_the_draft_must_be_redone(ep):
+        """录屏不进 Git，重录出来和原来的不一样：照实说要重出草渲再给用户看。"""
+        e = ep()
+        assert e.git("init", "-q").ok
+        shots = e.P / "video/public/archify"
+        shots.mkdir(parents=True)
+        (shots / "demo.json").write_text('{"story_sec": 6.0}', encoding="utf-8")
+        (shots / "demo.webm").write_bytes(b"first take")
+        e.approve_all()
+        assert e.git("add", "-A").ok and e.git("commit", "-qm", "点过头").ok
+        assert e.git("clone", "-q", ".", "../换机器").ok
+        old, e.P = e.P, e.home / "换机器/episodes/demo/ep1"
+        deps = "video/node_modules"
+        shutil.copytree(old / deps, e.P / deps, dirs_exist_ok=True)
+        assert not (e.P / "video/public/archify/demo.webm").exists()
+    
+        def told(out: str) -> bool:
+            return "录屏" in out and "重出草渲" in out and "点过的头就还算数" not in out
+    
+>       assert told(e.pl("render", "--final").out)  # 还没重配、重录
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert False
+E        +  where False = <function test_clone_of_an_episode_with_recordings_says_the_draft_must_be_redone.<locals>.told at 0x10c092140>('\n❌ 先不出终版：2026-12-27 点过头，「出终版」，之后画面或配音又变了：video/public/archify/demo.webm（没了）、video/public/audio/manifest.json（没了）。\n ...o-five-gaps/references/02-planning.md「停下来给用户看」\n\n❌ render 语言 zh 失败（0.0s，退出码 1）\n\n>> render 未完成（失败语言：zh，0.0s，退出码 1）\n')
+E        +    where '\n❌ 先不出终版：2026-12-27 点过头，「出终版」，之后画面或配音又变了：video/public/archify/demo.webm（没了）、video/public/audio/manifest.json（没了）。\n ...o-five-gaps/references/02-planning.md「停下来给用户看」\n\n❌ render 语言 zh 失败（0.0s，退出码 1）\n\n>> render 未完成（失败语言：zh，0.0s，退出码 1）\n' = <gates.Ran object at 0x10c0ab650>.out
+E        +      where <gates.Ran object at 0x10c0ab650> = pl('render', '--final')
+E        +        where pl = <gates.Episode object at 0x10c0bab30>.pl
+
+tests/test_approvals.py:669: AssertionError
+_________________ test_git_fixture_ignores_the_machine_config __________________
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw0/test_git_fixture_ignores_the_m0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x107cd0050>
+
+    def test_git_fixture_ignores_the_machine_config(tmp_path, monkeypatch):
+        """维护者的机器开了提交签名，fixture 里的首提交照样过。"""
+        cfg = tmp_path / "gitconfig"
+        cfg.write_text(
+            "[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = /usr/bin/false\n",
+            encoding="utf-8",
+        )
+        monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(cfg))
+        repo = tmp_path / "repo"
+        repo.mkdir()
+        (repo / "a.md").write_text("a\n", encoding="utf-8")
+>       _init_git_repo(repo)
+
+tests/test_check_series.py:360: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_check_series.py:332: in _init_git_repo
+    subprocess.run(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = None, capture_output = False, timeout = None, check = True
+popenargs = (['git', '-C', '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw0/test_git_fixture_ignores_the_m0/repo', '-c', 'user.name=t', '-c', ...],)
+kwargs = {}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['git', '-C', '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw0/test_git_fixture_ignores_the_m0/repo', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'fixture baseline']' returned non-zero exit status 128.
+
+../../../../.local/share/uv/python/cpython-3.14.10-macos-aarch64-none/lib/python3.14/subprocess.py:578: CalledProcessError
+----------------------------- Captured stderr call -----------------------------
+error: gpg failed to sign the data:
+(no gpg output)
+fatal: failed to write commit object
+_ test_new_version_only_takes_captions_of_that_film[deliver-script-newer-than-film] _
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw2/test_new_version_only_takes_ca1')
+stamps = (5000, 6000, 1000, 7000, 7000), carried = [], extra = ()
+
+    @pytest.mark.parametrize(
+        "stamps, carried",
+        [
+            # (成片, 稿子, 配音清单, srt, vtt) 的修改时间 → 带出哪几个
+            pytest.param((5000, 1000, 1000, 6000, 6000), ["srt", "vtt"], id="fresh"),
+            pytest.param((5000, 1000, 1000, 2000, 2000), ["srt", "vtt"], id="captions-before-film"),
+            pytest.param((5000, 1000, 4000, 3000, 3000), [], id="captions-older-than-dubbing"),
+            pytest.param((5000, 1000, 4000, 6000, 3000), ["srt"], id="one-of-two-stale"),
+            pytest.param((5000, 6000, 1000, 7000, 7000), [], id="script-newer-than-film"),
+            pytest.param((5000, 1000, 6000, 7000, 7000), [], id="dubbing-newer-than-film"),
+        ],
+    )
+    @pytest.mark.parametrize("extra", [(), ("--dry-run",)], ids=["deliver", "dry-run"])
+    def test_new_version_only_takes_captions_of_that_film(tmp_path, stamps, carried, extra):
+        """升版那一支和同字节补档认同一条：字幕不是这一版成片念的就不带，写明原因。"""
+        ws = build_ws(tmp_path, captions=False)
+        ep, root = ws / "episodes" / SLUG, tmp_path / "deliver"
+        film = ep / "out/final.mp4"
+        assert run_deliver(ws, "--root", str(root)).returncode == 0  # v1
+        film.write_bytes(b"fake-final-B")
+        inputs = [ep / "script/narration.md", ep / "video/public/audio/manifest.json"]
+        for p in inputs:
+            p.parent.mkdir(parents=True)
+            p.write_text("[]", encoding="utf-8")
+        subs = [ep / "out/captions.srt", ep / "out/captions.vtt"]
+        for p in subs:
+            p.write_bytes(b"sub")
+        for p, at in zip([film, *inputs, *subs], stamps):
+            os.utime(p, (at, at))
+        r = run_deliver(ws, "--root", str(root), *extra)
+        assert r.returncode == 0, out_text(r)
+        planned = [f for f in ("srt", "vtt") if f"字幕 → {TITLE} v2.{f}" in r.stdout]
+>       assert planned == carried, out_text(r)
+E       AssertionError: >> deliver  /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw2/test_new_version_only_takes_ca1/ws/episodes/blueprint-video/out/final.mp4
+E            系列 'context-layer' · 标题 'Context Layer Blueprint' · 根来源 --root
+E            → /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw2/test_new_version_only_takes_ca1/deliver/context-layer/Context Layer Blueprint v2.mp4（v2；目录内既有 1 版）
+E            字幕 → Context Layer Blueprint v2.srt
+E            字幕 → Context Layer Blueprint v2.vtt
+E            字幕已带出 Context Layer Blueprint v2.srt（copy2 保留源 mtime）
+E            字幕已带出 Context Layer Blueprint v2.vtt（copy2 保留源 mtime）
+E         >> 已交付 /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw2/test_new_version_only_takes_ca1/deliver/context-layer/Context Layer Blueprint v2.mp4（v2；copy2 保留源 mtime）
+E         
+E       assert ['srt', 'vtt'] == []
+E         
+E         Left contains 2 more items, first extra item: 'srt'
+E         Use -v to get more diff
+
+tests/test_deliver_captions.py:307: AssertionError
+_ test_new_version_only_takes_captions_of_that_film[deliver-one-of-two-stale] __
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_new_version_only_takes_ca0')
+stamps = (5000, 1000, 4000, 6000, 3000), carried = ['srt'], extra = ()
+
+    @pytest.mark.parametrize(
+        "stamps, carried",
+        [
+            # (成片, 稿子, 配音清单, srt, vtt) 的修改时间 → 带出哪几个
+            pytest.param((5000, 1000, 1000, 6000, 6000), ["srt", "vtt"], id="fresh"),
+            pytest.param((5000, 1000, 1000, 2000, 2000), ["srt", "vtt"], id="captions-before-film"),
+            pytest.param((5000, 1000, 4000, 3000, 3000), [], id="captions-older-than-dubbing"),
+            pytest.param((5000, 1000, 4000, 6000, 3000), ["srt"], id="one-of-two-stale"),
+            pytest.param((5000, 6000, 1000, 7000, 7000), [], id="script-newer-than-film"),
+            pytest.param((5000, 1000, 6000, 7000, 7000), [], id="dubbing-newer-than-film"),
+        ],
+    )
+    @pytest.mark.parametrize("extra", [(), ("--dry-run",)], ids=["deliver", "dry-run"])
+    def test_new_version_only_takes_captions_of_that_film(tmp_path, stamps, carried, extra):
+        """升版那一支和同字节补档认同一条：字幕不是这一版成片念的就不带，写明原因。"""
+        ws = build_ws(tmp_path, captions=False)
+        ep, root = ws / "episodes" / SLUG, tmp_path / "deliver"
+        film = ep / "out/final.mp4"
+        assert run_deliver(ws, "--root", str(root)).returncode == 0  # v1
+        film.write_bytes(b"fake-final-B")
+        inputs = [ep / "script/narration.md", ep / "video/public/audio/manifest.json"]
+        for p in inputs:
+            p.parent.mkdir(parents=True)
+            p.write_text("[]", encoding="utf-8")
+        subs = [ep / "out/captions.srt", ep / "out/captions.vtt"]
+        for p in subs:
+            p.write_bytes(b"sub")
+        for p, at in zip([film, *inputs, *subs], stamps):
+            os.utime(p, (at, at))
+        r = run_deliver(ws, "--root", str(root), *extra)
+        assert r.returncode == 0, out_text(r)
+        planned = [f for f in ("srt", "vtt") if f"字幕 → {TITLE} v2.{f}" in r.stdout]
+>       assert planned == carried, out_text(r)
+E       AssertionError: >> deliver  /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_new_version_only_takes_ca0/ws/episodes/blueprint-video/out/final.mp4
+E            系列 'context-layer' · 标题 'Context Layer Blueprint' · 根来源 --root
+E            → /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_new_version_only_takes_ca0/deliver/context-layer/Context Layer Blueprint v2.mp4（v2；目录内既有 1 版）
+E            字幕 → Context Layer Blueprint v2.srt
+E            字幕 → Context Layer Blueprint v2.vtt
+E            字幕已带出 Context Layer Blueprint v2.srt（copy2 保留源 mtime）
+E            字幕已带出 Context Layer Blueprint v2.vtt（copy2 保留源 mtime）
+E         >> 已交付 /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_new_version_only_takes_ca0/deliver/context-layer/Context Layer Blueprint v2.mp4（v2；copy2 保留源 mtime）
+E         
+E       assert ['srt', 'vtt'] == ['srt']
+E         
+E         Left contains one more item: 'vtt'
+E         Use -v to get more diff
+
+tests/test_deliver_captions.py:307: AssertionError
+_ test_new_version_only_takes_captions_of_that_film[deliver-dubbing-newer-than-film] _
+[gw3] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw3/test_new_version_only_takes_ca1')
+stamps = (5000, 1000, 6000, 7000, 7000), carried = [], extra = ()
+
+    @pytest.mark.parametrize(
+        "stamps, carried",
+        [
+            # (成片, 稿子, 配音清单, srt, vtt) 的修改时间 → 带出哪几个
+            pytest.param((5000, 1000, 1000, 6000, 6000), ["srt", "vtt"], id="fresh"),
+            pytest.param((5000, 1000, 1000, 2000, 2000), ["srt", "vtt"], id="captions-before-film"),
+            pytest.param((5000, 1000, 4000, 3000, 3000), [], id="captions-older-than-dubbing"),
+            pytest.param((5000, 1000, 4000, 6000, 3000), ["srt"], id="one-of-two-stale"),
+            pytest.param((5000, 6000, 1000, 7000, 7000), [], id="script-newer-than-film"),
+            pytest.param((5000, 1000, 6000, 7000, 7000), [], id="dubbing-newer-than-film"),
+        ],
+    )
+    @pytest.mark.parametrize("extra", [(), ("--dry-run",)], ids=["deliver", "dry-run"])
+    def test_new_version_only_takes_captions_of_that_film(tmp_path, stamps, carried, extra):
+        """升版那一支和同字节补档认同一条：字幕不是这一版成片念的就不带，写明原因。"""
+        ws = build_ws(tmp_path, captions=False)
+        ep, root = ws / "episodes" / SLUG, tmp_path / "deliver"
+        film = ep / "out/final.mp4"
+        assert run_deliver(ws, "--root", str(root)).returncode == 0  # v1
+        film.write_bytes(b"fake-final-B")
+        inputs = [ep / "script/narration.md", ep / "video/public/audio/manifest.json"]
+        for p in inputs:
+            p.parent.mkdir(parents=True)
+            p.write_text("[]", encoding="utf-8")
+        subs = [ep / "out/captions.srt", ep / "out/captions.vtt"]
+        for p in subs:
+            p.write_bytes(b"sub")
+        for p, at in zip([film, *inputs, *subs], stamps):
+            os.utime(p, (at, at))
+        r = run_deliver(ws, "--root", str(root), *extra)
+        assert r.returncode == 0, out_text(r)
+        planned = [f for f in ("srt", "vtt") if f"字幕 → {TITLE} v2.{f}" in r.stdout]
+>       assert planned == carried, out_text(r)
+E       AssertionError: >> deliver  /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw3/test_new_version_only_takes_ca1/ws/episodes/blueprint-video/out/final.mp4
+E            系列 'context-layer' · 标题 'Context Layer Blueprint' · 根来源 --root
+E            → /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw3/test_new_version_only_takes_ca1/deliver/context-layer/Context Layer Blueprint v2.mp4（v2；目录内既有 1 版）
+E            字幕 → Context Layer Blueprint v2.srt
+E            字幕 → Context Layer Blueprint v2.vtt
+E            字幕已带出 Context Layer Blueprint v2.srt（copy2 保留源 mtime）
+E            字幕已带出 Context Layer Blueprint v2.vtt（copy2 保留源 mtime）
+E         >> 已交付 /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw3/test_new_version_only_takes_ca1/deliver/context-layer/Context Layer Blueprint v2.mp4（v2；copy2 保留源 mtime）
+E         
+E       assert ['srt', 'vtt'] == []
+E         
+E         Left contains 2 more items, first extra item: 'srt'
+E         Use -v to get more diff
+
+tests/test_deliver_captions.py:307: AssertionError
+_ test_new_version_only_takes_captions_of_that_film[deliver-captions-older-than-dubbing] _
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw0/test_new_version_only_takes_ca0')
+stamps = (5000, 1000, 4000, 3000, 3000), carried = [], extra = ()
+
+    @pytest.mark.parametrize(
+        "stamps, carried",
+        [
+            # (成片, 稿子, 配音清单, srt, vtt) 的修改时间 → 带出哪几个
+            pytest.param((5000, 1000, 1000, 6000, 6000), ["srt", "vtt"], id="fresh"),
+            pytest.param((5000, 1000, 1000, 2000, 2000), ["srt", "vtt"], id="captions-before-film"),
+            pytest.param((5000, 1000, 4000, 3000, 3000), [], id="captions-older-than-dubbing"),
+            pytest.param((5000, 1000, 4000, 6000, 3000), ["srt"], id="one-of-two-stale"),
+            pytest.param((5000, 6000, 1000, 7000, 7000), [], id="script-newer-than-film"),
+            pytest.param((5000, 1000, 6000, 7000, 7000), [], id="dubbing-newer-than-film"),
+        ],
+    )
+    @pytest.mark.parametrize("extra", [(), ("--dry-run",)], ids=["deliver", "dry-run"])
+    def test_new_version_only_takes_captions_of_that_film(tmp_path, stamps, carried, extra):
+        """升版那一支和同字节补档认同一条：字幕不是这一版成片念的就不带，写明原因。"""
+        ws = build_ws(tmp_path, captions=False)
+        ep, root = ws / "episodes" / SLUG, tmp_path / "deliver"
+        film = ep / "out/final.mp4"
+        assert run_deliver(ws, "--root", str(root)).returncode == 0  # v1
+        film.write_bytes(b"fake-final-B")
+        inputs = [ep / "script/narration.md", ep / "video/public/audio/manifest.json"]
+        for p in inputs:
+            p.parent.mkdir(parents=True)
+            p.write_text("[]", encoding="utf-8")
+        subs = [ep / "out/captions.srt", ep / "out/captions.vtt"]
+        for p in subs:
+            p.write_bytes(b"sub")
+        for p, at in zip([film, *inputs, *subs], stamps):
+            os.utime(p, (at, at))
+        r = run_deliver(ws, "--root", str(root), *extra)
+        assert r.returncode == 0, out_text(r)
+        planned = [f for f in ("srt", "vtt") if f"字幕 → {TITLE} v2.{f}" in r.stdout]
+>       assert planned == carried, out_text(r)
+E       AssertionError: >> deliver  /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw0/test_new_version_only_takes_ca0/ws/episodes/blueprint-video/out/final.mp4
+E            系列 'context-layer' · 标题 'Context Layer Blueprint' · 根来源 --root
+E            → /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw0/test_new_version_only_takes_ca0/deliver/context-layer/Context Layer Blueprint v2.mp4（v2；目录内既有 1 版）
+E            字幕 → Context Layer Blueprint v2.srt
+E            字幕 → Context Layer Blueprint v2.vtt
+E            字幕已带出 Context Layer Blueprint v2.srt（copy2 保留源 mtime）
+E            字幕已带出 Context Layer Blueprint v2.vtt（copy2 保留源 mtime）
+E         >> 已交付 /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw0/test_new_version_only_takes_ca0/deliver/context-layer/Context Layer Blueprint v2.mp4（v2；copy2 保留源 mtime）
+E         
+E       assert ['srt', 'vtt'] == []
+E         
+E         Left contains 2 more items, first extra item: 'srt'
+E         Use -v to get more diff
+
+tests/test_deliver_captions.py:307: AssertionError
+_ test_new_version_only_takes_captions_of_that_film[dry-run-captions-older-than-dubbing] _
+[gw3] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw3/test_new_version_only_takes_ca2')
+stamps = (5000, 1000, 4000, 3000, 3000), carried = [], extra = ('--dry-run',)
+
+    @pytest.mark.parametrize(
+        "stamps, carried",
+        [
+            # (成片, 稿子, 配音清单, srt, vtt) 的修改时间 → 带出哪几个
+            pytest.param((5000, 1000, 1000, 6000, 6000), ["srt", "vtt"], id="fresh"),
+            pytest.param((5000, 1000, 1000, 2000, 2000), ["srt", "vtt"], id="captions-before-film"),
+            pytest.param((5000, 1000, 4000, 3000, 3000), [], id="captions-older-than-dubbing"),
+            pytest.param((5000, 1000, 4000, 6000, 3000), ["srt"], id="one-of-two-stale"),
+            pytest.param((5000, 6000, 1000, 7000, 7000), [], id="script-newer-than-film"),
+            pytest.param((5000, 1000, 6000, 7000, 7000), [], id="dubbing-newer-than-film"),
+        ],
+    )
+    @pytest.mark.parametrize("extra", [(), ("--dry-run",)], ids=["deliver", "dry-run"])
+    def test_new_version_only_takes_captions_of_that_film(tmp_path, stamps, carried, extra):
+        """升版那一支和同字节补档认同一条：字幕不是这一版成片念的就不带，写明原因。"""
+        ws = build_ws(tmp_path, captions=False)
+        ep, root = ws / "episodes" / SLUG, tmp_path / "deliver"
+        film = ep / "out/final.mp4"
+        assert run_deliver(ws, "--root", str(root)).returncode == 0  # v1
+        film.write_bytes(b"fake-final-B")
+        inputs = [ep / "script/narration.md", ep / "video/public/audio/manifest.json"]
+        for p in inputs:
+            p.parent.mkdir(parents=True)
+            p.write_text("[]", encoding="utf-8")
+        subs = [ep / "out/captions.srt", ep / "out/captions.vtt"]
+        for p in subs:
+            p.write_bytes(b"sub")
+        for p, at in zip([film, *inputs, *subs], stamps):
+            os.utime(p, (at, at))
+        r = run_deliver(ws, "--root", str(root), *extra)
+        assert r.returncode == 0, out_text(r)
+        planned = [f for f in ("srt", "vtt") if f"字幕 → {TITLE} v2.{f}" in r.stdout]
+>       assert planned == carried, out_text(r)
+E       AssertionError: >> deliver [dry-run]  /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw3/test_new_version_only_takes_ca2/ws/episodes/blueprint-video/out/final.mp4
+E            系列 'context-layer' · 标题 'Context Layer Blueprint' · 根来源 --root
+E            → /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw3/test_new_version_only_takes_ca2/deliver/context-layer/Context Layer Blueprint v2.mp4（v2；目录内既有 1 版）
+E            字幕 → Context Layer Blueprint v2.srt
+E            字幕 → Context Layer Blueprint v2.vtt
+E         
+E       assert ['srt', 'vtt'] == []
+E         
+E         Left contains 2 more items, first extra item: 'srt'
+E         Use -v to get more diff
+
+tests/test_deliver_captions.py:307: AssertionError
+_ test_new_version_only_takes_captions_of_that_film[dry-run-one-of-two-stale] __
+[gw0] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw0/test_new_version_only_takes_ca1')
+stamps = (5000, 1000, 4000, 6000, 3000), carried = ['srt']
+extra = ('--dry-run',)
+
+    @pytest.mark.parametrize(
+        "stamps, carried",
+        [
+            # (成片, 稿子, 配音清单, srt, vtt) 的修改时间 → 带出哪几个
+            pytest.param((5000, 1000, 1000, 6000, 6000), ["srt", "vtt"], id="fresh"),
+            pytest.param((5000, 1000, 1000, 2000, 2000), ["srt", "vtt"], id="captions-before-film"),
+            pytest.param((5000, 1000, 4000, 3000, 3000), [], id="captions-older-than-dubbing"),
+            pytest.param((5000, 1000, 4000, 6000, 3000), ["srt"], id="one-of-two-stale"),
+            pytest.param((5000, 6000, 1000, 7000, 7000), [], id="script-newer-than-film"),
+            pytest.param((5000, 1000, 6000, 7000, 7000), [], id="dubbing-newer-than-film"),
+        ],
+    )
+    @pytest.mark.parametrize("extra", [(), ("--dry-run",)], ids=["deliver", "dry-run"])
+    def test_new_version_only_takes_captions_of_that_film(tmp_path, stamps, carried, extra):
+        """升版那一支和同字节补档认同一条：字幕不是这一版成片念的就不带，写明原因。"""
+        ws = build_ws(tmp_path, captions=False)
+        ep, root = ws / "episodes" / SLUG, tmp_path / "deliver"
+        film = ep / "out/final.mp4"
+        assert run_deliver(ws, "--root", str(root)).returncode == 0  # v1
+        film.write_bytes(b"fake-final-B")
+        inputs = [ep / "script/narration.md", ep / "video/public/audio/manifest.json"]
+        for p in inputs:
+            p.parent.mkdir(parents=True)
+            p.write_text("[]", encoding="utf-8")
+        subs = [ep / "out/captions.srt", ep / "out/captions.vtt"]
+        for p in subs:
+            p.write_bytes(b"sub")
+        for p, at in zip([film, *inputs, *subs], stamps):
+            os.utime(p, (at, at))
+        r = run_deliver(ws, "--root", str(root), *extra)
+        assert r.returncode == 0, out_text(r)
+        planned = [f for f in ("srt", "vtt") if f"字幕 → {TITLE} v2.{f}" in r.stdout]
+>       assert planned == carried, out_text(r)
+E       AssertionError: >> deliver [dry-run]  /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw0/test_new_version_only_takes_ca1/ws/episodes/blueprint-video/out/final.mp4
+E            系列 'context-layer' · 标题 'Context Layer Blueprint' · 根来源 --root
+E            → /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw0/test_new_version_only_takes_ca1/deliver/context-layer/Context Layer Blueprint v2.mp4（v2；目录内既有 1 版）
+E            字幕 → Context Layer Blueprint v2.srt
+E            字幕 → Context Layer Blueprint v2.vtt
+E         
+E       assert ['srt', 'vtt'] == ['srt']
+E         
+E         Left contains one more item: 'vtt'
+E         Use -v to get more diff
+
+tests/test_deliver_captions.py:307: AssertionError
+_ test_new_version_only_takes_captions_of_that_film[dry-run-script-newer-than-film] _
+[gw2] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw2/test_new_version_only_takes_ca3')
+stamps = (5000, 6000, 1000, 7000, 7000), carried = [], extra = ('--dry-run',)
+
+    @pytest.mark.parametrize(
+        "stamps, carried",
+        [
+            # (成片, 稿子, 配音清单, srt, vtt) 的修改时间 → 带出哪几个
+            pytest.param((5000, 1000, 1000, 6000, 6000), ["srt", "vtt"], id="fresh"),
+            pytest.param((5000, 1000, 1000, 2000, 2000), ["srt", "vtt"], id="captions-before-film"),
+            pytest.param((5000, 1000, 4000, 3000, 3000), [], id="captions-older-than-dubbing"),
+            pytest.param((5000, 1000, 4000, 6000, 3000), ["srt"], id="one-of-two-stale"),
+            pytest.param((5000, 6000, 1000, 7000, 7000), [], id="script-newer-than-film"),
+            pytest.param((5000, 1000, 6000, 7000, 7000), [], id="dubbing-newer-than-film"),
+        ],
+    )
+    @pytest.mark.parametrize("extra", [(), ("--dry-run",)], ids=["deliver", "dry-run"])
+    def test_new_version_only_takes_captions_of_that_film(tmp_path, stamps, carried, extra):
+        """升版那一支和同字节补档认同一条：字幕不是这一版成片念的就不带，写明原因。"""
+        ws = build_ws(tmp_path, captions=False)
+        ep, root = ws / "episodes" / SLUG, tmp_path / "deliver"
+        film = ep / "out/final.mp4"
+        assert run_deliver(ws, "--root", str(root)).returncode == 0  # v1
+        film.write_bytes(b"fake-final-B")
+        inputs = [ep / "script/narration.md", ep / "video/public/audio/manifest.json"]
+        for p in inputs:
+            p.parent.mkdir(parents=True)
+            p.write_text("[]", encoding="utf-8")
+        subs = [ep / "out/captions.srt", ep / "out/captions.vtt"]
+        for p in subs:
+            p.write_bytes(b"sub")
+        for p, at in zip([film, *inputs, *subs], stamps):
+            os.utime(p, (at, at))
+        r = run_deliver(ws, "--root", str(root), *extra)
+        assert r.returncode == 0, out_text(r)
+        planned = [f for f in ("srt", "vtt") if f"字幕 → {TITLE} v2.{f}" in r.stdout]
+>       assert planned == carried, out_text(r)
+E       AssertionError: >> deliver [dry-run]  /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw2/test_new_version_only_takes_ca3/ws/episodes/blueprint-video/out/final.mp4
+E            系列 'context-layer' · 标题 'Context Layer Blueprint' · 根来源 --root
+E            → /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw2/test_new_version_only_takes_ca3/deliver/context-layer/Context Layer Blueprint v2.mp4（v2；目录内既有 1 版）
+E            字幕 → Context Layer Blueprint v2.srt
+E            字幕 → Context Layer Blueprint v2.vtt
+E         
+E       assert ['srt', 'vtt'] == []
+E         
+E         Left contains 2 more items, first extra item: 'srt'
+E         Use -v to get more diff
+
+tests/test_deliver_captions.py:307: AssertionError
+_ test_new_version_only_takes_captions_of_that_film[dry-run-dubbing-newer-than-film] _
+[gw1] darwin -- Python 3.14.10 /Users/cm.huang/.cache/uv/builds-v0/.tmpTFme8y/bin/python
+
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_new_version_only_takes_ca2')
+stamps = (5000, 1000, 6000, 7000, 7000), carried = [], extra = ('--dry-run',)
+
+    @pytest.mark.parametrize(
+        "stamps, carried",
+        [
+            # (成片, 稿子, 配音清单, srt, vtt) 的修改时间 → 带出哪几个
+            pytest.param((5000, 1000, 1000, 6000, 6000), ["srt", "vtt"], id="fresh"),
+            pytest.param((5000, 1000, 1000, 2000, 2000), ["srt", "vtt"], id="captions-before-film"),
+            pytest.param((5000, 1000, 4000, 3000, 3000), [], id="captions-older-than-dubbing"),
+            pytest.param((5000, 1000, 4000, 6000, 3000), ["srt"], id="one-of-two-stale"),
+            pytest.param((5000, 6000, 1000, 7000, 7000), [], id="script-newer-than-film"),
+            pytest.param((5000, 1000, 6000, 7000, 7000), [], id="dubbing-newer-than-film"),
+        ],
+    )
+    @pytest.mark.parametrize("extra", [(), ("--dry-run",)], ids=["deliver", "dry-run"])
+    def test_new_version_only_takes_captions_of_that_film(tmp_path, stamps, carried, extra):
+        """升版那一支和同字节补档认同一条：字幕不是这一版成片念的就不带，写明原因。"""
+        ws = build_ws(tmp_path, captions=False)
+        ep, root = ws / "episodes" / SLUG, tmp_path / "deliver"
+        film = ep / "out/final.mp4"
+        assert run_deliver(ws, "--root", str(root)).returncode == 0  # v1
+        film.write_bytes(b"fake-final-B")
+        inputs = [ep / "script/narration.md", ep / "video/public/audio/manifest.json"]
+        for p in inputs:
+            p.parent.mkdir(parents=True)
+            p.write_text("[]", encoding="utf-8")
+        subs = [ep / "out/captions.srt", ep / "out/captions.vtt"]
+        for p in subs:
+            p.write_bytes(b"sub")
+        for p, at in zip([film, *inputs, *subs], stamps):
+            os.utime(p, (at, at))
+        r = run_deliver(ws, "--root", str(root), *extra)
+        assert r.returncode == 0, out_text(r)
+        planned = [f for f in ("srt", "vtt") if f"字幕 → {TITLE} v2.{f}" in r.stdout]
+>       assert planned == carried, out_text(r)
+E       AssertionError: >> deliver [dry-run]  /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_new_version_only_takes_ca2/ws/episodes/blueprint-video/out/final.mp4
+E            系列 'context-layer' · 标题 'Context Layer Blueprint' · 根来源 --root
+E            → /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-4227/popen-gw1/test_new_version_only_takes_ca2/deliver/context-layer/Context Layer Blueprint v2.mp4（v2；目录内既有 1 版）
+E            字幕 → Context Layer Blueprint v2.srt
+E            字幕 → Context Layer Blueprint v2.vtt
+E         
+E       assert ['srt', 'vtt'] == []
+E         
+E         Left contains 2 more items, first extra item: 'srt'
+E         Use -v to get more diff
+
+tests/test_deliver_captions.py:307: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_approvals.py::test_tier_line[\u6210\u672c\u6863\u4f4d: \u8349\u96c6\u3002\u4e0d\u6309\u6b63\u96c6\u505a-False]
+FAILED tests/test_approvals.py::test_tier_line[\u6210\u672c\u6863\u4f4d: \u8349\u96c6\uff08\u5df2\u5347\u6b63\u96c6\uff09-False]
+FAILED tests/test_approvals.py::test_tier_line[\u6210\u672c\u6863\u4f4d: \u8349\u96c6\uff0c\u540e\u6765\u5347\u5927\u96c6-False]
+FAILED tests/test_approvals.py::test_tier_line[\u6210\u672c\u6863\u4f4d: \u8349\u96c6\uff08\u5df2\u5347\u6863\uff09-False]
+FAILED tests/test_approvals.py::test_small_edit_goes_through_and_is_shown_with_the_draft
+FAILED tests/test_approvals.py::test_a_rewrite_is_not_a_small_edit[reworded]
+FAILED tests/test_approvals.py::test_a_rewrite_is_not_a_small_edit[short-replaced]
+FAILED tests/test_approvals.py::test_small_edits_have_a_sentence_limit - Asse...
+FAILED tests/test_approvals.py::test_status_lists_every_change_and_approval_says_what_it_covers
+FAILED tests/test_approvals.py::test_what_a_new_approval_covers_includes_earlier_small_edits
+FAILED tests/test_approvals.py::test_old_episode_reuses_the_redub_request_only_if_unchanged_since_archive
+FAILED tests/test_approvals.py::test_git_in_tests_ignores_the_machine_config
+FAILED tests/test_approvals.py::test_a_sentence_the_user_gave_is_mentioned_only_after_an_approval
+FAILED tests/test_approvals.py::test_adding_english_series_titles_keeps_the_chinese_approval
+FAILED tests/test_approvals.py::test_clone_of_an_episode_with_recordings_says_the_draft_must_be_redone
+FAILED tests/test_check_series.py::test_git_fixture_ignores_the_machine_config
+FAILED tests/test_deliver_captions.py::test_new_version_only_takes_captions_of_that_film[deliver-script-newer-than-film]
+FAILED tests/test_deliver_captions.py::test_new_version_only_takes_captions_of_that_film[deliver-one-of-two-stale]
+FAILED tests/test_deliver_captions.py::test_new_version_only_takes_captions_of_that_film[deliver-dubbing-newer-than-film]
+FAILED tests/test_deliver_captions.py::test_new_version_only_takes_captions_of_that_film[deliver-captions-older-than-dubbing]
+FAILED tests/test_deliver_captions.py::test_new_version_only_takes_captions_of_that_film[dry-run-captions-older-than-dubbing]
+FAILED tests/test_deliver_captions.py::test_new_version_only_takes_captions_of_that_film[dry-run-one-of-two-stale]
+FAILED tests/test_deliver_captions.py::test_new_version_only_takes_captions_of_that_film[dry-run-script-newer-than-film]
+FAILED tests/test_deliver_captions.py::test_new_version_only_takes_captions_of_that_film[dry-run-dubbing-newer-than-film]

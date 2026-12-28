@@ -1,0 +1,2 @@
+253 项，37 组，0 组没过，87 秒
+python3 -I skills/_evals/run.py  33.11s user 35.08s system 78% cpu 1:26.77 total
