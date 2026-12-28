@@ -41,7 +41,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 | [data/brief/config/](data/brief/config/horizon.json) | 每日简报的新闻来源 |
 | [corpus/](corpus/) | 收录的原文，见下一节 |
 
-原文放进来了，其中两本出版社在卖的书只放摘要。眼下没放进来的：记忆 `MEMORY.md`，草稿、报告和账本，跑过的验收样板（`data/checks/`、`data/evals/`），隔离设置和它的用例。扫描用的词表不放。
+除了视频，家目录里的内容都进这个仓库（[repo.py](skills/internalization/scripts/repo.py)）：原文、记忆 `MEMORY.md`、`data/`、`memory/`。下面几类不进：密钥和扫描词表、隔离设置、会话记录（`.jsonl`，手写的评测题和自己的账本除外）和压缩包、`data/brief/sandbox/`（采集的原始数据）、主人扣下的（名单只在本机）、没点过头的语料。扫描命中的一律不推，看不了的图和大文件要主人看过才放行。合进 main 的改动只能用 `repo.py pull` 拿回家，`docs/`、`apps/` 也走它：两边都改过的文件，合好后用 `--mine` 点名留家里的；没拿回家之前 `repo.py push` 不推。`repo.py saw` 只认状态（PR 关了、分支没了、main 被倒回、别人往分支上推过），分支上别人改过、家里又不一样的文件同样要用 `--mine` 逐个点名。换电脑时把 `data/` 下 `private-` 开头的几份一起带走。
 
 ## 收录的原文
 
@@ -60,7 +60,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 怎么搜：`python3 skills/perception/scripts/kb.py index` 建索引，再 `python3 skills/perception/scripts/kb.py search "上下文 压缩" "context compaction"`，中英文各给一组词，`kb.py show <编号>` 看原段。不建索引也能直接 `grep -rn '词' corpus --include=doc.md`。两本书没有正文，建索引时点名跳过，克隆下来能搜的是 24 份。
 
-原文的版权归各自作者和出版方，来源记在每份的 `meta.json`（有网址的记网址，没有的记原文件名）。MIT 许可只管作者自己写的代码和说明，不包括这些原文。`repo.py` 的 `PUBLIC` 里带着 `corpus`，照搬这套的话你收的材料会一起公开：不想公开就从 `PUBLIC` 里去掉，只许放摘要的写进 `ONLY`。超过 200 页或 40 万字、看过可以放全文的写进 `WHOLE`，两边都没有的长目录 `repo.py` 不推。
+原文的版权归各自作者和出版方，来源记在每份的 `meta.json`（有网址的记网址，没有的记原文件名）。MIT 许可只管作者自己写的代码和说明，不包括这些原文。`repo.py` 只推 [public-corpus.txt](skills/internalization/public-corpus.txt) 里列的目录，照搬这套的话先清空它：不想公开的不写，只许放摘要的写进 `ONLY`。超过 200 页或 40 万字、看过可以放全文的写进 `WHOLE`，两边都没有的长目录 `repo.py` 不推。
 
 ## 搬到你的 Bot 上
 
@@ -74,7 +74,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
    - 别人的：[archify](https://github.com/tt-a1i/archify)（v3.4.0）、[humanizer](https://github.com/blader/humanizer)（`3e5f816`），`diagnosing-bugs` 在 [mattpocock/skills](https://github.com/mattpocock/skills)（v1.3.2）里。`dataviz` 是 Claude Code 自带的。
    - 没公开的：`testing-enhance`、`tidy`、`veracity-attestation` 是作者本机的三条命令。补测试和整理文档时用到，换成你自己的，或者从 [presets.md](skills/action/references/presets.md) 里去掉。
 5. 改掉写死的：`SOUL.md` 里的名字、仓库和家目录；`grep -rn 'ThreeFish-AI\|feature/1.x.x\|bots/attention\|share/attention' skills` 列出来的仓库名、分支和目录（精读和踩坑记录的链接指到哪个仓库在 `kb.py` 的 `WEB`）；要收自己的视频，改 `videos.py` 的 `SERIES`；`skills/internalization/scripts/repo.py` 里的 `ME`（提交人和邮箱，邮箱前面那串数字是账号 ID，一起换，不换的话提交会记在作者账号名下）；`data/brief/config/horizon.json` 里的新闻来源。
-6. 建 `data/private-terms.txt`，一行一个不能公开的词。没有它，扫描会停下来，不会放行。不好用词写的，写成正则放 `data/private-patterns.txt`，一行一条，可以没有。
+6. 建 `data/private-terms.txt`，一行一个不能公开的词。没有它，扫描会停下来，不会放行。不好用词写的，写成正则放 `data/private-patterns.txt`，一行一条，可以没有。还要 `data/private-notes.md`，里面一行「公开词：项目名（公开说法）、…。」：有词表没有它，扫描同样停。
 7. 建 `.claude/settings.json`，把不想让 Bot 碰的连接器、目录和命令挡掉，上面两个词表也别让它读。再把其中必须有的抄进 `data/settings-must.json`，写法一样，自检拿它逐条对，少一条就报。`./` 开头的路径按 Bot 的家目录算，派 worker 前 `loop.py fence` 会换成绝对路径再放过去。最小的一份：
 
    ```json

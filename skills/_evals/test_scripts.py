@@ -6,6 +6,8 @@ os.environ["MAXWELL_HOME"] = HOME
 sys.dont_write_bytecode = True
 os.environ["GIT_CONFIG_GLOBAL"] = "/dev/null"  # 不用跑测试那个人的 git 设置：签名和钩子会让提交失败
 SKILLS = pathlib.Path(__file__).resolve().parents[1]
+NOTE = "- 2026-01-01 现编的清单，公开词：Zorblat Tide Table（潮汐表）。\n"  # 有词表就得有项目名清单
+(pathlib.Path(HOME) / "data").mkdir(); (pathlib.Path(HOME) / "data/private-notes.md").write_text(NOTE); (pathlib.Path(HOME) / "data/private-terms.txt").write_text("某公司\n")
 
 
 def mod(path):
@@ -433,6 +435,16 @@ class Loop(unittest.TestCase):
         self.assertFalse(loop.folder(args["name"]).exists())
         with self.assertRaisesRegex(SystemExit, "PR 就开到哪个仓库"): quiet(loop.recheck, Args(name=self.name, why="x", allow=[], out="不开 PR", usd=None, rounds=None))
 
+    def test_不要不用别无需这些写法也拦_不推主分支和命中不推放行(self):
+        for text in ("不要开 PR", "不用开 PR", "别开 PR", "无需开 PR", "不必开 PR", "不要提 PR", "不提 PR", "不要推送", "别推送", "无需推送", "不推送，只提交",
+                     "命中与否都不推送", "扫到扫不到都不推送", "不管有没有命中都不推送", "不推送到主分支和任何其他分支", "不推送到 main 以及工作分支", "不推送到 main 、任何分支",
+                     "不推送到 main 分支和任何其他分支", "不推送到主分支（工作分支也一样）", "不推送到 main 分支、功能分支", "不推送到 maintenance 分支", "扫到扫不到的话不推送", "扫到与否，一律不推送到任何地方",
+                     "扫到零条也不推送", "扫到干净也不推送", "扫到一切正常也不推送", "命中零处也不推送", "扫到什么也不推送", "扫到 0 处也照样不推送", "扫到命中不推送", "扫到密钥就不推送"):
+            with self.assertRaisesRegex(SystemExit, "PR 就开到哪个仓库", msg=text): loop.whole("改好", text)
+        for text in ("不推送到 main，一律走 PR", "不要推送到主分支", "不推送到 main 分支", "不推送到 master。", "不推送到 main 上，一律走 PR", "不推送到 main 分支上", "不推送到主分支：改动走 PR", "不直接推送到 main，走 PR",
+                     "分别开 PR", "不得不开 PR 时照开", "要不要开 PR 等主人定", "开 PR 推送到工作分支"):
+            loop.whole("改好", text)
+
 
 class Decide(unittest.TestCase):
     C = {"rounds": 10, "usd": 40, "until": None}
@@ -690,15 +702,17 @@ class Home(unittest.TestCase):
 
 
 class Repo(unittest.TestCase):
-    """推到公开仓库：只带列出来的，扫过才推，平时不碰 main，别人改过就停。"""
+    """推到公开仓库：除了排除的都带，扫过才推，平时不碰 main，别人改过就停。推哪些、拿回家、远端被动过在 test_sync.py。"""
     def setUp(self):
         self.d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); self.up = self.d / "up.git"; self.h = self.d / "home"
         sh(self.d, "git", "init", "-q", "--bare", "-b", "main", str(self.up)); (pathlib.Path(HOME) / "data").mkdir(exist_ok=True); (pathlib.Path(HOME) / "data/private-terms.txt").write_text("某公司\n")
-        old = home.HOME, repo.URL, repo.open_pr; self.pr = None; self.open_pr = repo.open_pr
-        home.HOME, repo.URL, repo.open_pr = self.h, str(self.up), lambda: self.pr
-        self.addCleanup(lambda: [setattr(home, "HOME", old[0]), setattr(repo, "URL", old[1]), setattr(repo, "open_pr", old[2])])
-        self.mine = {".gitignore": "*", "LICENSE": "MIT", "README.md": "说明", "SOUL.md": "甲", "skills/a/SKILL.md": "丙", ".claude/agents/r.md": "丁", "data/brief/config/horizon.json": "{}", "data/brand/icon-7c.svg": "<svg/>", "corpus/x/doc.md": "x"}
-        for name, body in {**self.mine, "MEMORY.md": "某公司", ".claude/settings.json": "{}", "data/private-terms.txt": "某公司", "skills/a/.env": "x", "skills/a/__pycache__/a.pyc": "x"}.items(): self.put(name, body)
+        old = home.HOME, home.SNAPS, repo.URL, repo.open_pr, repo.states; self.pr = None; self.open_pr = repo.open_pr
+        home.HOME, home.SNAPS, repo.URL, repo.open_pr, repo.states = self.h, self.h / "data/archive/snapshots", str(self.up), lambda: self.pr, lambda b: [("OPEN", "")] if b == self.pr else []
+        self.addCleanup(lambda: [setattr(home, "HOME", old[0]), setattr(home, "SNAPS", old[1]), setattr(repo, "URL", old[2]), setattr(repo, "open_pr", old[3]), setattr(repo, "states", old[4])])
+        self.mine = {".gitignore": (SKILLS.parent / ".gitignore").read_text(), "LICENSE": "MIT", "README.md": "说明", "SOUL.md": "甲", "MEMORY.md": "记一笔", "skills/a/SKILL.md": "丙", ".claude/agents/r.md": "丁", "data/brand/icon-7c.svg": "<svg/>", "corpus/x/doc.md": "x", "data/brief/config/horizon.json": "{}",
+                     "skills/internalization/public-corpus.txt": "".join(f"{n}\n" for n in ("x", "y", "yy", "new", "web", "langchao-zhidian-4e", "agentic-design-patterns"))}
+        listed = "".join(f"{hashlib.sha1(b'blob %d' % len(self.mine[n].encode()) + bytes(1) + self.mine[n].encode()).hexdigest()}\t{n}\n" for n in ("MEMORY.md", "data/brand/icon-7c.svg", "data/brief/config/horizon.json"))
+        for name, body in {**self.mine, "data/private-hold.json": "{}", "data/drafts/maxwell/data-releasable.tsv": listed, ".claude/settings.json": "{}", "data/private-terms.txt": "某公司", "data/private-notes.md": NOTE, "skills/a/.env": "x", "skills/a/__pycache__/a.pyc": "x"}.items(): self.put(name, body)
 
     def put(self, name, text): f = self.h / name; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(text)
     def there(self, *a): return subprocess.run(["git", "--git-dir", str(self.up), *a], capture_output=True, text=True).stdout.split()
@@ -706,7 +720,7 @@ class Repo(unittest.TestCase):
     def names(self): return self.there("-c", "core.quotePath=false", "ls-tree", "-r", "--name-only", "main")
     BOOKS = ("corpus/langchao-zhidian-4e", "corpus/agentic-design-patterns")  # 在售的书，公开仓库只放摘要
 
-    def test_只带列出来的_别的一个都不带(self):
+    def test_第一次推直接进main_排除的不带(self):
         self.assertEqual(self.push()[0], 0); self.assertEqual(sorted(self.there("ls-tree", "-r", "--name-only", "main")), sorted(self.mine))
         self.assertFalse((self.h / ".git").exists()); mail = repo.ME["GIT_AUTHOR_EMAIL"]; self.assertTrue(mail.endswith("@users.noreply.github.com")); self.assertEqual(self.there("log", "--format=%ae", "main"), [mail])
 
@@ -732,10 +746,10 @@ class Repo(unittest.TestCase):
     def test_别人在GitHub上改过就停_看过才往下走(self):
         self.push(); c = self.d / "other"; sh(self.d, "git", "clone", "-q", str(self.up), str(c)); (c / "README.md").write_text("主人改的")
         sh(c, "git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qam", "x"); sh(c, "git", "push", "-q", "origin", "HEAD:main"); self.put("SOUL.md", "乙"); code, out = self.push()
-        self.assertEqual(code, 1); self.assertIn("README.md", out); self.put("README.md", "主人改的"); at = out.split("repo.py saw ")[1][:9]
-        for wrong in ("0" * 9, at[:3]):
+        self.assertEqual(code, 1); self.assertIn("README.md", out); self.assertIn("repo.py pull", out); self.assertNotIn("repo.py saw", out)
+        for wrong in ("0" * 9, self.there("rev-parse", "main")[0][:3]):
             with self.assertRaisesRegex(SystemExit, "对不上"): repo.saw(wrong)
-        quiet(repo.saw, at); self.assertEqual(self.push()[0], 0)
+        self.put("README.md", "主人改的"); self.assertEqual(quiet(repo.pull)[0], 0); self.assertEqual(self.push()[0], 0)
 
     def test_推了还没开PR_不说是别人改的_接着那条分支推(self):
         self.push(); self.put("SOUL.md", "乙"); self.push(); self.put("SOUL.md", "丙"); code, out = self.push()
@@ -755,21 +769,24 @@ class Repo(unittest.TestCase):
 
     def test_做好的树里进了在售的书的别的文件_直接停(self):
         self.put(f"{self.BOOKS[0]}/doc.md", "x")
-        with unittest.mock.patch.object(repo, "wanted", lambda: list(repo.home.files(repo.PUBLIC)), create=True), self.assertRaisesRegex(SystemExit, "不该进"): self.push()
+        self.put("corpus/z/a.md", "没点头")
+        for extra in (f"{self.BOOKS[0]}/doc.md", "data/private-hold.json", ".claude/settings.json", "corpus/z/a.md"):
+            with unittest.mock.patch.object(repo, "wanted", lambda *a: [*self.mine, extra]), self.assertRaisesRegex(SystemExit, "不该进"): self.push()
         self.assertEqual(self.there("rev-list", "--all"), [])
 
     def test_new也收目录_只管它里面的(self):
         self.push()
-        for n in ("corpus/y/a.md", "corpus/y/b/c.md", "corpus/yy.md"): self.put(n, "新")
-        code, out = self.push("corpus/y"); self.assertEqual((code, len(self.there("rev-list", "--all"))), (1, 1)); self.assertIn("点到名：corpus/yy.md", out)
-        self.assertEqual(self.push("corpus/y/", "corpus/yy.md")[0], 0)
+        for n in ("corpus/y/a.md", "corpus/y/b/c.md", "corpus/yy/d.md"): self.put(n, "新")
+        code, out = self.push("corpus/y"); self.assertEqual((code, len(self.there("rev-list", "--all"))), (1, 1)); self.assertIn("点到名：corpus/yy/d.md", out)
+        self.assertEqual(self.push("corpus/y/", "corpus/yy/d.md")[0], 0)
 
     def test_语料库里的图和PDF里的图放行_别处和读不出字的照旧拦(self):
         self.put("corpus/x/assets/a.png", "x"); self.put("corpus/x/source.pdf", Scan.PDF.format("clean")); self.put("corpus/x/big.md", "干净" * 9); self.put("skills/a/big.md", "干净" * 9)
         with unittest.mock.patch.object(repo.public_check, "BIG", 9):  # 语料库里超过上限的照样读进来扫，别处超过上限的照旧点名
             code, out = self.push(); self.assertEqual(code, 1, out); self.assertIn("skills/a/big.md  没扫  太大", out); self.assertNotIn("corpus/", out.split("先别推")[1])
         (self.h / "skills/a/big.md").unlink(); self.assertEqual(self.push()[0], 0); self.assertIn("corpus/x/source.pdf", self.names())
-        for name, text, says in (("corpus/x/a.zip", "x", "corpus/x/a.zip  没扫"), ("corpus/x/source.pdf", Scan.PDF.format(""), "抽不出字"), ("corpus/x/source.pdf", Scan.PDF.format("sk-ant-" + "a1" * 20), "Anthropic"), ("skills/a/b.png", "x", "skills/a/b.png  没扫")):
+        self.put("corpus/x/a.zip", "x"); self.assertEqual(self.push("corpus")[0], 0); self.assertNotIn("corpus/x/a.zip", self.names()); (self.h / "corpus/x/a.zip").unlink()  # 压缩包根本不带
+        for name, text, says in (("corpus/x/a.mp3", "x", "corpus/x/a.mp3  没扫"), ("corpus/x/source.pdf", Scan.PDF.format(""), "抽不出字"), ("corpus/x/source.pdf", Scan.PDF.format("sk-ant-" + "a1" * 20), "Anthropic"), ("skills/a/b.png", "x", "skills/a/b.png  没扫")):
             f = self.h / name; keep = f.read_text() if f.exists() else None; self.put(name, text); code, out = self.push("corpus", "skills")
             self.assertEqual(code, 1, name); self.assertIn(says, out); self.put(name, keep) if keep is not None else f.unlink()
 
@@ -791,7 +808,7 @@ class Repo(unittest.TestCase):
         other = self.d / "public_check.py"; other.write_text("# 改过的扫描规则\n")
         with unittest.mock.patch.object(repo.public_check, "__file__", str(other)):
             self.put("SOUL.md", "癸"); self.assertEqual(run()[0], 0); self.assertEqual(sorted(seen), sorted(self.mine))
-        (home_dir / "private-terms.txt").write_text("某公司\n丙\n"); code, out = run(); self.assertEqual(code, 1); self.assertIn("skills/a/SKILL.md:1", out)  # 没动过的文件，词表一变照样查出来
+        (home_dir / "private-terms.txt").write_text("某公司\n丙\n"); code, out = run(); self.assertEqual(code, 0, out); self.assertIn("公开着的 skills/a/SKILL.md:1", out)  # 没动过、main 上已公开的，词表一变照样查得出来，打出来给人看
 
     def test_看过的命中按整行登记才放行_文件一变又拦_别的种类登记了也不放(self):
         shapes = pathlib.Path(HOME) / "data/private-patterns.txt"; shapes.write_text("某写法\n"); self.addCleanup(shapes.unlink, missing_ok=True)
@@ -836,6 +853,13 @@ class Repo(unittest.TestCase):
         self.assertEqual(len(got), 2, out); self.assertIn("第 1 列", got[0]); self.assertIn("第 2 列", got[1])
         f.write_text("[0-9]{4}-[0-9]{4}\n"); self.put("corpus/x/doc.md", "1234-5678-9012"); out = self.push("corpus")[1]  # 同一条写法叠着的两处
         got = [x for x in out.splitlines() if x.startswith("corpus/x/doc.md:1  ")]; self.assertEqual(len(got), 2, out); self.assertIn("第 6 列", got[1])
+
+    def test_超长的自配命中登记了也不放(self):
+        f = pathlib.Path(HOME) / "data/private-patterns.txt"; f.write_text("Qx[0-9]*\n"); self.addCleanup(f.unlink, missing_ok=True)
+        self.put("corpus/x/doc.md", "Qx" + "1" * 1500); code, out = self.push("corpus"); line = next(x for x in out.splitlines() if x.startswith("corpus/x/doc.md:1  "))
+        self.assertEqual(code, 1); self.put("data/public-ok.txt", line + "\n"); self.assertEqual(self.push("corpus")[0], 1, "超长的不能放行")
+        self.put("corpus/x/doc.md", "Qx" + "1" * 500); code, out = self.push("corpus"); line = next(x for x in out.splitlines() if x.startswith("corpus/x/doc.md:1  "))
+        self.put("data/public-ok.txt", line + "\n"); self.assertEqual(self.push("corpus")[0], 0, "正常长度的照样能放行")
 
     def test_零宽写法在第0位也报(self):
         f = pathlib.Path(HOME) / "data/private-patterns.txt"; f.write_text("(?=某写法)\n"); self.addCleanup(f.unlink, missing_ok=True)
@@ -912,6 +936,122 @@ class Repo(unittest.TestCase):
             with unittest.mock.patch.object(repo.subprocess, "run", return_value=types.SimpleNamespace(returncode=0, stdout=json.dumps(rows), stderr="")): self.assertEqual(self.open_pr(), want)
 
 
+class Older(unittest.TestCase):
+    """旧版（86c5556）和 main 上现行那版会拦的，新版一处不能少。改扫描规则先过这里。"""
+    CODES = dict(zip("AGHSWZNTMPJCQKI", ("Anthropic 或 OpenAI key", "Google key", "GitHub 或 GitLab token", "Slack token", "AWS key", "智谱 key", "npm 或 PyPI token", "Stripe key", "别的模型和搜索服务的 key", "私钥", "JWT", "带密码的连接串", "写死的密码或 token", "名字像密钥的值", "不该公开的措辞")))
+    CAUGHT = "1M|1H|1N|1N|1S|1T|1T|1M|1M|1M|1M|1M|1G|1G|1S|1H|1M|1H|1N|1N|1S|1T|1T|1M|1M|1M|1M|1M|1G|1G|1S|1H|1M|1H|1N|1N|1S|1T|1T|1M|1M|1M|1M|1M|1G|1G|1S|1H|1K|1K|1K|1K|1K|1K|1Q 1K|1Q 1K|1Q 1K|1K|1K|1K|1K|1K|1K|1Q 1K|1Q 1K|1Q 1K|1K|1K|1K|1Q 1K|1Q 1K|1Q 1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K|1K||||||||1A|1G|1H|1S|1W|1Z|1J|1C|1Q|1I|||||||||||1P|||||1I|1I|2K|2K|2K|1K|2K|3K|2K|1H|1M 2H 3N 4N 5S 6T 7T 8M 9M 10M 11M 12M 13G 14G 15S 16H 17M 18H 19N 20N 21S 22T 23T 24M 25M 26M 27M 28M 29G 30G 31S 32H 33M 34H 35N 36N 37S 38T 39T 40M 41M 42M 43M 44M 45G 46G 47S 48H 49K 50K 51K 52K 53K 54K 55Q 55K 56Q 56K 57Q 57K 58K 59K 60K 61K 62K 63K 64Q 64K 65Q 65K 66Q 66K 67K 68K 69K 70Q 70K 71Q 71K 72Q 72K 73K 74K 75K 76K 77K 78K 79K 80K 81K 82K 83K 84K 85K 86K 87K 88K 89K 90K 91K 93K 95K 97K 101K 105K 109K 110K 111K 112K 113K 114K 115K 116K 117K 118K 119K 120K 121K 122K 123K 124K 125K 126K 127K 128K 129K 137A 138G 139H 140S 141W 142Z 143J 144C 145Q 146I 157P 164I 165I 167K 169K 171K 172K 174K 177K 179K 180H|1H 4K 7K 9K 10K 12K 14K 16K 17I 18I 24P 36I 37Q 38C 39J 40Z 41W 42S 43H 44G 45A 53K 54K 55K 56K 57K 58K 59K 60K 61K 62K 63K 64K 65K 66K 67K 68K 69K 70K 71K 72K 73K 74K 78K 82K 86K 88K 90K 92K 93K 94K 95K 96K 97K 98K 99K 100K 102K 103K 104K 105K 106K 107K 108K 109K 110Q 110K 111Q 111K 112Q 112K 113K 114K 115K 116Q 116K 117Q 117K 118Q 118K 119K 120K 121K 122K 123K 124K 125Q 125K 126Q 126K 127Q 127K 128K 129K 130K 131K 132K 133K 134H 135S 136G 137G 138M 139M 140M 141M 142M 143T 144T 145S 146N 147N 148H 149M 150H 151S 152G 153G 154M 155M 156M 157M 158M 159T 160T 161S 162N 163N 164H 165M 166H 167S 168G 169G 170M 171M 172M 173M 174M 175T 176T 177S 178N 179N 180H 181M"  # 那版规则在 samples() 每一条上的命中：行号加类别代号。固定下来，旧规则本身不抄进来
+
+    @staticmethod
+    def samples():
+        v, w = "9f3b7c2e1a4d8b60" * 2, "Ab3dE6gH9jK2mN5pQ8rS" * 3
+        heads = ("hf_", "glpat-", "npm_", "pypi-", "xapp-", "sk_live" + "_", "rk_live" + "_", "tvly-", "pplx-", "gsk_", "xai-", "r8_", "GOCSPX-", "ya29.", "hooks.slack.com/services/", "github_pat_")
+        named = ("SERVICE_API_KEY={}", "DB_PASSWORD: {}", "client_secret = '{}'", 'aws_secret_access_key = "{}"', "export MY_TOKEN={}", '"apiKey": "{}"', "Authorization: Bearer {}", '"x-api-key": "{}"', "password := `{}`", "os.getenv('API_TOKEN', '{}')", "--token={}", "<password>{}</password>", 'Secret("{}")', "webhook_url: {}", "password:\n  {}", "token =\n\n\n{}", "Api-Key,{}", "SECRET_KEY=>{}", "credential ({}", "access-key: {}", "AuthKey={}", "Passwd={}", "TOKENS={}")
+        values = (v, w[:24], "3f2a9c1e-7b4d-4e8a-9d1c-" + "1234" * 3)
+        key = lambda n, rest: n + "=" + rest
+        one = [h + w for h in heads] + ["OLD_" + h + w for h in heads] + ["值是" + h + w + "这样" for h in heads]
+        one += [t.format(x) for t in named for x in values]
+        one += ['api_key = os.environ["MY_APP_2_KEY"]', "max_tokens: 1234567890123456", "secret: your-secret-goes-here-2026", "tokenizer_name=bert-base-multilingual-cased2", "access_key=settings.llm.provider_2.key_name", "password = correct-horse-battery-staple", "SERVICE_API_KEY=example-" + v]
+        one += ["值是" + x + "这样" for x in ("sk-ant-" + "a1" * 20, "AIza" + "b" * 35, "ghp_" + "c3" * 18, "xoxb-" + "1234567890ab", "AKIA" + "D" * 16, "0" * 32 + "." + "c" * 16, "eyJ" + "a" * 12 + ".eyJ" + "b" * 12 + ".", "postgres://u:" + "p" * 9 + "@h/db", "token = '" + "f" * 20 + "'", "confidentia" + "l")]
+        one += [t.format(v) for t in ("API key: {}", "token：{}", "--api-key {}", "| secret | {} |", '{{\\"token\\": \\"{}\\"}}', "密码：{}", "密钥={}", "口令: {}", "令牌 {}", "redis://:{}@db:6379", "-----BEGIN RSA " + "PRIVATE KEY-----\n{}", "-----BEGIN PGP " + "PRIVATE KEY BLOCK-----\n{}")]
+        one += ["token 用完了就换一个", "secret santa 2026", "redis://db:6379", "internal-onl" + "y", "仅限内" + "部传阅"]
+        # 名字在上一行末尾、下一行是整条 NAME=值：旧版认得出下一行，新版不许把它当成上一行的值吞掉
+        one += ["# integration test secret\n" + key("TEST_DB_PASSWORD", v), "latest token\n" + key("LATEST_API_KEY", v), "sample app secret\n" + key("SAMPLE_APP_SECRET", v), "set the token " + key("YOUR_SERVICE_API_KEY", v), "密钥\n" + key("TEST_APP_SECRET", v), "换一下口令\n\n" + key("LATEST_TOKEN", v), "| token |\n" + key("SAMPLE_API_KEY", v)]
+        one += ["ghp_" + "c3" * 18 + "\nX_API_KEY=" + "a1b2" * 8]
+        return one + ["\n".join(one), "\n".join(reversed(one))]
+
+    @staticmethod
+    def hits(pc, rules, text):
+        return {(m.string.count("\n", 0, m.start()) + 1, kind) for kind, m in pc.hunt(rules, text)}  # 项目名是在清洗过的那份上比的
+
+    @staticmethod
+    def rules(pc):
+        return [*pc.secrets(), ("不该公开的措辞", re.compile(pc.INSIDE))]
+
+    def test_固定样例上旧版命中的一处不少(self):
+        import public_check as pc
+        rules, texts = self.rules(pc), self.samples()
+        want = [{(int(x[:-1]), self.CODES[x[-1]]) for x in row.split()} for row in self.CAUGHT.split("|")]
+        self.assertEqual(len(texts), len(want))
+        for i, (text, caught) in enumerate(zip(texts, want)): self.assertEqual(caught - self.hits(pc, rules, text), set(), i)
+
+    def against(self, commit, path):
+        """path 这版规则（从家目录的同步仓库里取）跟现在的比：样例和公开的几处文件里，它命中的现在一处不少。"""
+        import public_check as pc
+        got = subprocess.run(["git", "--git-dir", str(SKILLS.parent / "data/repos/maxwell.git"), "show", f"{commit}:{path}"], capture_output=True, text=True)
+        if got.returncode: self.skipTest("旧版规则只在家目录的同步仓库里取得到")
+        script = pathlib.Path(tempfile.mkdtemp(dir=HOME)) / "old_check.py"; script.write_text(got.stdout)
+        spec = importlib.util.spec_from_file_location("old_check", script); old = importlib.util.module_from_spec(spec); spec.loader.exec_module(old)
+        before, now, seen = self.rules(old), self.rules(pc), 0
+        for text in [*self.samples(), *self.wrapped()]: self.assertEqual(self.hits(old, before, text) - self.hits(pc, now, text), set(), text)
+        for top in ("skills", "corpus", "data/checks"):
+            for f in sorted((SKILLS.parent / top).rglob("*")):
+                name = f.relative_to(SKILLS.parent).as_posix()
+                if not f.is_file() or f.is_symlink() or "__pycache__" in f.parts or pc.LOCKED.search(name) or pc.BINARY.search(name): continue
+                for _, text in pc.entry(name, 0, f.read_bytes):  # 超过上限的也读进来比
+                    if isinstance(text, pc.Unread): continue
+                    seen += 1
+                    self.assertEqual(self.hits(old, before, text) - self.hits(pc, now, text), set(), name)
+        self.assertGreater(seen, 50, "没比到几份，多半是路径不对")
+
+    @staticmethod
+    def wrapped():
+        """名字在上一行、值在下一行，和名字、值各种换行法。值现拼。"""
+        v = "9f3b7c2e1a4d8b60" * 2
+        forms = ("密码：\n{}", "密钥：\n{}", "token：\n{}", "API key:\n{}", "secret\n{}", "口令:\n{}", "令牌\n{}", "api_key\n{}", "Authorization: Bearer\n{}", "password:\n  {}", "secret:\n  {}", "token:\n\n{}", "secret:\n\"{}\"")
+        return [f.format(v) for f in forms]
+
+    def test_名字在上一行末尾_下一行空格分隔的整条赋值(self):
+        import public_check as pc
+        v = "9f3b7c2e1a4d8b60" * 2
+        for text in (f"sample token\nSAMPLE_SERVICE_TOKEN {v}", f"换下面这个 token\n示例 sample 密钥：{v}"): self.assertIn(2, {n for n, _ in self.hits(pc, self.rules(pc), text)}, text)
+
+    def test_换行写的值照认(self):
+        import public_check as pc
+        for text in self.wrapped(): self.assertTrue(self.hits(pc, self.rules(pc), text), text)
+
+    def test_家目录里的文件旧版命中的一处不少(self):
+        self.against("86c5556", "skills/influence/scripts/public_check.py")
+
+    def test_main现行规则命中的一处不少(self):
+        self.against("origin/main", "skills/influence/scripts/public_check.py")
+
+
+class Names(unittest.TestCase):
+    """公司项目名在仓库扫描里怎么认。名字全是现编的。"""
+    NOTE = "- 2026-01-01 现编的清单，公开词：Zorblat Tide Table（潮汐表）、Wicker（藤编）、Glim Kilns（制陶）。\n"
+
+    def setUp(self):
+        import public_check as pc
+        self.d = pathlib.Path(tempfile.mkdtemp(dir=HOME))
+        for name, body in (("NOTES", self.NOTE), ("TERMS", "某公司\n")):
+            f = self.d / {"NOTES": "private-notes.md", "TERMS": "private-terms.txt"}[name]; f.write_text(body); p = unittest.mock.patch.object(pc, name, f); p.start(); self.addCleanup(p.stop)
+
+    def found(self, text):
+        import public_check as pc
+        return list(pc.scan("a.md", text, pc.rules()))
+
+    def test_单个词的名字仓库扫描也查_大小写一致整词才算_不打印(self):
+        for s in ("Wicker", "跟Wicker有关", "Wicker's roadmap", "**Wicker**", "`Wicker`"):
+            got = self.found(s); self.assertEqual([h.split("  ")[1] for h in got], ["自己配的写法"], s); self.assertNotIn("Wicker", "".join(got))
+        for s in ("wicker 满天飞", "WICKER", "Wickerwork 出新版", "Wicker2"): self.assertEqual(self.found(s), [], s)
+
+    def test_复数_加粗_代码记号_零宽和全角都认(self):
+        for s in ("Zorblat Tide Tables", "Wickers", "Zorblat **Tide** Table", "`Zorblat` Tide Table", "Zorblat Ti\u200bde Table", "Zorblat_Tide_Table", "Ｗｉｃｋｅｒ", "Ｚｏｒｂｌａｔ　Ｔｉｄｅ　Ｔａｂｌｅ", "Glim Kiln", "Glim Kilns"):
+            got = self.found(f"前一行\n跟 {s} 有关"); self.assertEqual([(h.split("  ")[0], h.split("  ")[1]) for h in got], [("a.md:2", "自己配的写法")], s)
+
+    def test_本身以s结尾的单个词_不许少那个s(self):
+        import public_check as pc
+        pc.NOTES.write_text("- 公开词：Quarks（粒子）、Vane Mills（风车）。\n")
+        for s in ("Quarks", "Vane Mills", "Vane Mill"): self.assertEqual(len(self.found(s)), 1, s)  # 几个词的末词照旧可以不带 s
+        for s in ("一个 Quark 而已", "quarks"): self.assertEqual(self.found(s), [], s)
+
+    def test_笔记丢了_词表还在就停(self):
+        import public_check as pc
+        pc.NOTES.unlink()
+        with self.assertRaisesRegex(SystemExit, "private-notes"): pc.rules()
+        pc.TERMS.unlink(); self.assertEqual(pc.noted_names(), [], "两份都没有的是别人的克隆")
+
+
 class Scan(unittest.TestCase):
     def scan(self, text):
         d = pathlib.Path(tempfile.mkdtemp(dir=HOME))
@@ -944,6 +1084,39 @@ class Scan(unittest.TestCase):
                                 ("空的 PDF", self.PDF.format("").encode(), "没扫  PDF 里抽不出字"), ("Office", b"PK\x03\x04" + bytes(range(256)) * 9, "没扫  不是中英文的文本")):
             got = [h for t in pc.entry("a.bin", len(raw), lambda: raw) for h in pc.scan(*t, self.RULES) if "PDF 里面的图没看" not in h]; self.assertTrue(got and all(want in h for h in got), (name, got)); self.assertNotIn(key, str(got))
         for raw in ("普通中文，带一个 token 数 123。".encode(), "普通中文，全是干净的字。".encode("gbk"), "caf\u00e9".encode("latin-1") * 9): self.assertFalse([h for t in pc.entry("a", 1, lambda: raw) for h in pc.scan(*t, self.RULES) if "没扫" not in h], raw)
+
+    def test_GB18030解不开的照样扫得出_扫不了就点名(self):
+        import public_check as pc
+        key = "sk-ant-" + "a1" * 20; long = "这一段是中文正文，后面提到某公司。" * 3
+        found = lambda raw: [h for t in pc.entry("a.txt", len(raw), lambda: raw) for h in pc.scan(*t, self.RULES)]
+        for name, raw in (("一个坏字节", long.encode("gbk") + b"\xff" + long.encode("gbk")), ("开头就坏", b"\xff\xfe\xff" + long.encode("gbk")), ("半个汉字收尾", long.encode("gbk") + b"\xd6")):
+            got = found(raw); self.assertTrue(any("词表里的词" in h for h in got), (name, got)); self.assertTrue(any("没扫" in h and "GB18030" in h for h in got), (name, got))
+        got = found(b"abc " + key.encode() + b" \xff\x80 tail"); self.assertTrue(any("Anthropic" in h for h in got), got); self.assertTrue(any("没扫" in h for h in got), got); self.assertNotIn(key, str(got))
+
+    def test_自己配的写法_跳着走也不漏叠着的那一处(self):
+        import public_check as pc, random
+        def every(rx, text):  # 对照：每个起点都试一遍，比前面的多出字来才算一处
+            end, got = -1, []
+            for at in range(len(text) + 1):
+                if (m := rx.match(text, at)) and m.end() > end: end = m.end(); got.append(m.span())
+            return got
+        rnd = random.Random(7)
+        with unittest.mock.patch.object(pc, "LONGEST", 6):
+            for _ in range(300):
+                text = "".join(rnd.choice("abcdexy0-\n") for _ in range(rnd.randrange(1, 60)))
+                for pat in ("a.*b|aa", "ab|abcdefgh|b.{0,9}c", "a[ab]{2}", "c.{3,}d|d..e", "a+|b+c?", "[0-9]{2}-[0-9]{2}", "x|.{12}y", "(?:ab)*"):
+                    rx = re.compile(pat); got = {m.span() for _, m in pc.hunt([(pc.QUIET, rx)], text)}; want = every(rx, text)
+                    self.assertLessEqual({(a, b) for a, b in want if b - a <= 6}, got, (pat, text))  # 能放行长度的一处不漏
+                    self.assertEqual(any(b - a > 6 for a, b in want), any(b - a > 6 for a, b in got), (pat, text))  # 有超长的就一定报得出超长的
+
+    def test_二十万字的单行两秒内扫完_known里不存整行(self):
+        import public_check as pc, time
+        text = "x" * 100000 + " " + "甲方甲合同" * 20000
+        rs = [(pc.QUIET, re.compile(x)) for x in ("x[0-9a-z]*", "甲方[^\n]{0,4}合同", "甲方.*?合同")]  # 贪婪、定长、懒匹配各一条
+        known = set(); start = time.perf_counter(); got = list(pc.scan("a.txt", text, rs, known, 1)); took = time.perf_counter() - start
+        self.assertLess(took, 2, f"{took:.1f} 秒")
+        self.assertEqual(len([h for h in got if "（5 个字符" in h]), 20000)
+        self.assertTrue(all(len(v) < 100 for k in known for v in k if isinstance(v, (str, bytes))))
 
     RULES = [("词表里的词", re.compile("某公司"))]
     def setUp(self):
@@ -986,7 +1159,7 @@ class Scan(unittest.TestCase):
             for name, body in (("1-big.md", "某公司" + "字" * 100), ("2-small.md", "某公司")): (d / name).write_text(body)
             sh(d, "git", "add", "-A"); sh(d, "git", *self.WHO, "commit", "-qm", "y"); head = subprocess.run(["git", "-C", str(d), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.split()
             with unittest.mock.patch.object(pc, "BIG", 100): got = [h for t in pc.pushed(d, head) for h in pc.scan(*t, self.RULES)]
-            self.assertEqual([re.sub("@[0-9a-f]{9}|  blob [0-9a-f]{40}", "", h.split("，")[0]) for h in got], ["1-big.md  没扫  太大", "2-small.md:1  词表里的词  某公司"])
+            self.assertEqual([re.sub("@[0-9a-f]{9}|  blob [0-9a-f]{40}", "", h.split("，")[0]) for h in got], ["1-big.md  没扫  太大", "2-small.md:1  词表里的词  （3 个字符"])
 
     def test_要推的是零个或者有没提交的_不算扫过(self):
         with tempfile.TemporaryDirectory(dir=HOME) as d:
@@ -1014,7 +1187,7 @@ class Scan(unittest.TestCase):
 
     def test_每周巡查也看改过的Issue和留言_只给网址_没看成的下次接着看(self):
         d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); h, up, gh, asked = d / "home", d / "up", d / "bin/gh", d / "asked"
-        (h / "data").mkdir(parents=True); (h / "data/private-terms.txt").write_text("某公司\n"); up.mkdir(); sh(up, "git", "init", "-q", "-b", "main"); sh(up, "git", *self.WHO, "commit", "-qm", "x", "--allow-empty")
+        (h / "data").mkdir(parents=True); (h / "data/private-terms.txt").write_text("某公司\n"); (h / "data/private-notes.md").write_text(NOTE); up.mkdir(); sh(up, "git", "init", "-q", "-b", "main"); sh(up, "git", *self.WHO, "commit", "-qm", "x", "--allow-empty")
         gh.parent.mkdir(); gh.write_text(f"""#!{sys.executable}
 import json, os, sys
 open({str(asked)!r}, "a").write(json.dumps(sys.argv[1:]) + "\\n")
@@ -1054,6 +1227,13 @@ elif "/pulls/comments?" in path: say("https://g.example/pull/3#discussion_r4", "
         for text in ("SERVICE_API_KEY={}", "DB_PASSWORD: {}", "client_secret = '{}'", 'aws_secret_access_key = "{}"', "export MY_TOKEN={}", '"apiKey": "{}"', "Authorization: Bearer {}", '"x-api-key": "{}"', "password := `{}`", "os.getenv('API_TOKEN', '{}')", "--token={}", "<password>{}</password>", 'Secret("{}")', "webhook_url: {}"):
             for value in (v, w[:24], "3f2a9c1e-7b4d-4e8a-9d1c-" + "1234" * 3): got = hits(text.format(value)); self.assertTrue(got, (text, value[:4])); self.assertNotIn(value, str(got))
         for text in ('api_key = os.environ["MY_APP_2_KEY"]', "max_tokens: 1234567890123456", "secret: your-secret-goes-here-2026", "tokenizer_name=bert-base-multilingual-cased2", "access_key=settings.llm.provider_2.key_name", "password = correct-horse-battery-staple", f"SERVICE_API_KEY=example-{v}"): self.assertEqual(hits(text), [], text)
+
+    def test_名字在上一行末尾_下一行整条照样拦(self):
+        import public_check as pc
+        hits = lambda t: list(pc.scan("x", t, pc.secrets())); v = "9f3b7c2e1a4d8b60" * 2
+        for text in ("# integration test secret\nTEST_DB_PASSWORD={}", "latest token\nLATEST_API_KEY={}", "sample app secret\nSAMPLE_APP_SECRET={}", "set the token YOUR_SERVICE_API_KEY={}"):
+            self.assertTrue(any("名字像密钥的值" in h for h in hits(text.format(v))), text)
+        for text in ("换个密钥\n{}", "token\n\n{}"): self.assertTrue(hits(text.format(v)), "值写在下一行的照认")
 
     def test_密钥的另几种写法也认得(self):
         import public_check as pc
@@ -1098,7 +1278,7 @@ elif "/pulls/comments?" in path: say("https://g.example/pull/3#discussion_r4", "
 
     def test_巡查第一次跑_命令行退出码非0(self):
         d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); h, up, gh = d / "home", d / "up", d / "bin/gh"
-        (h / "data").mkdir(parents=True); (h / "data/private-terms.txt").write_text("某公司\n"); up.mkdir(); sh(up, "git", "init", "-q", "-b", "main"); sh(up, "git", *self.WHO, "commit", "-qm", "x", "--allow-empty")
+        (h / "data").mkdir(parents=True); (h / "data/private-terms.txt").write_text("某公司\n"); (h / "data/private-notes.md").write_text(NOTE); up.mkdir(); sh(up, "git", "init", "-q", "-b", "main"); sh(up, "git", *self.WHO, "commit", "-qm", "x", "--allow-empty")
         gh.parent.mkdir(); gh.write_text(f"""#!{sys.executable}
 import json, sys
 if any(x.startswith("users/") for x in sys.argv): print(json.dumps(["a", "file://{up}", False]))
@@ -2079,7 +2259,7 @@ class Brief(unittest.TestCase):
         box = pathlib.Path(tempfile.mkdtemp(dir=HOME)); raw, tmp = box / "horizon", box / "tmp"; raw.mkdir(); tmp.mkdir()
         outside = box / "outside.json"; outside.write_text(json.dumps({"nominations": [{"heuristic_name": "外面的", "engagement_by_source": {}, "sources": []}], "items": []}))
         (raw / "ok.json").write_text("[]"); (raw / "link.json").symlink_to(outside)
-        with unittest.mock.patch.object(brief, "RAW", raw), unittest.mock.patch.object(brief, "TMP", tmp):
+        with unittest.mock.patch.object(brief, "BOX", box), unittest.mock.patch.object(brief, "RAW", raw), unittest.mock.patch.object(brief, "TMP", tmp):
             for artifact, ok in ((raw / "ok.json", True), (outside, False), (raw / "link.json", False), (pathlib.Path("/dev/zero"), False)):
                 back = types.SimpleNamespace(returncode=0, stdout=json.dumps({"data": {"artifact": str(artifact)}}), stderr="")
                 with unittest.mock.patch.object(brief, "isolated", lambda *a, **k: back):
@@ -2112,7 +2292,22 @@ class Brief(unittest.TestCase):
             for py, k, why in (("outside", {}, "不在"), ("in-base", {"write": [d / "link"]}, "是软链")):
                 with unittest.mock.patch.object(brief, "PY", d / py), self.assertRaisesRegex(SystemExit, why): brief.isolated(["true"], 5, **k)
             with unittest.mock.patch.object(brief, "BOX", d / "link"), self.assertRaisesRegex(SystemExit, "是软链"): brief.isolated(["true"], 5)
+            for k in ("TMP", "RAW"):
+                with unittest.mock.patch.object(brief, k, d / "link"), self.assertRaisesRegex(SystemExit, "是软链", msg=k): brief.isolated(["true"], 5)
+            (d / "box2").mkdir(); (d / "box2/home").symlink_to(d / "else")
+            with unittest.mock.patch.object(brief, "BOX", d / "box2"), self.assertRaisesRegex(SystemExit, "是软链"): brief.isolated(["true"], 5)
         self.assertEqual((len(ran), list((d / "else").iterdir())), (2, []))
+
+    def test_工具跑完把目录换成软链_它给的文件不读(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)).resolve(); (d / "else/sub").mkdir(parents=True); (d / "else/sub/f.json").write_text("家里的文件")
+        (d / "box").mkdir(); (d / "box/tmp").symlink_to(d / "else")  # 工具对自己能写的目录有权限，跑的时候可以这么换
+        with unittest.mock.patch.object(brief, "BOX", d / "box"):
+            for root in (d / "box/tmp", d / "box/tmp/sub"):
+                with self.assertRaisesRegex(RuntimeError, "软链"): brief.theirs(root / ("f.json" if root.name == "sub" else "sub/f.json"), root)
+        (d / "box2").symlink_to(d / "else")
+        with unittest.mock.patch.object(brief, "BOX", d / "box2"), self.assertRaisesRegex(RuntimeError, "软链"): brief.theirs(d / "box2/sub/f.json", d / "box2/sub")
+        (d / "over").symlink_to(d); (d / "real/tmp").mkdir(parents=True); (d / "real/tmp/f.json").write_text("自己的")  # BOX 上面是软链不算事
+        with unittest.mock.patch.object(brief, "BOX", d / "over/real"): self.assertEqual(brief.theirs(d / "over/real/tmp/f.json", d / "over/real/tmp"), "自己的")
 
     def test_代理大小写都认_不接终端_超时整组停(self):
         d = pathlib.Path(tempfile.mkdtemp(dir=HOME)).resolve(); got = {}; stopped = []
