@@ -54,9 +54,9 @@ python3 skills/internalization/scripts/memo.py check '<那一行>'
 1. 先跑自检。`MEMORY.md` 超过 150 行或 25 KB 会点名，后面的可能读不到。
 2. `python3 skills/internalization/scripts/memo.py said --days 7` 列出你这一周亲口说过的话（聊天里打的字和事项上答的），逐句跟规矩对。
 3. `python3 skills/internalization/scripts/memo.py weekly` 列出总大小、路径失效、互相重复、超过 90 天没更新、太长的行、没人指向的专题和技能里对不上脚本的命令。
-4. 挑最要紧的，最多动三处，改了哪一处说一句，剩下的下周再说。你定过的、会放宽权限的只提不改。`SOUL.md` 和 `MEMORY.md` 合起来超过 15 KB 就减：只有一个技能用得上的行，挪进那个技能。
+4. 挑最要紧的，最多动三处，改了哪一处说一句，剩下的下周再说。你定过的、会放宽权限、多花钱或多公开东西的，只提不改。`SOUL.md` 和 `MEMORY.md` 合起来超过 15 KB 就减：只有一个技能用得上的行，挪进那个技能。
 
-过关是再跑一遍 `memo.py weekly`，总大小没涨。见 [weekly.md](../../../skills/internalization/references/weekly.md)。
+过关是再跑一遍 `memo.py weekly`：原来超了 15 KB 的比收之前小，没超的加完也没超。见 [weekly.md](../../../skills/internalization/references/weekly.md)。
 
 ## 为什么不用向量库
 
