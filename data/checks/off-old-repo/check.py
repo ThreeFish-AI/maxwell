@@ -8,8 +8,8 @@ import concurrent.futures as cf, ctypes, hashlib, json, os, pathlib, re, shutil,
 sys.dont_write_bytecode = True
 HERE = pathlib.Path(__file__).resolve().parent; HOME = HERE.parents[2]; WT = pathlib.Path.cwd(); USER = pathlib.Path.home(); PY = sys.executable
 OLD = HOME / "data/repos/negentropy"; OLD = OLD.resolve() if OLD.exists() else USER / "Documents/projects/aurelius/negentropy"
-SPACES = USER / "orca/workspaces/negentropy"; VENV = SPACES / "converter-mineru/apps/negentropy-perceives/.venv"  # 借来转换的环境，只读
-REAL = pathlib.Path(os.environ.get("MAXWELL_PERCEIVES_ENV") or USER / ".local/share/attention/perceives").expanduser()
+SPACES = USER / "orca/workspaces/negentropy"
+REAL = pathlib.Path(os.environ.get("MAXWELL_PERCEIVES_ENV") or USER / ".local/share/attention/perceives").expanduser(); VENV = REAL / ".venv"  # 转换的环境，只读
 BASE = os.environ.get("BASE") or "origin/main"
 NODE = [str(p) for p in sorted((USER / ".nvm/versions/node").glob("v24.*/bin"))[-1:]]
 PATH = ":".join([f"{USER}/.local/bin", *NODE, "/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"])
