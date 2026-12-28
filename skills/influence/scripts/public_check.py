@@ -155,7 +155,7 @@ def named(rx, views):
     third, fourth = list(rx[1].finditer(unlinked)), list(rx[1].finditer(other))
     if fourth and (second or third):  # 第四份跟前两份报过的有一个字重着，就是同一处。都换回 level(text) 里的位置来比
         flat = level(text); half, h = drop(LINK, flat); o, b, u = drop(MARK, half)[1], drop(MARK, flat)[1], drop(LINK, bare)[1]
-        span = lambda m, back: range(back(m.start()), back(m.end() - 1) + 1)
+        span = lambda m, back: {back(i) for i in range(m.start(), m.end())}
         had = {i for ms, back in ((second, b), (third, lambda i: b(u(i)))) for m in ms for i in span(m, back)}
         fourth = [m for m in fourth if had.isdisjoint(span(m, lambda i: h(o(i))))]
     return first + second + third + fourth

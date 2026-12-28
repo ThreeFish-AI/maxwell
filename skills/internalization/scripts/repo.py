@@ -33,7 +33,7 @@ data/、memory/、MEMORY.md 另过一道清点名单 LIST（每行「blob 号<Ta
 
 接在哪：上次推的分支还没合就接着它（它得还指着上次推的提交或在它后面，没有已关已合的 PR），不然接开着的同步 PR 或 main。
 push 之前 main 必须就是拿回家过的那个，不是就停下让先 pull。拿回家过的 main 只有 pull 能往前挪，而且只挪到逐个文件核对过的提交（main 被倒回时 saw 让它退到分叉点）。
-分支上别人改没改，从我们上次推的提交（saw 认过的从认过的那个）比到分支现在的头：改过、删掉、撤回的都算，家里不一样就停。
+分支上别人改没改，从我们最后看过的提交（上次推的、saw 认过的、push 时跟家里一样没有要推的）比到分支现在的头：改过、删掉、撤回的都算，家里不一样就停。
 pull 跟 git 找合并基一样定基线：家里最后认过的提交里进了 main 的那一截（见 baseline()）。扣下、没点头期间别人改过的文件记成这一版没拿过，家里不一样就先 pull。
 远端被倒回、分支没了、PR 关掉没合，停下来让主人看，看过用 saw 认。push、pull、saw 同一时间只跑一个。
 """
@@ -83,7 +83,7 @@ OKABLE = re.compile(rf":\d+  {public_check.QUIET}  （[^（）]*）  blob [0-9a-
 def git(*args, ok=(0,), feed=None, raw=False, literal=True, **env):
     """工作目录就是家目录，但从不 checkout：这里只读家里的文件，写家里只有 pull 一处。"""
     r = subprocess.run(["git", "--git-dir", str(home.HOME / "data/repos/maxwell.git"), "--work-tree", str(home.HOME), *(["--literal-pathspecs"] if literal else []), *args], input=feed, capture_output=True, env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **ME, **env})
-    if r.returncode not in ok: sys.exit(f"git {args[0]} 失败，停：" + "\n".join(shown(r.stderr.decode(errors="replace").strip()[-400:].splitlines())))  # 报错里会带文件名
+    if r.returncode not in ok: sys.exit(f"git {args[0]} 失败，停：" + "\n".join(shown(r.stderr.decode(errors="replace").strip().splitlines()))[-400:])  # 报错里会带文件名
     return r.stdout if raw else r.stdout.decode(errors="replace").strip()
 
 
@@ -548,6 +548,12 @@ def save(st):
     part.write_text(json.dumps({"to": st.to, "acked": st.acked, "have": sorted(st.have), "pending": st.pending, "behind": sorted(st.behind)})); part.replace(home.HOME / NOTE)
 
 
+def met(st, branch, at):
+    """branch 上到 at 为止都看过了，别人又改没改从 at 比起。推过的还没拿回家时分支名不换，pull 定基线要用。"""
+    if not st.head and st.to != branch: st.to, st.acked = branch, 0
+    st.seen = at
+
+
 def head_of(pr, branch):
     """合掉或关掉的 PR 当时的分支头。本机没有就按 PR 号取，取不到就停，不猜。"""
     head, number = pr[2], pr[3]
@@ -559,37 +565,41 @@ def head_of(pr, branch):
 def baseline(st, main):
     """pull 三方比用的基线，跟 git 找合并基一个道理。回 (名字 → (模式, blob 号), 拿不准的名字)。
 
-    顶：家里最后认过的提交（saw 认过的，没有就是上次推的）里已经进了 main 的那一截，合并提交和压成一个提交合的都算。
+    顶：家里最后看过的提交（见 met()，没有就是上次推的）里已经进了 main 的那一截，合并提交和压成一个提交合的都算。
     顶和上次拿回家的 main 分叉以后：main 没动过的文件用顶那一版，动过的用拿回家过的那一版（两边都动过的，那时家里对过一次）。
     拿不准的两种：我们在分支上改过、分支合掉以后 main 上又不是那一版的（倒回以后才合、解冲突时去掉了、正好在我们推上去之前合掉，分不出是哪种）；
     合掉的 PR 在认过的提交后面又动过它、main 上现在又是认过的那一版的。拿不准又跟基线不一样（家里动过）的，只要跟 main 不一样就要主人定。"""
     old, tip = entries(st.base), st.seen or st.head
     if not (tip and st.base): return old, set()
-    top, after, rewritten = git("merge-base", tip, main, ok=(0, 1)) or st.base, [], False
+    top, after, cut = git("merge-base", tip, main, ok=(0, 1)) or st.base, [], []
     for pr in states(st.to) if st.to else []:
         if pr[0] != "MERGED" or not ancestor(pr[1], main): continue
         head = head_of(pr, st.to)
         if ancestor(tip, head): top = tip; after.append(head)
         else:
-            rewritten = True  # 分支倒回过、改写过，或者正好在我们推上去之前合掉
-            if ancestor(head, tip) and not ancestor(head, top): top = head
+            cut.append(head)  # 分支倒回过、改写过，或者正好在我们推上去之前合掉
+            if (both := git("merge-base", head, tip, ok=(0, 1))) and not ancestor(both, top): top = both
     fork, new = entries(git("merge-base", top, st.base, ok=(0, 1))), entries(top)
     names = old.keys() | new.keys()
     base = {n: v for n in names if (v := new.get(n) if old.get(n) == fork.get(n) else old.get(n))}
     now, mine = entries(main), entries(tip)
     gone = lambda a, b: {n for n in a.keys() | b.keys() if a.get(n) != b.get(n) != now.get(n)}  # a 到 b 是我们改的，main 上现在又不是 b
-    unsure = {n for head in after for n in changed(tip, head) if n in names and now.get(n) == mine.get(n)} | gone(fork, new)
-    if rewritten: unsure |= gone(entries(git("merge-base", tip, st.base, ok=(0, 1))), mine)
+    unsure = {n for head in after for n in changed(tip, head) if now.get(n) == mine.get(n)} | gone(fork, new)
+    if cut: unsure |= gone(entries(git("merge-base", tip, st.base, ok=(0, 1))), mine) | {n for h in cut for n in changed(h, tip) if now.get(n) != mine.get(n)}  # 后半：我们改了又撤回的，净差是零
     return base, unsure
 
 
+def since(st, at):
+    """分支上我们最后看过的提交，没有就从拿回家的 main 跟它分叉的地方算起。"""
+    return st.seen or st.head or st.base and git("merge-base", st.base, at, ok=(0, 1))
+
+
 def theirs_on(st, at):
-    """分支上别人改过的：名字 → (模式, blob 号)，删掉的是 None。从我们上次推的提交（saw 认过的从认过的那个）比到分支现在的头，删掉、撤回的都算；
+    """分支上别人改过的：名字 → (模式, blob 号)，删掉的是 None。从我们最后看过的提交（见 met()，没有就是上次推的）比到分支现在的头，删掉、撤回的都算；
     跟着拿回家的 main 合进去的不算；我们在分支上改过、合的时候换成 main 那一版的，是把我们的去掉了，算。"""
-    since = st.seen or st.head or st.base and git("merge-base", st.base, at, ok=(0, 1))
-    fork = st.base and since and git("merge-base", st.base, since, ok=(0, 1))
-    old, mine, now, ok = entries(fork), entries(since), entries(st.base), approved()
-    return {n: v for n, v in changed(since, at).items() if not (v == now.get(n) and mine.get(n) == old.get(n)) and not passive(n, ok)}
+    last = since(st, at); fork = st.base and last and git("merge-base", st.base, last, ok=(0, 1))
+    old, mine, now, ok = entries(fork), entries(last), entries(st.base), approved()
+    return {n: v for n, v in changed(last, at).items() if not (v == now.get(n) and mine.get(n) == old.get(n)) and not passive(n, ok)}
 
 
 def lost_on(st, at):
@@ -740,7 +750,11 @@ def push(why, names=()):
     if not why.strip(): sys.exit("--why 是空的，停")
     how = rulebook()  # 扫之前记下，中途改了规则下次就全部重扫
     got = look(why, names, pushing=True)
-    if not got.go: return got.bad
+    if not got.go:
+        if got.branch and not got.bad:
+            ok = approved()  # 家里跟分支一样就算看过，分支以后被倒回去才认得出；没点头的语料不比，别人改过就先不记
+            if not any(passive(n, ok) for n in changed(since(got.st, got.at), got.at)): met(got.st, got.branch, got.at); save(got.st)
+        return got.bad
     if broke := clone(got.new): print(f"先别推：导出的树照 README 跑不通：{broke}"); return 1
     day = f"rules/{dt.date.today()}"; taken = set(git("for-each-ref", "--format=%(refname:lstrip=3)", "refs/remotes/origin").splitlines())
     to = "main" if not got.at else got.branch or next(n for n in [day, *(f"{day}-{i}" for i in range(2, 99))] if n not in taken and not states(n))  # 开过 PR 的名字不再用
@@ -794,7 +808,7 @@ def saw(commit, mine=()):
         here = hashed([n for n in gone if (home.HOME / n).is_file() and not linked(n)])
         if still := sorted(n for n, v in here.items() if v == gone[n]): print("main 撤掉的这些版本家里还留着，下次 push 会再带上去，不想公开的先改掉：\n" + "\n".join(f"  {public_check.safe(n)}" for n in still[:40]))
     st.main = main
-    if c == tip: st.seen, st.to = c, st.to or got.branch
+    if c == tip: met(st, got.branch, c)
     if st.head:
         there, prs = remote(st.to), states(st.to) if st.to else []
         if merged_in(prs, main): pass  # 合掉了的留着，pull 定基线要用
