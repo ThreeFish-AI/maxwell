@@ -1,6 +1,6 @@
 """逐页核对 PDF 和转出来的 Markdown：哪一页、哪一段的正文没转出来，哪张图、哪张表丢了，能补的补上。
 
-  pdfcheck.py <文件夹>            里面要有 source.pdf、doc.md，图在 assets/fig_p<页码>_*.png
+  pdfcheck.py <文件夹>            里面要有 source.pdf、doc.md，图在 assets/fig_p<页码>_*.png。当前目录没有这个文件夹就从家目录算起
   pdfcheck.py <文件夹> --patch    缺的页和段落原样补到 doc.md 末尾，丢的图表把那一整页存成图片贴在题注后面，再核对一遍
   pdfcheck.py <文件夹> -v         列出每一页的命中率
   pdfcheck.py <文件夹> --pages 11-16   只看这几页，有一页不过或阅读顺序乱了就退出 1，不改 doc.md（source.txt 没有或比 PDF 旧时会现抽一份写进文件夹）。改转换程序时拿它当验收
@@ -9,7 +9,7 @@ import bisect, collections, concurrent.futures as cf, datetime as dt, json, path
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "perception/scripts"))
 sys.dont_write_bytecode = True
-from kb import pdf_pages, poppler, scanned, shingles, tokens, untag
+from kb import from_home, pdf_pages, poppler, scanned, shingles, tokens, untag
 
 GONE, DOUBT = 0.30, 0.55  # 连续 8 词的命中率：低于前者可能缺页，两者之间要人看
 NAMES = {"图": r"Figure|FIGURE|Fig\.?|图", "表": r"Table|TABLE|表"}
@@ -224,13 +224,14 @@ def gate(folder, first, last):
 
 
 if __name__ == "__main__":
+    folder = from_home(sys.argv[1])
     if "--pages" in sys.argv:
         first, last = (int(n) for n in (sys.argv[sys.argv.index("--pages") + 1].split("-") * 2)[:2])
-        bad, tidy = gate(sys.argv[1], first, last)
+        bad, tidy = gate(folder, first, last)
         for n, rate, _, state, lost, parts in bad: print(f"第 {n} 页：{state}，命中率 {rate:.2f}{'，丢 ' + '、'.join(lost) if lost else ''}{f'，缺 {len(parts)} 段' if parts else ''}")
         print(f"第 {first} 到 {last} 页：{last - first + 1 - len(bad)} 页过，{len(bad)} 页不过，阅读顺序 {tidy:.2f}{'（低于 0.85，多半串了栏）' if tidy < 0.85 else ''}")
         sys.exit(1 if bad or tidy < 0.85 else 0)
-    folder, rows = sys.argv[1], check(sys.argv[1])
+    rows = check(folder)
     if "--patch" in sys.argv[2:]:
         gone, part, pics = *patch(folder, rows), photo(folder, rows)
         print(f"整页补了 {len(gone)} 页：{gone}；补段落的有 {len(part)} 页：{part}；存成整页图片的图表 {len(pics)} 张" if gone or part or pics else "没有要补的")

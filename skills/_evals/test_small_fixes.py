@@ -1005,6 +1005,22 @@ def tiny_pdf(*lines):
     return paged_pdf(lines)
 
 
+class Elsewhere(unittest.TestCase):
+    """命令里写相对路径，当前目录没有就从家目录算起。"""
+
+    def test_kb_cite_和_pdfcheck_在别的目录也能跑(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); home, own, empty = d / "home", d / "own", d / "empty"; empty.mkdir()
+        for root, fact, n in ((home, 4217, 2), (own, 4219, 3)):  # 两边内容不一样，看得出读的是哪份
+            pages = [f"page {i} of a made up paper about nothing at all" for i in range(1, n + 1)]
+            write(root, {"data/drafts/x.md": f"这份记了 {fact} 件事。\n", "data/staging/paper/source.pdf": "%PDF-made-up", "data/staging/paper/doc.md": "\n\n".join(pages) + "\n", "data/staging/paper/source.txt": "\f".join(pages) + "\f"})
+        run = lambda cwd, *a: subprocess.run([sys.executable, "-I", "-B", *map(str, a)], cwd=cwd, env={**os.environ, "MAXWELL_HOME": str(home)}, capture_output=True, text=True)
+        kb, check = SKILLS / "perception/scripts/kb.py", SKILLS / "internalization/scripts/pdfcheck.py"
+        self.assertEqual(run(empty, kb, "index").returncode, 0)
+        for cwd, fact, n in ((empty, 4217, 2), (own, 4219, 3)):
+            for args, said in (((kb, "cite", "data/drafts/x.md"), f"记了 {fact} 件事"), ((check, "data/staging/paper"), f"paper：{n} 页"), ((check, "data/staging/paper", "--pages", f"1-{n}"), f"第 1 到 {n} 页：{n} 页过")):
+                r = run(cwd, *args); self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertIn(said, r.stdout + r.stderr)
+
+
 class Poppler(unittest.TestCase):
     """打开外来 PDF 的程序只拿 PATH 和 LANG。"""
 
