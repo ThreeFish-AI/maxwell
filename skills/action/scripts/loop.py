@@ -14,6 +14,7 @@
 
 基线认远端的：--base 写 远端/分支 或推上去了的提交号，judge 每次问远端，本机的标签、跟踪引用和 replace 不算数。仓库没有远端的照本机。
 工作分支要包含契约记的基线提交。达标只认提交了的内容。验收命令里点名的文件总是护上，--open 写到这个文件本身才放开。
+验收命令里不写注释，要写就放进脚本。
 """
 import argparse, contextlib, datetime as dt, fcntl, fnmatch, glob, hashlib, json, os, pathlib, posixpath, re, shlex, subprocess, sys, tempfile
 
@@ -209,24 +210,27 @@ def globbed(pattern, tree):
 
 
 SEPS = "();<>|&\n"  # 命令里的操作符
+VAR = r"\$(?:\w+|\{[^{}]*\}|$)"
+
+
+REMARK = re.compile(r"""(\\.|'[^']*'|"(?:\\.|[^"\\])*")|(?<![^\s;&|()<>])#[^\n]*""", re.S)  # 引号里的整段，或者一条注释
+
+
+def joined(text):
+    """续行接上，$(pwd) 换成 $PWD。"""
+    return re.sub(r"\$\(pwd\)|`pwd`", "$PWD", re.sub(r"\\\n", "", text))
 
 
 def words(text):
-    """照 shell 去掉引号切开，操作符单列；注释里的词也算点名，宁可多护。
-    引号不成对，又没有 $(、${、反引号、反斜杠的，多半是注释里有撇号：剥掉注释再切一次。还切不动抛 ValueError。"""
-    def split(t):
-        lex = shlex.shlex(t, posix=True, punctuation_chars=SEPS)
-        lex.whitespace, lex.whitespace_split, lex.commenters = " \t\r", True, ""
-        return list(lex)
-    try: return split(text)
-    except ValueError:
-        if any(x in text for x in ("$(", "${", "`", "\\")): raise  # 引号套得进几层、# 有没有被转义，这时认不准哪个是注释
-        return split(re.sub(r"""(\\.|'[^']*'|"(?:\\.|[^"\\])*")|(?<![^\s;&|()<>])#[^\n]*""", lambda m: m[1] or "", text, flags=re.S))
+    """照 shell 去掉引号切开，操作符单列。引号不成对的抛 ValueError。"""
+    lex = shlex.shlex(joined(text), posix=True, punctuation_chars=SEPS)
+    lex.whitespace, lex.whitespace_split, lex.commenters = " \t\r", True, ""
+    return list(lex)
 
 
 def inner(word):
     """引号里又是一段命令（bash -c '...'）的，回切开的词；不是的回 None。"""
-    try: got = words(word)
+    try: got = words(REMARK.sub(lambda m: m[1] or "", word))
     except ValueError: return None
     return got if got != [word] else None
 
@@ -236,6 +240,34 @@ def flat(tokens):
     for t in tokens:
         yield t
         yield from flat(() if os.path.exists(t) else inner(t) or ())
+
+
+def spelled(check, tree, place):
+    """名字原样写在命令里的仓库文件。不看它在哪一句、哪层引号里，cd 到哪了也不管：mentions 按 shell 读，读错了靠这一层兜底。
+    同名的挑写出来的目录对得上最多的。只写了名字的，留下目录名都在命令里出现过的；一个都没有，或者命令里有变量、通配、find、xargs，就全算。"""
+    text = re.sub(r"(\S*)\{([^{}\s]*,[^{}\s]*)\}(\S*)", lambda m: " ".join(m[1] + x + m[3] for x in m[2].split(",")), joined(check))
+    loose, got, by = re.search(r"[$`*?]|\b(?:find|xargs)\b", check), set(), {}
+    for f in tree: by.setdefault(f.rsplit("/", 1)[-1], set()).add(f)
+    for t in {text, re.sub(r"['\"\\]", "", text)}:
+        seen = set(re.split(r"[\s'\"=:;|&()<>`/\\]+", t))
+        for base in (b for b in by if b in t):
+            for m in re.finditer(rf"((?:(?<![^\s'\"=:;|&(<>])/)?(?:[^\s'\"=:;|&()<>`/]*/)*)(?<![\w.-]){re.escape(base)}(?![\w-]|\.\w)", t):
+                if m[1].startswith("/") and os.path.exists(m[0]) and not place(m[0]): continue  # 仓库外面真有的那个文件
+                at = m[1].split("/")[-2::-1]
+                tail = {f: len(os.path.commonprefix([f.split("/")[-2::-1], at])) for f in by[base]}
+                same = {f for f in tail if tail[f] == max(tail.values())}
+                got |= not loose and {f for f in same if seen.issuperset(f.split("/")[:-1])} or same
+    return got
+
+
+def abroad(check):
+    """命令里写了绝对路径、又真有的文件。带空格、套着几层引号的照样认：从斜杠往后一个词一个词地接，磁盘上有就算。"""
+    got, text = set(), re.sub(r"(?<![\w.}/-])(?:~|\$HOME|\$\{HOME\})(?=/)", lambda m: os.path.expanduser("~"), joined(check))
+    for t in {text, re.sub(r"['\"\\]", "", text)}:
+        for m in re.finditer(r"(?<![\w.}/-])/(?=[^\s/])", t):
+            ends = [e.start() for e in re.finditer(r"[\s'\"=:;|&()<>`]|$", t[m.start():m.start() + 1024])][:40]
+            got |= {w for e in ends if os.path.isfile(w := t[m.start():m.start() + e])}
+    return got
 
 
 def mentions(check, repo, tree):
@@ -252,12 +284,12 @@ def mentions(check, repo, tree):
         got = posixpath.normpath(posixpath.join(base, word))
         return None if got in (".", "..") or got.startswith("../") else got
     files, named, went = set(), {}, {}
-    here, stack, back, take = "", [], None, ""
+    here, was, stack, dirs, back, take = "", "", [], [], None, ""
     def there(w):
         """这个词本身就是仓库里的文件或目录，引号里带空格的路径靠它认。"""
         return any((p := place(b, w.split("::")[0])) and (p in tree or p in below) for b in (here, ""))
     def read_words(tokens):
-        nonlocal here, back, take
+        nonlocal here, was, back, take
         for w in tokens:
             if set(w) <= set(SEPS):
                 if set(w) & set(";&|()\n"):  # 一句完了；单是重定向的不算
@@ -266,17 +298,22 @@ def mentions(check, repo, tree):
                         if ch == "(": stack.append(here)
                         elif ch == ")" and stack: here = stack.pop()
                     take = ""
-            elif not there(w) and "=" in w: read_words([x for x in w.split("=", 1) if x])
             elif not there(w) and (sub := inner(w)): read_words(sub)
+            elif not there(w) and "=" in w: read_words([x for x in w.split("=", 1) if x])
             elif w in ("cd", "pushd", "-C", "--directory", "--dir", "--prefix", "--cwd"): take = w
+            elif w == "popd": here, was = dirs.pop() if dirs else "", here
+            elif w == "-" and take == "cd": here, was, take = was, here, ""
             elif w.startswith("-"): continue
             elif take:
                 if take.startswith("-") and back is None: back = here
+                elif take == "pushd": dirs.append(here)
+                if not take.startswith("-"): was = here
                 if here: went[here] = True  # 又往下进了一层
                 here, take = place(here, w) or "", ""
                 if here in below: went.setdefault(here, False)
             else:
-                word = w.split("::")[0]
+                word = re.sub(r"^\$\{?PWD\}?/", lambda m: f"{repo}/", w.split("::")[0])
+                if re.search(r"\w", bare := re.sub(VAR, "", word)) and bare != word: word = re.sub(VAR, "*", word)  # 变量拼出来的路径，变量当通配
                 dotted = word.split(".") if re.fullmatch(r"[A-Za-z_]\w*(\.\w+)+", word) else []  # python -m unittest tests.test_x
                 tries = [word, *("/".join(dotted[:i]) + ".py" for i in range(len(dotted), 0, -1))]
                 for base, x in ((base, x) for base in dict.fromkeys((here, "")) for x in tries):
@@ -287,6 +324,7 @@ def mentions(check, repo, tree):
                     if base: went[base] = True
                     break
     read_words(words(check))
+    files |= spelled(check, tree, lambda w: place("", w))
     named.update({d: below[d] for d, used in went.items() if not used and d in below})
     return files, named
 
@@ -299,12 +337,13 @@ def new(a):
         raise SystemExit(f"{a.name} 已经有了，换个名字")
     base, remote = baseline(repo, a.base)
     tree = set(filter(None, git(repo, "ls-tree", "-r", "-z", "--name-only", base).split("\0")))
+    if any(m[1] is None for m in REMARK.finditer(a.check)): raise SystemExit("验收命令里有注释（# 开头的词；套两层引号或转义空格后面的也按注释算），里面的 cd、撇号会让后面的命令读错。去掉注释，或者写成脚本，命令只跑它")
     try: said = list(flat(words(a.check)))
     except ValueError as e: raise SystemExit(f"验收命令的引号不成对，读不出点名了哪些文件：{e}")
     far = [p for p in a.protect if p.startswith("/")]
     near = [p for p in a.protect if not p.startswith("/")]
     # 命令里写了绝对路径的文件，只记我们自己放的：家目录、临时目录和仓库外的脚本，不记系统程序
-    ours = [w for t in said for w in (t, *t.split("=")) if os.path.exists(w) and (w.startswith(str(HOME)) or (w.startswith("/") and pathlib.Path(w).suffix))]  # 整段命令当路径查会超长，先看在不在
+    ours = [w for w in sorted({*abroad(a.check), *(w for t in said for w in (t, *t.split("=")) if os.path.exists(w))}) if w.startswith(str(HOME)) or (w.startswith("/") and pathlib.Path(w).suffix)]  # 整段命令当路径查会超长，先看在不在
     outer = outside(far + ours)
     empty = [p for p in near if not any(match(t, [p]) for t in tree)] + [p for p in far if not outside([p])]
     if empty:
@@ -444,6 +483,9 @@ def ignored(wt):
         return {n for n in got if not QUIET.intersection(n.split("/")[:-1]) and not n.startswith(venvs)}
     every = names("--exclude-standard")
     dirs = [n for n in git(wt, *SEE, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory").split("\0") if n.endswith("/")]
+    if rest := {n[:n.rfind("/") + 1] for n in every if "/" in n and not n.startswith(tuple(dirs))}:  # 里面夹着受 Git 管的文件的目录 git 不整个报：往里放新文件也被忽略的算忽略目录
+        got = git(wt, "-c", "core.fsmonitor=false", "check-ignore", "--no-index", "-z", "--stdin", feed="".join(d + "__probe__\0" for d in rest), check=False).split("\0")
+        dirs += sorted((d.removesuffix("__probe__") for d in got if d), key=len, reverse=True)  # 深的在前：按文件所在的目录折
     return every, every - names("--exclude-per-directory=.gitignore"), dirs
 
 
