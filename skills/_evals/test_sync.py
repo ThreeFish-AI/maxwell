@@ -136,8 +136,11 @@ class Sync(unittest.TestCase):
     def open(self, branch):
         self.prs[branch] = [("OPEN", "")]
 
-    def merge(self, branch, squash=False):
+    SQUASH = False  # 没指明怎么合的用例按这个合
+
+    def merge(self, branch, squash=None):
         """在 GitHub 上合一个 PR。"""
+        squash = self.SQUASH if squash is None else squash
         env = {**os.environ, "GIT_AUTHOR_NAME": "o", "GIT_AUTHOR_EMAIL": "o@x.y", "GIT_COMMITTER_NAME": "o", "GIT_COMMITTER_EMAIL": "o@x.y"}
         git = lambda *a: subprocess.run(["git", "--git-dir", str(self.up), *a], check=True, capture_output=True, text=True, env=env).stdout.strip()
         tree = git("merge-tree", "--write-tree", "main", branch).split("\n")[0]
@@ -631,6 +634,10 @@ class Kept(Sync):
         new = next(b for b in self.branches() if b != branch); self.assertNotIn(bad, self.bare("rev-list", new).split())
 
 
+class KeptSquashed(Kept):
+    SQUASH = True
+
+
 class Slips(Sync):
     """推送前那几道关的缺口。"""
     def test_说明是空的就停_什么都不推(self):
@@ -836,6 +843,69 @@ class Names(Sync):
             with self.subTest(n[:20]):
                 self.put(n, "正文"); why = self.stop(self.push("docs"), "扫到不该公开的", "文件名 ").split("先别推：扫到", 1)[1].split("先别推：")[0].split("data、memory")[0]
                 self.assertNotIn(bad, why); self.assertNotIn(bad.lower(), why.lower()); (self.h / n).unlink()
+
+
+class Exits(Sync):
+    """停下以后照打出来的出路走到合进 main，再核 main 上是什么：合并提交、压成一个提交各走一遍。"""
+
+    def both(self, case):
+        for squash in (False, True):
+            with self.subTest(squash=squash): self.setUp(); case(squash)
+
+    def land(self, squash, *named, old=()):
+        """接着推一次、合进 main。old 是这以前就在、不算这次的分支。"""
+        old = set(old or self.branches()); self.put("MEMORY.md", "收尾记的"); self.ok(self.push("MEMORY.md", *named))
+        to = next((b for b in self.branches() if b not in old), None) or next(b for b in self.branches() if self.show(b, "MEMORY.md") == "收尾记的")
+        self.merge(to, squash); self.assertEqual(self.show("main", "MEMORY.md"), "收尾记的"); return to
+
+    def test_扫到和扣下过一字不差_改掉或拿走以后推上去的不带它(self):
+        def case(squash):
+            self.settled(); self.put("docs/n.md", "钥匙 " + KEY); self.stop(self.push("docs/n.md"), "扫到不该公开"); self.put("docs/n.md", "钥匙不写进来")
+            self.land(squash, "docs/n.md"); self.assertEqual(self.show("main", "docs/n.md"), "钥匙不写进来"); self.ok(self.pull())
+            self.put("data/reports/s.md", "这一份扣下的，写得够长一点。"); self.put("data/private-hold.json", '{"data/reports/s.md": "不给看"}'); self.put("docs/c.md", "这一份扣下的，写得够长一点。")
+            self.stop(self.push("docs/c.md"), "一字不差", "docs/c.md"); (self.h / "docs/c.md").unlink()
+            self.land(squash, old=self.branches()); self.assertEqual({"docs/c.md", "data/reports/s.md"} & self.names(), set())
+        self.both(case)
+
+    def test_清点名单_名单里找不到_没点名_反斜杠_照提示办完合进main(self):
+        def case(squash):
+            (self.h / LIST).unlink(missing_ok=True); self.put("data/drafts/a.md", "稿"); self.stop(self.push(), "清点名单"); self.releasable(); self.put("data/drafts/a.md", "稿改了"); self.stop(self.push(), "清点以后改过")
+            self.releasable(); self.ok(self.push()); self.assertEqual(self.show("main", "data/drafts/a.md"), "稿改了")
+            self.put("data/private-hold.json", '{"docs/no.md": "扣"}'); self.put("docs/b\\c.md", "x"); self.put("docs/new.md", "新")
+            self.stop(self.push("docs"), "找不到", "拿不回来"); self.put("data/private-hold.json", "{}"); (self.h / "docs/b\\c.md").rename(self.h / "docs/bc.md")
+            self.stop(self.push(), "--new"); self.land(squash, "docs/new.md", "docs/bc.md"); self.assertEqual((self.show("main", "docs/new.md"), self.show("main", "docs/bc.md")), ("新", "x"))
+        self.both(case)
+
+    def test_main上有写不进家里的东西_main改好以后拿回家接着推(self):
+        def case(squash):
+            base = self.settled()
+            for files, modes, why in (({"docs/l": "x"}, {"docs/l": "120000"}, "软链"), ({"docs/A.md": "1", "docs/a.md": "2"}, {}, "撞名"), ({".git/x": "1"}, {}, "不该有的路径")):
+                if why == "不该有的路径":
+                    index = self.d / "bad.index"; env = {**os.environ, "GIT_INDEX_FILE": str(index)}
+                    git = lambda *a, **k: subprocess.run(["git", "--git-dir", str(self.up), *a], check=True, capture_output=True, text=True, env=env, **k).stdout.strip()
+                    blob = git("hash-object", "-w", "--stdin", input="1"); inner = git("mktree", input=f"100644 blob {blob}\tx\n"); root = git("mktree", input=git("ls-tree", self.head()) + f"\n040000 tree {inner}\t..\n")
+                    env.update(GIT_AUTHOR_NAME="o", GIT_AUTHOR_EMAIL="o@x.y", GIT_COMMITTER_NAME="o", GIT_COMMITTER_EMAIL="o@x.y"); git("update-ref", "refs/heads/main", git("commit-tree", root, "-p", self.head(), "-m", "bad"))
+                else: self.commit("main", files, modes=modes, on=self.head())
+                self.stop(self.pull(), "一个都没写", why)
+                index = self.d / "fix.index"; env = {**os.environ, "GIT_INDEX_FILE": str(index), "GIT_AUTHOR_NAME": "o", "GIT_AUTHOR_EMAIL": "o@x.y", "GIT_COMMITTER_NAME": "o", "GIT_COMMITTER_EMAIL": "o@x.y"}
+                git = lambda *a: subprocess.run(["git", "--git-dir", str(self.up), *a], check=True, capture_output=True, text=True, env=env).stdout.strip()
+                git("read-tree", base); git("update-ref", "refs/heads/main", git("commit-tree", git("write-tree"), "-p", self.head(), "-m", "fix"))
+                self.ok(self.pull())
+            self.put("SOUL.md", "乙"); self.land(squash); self.assertEqual(self.show("main", "SOUL.md"), "乙")
+        self.both(case)
+
+    def test_main倒回和PR关了_分支没了和倒回_saw认了接着推_合进main(self):
+        def case(squash):
+            base = self.settled(); self.commit("main", {"docs/gone.md": "撤掉的"}, on=base); self.ok(self.pull()); self.bare("update-ref", "refs/heads/main", base)
+            self.stop(self.pull(), "倒回"); self.stop(self.push(), "倒回"); self.ok(self.saw(base)); self.ok(self.pull()); (self.h / "docs/gone.md").unlink()
+            self.stop(self.saw(self.head()), "没有要认的状态"); self.ok(self.pull())
+            self.put("SOUL.md", "乙"); self.ok(self.push()); branch = self.mine(); self.open(branch); self.prs[branch] = [("CLOSED", "")]
+            self.stop(self.push(), "关了没合"); self.ok(self.saw(base)); to = self.land(squash, old=[branch]); self.assertEqual((self.show("main", "SOUL.md"), "docs/gone.md" in self.names()), ("乙", False))
+            self.ok(self.pull()); self.put("SOUL.md", "丙丙"); old = self.branches(); self.ok(self.push()); branch = next(b for b in self.branches() if b not in old); self.open(branch)
+            self.bare("update-ref", f"refs/heads/{branch}", self.head()); self.stop(self.push(), "倒回或改写"); self.stop(self.saw(self.head()), "--mine"); self.ok(self.saw(self.head(), "SOUL.md"))
+            self.prs[branch] = [("OPEN", "")]; to = self.land(squash, old=[b for b in self.branches() if b != branch]); self.assertEqual(self.show("main", "SOUL.md"), "丙丙"); self.ok(self.pull()); self.put("SOUL.md", "丁丁"); old = self.branches(); self.ok(self.push()); branch = next(b for b in self.branches() if b not in old)
+            self.bare("update-ref", "-d", f"refs/heads/{branch}"); self.stop(self.push(), "不在了"); self.ok(self.saw(self.head())); self.land(squash, old=old); self.assertEqual(self.show("main", "SOUL.md"), "丁丁")
+        self.both(case)
 
 
 class Again(Sync):
