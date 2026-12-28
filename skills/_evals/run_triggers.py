@@ -26,7 +26,7 @@ def ask(say, a):
 
 
 def heard(say, a, extra):
-    cmd = ["claude", "-p", say, "--model", a.model, "--effort", a.effort, "--setting-sources=user,project,local", "--dangerously-skip-permissions", "--tools", "Skill,Read",
+    cmd = ["claude", "-p", say, "--model", a.model, "--effort", a.effort, "--setting-sources=user,project,local", "--dangerously-skip-permissions", "--tools", "Skill,Read", "--strict-mcp-config",
            "--append-system-prompt-file", extra, "--output-format", "stream-json", "--verbose", "--max-turns", "4", "--no-session-persistence"]
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
     p = subprocess.Popen(cmd, cwd=HOME, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
