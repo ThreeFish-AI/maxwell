@@ -1,20 +1,45 @@
-%% source: docs/concepts/framework.md 四样东西各管什么、一个会话加六个技能
+%% source: docs/concepts/framework.md 本体和会话、角色对照、一件活怎么走
 %% slug: maxwell/maxwell--framework
 %% type: architecture
 %% derived: docs/assets/architecture/maxwell/maxwell--framework.html
-flowchart LR
+%% 副标题：Orca 开会话、派活、定时、记事项；Claude Code 跑模型、加载技能、执行隔离
+flowchart TB
+    repo["要改的仓库<br/>个人仓库，maxwell 也算"]
     you["你<br/>提需求，拍板合不合"]
-    orca["Orca<br/>会话、侧栏、定时、事项"]
-    subgraph cc["Claude Code：跑模型、读技能和隔离设置"]
-        main["主会话<br/>读规矩，按话分派"]
-        skills["六个技能<br/>查、收、想、做、讲、简报"]
-        worker["worker 会话<br/>干活和评审另开"]
+    subgraph sessions["会话：临时工位，活完就清"]
+        subgraph roles["一件活一个，拿一个主技能"]
+            r_research["研究员<br/>perception"]
+            r_librarian["馆员<br/>internalization"]
+            r_advisor["参谋<br/>contemplation"]
+            r_engineer["工程师<br/>action"]
+            r_teller["讲述者<br/>influence"]
+        end
+        worker["干活的 worker"]
+        main["主会话<br/>跟你说话的窗口<br/>分析、派活、审、问你"]
+        timed["定时开的会话<br/>每日简报 daily-brief"]
+        reviewer["评审 worker<br/>每轮新开，只读<br/>reviewer 角色卡"]
     end
-    home[("家目录<br/>规矩、语料、记忆、账本")]
-    github["GitHub 仓库<br/>历史和备份，公开"]
-    you -->|"说话、看进度"| orca
-    orca -->|"开会话、定时叫起"| main
-    main -->|"按话分派"| skills
-    main -->|"另开"| worker
-    skills -->|"读写文件"| home
-    home -.->|"按清单同步"| github
+    subgraph core["本体"]
+        home["家目录，一直在<br/>改了这里，之后开的会话都照新的来"]
+        who["我是谁<br/>SOUL.md、AGENTS.md"]
+        memory["记得什么<br/>MEMORY.md、memory/"]
+        skills["会什么<br/>skills/ 六个技能、.claude/agents/"]
+        stuff["有什么<br/>corpus/ data/ docs/ apps/"]
+        fence["不许碰什么<br/>.claude/settings.json"]
+    end
+    github["GitHub 上的 maxwell<br/>历史和备份，公开"]
+    you -->|"1 提需求"| main
+    main -->|"2 派活：说明＋主技能"| worker
+    worker -->|"3 开 PR"| repo
+    worker -->|"3 交活"| main
+    main -->|"4 送审：目标和改动"| reviewer
+    reviewer -->|"分数和证据"| main
+    main -->|"5 审过了，问你合不合"| you
+    you -->|"6 点头才合"| repo
+    home ==>|"谁开工谁加载：规矩、技能、记忆"| worker
+    home ==> main
+    home ==> reviewer
+    home ==> timed
+    main -->|"收工写回：知识、教训、账本"| home
+    home -.->|"推：能公开的部分"| github
+    github -.->|"拉：合进主线的改动"| home

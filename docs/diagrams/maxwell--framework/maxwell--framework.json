@@ -7,163 +7,440 @@
     "output": "maxwell--framework.html",
     "quality_profile": "showcase",
     "legend": {
-      "entries": {
-        "external": {
-          "label": "人"
-        },
-        "frontend": {
-          "label": "入口"
-        },
-        "backend": {
-          "label": "会话和技能"
-        },
-        "database": {
-          "label": "文件"
-        },
-        "cloud": {
-          "label": "公开仓库"
-        },
-        "security": {
-          "label": "向外发布"
-        }
-      }
-    }
-  },
-  "layout": {
-    "mode": "grid",
-    "cols": 4,
-    "gapX": 120,
-    "gapY": 70
+      "mode": "hidden"
+    },
+    "subtitle": "Orca 开会话、派活、定时、记事项；Claude Code 跑模型、加载技能、执行隔离",
+    "viewBox": [
+      872,
+      786
+    ]
   },
   "components": [
+    {
+      "id": "repo",
+      "type": "external",
+      "label": "要改的仓库",
+      "pos": [
+        139,
+        26
+      ],
+      "size": [
+        190,
+        56
+      ],
+      "sublabel": "个人仓库，maxwell 也算",
+      "icon": "none"
+    },
     {
       "id": "you",
       "type": "external",
       "label": "你",
+      "pos": [
+        412,
+        26
+      ],
+      "size": [
+        170,
+        56
+      ],
       "sublabel": "提需求，拍板合不合",
       "icon": "person",
-      "row": 0,
-      "col": 0
+      "emphasis": true
     },
     {
-      "id": "orca",
-      "type": "frontend",
-      "label": "Orca",
-      "sublabel": "会话、侧栏、定时、事项",
-      "row": 0,
-      "col": 1
+      "id": "r_research",
+      "type": "backend",
+      "label": "研究员",
+      "pos": [
+        36,
+        204
+      ],
+      "size": [
+        116,
+        38
+      ],
+      "sublabel": "perception",
+      "icon": "none"
+    },
+    {
+      "id": "r_librarian",
+      "type": "backend",
+      "label": "馆员",
+      "pos": [
+        36,
+        250
+      ],
+      "size": [
+        116,
+        38
+      ],
+      "sublabel": "internalization",
+      "icon": "none"
+    },
+    {
+      "id": "r_advisor",
+      "type": "backend",
+      "label": "参谋",
+      "pos": [
+        36,
+        296
+      ],
+      "size": [
+        116,
+        38
+      ],
+      "sublabel": "contemplation",
+      "icon": "none"
+    },
+    {
+      "id": "r_engineer",
+      "type": "backend",
+      "label": "工程师",
+      "pos": [
+        36,
+        342
+      ],
+      "size": [
+        116,
+        38
+      ],
+      "sublabel": "action",
+      "icon": "none"
+    },
+    {
+      "id": "r_teller",
+      "type": "backend",
+      "label": "讲述者",
+      "pos": [
+        36,
+        388
+      ],
+      "size": [
+        116,
+        38
+      ],
+      "sublabel": "influence",
+      "icon": "none"
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "干活的 worker",
+      "pos": [
+        176,
+        172
+      ],
+      "size": [
+        116,
+        254
+      ],
+      "icon": "none"
     },
     {
       "id": "main",
       "type": "backend",
       "label": "主会话",
-      "sublabel": "读规矩，按话分派",
-      "icon": "ai",
-      "row": 1,
-      "col": 1
+      "pos": [
+        412,
+        172
+      ],
+      "size": [
+        170,
+        72
+      ],
+      "sublabel": "跟你说话的窗口",
+      "tag": "分析、派活、审、问你",
+      "icon": "none"
     },
     {
-      "id": "skills",
+      "id": "timed",
       "type": "backend",
-      "label": "六个技能",
-      "sublabel": "查、收、想、做、讲、简报",
-      "row": 1,
-      "col": 2
+      "label": "定时开的会话",
+      "pos": [
+        516,
+        370
+      ],
+      "size": [
+        140,
+        56
+      ],
+      "sublabel": "每日简报 daily-brief",
+      "icon": "none"
     },
     {
-      "id": "worker",
+      "id": "reviewer",
       "type": "backend",
-      "label": "worker 会话",
-      "sublabel": "干活和评审另开",
-      "row": 2,
-      "col": 1
+      "label": "评审 worker",
+      "pos": [
+        696,
+        172
+      ],
+      "size": [
+        140,
+        72
+      ],
+      "sublabel": "每轮新开，只读",
+      "tag": "reviewer 角色卡",
+      "icon": "none"
     },
     {
       "id": "home",
       "type": "database",
-      "label": "家目录",
-      "sublabel": "规矩、语料、记忆、账本",
-      "row": 1,
-      "col": 3
+      "label": "家目录，一直在",
+      "pos": [
+        36,
+        512
+      ],
+      "size": [
+        800,
+        44
+      ],
+      "sublabel": "改了这里，之后开的会话都照新的来",
+      "icon": "none"
+    },
+    {
+      "id": "who",
+      "type": "database",
+      "label": "我是谁",
+      "pos": [
+        36,
+        570
+      ],
+      "size": [
+        147,
+        62
+      ],
+      "sublabel": "SOUL.md",
+      "tag": "AGENTS.md",
+      "icon": "none"
+    },
+    {
+      "id": "memory",
+      "type": "database",
+      "label": "记得什么",
+      "pos": [
+        199,
+        570
+      ],
+      "size": [
+        147,
+        62
+      ],
+      "sublabel": "MEMORY.md",
+      "tag": "memory/",
+      "icon": "none"
+    },
+    {
+      "id": "skills",
+      "type": "database",
+      "label": "会什么",
+      "pos": [
+        362,
+        570
+      ],
+      "size": [
+        147,
+        62
+      ],
+      "sublabel": "skills/ 六个技能",
+      "tag": ".claude/agents/",
+      "icon": "none",
+      "emphasis": true
+    },
+    {
+      "id": "stuff",
+      "type": "database",
+      "label": "有什么",
+      "pos": [
+        525,
+        570
+      ],
+      "size": [
+        147,
+        62
+      ],
+      "sublabel": "corpus/ data/",
+      "tag": "docs/ apps/",
+      "icon": "none"
+    },
+    {
+      "id": "fence",
+      "type": "database",
+      "label": "不许碰什么",
+      "pos": [
+        688,
+        570
+      ],
+      "size": [
+        147,
+        62
+      ],
+      "sublabel": ".claude/",
+      "tag": "settings.json",
+      "icon": "none"
     },
     {
       "id": "github",
       "type": "cloud",
-      "label": "GitHub 仓库",
+      "label": "GitHub 上的 maxwell",
+      "pos": [
+        298,
+        712
+      ],
+      "size": [
+        276,
+        50
+      ],
       "sublabel": "历史和备份，公开",
-      "row": 2,
-      "col": 3
+      "icon": "none"
     }
   ],
   "connections": [
     {
-      "id": "talk",
+      "id": "ask",
       "from": "you",
-      "to": "orca",
-      "label": "说话、看进度",
-      "variant": "emphasis"
-    },
-    {
-      "id": "open",
-      "from": "orca",
       "to": "main",
-      "label": "开会话、定时叫起",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "label": "1 提需求"
     },
     {
-      "id": "route",
-      "from": "main",
-      "to": "skills",
-      "label": "按话分派",
-      "variant": "emphasis"
-    },
-    {
-      "id": "spawn",
+      "id": "dispatch",
       "from": "main",
       "to": "worker",
-      "label": "另开"
+      "variant": "emphasis",
+      "label": "2 派活：说明＋主技能"
     },
     {
-      "id": "files",
-      "from": "skills",
+      "id": "handin",
+      "from": "worker",
+      "to": "main",
+      "variant": "emphasis",
+      "label": "3 交活"
+    },
+    {
+      "id": "pr",
+      "from": "worker",
+      "to": "repo",
+      "variant": "emphasis",
+      "label": "3 开 PR"
+    },
+    {
+      "id": "review",
+      "from": "main",
+      "to": "reviewer",
+      "variant": "emphasis",
+      "label": "4 送审：目标和改动"
+    },
+    {
+      "id": "score",
+      "from": "reviewer",
+      "to": "main",
+      "variant": "emphasis",
+      "label": "分数和证据"
+    },
+    {
+      "id": "back",
+      "from": "main",
+      "to": "you",
+      "variant": "emphasis",
+      "label": "5 审过了，问你合不合"
+    },
+    {
+      "id": "merge",
+      "from": "you",
+      "to": "repo",
+      "label": "6 点头才合"
+    },
+    {
+      "id": "use_worker",
+      "from": "home",
+      "to": "worker",
+      "variant": "emphasis",
+      "label": "谁开工谁加载：规矩、技能、记忆"
+    },
+    {
+      "id": "use_main",
+      "from": "home",
+      "to": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "use_reviewer",
+      "from": "home",
+      "to": "reviewer",
+      "variant": "emphasis"
+    },
+    {
+      "id": "use_timed",
+      "from": "home",
+      "to": "timed",
+      "variant": "emphasis"
+    },
+    {
+      "id": "save",
+      "from": "main",
       "to": "home",
-      "label": "读写文件"
+      "label": "收工写回：知识、教训、账本"
     },
     {
-      "id": "sync",
+      "id": "push",
       "from": "home",
       "to": "github",
-      "label": "按清单同步",
-      "variant": "security"
+      "variant": "dashed",
+      "fromSide": "left",
+      "toSide": "left",
+      "label": "推：能公开的部分"
+    },
+    {
+      "id": "pull",
+      "from": "github",
+      "to": "home",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "right",
+      "label": "拉：合进主线的改动"
     }
   ],
   "boundaries": [
     {
       "kind": "region",
-      "label": "Claude Code：跑模型、读技能和隔离设置",
+      "label": "会话：临时工位，活完就清",
+      "pad": 30,
       "wraps": [
+        "r_research",
+        "r_librarian",
+        "r_advisor",
+        "r_engineer",
+        "r_teller",
+        "worker",
         "main",
-        "skills",
-        "worker"
-      ]
-    }
-  ],
-  "cards": [
-    {
-      "dot": "cyan",
-      "title": "三条常用流水线",
-      "items": [
-        "攒知识：查资料，收进语料库",
-        "解决问题：查清，出方案，你批准，再动手，记下来",
-        "对外讲：查清，想透，写成报告或视频"
+        "timed",
+        "reviewer"
       ]
     },
     {
-      "dot": "emerald",
-      "title": "家目录是正本",
-      "items": [
-        "改了规矩，之后的会话照新的做",
-        "GitHub 那一份要同步才跟上"
+      "kind": "region",
+      "label": "一件活一个，拿一个主技能",
+      "pad": 20,
+      "wraps": [
+        "r_research",
+        "r_librarian",
+        "r_advisor",
+        "r_engineer",
+        "r_teller"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "本体",
+      "pad": 20,
+      "wraps": [
+        "home",
+        "who",
+        "memory",
+        "skills",
+        "stuff",
+        "fence"
       ]
     }
   ]
