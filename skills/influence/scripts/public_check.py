@@ -7,6 +7,7 @@
   public_check.py --recent ThreeFish-AI                     每周巡查：名下公开仓库从上次看到的地方起新推送的内容，分支、tag 和 PR 都算；上次以后改过的 Issue、PR 和留言也看，第一次看近 8 天
                                                            第一次跑只记下分支的位置，以前的提交没看，退出码非 0
   public_check.py --history ThreeFish-AI[/仓库]              整段历史：每个分支、tag 和 PR 的全部提交，fork 只看比上游多出来的。慢，扫完一个仓库打一个，扫到哪记着，停了再跑接着来；改了规则以后加 --again 从头扫一次。只看得到公开的仓库
+                                                           以前扫出过命中的仓库，重跑照样点名、退出码非 0
                                                            被 force-push 掉、不在任何分支、tag 和 PR 上的提交看不到，GitHub 上按提交号可能仍打得开
 
 --git、--recent 和 --history 一个提交一个提交地看，加了又删的也算。命中写成「文件@提交:行号」，后面跟 blob 号，用 git cat-file -p <blob 号> 看内容，不把别人起的文件名写进命令。Issue 和留言命中只给网址，内容不显示。
@@ -576,17 +577,18 @@ if __name__ == "__main__":
             pics = sum(MEDIA in h for h in left) if out and not a.all else 0  # 已经公开的仓库里图片成百上千，只报个数
             print(f"有 {len(left)} 份没扫" + (f"，其中{MEDIA} {pics} 份" if pics else "") + "：" * (len(left) > pics)); show([h for h in left if not pics or MEDIA not in h], len(left) if every else 60)
     if a.history:  # 一个仓库扫完就打、就记
-        owner, found = a.history.partition("/")[0], 0
+        owner, found, earlier = a.history.partition("/")[0], 0, {}  # earlier：这次重扫的仓库以前记了几处命中
         for name, rows, tips_ in by_repo(a.history, True, a.again):
             if name in recent.bad: continue
             n, hits, left = sift(rows); found += len(hits)
             late, old = [], signal.signal(signal.SIGINT, lambda *_: late.append(1))  # 打到记完之间按 Ctrl-C，记完再停
             print(f"== {name}"); report(n, hits, left); sys.stdout.flush()
-            recent.done[f"{owner}/{name}"] = {"tips": tips_, "hits": recent.done.get(f"{owner}/{name}", {}).get("hits", 0) + len(hits)}; keep(HISTORY, recent.done)
+            earlier[name] = recent.done.get(f"{owner}/{name}", {}).get("hits", 0)
+            recent.done[f"{owner}/{name}"] = {"tips": tips_, "hits": earlier[name] + len(hits)}; keep(HISTORY, recent.done)
             signal.signal(signal.SIGINT, old)
             if late: raise KeyboardInterrupt
-        if before := [f"{n}（{k} 处）" for n in recent.skipped if (k := recent.done[f"{owner}/{n}"]["hits"])]:
-            print(f"这次没重扫、以前有命中的：{'、'.join(before)}。要再看加 --again")
+        if before := [f"{n}（{k} 处）" for n in recent.repos if (k := earlier.get(n, recent.done.get(f"{owner}/{n}", {}).get("hits", 0)))]:
+            print(f"以前有命中的：{'、'.join(before)}，那些提交这次没有重看。要再看加 --again")
         sys.exit(1 if found or before or recent.bad else 0)
     n, hits, left = sift(from_git(a.git, a.base) if a.git else published(a.published) if a.published else online() if a.recent else files(a.paths))
     if not n and not a.recent: sys.exit("一份能看的都没有，没扫")

@@ -1394,6 +1394,28 @@ if __name__ == "__main__":
         code, out, shown = run(); self.assertEqual((code, shown, done()), (1, ["two"], ["x/one", "x/two"]), out)
         code, out, shown = run("--again"); self.assertEqual((code, shown), (1, ["one", "two"]), out)
 
+    def account(self):
+        """假账号名下一个公开仓库 one。回 (Bot 家目录, 提交并删文件, 用某份扫描脚本扫一次整段历史)。"""
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); h, gh, up = d / "home", d / "bin/gh", d / "one"
+        (h / "data").mkdir(parents=True); (h / "data/private-terms.txt").write_text("某公司\n"); (h / "data/private-notes.md").write_text(NOTE); up.mkdir(); sh(up, "git", "init", "-q", "-b", "main")
+        for k in ("allowFilter", "allowAnySHA1InWant"): sh(up, "git", "config", f"uploadpack.{k}", "true")
+        gh.parent.mkdir(); gh.write_text(f"#!{sys.executable}\nimport json\nprint(json.dumps(['one', 'file://{up}', False]))\n"); gh.chmod(0o755)
+        def commit(files={}, drop=()):
+            for n, body in files.items(): (up / n).write_text(body)
+            for n in drop: (up / n).unlink()
+            sh(up, "git", "add", "-A"); sh(up, "git", *self.WHO, "commit", "-qm", "x")
+        def run(script=SCAN):
+            r = subprocess.run([sys.executable, "-I", str(script), "--history", "x"], capture_output=True, text=True, env={**os.environ, "MAXWELL_HOME": str(h), "PATH": f"{gh.parent}:{os.environ['PATH']}"})
+            return r.returncode, r.stdout + r.stderr
+        return h, commit, run
+
+    def test_整段历史_有过命中的仓库又有新提交_重跑照样点名(self):
+        _, commit, run = self.account(); key = "ghp_" + "".join(f"{c}{i * 7 % 10}" for i, c in enumerate("qzrmtkvwhjgupndxsb"))
+        commit({"a.txt": key + "\n", "b.txt": "x\n"}); code, out = run(); self.assertEqual(code, 1, out); self.assertIn("one/a.txt@", out)
+        commit(drop=["a.txt"])
+        for _ in range(2):  # 有新提交的这次，和之后没有新推送的那次
+            code, out = run(); self.assertEqual(code, 1, out); self.assertIn("以前有命中的：one（1 处）", out)
+
     def test_停用的仓库跳过_不点名(self):
         import public_check as pc
         no = types.SimpleNamespace(returncode=128, stdout="", stderr="要登录")
