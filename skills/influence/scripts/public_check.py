@@ -16,7 +16,7 @@ PDF 扫文字、属性和链接地址，里面的图不看，会点名；--recen
 data/private-patterns.txt 一行一条正则，可以没有，命中了不显示原文。
 data/private-notes.md 里列的公司项目名同样拦，命中了不显示原文；有词表没有这份清单就停。
 """
-import argparse, bisect, collections, concurrent.futures as cf, functools, hashlib, html, itertools, json, math, os, pathlib, random, re, string, subprocess, sys, tempfile, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request
+import argparse, bisect, collections, concurrent.futures as cf, functools, hashlib, html, itertools, json, math, os, pathlib, random, re, signal, string, subprocess, sys, tempfile, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request
 
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])
 TERMS, SHAPES = HOME / "data/private-terms.txt", HOME / "data/private-patterns.txt"
@@ -574,8 +574,12 @@ if __name__ == "__main__":
         owner, found = a.history.partition("/")[0], 0
         for name, rows, tips_ in recent(a.history, True, a.again):
             if name in recent.bad: continue
-            n, hits, left = sift(rows); print(f"== {name}"); report(n, hits, left); sys.stdout.flush(); found += len(hits)
+            n, hits, left = sift(rows); found += len(hits)
+            late, old = [], signal.signal(signal.SIGINT, lambda *_: late.append(1))  # 打到记完之间按 Ctrl-C，记完再停
+            print(f"== {name}"); report(n, hits, left); sys.stdout.flush()
             recent.done[f"{owner}/{name}"] = {"tips": tips_, "hits": recent.done.get(f"{owner}/{name}", {}).get("hits", 0) + len(hits)}; keep(HISTORY, recent.done)
+            signal.signal(signal.SIGINT, old)
+            if late: raise KeyboardInterrupt
         if before := [f"{n}（{k} 处）" for n in recent.skipped if (k := recent.done[f"{owner}/{n}"]["hits"])]:
             print(f"这次没重扫、以前有命中的：{'、'.join(before)}。要再看加 --again")
         sys.exit(1 if found or before or recent.bad else 0)

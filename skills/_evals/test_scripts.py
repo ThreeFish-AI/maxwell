@@ -1234,6 +1234,28 @@ elif "/pulls/comments?" in path: say("https://g.example/pull/3#discussion_r4", "
             self.assertTrue(any("名字像密钥的值" in h for h in hits(text.format(v))), text)
         for text in ("换个密钥\n{}", "token\n\n{}"): self.assertTrue(hits(text.format(v)), "值写在下一行的照认")
 
+    def test_值隔得远的密钥也认(self):
+        import public_check as pc
+        hits = lambda t: list(pc.scan("x", t, pc.secrets())); v = "".join(f"{c}{i * 7 % 10}" for i, c in enumerate("qzrmtkvwhjgupnd"))
+        for text in ("密钥是：{}", "token: |\n  {}", "token: >\n  {}", "token:\n    {}", "API_KEY     {}", "api_key:        {}", "password      = {}", "secret =       {}", "密钥     {}"):
+            self.assertTrue(hits(text.format(v)), text)
+        for text in ("密钥是：请到控制台里自己申请一个，别抄别人的。", "密钥是：your_api_key_goes_here_and_stays", "token: |\n  " + "a" * 28, "token:\n    TheQuickBrownFoxJumpsOverTheLazyDog", "api_key:        {key_name_from_the_config}"):
+            self.assertEqual(hits(text), [], text)
+
+    def test_名字转义过_值在下一行也认_行号不变(self):
+        import public_check as pc
+        v = "".join(f"{c}{i * 7 % 10}" for i, c in enumerate("qzrmtkvwhjgupnd"))
+        got = [h for t in pc.entry("a.json", 1, lambda: f"头\n\n\\u0074oken:\n    {v}\n".encode()) for h in pc.scan(*t, pc.secrets())]
+        self.assertEqual([h.split("  ")[0] for h in got], ["a.json:3"], got)
+
+    def test_读PDF的程序只带PATH和LANG(self):
+        import public_check as pc, repo
+        seen = []
+        def run(c, **k): seen.append((c[0], k.get("env"))); return types.SimpleNamespace(returncode=0, stdout=b"", stderr=b"")
+        with unittest.mock.patch.dict(os.environ, {"SF_CANARY_TOKEN": "x"}), unittest.mock.patch.object(subprocess, "run", run): pc.reads(b"%PDF-x"); repo.extras(b"%PDF-x")
+        self.assertEqual({c for c, _ in seen}, {"pdfinfo", "pdftotext", "pdfdetach", "osascript"})
+        for c, env in seen: self.assertTrue(env is not None and set(env) <= {"PATH", "LANG"}, (c, sorted(env or os.environ)[:3]))
+
     def test_密钥的另几种写法也认得(self):
         import public_check as pc
         hits = lambda t: list(pc.scan("x", t, pc.secrets())); v = "9f3b7c2e1a4d8b60" * 2
@@ -1293,12 +1315,40 @@ if any(x.startswith("users/") for x in sys.argv): print(json.dumps(["a", "file:/
             for text in ("干净\n", "某公司\n", "干净\n"): (pathlib.Path(d) / "a.md").write_text(text); sh(d, "git", "add", "."); sh(d, "git", *self.WHO, "commit", "-qm", "x")
             url = f"file://{d}"; pc.SEEN.write_text(json.dumps({"one": pc.tips(url)}))
             with unittest.mock.patch.object(pc, "public_repos", lambda o: {"one": (url, False), "two": (url, False)}), contextlib.redirect_stdout(io.StringIO()):
-                look = lambda *a: [h.split("@")[0] for t in pc.recent(*a) for h in pc.scan(*t, pc.rules())]
+                look = lambda *a: [h.split("@")[0] for _, rows, _ in pc.recent(*a) for t in rows for h in pc.scan(*t, pc.rules())]
                 self.assertEqual(look("x"), ["two/a.md"], "看过的不再看"); self.assertEqual(look("x/one", True), ["one/a.md"], "加了又删的，历史里还在")
                 with self.assertRaisesRegex(SystemExit, "没有公开的 三"): look("x/三", True)
                 for broken in ([], [r for r in pc.secrets() if r[0] != pc.NAMED]):
                     with unittest.mock.patch.object(pc, "secrets", lambda: broken), self.assertRaisesRegex(SystemExit, "对照的 key 没认全"): look("x", True)
         with unittest.mock.patch.object(pc.subprocess, "run", return_value=types.SimpleNamespace(returncode=0, stdout="", stderr="")), self.assertRaisesRegex(SystemExit, "一个公开仓库都没列出来"): pc.public_repos("x")
+
+    def test_整段历史扫完一个记一个_停了接着来(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); h, gh, listed = d / "home", d / "bin/gh", d / "repos.json"
+        key = "ghp_" + "".join(f"{c}{i * 7 % 10}" for i, c in enumerate("qzrmtkvwhjgupndxsb"))
+        (h / "data").mkdir(parents=True); (h / "data/private-terms.txt").write_text("某公司\n"); (h / "data/private-notes.md").write_text(NOTE)
+        for name in ("one", "two"):
+            up = d / name; up.mkdir(); sh(up, "git", "init", "-q", "-b", "main"); (up / "a.txt").write_text(key + "\n"); sh(up, "git", "add", "."); sh(up, "git", *self.WHO, "commit", "-qm", "x")
+            for k in ("allowFilter", "allowAnySHA1InWant"): sh(up, "git", "config", f"uploadpack.{k}", "true")
+        gh.parent.mkdir(); gh.write_text(f"#!{sys.executable}\nimport json\nfor n, u in json.load(open({str(listed)!r})).items(): print(json.dumps([n, u, False]))\n"); gh.chmod(0o755)
+        stop = d / "stop.py"; stop.write_text(f"""import runpy, signal, sys
+class Out:
+    def write(self, text):
+        sys.__stdout__.write(text)
+        if "one/a.txt@" in text: signal.raise_signal(signal.SIGINT)
+    def flush(self): sys.__stdout__.flush()
+if __name__ == "__main__":
+    sys.stdout, sys.argv = Out(), [{str(SCAN)!r}, "--history", "x"]; runpy.run_path({str(SCAN)!r}, run_name="__main__")
+""")
+        listed.write_text(json.dumps({n: f"file://{d / n}" for n in ("one", "two")}))
+        def run(*more, script=(str(SCAN), "--history", "x")):
+            r = subprocess.run([sys.executable, "-I", *script, *more], capture_output=True, text=True, env={**os.environ, "MAXWELL_HOME": str(h), "PATH": f"{gh.parent}:{os.environ['PATH']}"})
+            return r.returncode, r.stdout + r.stderr, [n for n in ("one", "two") if f"\n{n}/a.txt@" in "\n" + r.stdout]
+        done = lambda: sorted(json.loads((h / "data/index/public-history.json").read_text()))
+        code, out, shown = run(script=(str(stop),)); self.assertNotEqual(code, 0); self.assertEqual((shown, done()), (["one"], ["x/one"]), out)
+        tip = subprocess.run(["git", "-C", str(d / "two"), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(); obj = d / "two/.git/objects" / tip[:2] / tip[2:]; obj.rename(d / "aside")  # 分支列得出、拉不下来
+        code, out, shown = run(); self.assertEqual((code, shown, done()), (1, [], ["x/one"]), out); self.assertIn("没看成 two", out); self.assertIn("以前有命中的：one（1 处）", out); (d / "aside").rename(obj)
+        code, out, shown = run(); self.assertEqual((code, shown, done()), (1, ["two"], ["x/one", "x/two"]), out)
+        code, out, shown = run("--again"); self.assertEqual((code, shown), (1, ["one", "two"]), out)
 
     def test_停用的仓库跳过_不点名(self):
         import public_check as pc
