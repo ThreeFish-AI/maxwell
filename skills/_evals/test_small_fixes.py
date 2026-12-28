@@ -853,5 +853,13 @@ class Signing(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr[-2000:])
 
 
+class Cleanup(unittest.TestCase):
+    def test_脚本测试跑完不留临时目录(self):
+        d = tempfile.mkdtemp(dir=HOME)
+        for name in ("fidelity", "off_old_repo", "patrol", "scripts", "small_fixes"):  # 一个用例也不挑：只看载入时建的目录收没收
+            subprocess.run([sys.executable, "-I", "-B", str(SKILLS / f"_evals/test_{name}.py"), "-k", "没有这个用例"], env={**os.environ, "TMPDIR": d}, capture_output=True, timeout=120)
+        self.assertEqual(os.listdir(d), [])
+
+
 if __name__ == "__main__":
     unittest.main()
