@@ -55,7 +55,7 @@ description: 把想清楚的东西讲给人听：报告、配图、数据图、�
 python3 skills/influence/scripts/public_check.py <文件或目录>
 python3 skills/influence/scripts/public_check.py --git <worktree> --base origin/<基线>
 python3 skills/influence/scripts/public_check.py --published <仓库>   # 本机上次 fetch 到的各分支现在的文件（先 git fetch），不含历史提交，一分钟以内
-python3 skills/influence/scripts/public_check.py --history <账号>[/<仓库>]   # 整段提交历史，分支、tag 和 PR 里的都算，不看 Issue 和留言，慢，放后台跑
+python3 skills/influence/scripts/public_check.py --history <账号>[/<仓库>]   # 整段提交历史，分支、tag 和 PR 里的都算，不看 Issue 和留言，慢，放后台跑；停了再跑接着来，--again 从头
 ```
 
 命中就停，改到没有命中。机器扫过之后，自己再从头通读一遍。点名「没扫」的逐个打开看，「不能打开的文件」请主人看。

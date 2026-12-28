@@ -224,9 +224,8 @@ class TestPerformance:
     async def test_network_latency_efficiency(self, e2e_tools):
         """Performance Test 4：网络延迟模拟 — 验证不同延迟条件下的处理开销合理。
 
-        标记为 slow：该用例仅 mock 外层 web_scraper.scrape_url，内层 scraping.engine
-        仍会尝试真实访问，叠加 xdist + pytest-cov 后 overhead 在 CI 下不稳定，
-        本地/慢速任务矩阵再跑即可（修正 mock 目标属独立工程）。
+        auto 模式先走 Pipeline，它会真的访问网络；这里让它直接让路，
+        只量 web_scraper.scrape_url（延迟由 mock 给）加转换这条路径的开销。
         """
         markdown_tool = e2e_tools["parse_webpage_to_markdown"]
 
@@ -252,8 +251,14 @@ class TestPerformance:
                     },
                 }
 
-            with patch.object(
-                web_scraper, "scrape_url", side_effect=mock_network_with_latency
+            with (
+                patch(
+                    "negentropy.perceives.pipeline.run_webpage_pipeline",
+                    return_value={"success": False},
+                ),
+                patch.object(
+                    web_scraper, "scrape_url", side_effect=mock_network_with_latency
+                ),
             ):
                 start_time = time.time()
                 result = await markdown_tool.fn(

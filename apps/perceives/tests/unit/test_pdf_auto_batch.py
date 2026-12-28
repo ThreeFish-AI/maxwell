@@ -414,6 +414,10 @@ class TestRunBatchedPipeline:
         assert "partial" in resp.error.lower()
         assert resp.enhanced_assets is not None
         assert len(resp.enhanced_assets["partial_failures"]) == 1
+        # 交出这份 PDF 自己的续跑目录，提示里要打出它
+        state = Path(resp.enhanced_assets["batch_state_dir"])
+        assert state.is_absolute() and state.parent == tmp_path / ".batch_state"
+        assert (state / "slice_0.markdown.txt").read_text("utf-8") == "first"
 
     def test_slice_timeout_marked_partial_and_continues(
         self, monkeypatch, tmp_path

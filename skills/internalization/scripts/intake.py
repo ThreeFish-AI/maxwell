@@ -272,7 +272,7 @@ def from_pdf(a):
         parts.append(convert(pdf, start, end, d / "assets", method))
         if not parts[-1]: blank.append(f"{start + 1}-{end}")
         print(f"第 {start + 1} 到 {end} 页" + ("转出来是空的" if not parts[-1] else "转完了") + f"，共 {pages} 页", flush=True)
-    text = subprocess.run(["pdftotext", "-l", "2", str(pdf), "-"], capture_output=True, text=True).stdout
+    text = kb.poppler("pdftotext", "-l", "2", str(pdf), "-", capture_output=True, text=True).stdout
     m = re.search(r"arXiv:(\d{4}\.\d{4,5})(v\d+)?", text)
     url = a.url or (a.src if a.src.startswith("http") else None) or (f"https://arxiv.org/abs/{m.group(1)}{m.group(2) or ''}" if m else None)
     h1 = re.search(r"^#\s+(.+)", parts[0], re.M)

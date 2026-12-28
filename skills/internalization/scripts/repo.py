@@ -358,7 +358,7 @@ def tool(raw, *cmd):
     """把 raw 存成文件交给 cmd，回它打印的字；没跑成回空串。命令里的 {} 换成文件路径。"""
     with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
         f.write(raw); f.flush()
-        try: r = subprocess.run([f.name if a == "{}" else a for a in cmd], input=raw, capture_output=True, timeout=300)
+        try: r = subprocess.run([f.name if a == "{}" else a for a in cmd], input=raw, capture_output=True, timeout=300, env=public_check.bare_env())
         except (OSError, subprocess.TimeoutExpired): return ""
     return r.stdout.decode(errors="replace").strip() if not r.returncode else ""
 

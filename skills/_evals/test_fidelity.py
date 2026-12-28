@@ -1,7 +1,8 @@
 """转换救法的自测：python3 -I test_fidelity.py。全用临时目录，不起转换引擎，约 1 秒。"""
-import contextlib, importlib.util, io, json, os, pathlib, sys, tempfile, types, unittest
+import atexit, contextlib, importlib.util, io, json, os, pathlib, shutil, sys, tempfile, types, unittest
 
 HOME = tempfile.mkdtemp(prefix="neg-fid-")
+atexit.register(shutil.rmtree, HOME, ignore_errors=True)  # 临时家目录跑完就删
 os.environ["MAXWELL_HOME"] = HOME
 sys.dont_write_bytecode = True
 SKILLS = pathlib.Path(__file__).resolve().parents[1]

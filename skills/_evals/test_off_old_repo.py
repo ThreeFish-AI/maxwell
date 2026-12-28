@@ -1,7 +1,8 @@
 """挡住旧仓以后照样能用的两样：精读验收和视频登记。python3 -I test_off_old_repo.py。全用临时目录。"""
-import contextlib, importlib.util, io, json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest, unittest.mock
+import atexit, contextlib, importlib.util, io, json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest, unittest.mock
 
 HOME = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-off-")).resolve(); os.environ["MAXWELL_HOME"] = str(HOME)
+atexit.register(shutil.rmtree, HOME, ignore_errors=True)  # 临时家目录跑完就删
 sys.dont_write_bytecode = True
 os.environ["GIT_CONFIG_GLOBAL"] = "/dev/null"  # 不用跑测试那个人的 git 设置：签名和钩子会让提交失败
 SKILLS = pathlib.Path(__file__).resolve().parents[1]
@@ -105,7 +106,4 @@ class Scores(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    try:
-        unittest.main(verbosity=1)
-    finally:
-        shutil.rmtree(HOME, ignore_errors=True)
+    unittest.main(verbosity=1)

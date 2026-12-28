@@ -5,11 +5,11 @@
   pdfcheck.py <文件夹> -v         列出每一页的命中率
   pdfcheck.py <文件夹> --pages 11-16   只看这几页，有一页不过或阅读顺序乱了就退出 1，不改 doc.md（source.txt 没有或比 PDF 旧时会现抽一份写进文件夹）。改转换程序时拿它当验收
 """
-import bisect, collections, concurrent.futures as cf, datetime as dt, json, pathlib, re, subprocess, sys, unicodedata
+import bisect, collections, concurrent.futures as cf, datetime as dt, json, pathlib, re, sys, unicodedata
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "perception/scripts"))
 sys.dont_write_bytecode = True
-from kb import pdf_pages, shingles, tokens, untag
+from kb import pdf_pages, poppler, scanned, shingles, tokens, untag
 
 GONE, DOUBT = 0.30, 0.55  # 连续 8 词的命中率：低于前者可能缺页，两者之间要人看
 NAMES = {"图": r"Figure|FIGURE|Fig\.?|图", "表": r"Table|TABLE|表"}
@@ -61,11 +61,6 @@ def caption_line(lines, key, title):
     kind, no = key.split(" ")
     head = re.compile(rf"\W*(?:{NAMES[kind]})\s*{re.escape(no)}(?![\d.\-–]*\d)")
     return next((i for i, l in enumerate(lines) if head.match(l) and squeeze(title)[:12] in squeeze(l)), None)
-
-
-def scanned(pages):
-    """一半以上的页没有文字层，就是扫描版：没有原文可比，逐页核对对它不起作用。"""
-    return sum(len(squeeze(p)) < 40 for p in pages) * 2 > len(pages)
 
 
 def glued(text):
@@ -175,7 +170,7 @@ def photo(folder, rows):
     folder = pathlib.Path(folder); want = {k: r[0] for r in rows for k in r[4]}
     if not want: return {}
     (folder / "assets").mkdir(exist_ok=True)
-    shoot = lambda n: subprocess.run(["pdftoppm", "-r", "120", "-jpeg", "-jpegopt", "quality=80", "-f", str(n), "-l", str(n), "-singlefile", str(folder / "source.pdf"), str(folder / f"assets/page_p{n}")], check=True)
+    shoot = lambda n: poppler("pdftoppm", "-r", "120", "-jpeg", "-jpegopt", "quality=80", "-f", str(n), "-l", str(n), "-singlefile", str(folder / "source.pdf"), str(folder / f"assets/page_p{n}"), check=True)
     with cf.ThreadPoolExecutor(4) as ex: list(ex.map(shoot, sorted(set(want.values()))))
     titles, doc = captions(pdf_pages(folder / "source.pdf")), folder / "doc.md"
     body, mark, tail = doc.read_text().partition(PATCH); lines, rest = body.split("\n"), []

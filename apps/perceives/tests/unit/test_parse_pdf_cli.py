@@ -736,8 +736,9 @@ def test_partial_conversion_writes_the_body_and_exits_nonzero(
     assert result.exit_code == 1, result.output
     assert (tmp_path / "paper.md").read_text("utf-8") == "正文"
     assert "1/4 切片失败" in result.output and "21-40" in result.output
-    # 只救回文字的分段会被续跑沿用，不说删哪个目录就永远补不齐
-    assert "output/.batch_state/" in result.output
+    # 整段失败的没有存下来，原样重跑就会重转，不用删任何目录
+    assert "原样再跑一次会重转" in result.output and "不保证" in result.output
+    assert ".batch_state" not in result.output
 
 
 def test_partial_conversion_says_which_pages_miss_what(
@@ -757,6 +758,43 @@ def test_partial_conversion_says_which_pages_miss_what(
     assert result.exit_code == 1, result.output
     assert "第 21-40 页缺正文" in result.output
     assert "第 41-60 页缺图、表格版式、公式版式" in result.output
+
+
+@pytest.mark.parametrize(
+    ("missing", "rerun", "delete"),
+    [
+        (["图、表格版式、公式版式"], False, True),
+        (["正文"], True, False),
+        (["全部内容", "图"], True, True),
+    ],
+)
+def test_partial_conversion_says_what_a_rerun_redoes(
+    missing: list[str],
+    rerun: bool,
+    delete: bool,
+    convert: AsyncMock,
+    parse_pdf: Callable[..., Result],
+    tmp_path: Path,
+) -> None:
+    """只救回文字的段存下来了，要删这份 PDF 自己的续跑目录；别的段没存，不用删。"""
+    gaps = [
+        {"start": 20 * i, "end": 20 * (i + 1), "error": "x", "missing": m}
+        for i, m in enumerate(missing)
+    ]
+    convert.return_value = _response(
+        error="partial success: 切片不完整",
+        enhanced_assets={
+            "partial_failures": gaps,
+            "batch_state_dir": "/srv/out/.batch_state/0123456789ab",
+        },
+    )
+
+    result = parse_pdf("-o", str(tmp_path / "paper.md"))
+
+    assert result.exit_code == 1, result.output
+    assert ("原样再跑一次会重转" in result.output) is rerun
+    assert ("删掉 /srv/out/.batch_state/0123456789ab" in result.output) is delete
+    assert (".batch_state" in result.output) is delete
 
 
 def test_partial_conversion_in_a_batch_exits_nonzero(

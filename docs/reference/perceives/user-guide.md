@@ -123,7 +123,7 @@ uv run perceives parse-pdf paper.pdf --remote http://host:2992/mcp -o out/paper.
 - 退出码 1，末尾一行写明原因：引擎失败带上错误输出末尾、超时或没有产出，页码超出范围写明全文几页，正文为空会提示可能是扫描件或空白页。`--remote` 连不上、参数被拒、对方没回结构化结果时也是一句原因。
 - `parse-pdf` 这时不写 `-o` 指的文件，也不搬图，原有内容保持原样。
 - `parse-pdfs` 有一份失败就退出码 1：成功的照写，失败的逐份列出原因；一份都没转出来就不写文件。某一份转完后图写不进 `images/`，这份的正文照留，原因记在它名下，其余照转。
-- `auto` 转超过 60 页的文档是分段转的。有的段没转全时，正文照写，退出码 1，并写明是第几页到第几页、缺的是什么：整段没转出来是“全部内容”，转出来但没有正文是“正文”，超时或两次失败后只用 PyMuPDF 救回文字的是“图、表格版式、公式版式”。重跑会沿用已经存下的分段，只救回文字的段也在内；要重转先删掉 `output/.batch_state/`（在运行命令的目录下，`--remote` 时在启动服务端的目录下）。
+- `auto` 转超过 60 页的文档是分段转的。有的段没转全时，正文照写，退出码 1，并写明是第几页到第几页、缺的是什么：整段没转出来是“全部内容”，转出来但没有正文是“正文”，超时或两次失败后只用 PyMuPDF 救回文字的是“图、表格版式、公式版式”。重跑会沿用已经存下的分段，只救回文字的段也在内；要重转就删掉这份 PDF 的续跑目录 `output/.batch_state/<指纹>/`（完整路径打在这条提示里，`--remote` 时在服务端上），别的 PDF 存下的分段不受影响。
 
 `parse-pdfs` 的图落在 `results.md` 旁边的 `images/`。几份 PDF 的图撞名而内容不同时，后面那份的图名加 `-2`、`-3`，正文里的引用一起改。
 
@@ -869,7 +869,7 @@ Negentropy Perceives 提供 **6 个 MCP 工具**，分布在 3 个领域模块�
 
 `start` 从 0 数，`end` 不算在内，上例是第 41 到 60 页。`missing` 是缺的内容：整段没转出来是“全部内容”，转出来但没有正文是“正文”，只用 PyMuPDF 救回文字的是“图、表格版式、公式版式”（只列这次要提的那几项）。`parse_pdfs_to_markdown` 把这样的份也计进 `successful_count`，要逐份看 `results[].error`。
 
-转好的分段存在服务端启动目录下的 `output/.batch_state/`（`enhanced_options.output_dir` 给了目录时在那个目录的 `.batch_state/`），再转同一份 PDF 时直接沿用，只救回文字的分段也在内，所以原样重跑补不回缺的图和版式。要重转就删掉这个目录；直接调 MCP 工具 `parse_pdf_to_markdown` 时也可以传 `resume: false`（批量工具、命令行和 SDK 的封装方法没有这个参数）。
+转好的分段按 PDF 内容存进各自的续跑目录 `output/.batch_state/<指纹>/`（在服务端启动目录下；`enhanced_options.output_dir` 给了目录时在那个目录里），完整路径见 `enhanced_assets.batch_state_dir`，再转同一份 PDF 时直接沿用。缺“全部内容”和缺“正文”的段没有存下来，原样重跑会重转，不保证补得上（扫描页没装 OCR，重转还是空的）。只用 PyMuPDF 救回文字的段存下来了，原样重跑补不回缺的图和版式；要重转就删掉这份 PDF 的续跑目录，直接调 MCP 工具 `parse_pdf_to_markdown` 时也可以传 `resume: false`（批量工具、命令行和 SDK 的封装方法没有这个参数）。
 
 #### 启用 PDF 引擎（Docling / OpenDataLoader / MinerU / Marker / PyMuPDF）
 

@@ -5,7 +5,10 @@
 ## 一轮的命令
 
 ```bash
-# 1 立契约，记下指纹。--protect 补上命令里没直接写出来的验收文件
+# 1 立契约，记下指纹。--protect 补上命令里没直接写出来的验收文件；命令提到、又要让 worker 改的目录写 --open
+#   命令里点名的文件照护，开它所在的目录也一样；要放开就把文件本身写进 --open
+#   命令里不写注释；清单现算的（$( )、xargs、find -exec 这些）要 --protect 写全再加 --open .
+#   立完对着打印的清单核一眼，认不出的用 --protect 补
 python3 skills/action/scripts/loop.py new search-esc-clears \
   --repo <本机克隆的路径> --base origin/<基线> \
   --goal '在搜索框里按 Esc 会清空输入' --out '不改搜索结果，不动别的快捷键' \
@@ -43,6 +46,7 @@ orca orchestration send --to dispatch:<id> --subject '<标题>' --body-file <文
 
 <结尾>
 先原样跑一次验收命令，把输出贴进报告，应该是不通过。
+分支要包含基线提交，切错了先把 origin/<基线> 并进来。交活前改动全部提交推上去（只 `git add` 不算）：没提交的不算达标。验收命令生成的文件别提交进库。
 这件事归你做到底：先查清根因和做法再动手，改完自己验过，开好 PR 再交给我审。
 推送前扫两遍，有命中就停下来告诉我，不推：`python3 -B <我的家目录>/skills/influence/scripts/public_check.py --git "$PWD" --base origin/<基线>`；PR 的标题和正文存成文件，用同一个脚本直接扫那个文件。说有改动没提交，就提交了再扫。
 用 `pr-feature` 照那一份开 PR，说明合进 <基线>（它默认是 feature/1.x.x），跟到检查全绿、没有冲突。不合并，不 rebase，不 force-push。我审出的问题会发给你，改完推到同一个分支。
@@ -83,7 +87,7 @@ orca orchestration worker-stop --dispatch <id>
 {"score": 0 到 100, "goal_met": true 或 false, "evidence": "文件和行号，或日志原句", "cause": "没达到的根因", "lesson": "下一轮要带上的一句话"}
 ```
 
-交上来后 `loop.py review <任务> --file <路径>/.temp/review-<轮次>.json`。85 分以上、`goal_met` 为真、验收命令通过，三样齐了才达标。
+交上来后 `loop.py review <任务> --file <路径>/.temp/review-<轮次>.json`。85 分以上、`goal_met` 为真、验收命令通过，三样齐了、改动也都提交了，才达标。
 
 **评方案和文章**：说明给题目、约束和全文，不说我偏向哪个、担心哪里，照 reviewer.md 评，同样只读、限时 15 分钟。
 
@@ -95,6 +99,6 @@ orca orchestration worker-stop --dispatch <id>
 - 额度用完时，本机代理会把请求切给别家模型，谁都看不出来，12-27 凌晨三个 worker 混了两个。看 `cost --worktree` 有没有报「没有价格」的模型。评审混了重派；写代码的混了，看写没写进 diff。
 - 5 小时额度快见底：叫 worker 把做到哪、下一步做什么写进 worktree 的 `.temp/resume.md` 再停，额度清零后照着接着做，不从头来。
 - worker 没报告就停了：先 `orca orchestration worker-show`，确认真的停了再决定续还是换。
-- worker 说验收命令本身错了：我来核实，不让它改。真错了我改，再 `loop.py recheck <任务> --why '<哪里错了>'` 换新指纹，轮次和花费接着算；放宽了哪条，告诉主人。目标或范围变了才重立契约、重新判基线。
+- worker 说验收命令本身错了：我来核实，不让它改。真错了我改，再 `loop.py recheck <任务> --why '<哪里错了>'` 换新指纹，在没改过的代码上重判一次红，轮次和花费接着算；放宽了哪条，告诉主人。目标或范围变了才重立契约、重新判基线。
 - 活在跑的时候，别动验收会读到的东西。12-26 我中途换了语料库里一篇文章，Wiki 那件的「跟线上一字不差」当场变红。
 - 别的 Bot 和主人开着的 worktree 一律不碰。

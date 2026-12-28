@@ -1,7 +1,8 @@
 """脚本自测：python3 -I test_scripts.py。全用临时目录，不碰真的语料库和仓库。"""
-import contextlib, datetime as dt, hashlib, http.server, importlib.util, io, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, threading, types, unittest, unittest.mock, urllib.request
+import atexit, contextlib, datetime as dt, hashlib, http.server, importlib.util, io, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, threading, types, unittest, unittest.mock, urllib.request
 
 HOME = tempfile.mkdtemp(prefix="maxwell-test-")
+atexit.register(shutil.rmtree, HOME, ignore_errors=True)  # 临时家目录跑完就删
 os.environ["MAXWELL_HOME"] = HOME
 sys.dont_write_bytecode = True
 os.environ["GIT_CONFIG_GLOBAL"] = "/dev/null"  # 不用跑测试那个人的 git 设置：签名和钩子会让提交失败
@@ -317,10 +318,10 @@ class Loop(unittest.TestCase):
 
     def test_没提交的新文件也写进给评审的材料(self):
         for n, text in {"app.txt": "好的\n", "新加的.py": "没提交\n", "藏起来.py": "藏着\n", ".context/x": "Orca 放的\n", ".env": "假的内容\n"}.items(): (self.wt / n).parent.mkdir(exist_ok=True); (self.wt / n).write_text(text)
-        (self.repo / ".git/info/exclude").write_text("/藏起来.py\n"); sh(self.wt, "git", "update-index", "--assume-unchanged", "app.txt"); mine = lambda: subprocess.run(["git", "-C", str(self.wt), "ls-files", "-v"], capture_output=True, text=True).stdout; was = mine(); code, out = self.judge(); self.assertEqual(code, 0); self.assertIn("改动 4 个文件", out)
+        (self.repo / ".git/info/exclude").write_text("/藏起来.py\n"); sh(self.wt, "git", "update-index", "--assume-unchanged", "app.txt"); mine = lambda: subprocess.run(["git", "-C", str(self.wt), "ls-files", "-v"], capture_output=True, text=True).stdout; was = mine(); code, out = self.judge(); self.assertEqual(code, 0); self.assertIn("改动 3 个文件", out); self.assertIn("没进提交的：藏起来.py", out, "本机名单藏起来的，不进材料但要点名")
         text = (loop.folder(self.name) / "round-01/diff.patch").read_text()
-        for x in ("+好的", "+没提交", "+藏着", "按约定不打开：.env"): self.assertIn(x, text)
-        self.assertNotIn("Orca 放的", text); self.assertNotIn("假的内容", text); self.assertEqual(mine(), was, "工作目录自己的索引不动")
+        for x in ("+好的", "+没提交", "按约定不打开：.env"): self.assertIn(x, text)
+        self.assertNotIn("藏着", text); self.assertNotIn("Orca 放的", text); self.assertNotIn("假的内容", text); self.assertEqual(mine(), was, "工作目录自己的索引不动")
 
     def test_有依赖目录时说一声没查(self):
         (self.wt / "app.txt").write_text("好的\n"); self.assertNotIn("依赖目录没查", self.judge()[1])
@@ -476,7 +477,7 @@ class Decide(unittest.TestCase):
 
 
 class Alerts(unittest.TestCase):
-    UV = '[[package]]\nname = "pyasn1"\nversion = "0.6.1"\n\n[[package]]\nname = "aiohttp"\nversion = "3.14.2"\n'
+    UV = "".join(f'[[package]]\nname = "{n}"\nversion = "{v}"\nsource = {{ registry = "https://pypi.org/simple" }}\n\n' for n, v in (("pyasn1", "0.6.1"), ("aiohttp", "3.14.2")))
     PNPM = "packages:\n\n  '@babel/core@7.29.7':\n    resolution: {}\n\n  js-yaml@4.3.1:\n    resolution: {}\n\n  js-yaml@5.4.2:\n    resolution: {}\n\nsnapshots:\n\n  next@16.2.1(react@19.2.1):\n    dependencies: {}\n"
     ROWS = ["9\thigh\tnpm\tjs-yaml\tpnpm-lock.yaml\t>= 4.0.0, < 4.3.2\t4.3.2\t2026-12-22",
             "8\tcritical\tpip\tPyAsn1\tapi/uv.lock\t<= 0.6.1\t0.6.2\t2026-12-22",
@@ -1235,6 +1236,35 @@ elif "/pulls/comments?" in path: say("https://g.example/pull/3#discussion_r4", "
             self.assertTrue(any("名字像密钥的值" in h for h in hits(text.format(v))), text)
         for text in ("换个密钥\n{}", "token\n\n{}"): self.assertTrue(hits(text.format(v)), "值写在下一行的照认")
 
+    def test_值隔得远的密钥也认(self):
+        import public_check as pc
+        hits = lambda t: list(pc.scan("x", t, pc.secrets())); v = "".join(f"{c}{i * 7 % 10}" for i, c in enumerate("qzrmtkvwhjgupnd"))
+        for text in ("密钥是：{}", "token: |\n  {}", "token: >\n  {}", "token:\n    {}", "API_KEY     {}", "api_key:        {}", "password      = {}", "secret =       {}", "密钥     {}"):
+            self.assertTrue(hits(text.format(v)), text)
+        for text in ("密钥是：请到控制台里自己申请一个，别抄别人的。", "密钥是：your_api_key_goes_here_and_stays", "token: |\n  " + "a" * 28, "token:\n    TheQuickBrownFoxJumpsOverTheLazyDog", "api_key:        {key_name_from_the_config}"):
+            self.assertEqual(hits(text), [], text)
+
+    def test_每个像密钥的名字三种配法都认(self):
+        import public_check as pc
+        rules = dict((r.pattern, (k, r)) for k, r in pc.secrets(False)); v = "".join(f"{c}{i * 7 % 10}" for i, c in enumerate("qzrmtkvwhjgupnd"))
+        names = ["api_key", "Secret", "TOKEN", "password", "passwd", "access_key", "credential", "authorization", "auth_key", "webhook"]
+        for rule, names_, text in ((pc.APART, names + ["密码", "密钥", "口令", "令牌"], "{}:\n    {}"), (pc.SPACED, names + ["密码", "密钥", "口令", "令牌"], "{} {}"), (pc.OLDER, names, "{},\n{}")):
+            for n in names_: self.assertTrue(rules[rule][1].search(text.format(n, v)), (n, text))
+
+    def test_名字转义过_值在下一行也认_行号不变(self):
+        import public_check as pc
+        v = "".join(f"{c}{i * 7 % 10}" for i, c in enumerate("qzrmtkvwhjgupnd"))
+        got = [h for t in pc.entry("a.json", 1, lambda: f"头\n\n\\u0074oken:\n    {v}\n".encode()) for h in pc.scan(*t, pc.secrets())]
+        self.assertEqual([h.split("  ")[0] for h in got], ["a.json:3"], got)
+
+    def test_读PDF的程序只带PATH和LANG(self):
+        import public_check as pc, repo
+        seen = []
+        def run(c, **k): seen.append((c[0], k.get("env"))); return types.SimpleNamespace(returncode=0, stdout=b"", stderr=b"")
+        with unittest.mock.patch.dict(os.environ, {"SF_CANARY_TOKEN": "x"}), unittest.mock.patch.object(subprocess, "run", run): pc.reads(b"%PDF-x"); repo.extras(b"%PDF-x")
+        self.assertEqual({c for c, _ in seen}, {"pdfinfo", "pdftotext", "pdfdetach", "osascript"})
+        for c, env in seen: self.assertTrue(env is not None and set(env) <= {"PATH", "LANG"}, (c, sorted(env or os.environ)[:3]))
+
     def test_密钥的另几种写法也认得(self):
         import public_check as pc
         hits = lambda t: list(pc.scan("x", t, pc.secrets())); v = "9f3b7c2e1a4d8b60" * 2
@@ -1300,6 +1330,34 @@ if any(x.startswith("users/") for x in sys.argv): print(json.dumps(["a", "file:/
                 for broken in ([], [r for r in pc.secrets() if r[0] != pc.NAMED]):
                     with unittest.mock.patch.object(pc, "secrets", lambda: broken), self.assertRaisesRegex(SystemExit, "对照的 key 没认全"): look("x", True)
         with unittest.mock.patch.object(pc.subprocess, "run", return_value=types.SimpleNamespace(returncode=0, stdout="", stderr="")), self.assertRaisesRegex(SystemExit, "一个公开仓库都没列出来"): pc.public_repos("x")
+
+    def test_整段历史扫完一个记一个_停了接着来(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); h, gh, listed = d / "home", d / "bin/gh", d / "repos.json"
+        key = "ghp_" + "".join(f"{c}{i * 7 % 10}" for i, c in enumerate("qzrmtkvwhjgupndxsb"))
+        (h / "data").mkdir(parents=True); (h / "data/private-terms.txt").write_text("某公司\n"); (h / "data/private-notes.md").write_text(NOTE)
+        for name in ("one", "two"):
+            up = d / name; up.mkdir(); sh(up, "git", "init", "-q", "-b", "main"); (up / "a.txt").write_text(key + "\n"); sh(up, "git", "add", "."); sh(up, "git", *self.WHO, "commit", "-qm", "x")
+            for k in ("allowFilter", "allowAnySHA1InWant"): sh(up, "git", "config", f"uploadpack.{k}", "true")
+        gh.parent.mkdir(); gh.write_text(f"#!{sys.executable}\nimport json\nfor n, u in json.load(open({str(listed)!r})).items(): print(json.dumps([n, u, False]))\n"); gh.chmod(0o755)
+        stop = d / "stop.py"; stop.write_text(f"""import runpy, signal, sys
+class Out:
+    def write(self, text):
+        sys.__stdout__.write(text)
+        if "one/a.txt@" in text: signal.raise_signal(signal.SIGINT)
+    def flush(self): sys.__stdout__.flush()
+if __name__ == "__main__":
+    sys.stdout, sys.argv = Out(), [{str(SCAN)!r}, "--history", "x"]; runpy.run_path({str(SCAN)!r}, run_name="__main__")
+""")
+        listed.write_text(json.dumps({n: f"file://{d / n}" for n in ("one", "two")}))
+        def run(*more, script=(str(SCAN), "--history", "x")):
+            r = subprocess.run([sys.executable, "-I", *script, *more], capture_output=True, text=True, env={**os.environ, "MAXWELL_HOME": str(h), "PATH": f"{gh.parent}:{os.environ['PATH']}"})
+            return r.returncode, r.stdout + r.stderr, [n for n in ("one", "two") if f"\n{n}/a.txt@" in "\n" + r.stdout]
+        done = lambda: sorted(json.loads((h / "data/index/public-history.json").read_text()))
+        code, out, shown = run(script=(str(stop),)); self.assertNotEqual(code, 0); self.assertEqual((shown, done()), (["one"], ["x/one"]), out)
+        tip = subprocess.run(["git", "-C", str(d / "two"), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(); obj = d / "two/.git/objects" / tip[:2] / tip[2:]; obj.rename(d / "aside")  # 分支列得出、拉不下来
+        code, out, shown = run(); self.assertEqual((code, shown, done()), (1, [], ["x/one"]), out); self.assertIn("没看成 two", out); self.assertIn("以前有命中的：one（1 处）", out); (d / "aside").rename(obj)
+        code, out, shown = run(); self.assertEqual((code, shown, done()), (1, ["two"], ["x/one", "x/two"]), out)
+        code, out, shown = run("--again"); self.assertEqual((code, shown), (1, ["one", "two"]), out)
 
     def test_停用的仓库跳过_不点名(self):
         import public_check as pc
@@ -2385,7 +2443,4 @@ class Translate(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    try:
-        unittest.main(verbosity=1)
-    finally:
-        shutil.rmtree(HOME, ignore_errors=True)
+    unittest.main(verbosity=1)

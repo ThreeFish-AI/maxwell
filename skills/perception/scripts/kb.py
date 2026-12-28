@@ -96,12 +96,22 @@ def untag(md):
     return re.sub(r"!\[[^\]\n]*\]\([^)\n]*\)|</?[a-zA-Z][^<>\n]{0,400}>", " ", md)
 
 
+def poppler(*cmd, **more):
+    """pdftotext、pdftoppm 这些打开外来 PDF 的程序：只给 PATH 和 LANG，别的环境变量都不带。"""
+    return subprocess.run(cmd, env={k: os.environ[k] for k in ("PATH", "LANG") if k in os.environ}, **more)
+
+
 def pdf_pages(pdf):
     """PDF 每页的原样文字。第一次抽出来后存成同目录的 source.txt，页之间是换页符。"""
     txt = pdf.with_suffix(".txt")
     if not txt.exists() or txt.stat().st_mtime < pdf.stat().st_mtime:
-        subprocess.run(["pdftotext", "-enc", "UTF-8", str(pdf), str(txt)], check=True)
+        poppler("pdftotext", "-enc", "UTF-8", str(pdf), str(txt), check=True)
     return txt.read_text(errors="replace").removesuffix("\f").split("\f")
+
+
+def scanned(pages):
+    """一半以上的页没有文字层，就是扫描版：没有原文可比，逐页核对对它不起作用。"""
+    return sum(len(bare(p)) < 40 for p in pages) * 2 > len(pages)
 
 
 def page_finder(pdf):
@@ -396,10 +406,46 @@ def in_pdf(r, quote, cache={}):
     return bare(quote) in cache[pdf]
 
 
+def folded(text):
+    """网页的全文和引文都这么压了再比。"""
+    return tight(norm(text))
+
+
+def loose(text):
+    """PDF 抽出来的字和引文这么压：连字、全角折回来，空白和断行的连字符去掉。不能走 norm，公式里的 < > 会被当成标签吞掉一大段。"""
+    text = unicodedata.normalize("NFKC", text).replace("‘", "'").replace("’", "'").replace("“", '"').replace("”", '"')
+    return re.sub(r"[\s*_`\\\-\u00ad\u2010\u2011]+", "", text).lower()
+
+
+def from_pdf(data):
+    """链接那头是 PDF：抽出每页的文字。加密的、坏的、扫描版回空。"""
+    try: out = poppler("pdftotext", "-enc", "UTF-8", "-", "-", input=data, capture_output=True, check=True, timeout=60).stdout
+    except (OSError, subprocess.SubprocessError): return []
+    pages = out.decode(errors="replace").removesuffix("\f").split("\f")
+    return [] if scanned(pages) else pages
+
+
+def across(pages, quote):
+    """引文跨了两页：上页末尾、下页开头各去掉至多三行（多半是页码、页眉页脚，也可能是正文），接起来有这句。
+    回去掉的那几行，接不起来回 None。"""
+    rows = [[x.strip() for x in p.split("\n") if x.strip()] for p in pages]
+    for a, b in zip(rows, rows[1:]):
+        x, y = [loose(t) for t in a], [loose(t) for t in b]
+        for i, j in sorted(((i, j) for i in range(min(3, len(a)) + 1) for j in range(min(3, len(b)) + 1)), key=sum):  # 去得越少越好
+            if quote in "".join(x[:len(x) - i] + y[j:]): return a[len(a) - i:] + b[:j]
+
+
 def page(url, cache={}):
+    """链接那头的全文和引文要照着压的办法：回 (压好的全文, 压法, PDF 的各页)；没法自动核对回一句给人看的话；打不开回异常。"""
     if url not in cache:
         try:
-            cache[url] = norm(web.get(url, 25, accept="text/html,*/*").decode("utf-8", "replace"))
+            data = web.get(url, 25, accept="text/html,*/*")
+            if data.startswith(b"%PDF-"):
+                pages = from_pdf(data); text = loose("".join(pages))
+                cache[url] = (text, loose, pages) if text else "是 PDF，抽不出文字，没法自动核对，要自己打开看"
+            else:
+                text = norm(data.decode("utf-8", "replace"))
+                cache[url] = (tight(text), folded, ()) if len(text) >= 400 else "要浏览器才能读全，没法自动核对，要自己打开看"
         except Exception as e:
             cache[url] = e
     return cache[url]
@@ -430,19 +476,21 @@ def cmd_cite(a):
                 note = "精读和踩坑记录没法确认推没推（没有同步仓库），成稿里只写标题、不给链接" if gone is None else f"《{r['title']}》（{r['doc']}）还没推上去或还没拿回家，链接打不开或是旧版"
                 if note not in told: told.add(note); soft.append(note)
             near = con.execute("select body from chunk where src=? and doc=? and ord between ? and ?", (r["src"], r["doc"], r["ord"] - 1, r["ord"] + 1))
-            body, where = norm(r["title"] + " " + r["heading"] + " " + " ".join(x[0] for x in near)), f"{r['doc']} {tag}"
+            flat, fold, where, pages = folded(r["title"] + " " + r["heading"] + " " + " ".join(x[0] for x in near)), folded, f"{r['doc']} {tag}", ()
         else:
-            body, where = page(tag), tag
-            if isinstance(body, Exception):
-                bad.append(f"打不开 {tag}：{str(body)[:80]}")
+            got, where = page(tag), tag
+            if isinstance(got, Exception):
+                bad.append(f"打不开 {tag}：{str(got)[:80]}")
                 continue
-            if len(body) < 400:
-                soft.append(f"{tag} 要浏览器才能读全，没法自动核对，要自己打开看")
+            if isinstance(got, str):
+                soft.append(f"{tag} {got}")
                 continue
-        flat = tight(body)
+            flat, fold, pages = got
         for q in re.findall(r"「([^」]{4,})」|“([^”]{4,})”", claim):
             q = q[0] or q[1]
-            if tight(norm(q)) not in flat:
+            if fold(q) and fold(q) not in flat and (gap := across(pages, fold(q))) is not None:
+                soft.append(f"{where} 这句跨了页，中间去掉了：{' / '.join(gap) or '没有整行'}。翻 PDF 核对，去掉的可能是正文：「{q[:60]}」")
+            elif not fold(q) or fold(q) not in flat:
                 bad.append(f"{where} 里没有这句原文：「{q[:60]}」")
             elif tag.startswith("k") and not in_pdf(r, q):
                 at = f"第 {r['page']} 页" if r["page"] else ""

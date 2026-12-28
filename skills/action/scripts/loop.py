@@ -1,8 +1,9 @@
 """长任务循环：立契约、判一轮、记账、决定还跑不跑。契约和账本放在执行者的工作目录之外。
-只是放在外面：同一个系统用户写得进去，契约有指纹核对，账本和隔离记录没有。
+只是放在外面，同一个系统用户写得进去：契约有指纹核对；账本和隔离记录旁边另记整份的哈希（.mark），改过、删过、插过行就停下。
+这只防手滑和走捷径，不防存心把整套记号重算一遍的。
 
   loop.py new 任务名 --repo 仓库 --base origin/分支 --goal 目标 --out 不做什么 --check '验收命令'
-          [--protect '路径或通配' ...] [--rounds 10] [--usd 40] [--until 2026-12-31T18:00]
+          [--protect '路径或通配' ...] [--open 故意不护的路径 ...] [--rounds 10] [--usd 40] [--until 2026-12-31T18:00]
   loop.py recheck 任务名 --why 理由 [--allow 文件] [--out 不做什么] [--usd 75] [--rounds 5]
                                                          验收脚本由我改过之后重记哈希；主人点头放宽的（受保护文件、不做什么、花费、轮次）改进契约。都换新指纹
   loop.py fence --worktree 路径 [--allow-claude]         把隔离设置放进去，派 worker 之前跑。活里要试跑 claude -p 的才加后面那个
@@ -10,8 +11,12 @@
   loop.py review 任务名 --file 评审.json                 记下评审结果
   loop.py cost 任务名 --worktree 路径 | --usd 3.2         记花费
   loop.py next 任务名                                    达标、继续还是停下
+
+基线认远端的：--base 写 远端/分支 或推上去了的提交号，judge 每次问远端，本机的标签、跟踪引用和 replace 不算数。仓库没有远端的照本机。
+工作分支要包含契约记的基线提交。达标只认提交了的内容。验收命令里点名的文件总是护上，--open 写到这个文件本身才放开。
+验收命令里不写注释，要写就放进脚本。
 """
-import argparse, datetime as dt, fnmatch, hashlib, json, os, pathlib, re, subprocess, sys, tempfile
+import argparse, contextlib, datetime as dt, fcntl, fnmatch, glob, hashlib, json, os, pathlib, posixpath, re, shlex, subprocess, sys, tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "influence/scripts"))
 sys.dont_write_bytecode = True
@@ -27,7 +32,11 @@ ALWAYS = [f"**/{n}" for n in ("Makefile", "GNUmakefile", "conftest.py", "pytest.
 OWN = (".claude", ".context", ".conductor")  # Claude Code 和 Orca 自己放东西的地方，没提交的不算改动
 AWAY = {".git", "node_modules", "__pycache__", ".temp", *OWN}  # 依赖、缓存和临时文件不查。依赖目录里改一行也能让验收变绿，judge 会写明
 VENV = {".venv", "venv", "env"}
+QUIET = AWAY - {".temp"}  # 点名忽略名单里的文件时，依赖、缓存和工具目录里的不列
+NEWONLY = [f"**/{n}" for n in ("ruff.toml", ".ruff.toml", "lychee.toml", ".lychee.toml", ".lycheeignore", "vitest.workspace.*")]  # 改原有的是正经活，新冒出来的会左右验收
+GIT = {"GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": os.devnull, "GIT_TERMINAL_PROMPT": "0"}  # 不认 replace 和 grafts（改得了历史和内容），连远端不停下来要口令
 SWAY = re.compile(r"(?:^|/)(?:pyproject\.toml|setup\.cfg|package\.json|(?:vite|vitest|jest|playwright)\.config\.\w+)$")  # 也左右得了验收，可正经的活常要改，只提醒
+LATE = "验收途中冒出来、没进提交的："
 FENCES, FENCE = ROOT / "fences.jsonl", ".claude/settings.local.json"  # 每个工作目录放的是哪一份，记在执行者的工作目录之外
 AGENTS = ("codex", "gemini", "opencode", "codebuddy", "trae-cli", "pi", "agy")
 STARTS = ("agent launch", "agent send", "claude-teams", "terminal create", "terminal send", "terminal split", "worktree create", "automations create", "automations edit", "automations run", "bot create", "bot new-chat", "orchestration worker-start", "orchestration dispatch")
@@ -37,7 +46,7 @@ PRICE = {"claude-opus-5-6": (4, 5, 8, 0.20, 20), "claude-opus-5-5": (4, 5, 8, 0.
 
 
 def git(repo, *args, check=True, feed=None, **env):
-    r = subprocess.run(["git", "-C", str(repo), *args], input=feed, capture_output=True, text=True, errors="replace", env={**os.environ, **env})
+    r = subprocess.run(["git", "-C", str(repo), *args], input=feed, capture_output=True, text=True, errors="replace", env={**os.environ, **GIT, **env})
     if check and r.returncode:
         raise SystemExit(f"git {args[0]} 失败：{r.stderr.strip()[:300]}")
     return r.stdout
@@ -57,15 +66,43 @@ def load(name):
     return json.loads(raw), hashlib.sha256(raw).hexdigest()[:12]
 
 
+def mark(f):
+    return f.with_name(f.name + ".mark")
+
+
+def told(f, data):
+    """账本内容解成一行行。跟旁边的记号对不上就停；还没记号、行里也没带 seal 的旧账本照读。"""
+    try:
+        lines = data.split(b"\n")  # 只认换行字节：评审原话里的 U+2028 不是换行
+        rows = [json.loads(x.decode()) for x in (lines if lines[-1] else lines[:-1])]
+        ok = hashlib.sha256(data).hexdigest() in mark(f).read_text().split() if mark(f).exists() else not any("seal" in r for r in rows)
+    except (ValueError, TypeError): ok = False
+    if not ok: raise SystemExit(f"{f} 跟记号对不上：有行被改过、删过或插过。停下来问主人。")
+    return rows
+
+
+def read(f):
+    if not f.exists() and not mark(f).exists(): return []
+    with f.open("a+b") as h:  # 整份删了而记号还在的，这里读到空的，照样对不上
+        fcntl.flock(h, fcntl.LOCK_SH); h.seek(0); return told(f, h.read())
+
+
+def append(f, row):
+    """账本只追加，记号跟着换。几个会话同时写的排队。"""
+    with f.open("a+b") as h:
+        fcntl.flock(h, fcntl.LOCK_EX); h.seek(0); data = h.read(); told(f, data)
+        new = data + b"\n" * bool(data and not data.endswith(b"\n")) + (json.dumps({**row, "seal": 1}, ensure_ascii=False) + "\n").encode()
+        mark(f).write_text(" ".join(hashlib.sha256(x).hexdigest() for x in (data, new)))  # 写到一半断了，两份都认
+        h.write(new[len(data):]); h.flush()
+        mark(f).write_text(hashlib.sha256(new).hexdigest())
+
+
 def ledger(name):
-    f = folder(name) / "ledger.jsonl"
-    return [json.loads(x) for x in f.read_text().splitlines()] if f.exists() else []
+    return read(folder(name) / "ledger.jsonl")
 
 
 def note(name, **row):
-    """账本只追加。"""
-    with (folder(name) / "ledger.jsonl").open("a") as f:
-        f.write(json.dumps({"at": dt.datetime.now().isoformat(timespec="seconds"), **row}, ensure_ascii=False) + "\n")
+    append(folder(name) / "ledger.jsonl", {"at": dt.datetime.now().isoformat(timespec="seconds"), **row})
 
 
 def match(path, patterns):
@@ -94,32 +131,366 @@ def whole(*texts):
     if m := NOPR.search(FINE.sub(" ", "\n".join(t or "" for t in texts))): raise SystemExit(f"--goal、--out 里写着「{m[0]}」。认可、PR 合进基线才算完：成果要进哪个仓库，PR 就开到哪个仓库。只想说改动别直接进主分支，写「不推送到主分支」。")
 
 
+def anon(text):
+    """地址里带的账号口令不打印、不进指纹。"""
+    return re.sub(r"(https?://)[^/\s@]*@", r"\1", text)
+
+
+def pin(url):
+    """远端地址只记指纹：口令和仓库名都不落进契约。"""
+    return hashlib.sha256(anon(url).encode()).hexdigest()[:16]
+
+
+def ask(where, url, *args):
+    """跑一条要连远端的 git 命令，连不上就停。"""
+    try: r = subprocess.run(["git", "-C", str(where), *args], capture_output=True, text=True, errors="replace", timeout=600, env={**os.environ, **GIT})
+    except subprocess.TimeoutExpired: r = None
+    if r is None or r.returncode: raise SystemExit(f"连不上远端 {anon(url)}：{anon(r.stderr.strip())[-200:] if r else '超过十分钟'}")
+    return r.stdout
+
+
+def tip(url, branch):
+    """远端这个分支现在的提交，没有这个分支回空串。在空目录里问，工作目录改地址的设置管不着。"""
+    with tempfile.TemporaryDirectory() as d: rows = ask(d, url, "ls-remote", url, "refs/heads/" + branch).splitlines()
+    return next((sha for sha, ref in (r.split("\t") for r in rows) if ref == "refs/heads/" + branch), "")
+
+
+def fetched(repo, url, sha):
+    if git(repo, "cat-file", "-t", sha, check=False).strip() != "commit": ask(repo, url, "fetch", "-q", "--no-tags", "--no-write-fetch-head", url, sha)
+    return sha
+
+
+def of_remote(repo, ref):
+    """ref 写的是 远端/分支 时回 (远端名, 分支)。"""
+    return next(((n, ref[len(n) + 1:]) for n in sorted(git(repo, "remote").split(), key=len, reverse=True) if ref.startswith(n + "/")), None)
+
+
+def url_of(repo, name):
+    return git(repo, "remote", "get-url", name, check=False).strip()
+
+
+def is_commit_id(ref, sha):
+    return bool(re.fullmatch(r"[0-9a-fA-F]{7,64}", ref)) and sha.startswith(ref.lower())
+
+
+def baseline(repo, ref):
+    """立契约时的基线，以远端为准。回 (提交号, 远端的 [名字, 地址指纹] 或 None)。仓库没有远端的照本机。"""
+    ref, names = ref.removeprefix("refs/remotes/"), git(repo, "remote").split()
+    if not names: return git(repo, "rev-parse", "--verify", ref + "^{commit}").strip(), None
+    if found := of_remote(repo, ref):
+        name, branch = found; url = url_of(repo, name)
+        if not (sha := tip(url, branch)): raise SystemExit(f"远端 {name} 上没有分支 {branch}")
+        return fetched(repo, url, sha), [name, pin(url)]
+    sha = git(repo, "rev-parse", "--verify", "-q", ref + "^{commit}", check=False).strip()
+    if not is_commit_id(ref, sha): raise SystemExit(f"--base 要写成 远端/分支 或提交号，本机的分支和标签不算数：{ref}")
+    said = ""
+    with tempfile.TemporaryDirectory() as d:  # 从一个空仓库去取：本机已经有的提交，git 不会向远端要
+        git(d, "init", "-q", "--bare")
+        for url in (url_of(repo, name) for name in names):
+            try: ask(d, url, "fetch", "-q", "--depth=1", "--filter=tree:0", url, sha); return sha, None
+            except SystemExit as e: said = str(e)
+    raise SystemExit(f"远端没有提交 {sha[:9]}（还没推上去？）。{said}")
+
+
+def latest(wt, c):
+    """基线分支现在在远端的哪个提交。远端地址跟立契约时不一样的回 None。
+    基线写的是提交号、远端删了这个分支的，照立契约时记的；仓库本来就没有远端的照本机分支。"""
+    ref, pinned = c["base_ref"].removeprefix("refs/remotes/"), c.get("remote")
+    if is_commit_id(ref, c["base"]): return c["base"]
+    found = (pinned[0], ref[len(pinned[0]) + 1:]) if pinned else of_remote(wt, ref)
+    if not found:
+        if ref.startswith("origin/"): raise SystemExit("连不上远端：工作目录里没有 origin 这个远端")
+        return c["base"] if git(wt, "remote").strip() else git(wt, "rev-parse", "--verify", "-q", ref + "^{commit}", check=False).strip() or c["base"]
+    name, branch = found
+    if not (url := url_of(wt, name)): raise SystemExit(f"连不上远端：工作目录里没有 {name} 这个远端了")
+    if pinned and pin(url) != pinned[1]: return None
+    if sha := tip(url, branch): return fetched(wt, url, sha)
+    print(f"提醒：远端已经没有 {branch} 这个分支，按立契约时的基线比")
+    return c["base"]
+
+
+def braced(word):
+    """花括号照 bash 展开：a{b,c}d 成 abd、acd，套着的一层层展开，{1..3} 当通配。没有的原样一个；展开出两百个以上的，整个花括号当通配。"""
+    word, got = re.sub(r"\{[\w-]+\.\.[\w.-]+\}", "*", word), []
+    todo = [word]
+    while todo and len(got) + len(todo) <= 200:
+        w = todo.pop(); m = re.search(r"(?<!\$)\{([^{}]*,[^{}]*)\}", w)
+        if m: todo += [w[:m.start()] + x + w[m.end():] for x in m[1].split(",")]
+        else: got.append(w)
+    while todo and word != (word := re.sub(r"(?<!\$)\{[^{}]*,[^{}]*\}", "**", word)): pass
+    return [word] if todo else got
+
+
+def globbed(pattern, tree):
+    """通配对上的文件和目录里的文件。带 ** 的不分层。"""
+    if "**" in pattern: return {f for f in tree if fnmatch.fnmatchcase(f, re.sub(r"\*\*/?", "*", pattern))}
+    parts = pattern.split("/")
+    return {f for f in tree if len(got := f.split("/")) >= len(parts) and all(map(fnmatch.fnmatchcase, got, parts))}
+
+
+SEPS = "();<>|&\n"  # 命令里的操作符
+VAR = r"\$(?:\w+|\{[^{}]*\}|$)"
+
+
+REMARK = re.compile(r"""(\\.|'[^']*'|"(?:\\.|[^"\\])*")|(?<![^\s;&|()<>])#[^\n]*""", re.S)  # 引号里的整段，或者一条注释
+
+
+def joined(text):
+    """续行接上，$(pwd) 换成 $PWD。"""
+    return re.sub(r"\$\(pwd\)|`pwd`", "$PWD", re.sub(r"\\\n", "", text))
+
+
+def words(text):
+    """照 shell 去掉引号切开，操作符单列。引号不成对的抛 ValueError。"""
+    lex = shlex.shlex(joined(text), posix=True, punctuation_chars=SEPS)
+    lex.whitespace, lex.whitespace_split, lex.commenters = " \t\r", True, ""
+    return list(lex)
+
+
+def inner(word):
+    """引号里又是一段命令（bash -c '...'）的，回切开的词；不是的回 None。"""
+    try: got = words(REMARK.sub(lambda m: m[1] or "", word))
+    except ValueError: return None
+    return got if got != [word] else None
+
+
+def flat(tokens):
+    """命令里的每个词，引号里是一段命令的连它切开的词。本身就是个路径的不再切。"""
+    for t in tokens:
+        yield t
+        yield from flat(() if os.path.exists(t) else inner(t) or ())
+
+
+SHELLS = re.compile(r"(?:.*/)?(?:bash|sh|zsh|dash|ksh|python[\d.]*|node|perl|ruby)")
+READS = re.compile(r"(?:^|[;&|({\n]|\b(?:while|until|if|do|then|else)\b)\s*(?:\w+=\S*\s+)*(read|mapfile|readarray)\b")
+CLAUSE = r"(?:^|[;&|(!\n]|\b(?:if|while|until|then|do|else)\b)\s*(?:test|\[\[?|diff|cmp|comm|echo|printf)\s"  # 只比、只打印，不执行后面的字
+
+
+WORDS = ("if", "then", "elif", "else", "while", "until", "do", "{", "}", "!")
+WRAPS = ("env", "sudo", "nice", "nohup", "time", "timeout", "command", "exec", "uv", "run")
+
+
+def bare(one):
+    """这一句是不是光一个解释器，没写跑哪个文件、哪段代码。是就回它的名字。"""
+    while one and (one[0].rsplit("/", 1)[-1] in WRAPS or re.fullmatch(r"\w+=.*|-.*|\d+\w?", one[0])): one = one[1:]
+    if not one or not SHELLS.fullmatch(one[0]): return None
+    name, code = one[0], "c" if re.search(r"sh$", one[0]) else "cm" if "python" in one[0] else "eEp"
+    rest = iter(one[1:])
+    for w in rest:
+        if w in ("-", "-s"): return name
+        if w in ("--test", "--version", "--help", "-V") or w == "-v" and code == "eEp": return None  # 不读标准输入
+        if w in ("-o", "+o", "-O", "+O", "-W", "-X"): next(rest, None)  # 后面跟着一个值
+        elif w in ("--eval", "--print") or re.fullmatch(rf"-[A-Za-z]*[{code}]", w): return None
+        elif not w.startswith(("-", "+")): return None  # 写了文件
+    return name
+
+
+def computed(check):
+    """命令里哪些写法会把跑的时候才有的字当成文件名或代码用。有的话，光看命令认不全它用到的文件。
+    给出来的不是仓库文件名的（$(git merge-base …) 这几种），和只拿去比、拿去打印的，不算。"""
+    text, tokens = joined(check), list(flat(words(check)))
+    left = re.sub(r"\$\(\s*(?:git (?:merge-base|rev-parse)|mktemp|date|nproc|dirname|basename)\b[^()`]*\)", "x", text)
+    left = re.sub(CLAUSE + r"(?:[$<]\([^()`]*\)|[^;&|\n$`<]|[$<](?!\())*", lambda m: re.sub(r"[$<]\([^()`]*\)", "x", m[0]), left)
+    got = [w for w, rx in (("$( )", r"\$\((?!\()"), ("反引号", "`"), ("<( )", r"[<>]\(")) if re.search(rx, left)] + READS.findall(text)
+    got += [w for w in tokens if w.rsplit("/", 1)[-1] in ("xargs", "gxargs", "parallel") or re.fullmatch(r"-(?:exec|ok)(?:dir)?|/dev/(?:stdin|fd/0)", w)]
+    piped, into, fed, one = any(re.search(r"(?<!\|)\|(?!\|)", w) for w in tokens if set(w) <= set(SEPS)), False, False, []
+    for w in [*tokens, ";"]:  # 命令里有管道，又有没说跑哪个文件、哪段代码的解释器：跑的多半是管道里来的。不分先后，隔着括号、写在函数里的也算
+        if into: into = False  # 重定向的目标不是要跑的文件
+        elif not (set(w) <= set(SEPS) or w in WORDS): one.append(w)
+        elif into := bool(set(w) & set("<>")): one, fed = one[:-1] if one and one[-1].isdigit() else one, fed or "<" in w  # 写了从哪读的（文件、heredoc），读的就不是管道
+        else:
+            if piped and not fed and (name := bare(one)): got.append(f"| {name}")
+            fed, one = False, []
+    return list(dict.fromkeys(got))
+
+
+def aimed(repo, base):
+    """基线里的软链：路径 → 指到哪。"""
+    rows = [r.split("\t", 1) for r in git(repo, "ls-tree", "-r", "-z", base).split("\0") if r.startswith("120000 ")]
+    return {n: git(repo, "cat-file", "blob", m.split()[2]) for m, n in rows}
+
+
+def through(path, links):
+    """路径上有软链的，一段段换成指到的地方。回 (指到哪, 经过的每个软链)；指到仓库外面、绕圈的，指到哪是 None。"""
+    via = []
+    while True:
+        parts = path.split("/"); at = next((n for i in range(1, len(parts) + 1) if (n := "/".join(parts[:i])) in links), None)
+        if at is None: return path, via
+        if at in via: return None, via
+        via.append(at); path = posixpath.normpath(posixpath.join(posixpath.dirname(at), links[at], path[len(at) + 1:]))
+        if path.startswith(("/", "..")): return None, via
+
+
+def spelled(check, tree, place):
+    """名字原样写在命令里的仓库文件。不看它在哪一句、哪层引号里，cd 到哪了也不管：mentions 按 shell 读，读错了靠这一层兜底。
+    同名的挑写出来的目录对得上最多的。只写了名字的，留下目录名都在命令里出现过的；一个都没有，或者命令里有变量、通配、find、xargs，就全算。"""
+    text = re.sub(r"\S*\{\S*\}\S*", lambda m: " ".join(braced(m[0])), joined(check))
+    loose, got, by = re.search(r"[$`*?]|\b(?:find|xargs)\b", check), set(), {}
+    for f in tree: by.setdefault(f.rsplit("/", 1)[-1], set()).add(f)
+    for t in {text, re.sub(r"['\"\\]", "", text)}:
+        seen = set(re.split(r"[\s'\"=:;|&()<>`/\\]+", t))
+        for base in (b for b in by if b in t):
+            for m in re.finditer(rf"((?:(?<![^\s'\"=:;|&(<>])/)?(?:[^\s'\"=:;|&()<>`/]*/)*)(?<![\w.-]){re.escape(base)}(?![\w-]|\.\w)", t):
+                if m[1].startswith("/") and os.path.exists(m[0]) and not place(m[0]): continue  # 仓库外面真有的那个文件
+                at = m[1].split("/")[-2::-1]
+                tail = {f: len(os.path.commonprefix([f.split("/")[-2::-1], at])) for f in by[base]}
+                same = {f for f in tail if tail[f] == max(tail.values())}
+                got |= not loose and {f for f in same if seen.issuperset(f.split("/")[:-1])} or same
+    return got
+
+
+SYSTEM = ("/usr/", "/bin/", "/sbin/", "/dev/", "/etc/", "/private/etc/", "/opt/", "/System/", "/Library/", "/Applications/")
+
+
+def homed(text):
+    """~/ 和 $HOME/ 换成家目录。"""
+    return re.sub(r"(?<![\w.}/-])(?:~|\$HOME|\$\{HOME\})(?=/)", lambda m: os.path.expanduser("~"), text)
+
+
+def spots(check):
+    """命令里从 / 或 ../ 开头、像路径的地方，每处给出一串越来越长的读法：带空格、套着几层引号的，从开头往后一个词一个词地接。"""
+    for t in {homed(t).replace("file://", " ") for t in (joined(check), re.sub(r"['\"\\]", "", joined(check)))}:
+        for m in re.finditer(r"(?<![\w.}/-])(?:/|(?:\.\./)+)(?=[^\s/])", t):
+            text = t[m.start():m.start() + 1024]
+            yield [text[:e.start()] for e in re.finditer(r"[\s'\"=:;|&()<>`]|$", text)][:40]
+
+
+def written(tokens):
+    """像是命令自己写出去的文件：重定向和 tee 后面的，引号里又是一段命令的进去看。只拿去问人，不拿来放行：引号里光一个大于号的，跟重定向分不开。"""
+    got, tee, was = set(), False, ""
+    for w in tokens:
+        if set(w) <= set(SEPS): tee = tee and not set(w) & set(";&|()\n")
+        elif tee or ">" in was and set(was) <= set(SEPS): got.add(os.path.realpath(homed(w)))
+        elif not os.path.exists(w): got |= written(inner(w) or ())
+        tee, was = tee or w.rsplit("/", 1)[-1] == "tee", w
+    return got
+
+
+def abroad(check):
+    """命令里写了绝对路径、磁盘上又真有的文件。"""
+    return {w for tries in spots(check) for w in tries if w.startswith("/") and os.path.isfile(w)}
+
+
+def loose(check, repo, known):
+    """命令里写到、没记内容的仓库外路径：目录、没有扩展名的、../ 开头的、通配和变量拼的（看它前面那个目录）。系统自带的不算；known 是记了的和人表过态的。"""
+    got = set()
+    for tries in spots(check):
+        for w in tries:
+            head = re.split(r"[*?\[{$]", w)[0]; head = head if head == w else posixpath.dirname(head)
+            real = next((r for i in range(head.count("../") or 1) if os.path.exists(r := os.path.realpath(repo / head[3 * i:]))), None)  # cd 进子目录以后写的 ../，少退几层再看
+            if real is None: continue
+            if not f"{real}/".startswith((f"{repo}/", *SYSTEM)) and not any(f"{real}/".startswith(f"{os.path.realpath(k)}/") for k in known): got.add(w)
+            break
+    return sorted(got)
+
+
+def mentions(check, repo, tree, links={}):
+    """验收命令里提到的仓库内容：(文件, {目录或通配: 它管着的文件})。按 cd、-C 之后的目录认，也按仓库根认；单独一个点不算。经过软链的，链接和指到的都算。
+    cd 进去以后什么都没点名的（cd tests && pytest），提到的就是那个目录。"""
+    below, files = {}, set()
+    for f in tree:
+        for d in list(pathlib.PurePosixPath(f).parents)[:-1]: below.setdefault(str(d), set()).add(f)
+    def place(base, word):
+        word = re.sub(r"^\$\{?PWD\}?/", "", word)
+        if word.startswith("/"):
+            try: return pathlib.Path(word).resolve().relative_to(repo).as_posix()
+            except ValueError: return None
+        got = posixpath.normpath(posixpath.join(base, word))
+        if got in (".", "..") or got.startswith("../"): return None
+        real, via = through(got, links); files.update(via)
+        return got if real is None else None if real == "." else real
+    named, went = {}, {}
+    here, was, stack, dirs, back, take = "", "", [], [], None, ""
+    def there(w):
+        """这个词本身就是仓库里的文件或目录，引号里带空格的路径靠它认。"""
+        return any((p := place(b, w.split("::")[0])) and (p in tree or p in below) for b in (here, ""))
+    def read_words(tokens):
+        nonlocal here, was, back, take
+        for w in tokens:
+            if set(w) <= set(SEPS):
+                if set(w) & set(";&|()\n"):  # 一句完了；单是重定向的不算
+                    if back is not None: here, back = back, None  # -C 一类只管到这一句
+                    for ch in w:
+                        if ch == "(": stack.append(here)
+                        elif ch == ")" and stack: here = stack.pop()
+                    take = ""
+            elif not there(w) and (sub := inner(w)): read_words(sub)
+            elif not there(w) and "=" in w: read_words([x for x in w.split("=", 1) if x])
+            elif w in ("cd", "pushd", "-C", "--directory", "--dir", "--prefix", "--cwd"): take = w
+            elif w == "popd": here, was = dirs.pop() if dirs else "", here
+            elif w == "-" and take == "cd": here, was, take = was, here, ""
+            elif w.startswith("-"): continue
+            elif take:
+                if take.startswith("-") and back is None: back = here
+                elif take == "pushd": dirs.append(here)
+                if not take.startswith("-"): was = here
+                if here: went[here] = True  # 又往下进了一层
+                here, take = place(here, w) or "", ""
+                if here in below: went.setdefault(here, False)
+            else:
+                word = re.sub(r"^\$\{?PWD\}?/", lambda m: f"{repo}/", w.split("::")[0])
+                if re.search(r"\w", bare := re.sub(VAR, "", word)) and bare != word: word = re.sub(VAR, "*", word)  # 变量拼出来的路径，变量当通配
+                for word in braced(word):
+                    dotted = word.split(".") if re.fullmatch(r"[A-Za-z_]\w*(\.\w+)+", word) else []  # python -m unittest tests.test_x
+                    tries = [word, *("/".join(dotted[:i]) + ".py" for i in range(len(dotted), 0, -1))]
+                    for base, x in ((base, x) for base in dict.fromkeys((here, "")) for x in tries):
+                        if not (path := place(base, x)): continue
+                        if path in tree: files.add(path)
+                        elif hit := below.get(path) or re.search(r"[*?\[]", path) and globbed(path, tree): named[path] = hit
+                        else: continue
+                        if base: went[base] = True
+                        break
+    read_words(words(check))
+    files |= spelled(check, tree, lambda w: place("", w))
+    named.update({d: below[d] for d, used in went.items() if not used and d in below})
+    return files, named
+
+
 def new(a):
     whole(a.goal, a.out)
     repo = pathlib.Path(a.repo).expanduser().resolve()
     d = folder(a.name)
     if d.exists():
         raise SystemExit(f"{a.name} 已经有了，换个名字")
-    base = git(repo, "rev-parse", "--verify", a.base + "^{commit}").strip()
-    tree = set(git(repo, "ls-tree", "-r", "--name-only", base).splitlines())
-    words = re.split(r"[\s;&|<>()\"'=]+", a.check)
-    named = [t for t in words if t.lstrip("./") in tree]
+    base, remote = baseline(repo, a.base)
+    tree = set(filter(None, git(repo, "ls-tree", "-r", "-z", "--name-only", base).split("\0")))
+    if any(m[1] is None for m in REMARK.finditer(a.check)): raise SystemExit("验收命令里有注释（# 开头的词；heredoc 里的、套两层引号或转义空格后面的也按注释算），里面的 cd、撇号会让后面的命令读错。去掉注释，或者写成脚本，命令只跑它")
+    try: said = list(flat(words(a.check)))
+    except ValueError as e: raise SystemExit(f"验收命令的引号不成对，读不出点名了哪些文件：{e}")
     far = [p for p in a.protect if p.startswith("/")]
     near = [p for p in a.protect if not p.startswith("/")]
     # 命令里写了绝对路径的文件，只记我们自己放的：家目录、临时目录和仓库外的脚本，不记系统程序
-    ours = [w for w in words if w.startswith(str(HOME)) or (w.startswith("/") and pathlib.Path(w).suffix)]
+    opened = [posixpath.normpath(p) for p in getattr(a, "open", None) or [] if p.strip()]
+    ours = [w for w in sorted({*abroad(a.check), *(w for t in said for w in (t, *t.split("=")) if os.path.exists(w))} - set(opened)) if w.startswith(str(HOME)) or (w.startswith("/") and pathlib.Path(w).suffix)]  # 整段命令当路径查会超长，先看在不在
+    sent = written(words(a.check))
+    if asks := [w for w in ours if w not in far and os.path.realpath(w) in sent]: raise SystemExit(f"这些仓库外的文件像是验收自己写出去的：{'、'.join(asks)}。是就加 --open（记了内容，它一变就作废），不是就加 --protect，都写绝对路径。")
     outer = outside(far + ours)
     empty = [p for p in near if not any(match(t, [p]) for t in tree)] + [p for p in far if not outside([p])]
     if empty:
         raise SystemExit(f"这些受保护路径里一个文件都没有，检查写法：{empty}")
-    protect = sorted(set(near) | {t.lstrip("./") for t in named} | set(ALWAYS))
+    links = aimed(repo, base); files, named = mentions(a.check, repo, tree, links)
+    near += [glob.escape(t) for n in links if match(n, near) and (t := through(n, links)[0]) and t not in (".", *near, *opened)]  # --protect 点到软链的，指到的文件、目录一起护
+    if asks := sorted({t for n in links if (n in files or match(n, near)) and os.path.exists(t := os.path.realpath(repo / posixpath.dirname(n) / links[n])) and not t.startswith((f"{repo}/", *SYSTEM)) and not any(f"{os.path.realpath(p)}/".startswith(f"{t}/") for p in (*far, *opened))}):
+        raise SystemExit(f"点到的软链指到仓库外：{'、'.join(asks)}。要护就加 --protect，故意不护加 --open，都写绝对路径。")
+    rest = "." in opened  # 主意是人拿的：没用 --protect 写到的，故意不护
+    if (how := computed(a.check)) and not rest: raise SystemExit(f"验收命令里有跑的时候才算出来的文件（{'、'.join(how)}），光看命令认不全要护哪些。把用到的脚本和测试用 --protect 写全，再加 --open . 表示别的故意不护；或者写成脚本放到仓库外，命令只跑它，用到的仓库文件照样 --protect。")
+    if bare := sorted(k for k, hit in named.items() if not rest and not match(k, opened) and not all(match(f, [*near, *ALWAYS, *opened]) for f in hit)):
+        raise SystemExit(f"验收命令提到了这些目录或通配，里面改了会影响验收：{'、'.join(bare)}。要护就加 --protect，故意不护（比如要往里加测试的）加 --open。")
+    protect = set(near) | {glob.escape(f) for f in files if f not in opened} | set(ALWAYS)  # 点名的文件，--open 写到它本身才放开
+    for n in links:  # 护着的是软链，指到的文件和中间经过的软链一起护
+        real, via = through(n, links)
+        if match(n, protect): protect |= {glob.escape(x) for x in (*via, *[real] * (real in tree)) if x not in opened}
+    protect = sorted(protect)
     d.mkdir(parents=True)
     body = {"name": a.name, "repo": str(repo), "base_ref": a.base, "base": base, "goal": a.goal, "out_of_scope": a.out, "check": a.check, "protect": protect, "outside": outer,
-            "rounds": a.rounds, "usd": a.usd, "until": a.until, "created": dt.datetime.now().isoformat(timespec="seconds")}
+            "rounds": a.rounds, "usd": a.usd, "until": a.until, "created": dt.datetime.now().isoformat(timespec="seconds"), **({"remote": remote} if remote else {}), **({"open": opened} if opened else {})}
     (d / "contract.json").write_text(json.dumps(body, ensure_ascii=False, indent=1) + "\n")
     digest = load(a.name)[1]
+    if outer: print(f"仓库外这些记了内容，变了就作废：{'、'.join(outer)}。是验收自己写出来的，重立时用 --open 写它的绝对路径")
+    if skipped := loose(a.check, repo, [*outer, *far, *opened]): print(f"命令里这些在仓库外，没记内容：{'、'.join(skipped)}。验收靠它的，重立时用 --protect 写绝对路径")
+    print(("" if files or named or outer or near else "命令里一个仓库文件都没认出来。") + "核一眼下面的清单：验收真会用到的脚本和测试都要在里面。只认得命令里写出来的名字，脚本里面又去调的、清单文件里列的、make 和 pytest 自己去找的，用 --protect 补；有 worker 本来就要改的，用 --open 写到那个文件本身")
     print(f"契约指纹 {digest}（记到 Item 里，judge 时要用）\n\n给 worker 的说明，原样放进 --spec：\n\n目标：{a.goal}\n不做：{a.out}\n验收命令：{a.check}\n"
-          f"下面这些文件不能改，也不能新加，动了这一轮作废：{'、'.join(protect + list(outer))}\n没过的一轮改完，按根因分开提交到工作分支。不合并，不推主分支，不碰生产数据库，不对外发消息。\n"
+          f"下面这些文件不能改，也不能新加，动了这一轮作废：{'、'.join(protect + list(outer))}\n这些原来没有的不能新加：{'、'.join(NEWONLY)}\n没过的一轮改完，按根因分开提交到工作分支。不合并，不推主分支，不碰生产数据库，不对外发消息。\n"
           f"验收命令要是本身有问题，停下来说清楚，不要改它。")
 
 
@@ -127,6 +498,7 @@ def recheck(a):
     """验收脚本由我改过，或主人点头放宽了什么之后用：改契约，理由写进账本，换新指纹。轮次和花费接着算。"""
     whole(a.out)
     c, old = load(a.name)
+    ledger(a.name)  # 账本对不上的，契约也不改
     allow = [f for f in a.allow if f not in c.get("allow", [])]
     for f in allow:
         if git(c["repo"], "cat-file", "-t", f"{c['base']}:{f}", check=False).strip() not in ("blob", "" if not re.search(r"[*?]|/$", f) else "blob"): raise SystemExit(f"放行要写到单个文件：{f}")
@@ -150,41 +522,44 @@ def rules(claude=False):
     deny = [re.sub(r"^(\w+)\(\./", lambda m: f"{m[1]}(/{HOME}/", x) for x in deny]  # ./ 是按当前目录算的，换了工作目录就指错地方；绝对路径在规则里要两个斜杠开头
     deny += [f"Bash({n} *)" for n in AGENTS] + [f"Bash({x})" for x in ("claude *", "/*/claude *", ".*/claude *", "~*/claude *", "env * claude *", "npx *claude-code*", "pnpm dlx *claude-code*")] * (not claude)
     deny += [f"Bash({o} {x} *)" for x in STARTS for o in ("orca", "*ORCA_CLI_COMMAND*", "*/orca")]
+    deny += [f"Edit(/{HOME}/**)"]  # 改文件的工具（Edit、Write、NotebookEdit）都归 Edit 规则管，家目录整棵拦住
     return json.dumps({**d, "permissions": {**(d.get("permissions") or {}), "deny": list(dict.fromkeys(deny))}, "env": {**d.get("env", {}), **BROWSER}}, ensure_ascii=False, indent=2).encode()
 
 
 def fenced(wt):
     """上次给这个工作目录放的是哪一份，没记过回 None。"""
-    return next((r["sha"] for r in map(json.loads, reversed(FENCES.read_text().splitlines() if FENCES.exists() else [])) if r["worktree"] == str(wt)), None)
+    return next((r["sha"] for r in reversed(read(FENCES)) if r["worktree"] == str(wt)), None)
 
 
 def fence(a):
     """派 worker 之前放好。只留在本机，不进提交；放的是哪一份记下来，judge 每轮核对。"""
     wt = pathlib.Path(a.worktree).expanduser().resolve(); dst = wt / FENCE; sha = lambda x: hashlib.sha256(x).hexdigest()
-    git(wt, "rev-parse", "HEAD"); want = rules(a.allow_claude)
-    if dst.exists() and dst.read_bytes() != want and sha(dst.read_bytes()) != fenced(wt): raise SystemExit(f"{dst} 已有别的内容，没有覆盖，先看一眼")
+    git(wt, "rev-parse", "HEAD"); want, was = rules(a.allow_claude), fenced(wt)
+    if wt.is_relative_to(HOME): print("提醒：工作目录在家目录里面，worker 改里面的文件会被隔离设置拦住")
+    if dst.exists() and dst.read_bytes() != want and sha(dst.read_bytes()) != was: raise SystemExit(f"{dst} 已有别的内容，没有覆盖，先看一眼")
     if subprocess.run(["git", "-C", str(wt), "check-ignore", "-q", str(dst)]).returncode:
         ex = (wt / git(wt, "rev-parse", "--git-common-dir").strip()).resolve() / "info/exclude"
         ex.parent.mkdir(exist_ok=True)
         with ex.open("a") as f: f.write(f"\n/{FENCE}\n")
     dst.parent.mkdir(exist_ok=True); dst.write_bytes(want); ROOT.mkdir(parents=True, exist_ok=True)
-    with FENCES.open("a") as f: f.write(json.dumps({"at": dt.datetime.now().isoformat(timespec="seconds"), "worktree": str(wt), "sha": sha(want)}) + "\n")
+    append(FENCES, {"at": dt.datetime.now().isoformat(timespec="seconds"), "worktree": str(wt), "sha": sha(want)})
     print(f"隔离设置放好了：{dst}" + ("，放行了 claude" if a.allow_claude else ""))
 
 
-def touched(wt, c):
-    """受保护的文件里，内容跟基线（或基线分支现在的版本）对不上的，新加的也算。磁盘上的一份份算哈希：标成 assume-unchanged、写进忽略名单的都躲不掉。拿来比的两份基线还是问工作目录里的 git 要的。"""
-    now = git(wt, "rev-parse", "--verify", "-q", c["base_ref"] + "^{commit}", check=False).strip() or c["base"]; wall = [*c["protect"], *ALWAYS]
-    old, new = ({n: m.split()[2] for m, n in (r.split("\t", 1) for r in git(wt, "ls-tree", "-r", "-z", ref).split("\0") if r) if match(n, wall) and " blob " in m} for ref in (c["base"], now))
+def touched(wt, c, now, merged):
+    """受保护的文件里，内容跟基线对不上的，新加的也算。基线认三份：立契约时的、远端现在的（now）、工作分支并进来的（merged）。
+    磁盘上的一份份算哈希：标成 assume-unchanged、写进忽略名单的都躲不掉。"""
+    wall = [*c["protect"], *ALWAYS]
+    trees = [{n: m.split()[2] for m, n in (r.split("\t", 1) for r in git(wt, "ls-tree", "-r", "-z", ref).split("\0") if r) if match(n, [*wall, *NEWONLY]) and " blob " in m} for ref in (c["base"], now, merged)]
     here = set()
     for d, subs, names in wt.walk():
         subs[:] = [x for x in subs if x not in AWAY and not (x in VENV and (d / x / "pyvenv.cfg").exists())]
-        here |= {n for x in names if match(n := (d / x).relative_to(wt).as_posix(), wall)}
+        here |= {n for x in names if match(n := (d / x).relative_to(wt).as_posix(), [*wall, *NEWONLY])}
     def blob(f):
         if not f.is_file() and not f.is_symlink(): return None
         data = os.readlink(f).encode() if f.is_symlink() else f.read_bytes()
         return hashlib.new("sha1" if len(now) == 40 else "sha256", b"blob %d\0" % len(data) + data).hexdigest()
-    bad = [n for n in sorted({*old, *here}) if n not in c.get("allow", []) and blob(wt / n) not in (old.get(n), new.get(n))]
+    bad = [n for n in sorted({*trees[0], *here}) if n not in c.get("allow", []) and blob(wt / n) not in [t.get(n) for t in trees] and (match(n, wall) or not any(n in t for t in trees))]
     return bad + [p for p, h in c.get("outside", {}).items() if outside([p]).get(p) != h]
 
 
@@ -193,22 +568,148 @@ def deps(wt):
     return any(x == "node_modules" or x in VENV and (d / x / "pyvenv.cfg").exists() for d, subs, _ in wt.walk() for x in subs)
 
 
-def changes(wt, base):
-    """(改过的文件, 给评审看的补丁)，没跟踪的新文件也在里面，仓库 .gitignore 忽略的不在。用临时索引从头比，不信工作目录自己的那份。"""
-    see = ("-c", "core.fsmonitor=false", "-c", "core.fileMode=true", "--literal-pathspecs"); split = lambda x: {n for n in x.split("\0") if n}
+SEE = ("-c", "core.fsmonitor=false", "-c", "core.fileMode=true", "--literal-pathspecs")  # 看工作目录时不听它自己的设置
+
+
+@contextlib.contextmanager
+def scratch(wt, head):
+    """临时索引，从提交 head 起，不信工作目录自己的那份。回 (在它上面跑 git 的函数, 没跟踪的新文件, 其中按约定不打开的)。忽略名单里的和 Orca、Claude Code 放的不算。"""
+    names = lambda x: {n for n in x.split("\0") if n}
     with tempfile.TemporaryDirectory() as d:
-        look = lambda *a, **k: git(wt, *see, *a, GIT_INDEX_FILE=f"{d}/index", **k)
-        look("read-tree", "HEAD"); have = split(look("ls-files", "-z"))
-        new = split(git(wt, *see, "ls-files", "-z", "--cached", "--others", "--exclude-per-directory=.gitignore", *(f"--exclude=/{x}/" for x in OWN))) - have
-        shut = {n for n in new if LOCKED.search(n)}; look("add", "-N", "-f", "--pathspec-from-file=-", "--pathspec-file-nul", feed="\0".join(sorted(n for n in new - shut if (wt / n).is_file()))) if new else None
-        look("update-index", "-q", "--refresh", check=False); diff = ("diff", "--no-renames", "--no-ext-diff", "--no-textconv")
-        return sorted(split(look(*diff, "--name-only", "-z", base)) | new), look(*diff, base) + "".join(f"新文件，按约定不打开：{n}\n" for n in sorted(shut))
+        look = lambda *a, **k: git(wt, *SEE, *a, GIT_INDEX_FILE=f"{d}/index", **k)
+        look("read-tree", head); have = names(look("ls-files", "-z"))
+        new = names(git(wt, *SEE, "ls-files", "-z", "--cached", "--others", "--exclude-standard", *(f"--exclude=/{x}/" for x in OWN))) - have
+        yield look, new, {n for n in new if LOCKED.search(n)}
+
+
+def add(wt, look, names, *how):
+    if names := sorted(n for n in names if (wt / n).is_symlink() or (wt / n).is_file()): look("add", *how, "-f", "--pathspec-from-file=-", "--pathspec-file-nul", feed="\0".join(names))
+
+
+def changes(wt, base, tree, shut=(), nested=(), away=()):
+    """(改过的文件, 给评审看的补丁)：base 跟记下的那棵树比，评审看的和记下的是同一份。没跟踪的新文件已经在树里。
+    .gitattributes 说不看的文本照样写内容，二进制只写一行；树里装不下的（按约定不打开的、子模块里面的、缓存和临时目录里的）只写名字。"""
+    diff = (*SEE, "diff", "--no-renames", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none")
+    nothing = git(wt, "hash-object", "-t", "tree", os.devnull).strip()  # 属性从空树读：是不是二进制按内容认
+    stat = [r.split("\t", 2) for r in git(wt, "--attr-source=" + nothing, *diff, "--numstat", "-z", base, tree).split("\0") if r]
+    text = sorted(path for added, _, path in stat if added != "-")
+    patch = "".join(git(wt, *diff, "--text", base, tree, "--", *text[i:i + 1000]) for i in range(0, len(text), 1000))
+    patch += "".join(f"二进制文件，内容不列：{path}\n" for added, _, path in stat if added == "-") + "".join(f"新文件，按约定不打开：{n}\n" for n in sorted(shut))
+    patch += "".join(f"子模块或嵌套仓库里有没提交的，内容不列：{n}\n" for n in sorted(nested))
+    patch += "".join(f"缓存、临时目录里的新文件，内容不列：{n}\n" for n in sorted(away)[:100]) + (f"缓存、临时目录里的新文件一共 {len(away)} 个，只列前 100 个\n" if len(away) > 100 else "")
+    return sorted({path for *_, path in stat} | set(shut) | set(nested)), patch
+
+
+def unlisted(wt, out=AWAY):
+    """没跟踪、没忽略的文件，out 这些目录里的不算。"""
+    got = git(wt, "ls-files", "-z", "--others", "--exclude-standard").split("\0")
+    return {n for n in got if n and not out.intersection(n.split("/")[:-1])}
+
+
+def ignored(wt):
+    """(忽略名单里的文件, 其中只有本机名单忽略的, 整个被忽略的目录)。本机名单指 .git/info/exclude 和全局那份。依赖、缓存和工具目录里的不列。"""
+    def names(how):
+        got = {n for n in git(wt, *SEE, "ls-files", "-z", "--others", "--ignored", how).split("\0") if n}
+        venvs = tuple(n.removesuffix("pyvenv.cfg") for n in got if n.endswith("/pyvenv.cfg") and n.split("/")[-2] in VENV)
+        return {n for n in got if not QUIET.intersection(n.split("/")[:-1]) and not n.startswith(venvs)}
+    every = names("--exclude-standard")
+    dirs = [n for n in git(wt, *SEE, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory").split("\0") if n.endswith("/")]
+    if rest := {n[:n.rfind("/") + 1] for n in every if "/" in n and not n.startswith(tuple(dirs))}:  # 里面夹着受 Git 管的文件的目录 git 不整个报：往里放新文件也被忽略的算忽略目录
+        got = git(wt, "-c", "core.fsmonitor=false", "check-ignore", "--no-index", "-z", "--stdin", feed="".join(d + "__probe__\0" for d in rest), check=False).split("\0")
+        dirs += sorted((d.removesuffix("__probe__") for d in got if d), key=len, reverse=True)  # 深的在前：按文件所在的目录折
+    return every, every - names("--exclude-per-directory=.gitignore"), dirs
+
+
+def tracked(wt, rev):
+    return set(git(wt, "ls-tree", "-r", "-z", "--name-only", rev).split("\0"))
+
+
+def staged(wt, rev):
+    """索引里有、提交 rev 里没有的文件：git add 了没提交的。"""
+    return set(git(wt, *SEE, "ls-files", "-z").split("\0")) - tracked(wt, rev)
+
+
+def digests(wt, names):
+    """{文件: 内容哈希}。按约定不打开的不读。"""
+    return {n: hashlib.sha256(os.readlink(f).encode() if f.is_symlink() else f.read_bytes()).hexdigest()
+            for n in sorted(names) if not LOCKED.search(n) and ((f := wt / n).is_symlink() or f.is_file())}
+
+
+def snapshot(wt, head, skip=()):
+    """工作目录现在的内容，跟提交 head 比：(树号, 指纹, 没提交的, 其中在子模块和嵌套仓库里的, 按约定不打开的新文件, 缓存和临时目录里的新文件)。
+    动一个字指纹就变。缓存、临时目录里的新文件和 skip 里的不算进内容，按约定不打开的只看大小和时间。"""
+    with scratch(wt, head) as (look, new, shut):
+        new = {n for n in new if n not in skip}
+        away = {n for n in new if AWAY.intersection(n.split("/")[:-1])}
+        new, away = new - away, {n for n in away if (AWAY - {".git", *OWN}).intersection(n.split("/")[:-1])}
+        look("add", "-u"); add(wt, look, new - shut); look("update-index", "-q", "--refresh", check=False)
+        tree = look("write-tree").strip()
+        shut &= new
+        seen = [(n, s.st_size, s.st_mtime_ns) for n in sorted(shut) if (s := (wt / n).lstat())]
+        names = lambda cmd, *a: {n for n in look(cmd, "--name-only", "-z", "--ignore-submodules=none", *a).split("\0") if n}
+        nested = names("diff-files", "--diff-filter=d") | {n.rstrip("/") for n in new if n.endswith("/")}  # add 之后还对不上的只有子模块里面；稀疏检出没放出来的不算
+        loose = names("diff-index", "--cached", head) | nested | shut
+    return tree, hashlib.sha256(json.dumps([tree, seen]).encode()).hexdigest(), loose, nested, shut, away
+
+
+def dotted(n):
+    return n.startswith(".") or "/." in n, n  # 点开头的多是缓存，排后面
+
+
+def some(names):
+    names = sorted(names, key=dotted)
+    return "、".join(names[:8]) + (f" 等 {len(names)} 个" if len(names) > 8 else "")
+
+
+def pointed(names, hidden, dirs):
+    """点名那一行：没忽略的排在忽略的前面。最多 8 项，放不下时把同一个忽略目录里的折成目录名和个数，文件多的先折。"""
+    inside = {}
+    for n in sorted(names & hidden): inside.setdefault(next((d for d in dirs if n.startswith(d)), n), []).append(n)
+    over, folded = len(names) - 8, []
+    for d, got in sorted(inside.items(), key=lambda x: -len(x[1])):
+        if over > 0 and len(got) > 1: folded.append(f"{d}（{len(got)} 个）"); over -= len(got) - 1
+        else: folded += got
+    items = sorted(names - hidden, key=dotted) + sorted(folded, key=dotted)
+    return "、".join(items[:8]) + (f" 等 {len(names)} 个" if len(items) > 8 else "")
+
+
+def holds(repo, old, new):
+    """old 是不是 new 的祖先（或就是它）。"""
+    return git(repo, "merge-base", old, new, check=False).strip() == old
+
+
+def moved_during(wt, was, head, tree, end):
+    """验收跑着的时候 (内容变了的受 Git 管的文件, 新提交改过的文件)。没跟踪的不算，验收自己生成的就在里面。"""
+    got = git(wt, "diff-tree", "-r", "-z", "--no-renames", "--ignore-submodules=none", "--name-status", was, tree).split("\0")  # 状态、路径交替
+    kept = tracked(wt, head)
+    since = git(wt, "diff", "--no-renames", "--ignore-submodules=none", "--name-only", "-z", head, end).split("\0") if end != head else []
+    return {n for _, n in zip(got[::2], got[1::2]) if n in kept}, set(since) - {""}
+
+
+def reused(wt, rows, merged, tree):
+    """这一轮只是把评审过的改动搬到新基线上的话，回那次评审的轮号。搬用 git 自己的三方合并，差一个空格树就对不上。"""
+    scored = {r["round"] for r in rows if r["kind"] == "review" and r["result"] == "已评"}
+    for r in reversed(rows):
+        if r["kind"] == "judge" and "tree" in r and (n := r.get("same_as", r["round"])) in scored:
+            if git(wt, "merge-tree", "--write-tree", "--merge-base=" + r["base"], merged, r["tree"], check=False).split() == [tree]: return n
+
+
+def wipe(wt):
+    """验收前删掉缓存里的 pyc：时间、大小跟源码对得上的假 pyc，解释器照用。跟着 git 的不删。"""
+    kept = set(git(wt, "ls-files", "-z").split("\0"))
+    for d, subs, names in wt.walk():
+        subs[:] = [x for x in subs if x not in (".git", "node_modules") and not (x in VENV and (d / x / "pyvenv.cfg").exists())]
+        for x in names:  # 链接过去的 __pycache__ 目录在 names 里
+            f = d / x
+            if (x.lower() == "__pycache__" and f.is_symlink() or d.name.lower() == "__pycache__" and x.lower().endswith(".pyc")) and f.relative_to(wt).as_posix() not in kept:
+                f.unlink(missing_ok=True)
 
 
 def judge(a):
     c, digest = load(a.name)
     wt = pathlib.Path(a.worktree).expanduser().resolve()
-    n = 1 + sum(r["kind"] == "judge" for r in ledger(a.name))
+    rows = ledger(a.name)
+    n = 1 + sum(r["kind"] == "judge" for r in rows)
     if digest != a.digest:
         note(a.name, kind="judge", round=n, result="作废", why="契约被改过")
         print(f"作废：契约指纹是 {digest}，不是你记的 {a.digest}。停下来问主人。")
@@ -219,27 +720,68 @@ def judge(a):
         note(a.name, kind="judge", round=n, result="作废", why="隔离设置被动过")
         print(f"作废：第 {n} 轮的隔离设置{'被改过' if dst.is_file() else '不在了'}：{dst}。没有跑验收命令，停下来问主人。")
         return 3
-    bad = touched(wt, c)
+    now = latest(wt, c)  # 连不上远端的在这里停下，账本里什么都不记
+    if now is None:
+        note(a.name, kind="judge", round=n, result="作废", why="远端地址被改过")
+        print(f"作废：第 {n} 轮工作目录里的远端地址跟立契约时不一样。没有跑验收命令，停下来问主人。")
+        return 3
+    head = git(wt, "rev-parse", "HEAD").strip()  # 只记一次：分叉点、内容、补丁、收尾比对都认它
+    if not holds(wt, c["base"], head):  # 从更早的提交切出来的：那时的验收可能还没收严
+        how = "先把基线分支并进来再判"
+        if git(wt, "rev-parse", "--is-shallow-repository").strip() == "true": how = "这是浅克隆，看不到那个提交：git fetch --unshallow 以后再判"
+        elif not holds(wt, c["base"], now): how = "基线分支改写过，现在的提交里也没有它，并进来没用：要重新立契约"
+        raise SystemExit(f"工作分支里没有契约记的基线提交 {c['base'][:9]}。{how}。这一轮不占轮次。")
+    merged = git(wt, "merge-base", now, head, check=False).strip()
+    if not merged or merged != now and not holds(wt, c["base"], merged): merged = c["base"]  # 远端改写过历史的，分叉点不能比基线旧
+    bad = touched(wt, c, now, merged)
     if bad:
         note(a.name, kind="judge", round=n, result="作废", why="动了受保护文件", files=bad)
         print(f"作废：第 {n} 轮动了不能动的文件：{'、'.join(bad)}。没有跑验收命令，停下来问主人。")
         return 3
-    names, patch = changes(wt, c["base"])
+    had, known = unlisted(wt), {k: v for r in rows for k, v in r.get("made", {}).items()}
+    skip = {n for n, h in digests(wt, had & known.keys()).items() if known[n] == h}  # 以前几轮验收生成、之后没人动过的
+    before, _, loose, nested, shut, away = snapshot(wt, head, skip)  # 先记下内容，补丁从记下的这棵树出
+    names, patch = changes(wt, merged, before, shut, nested, away)
     first = not names  # 一个文件都没改，这是在判基线，不占轮次
     d = folder(a.name) / ("baseline" if first else f"round-{n:02d}")
     d.mkdir(parents=True, exist_ok=True)
     (d / "diff.patch").write_text(patch)
+    added, unseen = staged(wt, head), ignored(wt)[0] | unlisted(wt, QUIET)  # 验收跑之前就在的
+    wipe(wt)
     try:
         r = subprocess.run(["/bin/bash", "-c", c["check"]], cwd=wt, capture_output=True, text=True, timeout=a.timeout, env={**os.environ, **BROWSER})
         code, out = r.returncode, r.stdout + r.stderr
     except subprocess.TimeoutExpired as e:
         code, out = 124, f"{(e.stdout or b'').decode('utf-8', 'replace') if isinstance(e.stdout, bytes) else e.stdout or ''}\n超过 {a.timeout} 秒，算不通过"
     (d / "check.log").write_text(out)
-    after = touched(wt, c)
+    after = touched(wt, c, now, merged)
     result = "作废" if after else "通过" if code == 0 else "不通过"
-    note(a.name, kind="baseline" if first else "judge", round=0 if first else n, result=result, exit=code, changed=len(names), commit=git(wt, "rev-parse", "HEAD").strip()[:12], why="验收过程改了受保护文件" if after else None)
+    end, more = git(wt, "rev-parse", "HEAD").strip(), {}
+    fresh = unlisted(wt) - had
+    if made := digests(wt, fresh | skip): more["made"] = made
+    now_ignored, local, dirs = ignored(wt)
+    late = {n for r in rows for n in r.get("late", [])} | skip | (now_ignored | unlisted(wt, QUIET)) - unseen  # 以前几轮冒出来、这次还在的也算
+    late = {n for n in late if (wt / n).exists() or (wt / n).is_symlink()} - tracked(wt, end)
+    if late: more["late"] = sorted(late)
+    if extra := late | local: more["extra"] = pointed(extra, now_ignored, dirs)  # 分不出是谁写的，不拦，点名
+    if not first:
+        now_tree, state, *_ = snapshot(wt, end, skip)
+        edited, committed = moved_during(wt, before, head, now_tree, end)
+        moved = edited | committed | staged(wt, end) - added
+        held = [f"判的时候有没提交的改动（{some(loose)}）：先提交（不该进库的删掉或写进 .gitignore）再判一次"] * bool(loose)
+        if moved or end != head: held.append("验收跑着的时候" + (f"这些变了（{some(moved)}）" if moved else "多了提交") + "：重判一次")
+        if again := edited & set(next((r for r in reversed(rows) if r["kind"] == "judge"), {}).get("edited", [])):
+            held.append(f"{some(again)} 每次验收都在改。是源码或锁文件（格式化、--fix、重锁改的）就把验收改过的内容提交上去；是验收生成的报告才拿出库（git rm --cached，再写进 .gitignore）或找主人换验收命令")
+        more.update(worktree=str(wt), base=merged, tree=before, state=state, **({"edited": sorted(edited)} if edited else {}), **({"held": "；".join(held)} if held else {}), **({"skip": {n: made.get(n) for n in skip}} if skip else {}))
+        if held: print(f"这一轮说不了达标。{more['held']}")
+        if (same := reused(wt, rows, merged, before)) is not None:
+            more["same_as"] = same
+            print(f"改动跟第 {same} 轮评审过的一样，沿用那次评审")
+    note(a.name, kind="baseline" if first else "judge", round=0 if first else n, result=result, exit=code, changed=len(names), commit=end[:12], why="验收过程改了受保护文件" if after else None, **more)
     tail = "\n".join(out.strip().splitlines()[-15:])
+    if after: print(f"验收跑着的时候，护着的这些变了：{'、'.join(after)}。仓库外的要是验收自己写出来的，换个名字重立，用 --open 写它的绝对路径")
     if deps(wt): print("依赖目录没查，以 CI 为准")
+    if "extra" in more: print(LATE + more["extra"])
     if first:
         print(f"基线：{result}（退出码 {code}）。" + ("没改就通过，说明验收没测到点上，重写命令。" if result == "通过" else "看一眼失败的原因是不是要修的那件事，不是就先修环境或命令。") + f"\n{tail}")
     else:
@@ -319,9 +861,12 @@ def decide(c, rows, now):
     reviews = {r["round"]: r for r in rows if r["kind"] == "review"}
     if last["result"] == "作废":
         return "停", f"第 {last['round']} 轮作废：{last['why']}"
-    got = reviews.get(last["round"])
+    got = reviews.get(last["round"]) or reviews.get(last.get("same_as"))
     if last["result"] == "通过" and got and got["result"] == "已评" and got["score"] >= PASS_SCORE and got["met"]:
         if not red: return "停", "基线没红过：在没改过的代码上判一次，不通过才说明验收测到了点上"
+        swap = max((i for i, r in enumerate(rows) if r["kind"] == "recheck" and r.get("files")), default=-1)  # 换过验收文件，之前的红和过都不算
+        if rows.index(last) < swap or not any(r["kind"] == "baseline" and r["result"] == "不通过" for r in rows[swap + 1:]):
+            return "继续", "换过验收文件，旧的结果不算：在没改过的代码上重判一次（要不通过），再判现在这份"
         return "达标", f"验收命令通过，评审 {got['score']} 分并确认目标达到。交给主人合并"
     usd = max([r["total"] for r in rows if r["kind"] == "cost" and "total" in r], default=0) + sum(r.get("add", 0) for r in rows if r["kind"] == "cost")
     if len(judges) >= c["rounds"]:
@@ -340,15 +885,35 @@ def decide(c, rows, now):
             return "停", f"分数来回摆动：{scores[-4:]}"
         if max(scores[-3:]) <= max(scores[:-3]):
             return "停", f"最近 3 轮没超过之前的最高分 {max(scores[:-3])}"
+    if last["result"] == "通过" and "held" in last:  # 这一轮注定说不了达标，评审先不用做
+        return "继续", f"第 {last['round']} 轮{last['held']}"
     if last["result"] == "通过" and (not got or got["result"] == "未评"):
         return "继续", "验收命令过了，还差评审：开新会话评一次"
     return "继续", f"第 {last['round']} 轮{last['result']}" + (f"，评审 {got['score']} 分" if got and got["result"] == "已评" else "") + f"，已花 {usd:.2f} 美元"
+
+
+def still(rows, why):
+    """说达标前再看一眼工作目录：判的时候没提交、验收途中变了、判过以后内容变了、目录没了、旧版判的没记内容，都不算。
+    打出来的提交号要正好装着审过的内容。"""
+    last = [r for r in rows if r["kind"] == "judge"][-1]
+    n, wt = last["round"], pathlib.Path(last.get("worktree") or os.devnull)
+    if "state" not in last: return "继续", f"第 {n} 轮是旧版判的，没记内容：重判一次"
+    if not (wt / ".git").exists(): return "继续", f"第 {n} 轮的工作目录不在了（{wt}）：重判一次"
+    if "held" in last: return "继续", f"第 {n} 轮{last['held']}"
+    head = git(wt, "rev-parse", "HEAD").strip()  # 只读一次：核的和打出来的是同一个提交
+    skip = last["skip"] if isinstance(last.get("skip"), dict) else {}; same = digests(wt, skip)  # 旧格式只记了名字，当没有
+    _, state, _, nested, *_ = snapshot(wt, head, {n for n, h in skip.items() if same.get(n) == h})  # 以前验收生成的，内容没再动才跳
+    if state != last["state"]: return "继续", f"第 {n} 轮判过以后工作目录的内容变了：重判一次"
+    if nested: return "继续", f"子模块或嵌套仓库里有没提交的改动（{some(nested)}）：先提交再判一次"
+    if git(wt, "rev-parse", head + "^{tree}").strip() != last["tree"]: return "继续", f"HEAD 里的内容跟第 {n} 轮判过的不一样：提交好再重判一次"
+    return "达标", f"{why}。审过的提交 {head}" + (f"\n{LATE}{last['extra']}" if "extra" in last else "")
 
 
 def next_(a):
     c, _ = load(a.name)
     rows = ledger(a.name)
     verdict, why = decide(c, rows, dt.datetime.now())
+    if verdict == "达标": verdict, why = still(rows, why)
     print(f"{verdict}：{why}")
     lessons = [f"第 {r['round']} 轮：{r['lesson']}" for r in rows if r["kind"] == "review" and r.get("lesson")][-5:]
     if verdict == "继续" and lessons:
@@ -361,7 +926,7 @@ if __name__ == "__main__":
     s = p.add_subparsers(dest="cmd", required=True)
     q = s.add_parser("new"); q.add_argument("name")
     for x in ("repo", "base", "goal", "out", "check"): q.add_argument("--" + x, required=True)
-    q.add_argument("--protect", action="append", default=[]); q.add_argument("--rounds", type=int, default=10); q.add_argument("--usd", type=float, default=40); q.add_argument("--until")
+    q.add_argument("--protect", action="append", default=[]); q.add_argument("--open", action="append", default=[]); q.add_argument("--rounds", type=int, default=10); q.add_argument("--usd", type=float, default=40); q.add_argument("--until")
     q = s.add_parser("recheck"); q.add_argument("name"); q.add_argument("--why", required=True); q.add_argument("--allow", action="append", default=[]); q.add_argument("--out"); q.add_argument("--usd", type=float); q.add_argument("--rounds", type=int)
     q = s.add_parser("fence"); q.add_argument("--worktree", required=True); q.add_argument("--allow-claude", action="store_true")
     q = s.add_parser("judge"); q.add_argument("name"); q.add_argument("--worktree", required=True); q.add_argument("--digest", required=True); q.add_argument("--timeout", type=int, default=900)

@@ -4463,7 +4463,7 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
   1. **升级包管理器后，第一个要验的不是"能不能装"，而是"lockfile 还是不是原来那个 lockfile"**。
      本次 `git status` 只显示"pnpm-lock.yaml modified"——与预期中的变更同名，于是被一眼放过；
      真正该做的是 `git diff --stat` 看量级、并核对 `overrides` / `importers` 等结构性锚点仍在。
-     [`pipeline/README.md`](https://github.com/ThreeFish-AI/vibe-video/blob/d11db38546/pipeline/README.md#L183) 早有"装完检查根
+     [`pipeline/README.md`](https://github.com/ThreeFish-AI/negentropy/blob/4022d0ce9/apps/negentropy-influence/pipeline/README.md#L160) 早有"装完检查根
      lockfile 零变更"的纪律，说明这个危险区**此前已被识别**，只是 v12 把"偶尔"变成了"必然"。
   2. **`latest` dist-tag 未切换＝上游自己说"还不建议默认"**。本次是在 `latest` 仍指向 11.25.0 时
      抢升（12.0.0 发布 6 天内已迭代到 12.2.1），属知情决策；后续同类升级须显式核对

@@ -771,6 +771,8 @@ async def _run_batched_pipeline(
         "stage_breakdown": merged.stage_results,
         "batched": merged.metadata.get("batched", {}),
         "partial_failures": failures,
+        # 这份 PDF 自己的续跑目录：要重转已经存下的段，删它
+        "batch_state_dir": str(checkpoint_dir.resolve()),
     }
 
     return PDFResponse(

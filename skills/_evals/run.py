@@ -19,8 +19,9 @@ def cases(f):
 jobs = [(f, c) for f in sorted(HERE.glob("test_*.py")) for c in cases(f)]
 run = lambda j: (j, subprocess.run([sys.executable, "-I", str(j[0]), j[1]], capture_output=True, text=True, timeout=600))
 def missed(jobs):
-    """源码里写了 test_、却没收进 jobs 的用例。jobs 里的名字是类名或「类.方法」，同一个文件里的父类跟着算收到。"""
-    import ast  # 不改上面的 import 行，#12 也在改它
+    """源码里写了 test_、却没收进 jobs 的用例，和重名盖掉前一个的用例、顶层类。jobs 里的名字是类名或「类.方法」，同一个文件里的父类跟着算收到。
+    只认本文件里写的 def 和本文件里的父类。"""
+    import ast, collections  # 不改上面的 import 行，#12 也在改它
     def written(node, cls=""):  # 同步、异步都算；函数里面嵌的不算
         for n in ast.iter_child_nodes(node):
             if not isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)): yield from written(n, n.name if isinstance(n, ast.ClassDef) else cls)
@@ -31,7 +32,10 @@ def missed(jobs):
         parents = {c.name: [ast.unparse(b) for b in c.bases] for c in ast.walk(tree) if isinstance(c, ast.ClassDef)}
         def family(c, seen=()): return [c, *(k for b in parents.get(c, []) if b not in seen for k in family(b, (*seen, c)))]
         got = {(k, m) for g, name in jobs if g == f for cls, _, m in [name.partition(".")] for k in family(cls)}
-        lost += [f"{f.name}  {cls}.{m}".replace("  .", "  ") for cls, m in written(tree) if (cls, m) not in got and (cls, "") not in got]
+        tests = list(written(tree))
+        lost += [f"{f.name}  {cls}.{m}".replace("  .", "  ") for cls, m in tests if (cls, m) not in got and (cls, "") not in got]
+        for names in (map(".".join, tests), (c.name for c in tree.body if isinstance(c, ast.ClassDef))):
+            lost += [f"{f.name}  {n.lstrip('.')} 重名" for n, k in collections.Counter(names).items() if k > 1]
     return lost
 if "--max-skips" in sys.argv:
     lost = missed(jobs); print(f"对数：源码里没收进来的用例 {len(lost)} 个", flush=True)
