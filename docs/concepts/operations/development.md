@@ -64,7 +64,7 @@ python3 skills/internalization/scripts/repo.py push --why '<type(Topic): 中文�
 
 ## 有人在 GitHub 上改过
 
-合进 `main` 的改动只能用 `repo.py pull` 拿回家。每次有东西合进 `main`，下次推之前先 pull 一次，自己的 PR 刚合掉也一样。`repo.py pull` 还没进主线，要等推送脚本那个改动合了才能跑，在那之前手工拿。先看会写什么、删什么，再拿：
+合进 `main` 的改动只能用 `repo.py pull` 拿回家。每次有东西合进 `main`，下次推之前先 pull 一次，自己的 PR 刚合掉也一样。先看会写什么、删什么，再拿：
 
 ```bash
 python3 skills/internalization/scripts/repo.py pull --look
