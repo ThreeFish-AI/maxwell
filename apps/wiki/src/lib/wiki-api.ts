@@ -41,7 +41,7 @@ export function ensureTrailingSlash(path: string): string {
   const core = path.slice(0, end);
   if (core === "/" || core === "") return path;
   const suffix = path.slice(end);
-  return core.endsWith("/") ? path : `${core}${suffix}`; // 验证用：故意不补斜杠
+  return core.endsWith("/") ? path : `${core}/${suffix}`;
 }
 
 /** entry 文档页 href：`/{pubSlug}/{entrySlug}/`（entrySlug 可含 Materialized Path `/`）。 */
