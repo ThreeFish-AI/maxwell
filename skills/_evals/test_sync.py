@@ -1,7 +1,8 @@
 """家目录和公开仓库来回同步：推哪些、扫什么、拿回家、远端被动过。python3 -I test_sync.py。本地裸仓库当 GitHub，PR 是假的，不碰真的仓库。"""
-import contextlib, functools, hashlib, importlib.util, io, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest, unittest.mock
+import atexit, contextlib, functools, hashlib, importlib.util, io, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest, unittest.mock
 
 HOME = tempfile.mkdtemp(prefix="maxwell-sync-")
+atexit.register(shutil.rmtree, HOME, ignore_errors=True)  # 临时家目录跑完就删
 os.environ["MAXWELL_HOME"] = HOME
 sys.dont_write_bytecode = True
 os.environ["GIT_CONFIG_GLOBAL"] = "/dev/null"
