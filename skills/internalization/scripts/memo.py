@@ -2,7 +2,7 @@
 
   memo.py find 词 词          在 MEMORY.md 和 memory/ 里找，按沾到的词数排
   memo.py check '要写的那一行'   写之前过一遍：密钥、相对日期、状态话、跟哪行重复
-  memo.py weekly              列出要整理的候选：路径失效、互相重复、太久、太长、没人指向的专题
+  memo.py weekly              列出要整理的候选：总大小、路径失效、互相重复、太久、太长、没人指向的专题、Skill 里对不上的命令
   memo.py said [--days 7]     主人亲口说过的话：聊天里打的字和 Item 上答的，按时间排，拿来跟规矩对
 """
 import argparse, concurrent.futures as cf, datetime as dt, json, os, pathlib, re, subprocess, sys
@@ -13,6 +13,7 @@ sys.path[:0] = [str(HERE.parents[2] / "influence/scripts")]
 sys.dont_write_bytecode = True
 from public_check import hunt, secrets
 
+CAP = 15  # KB
 STATUS = re.compile(r"正在|进行中|待办|还没做|下一步|稍后|已派|等你回复|TODO", re.I)
 RELATIVE = re.compile(r"今天|明天|昨天|刚刚|刚才|上周|下周|本周|这几天|最近几天")
 ORCA = os.environ.get("ORCA_CLI_COMMAND") or "/Applications/Orca.app/Contents/Resources/bin/orca"
@@ -141,12 +142,26 @@ def said(a):
     return 0 if seen else 1
 
 
+def stale():
+    """README、SOUL.md 和 Skill 里写的命令，脚本没了或没有那个子命令的。会话碰上了会自己绕过去，不报，所以在这里查。"""
+    docs = {f: f.read_text() for f in [HOME / "README.md", HOME / "SOUL.md", *sorted((HOME / "skills").rglob("*.md"))] if f.exists()}
+    alias = {k: v for t in docs.values() for k, v in re.findall(r"`([A-Z]{2,})` 指 `python3 (?:-\w )*(skills/\S+?\.py)`", t)}
+    for f, t in docs.items():
+        for m in re.finditer(r"python3 (?:-\w )*(?:<[^>]+>/)?(skills/\S+?\.py)(?: +([a-z][\w-]*))?|`([A-Z]{2,}) ([a-z][\w-]*)", t):
+            path, sub = (m[1], m[2]) if m[1] else (alias.get(m[3]), m[4])
+            if not path: continue
+            code = (HOME / path).read_text() if (HOME / path).exists() else None
+            if code is None or sub and "add_parser(" in code and f'"{sub}"' not in code:
+                yield f"{f.relative_to(HOME)}:{t.count(chr(10), 0, m.start()) + 1} {path}" + (" 没有这个脚本" if code is None else f" 没有 {sub}")
+
+
 def weekly(a):
     rows = list(lines())
     facts = [(f, n, x) for f, n, x in rows if f.name == "MEMORY.md"]
-    size = (HOME / "MEMORY.md").stat().st_size
-    print(f"MEMORY.md {len(facts)} 行，{size / 1024:.1f} KB；memory/ 里 {len({f for f, _, _ in rows if f.name != 'MEMORY.md'})} 篇")
-    today, groups = dt.date.today(), {k: [] for k in ("路径不存在", "互相重复", f"超过 {a.days} 天没更新", "太长", "没人指向的专题")}
+    size = sum(f.stat().st_size for f in (HOME / "SOUL.md", HOME / "MEMORY.md") if f.exists()) / 1024  # 每段对话都要读的
+    print(f"SOUL.md 加 MEMORY.md {size:.1f} KB，" + (f"超了 {CAP} KB，该减了" if size > CAP else f"没过 {CAP} KB") + f"；MEMORY.md {len(facts)} 行；memory/ 里 {len({f for f, _, _ in rows if f.name != 'MEMORY.md'})} 篇")
+    today, groups = dt.date.today(), {k: [] for k in ("路径不存在", "互相重复", f"超过 {a.days} 天没更新", "太长", "没人指向的专题", "对不上的命令")}
+    groups["对不上的命令"] = list(stale())
     for i, (f, n, x) in enumerate(facts):
         for p in PATHS.findall(x):
             q = pathlib.Path(p.rstrip("，。；、")).expanduser()
