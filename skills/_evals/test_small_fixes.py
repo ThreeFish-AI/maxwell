@@ -391,7 +391,7 @@ class Mentions(TestCase):
         for cmd in ("command -v python3 >/dev/null && bash scripts/check.sh | tee run.log", "command -v node >/dev/null 2>&1 || exit 1; bash scripts/check.sh | tail -1",
                     "command -V node >/dev/null; bash scripts/check.sh | cat", "command -pv python3; bash scripts/check.sh | cat"):
             self.assertIn("scripts/check.sh", self.protect(cmd), cmd)
-        for cmd in ("cat x.sh | command bash", "command -v bash >/dev/null; cat x.sh | bash", "cat x.sh | command -p bash", "cat x.sh | command bash -v"):
+        for cmd in ("cat x.sh | command bash", "command -v bash >/dev/null; cat x.sh | bash", "cat x.sh | command -p bash", "cat x.sh | command bash -v", "cat x.sh | env -u command -v bash"):
             self.refused(cmd, "| bash")
 
     def test_判的时候仓库外的变了_点名是哪个(self):
