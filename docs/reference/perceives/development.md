@@ -517,7 +517,7 @@ def test_extract_data():
 
 ## 本机检查与版本号
 
-本仓库目前没有自动检查，改动靠在本机跑过下面几条再开 PR。都在 `apps/perceives/` 下运行：
+PR 改到转换程序时 GitHub 会自动跑（[`checks.yml`](../../../.github/workflows/checks.yml)）：不带 `slow` 标记的测试、`src/` 的 ruff 和 mypy、安全扫描、打包。开 PR 前可以先在本机跑下面几条，都在 `apps/perceives/` 下运行：
 
 ```bash
 uv run pytest tests/unit -n auto            # 单元测试

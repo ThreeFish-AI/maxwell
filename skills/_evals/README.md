@@ -2,6 +2,8 @@
 
 都在家目录里跑。改了 Skill 或脚本，先跑前两项，它们不花钱。
 
+PR 改到 `skills/`、推进 `main` 时，GitHub 的[自动检查](../../.github/workflows/checks.yml)会跑第一项，带 `--max-skips 0`：有测试被跳过就红。
+
 搬到别的电脑上，第一项和触发测试直接能跑。检索题的答案在作者的语料库、精读和踩坑记录里，要换成自己的题；隔离测试的用例只在本机，写法见 `run_isolation.py` 开头。
 
 **跑之前先看**：`run_isolation.py`、`run_triggers.py`、`run_task.py`、`judge.py` 都带 `--dangerously-skip-permissions` 开新会话，不问就执行。先按[根目录 README](../../README.md#搬到你的-bot-上) 第 7 步把隔离设置配好，任务别碰信不过的网页。
