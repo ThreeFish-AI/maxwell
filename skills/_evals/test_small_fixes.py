@@ -321,31 +321,48 @@ class Mentions(TestCase):
     def test_清单是现算的要停_开口说别的不护才立(self):
         for cmd in ("find . -name '*.sh' -exec bash {} \\;", "git ls-files | xargs -n1 bash", "for f in $(git ls-files); do bash $f; done", "for f in `git ls-files`; do bash $f; done", "git ls-files | while read -r f; do bash $f; done",
                     "cat x.sh | bash", "cat x.sh | bash -e 2>&1 | cat", "cat x.sh | (cd sub && bash)", "bash <(cat x.sh)", ". /dev/stdin < x.sh", 'v=`echo "a #b"`; bash scripts/check.sh',
-                    "ls | parallel bash", "find . -execdir bash {} \\;", "mapfile -t a < l.txt; bash \"${a[0]}\"", "cat x.sh | timeout 5 env A=1 bash", "cat x.sh | env -i bash", "cat x.sh | bash -s arg", "cat x.sh | bash -o pipefail", "cat x.sh | { bash; }"):
+                    "ls | parallel bash", "find . -execdir bash {} \\;", "mapfile -t a < l.txt; bash \"${a[0]}\"", "cat x.sh | timeout 5 env A=1 bash", "cat x.sh | env -i bash", "cat x.sh | bash -s arg", "cat x.sh | bash -o pipefail", "cat x.sh | { bash; }",
+                    "cat x.sh |(bash)", "cat x.sh |\nbash", "(cat x.sh)|bash", "f() { bash; }; cat x.sh | f", "cat x.sh | /usr/bin/env bash", "cat y.py | uv run python -"):
             self.refused(cmd, "跑的时候才算出来", "--open .")
             files = self.protect(cmd, protect=["sub"], opened=["."]); self.assertIn("sub", files, cmd); self.assertNotIn("src/a.py", files, cmd)
         for cmd in ('test "$(git ls-files | wc -l)" -ge 1 && bash scripts/check.sh', "printf x | grep -q x && bash scripts/check.sh", "printf x | python3 src/a.py; bash scripts/check.sh", 'cd "$(git rev-parse --show-toplevel)" && bash scripts/check.sh',
-                    'echo "$(cat x)"; diff <(cat x) y; bash scripts/check.sh', 'd=$(mktemp -d); bash scripts/check.sh', "printf x | python3 -c '' && bash scripts/check.sh"):
+                    'echo "$(cat x)"; diff <(cat x) y; bash scripts/check.sh', 'd=$(mktemp -d); bash scripts/check.sh', "printf x | python3 -c '' && bash scripts/check.sh",
+                    "bash scripts/check.sh | grep -q x && node --test", "bash scripts/check.sh | cat; python3 --version", "node -v | grep -q v2 && bash scripts/check.sh", "bash scripts/check.sh | cat; python3 - <<'E'\nprint(1)\nE"):
             self.assertIn("scripts/check.sh", self.protect(cmd), cmd)
         self.protect("for f in $(git ls-files); do ruff check src; done", opened=["."])  # 目录也按故意不护算
 
     def test_软链_指到的文件和中间经过的都护上(self):
-        for a, b in {"go.sh": "two.sh", "two.sh": "scripts/check.sh", "link": "sub", "loop1": "loop2", "loop2": "loop1", "out.sh": "/etc/hosts", "conftest.py": "docs/x.md", "pkg": "tests"}.items(): (self.repo / a).symlink_to(b)
-        sh(self.repo, "git", "add", "-A"); sh(self.repo, "git", "commit", "-qm", "links")
-        for cmd, *files in (("bash go.sh", "go.sh", "two.sh", "scripts/check.sh"), ("bash link/run.sh", "link", "sub/run.sh"), ("cd link && bash run.sh", "link", "sub/run.sh"), ("python3 -m unittest pkg.test_a", "pkg", "tests/test_a.py"), ("bash loop1; bash out.sh", "loop1", "out.sh")):
+        for a, b in {"go.sh": "two.sh", "two.sh": "scripts/check.sh", "link": "sub", "loop1": "loop2", "loop2": "loop1", "sys.sh": "/etc/hosts", "out.sh": str(self.d / "far.sh"), "away": str(self.d / "suite"), "conftest.py": "docs/x.md", "pkg": "tests"}.items(): (self.repo / a).symlink_to(b)
+        write(self.d, {"far.sh": "exit 0\n", "suite/t.sh": "exit 0\n"}); sh(self.repo, "git", "add", "-A"); sh(self.repo, "git", "commit", "-qm", "links")
+        for cmd, *files in (("bash go.sh", "go.sh", "two.sh", "scripts/check.sh"), ("bash link/run.sh", "link", "sub/run.sh"), ("cd link && bash run.sh", "link", "sub/run.sh"), ("python3 -m unittest pkg.test_a", "pkg", "tests/test_a.py"), ("bash loop1; bash sys.sh", "loop1", "sys.sh")):
             self.assertLessEqual(set(files), set(self.protect(cmd)), cmd)
         self.refused("pytest -q link", "sub"); self.assertIn("sub", self.protect("pytest -q link", protect=["link"]))
         self.assertIn("docs/x.md", self.protect("bash scripts/check.sh"))  # 总护的名字是软链
-        self.assertNotIn("/etc/hosts", self.protect("bash out.sh", protect=["out.sh"]))
+        self.assertNotIn("/etc/hosts", self.protect("bash sys.sh", protect=["sys.sh"]))
+        for i, (cmd, real) in enumerate((("bash out.sh", "far.sh"), ("cd away && bash t.sh", "suite"), ("bash away/*.sh", "suite"))):  # 指到仓库外的要人定
+            far = os.path.realpath(self.d / real); self.refused(cmd, "软链指到仓库外", far); self.new(check=cmd, name=f"{self.name}i{i}", opened=[far]); self.assertEqual(loop.load(f"{self.name}i{i}")[0]["outside"], {})
+            self.new(check=cmd, name=f"{self.name}h{i}", protect=[far]); self.assertTrue(all(p.startswith(far) for p in loop.load(f"{self.name}h{i}")[0]["outside"])); self.assertTrue(loop.load(f"{self.name}h{i}")[0]["outside"])
         self.new(check="bash go.sh", name=self.name + "go"); sh(self.wt, "git", "merge", "-q", "main"); (self.wt / "scripts/check.sh").write_text("exit 0\n")
         code, out = self.judge(name=self.name + "go"); self.assertEqual(code, 3, out); self.assertIn("scripts/check.sh", out)
 
-    def test_验收自己写出去的不记_立契约时打出记了哪些(self):
-        far, out = self.d / "far.sh", self.d / "a.log"; write(self.d, {"far.sh": "exit 0\n", "a.log": "1"})
-        self.new(check=f"bash {far} > {out} 2>&1", name=self.name + "o"); self.assertEqual(list(loop.load(self.name + "o")[0]["outside"]), [str(far)])
-        check = f"python3 -c 'open(\"{out}\", \"w\")'"
-        said = self.new(check=check, name=self.name + "p"); self.assertIn(f"仓库外这些记了内容", said); self.assertIn(str(out), said)
-        self.new(check=check, name=self.name + "q", opened=[str(out)]); self.assertEqual(loop.load(self.name + "q")[0]["outside"], {})
+    def test_仓库外像是自己写出去的要人定_别的记内容_没记的打出来(self):
+        d = pathlib.Path(os.path.realpath(tempfile.mkdtemp(prefix="far-"))); self.addCleanup(shutil.rmtree, d); write(d, {"far.sh": "exit 0\n", "a.log": "1", "gold.html": "<title>", "suite/t.sh": "exit 0\n", "verify": "x"}); write(self.d, {"far.sh": "exit 0\n"}); far, out, gold = (str(d / n) for n in ("far.sh", "a.log", "gold.html")); n = 0
+        def new(check, **k):
+            nonlocal n; n += 1; return self.new(check=check, name=f"{self.name}w{n}", **k), list(loop.load(f"{self.name}w{n}")[0]["outside"])
+        with unittest.mock.patch.dict(os.environ, HOME=str(d)):
+            for tail in (f"> {out} 2>&1", f">> {out}", f"| tee {out}", f"2>&1 | tee -a {out} | tail -3", "> ~/a.log", '> "$HOME/a.log"', f"| tee {d}/none.log {out}"):  # 重定向和 tee 后面的
+                self.refused(f"bash {far} {tail}", "自己写出去的", out); self.assertEqual(new(f"bash {far} {tail}", opened=[out])[1], [far], tail)
+            self.refused(f"bash -c 'bash {far} > {out}'", "自己写出去的", out); self.assertEqual(new(f"bash {far} > {out}", protect=[out])[1], [out, far])
+            for q in ("'<title>'", "'=>'", "'Vec<u8>'", '"->"', "'a > b'"): self.assertEqual(new(f"grep -q {q} {gold} && bash {far}")[1], [far, gold], q)  # 引号里的大于号不是重定向
+            self.refused(f"grep -qF '>' {gold} && bash {far}", "自己写出去的", gold)  # 光一个大于号的分不开，问人
+        said, got = new(f"python3 -c 'open(\"{out}\", \"w\")'"); self.assertIn("仓库外这些记了内容", said); self.assertEqual(got, [out])
+        for cmd, what in ((f"pytest {d}/suite", f"{d}/suite"), (f"bash {d}/verify", f"{d}/verify"), (f"for f in {d}/*.sh; do bash $f; done", f"{d}/*.sh"), (f"cd {d} && bash far.sh", str(d)), ("bash ../far.sh", "../far.sh")):
+            said, got = new(cmd); self.assertIn("没记内容：" + what, said, cmd); self.assertEqual(got, [], cmd)
+        self.assertNotIn("没记内容", new(f"/usr/bin/env bash {far} > /dev/null")[0])
+
+    def test_判的时候仓库外的变了_点名是哪个(self):
+        write(self.d, {"a.log": "1"}); out = os.path.realpath(self.d / "a.log"); self.new(check=f"python3 -c 'open(\"{out}\", \"a\").write(\"x\")'", name=self.name + "v")
+        code, said = self.judge(name=self.name + "v"); self.assertEqual(code, 3, said); self.assertIn(out, said)
 
     def test_立契约时总要人核清单(self):
         for cmd, none in (("bash scripts/check.sh", False), ("make check", True)):
