@@ -84,6 +84,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # 下面要从历史里取旧版扫描规则
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -96,6 +97,11 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: brew install --quiet poppler
+      - name: 备好旧版扫描规则
+        # 拿现在的扫描规则跟旧版比的测试要从 data/repos/maxwell.git 取旧版，没有它会跳过
+        run: |
+          git init -q --bare data/repos/maxwell.git
+          git -C data/repos/maxwell.git fetch -q "$GITHUB_WORKSPACE" refs/remotes/origin/main:refs/remotes/origin/main
       - name: 脚本测试
         run: python3 -I skills/_evals/run.py --max-skips 0
 
