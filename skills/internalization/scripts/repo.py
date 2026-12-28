@@ -34,7 +34,7 @@ data/、memory/、MEMORY.md 另过一道清点名单 LIST（每行「blob 号<Ta
 接在哪：上次推的分支还没合就接着它（它得还指着上次推的提交或在它后面，没有已关已合的 PR），不然接开着的同步 PR 或 main。
 push 之前 main 必须就是拿回家过的那个，不是就停下让先 pull。拿回家过的 main 只有 pull 能往前挪，而且只挪到逐个文件核对过的提交（main 被倒回时 saw 让它退到分叉点）。
 分支上别人改没改，从我们最后看过的提交（上次推的、saw 认过的、push 时跟家里一样没有要推的）比到分支现在的头：改过、删掉、撤回的都算，家里不一样就停。
-“看过”只认记下它的那条分支；换了分支，从它跟 main 分叉的地方比起。
+“看过”只认记下它的那条分支。没看过的分支：接着看过的提交开的从那个提交比起，不然从它跟 main 分叉的地方比；它自己的提交碰过的文件，改回原样也算。
 pull 跟 git 找合并基一样定基线：家里最后认过的提交里进了 main 的那一截（见 baseline()）。扣下、没点头期间别人改过的文件记成这一版没拿过，家里不一样就先 pull。
 远端被倒回、分支没了、PR 关掉没合，停下来让主人看，看过用 saw 认。push、pull、saw 同一时间只跑一个。
 """
@@ -563,7 +563,7 @@ def save(st):
 
 
 def met(st, branch, at):
-    """branch 上到 at 为止都看过了，别人又改没改从 at 比起（只对这条分支算数）。推过的还没拿回家时分支名不换，pull 定基线要用。"""
+    """branch 上到 at 为止都看过了，别人又改没改从 at 比起（别的分支认不认见 since()）。推过的还没拿回家时分支名不换，pull 定基线要用。"""
     if not st.head and st.to != branch: st.to, st.acked = branch, 0
     st.seen, st.seen_on = at, branch
 
@@ -604,16 +604,31 @@ def baseline(st, main):
 
 
 def since(st, branch, at):
-    """branch 上我们最后看过的提交（认过的、推过的都只认这条分支上的），没有就从拿回家的 main 跟它分叉的地方算起。"""
-    return (st.seen_on == branch and st.seen) or (st.to == branch and st.head) or st.base and git("merge-base", st.base, at, ok=(0, 1))
+    """theirs_on() 从哪个提交比起：回 (提交, 是不是这条分支自己看过的)。认过的、推过的只对那条分支算数；
+    没看过的分支接着看过的提交开的（带着那边还没进 main 的提交）从看过的提交比，不然从拿回家的 main 跟它分叉的地方比。"""
+    if own := (st.seen_on == branch and st.seen) or (st.to == branch and st.head): return own, True
+    base = [f"^{st.base}"] if st.base else []
+    for last in filter(None, (st.seen, st.head)):
+        if git("rev-list", "--count", last, *base) != git("rev-list", "--count", last, f"^{at}", *base): return last, False
+    return st.base and git("merge-base", st.base, at, ok=(0, 1)), False
+
+
+def touched(at, *seen):
+    """at 上的提交（seen 里那些提交带着的不算）碰过哪些文件，改回原样、净差看不出的也在内。合并提交只算跟两边都不一样的。"""
+    commits = git("rev-list", at, *(f"^{x}" for x in seen if x), raw=True)
+    out = git("diff-tree", "--stdin", "-r", "-c", "--root", "--no-commit-id", "--name-only", "--no-renames", "-z", feed=commits, raw=True)
+    return {n.decode(errors="surrogateescape") for n in out.split(b"\0") if n}
 
 
 def theirs_on(st, branch, at, every=False):
-    """分支上别人改过的（every 连没点头的语料一起）：名字 → (模式, blob 号)，删掉的是 None。从我们最后看过的提交（见 met()，没有就是上次推的）比到分支现在的头，删掉、撤回的都算；
-    跟着拿回家的 main 合进去的不算；我们在分支上改过、合的时候换成 main 那一版的，是把我们的去掉了，算。"""
-    last = since(st, branch, at); fork = st.base and last and git("merge-base", st.base, last, ok=(0, 1))
+    """分支上别人改过的（every 连没点头的语料一起）：名字 → (模式, blob 号)，删掉的是 None。从 since() 给的提交比到分支现在的头，删掉、撤回的都算；
+    跟着拿回家的 main 合进去的不算；我们在分支上改过、合的时候换成 main 那一版的，是把我们的去掉了，算。没看过的分支，它自己的提交碰过的也都算。"""
+    last, own = since(st, branch, at); fork = st.base and last and git("merge-base", st.base, last, ok=(0, 1))
     old, mine, now, ok = entries(fork), entries(last), entries(st.base), approved()
-    return {n: v for n, v in changed(last, at).items() if not (v == now.get(n) and mine.get(n) == old.get(n)) and (every or not passive(n, ok))}
+    got = {n: v for n, v in changed(last, at).items() if not (v == now.get(n) and mine.get(n) == old.get(n))}
+    if not own:
+        new = entries(at); got |= {n: new.get(n) for n in touched(at, st.base, last)}
+    return {n: v for n, v in got.items() if every or not passive(n, ok)}
 
 
 def lost_on(st, branch, at):

@@ -579,6 +579,39 @@ class Kept(Sync):
         self.commit(branch, {"SOUL.md": "别人改的"}); self.put("SOUL.md", "别人改的"); self.assertIn("没有要推的", self.ok(self.push()))
         self.bare("update-ref", f"refs/heads/{branch}", back); self.put("MEMORY.md", "又记一笔"); self.releasable(); self.stop(self.push("MEMORY.md"), "别人的改动", "SOUL.md")
 
+    def carried_on(self, how="saw"):
+        """别人在分支 b 上改了 SOUL.md、又一笔加了 docs/b.md，家里存下认了（push 或 saw），b 关掉。回 b 第一笔的提交号。"""
+        self.setUp(); self.settled(); self.ok(self.pull())
+        self.commit("rules/b", {"SOUL.md": "别人改的"}); first = self.head("rules/b"); self.commit("rules/b", {"docs/b.md": "第二笔"}); self.open("rules/b")
+        self.put("SOUL.md", "别人改的"); self.put("docs/b.md", "第二笔"); self.ok(self.saw(self.head("rules/b")) if how == "saw" else self.push()); self.prs["rules/b"] = [("CLOSED", "")]
+        return first
+
+    def onto_c(self):
+        """分支 c 上的提交做好了：开 PR，家里记一笔再推。回 (推之前 c 的头, 推的结果)。"""
+        self.open("rules/c"); self.put("MEMORY.md", "又记一笔"); self.releasable(); return self.head("rules/c"), self.push("MEMORY.md", "docs")
+
+    def test_换了分支_新分支上撤回删掉的要问(self):
+        def revert(first): self.commit("rules/c", {"SOUL.md": "甲"}, on="rules/b")
+        def delete(first): self.commit("rules/c", drop=("docs/b.md",), on="rules/b")
+        def middle(first): self.commit("rules/c", {"SOUL.md": "甲"}, on=first)
+        def redone(first): self.commit("rules/c", {"SOUL.md": "别人改的"}); self.commit("rules/c", {"SOUL.md": "甲"})
+        for how, make, name in (("saw", revert, "SOUL.md"), ("saw", delete, "docs/b.md"), ("push", delete, "docs/b.md"), ("saw", middle, "SOUL.md"), ("saw", redone, "SOUL.md")):
+            with self.subTest(how=how, make=make.__name__):
+                make(self.carried_on(how)); tip, got = self.onto_c(); self.stop(got, "别人的改动", name); self.assertEqual(self.head("rules/c"), tip)
+
+    def test_换了分支_新分支没碰过认下的文件_照推(self):
+        def fresh(): self.commit("rules/c", {"docs/c.md": "c"}); self.put("docs/c.md", "c")
+        def kept(): self.commit("rules/c", on="rules/b"); self.put("SOUL.md", "认下以后家里又改")
+        for make in (fresh, kept):
+            with self.subTest(make=make.__name__):
+                self.carried_on(); make(); self.ok(self.onto_c()[1])
+
+    def test_分支合进了拿回家的main_main带来的不算别人改(self):
+        self.setUp(); self.settled(); self.ok(self.pull()); self.commit("rules/c", {"docs/c.md": "c"}); self.commit("main", {"docs/m.md": "main 加的"}); self.ok(self.pull())
+        made = self.bare("merge-tree", "--write-tree", "rules/c", "main")
+        self.bare("update-ref", "refs/heads/rules/c", self.bare("-c", "user.name=o", "-c", "user.email=o@x.y", "commit-tree", made, "-p", "rules/c", "-p", "main", "-m", "合"))
+        self.put("docs/m.md", "家里又改过"); self.put("docs/c.md", "c"); self.ok(self.onto_c()[1])
+
     def test_认过的分支关了_又认另一条_合掉又被撤销就要问(self):
         for how in ("saw", "push"):  # 照提示认下，或者存进家里再推、没有要推的
             with self.subTest(how=how):
