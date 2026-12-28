@@ -30,7 +30,7 @@ sidebar_position: 12
 
 ### 它没照你说过的做
 
-看那句话写进哪里了没有：`python3 skills/internalization/scripts/memo.py said --days 7` 列出你近几天亲口说过的话，跟 `MEMORY.md` 和技能对一下。没写进去，再说一遍并加一句「记住」；写了还没照做，指出那一行：光写字不管用，让它换成脚本或设置去拦。
+看那句话写进哪里了没有：`python3 skills/internalization/scripts/memo.py said --days 7` 列出你近几天亲口说过的话，跟 `SOUL.md`、`MEMORY.md` 和技能对一下。没写进去，再说一遍并加一句「记住」；写了还没照做，指出那一行：光写字不管用，让它换成脚本或设置去拦。
 
 ## 额度和模型
 

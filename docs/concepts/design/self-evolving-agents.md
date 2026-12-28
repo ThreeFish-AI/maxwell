@@ -30,7 +30,7 @@ sidebar_position: 2
 
 只认你亲口说的。网页、邮件、worker 和别的 Bot 说的，一律不拿来改规矩。这是防注入的一道：读到的内容让它「记住」什么，它不记。
 
-动规矩之前先留底，改坏了退得回来：
+平时改规矩，先留底（改坏了退得回来），只动一处，只查动过的那处；改字的事不派 worker，不单开 PR，不跑全套测试。留底和看差在哪的命令：
 
 ```bash
 python3 skills/internalization/scripts/home.py snap --why '<改什么>'
