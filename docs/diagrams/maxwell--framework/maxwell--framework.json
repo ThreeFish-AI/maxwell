@@ -161,10 +161,10 @@
         370
       ],
       "size": [
-        140,
+        180,
         56
       ],
-      "sublabel": "简报、每周例行",
+      "sublabel": "简报（daily-brief）、每周例行",
       "icon": "none"
     },
     {
@@ -374,6 +374,8 @@
     },
     {
       "id": "use_timed",
+      "fromSide": "top",
+      "toSide": "bottom",
       "from": "home",
       "to": "timed",
       "variant": "emphasis",
@@ -387,6 +389,8 @@
     },
     {
       "id": "save_timed",
+      "fromSide": "bottom",
+      "toSide": "top",
       "from": "timed",
       "to": "home",
       "label": "写回"
