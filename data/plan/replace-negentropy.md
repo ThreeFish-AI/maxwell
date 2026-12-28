@@ -1,6 +1,6 @@
 # 用 Bot 替代 Negentropy 工程：方案和进度
 
-更新到 2026-12-28 21:50。长名单在[附件](replace-negentropy-附件.md)。
+更新到 2026-12-29 07:30。长名单在[附件](replace-negentropy-附件.md)。
 
 ## 1. 结论：迁移结案，旧仓和旧库先不动
 
@@ -12,9 +12,9 @@
 | Wiki 从家目录上线过一次 | 12-28 13:37 上线，231 页核过一致，原网址没断、60 个跳转。能退回上一版，退回先问你 |
 | 旧库的备份试还原过 | 整库备份试还原过，本机这份核对全对 |
 
-还在走一件：让别的仓库里的 worker 也用得上六个技能。架构图和说明是 [#15](https://github.com/ThreeFish-AI/maxwell/pull/15)，技能是接着的一个 PR。
+六个技能在别的仓库也用得上了，12-28 做完：架构图和说明是 [#15](https://github.com/ThreeFish-AI/maxwell/pull/15)，22:09 合；技能是 [#18](https://github.com/ThreeFish-AI/maxwell/pull/18)，23:36 合。派活时自动把六个技能链进 worker 的工作区。
 
-脚本里剩下的几条小事收在另一件里，一次改完。
+脚本里剩下的九条小事也一次改完了：[#19](https://github.com/ThreeFish-AI/maxwell/pull/19)，12-29 07:24 合，「脚本」那格的上限放到 25 分钟（主人点了头）也在里面。
 
 ## 2. 另记的一件：封旧仓、删旧库
 

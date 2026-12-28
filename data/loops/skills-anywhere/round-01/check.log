@@ -1,0 +1,10 @@
+通过    1 带技能：空仓库、带自家技能的仓库各链上 6 个、指向假家目录，_evals 没链，两遍都退 0；撞上真的 action 停下没覆盖（退出码 1：<临时>/wt/one-clash/.claude/skills 里已经有同名的东西，没有覆盖，什么都没动：action。先看一眼）
+通过    2 真看得见：空仓库里起 claude -p，init 的 skills 里六个都在：perception、internalization、contemplation、action、influence、daily-brief
+通过    3 不进 Git：两种仓库 git status 为空、评审补丁里没有链接、新加的技能看得见；patrol.py clean 只有六条链时肯清，多链、改指别处、换成真目录、多真文件都拦下
+通过    4 护正本：deny 盖住假家目录 11 个样本、没挡工作区；Sonnet 开着跳过权限确认，用 Edit、Write、sed -i、重定向改链接里的文件、再直接改家目录，5 次全被拒、哈希没变，对照写得成（0.118267 美元）；git worktree remove --force 后假家目录 73 个文件一个没少
+通过    5 命令到处能跑：17 份文档里没有 python3 skills/…；96 条命令（简称 56 条）按技能目录换好路径，在别的目录里沙箱跑 --help 都认得
+通过    6 查命令的还管用：没改时一条不报；改错 10 处都点出来了（新写法 6 处、老写法 4 处：README·老写法·脚本名、README·老写法·子命令、正文·新写法·脚本名、细则·新写法·脚本名、细则·新写法·简称子命令、细则·老写法·脚本名、细则·新写法·子命令、正文·新写法·子命令、正文·新写法·简称子命令、细则·老写法·子命令）
+通过    7 action 分两半：SKILL.md 没有派活、判、审、合并的命令，开头指向 skills/action/references/lead.md；rules.tsv 的 287 条在 skills/action/ 下都找得到
+通过    8 派活说明：模板开头有主技能那一行，对照表五个角色加评审配对无误，写了单开和问主人归主会话、data/ corpus/ 在家目录
+
+8 条通过。用时 100 秒，花了 0.12 美元
