@@ -550,10 +550,10 @@ def save(st):
 
 
 def head_of(pr, branch):
-    """合掉的 PR 当时的分支头。本机没有就按 PR 号取，取不到就停，不猜。"""
+    """合掉或关掉的 PR 当时的分支头。本机没有就按 PR 号取，取不到就停，不猜。"""
     head, number = pr[2], pr[3]
     if head and not ref(f"{head}^{{commit}}"): git("fetch", "-q", "origin", f"refs/pull/{number}/head", ok=(0, 1, 128))
-    if not head or not ref(f"{head}^{{commit}}"): sys.exit(f"取不到 {branch} 的 PR #{number} 合并时的头，不知道合进去的是哪几版，停。过会儿重跑 repo.py pull")
+    if not head or not ref(f"{head}^{{commit}}"): sys.exit(f"取不到 {branch} 的 PR #{number} 合并时的头（关掉的是关掉时的头），不知道上面是哪几版，停。过会儿重跑")
     return head
 
 
@@ -593,6 +593,27 @@ def theirs_on(st, at):
     return {n: v for n, v in changed(since, at).items() if not (v == now.get(n) and v != old.get(n)) and not passive(n, ok)}
 
 
+def lost_on(st, at):
+    """分支 at 上别人改过、接着用家里的会盖掉、删掉或加回去的。"""
+    theirs = theirs_on(st, at)
+    if not theirs: return []
+    new = entries(tree(at, st.have)[0])
+    again = {fold(n) for n in new} - {fold(n) for n in entries(at)}  # 分支上整个没了、家里换了大小写还在的
+    return sorted(n for n, v in theirs.items() if new.get(n) != v or fold(n) in again)
+
+
+def doomed(st, main):
+    """saw 认了就会忘掉的分支（PR 关了没合、合了又不在 main 上、分支没了）：回 (它的头, 上面别人改过、家里又不一样的)。
+    不用忘或没东西可比的回 ("", [])。跟着还没拿回家的 main 合进去的不算，pull 会拿。"""
+    if not st.head: return "", []
+    prs, there = (states(st.to), remote(st.to)) if st.to else ([], "")
+    if merged_in(prs, main) or there and (any(s == "OPEN" for s, *_ in prs) or not any(s in ("CLOSED", "MERGED") for s, *_ in prs)): return "", []
+    end = there or (head_of(max(prs, key=lambda p: p[3]), st.to) if prs else "")
+    if not end or ancestor(end, main): return "", []
+    got, now, was = entries(end), entries(main), entries(st.base)
+    return end, [n for n in lost_on(st, end) if not (got.get(n) == now.get(n) != was.get(n))]
+
+
 def unseen(st, main):
     """仓库里有、本机没拿过这一版、家里又不一样的：扣下、没点头期间别人改过的，和从没拿过、家里另有一份的。推上去会盖掉。"""
     now, hold, ok = entries(main), held(), approved()
@@ -622,6 +643,9 @@ def where():
     if mine and not stop:
         if not there: stop.append(f"上次推的分支 {st.to or '（没记下名字）'} 不在了，也没合进 main。看过、处理好了跑 repo.py saw {main[:9]}")
         elif not ancestor(mine, there): stop.append(f"{st.to} 被倒回或改写过。看过、处理好了跑 repo.py saw {there[:9]}")
+    if mine and stop:
+        end, lost = doomed(st, main)
+        if lost: stop[-1] += f"\n  {st.to} 上别人改过这些，认之前先看（git --git-dir data/repos/maxwell.git show {end[:9]}:路径）。要的存进家里；就用家里的，saw 时加 --mine 逐个点名：{few(lost)}"
     branch = st.to if there else (open_pr() or "") if main else ""
     at = remote(branch) if branch else main
     pr, ever = (opened, bool(prs)) if there else (bool(branch), bool(branch))  # pr：现在开着；ever：开过
@@ -736,7 +760,7 @@ def saw(commit, mine=()):
     heads = {h for h in (main, got.at, remote(st.to)) if h}
     hit = [h for h in heads if len(commit) >= 7 and h.startswith(commit)]
     if not hit: sys.exit(f"对不上，没有记：GitHub 上现在是 {'、'.join(sorted(h[:9] for h in heads)) or '空的'}，你给的是 {commit}。中间又有人改过的话，先把新的改动也看一遍")
-    c, tip, lost = hit[0], got.at if got.branch else "", []
+    c, tip = hit[0], got.at if got.branch else ""
     theirs = theirs_on(st, tip) if tip else {}
     back = st.main and not ancestor(st.main, main) or st.base and not ancestor(st.base, main)  # main 倒回或改写过
     head = st.head if st.head and not ancestor(st.head, main) else ""
@@ -746,15 +770,14 @@ def saw(commit, mine=()):
     shut = sum(s == "CLOSED" for s, *_ in prs) > st.acked or bool(head) and any(s == "MERGED" for s, *_ in prs) and not any(s == "OPEN" for s, *_ in prs)
     if not (back or theirs or shut or head and (not there or not ancestor(head, there))):
         print("没有要认的状态，main 上的改动跑 repo.py pull 拿"); return 1
-    if c == tip and theirs and not ancestor(git("merge-base", main, tip, ok=(0, 1)), st.base):  # 认了的话，pull 会当家里见过 main 那些改动
-        print(f"先别记：{got.branch} 上合进了还没拿回家的 main。先跑 repo.py pull，拿完再来认分支上的改动"); return 1
-    if c == tip and theirs:
-        new = entries(tree(tip, st.have)[0])
-        again = {fold(n) for n in new} - {fold(n) for n in entries(tip)}  # 分支上整个没了、家里换了大小写还在的：接着推等于加回去
-        lost = sorted(n for n, v in theirs.items() if new.get(n) != v or fold(n) in again)  # 接着推会盖掉、删掉或加回去的
+    name, (end, lost) = st.to, doomed(st, main)  # 认了就忘掉的分支，忘之前先看过
+    if not end and c == tip and theirs:
+        if not ancestor(git("merge-base", main, tip, ok=(0, 1)), st.base):  # 认了的话，pull 会当家里见过 main 那些改动
+            print(f"先别记：{got.branch} 上合进了还没拿回家的 main。先跑 repo.py pull，拿完再来认分支上的改动"); return 1
+        name, end, lost = got.branch, tip, lost_on(st, tip)
     if missing := [n for n in lost if n not in mine]:
-        print(f"先别记：分支 {got.branch} 上别人改过这些，跟家里的不一样，接着推会用家里的盖掉：\n" + "\n".join(f"  {public_check.safe(n)}" for n in missing))
-        print(f"他们那一版这样看：git --git-dir data/repos/maxwell.git show {tip[:9]}:路径。要的存进家里；就用家里的，点名重跑：repo.py saw {tip[:9]} --mine 路径 …"); return 1
+        print(f"先别记：分支 {name} 上别人改过这些，跟家里的不一样，接着推会用家里的盖掉：\n" + "\n".join(f"  {public_check.safe(n)}" for n in missing))
+        print(f"他们那一版这样看：git --git-dir data/repos/maxwell.git show {end[:9]}:路径。要的存进家里；就用家里的，点名重跑：repo.py saw {c[:9]} --mine 路径 …"); return 1
     if extra := sorted(set(mine) - set(lost)):
         print("没有记。--mine 里这些不用点名（家里跟分支上一样，或者不是别人在分支上改的）：\n" + "\n".join(f"  {public_check.safe(n)}" for n in extra)); return 1
     if st.main and not ancestor(st.main, main) and got.branch and (both := git("merge-base", st.main, got.at, ok=(0, 1))) and not ancestor(both, main):
