@@ -44,7 +44,7 @@ sidebar_position: 4
 - **怎么知道成了**：同一条验收命令改前不通过、改后通过，且你合了。
 - **别用它**：出方案归 `contemplation`，写报告、出图、做视频归 `influence`。
 
-步骤见 [action](../../../skills/action/SKILL.md)，五类常见活见 [改代码和五类常见活](routine-presets.md)。
+主会话照 [lead.md](../../../skills/action/references/lead.md) 派活、审、问你合不合，worker 照 [SKILL.md](../../../skills/action/SKILL.md)；五类常见活见 [改代码和五类常见活](routine-presets.md)。
 
 ## influence：做成品
 

@@ -6,7 +6,7 @@
           [--protect '路径或通配' ...] [--open 故意不护的路径 ...] [--rounds 10] [--usd 40] [--until 2026-12-31T18:00]
   loop.py recheck 任务名 --why 理由 [--allow 文件] [--out 不做什么] [--usd 75] [--rounds 5]
                                                          验收脚本由我改过之后重记哈希；主人点头放宽的（受保护文件、不做什么、花费、轮次）改进契约。都换新指纹
-  loop.py fence --worktree 路径 [--allow-claude]         把隔离设置放进去，派 worker 之前跑。活里要试跑 claude -p 的才加后面那个
+  loop.py fence --worktree 路径 [--allow-claude]         把隔离设置和六个技能的链接放进去，派 worker 之前跑。活里要试跑 claude -p 的才加后面那个
   loop.py judge 任务名 --worktree 路径 --digest 指纹     核对隔离设置和受保护文件，再跑验收命令
   loop.py review 任务名 --file 评审.json                 记下评审结果
   loop.py cost 任务名 --worktree 路径 | --usd 3.2         记花费
@@ -531,19 +531,40 @@ def fenced(wt):
     return next((r["sha"] for r in reversed(read(FENCES)) if r["worktree"] == str(wt)), None)
 
 
+def linking(wt):
+    """六个技能在这个工作目录里放哪：{链接: 家目录里的正本}。那里已经有别的东西就停，什么都不动。"""
+    there = (wt / ".claude/skills").resolve()  # 仓库把它做成软链的，链接落在指到的地方
+    if not there.is_relative_to(wt): raise SystemExit(f"{wt}/.claude/skills 指到工作目录外面（{there}），没有动，先看一眼")
+    if there.exists() and not there.is_dir(): raise SystemExit(f"{there} 不是目录，没有动，先看一眼")
+    got = {there / f.parent.name: f.parent for f in sorted((HOME / "skills").glob("*/SKILL.md"))}
+    if clash := [p.name for p, d in got.items() if os.path.lexists(p) and not (p.is_symlink() and p.resolve() == d.resolve())]:
+        raise SystemExit(f"{there} 里已经有同名的东西，没有覆盖，什么都没动：{'、'.join(clash)}。先看一眼")
+    return got
+
+
+def shown(wt, paths):
+    """里面 git 还看得见的。"""
+    return [p for p in paths if subprocess.run(["git", "-C", str(wt), "check-ignore", "-q", str(p)]).returncode]
+
+
 def fence(a):
-    """派 worker 之前放好。只留在本机，不进提交；放的是哪一份记下来，judge 每轮核对。"""
+    """派 worker 之前放好隔离设置和技能链接。只留在本机，不进提交；放的是哪一份隔离设置记下来，judge 每轮核对。"""
     wt = pathlib.Path(a.worktree).expanduser().resolve(); dst = wt / FENCE; sha = lambda x: hashlib.sha256(x).hexdigest()
     git(wt, "rev-parse", "HEAD"); want, was = rules(a.allow_claude), fenced(wt)
     if wt.is_relative_to(HOME): print("提醒：工作目录在家目录里面，worker 改里面的文件会被隔离设置拦住")
     if dst.exists() and dst.read_bytes() != want and sha(dst.read_bytes()) != was: raise SystemExit(f"{dst} 已有别的内容，没有覆盖，先看一眼")
-    if subprocess.run(["git", "-C", str(wt), "check-ignore", "-q", str(dst)]).returncode:
+    links = linking(wt)
+    if todo := shown(wt, [dst, *links]):  # 逐条写进本机忽略名单（同一个仓库的工作区共用），不整个忽略 .claude/skills/
         ex = (wt / git(wt, "rev-parse", "--git-common-dir").strip()).resolve() / "info/exclude"
         ex.parent.mkdir(exist_ok=True)
-        with ex.open("a") as f: f.write(f"\n/{FENCE}\n")
+        with ex.open("a") as f: f.write("".join(f"\n/{p.relative_to(wt).as_posix()}\n" for p in todo))
     dst.parent.mkdir(exist_ok=True); dst.write_bytes(want); ROOT.mkdir(parents=True, exist_ok=True)
+    for link, home in links.items():
+        link.parent.mkdir(parents=True, exist_ok=True)
+        if not link.is_symlink(): link.symlink_to(home)
     append(FENCES, {"at": dt.datetime.now().isoformat(timespec="seconds"), "worktree": str(wt), "sha": sha(want)})
-    print(f"隔离设置放好了：{dst}" + ("，放行了 claude" if a.allow_claude else ""))
+    print(f"隔离设置放好了：{dst}" + ("，放行了 claude" if a.allow_claude else "") + (f"。{len(links)} 个技能链进了 {next(iter(links)).parent}" if links else ""))
+    if left := shown(wt, links): print(f"提醒：仓库的 .gitignore 放行了这几条链接，提交时别带上：{'、'.join(p.name for p in left)}")
 
 
 def touched(wt, c, now, merged):

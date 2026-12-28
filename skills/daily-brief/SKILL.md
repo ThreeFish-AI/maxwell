@@ -5,10 +5,12 @@ description: 出每日简报（AI 新闻、GitHub 榜单，周一加近 30 天�
 
 # 每日简报
 
-命令都在家目录里跑，用这个前缀，下面写作 `BRIEF`：
+命令里的 `${CLAUDE_SKILL_DIR}` 指本技能的目录（这份 SKILL.md 所在的目录）：用 Skill 工具加载的已经换好，按路径读的自己换成实际路径。`data/…`、`corpus/…` 这类路径从家目录算起。
+
+跑脚本都用这个前缀，下面写作 `BRIEF`：
 
 ```bash
-python3 -I skills/daily-brief/scripts/brief.py
+python3 -I "${CLAUDE_SKILL_DIR}/scripts/brief.py"
 ```
 
 脚本把两个第三方工具关在隔离环境里跑，它们的 HOME、临时文件和原始输出都在 `data/brief/sandbox/`。不要绕过它直接运行 Horizon 或 last30days，也不要给它们配 key、Cookie 或登录。版本和装法写在 `tools.json`，`BRIEF tools` 核对；说缺了或被改过，先问主人。`BRIEF tools --install` 只装目录不在的：缺了直接跑；被改过或版本不对，点头后先删 `~/.local/share/attention/` 下那个工具的目录再跑。

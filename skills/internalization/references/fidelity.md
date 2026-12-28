@@ -2,7 +2,9 @@
 
 `IN pdf` 打印了「整页补了 N 页」「要看」「没转出来的图表」「扫描版」，`IN web` 说只抽到几百字，或者读着不对劲时用。原则：先只重跑坏的那几页，再手工补，最后才改转换程序。
 
-`IN` 指 `python3 skills/internalization/scripts/intake.py`，`CHECK` 指 `python3 skills/internalization/scripts/pdfcheck.py`。
+`IN` 指 `python3 "${CLAUDE_SKILL_DIR}/scripts/intake.py"`，`CHECK` 指 `python3 "${CLAUDE_SKILL_DIR}/scripts/pdfcheck.py"`。
+
+命令里的 `${CLAUDE_SKILL_DIR}` 指本技能的目录（`references/` 的上一层）：这份是按路径读的，变量不会自动换，照抄前换成真实路径。
 
 ## 1. 先认症状
 

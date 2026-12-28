@@ -7,6 +7,8 @@ description: 把想清楚的东西讲给人听：报告、配图、数据图、�
 
 读者看完能做成他要做的事，才算讲清楚。
 
+命令里的 `${CLAUDE_SKILL_DIR}` 指本技能的目录（这份 SKILL.md 所在的目录）：用 Skill 工具加载的已经换好，按路径读的自己换成实际路径。`data/…`、`corpus/…` 这类路径从家目录算起。
+
 ## 1. 定读者
 
 写一句：谁看，看完要做什么决定或动作，现在知道多少。主人没说的先猜一个，写在答复开头让主人纠正。
@@ -21,7 +23,7 @@ description: 把想清楚的东西讲给人听：报告、配图、数据图、�
 | 架构、流程、时序、状态图 | `archify`，过它的 `finalize --quality showcase` |
 | 数据图 | `dataviz` |
 | 把一份材料给外行讲透 | `internalization` 的精读 |
-| 科普视频 | `vibe-video`，做法和规矩只认它。觉得它缺什么、错什么，去它的仓库 `ThreeFish-AI/vibe-video` 走 `rsi` 开 PR，这里不另写。negentropy 做过的 30 集是成品，原样存在 `data/videos/`（先看里面的 `README.md`），不重制，主人点名哪一集才动；新片的工程放进 `data/videos/source/`（`pull` 从那里认集名），交付后跑 `python3 skills/influence/scripts/videos.py pull` 把成片和配音素材收进来（成片只收脚本里 `SERIES` 列的系列和开场片，新系列先加进去） |
+| 科普视频 | `vibe-video`，做法和规矩只认它。觉得它缺什么、错什么，去它的仓库 `ThreeFish-AI/vibe-video` 走 `rsi` 开 PR，这里不另写。negentropy 做过的 30 集是成品，原样存在 `data/videos/`（先看里面的 `README.md`），不重制，主人点名哪一集才动；新片的工程放进 `data/videos/source/`（`pull` 从那里认集名），交付后跑 `python3 "${CLAUDE_SKILL_DIR}/scripts/videos.py" pull` 把成片和配音素材收进来（成片只收脚本里 `SERIES` 列的系列和开场片，新系列先加进去） |
 | 一段配音 | `vibe-tts` |
 | 整篇翻译 | 先读 [references/translate.md](references/translate.md) |
 | 改掉 AI 腔 | `humanizer` |
@@ -32,7 +34,7 @@ description: 把想清楚的东西讲给人听：报告、配图、数据图、�
 
 ## 3. 写，数字追到出处
 
-- 事实和数字的标记、核对用 perception 第 5 步：草稿放 `data/drafts/`，跑 `python3 skills/perception/scripts/kb.py cite <草稿> --render`，0 处不对。
+- 事实和数字的标记、核对用 perception 第 5 步：草稿放 `data/drafts/`，跑 `python3 "${CLAUDE_SKILL_DIR}/../perception/scripts/kb.py" cite <草稿> --render`，0 处不对。
 - 代码结论链到带提交号的 GitHub 永久链接，写到行。
 - 图里的数字跟正文同一个出处；推断出来的写明是推断。
 - 开头的状态话（「都补齐了」「可以直接用」）最容易写过头：每句去成品里找反例，找到一个就把例外写进同一句。
@@ -52,10 +54,10 @@ description: 把想清楚的东西讲给人听：报告、配图、数据图、�
 凡是会离开这台电脑的，先扫密钥和不该公开的词：
 
 ```bash
-python3 skills/influence/scripts/public_check.py <文件或目录>
-python3 skills/influence/scripts/public_check.py --git <worktree> --base origin/<基线>
-python3 skills/influence/scripts/public_check.py --published <仓库>   # 本机上次 fetch 到的各分支现在的文件（先 git fetch），不含历史提交，一分钟以内
-python3 skills/influence/scripts/public_check.py --history <账号>[/<仓库>]   # 整段提交历史，分支、tag 和 PR 里的都算，不看 Issue 和留言，慢，放后台跑；停了再跑接着来，--again 从头
+python3 "${CLAUDE_SKILL_DIR}/scripts/public_check.py" <文件或目录>
+python3 "${CLAUDE_SKILL_DIR}/scripts/public_check.py" --git <worktree> --base origin/<基线>
+python3 "${CLAUDE_SKILL_DIR}/scripts/public_check.py" --published <仓库>   # 本机上次 fetch 到的各分支现在的文件（先 git fetch），不含历史提交，一分钟以内
+python3 "${CLAUDE_SKILL_DIR}/scripts/public_check.py" --history <账号>[/<仓库>]   # 整段提交历史，分支、tag 和 PR 里的都算，不看 Issue 和留言，慢，放后台跑；停了再跑接着来，--again 从头
 ```
 
 命中就停，改到没有命中。机器扫过之后，自己再从头通读一遍。点名「没扫」的逐个打开看，「不能打开的文件」请主人看。

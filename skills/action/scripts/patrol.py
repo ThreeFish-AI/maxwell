@@ -118,14 +118,24 @@ def locked(path, names):
     return sorted(set(out))
 
 
+def harmless(path, n):
+    """没进 Git 的这一项是不是删了也不要紧：缓存，和派活时放的、指到家目录同名技能的链接。"""
+    f = pathlib.Path(path, n)
+    if f.is_symlink() and (home := HOME / "skills" / f.name).joinpath("SKILL.md").is_file() and f.resolve() == home.resolve(): return True
+    if not n.startswith(".claude/"): return bool(CACHE.search(n))
+    return n == ".claude/settings.local.json" or any(map(CACHE.search, n.rstrip("/").split("/")[1:]))  # .claude/ 里面的一个个看
+
+
 def facts(w, base, rows=(), own=()):
     """工作区里的东西落到哪一步了。"""
     p, branch = w["path"], (w.get("branch") or "").removeprefix("refs/heads/")
     repo = re.search(r"github\.com[:/](.+?)(?:\.git)?$", git(p, "remote", "get-url", "origin"))
     if not repo: raise Dim(f"{p} 的 origin 不在 GitHub 上")
     runs = [r.split("\t")[-1] for r in git(p, "config", "--show-scope", "--name-only", "--get-regexp", r"^filter\.", ok=(0, 1)).splitlines() if r.startswith(("local", "worktree"))]
-    left = [] if runs else [(r[:2], r[3:]) for r in git(p, "status", "--porcelain", "-z", "--no-renames", "--ignored").split("\0") if r]  # status 会跑 filter
-    new, kept = ([n for k, n in left if k == want and not CACHE.search(n)] for want in ("??", "!!"))
+    status = lambda *more: [(r[:2], r[3:]) for r in git(p, "status", "--porcelain", "-z", "--no-renames", "--ignored", *more).split("\0") if r]
+    left = [] if runs else status()  # status 会跑 filter
+    if not runs: left = [x for x in left if not re.match(r"\.claude(/|$)", x[1])] + status("--untracked-files=all", "--", ".claude")  # 整个记成一条 .claude/ 的话，里面夹着什么看不出来
+    new, kept = ([n for k, n in left if k == want and not harmless(p, n)] for want in ("??", "!!"))
     pr = ours(gh("pr", "list", "-R", repo[1], "--head", branch, "--state", "all", "--limit", "20", "--json", FIELDS + ",isCrossRepository")) if branch else []
     main = [f"refs/remotes/origin/{b}" for b in BASES]
     ahead = {r: int(git(p, "rev-list", "--count", "HEAD", f"^{r}")) for r in git(p, "for-each-ref", "--format=%(refname)", *main, *([base] if base else [])).splitlines()}

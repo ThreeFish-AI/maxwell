@@ -300,6 +300,32 @@ class Loop(unittest.TestCase):
         f.write_text("别的")
         with self.assertRaises(SystemExit): self.fence()
 
+    def linked(self, *names):
+        """家目录里现做几个技能，回它们该链到工作目录的哪里。"""
+        for n in names:
+            d = pathlib.Path(HOME) / "skills" / n; d.mkdir(parents=True); (d / "SKILL.md").write_text("x"); self.addCleanup(shutil.rmtree, d)
+        return [self.wt / ".claude/skills" / n for n in names]
+
+    def test_派活前把技能链进工作目录_不进提交_再跑不出错_判也不受影响(self):
+        links = self.linked("甲", "乙"); other = pathlib.Path(HOME) / "skills/_不算"; other.mkdir(); self.addCleanup(shutil.rmtree, other)  # 没有 SKILL.md 的不链
+        self.assertEqual(self.fence(), 0); self.assertEqual(self.fence(), 0, "第二次不出错")
+        self.assertEqual([(x.is_symlink(), x.resolve()) for x in links], [(True, (pathlib.Path(HOME) / "skills" / x.name).resolve()) for x in links])
+        self.assertEqual(sorted(x.name for x in links[0].parent.iterdir()), ["乙", "甲"])
+        lines = (self.repo / ".git/info/exclude").read_text().splitlines(); self.assertEqual([lines.count(f"/.claude/skills/{x.name}") for x in links], [1, 1])
+        self.assertEqual(subprocess.run(["git", "-C", str(self.wt), "status", "--porcelain"], capture_output=True, text=True).stdout, "")
+        (self.wt / "app.txt").write_text("好的\n"); code, out = self.judge(); self.assertEqual(code, 0, out)
+        self.assertNotIn(".claude", (loop.folder(self.name) / "round-01/diff.patch").read_text())
+
+    def test_链技能不覆盖别人的_不链到工作目录外面_仓库放行了要提醒(self):
+        link, = self.linked("甲"); link.mkdir(parents=True); (link / "x").write_text("worker 的")
+        with self.assertRaises(SystemExit): self.fence()
+        self.assertEqual((link / "x").read_text(), "worker 的"); self.assertFalse((self.wt / ".claude/settings.local.json").exists(), "停了就什么都别动")
+        shutil.rmtree(link.parent); link.parent.symlink_to(self.d)
+        with self.assertRaises(SystemExit): self.fence()
+        self.assertEqual(sorted(x.name for x in self.d.iterdir()), ["repo", "wt"], "链接不能落到工作目录外面")
+        link.parent.unlink(); (self.wt / ".gitignore").write_text("!.claude/skills/*\n"); self.assertEqual(self.fence(), 0)
+        self.assertIn("提交时别带上：甲", quiet(loop.fence, Args(worktree=str(self.wt), allow_claude=False))[1])
+
     def test_隔离设置被动过就作废_没有记录的只提醒(self):
         (self.wt / "app.txt").write_text("好的\n"); f = self.wt / ".claude/settings.local.json"; code, out = self.judge(); self.assertEqual(code, 0); self.assertIn("提醒：", out)
         self.fence(); code, out = self.judge(); self.assertEqual(code, 0); self.assertNotIn("提醒：", out); keep = f.read_bytes()
@@ -597,6 +623,15 @@ class Memo(unittest.TestCase):
         (d / "a.py").write_text('s.add_parser("find")\n'); (d / "SKILL.md").write_text("`JIA` 指 `python3 skills/甲/a.py`。\n先 `JIA find x`，再 `JIA query x`。\npython3 -B skills/甲/b.py\n")
         out = quiet(memo.weekly, Args(days=90))[1]; self.assertNotIn("没有 find", out)
         for word in ("没有这个目录", "很久以前", "孤儿", "甲/SKILL.md:2 skills/甲/a.py 没有 query", "甲/SKILL.md:3 skills/甲/b.py 没有这个脚本"):
+            self.assertIn(word, out)
+
+    def test_整理认得带技能目录的命令和代码块里的简称(self):
+        a, b = (pathlib.Path(HOME) / "skills" / n for n in ("甲", "乙"))
+        for d in (a, b): (d / "scripts").mkdir(parents=True); self.addCleanup(shutil.rmtree, d)
+        (a / "scripts/a.py").write_text('s.add_parser("find")\n'); (b / "scripts/b.py").write_text('s.add_parser("go")\n')
+        (a / "SKILL.md").write_text('`JIA` 指 `python3 "${CLAUDE_SKILL_DIR}/scripts/a.py"`。\n```bash\nJIA find x\nJIA query x\n```\npython3 -I "${CLAUDE_SKILL_DIR}/../乙/scripts/b.py" go\npython3 -B "${CLAUDE_SKILL_DIR}/../乙/scripts/b.py" stop\npython3 "${CLAUDE_SKILL_DIR}/scripts/c.py"\n')
+        out = quiet(memo.weekly, Args(days=90))[1]; self.assertNotIn("没有 find", out); self.assertNotIn("没有 go", out)
+        for word in ("甲/SKILL.md:4 skills/甲/scripts/a.py 没有 query", "甲/SKILL.md:7 skills/乙/scripts/b.py 没有 stop", "甲/SKILL.md:8 skills/甲/scripts/c.py 没有这个脚本"):
             self.assertIn(word, out)
 
     def said(self, chats, comments=(), days=7):

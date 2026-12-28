@@ -7,7 +7,9 @@ description: 查资料、核实说法、问语料库、找论文，交一份每�
 
 交付物是一份答复：每条关键事实点得回原文，没查到、没读到的点名。
 
-命令在家目录里跑，`KB` 指 `python3 skills/perception/scripts/kb.py`。
+命令里的 `${CLAUDE_SKILL_DIR}` 指本技能的目录（这份 SKILL.md 所在的目录）：用 Skill 工具加载的已经换好，按路径读的自己换成实际路径。`data/…`、`corpus/…` 这类路径从家目录算起。
+
+`KB` 指 `python3 "${CLAUDE_SKILL_DIR}/scripts/kb.py"`。
 
 只问一个事实、一查就有的，走第 2、3 步，答完附上链接就行。要引三处以上，或者数字会被拿去做决定，才走完五步。
 

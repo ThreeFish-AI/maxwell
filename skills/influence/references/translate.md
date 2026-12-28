@@ -2,7 +2,9 @@
 
 译文跟原文放在同一个文件夹（`doc.md` 旁边的 `doc.zh.md`），图片路径不用改。原文还没收录的，先走 `internalization` 收录。
 
-`TR` 指 `python3 skills/influence/scripts/translate.py`。
+`TR` 指 `python3 "${CLAUDE_SKILL_DIR}/scripts/translate.py"`。
+
+命令里的 `${CLAUDE_SKILL_DIR}` 指本技能的目录（`references/` 的上一层）：这份是按路径读的，变量不会自动换，照抄前换成真实路径。
 
 1. **切块**：`TR split corpus/<某篇>`。每块约 6,000 字符，代码块和表格不切开。
 2. **定术语**：通读标题和第一块，列 10 到 40 个反复出现的术语和译法，存成工作文件夹里的 `terms.md`。Agent、Runtime、Benchmark 这类主人平时用英文的，保留英文。
