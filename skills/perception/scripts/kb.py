@@ -489,7 +489,7 @@ def cmd_cite(a):
         for q in re.findall(r"「([^」]{4,})」|“([^”]{4,})”", claim):
             q = q[0] or q[1]
             if fold(q) and fold(q) not in flat and (gap := across(pages, fold(q))) is not None:
-                soft.append(f"{where} 这句跨了页，中间去掉了：{' / '.join(x[:60] for x in gap) or '没有整行'}。翻 PDF 核对，去掉的可能是正文：「{q[:60]}」")
+                soft.append(f"{where} 这句跨了页，中间去掉了：{' / '.join(gap) or '没有整行'}。翻 PDF 核对，去掉的可能是正文：「{q[:60]}」")
             elif not fold(q) or fold(q) not in flat:
                 bad.append(f"{where} 里没有这句原文：「{q[:60]}」")
             elif tag.startswith("k") and not in_pdf(r, q):

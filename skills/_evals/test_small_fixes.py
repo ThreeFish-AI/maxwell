@@ -912,6 +912,11 @@ class Cite(unittest.TestCase):
         for n, quote in enumerate(("never forgets its plan while it works", "keeps a plan and forgets it", "tool calls forgets it while")):
             code, out = self.cite(f"crossmade{n}.pdf", self.PAGES, quote); self.assertEqual(code, 1, (quote, out)); self.assertIn("没有这句原文", out)
 
+    def test_跨页去掉的行整行打出(self):
+        tail = "however the effect vanishes once the cache is cold and the model is not allowed to retry"
+        code, out = self.cite("long.pdf", paged_pdf(("The method always improves accuracy", tail), ("on every benchmark we tried.",)), "improves accuracy on every benchmark")
+        self.assertIn("要看：", out); self.assertIn(tail, out)
+
     def test_抽不出文字的归到要看(self):
         for n, pdf in enumerate((tiny_pdf(""), b"%PDF-1.4\n broken", tiny_pdf("7"))):
             code, out = self.cite(f"blank{n}.pdf", pdf, "cuts context use by 56 percent"); self.assertEqual(code, 0, out); self.assertIn("要看：", out); self.assertIn("抽不出文字", out); self.assertNotIn("不对：", out)
