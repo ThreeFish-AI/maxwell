@@ -32,9 +32,9 @@ description: 收录 PDF 和网页进语料库、精读一份材料、记住偏�
 
 1. 先收录原文，精读里的数字都要能回到它。
 2. 加载 `guided-learn`，它管通读、讲解、外行测试和定稿，照它做。
-3. 成稿进 `ThreeFish-AI/maxwell` 的 `docs/research/`，不再往 negentropy 里写。这算写仓库：先告诉主人会落在哪个目录、编号几号，点头后按 `action` 的规矩派 worker 开 PR。编号、要同步改的文件和图片大小见 [references/research-library.md](references/research-library.md)。
+3. 成稿进 `ThreeFish-AI/maxwell` 的 `docs/research/`，不再往 negentropy 里写。这算写仓库：先告诉主人会落在哪个目录、编号几号，点头后按 `action` 的规矩派 worker 开 PR，验收用现成的 `scripts/reading_check.py`。编号、要同步改的文件、图片大小和验收命令见 [references/research-library.md](references/research-library.md)。
 
-过关：PR 合进去，重建索引（`KB index`，见 perception）后用平时的问法搜得到。
+过关：PR 合进去、拿回家目录以后重建索引（`KB index`，见 perception，读的是家目录的文件），用平时的问法搜得到。
 
 ## 记住
 

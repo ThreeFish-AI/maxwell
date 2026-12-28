@@ -1,4 +1,4 @@
-"""把白名单里的文章从语料库取出来，排成 negentropy 发布脚本能读的目录。白名单外的一篇都不带。
+"""把白名单里的文章从语料库取出来，排成网站发布脚本能读的文章目录。白名单外的一篇都不带。
 
 白名单 wiki.json 的 docs 里，每条写一样：license 是许可，写了才放全文；summary 是摘要，写了就只放摘要和原文链接。两样都没有就停。
 """
@@ -9,10 +9,20 @@ from intake import picture
 
 TAIL = re.compile(r"\n+# 补页（转换时丢了[^\n]*\n.*", re.S)  # 补在末尾的 PDF 原样文字给检索用，不上线
 KEEP = ("author_name", "author_url", "source_url", "published_at")
+CODE = re.compile(r"(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)")  # 行内代码里的字原样显示，查写法前先拿掉
+ODD = (  # 摘要只许段落、行内链接、强调和行内代码，下面这些停下
+    ("表格", r"^\s*\||^(?=.*\|)(?=.*-)[|: -]+$"), ("带括号的网址", r"\]\([^)]*\("), ("反斜杠转义", r"\\[!-/:-@\[-`{-~]|\\$"), ("<网址>", r"<(?:[A-Za-z][A-Za-z0-9+.-]*:|[^<>\s@]+@)[^<>\s]*>"),
+    ("HTML", r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>|<!--"), ("图片", r"!\["), ("引用式链接", r"^ {0,3}\[[^\]\n]+\]:"), ("标题", r"^ {0,3}(?:#{1,6}(?:\s|$)|(?:=+|-+)\s*$)"),
+    ("列表", r"^ {0,3}(?:[-*+]|\d{1,9}[.)])\s"), ("引用", r"^ {0,3}>"), ("代码块", r"^ {0,3}(?:```|~~~)|(?:\A|\n\n)(?: {4}|\t)"))
 
 
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True); path.write_text(json.dumps(data, ensure_ascii=False))
+
+
+def odd(summary):
+    """摘要里用了哪种不收的写法，没有回空串。"""
+    text = CODE.sub("", summary); return next((kind for kind, pattern in ODD if re.search(pattern, text, re.M)), "")
 
 
 def whole(d, corpus, out):
@@ -42,6 +52,7 @@ def build(data, corpus, out):
     """data 里放 wiki.json 和 graph.json。返回篇数；少一篇、少一张图都停。"""
     site, g = (json.loads((data / n).read_text()) for n in ("wiki.json", "graph.json"))
     if bad := [d["corpus"] for d in site["docs"] if not (d.get("license") or d.get("summary") and d.get("source_url"))]: raise SystemExit(f"wiki.json 里这 {len(bad)} 条没写许可 license，也没写摘要 summary 和原文网址，先补上：{'、'.join(bad)}")
+    if bad := [f"{d['corpus']}（用了{kind}）" for d in site["docs"] if d.get("summary") and (kind := odd(d["summary"]))]: raise SystemExit(f"wiki.json 里这几条摘要有不收的写法，只许段落、行内链接、强调和代码：{'、'.join(bad)}")
     write(out / "_publication_.json", {"name": "Wiki", "theme": "docs", "description": None, "published_at": "2026-09-24T14:49:01Z", **site["pub"]})
     for d in site["dirs"]: write(out / d["path"] / "_category_.json", {k: d[k] for k in ("label", "position")})
     for d in site["docs"]: article(d, corpus, out)
