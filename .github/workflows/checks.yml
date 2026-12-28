@@ -1,0 +1,309 @@
+name: 自动检查
+
+# PR 只跑改到的那几块；推进 main 和手动触发三块全跑；公开扫描每次都跑。
+# 转换程序的测试 PR 上只跑 ubuntu，macOS 那份留给推进 main 和手动触发（macOS 机器紧，排队常超过 15 分钟）。
+# 只要读权限、不用任何密钥，fork 提的 PR 跑的是同一套。
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_VERSION: "0.13.16"
+
+jobs:
+  changes:
+    name: 改了哪块
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skills: ${{ steps.pick.outputs.skills }}
+      perceives: ${{ steps.pick.outputs.perceives }}
+      wiki: ${{ steps.pick.outputs.wiki }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+        shell: bash # 带 pipefail，git 出错就红，不会当成什么都没改
+        run: |
+          # PR 检出的是合并结果，第一父提交就是基线
+          if [ "$EVENT" = pull_request ]; then
+            git diff --name-only --no-renames -z HEAD^1 HEAD | tr '\0' '\n' > "$RUNNER_TEMP/changed"
+          fi
+          pick() {
+            if [ "$EVENT" != pull_request ] || grep -qE "$2" "$RUNNER_TEMP/changed"; then echo "$1=true"; else echo "$1=false"; fi | tee -a "$GITHUB_OUTPUT"
+          }
+          # 后两条里的 docs/reference/ 是两边测试会读的说明文档
+          # #12 合进来以后有一条脚本测试读真仓库的 corpus/ 和 data/checks/；只改语料的 PR 不跑它，推进 main 时兜底
+          pick skills    '^(skills/|README\.md$|\.gitignore$|\.github/)'
+          pick perceives '^(apps/perceives/|docs/reference/perceives/|\.github/)'
+          pick wiki      '^(apps/wiki/|docs/reference/wiki/|\.github/)'
+
+  scan:
+    name: 公开扫描
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      - name: 扫这次新增的内容
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # 自己配的词表和项目名清单不进仓库，这里各放一个随机占位：只认脚本自带的密钥和措辞规则
+          mkdir -p "$RUNNER_TEMP/scan/data"
+          openssl rand -hex 16 > "$RUNNER_TEMP/scan/data/private-terms.txt"
+          printf '公开词：zz%s。\n' "$(openssl rand -hex 8)" > "$RUNNER_TEMP/scan/data/private-notes.md"
+          base=HEAD^1
+          if [ "$EVENT" = push ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base="$BEFORE"; fi
+          MAXWELL_HOME="$RUNNER_TEMP/scan" python3 -I skills/influence/scripts/public_check.py --git . --base "$base"
+
+  skills:
+    name: 脚本
+    needs: changes
+    if: needs.changes.outputs.skills == 'true'
+    runs-on: macos-26 # 脚本要 sandbox-exec、APFS 克隆和 osascript，只能在 macOS 上跑
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # 下面要从历史里取旧版扫描规则
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - name: 装 poppler
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: brew install --quiet poppler
+      - name: 备好旧版扫描规则
+        # 拿现在的扫描规则跟旧版比的测试要从 data/repos/maxwell.git 取旧版，没有它会跳过
+        run: |
+          git init -q --bare data/repos/maxwell.git
+          git -C data/repos/maxwell.git fetch -q "$GITHUB_WORKSPACE" refs/remotes/origin/main:refs/remotes/origin/main
+      - name: 脚本测试
+        # 机器只有 3 个核，#12 之后一个用例一个进程，多开几个才不贴着 15 分钟
+        run: python3 -I -X cpu_count=6 skills/_evals/run.py --max-skips 0
+
+  perceives-test:
+    name: 转换程序·测试 (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.perceives == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest","macos-26"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/perceives
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          working-directory: apps/perceives
+          enable-cache: true
+          prune-cache: true # 整包缓存有 3.8 GB，恢复比重新下载还慢
+          cache-dependency-glob: uv.lock # 相对 working-directory
+      - run: uv sync --locked
+      - name: 测试
+        env:
+          NEGENTROPY_PERCEIVES_ENABLE_JAVASCRIPT: "false"
+          # 跳过的上限：缺 PDF、要 GPU 或 macOS、要联网的那些。多跳一条就红，是哪几条看日志里的 SKIPPED 行
+          MAX_SKIPS: ${{ matrix.os == 'ubuntu-latest' && 24 || 16 }}
+        shell: bash # 带 pipefail，pytest 没过照样红
+        run: |
+          uv run pytest -v --tb=short -n auto --timeout=300 -m "not slow" --cov=negentropy.perceives --cov-report=term | tee "$RUNNER_TEMP/pytest.log"
+          summary=$(grep -E '^=+ .* in [0-9.]+s.*=+$' "$RUNNER_TEMP/pytest.log" | tail -n 1)
+          skipped=$(grep -oE '[0-9]+ skipped' <<< "$summary" | cut -d' ' -f1 || true)
+          echo "跳过 ${skipped:-0} 条，上限 $MAX_SKIPS"
+          [ "${skipped:-0}" -le "$MAX_SKIPS" ]
+
+  perceives-lint:
+    name: 转换程序·ruff 和 mypy
+    needs: changes
+    if: needs.changes.outputs.perceives == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/perceives
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          working-directory: apps/perceives
+          enable-cache: true
+          prune-cache: true # 整包缓存有 3.8 GB，恢复比重新下载还慢
+          cache-dependency-glob: uv.lock # 相对 working-directory
+      - run: uv sync --locked
+      - run: uv run ruff check src/negentropy/perceives/
+      - run: uv run ruff format --check src/negentropy/perceives/
+      - run: uv run mypy src/negentropy/perceives/
+
+  perceives-security:
+    name: 转换程序·bandit 和 pip-audit
+    needs: changes
+    if: needs.changes.outputs.perceives == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/perceives
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          working-directory: apps/perceives
+          enable-cache: true
+          prune-cache: true # 整包缓存有 3.8 GB，恢复比重新下载还慢
+          cache-dependency-glob: uv.lock # 相对 working-directory
+      - run: uv sync --locked
+      - run: uv run bandit -r src/negentropy/perceives/
+      - name: pip-audit
+        run: |
+          # 放行清单。每条写触发条件和为什么走不到，以及什么时候能删。
+          # transformers 4.57.6 只被 docling、marker-pdf、surya、mineru、mlx-vlm 当库用，本项目不直接 import；
+          # marker-pdf 1.10.2 要求 transformers<5，跨到 marker-pdf 2.x 并核过各引擎后，下面几条 transformers 的可以删。
+          ignore_args=(
+            # Trainer 恢复训练时读带毒的随机数状态文件。不做训练，引擎也不用 Trainer
+            --ignore-vuln PYSEC-2026-2288  # CVE-2026-1839
+            # X-CLIP 权重转换脚本反序列化。不跑任何权重转换脚本
+            --ignore-vuln PYSEC-2025-217  # CVE-2025-14929
+            # 加载恶意 HF 仓库时执行代码或越界写文件。模型只用引擎自带的固定仓库，没有让使用者指定仓库的配置项；
+            # 2290 走 LightGlue、3929 走 save_pretrained、4174 走 custom_generate，引擎都不用
+            --ignore-vuln PYSEC-2026-2289  # CVE-2026-4372
+            --ignore-vuln PYSEC-2026-2290  # CVE-2026-5241
+            --ignore-vuln PYSEC-2026-3929  # CVE-2026-9856
+            --ignore-vuln PYSEC-2026-4174  # CVE-2026-80047
+            # transformers serve 的接口不限制加载哪个模型。没有任何地方启动 transformers serve
+            --ignore-vuln CVE-2026-145808
+
+            # torch 2.10.0，torch.jit.script 编译特制代码时内存破坏（本地）。编译的只有引擎自带的代码。
+            # 修在 2.13.0，但它连带 torchvision 0.29，与 transformers 4.x 在 docling 里导入失败
+            --ignore-vuln PYSEC-2025-194  # CVE-2025-3000
+            # torch 2.10.0，读特制 pt2 文件时反序列化（本地）。项目和引擎都不读 pt2。
+            # 2.11.0 起不再列这条；升 torch 要连 torchvision 一起换，换完要实跑引擎才能删
+            --ignore-vuln PYSEC-2026-139  # CVE-2026-4538
+
+            # pillow 13.0.0，ImageMath 做整除或取模时进程崩溃。代码和装着的依赖都不用 ImageMath。
+            # 修复版 13.1.0 还没发布，发布后抬 pyproject 里的地板并删掉本条
+            --ignore-vuln CVE-2026-137940
+          )
+          uv run pip-audit "${ignore_args[@]}"
+
+  perceives-build:
+    name: 转换程序·打包
+    needs: changes
+    if: needs.changes.outputs.perceives == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/perceives
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          working-directory: apps/perceives
+          enable-cache: true
+          prune-cache: true # 整包缓存有 3.8 GB，恢复比重新下载还慢
+          cache-dependency-glob: uv.lock # 相对 working-directory
+      - run: uv sync --locked --no-dev
+      - run: uv build
+      - name: 装打出来的 wheel 再导入
+        run: |
+          # --no-deps 顶掉可编辑安装，依赖还是锁文件里那批；不用 uv run，免得它又同步回源码
+          uv pip install --no-deps --reinstall dist/*.whl
+          .venv/bin/python -c 'import negentropy.perceives as p; assert "site-packages" in p.__file__, p.__file__; print(p.__file__)'
+          .venv/bin/perceives --help > /dev/null
+
+  wiki:
+    name: 网站
+    needs: changes
+    if: needs.changes.outputs.wiki == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/wiki
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: apps/wiki/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: apps/wiki/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - run: pnpm install --frozen-lockfile
+      - name: lint
+        run: pnpm lint
+      - name: 前端测试
+        run: pnpm test
+      - name: 导出器和发布脚本测试
+        working-directory: ${{ github.workspace }}
+        run: |
+          uv export --quiet --frozen --no-hashes --script apps/wiki/exporter/export_wiki_files.py -o "$RUNNER_TEMP/exporter.txt"
+          uv run --no-project --python 3.13 --with-requirements "$RUNNER_TEMP/exporter.txt" --with pytest==9.0.3 pytest -q -ra apps/wiki/tests/exporter
+      - name: 构建冒烟（只用样例内容，不发布）
+        run: |
+          pnpm build
+          test -f out/index.html
+          test -d out/pagefind
+
+  done:
+    name: 全部通过
+    needs: [changes, scan, skills, perceives-test, perceives-lint, perceives-security, perceives-build, wiki]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 有失败或取消就算没过
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key)\t\(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null

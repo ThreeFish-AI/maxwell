@@ -97,14 +97,27 @@ def name_rx(name):
     return re.compile(f"(?<![A-Za-z0-9])(?:{body if len(words) == 1 else f'(?i:{body})'})(?i:s)?(?![A-Za-z0-9])")
 
 
-LINK = re.compile(r"\[([^\[\]\n]*)\]\([^()\s]*\)")
+LINK = re.compile(r"(\[)[^\[\]\n]*(\]\([^()\s]*\))")  # 去掉的是两头，留下链接文字
+MARK = re.compile(r"([*`\u00ad\u200b-\u200f\u2060\ufeff]|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9]))")  # 零宽字符和加粗、代码记号。下划线夹在词中间的留着
 
 
-def plain(text, links=True):
-    """项目名的另一种读法：去掉行首引用记号、零宽字符和加粗、代码记号，全角转半角；links 时链接换成链接文字。下划线夹在词中间的留着。行数不变。"""
-    text = re.sub(r"(?m)^[ \t]*(?:>[ \t]*)+", "", unicodedata.normalize("NFKC", text))
-    if links: text = LINK.sub(r"\1", text)
-    return re.sub(r"[*`\u00ad\u200b-\u200f\u2060\ufeff]|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])", "", text)
+def level(text):
+    """去掉行首引用记号，全角转半角。"""
+    return re.sub(r"(?m)^[ \t]*(?:>[ \t]*)+", "", unicodedata.normalize("NFKC", text))
+
+
+def drop(rx, text):
+    """去掉 rx 各个组配到的。回 (剩下的字, 把剩下的字里的位置换回原来位置的函数)。"""
+    left, end, at, gone = [], 0, [0], [0]
+    for m in rx.finditer(text):
+        for i in range(1, rx.groups + 1):
+            a, b = m.span(i); left.append(text[end:a]); at.append(a - gone[-1]); gone.append(gone[-1] + b - a); end = b
+    return "".join(left) + text[end:], lambda i: i + gone[bisect.bisect_right(at, i) - 1]
+
+
+def plain(text):
+    """项目名的另一种读法：引用记号、链接、加粗和代码记号都去掉。行数不变。"""
+    return drop(MARK, drop(LINK, level(text))[0])[0]
 
 
 def readings(name):
@@ -119,7 +132,7 @@ def starts(text):
 
 def passes(text):
     """项目名要比的四份：原文、去记号、再拆链接，和先拆链接再去记号（下划线紧挨着链接时，两种次序读出来不一样；一样就空着）。"""
-    bare, other = plain(text, links=False), plain(text); unlinked = LINK.sub(r"\1", bare)
+    bare, other = drop(MARK, level(text))[0], plain(text); unlinked = drop(LINK, bare)[0]
     return text, bare, unlinked, other if other != unlinked else ""
 
 
@@ -128,11 +141,15 @@ def named(rx, views):
     同一处只报一次，别处逐处报，放行一处带不过另一处。"""
     text, bare, unlinked, other = views
     blank = lambda m: re.sub(r"[^\n]", "\ufffc", m[0])
-    if first := list(rx[0].finditer(text)): bare, unlinked, other = passes(rx[0].sub(blank, text))[1:]
-    a, b = other.split("\n"), unlinked.split("\n")
-    if second := list(rx[1].finditer(bare)): unlinked = LINK.sub(r"\1", rx[1].sub(blank, bare))
-    rows = lambda m: slice(other.count("\n", 0, m.start()), other.count("\n", 0, m.end()) + 1)
-    return first + second + list(rx[1].finditer(unlinked)) + [m for m in rx[1].finditer(other) if a[rows(m)] != b[rows(m)]]  # 最后一份只看跟前一份不一样的行
+    if first := list(rx[0].finditer(text)): text, bare, unlinked, other = passes(rx[0].sub(blank, text))
+    if second := list(rx[1].finditer(bare)): bare = rx[1].sub(blank, bare); unlinked = drop(LINK, bare)[0]
+    third, fourth = list(rx[1].finditer(unlinked)), list(rx[1].finditer(other))
+    if fourth and (second or third):  # 第四份跟前两份报过的有一个字重着，就是同一处。都换回 level(text) 里的位置来比
+        flat = level(text); half, h = drop(LINK, flat); o, b, u = drop(MARK, half)[1], drop(MARK, flat)[1], drop(LINK, bare)[1]
+        span = lambda m, back: range(back(m.start()), back(m.end() - 1) + 1)
+        had = {i for ms, back in ((second, b), (third, lambda i: b(u(i)))) for m in ms for i in span(m, back)}
+        fourth = [m for m in fourth if had.isdisjoint(span(m, lambda i: h(o(i))))]
+    return first + second + third + fourth
 
 
 def noted_names():

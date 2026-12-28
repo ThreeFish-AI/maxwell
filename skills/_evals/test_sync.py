@@ -1,5 +1,5 @@
 """家目录和公开仓库来回同步：推哪些、扫什么、拿回家、远端被动过。python3 -I test_sync.py。本地裸仓库当 GitHub，PR 是假的，不碰真的仓库。"""
-import contextlib, hashlib, importlib.util, io, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest, unittest.mock
+import contextlib, functools, hashlib, importlib.util, io, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest, unittest.mock
 
 HOME = tempfile.mkdtemp(prefix="maxwell-sync-")
 os.environ["MAXWELL_HOME"] = HOME
@@ -522,6 +522,61 @@ class Kept(Sync):
                 if new: self.assertNotIn(name, self.names())
                 else: self.assertEqual(self.show("main", name), "乙")
 
+    def ready(self):
+        """main 和我们都改了 SOUL.md，家里合好拿回家了，分支上还是我们自己那版，没再推。"""
+        self.setUp(); self.settled(); self.put("skills/a/SKILL.md", "第一笔"); self.ok(self.push("skills")); branch = self.mine(); self.open(branch); first = self.head(branch)
+        self.put("SOUL.md", "我们的"); self.ok(self.push()); self.commit("main", {"SOUL.md": "别人的"}, on=self.head()); self.stop(self.pull(), "SOUL.md")
+        self.put("SOUL.md", "别人的，加上我们的"); self.ok(self.pull("SOUL.md")); return branch, first
+
+    def without(self, to, branch):
+        """main 和分支合成一个提交，放到 to 上，SOUL.md 照 main 那版：我们推过的被去掉了。"""
+        made = self.commit("tmp", {"SOUL.md": "别人的"}, on=branch); a, b = (branch, "main") if to == branch else ("main", branch)
+        made = self.bare("commit-tree", f"{made}^{{tree}}", "-p", a, "-p", b, "-m", "合"); self.bare("update-ref", f"refs/heads/{to}", made); self.bare("update-ref", "-d", "refs/heads/tmp"); return made
+
+    def test_推过的在合掉时没进main_main也改过同一个文件_pull要问(self):
+        for how in ("倒回再合", "倒回再合，压成一个", "解冲突时去掉"):
+            with self.subTest(how=how):
+                branch, first = self.ready(); head = self.head(branch)
+                if how == "解冲突时去掉": self.prs[branch] = [("MERGED", self.without("main", branch), head, 1)]
+                else: self.bare("update-ref", f"refs/heads/{branch}", first); self.merge(branch, "压" in how)
+                self.stop(self.pull(), "SOUL.md", "两边都改过"); self.put("SOUL.md", "别人的"); self.ok(self.pull()); self.put("MEMORY.md", "收尾记的"); self.ok(self.push("MEMORY.md"))
+                self.merge(next(b for b in self.branches() if b != branch)); self.assertEqual((self.show("main", "MEMORY.md"), self.show("main", "SOUL.md")), ("收尾记的", "别人的"))
+
+    def test_别人把main合进分支时去掉了我们的_push停(self):
+        branch, _ = self.ready(); self.without(branch, branch); self.stop(self.push(), "别人的改动", "SOUL.md"); self.stop(self.saw(self.head(branch)), "SOUL.md", "--mine")
+        self.put("SOUL.md", "别人的"); self.ok(self.saw(self.head(branch))); self.put("MEMORY.md", "收尾记的"); self.ok(self.push("MEMORY.md")); self.assertEqual(self.show(branch, "SOUL.md"), "别人的")
+
+    def updated(self, branch, files):
+        """网页上点 Update branch：main 合进分支，files 是合出来跟分支不一样的那些。"""
+        made = self.commit("tmp", files, on=branch)
+        self.bare("update-ref", f"refs/heads/{branch}", self.bare("commit-tree", f"{made}^{{tree}}", "-p", branch, "-p", "main", "-m", "合")); self.bare("update-ref", "-d", "refs/heads/tmp")
+
+    def test_分支合掉以后家里改我们没碰过的文件_不算两边都改过(self):
+        for update in (False, True):  # update：别人先把 main 合进了分支
+            with self.subTest(update=update):
+                self.setUp(); self.settled(); self.put("skills/a/SKILL.md", "第一笔"); self.ok(self.push("skills")); branch = self.mine(); self.open(branch)
+                self.commit("main", {"SOUL.md": "别人的"}, on=self.head()); self.ok(self.pull())
+                if update: self.updated(branch, {"SOUL.md": "别人的"})
+                self.merge(branch); self.put("SOUL.md", "家里又改的"); self.ok(self.pull()); self.assertEqual((self.h / "SOUL.md").read_text(), "家里又改的")
+
+    def test_别人只把main合进分支_不算别人的改动(self):
+        branch, _ = self.ready(); self.commit("main", {"MEMORY.md": "别人记的"}, on=self.head()); self.ok(self.pull()); self.put("MEMORY.md", "拿回来以后接着记")
+        self.updated(branch, {"SOUL.md": "别人的，加上我们的", "MEMORY.md": "别人记的"})  # 冲突照合好的那版解
+        self.ok(self.push("MEMORY.md")); self.assertEqual(self.show(branch, "MEMORY.md"), "拿回来以后接着记")
+
+    def test_分支倒回到起点又关了PR_main往前走过_saw照样点名(self):
+        for new in (False, True):
+            with self.subTest(new=new):
+                self.setUp(); base = self.settled(); name = "docs/leak.md" if new else "SOUL.md"; self.put(name, "我们的"); self.ok(self.push(*[name] * new)); branch = self.mine(); self.open(branch)
+                self.commit("main", {"README.md": "别人的"}, on=base); self.ok(self.pull()); self.bare("update-ref", f"refs/heads/{branch}", base); self.prs[branch] = [("CLOSED", "")]
+                self.stop(self.push(), name); self.stop(self.saw(self.head()), name, "--mine")
+                if new: (self.h / name).unlink()
+                else: self.put(name, "甲")
+                self.ok(self.saw(self.head())); self.put("MEMORY.md", "收尾记的"); self.ok(self.push("MEMORY.md")); self.merge(next(b for b in self.branches() if b != branch))
+                self.assertEqual(self.show("main", "MEMORY.md"), "收尾记的")
+                if new: self.assertNotIn(name, self.names())
+                else: self.assertEqual(self.show("main", name), "甲")
+
     def test_main倒回又关了PR_别人改回的跟倒回后的main一样_saw照样点名(self):
         base = self.settled(); self.commit("main", {"SOUL.md": "丙"}, on=base); self.ok(self.pull()); self.put("SOUL.md", "乙"); self.ok(self.push()); branch = self.mine(); self.open(branch)
         self.commit(branch, {"SOUL.md": "甲"}, on=branch); self.bare("update-ref", "refs/heads/main", base); self.prs[branch] = [("CLOSED", "")]
@@ -937,7 +992,8 @@ class Masked(Sync):
     def test_名字命中的文件_整段输出哪儿都不带原字(self):
         note = pathlib.Path(HOME) / "data/private-notes.md"; self.addCleanup(note.write_text, NOTE)
         hide = lambda: note.write_text("- 公开词：Wicker（藤编）、Glim Kilns。\n")
-        clean = lambda got: self.assertNotRegex(got[1], "(?i)wicker|glim kilns") or got[1]
+        had = ("docs/Wicker-a.md", "data/drafts/Wicker-b.md")  # GitHub 上已经有的，照打：收不回，还要照着点名
+        clean = lambda got: self.assertNotRegex(functools.reduce(lambda s, n: s.replace(n, ""), had, got[1]), "(?i)wicker|glim kilns") or got[1]
         new = {"docs/Wicker-notes.md": "第一行\nWicker 的一句话\n", "docs/Glim Kilns/pic.png": PNG, "data/drafts/Wicker-d.md": "稿"}
         hide(); [self.put(n, b) for n, b in new.items()]
         out = clean(self.all()); [self.assertIn(x, out) for x in ("docs/＊ #", "docs/＊/pic.png #", "没扫")]  # 第一次推
@@ -945,13 +1001,19 @@ class Masked(Sync):
         for n in new: (self.h / n).unlink()
         note.write_text(NOTE); self.put("docs/Wicker-a.md", "一"); self.put("data/drafts/Wicker-b.md", "二"); self.ok(self.all()); hide()  # GitHub 上先有了带这个名字的
         self.put("docs/Wicker-a.md", "改了"); self.put("data/drafts/Wicker-b.md", "也改了"); [self.put(n, b) for n, b in new.items()]
-        out = clean(self.quiet(repo.look)); [self.assertIn(x, out) for x in ("改了、去掉了 2 个文件", "新文件 3 个", "也要用 --new 点名")]
+        out = clean(self.quiet(repo.look)); [self.assertIn(x, out) for x in ("改了、去掉了 2 个文件", "新文件 3 个", "也要用 --new 点名", *(f"  {n}  +1 -1" for n in had))]
+        self.assertRegex(out, r"(?m)^  data/drafts/Wicker-b\.md$")  # 改过的清单里照打
         clean(self.push("docs", "data")); (self.h / "docs/Glim Kilns/pic.png").unlink()  # 图放不了行，先拿走，剩下的放行了才走得到没点名那一步
         out = clean(self.push()); self.put("data/public-ok.txt", "".join(l + "\n" for l in out.splitlines() if repo.OKABLE.search(l)))
-        self.assertIn("要用 --new 点到名", clean(self.push())); (self.h / "data/public-ok.txt").unlink(); self.put("docs/Glim Kilns/pic.png", PNG)
+        self.assertRegex(clean(self.push()), "要用 --new 点到名：.*data/drafts/Wicker-b.md"); (self.h / "data/public-ok.txt").unlink(); self.put("docs/Glim Kilns/pic.png", PNG)
         self.put("data/private-hold.json", '{"docs/Wicker-a.md": "x", "docs/Wicker-gone.md": "y"}'); out = clean(self.quiet(repo.look)); [self.assertIn(x, out) for x in ("这次会从仓库里去掉", "在家里找不到")]
+        self.assertRegex(out, r"(?m)^  docs/Wicker-a\.md$")  # 会去掉的清单里照打
         self.put("data/private-hold.json", '{"docs/Wicker-a.md": "x"}'); self.put("docs/Wicker-copy.md", "改了")
         out = clean(self.push("docs", "data")); [self.assertIn(x, out) for x in ("一字不差", "也写进扣下名单")]
+        self.assertRegex(out, r"(?m)  同 docs/Wicker-a\.md$")  # 扣下的那份 GitHub 上有，照打
+        (self.h / "data/drafts/Wicker-b.md").unlink(); self.put("data/private-hold.json", '{"data/drafts/Wicker-b.md": "x"}')
+        self.assertRegex(clean(self.quiet(repo.look)), "在家里找不到.*data/drafts/Wicker-b\\.md")
+        self.put("data/drafts/Wicker-b.md", "也改了"); self.put("data/private-hold.json", '{"docs/Wicker-a.md": "x"}')  # 放回去，接着走
 
     def test_别的几种停下和清单_名字带项目名也打码(self):
         note = pathlib.Path(HOME) / "data/private-notes.md"; self.addCleanup(note.write_text, NOTE); note.write_text("- 公开词：Wicker（藤编）。\n")
@@ -968,7 +1030,15 @@ class Masked(Sync):
         with self.assertRaisesRegex(SystemExit, "换行") as got: self.quiet(repo.look)
         self.assertNotIn("Wicker", str(got.exception)); (self.h / "docs/Wicker\nc.md").unlink()
         note.write_text(NOTE); self.put("docs/Wicker.md", "一"); self.ok(self.push("docs")); branch = self.mine(); self.open(branch); note.write_text("- 公开词：Wicker（藤编）。\n")
-        self.commit("main", {"docs/Wicker.md": "别人写的"}, on=self.head()); self.ok(self.pull("docs/Wicker.md")); self.put("docs/Wicker.md", "合起来的"); out = clean(self.quiet(repo.look)); self.assertIn("分支跟 main 冲突 1 个", out); self.assertIn("docs/＊ #", out)
+        self.commit("main", {"docs/Wicker.md": "别人写的"}, on=self.head()); self.ok(self.pull("docs/Wicker.md")); self.put("docs/Wicker.md", "合起来的"); out = self.quiet(repo.look)[1]; self.assertIn("分支跟 main 冲突 1 个，照家里的版本合：docs/Wicker.md", out, "GitHub 上已经有的名字照打")
+
+    def test_读不了的文件_停_不带出名字(self):
+        note = pathlib.Path(HOME) / "data/private-notes.md"; self.addCleanup(note.write_text, NOTE); note.write_text("- 公开词：Wicker（藤编）。\n")
+        self.settled(); self.put("docs/Wicker.md", "x"); (self.h / "docs/Wicker.md").chmod(0); self.addCleanup((self.h / "docs/Wicker.md").chmod, 0o644)
+        with self.assertRaisesRegex(SystemExit, "读不了.*docs/＊ #") as got: self.quiet(repo.look)
+        self.assertNotIn("Wicker", str(got.exception))
+        with self.assertRaisesRegex(SystemExit, "git hash-object 失败.*＊") as got: repo.git("hash-object", str(self.h / "docs/Wicker-gone.md"))  # git 自己的报错带着名字
+        self.assertNotIn("Wicker", str(got.exception))
 
 
 class Again(Sync):

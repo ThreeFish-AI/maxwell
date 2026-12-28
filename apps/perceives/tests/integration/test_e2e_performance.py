@@ -55,6 +55,7 @@ class TestPerformance:
                 "negentropy.perceives.ops.pdf.create_pdf_processor",
                 return_value=pdf_processor,
             ),
+            patch("negentropy.perceives.pipeline.run_pdf_pipeline", return_value=None),
             patch.object(
                 pdf_processor, "process_pdf", side_effect=mock_large_pdf_process
             ),
@@ -104,6 +105,7 @@ class TestPerformance:
                 "negentropy.perceives.ops.pdf.create_pdf_processor",
                 return_value=pdf_processor,
             ),
+            patch("negentropy.perceives.pipeline.run_pdf_pipeline", return_value=None),
             patch.object(
                 pdf_processor, "process_pdf", side_effect=mock_concurrent_pdf_process
             ),

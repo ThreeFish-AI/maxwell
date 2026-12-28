@@ -135,10 +135,12 @@ class BriefNames(unittest.TestCase):
             self.assertRegex(pc.cover(name, rs), f"^{want} #[0-9a-f]{{12}}$")
         self.assertRegex(pc.cover("docs/Wicker.md@0123456ab", rs), r"^docs/＊ #[0-9a-f]{12}@0123456ab$"); self.assertEqual(pc.cover("docs/plain.md", rs), "docs/plain.md")
 
-    def test_下划线紧挨着链接_先拆链接那一遍认得出_别的行不重报(self):
-        pc = brief.scanner(); rs = pc.rules()
-        for s in ("snake_[W](u)icker", "x_[Zorblat](u) Tide Table", "- [a](u)_Wick[er](u)", "x_[Zorblat](u) Tide\nTable 在这", "x_[y](u) 一行\n另一行 Wick**er**", "x_[y](u)\n[a](u) Wick**er**"):
+    def test_下划线紧挨着链接_先拆链接那一遍认得出_报过的不重报(self):
+        pc = brief.scanner(); rs = pc.rules(); long = "a_[b](http://x.io/abcdefghijk) "  # 链接长，几份里的位置差得远
+        for s in ("snake_[W](u)icker", "x_[Zorblat](u) Tide Table", "- [a](u)_Wick[er](u)", "x_[Zorblat](u) Tide\nTable 在这", "x_[y](u) 一行\n另一行 Wick**er**", "x_[y](u)\n[a](u) Wick**er**",
+                  long + "Wick**er**", long + "Zorblat [Tide](u) Table", "`a` `b` `c` `d` " + long + "Wick**er**"):  # 同一行：前两份里只有一份报过的
             with self.subTest(s): self.assertEqual(len(list(pc.scan("x.md", s, rs))), 1)
+        self.assertEqual(len(list(pc.scan("x.md", "Wick**er** - [a](u)_Wick[er](u)", rs))), 2, "只有第四份认得出的那处照报")
 
     def test_原文里就有的先编号_列号照原文_去掉记号才认出的写明(self):
         pc = brief.scanner(); rs = pc.rules()
