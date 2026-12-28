@@ -1,0 +1,33 @@
+{
+ "score": 72,
+ "goal_met": false,
+ "evidence": "目标 1、3 达到：check.log 17 项全过，原句「全部通过（33 秒）」。第 130、210 帧我打开看过，新旧看着一致；「逐字节相同」只有作者的话，没见比对输出。先读后写没改变跳过和统计，六处测试盯得住也不算太死，没有夹带无关改动。目标 2 只坏一句时处置走得通，集里坏、素材库坏、素材库缺、故事块里坏一句都推过。坏两句时走不通：tempo_audio.py:209-216 遇到第一句坏的就停；素材库的 store_has 只看大小和 .sha，乱码照样放行；tts.py:485 把乱码拷回集里，tts.py:534 读时长不接异常。我只能读文件，以上是按代码推的，没有实跑。",
+ "cause": "脚本读到第一句坏的就停，不知道后面还有没有坏的，也分不清是缺一句还是整集都缺；处置却按「只坏这一句、别的都好」来写，还叫人先删掉整集已加速的 mp3。",
+ "lesson": "先扫完全部句子，坏的和缺的一次列全再报；处置写进报错之前，把两句同坏（乱码加乱码、缺加乱码，先后都换）和整集缺 raw 各照做一遍。",
+ "issues": [
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-three-fixes/scripts/tempo_audio.py:70、209-216；/Users/cm.huang/orca/workspaces/vibe-video/video-three-fixes/tests/test_tempo_audio.py:529-531",
+   "problem": "素材库里坏了不止一句、后面那句是非空乱码时，照报错做的人修不好，前一句是乱码、空文件还是缺失都一样。他按提示删光已加速的 mp3 再跑 tts，后一句的乱码被拷回集里，tts 当场抛 can't sync to MPEG frame，不带文件名，前一句也跟着没配成。再跑提速脚本，它只说前一句缺 raw，让人把同一套重做一遍，后一句始终没人点名，成了死循环；整集原本能直接渲染的配音这时已经删了。两句分在不同故事块时也一样。现有用例只测「乱码在前、空文件在后」，刚好绕开，台账 2321 行却写着「一次坏两句也要走」。",
+   "severity": "要改",
+   "fix": "先扫完全部句子再抛一次 ERROR，把读不出的和缺的 raw 逐个列全，让人一次删干净。列全之后，mp3 只需删这几句里已加速的，别的句子只删 .tempo。用例补上乱码加乱码、缺加乱码，两种先后都测。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-three-fixes/scripts/tempo_audio.py:163-165；/Users/cm.huang/.claude/skills/vibe-tts/scripts/vibe_tts_engine_indextts.py:264-266；/Users/cm.huang/orca/workspaces/vibe-video/video-three-fixes/CHANGELOG.md:13",
+   "problem": "整集都缺 raw 时，报的也是「删掉 public/audio 里全部 .tempo 和同名的 mp3，重跑 tts」。改过集目录名、这个终端没设 VIBE_VIDEO_TTS_STORE、素材库的盘没挂上，或库目录没有读权限（store_has 把系统错误当成「没有」）的人，渲染前跑 --check 就会撞上。照做会删光整集已加速的配音，再整集重配，而原始素材可能好好地在原来的位置。仓库的 07-tts-voice.md 第 56 行写的是先迁移素材库的键再对账，两边打架。CHANGELOG 说系统错误「不叫人删文件」，库目录读不到时也不成立。改前的提示会污染素材库，同样不对，但不会叫人删成品。",
+   "severity": "要改",
+   "fix": "数一下缺几句。整集都缺，或素材库里这一集的目录不存在、读不了时，只提示核对 VIBE_VIDEO_TTS_STORE 和集目录名，指到 07 章的改名迁移段，先跑 tts --plan 对账，不叫人删。CHANGELOG 和台账里那句话跟着改准。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-three-fixes/docs/.agents/issue.md:2319；/Users/cm.huang/orca/workspaces/vibe-video/video-three-fixes/scripts/tempo_audio.py:68",
+   "problem": "台账写「别的句子 raw 还在，tts 会拿回来，不用重配」，故事块里不成立：tts.py:678-696、780-789 只要一句没命中就整块重配，同块其余句子的好 raw 也被新录音覆盖。终稿重配默认就是 story 风格，照台账理解的人只会重听修的那一句，同块别的句子变了没人听。",
+   "severity": "小事",
+   "fix": "两处都补一句：故事块会整块重配并覆盖同块的 raw，修完要重听整块。"
+  },
+  {
+   "where": "/Users/cm.huang/.orca/bots/attention/data/loops/video-three-fixes/worker/pr-body.md:27；/Users/cm.huang/.orca/bots/attention/data/loops/video-three-fixes/worker/report.md:46",
+   "problem": "PR 草稿写「逐句和故事块两种配音都照做过一遍」，报告还写同时坏两句「都能修好」。仓库里只有逐句那条用例，留下的证据里也没有故事块演练的输出，只能当没测；两句都是乱码时按代码推必崩。看 PR 的人会以为都验过，不再自己试。",
+   "severity": "小事",
+   "fix": "把故事块的演练补成用例；不补就从 PR 正文里删掉这句。"
+  }
+ ]
+}

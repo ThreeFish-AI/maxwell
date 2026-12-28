@@ -1,0 +1,75 @@
+{
+ "score": 68,
+ "goal_met": false,
+ "evidence": "我只读了代码和日志，没有跑任何命令。下面的短路径都在 /Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives 下。\n目标 1 没达到。点名引擎失败、页码超出、空白页、写错 -m 都有日志，比如 check.log:2「通过  点名 mineru，它自己失败：说得出原因，不碰原来的文件」。漏了三处：超过 60 页的 auto 空正文会绕过判空（pipeline/batch_merge.py:461-463、models.py:140）；auto 遇到加密或损坏的文件说不出原因（pdf/processor.py:661-664）；parse-pdfs --remote 连旧服务会把空正文写进文件（cli/commands/parse_pdfs.py:53-72）。\n目标 2 没达到。正文和失败原因到位（check.log:20-25），--remote 单篇配 mineru 的图也到位（check.log:6-7）。批量完全不搬图（cli/commands/parse_pdfs.py 里没有这一步，user-guide.md:122 自己写着「parse-pdfs 不搬图」），--remote 配 pymupdf、pypdf 取不到图（ops/pdf.py:366-370）。\n目标 3 达到，前提是新仓库外层没有 .github/workflows：check.log:42-43「搬出去以后，全量单测一条不红，不少于 2064 条」「2125 passed, 22 skipped」。\n没看到弄坏的：SDK 和 MCP 的返回字段没动（models.py:102-155）；引擎改成抛异常以后，auto 的调度（pipeline/scheduler.py:135、205）和 smart 的各引擎都接得住；按页段转有 check.log:46-47。\n没核完：一，tests/integration 改了 7 个文件，报告和日志里只有 tests/unit 的输出；test_pdf_integration.py:210 和 :764 还在给 batch_process_pdfs 打桩，批量工具已经不调它了，这两条是红是绿没核，而 CI 跑的是整个 tests（negentropy-perceives-ci.yml:95）。二，批量配 auto 没有真转过的输出，验收只跑了 pymupdf。",
+ "cause": "收尾的几步（判空、取图、点名缺图）只接在单篇命令 parse_pdf.py 上，parse_pdfs.py 都没接，所以批量的图全丢，连旧服务时空正文也当成功写下去。",
+ "lesson": "单篇每加一道收尾，就对照批量、--remote、auto 长文档各查一遍有没有同一道，验收也各跑一次，别只拿 pymupdf 和 mineru 测。",
+ "issues": [
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdfs.py:41-81",
+   "problem": "用 parse-pdfs 转带图的 PDF，本地和 --remote 都一样：results.md 里有图的引用，旁边没有 images/，命令也不说少了哪几张。本地的图留在临时目录，远端的图留在对方机器上，回复里带着 resource_uri 却没去取。单篇这两步都做，所以目标 2 里的「图」批量没达到。报告和 user-guide 都写明了不搬图，但「不做」清单里没有这一条。",
+   "severity": "必须改",
+   "fix": "本地每份结果走 _copy_image_assets；--remote 趁连接开着对每份调 fetch_images，再用 write_images 写进 -o 目录下的 images/ 并点名缺的。auto 同名矢量图互盖不在这次，不用顺手解决。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdfs.py:53-72",
+   "problem": "新命令行跑 parse-pdfs --remote、对方还是旧版服务时：旧版批量每份都回 success=True、正文空串（就是这次修的那个错），命令行照信 successful_count，用全是空正文的 results.md 盖掉原来的文件，打印 Output saved，退出码 0。单篇在 parse_pdf.py:253 专门为旧服务补了判空，批量没补。另外旧服务整批超时回的 results 是空列表，这时退出码是 1，但一句原因也不说。没跑，按代码推。",
+   "severity": "必须改",
+   "fix": "收到回复后对 results 逐份过 fail_if_blank，成功数和失败数按过完的结果重新数，不用对方给的数；results 为空又有失败时，打一句「对方没给逐份原因」。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/models.py:140",
+   "problem": "用默认的 auto 转一份超过 60 页、没有文字层也提不出图的 PDF（比如文字全转成了曲线）：每个 20 页切片都是空的，合并时仍会在切片之间插入 <!-- batch boundary: pages 21-40 -->（pipeline/batch_merge.py:461-463）。判空只去空白，就当成有正文，原文件被几行注释盖掉，还报成功、退出码 0。空切片也会存成已完成的断点，装好 OCR 后在同一目录重跑，拿到的还是空的。没跑，按代码推。",
+   "severity": "必须改",
+   "fix": "ops/pdf.py 合并切片前先看一眼，所有切片正文都是空白就返回 EMPTY_BODY_ERROR，空切片不存断点；fail_if_blank 判空前也去掉 HTML 注释。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/pdf/processor.py:661-664",
+   "problem": "用默认的 auto 转加密或损坏的 PDF，用户只看到「Both PyMuPDF and pypdf extraction methods failed」。真原因（已加密、文件打不开）在 pipeline/scheduler.py:128-144、core/pipeline_support.py:34 和这里各丢一次，只剩日志里有，用 --remote 的人看不到；点名 pymupdf 反而说得出。这跟这次要修的「Unknown extraction error」是同一种毛病，只是在默认路径上。没跑，按代码推。",
+   "severity": "必须改",
+   "fix": "_auto_extract 留下 pymupdf 和 pypdf 各自的 error，拼进最后那句。tests/unit/test_pdf_processor.py:606 写着原句，一起看。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py:366-370",
+   "problem": "--remote 配 pymupdf 或 pypdf 转带图的 PDF（auto 降到这两个引擎时也一样）：服务端不给 resource_uri，图一张都取不回来，只点名。本地单篇能拿到；以前服务开在本机时 --remote 也能拿到，现在拿不到，这是退步。不读对方给的路径是对的，缺的是服务端没交地址。docling、marker 有图目录复用的问题，不在这次；pymupdf、pypdf 没有，命令行每次转换都用新的临时目录（pdf/enhanced.py:67）。",
+   "severity": "必须改",
+   "fix": "get_extraction_summary 带上每张图的文件名和 local_path，ops/pdf.py 对 pymupdf、pypdf 也生成 image_assets，走现成的注册逻辑；models.py:128 和 user-guide.md:122 的说明跟着改。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py:255-284",
+   "problem": "用 auto 转超过 60 页的 PDF，其中一个切片转不出来（比如扫描页 300 秒没跑完，兜底也没提到文字）：返回的是 success=True，error 写着「partial success: 1/5 切片失败」。命令行不看这个 error，照写文件、打印 Output saved、退出码 0，用户拿到一份缺 20 页的正文却不知道缺了。parse-pdfs 也把它算成功。",
+   "severity": "要改",
+   "fix": "成功但 error 不为空时，正文照写，在 stderr 打出这句和缺的页码（enhanced_assets.partial_failures 里有），退出码用 1，跟批量里坏一份的做法一致。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/pdf/_enhanced_assets.py:149-161",
+   "problem": "「空白页不跑公式提取」只挡住了完全空白的页。用 pymupdf 选一页只有边框线、没有文字的页：get_drawings() 不为空，守卫放行，Docling 照旧读整本，把别页的公式填进来报成功，盖掉原文件。有正文的页末尾也会多出别页的公式（报告里写了）。根子在 pdf/math_formula.py:945-983，extract_formulas 收了 page_range 却没用。没跑，按代码推。",
+   "severity": "要改",
+   "fix": "把所选页码一路传到 DoclingFormulaEnricher 的 convert（Docling 的页码从 1 起，要加一），传对以后这道守卫就可以删。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py:461-466",
+   "problem": "一次转多份较慢的 PDF：逐份转是对的，但整批共用 900 秒，parse-pdfs 又没有调超时的选项。check.log:45 里真转一页用了 124 秒，照这个速度第 8 份起全部报超时，而每份单独转都没问题；重跑又从头来，后面几份一直轮不到。按日志推算，没跑。",
+   "severity": "要改",
+   "fix": "没给 timeout 时，整批上限按 900 秒乘份数算；给了 timeout 才按整批共用。还没开始转的那几份，原因写成「整批超时，这份没开始」。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py:271-274",
+   "problem": "照这次新加的 user-guide.md:102 第一条示例跑 parse-pdf paper.pdf -o out/paper.md，当前目录没有 out/：转完以后 write_text 抛 FileNotFoundError，打出一长串 traceback，转好的正文也丢了。parse-pdfs 会自己建目录，单篇不会。没跑，按代码推。",
+   "severity": "要改",
+   "fix": "写文件前加一句 Path(output).parent.mkdir(parents=True, exist_ok=True)。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdfs.py:65",
+   "problem": "不带 -o 时，parse-pdfs 默认打印 JSON，rich 会按终端宽度硬换行，正文那一长行被切断，parse-pdfs a.pdf b.pdf > out.json 得到的 JSON 解析不了。parse_pdf.py:286 仍按 rich 标记打印，正文里有 [/INST] 这类字样就抛 MarkupError，转好的结果一个字都看不到。没跑，按 rich 的代码推。",
+   "severity": "要改",
+   "fix": "两处都换成 typer.echo(formatted)。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/tests/unit/test_github_workflows.py:14-16",
+   "problem": "搬到新仓库以后，只要那边加了自己的第一个 .github/workflows 文件，跳过条件就失效，9 条用例去读这个仓库才有的 workflow 和 action 文件，找不到就红。验收只测了外层没有 .github 的情况；报告提到了这一点，没改。",
+   "severity": "要改",
+   "fix": "跳过条件改成看 negentropy-perceives-ci.yml 在不在，不在就整个文件跳过。"
+  }
+ ]
+}

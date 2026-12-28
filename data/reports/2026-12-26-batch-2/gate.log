@@ -1,0 +1,22 @@
+== 一、docs/ 里放一篇没进 git 的草稿
+[publish-wiki-pages] ERROR: docs/ 里有没提交的文件，发布会把它们一起公开，停止：
+?? docs/research/zz-draft.md
+== 二、docs/ 有一个没推送的提交
+[publish-wiki-pages] ERROR: docs/ 有没推送的提交，页面上指向源码的链接会打不开，停止
+== 三、不给文章目录
+/private/tmp/claude-501/wiki3/clone/scripts/sync-wiki-content.sh: line 6: WIKI_LIBRARY_DIR: 要给 WIKI_LIBRARY_DIR：19 篇文章所在的目录，少了它线上文章会消失
+[publish-wiki-pages] ERROR: 内容生成失败
+== 四、少一篇文章，确认过的清单还是那 10 个
+退出码 1
+[publish-wiki-pages] ERROR: 消失的页面跟确认过的清单对不上，停止（< 确认过的，> 实际的）：
+10a11
+> wiki/harness-engineering/paper/loop-engineering-ieee-pdf
+== 五、总数还是 10 个，但清单里换了一个网址
+退出码 1
+[publish-wiki-pages] ERROR: 消失的页面跟确认过的清单对不上，停止（< 确认过的，> 实际的）：
+0a1
+> negentropy/research/agent-harness/181-ai-native-mapping-negentropy
+10d10
+< negentropy/xx
+== 六、语料库里少一张图
+停了： attention-is-all-you-need 引用的图不在：assets/fig_p3_1.png

@@ -1,0 +1,23 @@
+docs/concepts/readme.md	0	说明总览	三类读者各从哪一页看起；每页一句话讲什么、什么时候看
+docs/concepts/framework.md	1	整体架构	一个会话加六个技能，资料存成文件；家目录、GitHub 仓库、Orca、Claude Code 各管什么；前身的一核五翼现在各对应什么，为什么不再要常驻后端和数据库；一张总图
+docs/concepts/user-guide/overview.md	1	认识 Maxwell	它是什么、管什么、不管什么；六个技能各干什么；三条常用流水线
+docs/concepts/user-guide/quickstart.md	2	快速上手	要准备什么，装的步骤指到仓库 README 那一节、不重抄；第一次说什么、看到什么算装好
+docs/concepts/user-guide/chat-essentials.md	3	怎么跟它配合	怎么提需求；从一句话到 PR 合并的四步；哪些直接做、哪些先问；活跑到哪了在哪看、怎么插话
+docs/concepts/user-guide/skills-basics.md	4	六个技能速查	每个技能：你怎么说、它交什么、什么时候不用它
+docs/concepts/user-guide/knowledge-management.md	5	收资料、问资料、精读	收 PDF 和网页、转坏了怎么办；怎么问自己收过的资料；精读从收录到进站
+docs/concepts/user-guide/memory-basics.md	6	让它记住	说什么它会记、记在哪；怎么查、怎么改、怎么忘
+docs/concepts/user-guide/papers-curation.md	7	每日简报和找论文	简报出什么、怎么多看少看某个来源；近期论文、版本和撤稿、谁引了它
+docs/concepts/user-guide/routine-presets.md	8	改代码和五类常见活	依赖升级、补测试、清规则、结构熵减、整理文档：各自怎么说、验收看什么、翻过的车
+docs/concepts/user-guide/skills-scheduling.md	9	定时和巡检	现有三条定时各做什么；怎么加一条、怎么停；巡检表怎么读
+docs/concepts/user-guide/reports-and-publishing.md	10	报告、配图、视频、翻译、发布	各用什么做、交到哪；公开前过哪几道；哪些要先问
+docs/concepts/user-guide/admin.md	11	权限和隔离	三档权限；隔离设置挡什么；浏览器怎么用、为什么不碰你登录着的那个；密钥怎么办
+docs/concepts/user-guide/faq.md	12	常见问题	搜不到、转坏了、记忆打架、额度不够、worker 停了、检查红了：先看什么、怎么办
+docs/concepts/subsystems/025-the-memory-system.md	1	记忆怎么设计	四处各放什么；写之前过哪几条、写完怎么算记住；每周怎么整理；为什么不用向量库
+docs/concepts/subsystems/035-the-knowledge-base.md	2	知识库怎么设计	一篇一个文件夹；转换、逐页核对、入库、索引、检索、引用核对这条线；检索题怎么量；一张流程图
+docs/concepts/subsystems/039-the-routine-system.md	3	长任务怎么跑	先红后绿的契约、判定、评审、账本；达标、继续、停、作废；为什么模型说好了不算；一张流程图
+docs/concepts/subsystems/040-routine-multi-agent-faculty.md	4	主会话、worker 和评审	谁分析、谁动手、谁评；为什么评的不能是写的；什么时候单开、什么时候自己做
+docs/concepts/design/skills.md	1	技能怎么写	路由表、触发、步骤和过关条件、细则按需加载；怎么量一个技能有没有用
+docs/concepts/design/self-evolving-agents.md	2	怎么越用越准	你说的话怎么变成规矩、改在哪个文件；每周对一遍；踩坑记录和 rsi 怎么回流
+docs/concepts/design/qa-delivery-pipeline.md	3	把关和公开	公开前扫描查什么、查不了什么；第三方工具关在沙箱里；推送、开 PR、合并各由谁定
+docs/concepts/operations/development.md	1	改它自己	家目录是正本、GitHub 存历史；目录各放什么；改完跑哪些测试；怎么推、怎么拿回来
+docs/concepts/operations/maintenance.md	2	日常维护	自检、留底和退回、花费和额度、用哪个模型、磁盘；换电脑怎么恢复

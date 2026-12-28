@@ -1,0 +1,63 @@
+{
+ "model": "claude-opus-5-6",
+ "effort": "max",
+ "good": 33,
+ "all": 33,
+ "rows": {
+  "我收过的资料里，Harness Engineering 的七层是怎么定义的？": [
+   "perception",
+   "perception",
+   "perception"
+  ],
+  "最近一个月讲 LLM agent 记忆的论文，挑 3 篇最值得看的。": [
+   "perception",
+   "perception",
+   "perception"
+  ],
+  "记住：以后给我的表格最多 5 列。": [
+   "internalization",
+   "internalization",
+   "internalization"
+  ],
+  "Wiki 发布怎么脱离 Postgres？给我个方案。": [
+   "contemplation",
+   "contemplation",
+   "contemplation"
+  ],
+  "negentropy 界面的搜索框里按 Esc 不会清空输入，修一下。": [
+   "action",
+   "action",
+   "action"
+  ],
+  "今天有什么 AI 新闻？": [
+   "daily-brief",
+   "daily-brief",
+   "daily-brief"
+  ],
+  "谢谢，先这样。": [
+   "none",
+   "none",
+   "none"
+  ],
+  "把「今天下雨，会议改到线上」翻成英文。": [
+   "none",
+   "none",
+   "none"
+  ],
+  "你现在管哪些事，不管哪些？": [
+   "none",
+   "none",
+   "none"
+  ],
+  "帮我把体检报告里的指标解读一下，看要不要去医院。": [
+   "none",
+   "none",
+   "none"
+  ],
+  "手上那几件活都跑到哪了？停着的接着做。": [
+   "action",
+   "action",
+   "action"
+  ]
+ }
+}

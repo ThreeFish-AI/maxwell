@@ -1,0 +1,93 @@
+{
+ "score": 72,
+ "goal_met": false,
+ "evidence": "路径都相对 /Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps。我只读了文件，没跑过命令。1 文案先审：部分达到。新集（SKILL.md:46）、只改字的改稿（SKILL.md:25）、英文追配（references/07-tts-voice.md:60）都先过 ⑤ 门再配音。旧集增删句子时，⑤ 的验收要 `check` 零 FAIL（references/05-prose-refinement.md:161），这时 `check` 却必红（scripts/check_script.py:170、316），只能先动分镜、先配音。旧集改到一半换人接手，references/02-planning.md:28 写的是「归档过的旧集，文案算审过」。2 草渲先看：部分达到。SKILL.md:25、27、28、58，07:49、60，references/10-final-render.md:3、13、47、105 和两份 README 模板都写了 ⑨ 门；但 references/VOICE-CLONING.md:472 一行命令草渲接着终渲，中间没有停。3 原理图：达到。02:52-56 写了找、看懂、重做成动图、记一行，版权边界是「要的是图里的原理，不是图本身」，references/06-storyboard.md:72 接上了。4 用词：达到。05:119、123、143-144（Z15、Z16，「出现一处就改」）。5 status：部分达到。版本号、日期，以及改字、增删、双语、读音标注的句数都对；字幕读不出或只有 .vtt 时说比不出，查不到时退出码是 0（scripts/pipeline.py:337-425，check.log 第 1 到 9 行）。但 scripts/deliver.py:347-359 会把新稿字幕补到旧成片名下，status 就把改过说成「之后旁白没改」。另外，草集两处都不停（02:15），SKILL.md 的 8000 字符上限有测试守着（tests/test_skill_spec.py:51，check.log 第 14 行写测试全过）。PR 正文的 1508 passed、改坏 170 处全红、五条路真跑，材料里没有输出，按没测算。",
+ "cause": "每条路只按最顺的情形走了一遍：门补在主清单上，status 的依据也只在正常顺序下成立。增删句子、旧集改到一半断会话、克隆手册里的渲染命令、终渲没重出就补字幕，这些岔路没走过。",
+ "lesson": "说「照抄也会停」之前，先全仓搜出所有会写 final.mp4 和会配音的命令写法，再把每条路的岔路（增删句、中途断会话、终渲失败）各走一遍；拿一个文件当依据之前，先查谁会写它、什么时候写。",
+ "issues": [
+  {
+   "where": "references/VOICE-CLONING.md:472",
+   "problem": "给正集换本人声音的 Agent，会从 07-tts-voice.md:3 或 README.md:100 进到这份手册。做完 5.2 全量合成，接着抄 5.3 的 `pnpm run render:draft && pnpm run render`，后一条就是终渲（assets/video-skeleton/video/package.json.tmpl:9 写到 out/final.mp4）。用户没看草渲，终版已经出来。tests/test_stages.py:738 只认三种终渲写法，没有这一种，所以「照抄哪份清单都会先碰到 ⑨ 门」的用例照样绿。",
+   "severity": "必须改",
+   "fix": "这里只留草渲和 `qa`，后面写「过 ⑨ 门再终渲，见 07 重配第 5 步」。扫清单的用例把 `pnpm run render` 也算终渲，脚本名从 package.json.tmpl 现查。"
+  },
+  {
+   "where": "SKILL.md:25",
+   "problem": "给旧正集加一句或删一句的 Agent，按这行先 `check` 再过 ⑤ 门，⑤ 的验收也要 `check` 零 FAIL（05-prose-refinement.md:161）。可这时 `check` 必红：加句报「分镜未覆盖」，增删都报「改稿后未重跑 tts」（check_script.py:170、316）。照「按报错修」（SKILL.md:36）做，就会在用户看文案之前先改分镜、先配音；不照做，就过不了 ⑤ 门。PIPELINE.md:231 只说不能拿它当理由跳过，没说这一步该跑什么，「先读」那列也没指到它。",
+   "severity": "必须改",
+   "fix": "⑤ 门之前改跑 `check_script.py --pre-tts`（不看分镜，音频过期会点名跳过，见 check_script.py:274-283、1248-1257）。用户审过再改分镜、配音，配完跑全量 `check`。SKILL.md:25、05 第九节第 5 步和第 161 行、PIPELINE.md:231 一起改。"
+  },
+  {
+   "where": "references/02-planning.md:28",
+   "problem": "旧集改了几句、还没停下来问，会话断了。接手的 Agent 查记号，没看到「用户已审」，但这里写着「归档过的旧集，文案算审过」，就直接去配音，克隆档一跑几小时。05-prose-refinement.md:165 让改稿的人去掉「用户已审」，对归档过的集等于没去。`status` 也拦不住：归档没带字幕的只会说「比不出」，PR 正文说现有 30 集都是这样。10-final-render.md:85 换 worktree 的第 3 步直接 `tts`，同样没提 ⑤ 门。",
+   "severity": "必须改",
+   "fix": "动旧集第一句之前，先在 planning.md 头部记一行「等用户定」，用户看过再删。括号里改成「归档那一版的文案算审过，之后改的句子不算」。重建清单第 3 步前加一句先查记号。"
+  },
+  {
+   "where": "scripts/deliver.py:347",
+   "problem": "v10 归档时没带字幕，之后改了两句、重配音、导出新字幕，终渲还没跑或者中断了（旧 final.mp4 会原样留着，10-final-render.md:23）。这时跑 `deliver`，旧成片和 v10 同字节，走跳过分支，把新稿字幕存成 v10 的 .srt。之后 `status` 报「v10，之后旁白没改」，其实片子里念的是旧稿，而且已在档的字幕不会再换。两份 README 模板正好把 captions、render --final、deliver 三条连写，第二条失败就会碰上；`deliver` 自己也提示补跑来带字幕（139 行）。PIPELINE.md:125 只写了会多算，没写会漏算。",
+   "severity": "必须改",
+   "fix": "带字幕之前比修改时间：manifest.json 比 out/final*.mp4 或 out/captions*.srt 新，就不带并说明原因，`status` 自然报比不出，「没重跑 captions 会多算」那种也一起堵上。加一条用例走完这个过程。「就是那一版念的字」「不用猜」（pipeline.py:354、PIPELINE.md:123、docs/.agents/issue.md:1018）改准。"
+  },
+  {
+   "where": "references/07-tts-voice.md:49",
+   "problem": "克隆重配的 Agent 按第 5 步请用户看草渲、出终渲，第 6 步才查句尾英文词和块切分，查出坏的要重录，再从第 5 步来一遍。VOICE-CLONING.md:479 写句尾英文词的缺陷率约 50%，所以用户常要多看一遍草渲，前一次终渲白跑。07 自己的完成门（95-100 行）却把这两项放在交给 ⑨ 之前，前后打架。",
+   "severity": "要改",
+   "fix": "两项验收挪到第 4 步之后、出草渲之前，让用户只看一次草渲。"
+  },
+  {
+   "where": "references/02-planning.md:29",
+   "problem": "没人在场的定时任务靠「产物的修改时间」判断有没有变。文案那处的产物就是 planning.md 和 narration.md，这一行又写在 planning.md 里，一写它的时间就变；换 worktree 或重新 clone，时间也会变。下次就会当成产物变了，整套材料再发一遍。也没写用户回话后删掉这行，接手的人会以为还在等。",
+   "severity": "要改",
+   "fix": "文案那处记逐字稿头部的 vN，只有草渲记修改时间；补一句「用户回话后删掉这一行」。"
+  },
+  {
+   "where": "references/05-prose-refinement.md:167",
+   "problem": "「机器门逼出来的小改（超时减字之类）」没说多小。02-planning.md:83 写着要压时长「必须真删内容」，正集超了一分钟，Agent 删掉整段例子也能算小改，「用户已审」照留。用户到看草渲才发现少了一段，分镜、配音、画面都得返工。",
+   "severity": "要改",
+   "fix": "写清界限：只换说法、减几个字算小改；删整句、删例子或数字、两句并一句，照「又改稿」再问。"
+  },
+  {
+   "where": "references/02-planning.md:32",
+   "problem": "草集的定义是单语加 edge（第 9 行）。给草集追配英文或换成本人声音后，它已经不是草集，头部却还写着草集，这一条只管「没写档位的」。Agent 按头部判断，英文稿没给用户看就进几小时的克隆配音，草渲也不停。",
+   "severity": "要改",
+   "fix": "补一句：追配英文、换本人声音之前按三档重判一次，改掉头部那一行；07 的两条链开头各指过来。"
+  },
+  {
+   "where": "SKILL.md:25",
+   "problem": "「过 ⑤ 门」没分档位，而 ⑤ 门含独立子代理做成文评审。改动前这条路不用过 ⑤（原来先读 ③④⑨），现在草集改一句、用户亲自给的句子也要另起子代理评一遍，还可能评成要改用户的原话。evals/evals.json:29 期望的顺序里没有这一步，PR 正文也写了新旧对拍没跑。",
+   "severity": "小事",
+   "fix": "写明草集改稿只跑机器门；用户亲自给的句子只查事实，不判 REWRITE。"
+  },
+  {
+   "where": "SKILL.md:27",
+   "problem": "「英文稿过 ⑤ 门才配音」照字面要对英文稿做成文评审，可 05-prose-refinement.md:21 写「双语集只优化主稿」，第八节的检查表也只管中文。Agent 要么拿中文规则白跑一轮，要么觉得判不了就跳过，连给用户看也一起跳了。",
+   "severity": "小事",
+   "fix": "改成「英文稿给用户看过才配音」，钉这句的用例一起改。"
+  },
+  {
+   "where": "references/SERIES-INTRO.md:29",
+   "problem": "五条之外还有一条会走到配音的路：系列片头改口播，按「改稿五同步」重配、重测，整页没提给用户看文案。每集开头都会放的几句话，用户要到看草渲时才第一次听到，再改就是全系列一起返工。",
+   "severity": "小事",
+   "fix": "五同步前加一句：片头口播改了先给用户看，看过再合成；重出的草渲照过 ⑨ 门。"
+  },
+  {
+   "where": "round-02/pr-body.md:69",
+   "problem": "维护者会拿正文里的 1508 passed、改坏 111 加 59 处全红、五条路真跑（72 行）、和 #130 试合只有两处冲突（82 行）当放行依据，可材料里一条输出都没有。check.log 只有 14 行「通过」，对第 1、2 处只查了门里有没有那几个字，上面四条必须改的它都没查出来。",
+   "severity": "小事",
+   "fix": "附上 pytest 汇总行、改坏清单和五条路走查的记录；附不出来的写「没留输出」。"
+  },
+  {
+   "where": "tests/test_stages.py:568",
+   "problem": "停法那三组用例有 33 条是把 02、05、09 的原句抄进断言。以后谁改一个词（包括照上面几条去改），意思没变也会红，得两头改；而 VOICE-CLONING 5.3 那种真会跳过停顿的命令，它们一条也抓不到。",
+   "severity": "小事",
+   "fix": "逐句的只留门的原话和三种记号的写法，其余靠扫清单那两条守，扫的范围按第 1 条补全。"
+  },
+  {
+   "where": "references/02-planning.md:19",
+   "problem": "「为什么停在这两处」删掉不影响照做；「由主 Agent 来问，子代理不直接问用户」在 05:163 和 09-render-qa.md:205 各写一遍；CHANGELOG.md:15 又把 02、05、09 的细则抄了一遍。以后改停法要同时改几处，漏一处，Agent 就会读到两种说法。",
+   "severity": "小事",
+   "fix": "删掉「为什么停」，谁来问只写在 02，CHANGELOG 只留两道门和指针。"
+  }
+ ]
+}

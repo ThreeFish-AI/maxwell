@@ -1,0 +1,33 @@
+{
+ "score": 92,
+ "goal_met": true,
+ "evidence": "只看了并 #130 和上一轮的 4 条。并 #130：merge.patch 里 CHANGELOG.md、docs/.agents/issue.md 两边条目都在；07、10、PIPELINE 两边都改过，对过两边的差异，没见哪边的说明还在讲另一边已经改掉的行为。4 条都改到位：scripts/approvals.py:233 和 status 那行认下「改完这处就出终版」；scripts/deliver.py:155-173 比配音清单和 timing.json 里较新的那个；approvals.py:248-253 写了撤法；_not_sketch 对没认作草集的行说原因。第 4 条是照上一轮给的写法加的，改档位行本来就做得到，提示带了「真是草集」的前提，不算新开的路。新用例是读代码推的：tests/test_approvals.py 的新断言退掉对应改动会红；tests/test_deliver_captions.py 的 retimed、one 两组会红，redubbed、fresh 是防误伤的，本来就该绿。我只读，没有退掉改动实跑，round-05 里也没有改前变红的输出。check.log:68-70 为「仓库自己的测试全过」「全部通过」。另跑过一次不落盘的脚本，确认 video/pnpm-workspace.yaml 算进草渲指纹，「正集（原草集）」「草集 | 正集 | 大集」不认作草集。",
+ "cause": "",
+ "lesson": "脚本提示里写例外时，把 02 给它的限定一起带上；提示里叫人跑的下一步命令，在走得到它的每种状态下都过一遍。",
+ "issues": [
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/approvals.py:233",
+   "problem": "用户看着草渲说「第三句太绕，改完这处就出终版」。Agent 改了第三句，又顺手改了第七句，用这句话记文案点头。approve 打印「用户没看过、也没看着草渲说过『改完这处就出终版』……的，现在发给用户看」，照字面读，只要说过这句，列出来的全都不用发；tts 拦住时的话（314 行）也一样。references/02-planning.md:20 写着「还动了别的要再问」，两处提示都丢了这个限定，第七句可能没给用户看就配音、终渲。",
+   "severity": "小事",
+   "fix": "两处引文后面各加「（只算那一处，还动了别的照样给用户看）」，只改脚本，不占文档字数。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/deliver.py:166",
+   "problem": "终版渲好、跑过 captions，还没 deliver，Agent 为下一版先调了 timing.json 的停顿。这时字幕和成片本来对得上，现在被判「比 timing.json 旧」丢掉，并提示「重跑 captions 再 deliver」。照做导出的是新节奏的字幕，deliver 只查稿子和配音清单是否比成片新，就把对不上的字幕配给旧成片。改这条之前，这条路带出去的是对的字幕。",
+   "severity": "小事",
+   "fix": "timing.json 比成片还新时，原因改成「成片可能是改节奏之前渲的，重出终版、跑 captions 再归档」，不叫人只重跑 captions（drop_old_captions 多收一个成片时间）。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/approvals.py:248",
+   "problem": "撤法只打在跑 approve 的那个会话里。上一轮说的情况是记完就断、换会话接手：接手的 Agent 只看得到 status 的「✅ 点过头」，tts 也放行，看不到撤法，用户没看过的句子照样配音。docs/.agents/issue.md:2318 写「断在这中间……提示里写明怎么撤」，读着像这种情况也兜住了。要先记早、又正好断在这里才碰到。",
+   "severity": "小事",
+   "fix": "记的时候把这次一并带上的句 id 存进 approvals.json，status 在 ✅ 下面列出来并附撤法；不做的话，台账那句写明接手的会话仍看不出。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-five-gaps/scripts/approvals.py:347",
+   "problem": "并进来的 #130 叫存量集把 pnpm-workspace.yaml 拷进 video/ 再 pnpm install（CHANGELOG.md:21，不拷 verify_skeleton --strict 报 STALE）。草渲指纹跳过了 pnpm-lock.yaml，没跳过 pnpm-workspace.yaml。草渲点过头、还没终渲的集照着补漏洞，render --final 就报画面或配音又变了，要重出草渲、再找用户看一遍；#130 说出图逐字节相同，指纹范围的注释也说依赖不算。方向偏保守，代价是白停一次。",
+   "severity": "小事",
+   "fix": "把 pnpm-workspace.yaml 加进 _SKIP_TOP，和锁文件同样当依赖配置，补一条用例。"
+  }
+ ]
+}

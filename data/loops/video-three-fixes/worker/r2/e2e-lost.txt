@@ -1,0 +1,68 @@
+
+### 整集都缺：集目录改过名（story）
+提速和 --check 报的一样，public/audio 没动：
+ERROR tts-store 里找不到这一集的 raw：$STORE/ep2（目录不存在）
+ERROR 先核对两处：VIBE_VIDEO_TTS_STORE（现在是 $STORE）指的是不是存这一集的库，盘挂没挂上、读不读得了；集目录名 ep2 改没改过，改过就照 references/07-tts-voice.md 的「tts-store 键与集目录改名迁移」迁
+ERROR 核对完先跑 tts --plan 对账，再重跑本脚本。对上之前别直接跑 tts：它会整句重录，或者把集里已加速的 mp3 当成 raw 存进库
+照做：找对地方；tts --plan：待合成合计 0 句
+提速： narrationTempo=1.25：4 句（加速 0、跳过 4），语音 11.4s → 9.1s
+--check：退出码 0，OK：narrationTempo=1.25，0 个问题
+重录 0 句（raw 换了的：无）；每句时长恰好除以 1.25、音高不变：是
+
+### 整集都缺：没设环境变量（neutral）
+提速和 --check 报的一样，public/audio 没动：
+ERROR tts-store 里找不到这一集的 raw：…/home/Library/Application Support/vibe-video/tts-store/ep2（目录不存在）
+ERROR 先核对两处：VIBE_VIDEO_TTS_STORE（现在没设，用的是默认目录）指的是不是存这一集的库，盘挂没挂上、读不读得了；集目录名 ep2 改没改过，改过就照 references/07-tts-voice.md 的「tts-store 键与集目录改名迁移」迁
+ERROR 核对完先跑 tts --plan 对账，再重跑本脚本。对上之前别直接跑 tts：它会整句重录，或者把集里已加速的 mp3 当成 raw 存进库
+照做：找对地方；tts --plan：待合成合计 0 句
+提速： narrationTempo=1.25：4 句（加速 0、跳过 4），语音 10.4s → 8.4s
+--check：退出码 0，OK：narrationTempo=1.25，0 个问题
+重录 0 句（raw 换了的：无）；每句时长恰好除以 1.25、音高不变：是
+
+### 整集都缺：新 worktree，没设环境变量（story）
+提速和 --check 报的一样，public/audio 没动：
+ERROR tts-store 里找不到这一集的 raw：…/home/Library/Application Support/vibe-video/tts-store/ep2（目录不存在）
+ERROR 先核对两处：VIBE_VIDEO_TTS_STORE（现在没设，用的是默认目录）指的是不是存这一集的库，盘挂没挂上、读不读得了；集目录名 ep2 改没改过，改过就照 references/07-tts-voice.md 的「tts-store 键与集目录改名迁移」迁
+ERROR 核对完先跑 tts --plan 对账，再重跑本脚本。两处都没错、只是没配过或没存进去过，跑一遍 tts 就会补上
+照做：找对地方；tts --plan：待合成合计 4 句
+再跑本脚本：
+ERROR 缺了：$P/video/public/audio/*.sha（4 句一个都没有，多半还没跑过 tts）。重跑 tts，再重跑本脚本。没点名的 mp3 别删；story 档一重录就是整块，重录过的要整块重听
+照做：删 无 ，跑 tts
+提速： narrationTempo=1.25：4 句（加速 4、跳过 0），语音 11.4s → 9.1s
+--check：退出码 0，OK：narrationTempo=1.25，0 个问题
+重录 0 句（raw 换了的：无）；每句时长恰好除以 1.25、音高不变：是
+
+### 整集都缺：集目录改过名，集里也没有 .sha（neutral）
+提速和 --check 报的一样，public/audio 没动：
+ERROR tts-store 里找不到这一集的 raw：$STORE/ep2（目录不存在）
+ERROR 先核对两处：VIBE_VIDEO_TTS_STORE（现在是 $STORE）指的是不是存这一集的库，盘挂没挂上、读不读得了；集目录名 ep2 改没改过，改过就照 references/07-tts-voice.md 的「tts-store 键与集目录改名迁移」迁
+ERROR 核对完先跑 tts --plan 对账，再重跑本脚本。对上之前别直接跑 tts：它会整句重录，或者把集里已加速的 mp3 当成 raw 存进库
+照做：找对地方；tts --plan：待合成合计 4 句（其中 4 句由版本库直收）
+再跑本脚本：
+ERROR 缺了：$P/video/public/audio/*.sha（4 句一个都没有，多半还没跑过 tts）。删掉 public/audio 里全部 .tempo，重跑 tts，再重跑本脚本。没点名的 mp3 别删；story 档一重录就是整块，重录过的要整块重听
+照做：删 全部 .tempo ，跑 tts
+提速： narrationTempo=1.25：4 句（加速 4、跳过 0），语音 10.4s → 8.4s
+--check：退出码 0，OK：narrationTempo=1.25，0 个问题
+重录 0 句（raw 换了的：无）；每句时长恰好除以 1.25、音高不变：是
+
+### 库目录读不了（story）
+提速和 --check 报的一样，public/audio 没动：
+ERROR tts-store 里找不到这一集的 raw：$STORE/ep2（读不了：[Errno 13] Permission denied: '$STORE/ep2'）
+ERROR 先核对两处：VIBE_VIDEO_TTS_STORE（现在是 $STORE）指的是不是存这一集的库，盘挂没挂上、读不读得了；集目录名 ep2 改没改过，改过就照 references/07-tts-voice.md 的「tts-store 键与集目录改名迁移」迁
+ERROR 核对完先跑 tts --plan 对账，再重跑本脚本。对上之前别直接跑 tts：它会整句重录，或者把集里已加速的 mp3 当成 raw 存进库
+照做：找对地方；tts --plan：待合成合计 0 句
+提速： narrationTempo=1.25：4 句（加速 0、跳过 4），语音 11.4s → 9.1s
+--check：退出码 0，OK：narrationTempo=1.25，0 个问题
+重录 0 句（raw 换了的：无）；每句时长恰好除以 1.25、音高不变：是
+
+### 库根目录读不了（neutral）
+提速和 --check 报的一样，public/audio 没动：
+ERROR tts-store 里找不到这一集的 raw：$STORE/ep2（读不了：[Errno 13] Permission denied: '$STORE/ep2'）
+ERROR 先核对两处：VIBE_VIDEO_TTS_STORE（现在是 $STORE）指的是不是存这一集的库，盘挂没挂上、读不读得了；集目录名 ep2 改没改过，改过就照 references/07-tts-voice.md 的「tts-store 键与集目录改名迁移」迁
+ERROR 核对完先跑 tts --plan 对账，再重跑本脚本。对上之前别直接跑 tts：它会整句重录，或者把集里已加速的 mp3 当成 raw 存进库
+照做：找对地方；tts --plan：待合成合计 0 句
+提速： narrationTempo=1.25：4 句（加速 0、跳过 4），语音 10.4s → 8.4s
+--check：退出码 0，OK：narrationTempo=1.25，0 个问题
+重录 0 句（raw 换了的：无）；每句时长恰好除以 1.25、音高不变：是
+
+6/6 种照做后 --check 通过，80 秒

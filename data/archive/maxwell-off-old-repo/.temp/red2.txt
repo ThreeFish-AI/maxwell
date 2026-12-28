@@ -1,0 +1,17 @@
+.....F.
+======================================================================
+FAIL: test_记号被软链接占着或环境目录是软链接就停_不顺着写出去 (__main__.Convert.test_记号被软链接占着或环境目录是软链接就停_不顺着写出去)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 1500, in test_记号被软链接占着或环境目录是软链接就停_不顺着写出去
+    env.mkdir(); plant(); stops(); self.assertEqual([p.name for p in env.iterdir()], ["lock.sha256"], "装之前就停")
+                          ~~~~~^^
+  File "/Users/cm.huang/orca/workspaces/maxwell/off-old-repo/skills/_evals/test_scripts.py", line 1498, in stops
+    with self.assertRaisesRegex(SystemExit, "lock.sha256 是软链接"): install()
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: SystemExit not raised
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.150s
+
+FAILED (failures=1)

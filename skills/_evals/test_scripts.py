@@ -593,8 +593,10 @@ class Memo(unittest.TestCase):
         code, out = quiet(memo.check, Args(line="- 2026-12-26 甲方那份合同到期。")); self.assertEqual(code, 1); self.assertNotIn("那份", out)
 
     def test_整理列出失效路径_太久没更新_没人指向的专题(self):
-        out = quiet(memo.weekly, Args(days=90))[1]
-        for word in ("没有这个目录", "很久以前", "孤儿"):
+        d = pathlib.Path(HOME) / "skills/甲"; d.mkdir(parents=True, exist_ok=True); self.addCleanup(shutil.rmtree, d)
+        (d / "a.py").write_text('s.add_parser("find")\n'); (d / "SKILL.md").write_text("`JIA` 指 `python3 skills/甲/a.py`。\n先 `JIA find x`，再 `JIA query x`。\npython3 -B skills/甲/b.py\n")
+        out = quiet(memo.weekly, Args(days=90))[1]; self.assertNotIn("没有 find", out)
+        for word in ("没有这个目录", "很久以前", "孤儿", "甲/SKILL.md:2 skills/甲/a.py 没有 query", "甲/SKILL.md:3 skills/甲/b.py 没有这个脚本"):
             self.assertIn(word, out)
 
     def said(self, chats, comments=(), days=7):

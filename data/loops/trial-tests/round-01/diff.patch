@@ -1,0 +1,223 @@
+diff --git a/tests/test_router_chain.py b/tests/test_router_chain.py
+index d545eb9..8e97006 100644
+--- a/tests/test_router_chain.py
++++ b/tests/test_router_chain.py
+@@ -10,7 +10,7 @@ import pytest
+ 
+ from coding.proxy.config.schema import CopilotConfig, FailoverConfig
+ from coding.proxy.routing.circuit_breaker import CircuitBreaker
+-from coding.proxy.routing.quota_guard import QuotaGuard
++from coding.proxy.routing.quota_guard import QuotaGuard, QuotaState
+ from coding.proxy.routing.router import RequestRouter
+ from coding.proxy.routing.tier import VendorTier
+ from coding.proxy.vendors.base import (
+@@ -1286,3 +1286,209 @@ async def test_rate_limit_deadline_allows_probe_after_expiry():
+     assert resp.status_code == 200
+     assert b0.call_count == 1  # deadline 过期，允许探测
+     assert b1.call_count == 0  # 探测成功，无需降级
++
++
++# --- 配额与熔断登记 ---
++
++
++def _upstream_error(status: int, error_type: str, message: str) -> Exception:
++    """构造上游 HTTP 错误，形态同 vendor.send_message_stream 对非 2xx 抛出的异常."""
++    request = httpx.Request("POST", "https://upstream.invalid/v1/messages")
++    response = httpx.Response(
++        status,
++        json={"error": {"type": error_type, "message": message}},
++        request=request,
++    )
++    return httpx.HTTPStatusError(
++        f"upstream API error: {status}", request=request, response=response
++    )
++
++
++# 额度用完才切到已超额；普通限速是对照，防止「凡 429 都算超额」也能通过
++_CAP_CASES = [
++    pytest.param(
++        429,
++        "You exceeded your current quota, please check your plan and billing details.",
++        QuotaState.QUOTA_EXCEEDED,
++        id="429-quota",
++    ),
++    pytest.param(
++        403, "usage cap reached", QuotaState.QUOTA_EXCEEDED, id="403-usage-cap"
++    ),
++    pytest.param(429, "Too many requests", QuotaState.WITHIN_QUOTA, id="429-plain"),
++]
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize(("status", "message", "expected"), _CAP_CASES)
++async def test_route_stream_only_usage_cap_error_exceeds_quota(
++    status, message, expected
++):
++    """流式：额度用完的 429 / 403 → 配额守卫切到已超额；普通限速不切."""
++    b0 = FakeVendor(
++        "primary",
++        raise_on_call=_upstream_error(status, "rate_limit_error", message),
++    )
++    b1 = FakeVendor("fallback", stream_chunks=[b"data: ok\n\n"])
++    qg = QuotaGuard(enabled=True)
++
++    router = RequestRouter(
++        [
++            VendorTier(vendor=b0, circuit_breaker=CircuitBreaker(), quota_guard=qg),
++            VendorTier(vendor=b1),
++        ]
++    )
++
++    served_by = [name async for _, name in router.route_stream(_body(), _headers())]
++
++    assert served_by == ["fallback"]
++    assert qg.get_info()["state"] == expected.value
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize(("status", "message", "expected"), _CAP_CASES)
++async def test_route_message_only_usage_cap_error_exceeds_quota(
++    status, message, expected
++):
++    """非流式：与流式同一口径，额度用完才切到已超额."""
++    b0 = FakeVendor(
++        "primary",
++        VendorResponse(
++            status_code=status, error_type="rate_limit_error", error_message=message
++        ),
++    )
++    b0._failover_config = FailoverConfig()
++    b1 = FakeVendor("fallback", VendorResponse(status_code=200))
++    qg = QuotaGuard(enabled=True)
++
++    router = RequestRouter(
++        [
++            VendorTier(vendor=b0, circuit_breaker=CircuitBreaker(), quota_guard=qg),
++            VendorTier(vendor=b1),
++        ]
++    )
++
++    resp = await router.route_message(_body(), _headers())
++
++    assert resp.status_code == 200
++    assert (b0.call_count, b1.call_count) == (1, 1)
++    assert qg.get_info()["state"] == expected.value
++
++
++@pytest.mark.asyncio
++async def test_route_stream_success_counts_cache_tokens_toward_quota():
++    """流式成功：输入、输出、缓存写、缓存读四类 token 都计入配额窗口."""
++    # 四个数各占一位，少算哪一类从总数上一眼可见
++    chunks = [
++        b'data: {"type":"message_start","message":{"id":"msg_1","usage":'
++        b'{"input_tokens":1,"cache_creation_input_tokens":100,'
++        b'"cache_read_input_tokens":1000}}}\n\n',
++        b'data: {"type":"message_delta","usage":{"output_tokens":10}}\n\n',
++    ]
++    qg = QuotaGuard(enabled=True, token_budget=100_000)
++    router = RequestRouter(
++        [VendorTier(vendor=FakeVendor("primary", stream_chunks=chunks), quota_guard=qg)]
++    )
++
++    async for _ in router.route_stream(_body(), _headers()):
++        pass
++
++    assert qg.get_info()["window_usage_tokens"] == 1111
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize(
++    "error",
++    [
++        pytest.param(httpx.ReadError("connection reset"), id="reset"),
++        pytest.param(
++            httpx.RemoteProtocolError(
++                "Server disconnected without sending a response."
++            ),
++            id="server-disconnected",
++        ),
++        pytest.param(httpx.ReadTimeout("timed out"), id="timeout"),
++        pytest.param(httpx.ConnectError("refused"), id="unreachable"),
++    ],
++)
++async def test_route_stream_network_failures_open_circuit(error):
++    """流式：断线 / 超时 / 连不上计入熔断，达到阈值后不再请求这一家."""
++    b0 = FakeVendor("primary", raise_on_call=error)
++    b1 = FakeVendor("fallback", stream_chunks=[b"data: ok\n\n"])
++    router = RequestRouter(
++        [
++            VendorTier(vendor=b0, circuit_breaker=CircuitBreaker(failure_threshold=2)),
++            VendorTier(vendor=b1),
++        ]
++    )
++
++    served_by = []
++    for _ in range(3):
++        async for _, name in router.route_stream(_body(), _headers()):
++            served_by.append(name)
++
++    assert served_by == ["fallback"] * 3
++    assert b0.call_count == 2  # 第 3 次请求时已熔断，不再打这一家
++
++
++@pytest.mark.asyncio
++async def test_route_stream_structural_error_stops_at_failing_tier():
++    """流式：消息结构本身有错 → 原样抛出，不把同一份坏请求转给下一家."""
++    error = _upstream_error(
++        400,
++        "invalid_request_error",
++        "Invalid parameter: messages with role 'tool' must be a response to a "
++        "preceding message with 'tool_calls'.",
++    )
++    b0 = FakeVendor("primary", raise_on_call=error)
++    b1 = FakeVendor("fallback", stream_chunks=[b"data: ok\n\n"])
++    router = RequestRouter(
++        [
++            VendorTier(vendor=b0, circuit_breaker=CircuitBreaker()),
++            VendorTier(vendor=b1),
++        ]
++    )
++
++    with pytest.raises(httpx.HTTPStatusError) as exc_info:
++        async for _ in router.route_stream(_body(), _headers()):
++            pass
++
++    assert exc_info.value is error
++    assert b1.call_count == 0
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize("skipped_by", ["circuit_open", "quota_exceeded"])
++@pytest.mark.parametrize(
++    "error",
++    [
++        pytest.param(_upstream_error(529, "overloaded_error", "Overloaded"), id="529"),
++        pytest.param(httpx.ConnectError("refused"), id="unreachable"),
++    ],
++)
++async def test_route_stream_raises_upstream_error_when_last_tier_skipped(
++    error, skipped_by
++):
++    """流式：前面的家失败、最后一家被跳过 → 抛真实上游错误，不是「无可用供应商」."""
++    b0 = FakeVendor("primary", raise_on_call=error)
++    b1 = FakeVendor("fallback", stream_chunks=[b"data: ok\n\n"])
++    cb = CircuitBreaker(failure_threshold=1)
++    qg = QuotaGuard(enabled=True)
++    if skipped_by == "circuit_open":
++        cb.record_failure()
++    else:
++        qg.notify_cap_error()
++
++    router = RequestRouter(
++        [
++            VendorTier(vendor=b0, circuit_breaker=CircuitBreaker()),
++            VendorTier(vendor=b1, circuit_breaker=cb, quota_guard=qg),
++        ]
++    )
++
++    with pytest.raises(type(error)) as exc_info:
++        async for _ in router.route_stream(_body(), _headers()):
++            pass
++
++    assert exc_info.value is error
++    assert b1.call_count == 0

@@ -1,0 +1,471 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index dd9bf790b..197b3d870 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -8,9 +8,11 @@
+ 
+ - `parse-pdf -m mineru --page-start 3 --page-end 4` 以前会把第 5 页也转出来，整篇按段转时每个接缝重复一页；现在传给 MinerU 的结束页减一，空范围不再启动 MinerU。`auto` 的公式阶段也用 mineru，一并受益。
+ - 正文引用的图以前一张都存不下来，现在都落在正文旁边的 `images/`，包括图表、印章、没认出内容的表格与公式截图，以及表格格子里嵌的图。文件名沿用 MinerU 的哈希名，分段转进同一个目录不会互相盖掉。
+-- 经 MCP 点名引擎转 PDF 时，图也交得到客户端了：`image_assets` 按正文引用的先后排，每张都能按 `resource_uri` 读到，`mime_type` 按扩展名给。docling、marker 走同一段代码，一起受益。主应用暂时用不上，它传不了 `method`，总是走 `auto`，详见 [I-280](docs/.agents/issue.md#I-280)。
++- 经 MCP 点名 mineru 转 PDF 时，图也交得到客户端了：`image_assets` 按正文引用的先后排，每张都能按 `resource_uri` 读到，`mime_type` 按扩展名给。docling、marker 的图暂时不经 MCP 交出去：它们每次转换都把图存进同一个目录，后一份会盖掉前一份；命令行存图不受影响。主应用暂时用不上，它传不了 `method`，总是走 `auto`，详见 [I-280](docs/.agents/issue.md#I-280)。
++- 转换失败时，`parse-pdf` 不再把 `-o` 指的文件写空：退出码 1，说清原因，不写文件、不搬图。以前会打「Output saved」、退出码 0。
++- `parse-pdf --remote` 加 `-o` 能存下正文了，以前必定抛 TypeError。
+ - 命令行只给 `--page-start` 或 `--page-end` 一个时直接报错，以前会不声不响地转全本。
+-- `page_range` 的结束页不算在内，两个工具的说明、命令行帮助和使用手册都写明了；`parse_pdf_to_markdown` 的示例从 `[1, 10]` 改成 `[0, 10]`，照原来的填会漏掉第 1 页。
++- `page_range` 的结束页不算在内，两个工具的说明、命令行帮助和使用手册都写明了；`parse_pdf_to_markdown` 的示例从 `[1, 10]` 改成 `[0, 10]`，照原来的填会漏掉第 1 页。marker 不支持页码范围，给了也转全本，也写进了说明。
+ 
+ ### 配音提速只留 vibe-video 一份实现（I-268，2026-12-26）
+ 
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py b/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py
+index c73f4b711..addfd1700 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py
+@@ -48,13 +48,16 @@ def _copy_image_assets(result, output: str) -> None:
+         if not p:
+             return
+         path = Path(str(p))
++        # --remote 时文件名由对方给，不可信：只取最后一段，而且得是图片名
++        name = Path(dest_name or path.name).name
+         if (
+             path.is_file()
+             and path.suffix.lower() in image_exts
++            and Path(name).suffix.lower() in image_exts
+             and str(path) not in seen
+         ):
+             seen.add(str(path))
+-            src_files.append((path, dest_name or path.name))
++            src_files.append((path, name))
+ 
+     def _add_dir(d) -> None:
+         if not d:
+@@ -149,10 +152,14 @@ def run(
+         False, "--embed-images", help="Embed images as base64"
+     ),
+     page_start: Optional[int] = typer.Option(
+-        None, "--page-start", help="Start page (0-indexed); needs --page-end"
++        None,
++        "--page-start",
++        help="Start page (0-indexed); needs --page-end; marker ignores it",
+     ),
+     page_end: Optional[int] = typer.Option(
+-        None, "--page-end", help="End page (0-indexed, exclusive); needs --page-start"
++        None,
++        "--page-end",
++        help="End page (0-indexed, exclusive); needs --page-start; marker ignores it",
+     ),
+     remote: Optional[str] = typer.Option(
+         None, "--remote", help="MCP server URL (remote mode)"
+@@ -198,10 +205,11 @@ async def _run(
+     remote,
+ ):
+     if remote:
++        from ...models import PDFResponse
+         from ...sdk import NegentropyPerceivesClient
+ 
+         async with NegentropyPerceivesClient(base_url=remote) as client:
+-            result = await client.parse_pdf_to_markdown(
++            reply = await client.parse_pdf_to_markdown(
+                 pdf_source=pdf_source,
+                 method=method,
+                 include_metadata=not no_metadata,
+@@ -212,6 +220,8 @@ async def _run(
+                 extract_formulas=not no_formulas,
+                 embed_images=embed_images,
+             )
++        # 回来的是 MCP 结果对象，取出里面的 PDFResponse，后面跟本地走同一段
++        result = PDFResponse.model_validate(reply.structured_content)
+     else:
+         from ...ops.pdf import parse_pdf_to_markdown
+ 
+@@ -228,6 +238,15 @@ async def _run(
+         )
+ 
+     formatted = format_result(result, format=format)
++    if not result.success:
++        if output:
++            typer.secho(
++                f"转换失败，没有写 {output}：{result.error}", fg="red", err=True
++            )
++        else:
++            # 原因里会有 negentropy-perceives[docling]，别让 rich 当样式吃掉
++            console.print(formatted, markup=False)
++        raise typer.Exit(code=1)
+     if output:
+         from pathlib import Path
+ 
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/models.py b/apps/negentropy-perceives/src/negentropy/perceives/models.py
+index bc3729872..03931b95d 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/models.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/models.py
+@@ -86,7 +86,7 @@ class ImageAssetModel(BaseModel):
+     )
+     resource_uri: Optional[str] = Field(
+         default=None,
+-        description="MCP Resource URI（perceives://pdf/<job_id>/<filename>），跨主机场景下经 resources/read 拉取",
++        description="MCP Resource URI（perceives://pdf/<job_id>/<filename>），跨主机场景下经 resources/read 拉取；引用了却没有文件的占位项为空，读之前要判空",
+     )
+     width: Optional[int] = Field(default=None, description="图片宽度（像素）")
+     height: Optional[int] = Field(default=None, description="图片高度（像素）")
+@@ -116,7 +116,11 @@ class PDFResponse(BaseModel):
+         description=(
+             "随响应透出的图片资产指针列表（filename + image_path + resource_uri）。"
+             "图片原字节落盘到 image_path；同时由 tool 层动态注册为 MCP Resource，"
+-            "客户端可通过 resource_uri 经 resources/read 跨主机拉取。无图时为 None。"
++            "客户端可通过 resource_uri 经 resources/read 跨主机拉取。"
++            "mineru 的图按正文引用的先后排，正文没引用的放最后；同一张图引用几次就列几次；"
++            "引用了却没有文件的留一项占位，resource_uri 为空，读之前要判空。"
++            "auto 每张图只列一次，不留占位，次序不保证与正文一致。"
++            "无图时为 None；其余 method 暂不提供，恒为 None。"
+         ),
+     )
+     orchestration_info: Optional[Dict[str, Any]] = Field(
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py b/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py
+index 162e44ef4..488084d44 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py
+@@ -339,9 +339,11 @@ async def parse_pdf_to_markdown(
+                 word_count=result.get("word_count", 0),
+                 conversion_time=elapsed_ms(_start) / 1000.0,
+                 enhanced_assets=result.get("enhanced_assets"),
++                # docling、marker 每次都把图存进同一个目录，后一份会盖掉前一份，
++                # 地址交出去就可能读到别人的图；mineru 每次用新目录，才交。
+                 image_assets=(
+                     _engine_image_assets(result.get("enhanced_assets"), _content)
+-                    if extract_images
++                    if extract_images and result.get("method_used") == "mineru"
+                     else None
+                 ),
+                 orchestration_info=result.get("orchestration_info"),
+diff --git a/apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py b/apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py
+index 658cedc3a..6692f07bd 100644
+--- a/apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py
++++ b/apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py
+@@ -52,7 +52,7 @@ async def parse_pdf_to_markdown(
+         Field(
+             default=None,
+             description="""页面范围 [start, end] 用于部分提取。页码从 0 开始计数，结束页不算在内。
+-                示例：[0, 10] 提取原文第 1 到 10 页""",
++                示例：[0, 10] 提取原文第 1 到 10 页。marker 不支持页码范围，给了也转全本""",
+         ),
+     ],
+     output_format: Annotated[
+@@ -213,7 +213,7 @@ async def parse_pdfs_to_markdown(
+         Optional[List[int]],
+         Field(
+             description="""应用于所有PDF的统一页面范围 [start, end]。如未指定则提取全部页面。页码从 0 开始计数，结束页不算在内。
+-                示例：[0, 5] 为所有PDF提取前 5 页""",
++                示例：[0, 5] 为所有PDF提取前 5 页。marker 不支持页码范围，给了也转全本""",
+         ),
+     ] = None,
+     output_format: Annotated[
+diff --git a/apps/negentropy-perceives/tests/unit/test_image_resource_registration.py b/apps/negentropy-perceives/tests/unit/test_image_resource_registration.py
+index f247f6325..c0990aef2 100644
+--- a/apps/negentropy-perceives/tests/unit/test_image_resource_registration.py
++++ b/apps/negentropy-perceives/tests/unit/test_image_resource_registration.py
+@@ -7,7 +7,7 @@
+ 3. ``ImageAssetModel.resource_uri`` 字段被回填为注册的 URI。
+ 4. 缺失/不存在的 ``image_path`` 跳过注册，不影响其它图片。
+ 5. 批量响应（BatchPDFResponse）每个子响应分配独立 job_id。
+-6. 点名引擎（docling、marker 等）的图从工具出口交出去；没有图时 ``image_assets`` 为 None。
++6. mineru 转出来的图从工具出口交出去；docling、marker 与没有图时 ``image_assets`` 为 None。
+ """
+ 
+ from __future__ import annotations
+@@ -165,10 +165,15 @@ class TestNamedEngineImages:
+ 
+     @staticmethod
+     async def _image_assets(
+-        monkeypatch: pytest.MonkeyPatch, items: list[dict], **arguments
++        monkeypatch: pytest.MonkeyPatch,
++        items: list[dict],
++        method: str = "mineru",
++        engine: str = "mineru",
++        **arguments,
+     ) -> list[dict] | None:
+         result = {
+             "success": True,
++            "method_used": engine,
+             "markdown": '<img src="./images/img_p0_0.png" width="64" />',
+             "enhanced_assets": {"images": {"items": items}},
+         }
+@@ -176,10 +181,15 @@ class TestNamedEngineImages:
+         monkeypatch.setattr(
+             "negentropy.perceives.ops.pdf.create_pdf_processor", lambda **_: processor
+         )
++        # auto 先走 pipeline，走不通才轮到引擎降级链
++        monkeypatch.setattr(
++            "negentropy.perceives.ops.pdf.attempt_pipeline",
++            AsyncMock(return_value=None),
++        )
+         async with Client(app) as client:
+             response = await client.call_tool(
+                 "parse_pdf_to_markdown",
+-                {"pdf_source": "paper.pdf", "method": "docling", **arguments},
++                {"pdf_source": "paper.pdf", "method": method, **arguments},
+             )
+         return response.structured_content["image_assets"]
+ 
+@@ -207,6 +217,29 @@ class TestNamedEngineImages:
+             "height": 48,
+         }
+ 
++    @pytest.mark.parametrize(
++        ("method", "engine", "handed_out"),
++        [
++            ("mineru", "mineru", True),
++            ("auto", "mineru", True),
++            ("auto", "docling", False),
++            ("docling", "docling", False),
++            ("marker", "marker", False),
++        ],
++    )
++    async def test_only_mineru_hands_out_images(
++        self,
++        tmp_path: Path,
++        monkeypatch: pytest.MonkeyPatch,
++        method: str,
++        engine: str,
++        handed_out: bool,
++    ) -> None:
++        """docling、marker 连转几份都存进同一个目录，A 的地址会读到 B 的图。"""
++        items = [self._saved_item(tmp_path)]
++        assets = await self._image_assets(monkeypatch, items, method, engine)
++        assert (assets is not None) == handed_out
++
+     @pytest.mark.parametrize(
+         "items",
+         [
+diff --git a/apps/negentropy-perceives/tests/unit/test_mcp_tools_unit.py b/apps/negentropy-perceives/tests/unit/test_mcp_tools_unit.py
+index 97b2fc99e..edf39481c 100644
+--- a/apps/negentropy-perceives/tests/unit/test_mcp_tools_unit.py
++++ b/apps/negentropy-perceives/tests/unit/test_mcp_tools_unit.py
+@@ -404,4 +404,5 @@ class TestPageRangeDescription:
+         tool = await app.get_tool(tool_name)
+         description = tool.parameters["properties"]["page_range"]["description"]
+         assert "结束页不算在内" in description
++        assert "marker 不支持页码范围" in description
+         assert example in description
+diff --git a/apps/negentropy-perceives/tests/unit/test_parse_pdf_cli.py b/apps/negentropy-perceives/tests/unit/test_parse_pdf_cli.py
+index 169e45b05..675e67fe1 100644
+--- a/apps/negentropy-perceives/tests/unit/test_parse_pdf_cli.py
++++ b/apps/negentropy-perceives/tests/unit/test_parse_pdf_cli.py
+@@ -1,36 +1,83 @@
+-"""``perceives parse-pdf`` 的页码参数。"""
++"""``perceives parse-pdf``：页码参数、存盘、失败时的退出码，本地与 ``--remote`` 各跑一遍。"""
+ 
+ from __future__ import annotations
+ 
++import logging
++from collections.abc import Callable, Iterator
++from pathlib import Path
+ from unittest.mock import AsyncMock
+ 
+ import click
+ import pytest
++from click.testing import Result
++from fastmcp.client.transports import FastMCPTransport
+ from typer.testing import CliRunner
+ 
+ from negentropy.perceives.cli.app import app
+-from negentropy.perceives.models import PDFResponse
++from negentropy.perceives.models import ImageAssetModel, PDFResponse
++from negentropy.perceives.tools import app as server
++
++
++@pytest.fixture(autouse=True)
++def _no_live_log() -> Iterator[None]:
++    """仓库默认开着 pytest 实时日志，它一输出，CliRunner 就收不到后面的内容。"""
++    logging.disable(logging.CRITICAL)
++    yield
++    logging.disable(logging.NOTSET)
++
++
++def _response(**fields) -> PDFResponse:
++    defaults = {
++        "success": True,
++        "pdf_source": "paper.pdf",
++        "method": "mineru",
++        "output_format": "markdown",
++        "content": "正文",
++        "conversion_time": 0.0,
++    }
++    return PDFResponse(**{**defaults, **fields})
+ 
+ 
+ @pytest.fixture
+ def convert(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+-    response = PDFResponse(
+-        success=True,
+-        pdf_source="paper.pdf",
+-        method="mineru",
+-        output_format="markdown",
+-        content="正文",
+-        conversion_time=0.0,
+-    )
+-    mock = AsyncMock(return_value=response)
++    """顶替真正的转换：命令行和 MCP 工具各自引用着它，两处都要换。"""
++    mock = AsyncMock(return_value=_response())
+     monkeypatch.setattr("negentropy.perceives.ops.pdf.parse_pdf_to_markdown", mock)
++    monkeypatch.setattr("negentropy.perceives.tools.pdf._parse_pdf", mock)
+     return mock
+ 
+ 
++@pytest.fixture(params=["local", "remote"])
++def parse_pdf(
++    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
++) -> Callable[..., Result]:
++    """同一条命令，本地与 ``--remote`` 各跑一遍；远程连的是进程里的服务，不开端口。"""
++    where = []
++    if request.param == "remote":
++        monkeypatch.setattr(
++            "fastmcp.client.transports.StreamableHttpTransport",
++            lambda **_: FastMCPTransport(server),
++        )
++        where = ["--remote", "http://in-process"]
++    return lambda *arguments: CliRunner().invoke(
++        app, ["parse-pdf", "paper.pdf", *where, *arguments]
++    )
++
++
++@pytest.fixture
++def engine_image(tmp_path: Path) -> Path:
++    path = tmp_path / "engine" / "a1b2.png"
++    path.parent.mkdir()
++    path.write_bytes(b"png")
++    return path
++
++
+ @pytest.mark.parametrize("option", ["--page-start", "--page-end"])
+-def test_one_sided_page_range_is_rejected(convert: AsyncMock, option: str) -> None:
++def test_one_sided_page_range_is_rejected(
++    convert: AsyncMock, parse_pdf: Callable[..., Result], option: str
++) -> None:
+     """只给一头时以前会不声不响地转全本。"""
+-    result = CliRunner().invoke(app, ["parse-pdf", "paper.pdf", option, "1"])
++    result = parse_pdf(option, "1")
+ 
+     assert result.exit_code == 2
+     output = click.unstyle(result.output)
+@@ -43,14 +90,86 @@ def test_one_sided_page_range_is_rejected(convert: AsyncMock, option: str) -> No
+     [([], None), (["--page-start", "0", "--page-end", "2"], [0, 2])],
+ )
+ def test_page_range_is_passed_through(
+-    convert: AsyncMock, arguments: list[str], expected: list[int] | None
++    convert: AsyncMock,
++    parse_pdf: Callable[..., Result],
++    arguments: list[str],
++    expected: list[int] | None,
+ ) -> None:
+-    result = CliRunner().invoke(app, ["parse-pdf", "paper.pdf", *arguments])
++    result = parse_pdf(*arguments)
+ 
+     assert result.exit_code == 0, result.output
+     assert convert.call_args.kwargs["page_range"] == expected
+ 
+ 
+-def test_help_says_end_page_is_exclusive() -> None:
++def test_help_explains_page_range() -> None:
+     result = CliRunner().invoke(app, ["parse-pdf", "--help"])
+     assert "exclusive" in result.output
++    assert "marker" in result.output  # marker 不支持页码范围
++
++
++def test_output_file_gets_content_and_images(
++    convert: AsyncMock,
++    parse_pdf: Callable[..., Result],
++    engine_image: Path,
++    tmp_path: Path,
++) -> None:
++    """``--remote`` 以前把 MCP 结果对象的 content 列表当正文写，必定抛 TypeError。"""
++    asset = ImageAssetModel(filename="a1b2.png", image_path=str(engine_image))
++    convert.return_value = _response(
++        content="![](images/a1b2.png)", image_assets=[asset]
++    )
++    saved = tmp_path / "saved"
++    saved.mkdir()
++    result = parse_pdf("-o", str(saved / "paper.md"))
++
++    assert result.exit_code == 0, result.output
++    assert (saved / "paper.md").read_text("utf-8") == "![](images/a1b2.png)"
++    assert (saved / "images" / "a1b2.png").read_bytes() == b"png"
++
++
++@pytest.mark.parametrize("filename", ["../../stolen.png", ".."])
++def test_images_stay_inside_images_dir(
++    convert: AsyncMock,
++    parse_pdf: Callable[..., Result],
++    engine_image: Path,
++    tmp_path: Path,
++    filename: str,
++) -> None:
++    """``--remote`` 时文件名由对方给，不可信：不能借 ../ 写到 images/ 外面。"""
++    asset = ImageAssetModel(filename=filename, image_path=str(engine_image))
++    convert.return_value = _response(image_assets=[asset])
++    saved = tmp_path / "some" / "where"
++    saved.mkdir(parents=True)
++    result = parse_pdf("-o", str(saved / "paper.md"))
++
++    assert result.exit_code == 0, result.output
++    files = {p for p in tmp_path.rglob("*") if p.is_file()}
++    outside = {p for p in files if saved / "images" not in p.parents}
++    assert outside == {engine_image, saved / "paper.md"}
++
++
++def test_failure_leaves_output_file_alone(
++    parse_pdf: Callable[..., Result], tmp_path: Path
++) -> None:
++    """以前会把 -o 指的文件写空，还打 Output saved、退出码 0。"""
++    output = tmp_path / "paper.md"
++    output.write_text("原来的内容", encoding="utf-8")
++    result = parse_pdf("--page-start", "3", "--page-end", "3", "-o", str(output))
++
++    assert result.exit_code == 1
++    assert "Start page must be less than end page" in result.output
++    assert "Output saved" not in result.output
++    assert "图片资产落盘" not in result.output
++    assert output.read_text(encoding="utf-8") == "原来的内容"
++
++
++def test_failure_without_output_prints_result(
++    convert: AsyncMock, parse_pdf: Callable[..., Result]
++) -> None:
++    error = "请安装 negentropy-perceives[docling]"
++    convert.return_value = _response(success=False, content=None, error=error)
++    result = parse_pdf()
++
++    assert result.exit_code == 1
++    assert "**Status**: Failed" in result.output
++    assert error in result.output  # 方括号不能被当成终端样式吃掉
+diff --git a/docs/.agents/issue.md b/docs/.agents/issue.md
+index a764d3dcf..5b72852dc 100644
+--- a/docs/.agents/issue.md
++++ b/docs/.agents/issue.md
+@@ -6095,9 +6095,9 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
+ 
+ ## I-280：点名 mineru 转 PDF：按页段转换每段多一页，正文引用的图一张都没交出来（2026-12-27）
+ 
+-- **问题描述**：`parse-pdf -m mineru` 转《Attention Is All You Need》第 4 页，出来的正文带着第 5 页，引用的图 2 是死链。整篇按段转时，每个接缝都会重复一页。经 MCP 点名时 `image_assets` 恒为空，客户端一张图都拿不到。平时走 `auto` 看不出来：正文和图默认用别的引擎，只有公式阶段默认用 mineru。
+-- **表因 / 根因**：四处，互不相干。① 自家 `page_range` 不含结束页，MinerU 的 `--end` 与 `end_page_id` 含结束页，两处传参都没减一；这条约定也没写给调用方，`parse_pdf_to_markdown` 的示例还写着「[1, 10]提取第 1-10页」，照着填会漏掉第 1 页。② `_extract_images` 从输出根目录起找图，MinerU 3.x 却把产物放在 `<输出>/<文档名>/<后端目录>/` 下，[模块说明](../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py)里写的目录结构也是错的；找不到时不吭声，条目照样返回，只是 `local_path` 为空。③ 引擎只收 `type` 为 `image` 的条目，MinerU 3.x 却把图表、印章、没认出内容的表格与公式截图归在别的 `type` 下，表格格子里嵌的图连条目都没有。④ 点名引擎走 [`ops/pdf.py`](../../apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py) 的传统路径，它组装响应时没填 `image_assets`，只有 `auto` 路径填了。
+-- **处理方式**：① 换算收进 `_to_inclusive_range`，两条路共用；空范围在启动 MinerU 之前就返回，因为减一后的 -1 会被 Python API 当成「转到最后一页」。工具说明、命令行帮助和[使用手册](../reference/perceives/user-guide.md)都写明结束页不算在内；命令行只给 `--page-start` 或 `--page-end` 一个时直接报错，以前会悄悄转全本。② 图从 `content_list.json` 所在目录找（`img_path` 本来就相对于它），不按文档名和后端名拼路径：MinerU 会把过长的文档名截短；找不到时打 warning。③ 再扫一遍正文，凡是引用了又确实在 `images/` 里的图都交出来，没被引用的整表截图不跟着交，引用了却找不到文件的打 warning；正文来自 PDF、不可信，文件名不许带路径分隔符。④ 传统路径也填上 `image_assets`，docling、marker 走同一段代码，一起受益。主应用按次序给图命名，所以第 i 项对应正文第 i 处引用：同一张图引用几次就列几次，引用了却没有文件的留一项占位（`image_path` 为空），没被引用的排在最后。`mime_type` 按扩展名算。`image_path` 不做 `resolve()`，跟引擎给的路径逐字一致，命令行才不会把同一张图抄两份。每次转换用独立输出目录的约定（[I-094](#I-094) 第三轮 Q4）没有动。
+-- **验证**：第 4 页真转，正文不再带第 5 页，图 2 落在正文旁边的 `images/`。3 页样例（柱状图、格子里带图标的表格）跑 `MinerUEngine(backend="pipeline").convert("three.pdf")`：第 ③ 处修之前（提交 `c69c34f97`）正文引用 3 张、交出 0 张，现在交出 3 张。同一份用 `fastmcp.Client` 调 `parse_pdf_to_markdown(method="mineru")`：`image_assets` 有 3 项，次序与正文引用一致，按 `resource_uri` 读到 36340、5526、5190 字节，都是 `image/jpeg`。两页版式一样、图不一样的 PDF 跑 `parse-pdf twins.pdf -m mineru --page-start 0 --page-end 1 -o twins/p0.md`，再用 `--page-start 1 --page-end 2` 转到 `twins/p1.md`：同一个 `images/` 里落下 `59bc8448….jpg`（md5 `544d22c2…`）和 `333960e7….jpg`（md5 `c42804cd…`），没有互相盖掉，文件名由整页像素的哈希算出。[单测](../../apps/negentropy-perceives/tests/unit/test_mineru_engine.py)里放了一个假的 `mineru` 命令，按真的目录结构与含尾规矩产出，不装 MinerU 也走完整条 `convert()`，再从 MCP 工具出口和命令行各验一遍。把修复拆成 23 处逐个退掉，每次都有测试变红，什么都不退时 117 项全过；退修复的脚本没有入库。docling 真转同一份样例，引用 1 张、交出 1 张；marker 没跑，要先确认 GPL 许可证。本机的 vlm 后端起不来，自动降级到 pipeline 后引用 3 张、交出 3 张；vlm 与 hybrid 的目录只对过 MinerU 源码和假命令。
+-- **后续防范**：① 接外部工具的页码范围，先查清含不含结束页，再写一条「两段接起来不重不漏」的测试，只测单段发现不了。② 引擎交出来的图要拿正文里的引用去对，不能拿条目数去对：条目在、文件不在，数目照样对得上。③ 给外部命令写测试替身时，目录结构和边界规矩照真的来；原先的测试把 `content_list.json` 放在根目录，64 项全绿也没发现图丢了。④ 响应模型加了字段，每条组装响应的路径都要跟着填：漏填只会得到默认的 `None`，类型检查看不出来。
+-- **同类问题影响**：下面几件是顺着走查看到的，没有一起改。① 主应用还点不了 mineru：`tool_options` 只会填进工具的 `options` 参数，perceives 的工具没有这个参数，`method` 传不过去，用的总是默认的 `auto`；`auto` 路径本来就填了 `image_assets`，图不受影响。② MinerU 3.x 的字段还有几个没对上：`page_count` 恒为 0，表格提不出来（内容在 `table_body`），图的页码与图注恒为空。③ 公式的 `page_number` 从这一段的首页数起，`bbox` 是 0 到 1000 的归一化值，`auto` 的装配阶段却当成原文页号和 PDF 点坐标用。④ 批量入口 `parse_pdfs_to_markdown` 的正文和 `image_assets` 都是空的：它取 `content`，处理器返回的是 `markdown`，与引擎无关；单篇入口点名引擎又要 `output_format="text"` 时正文也是空的，处理器那时只返回 `text`。⑤ `smart` 模式的 pymupdf 与 pypdf 分支把页码当成从 1 数起：`page_range=(3, 5)` 转出原文第 3、4、5 页，别处转出的是第 4、5 页。
++- **问题描述**：`parse-pdf -m mineru` 转《Attention Is All You Need》第 4 页，出来的正文带着第 5 页，引用的图 2 是死链。整篇按段转时，每个接缝都会重复一页。经 MCP 点名时 `image_assets` 恒为空，客户端一张图都拿不到。转换失败时更糟：命令行把 `-o` 指的文件写空，还打「Output saved」、退出码 0；加 `--remote` 又给 `-o` 时必定抛 TypeError。平时走 `auto` 看不出来：正文和图默认用别的引擎，只有公式阶段默认用 mineru。
++- **表因 / 根因**：六处，互不相干。① 自家 `page_range` 不含结束页，MinerU 的 `--end` 与 `end_page_id` 含结束页，两处传参都没减一；这条约定也没写给调用方，`parse_pdf_to_markdown` 的示例还写着「[1, 10]提取第 1-10页」，照着填会漏掉第 1 页。② `_extract_images` 从输出根目录起找图，MinerU 3.x 却把产物放在 `<输出>/<文档名>/<后端目录>/` 下，[模块说明](../../apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py)里写的目录结构也是错的；找不到时不吭声，条目照样返回，只是 `local_path` 为空。③ 引擎只收 `type` 为 `image` 的条目，MinerU 3.x 却把图表、印章、没认出内容的表格与公式截图归在别的 `type` 下，表格格子里嵌的图连条目都没有。④ 点名引擎走 [`ops/pdf.py`](../../apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py) 的传统路径，它组装响应时没填 `image_assets`，只有 `auto` 路径填了。⑤ [`parse_pdf.py`](../../apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py) 从来不看 `success`，失败时也照常存盘。⑥ 远程拿回来的是 MCP 结果对象，它的 `content` 是列表，不是正文。
++- **处理方式**：① 换算收进 `_to_inclusive_range`，两条路共用；空范围在启动 MinerU 之前就返回，因为减一后的 -1 会被 Python API 当成「转到最后一页」。工具说明、命令行帮助和[使用手册](../reference/perceives/user-guide.md)都写明结束页不算在内；命令行只给 `--page-start` 或 `--page-end` 一个时直接报错，以前会悄悄转全本。② 图从 `content_list.json` 所在目录找（`img_path` 本来就相对于它），不按文档名和后端名拼路径：MinerU 会把过长的文档名截短；找不到时打 warning。③ 再扫一遍正文，凡是引用了又确实在 `images/` 里的图都交出来，没被引用的整表截图不跟着交，引用了却找不到文件的打 warning；正文来自 PDF、不可信，文件名不许带路径分隔符。④ 传统路径也填上 `image_assets`，但只有真正转换的是 mineru 时才填，原因见「同类问题影响」⑥。主应用按次序给图命名，所以第 i 项对应正文第 i 处引用：同一张图引用几次就列几次，引用了却没有文件的留一项占位（`image_path` 为空），没被引用的排在最后。`mime_type` 按扩展名算。`image_path` 不做 `resolve()`，跟引擎给的路径逐字一致，命令行才不会把同一张图抄两份。⑤ 转换失败时退出码 1、讲清原因，不写文件、不搬图；没给 `-o` 时照样把结果打出来。⑥ 从 `structured_content` 取回 `PDFResponse`，后面跟本地走同一段；图名由远程给，不可信，落盘前只取最后一段，且必须是图片扩展名。每次转换用独立输出目录的约定（[I-094](#I-094) 第三轮 Q4）没有动。
++- **验证**：第 4 页真转（`parse-pdf attention.pdf -m mineru --page-start 3 --page-end 4 -o doc.md`），正文 2621 字，不带第 5 页的字，引用 1 张、落盘 1 张，就是图 2。两份样例用 PyMuPDF 画。`three.pdf` 三页：第 1 页是带坐标轴的柱状图（2021 到 2024 年依次为 12、19、31、44）和图注；第 2 页是带边框的三列表格，Logo 列插三个 200×200 的圆形图标（PIL 画，红、绿、蓝）；第 3 页是红色圆章。`twins.pdf` 两页版式完全一样，柱子数值一页是 12、19、31、44，另一页倒过来。`MinerUEngine(backend="pipeline").convert("three.pdf")`：第 ③ 处修之前（提交 `c69c34f97`）正文引用 3 张、交出 0 张，之后交出 3 张。同一份用 `fastmcp.Client` 调 `parse_pdf_to_markdown(method="mineru")`：`image_assets` 有 3 项，次序与正文引用一致，按 `resource_uri` 读到 36340、5526、5190 字节，都是 `image/jpeg`；换成 `method="docling"` 或 `"pymupdf"`，`image_assets` 为 None。docling 用命令行转同一份，引用 1 张、落盘 1 张（16154 字节），不受影响。`parse-pdf twins.pdf -m mineru --page-start 0 --page-end 1 -o twins/p0.md`，再用 `--page-start 1 --page-end 2` 转到 `twins/p1.md`：同一个 `images/` 里落下 `59bc8448….jpg`（md5 `544d22c2…`）和 `333960e7….jpg`（md5 `c42804cd…`），没有互相盖掉，文件名由整页像素的哈希算出。[引擎单测](../../apps/negentropy-perceives/tests/unit/test_mineru_engine.py)里放了一个假的 `mineru` 命令，按真的目录结构与含尾规矩产出，不装 MinerU 也走完整条 `convert()`，再从 MCP 工具出口和命令行各验一遍；[命令行单测](../../apps/negentropy-perceives/tests/unit/test_parse_pdf_cli.py)把本地与 `--remote` 各跑一遍，远程连的是进程里的服务。把修复拆成 34 处逐个退掉，每次都有测试变红，什么都不退时 136 项全过；退修复的脚本没有入库。跑过，没留输出：本机的 vlm 后端起不来，自动降级到 pipeline 后引用 3 张、交出 3 张。没跑：marker 要先确认 GPL 许可证；vlm 与 hybrid 的目录只对过 MinerU 源码和假命令。
++- **后续防范**：① 接外部工具的页码范围，先查清含不含结束页，再写一条「两段接起来不重不漏」的测试，只测单段发现不了。② 引擎交出来的图要拿正文里的引用去对，不能拿条目数去对：条目在、文件不在，数目照样对得上。③ 给外部命令写测试替身时，目录结构和边界规矩照真的来；原先的测试把 `content_list.json` 放在根目录，64 项全绿也没发现图丢了。④ 响应模型加了字段，每条组装响应的路径都要跟着填：漏填只会得到默认的 `None`，类型检查看不出来。⑤ 把落盘文件的地址交给调用方之前，先查这个目录会不会被下一次转换重写；引擎实例跨请求复用，只转一份看不出来，要连转两份再回头读第一份。
++- **同类问题影响**：下面几件是顺着走查看到的，没有一起改。① 主应用还点不了 mineru：`tool_options` 只会填进工具的 `options` 参数，perceives 的工具没有这个参数，`method` 传不过去，用的总是默认的 `auto`；`auto` 路径本来就填了 `image_assets`，图不受影响。② MinerU 3.x 的字段还有几个没对上：`page_count` 恒为 0，表格提不出来（内容在 `table_body`），图的页码与图注恒为空。③ 公式的 `page_number` 从这一段的首页数起，`bbox` 是 0 到 1000 的归一化值，`auto` 的装配阶段却当成原文页号和 PDF 点坐标用。④ 批量入口 `parse_pdfs_to_markdown` 的正文和 `image_assets` 都是空的：它取 `content`，处理器返回的是 `markdown`，与引擎无关；单篇入口点名引擎又要 `output_format="text"` 时正文也是空的，处理器那时只返回 `text`。⑤ `smart` 模式的 pymupdf 与 pypdf 分支把页码当成从 1 数起：`page_range=(3, 5)` 转出原文第 3、4、5 页，别处转出的是第 4、5 页。⑥ docling、marker 的 `image_assets` 先不填：[引擎进程](../../apps/negentropy-perceives/src/negentropy/perceives/infra/_engine_worker_entry.py)跨请求复用同一个实例，没指定输出目录时图一直存进同一个临时目录，指定了也不分子目录。docling 的图名只有页码和序号，同一个进程里先转 `three.pdf` 再转 `twins.pdf`，前一份的 `img_p0_0.png` 就变成了后一份的图（md5 从 `7778ae84…` 变成 `aee899b1…`）。根治要让这两个引擎像 mineru 那样每次转换用新目录。⑦ `auto` 也有这个毛病，只是范围小些：没指定 `output_dir` 时图存进 `<当前目录>/output/<PDF 文件名>/images/`，位图的名字带时间戳，矢量图渲染出来的 `fig_p<页>_<序号>.png` 不带。两份同名的 PDF 先后转，实测前一份的 `fig_p1_1.png` 变成了后一份的图。⑧ 点名 pymupdf、pypdf 时 `image_assets` 仍为空。⑨ marker 的图名会变成 `.jpeg.png`：库给的是 `_page_0_Picture_1.jpeg`，引擎存盘时又补了 `.png`，正文里的引用对不上，是死链，图另外追加在文末。⑩ marker 不收页码范围，给了也转全本，工具和命令行的说明已写明。
+diff --git a/docs/reference/perceives/user-guide.md b/docs/reference/perceives/user-guide.md
+index f3a181a74..c410eb74c 100644
+--- a/docs/reference/perceives/user-guide.md
++++ b/docs/reference/perceives/user-guide.md
+@@ -756,7 +756,7 @@ Negentropy Perceives 提供 **6 个 MCP 工具**，分布在 3 个领域模块
+ | `pdf_source`       | `str`            | 必填       | PDF URL 或本地文件绝对路径                |
+ | `method`           | `PDFMethod`      | `auto`     | 提取方法                                  |
+ | `include_metadata` | `bool`           | `true`     | 包含 PDF 元数据（标题、作者、页数等）     |
+-| `page_range`       | `List[int]`      | `null`     | 页面范围 `[start, end]`，页码从 0 开始，结束页不算在内 |
++| `page_range`       | `List[int]`      | `null`     | 页面范围 `[start, end]`，页码从 0 开始，结束页不算在内；`marker` 不支持，给了也转全本 |
+ | `output_format`    | `str`            | `markdown` | 输出格式（`markdown` / `text`）           |
+ | `extract_images`   | `bool`           | `true`     | 提取图像                                  |
+ | `extract_tables`   | `bool`           | `true`     | 提取表格                                  |

@@ -1,0 +1,13 @@
+diff --git a/src/coding/proxy/routing/executor.py b/src/coding/proxy/routing/executor.py
+index 180ab9c..a09620a 100644
+--- a/src/coding/proxy/routing/executor.py
++++ b/src/coding/proxy/routing/executor.py
+@@ -1657,8 +1657,6 @@ class _RouteExecutor:
+                 retry_after_seconds=compute_effective_retry_seconds(rl_info),
+                 rate_limit_deadline=compute_rate_limit_deadline(rl_info),
+             )
+-        else:
+-            tier.record_failure()
+ 
+         return False, tier.name, exc
+ 

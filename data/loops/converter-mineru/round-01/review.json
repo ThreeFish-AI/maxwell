@@ -1,0 +1,33 @@
+{
+  "score": 85,
+  "goal_met": true,
+  "evidence": "命令行这条路达到了，修在根因上。【页码】/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py:416-419（Python 接口）和 515-517（CLI，VLM 失败后的 pipeline 重试也走这里）都经 520-524 减一。MinerU 端确实含尾（mineru/utils/pdfium_guard.py:69-72 是 range(start, end + 1)），所以相邻两段不重不漏。check.log 第 8 行「通过  没带出第 5 页的字」，改前同一项不通过。【图】mineru.py:677 改为从 content_list.json 所在目录找图，1033-1037 按正文引用补齐图表、印章、表格和公式截图、格子图。check.log 第 9 行「通过  正文里引用的图都在」，改前缺 1 张。【串图与越界】每次转换用独立目录（366-391）没动，33 行的正则不许文件名带路径分隔符，所以带不进别段、别文档的图，也读不到输出目录外。【改动范围】测试只增不改，没有写死返回值，没有无关改动。【局限】留了输出的真转只有第 4 页这一次；经 MCP 点名时图还到不了跨机客户端，见 issues 第一条。",
+  "cause": "",
+  "lesson": "验收只走了命令行，MCP 出口没人验：先请主人定 MCP 算不算在目标里，算的话把图按正文引用的先后填进 image_assets，再拿 MCP 返回值里的引用逐张对。",
+  "issues": [
+    {
+      "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/ops/pdf.py:291-306",
+      "problem": "经 MCP 调 parse_pdf_to_markdown 并点名 mineru 时，返回的 image_assets 是 None。按同包 models.py:112-118 的约定这表示「无图」，正文却引用着 images/<哈希>.jpg。跨机的客户端拿到的全是死链，同机的只能自己按 enhanced_assets.images.items[].local_path 去临时目录里取。作者在 CHANGELOG.md:11 和 docs/.agents/issue.md:6103 写明了没改。主应用的摄取流程眼下传不了 method（apps/negentropy/src/negentropy/knowledge/ingestion/extraction.py:1300-1303 只认名叫 options 的参数），所以先踩到的是直连 perceives 的客户端。",
+      "severity": "要改",
+      "fix": "点名引擎这条路从 enhanced_assets.images.items 里挑有 local_path 的填 image_assets，mime_type 按扩展名算，别用默认的 image/png；现成的 register_pdf_response_images 会把它们注册成 Resource。顺序要按正文引用的先后排：主应用按次序给图命名（extraction.py:794-796），而 mineru.py:1033-1037 现在是 image 条目在前、图表和格子图在后，直接填会张冠李戴。再补一条走 MCP 工具的测试。"
+    },
+    {
+      "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/tools/pdf.py:54-55；/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py:151-164",
+      "problem": "对外说明没写结束页不算在内。MCP 的示例是「[1, 10]提取第 1-10页。页码从 0 开始计数」，实际转的是原文第 2 到 10 页，照示例填的人会少第 1 页，没有提示。命令行 --page-end 只写 End page (0-indexed)；mineru 以前含尾，这次改成不含尾，按老结果填的人会少最后一页。另外命令行只给 --page-start 或 --page-end 其中一个时，范围被整个丢掉，不声不响转全本。说明不清和静默转全本是老问题，各引擎都有，但直接违背「只转要的那几页」。",
+      "severity": "要改",
+      "fix": "两处说明写明「从 0 数，不含结束页」，示例改成「[0, 10] 提取原文第 1 到 10 页」。命令行只给一个时，要么报错，要么补上另一头（起点补 0，终点补总页数）。"
+    },
+    {
+      "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/docs/.agents/issue.md:6101",
+      "problem": "「验证」里有三件事在材料里找不到输出：3 页 PDF 真转交出 3 张图、两页同版式 PDF 分两段转不互相盖掉、逐个退掉修复都有测试变红。check.log 只有第 4 页那次真转和 82 项单测，这三件只能当没测。合并的人会以为图表、格子图和分段落盘在真 MinerU 上有据可查。我对过 MinerU 源码，机制说得通，所以只算小事。",
+      "severity": "小事",
+      "fix": "把那几次的命令和输出贴进这一轮的目录或 PR；拿不出来就在文档里写明「跑过，没留输出」。"
+    },
+    {
+      "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/pdf/engines/mineru.py:1036",
+      "problem": "正文引用了图表、表格、印章、公式截图或格子图，文件却不在时，这里直接跳过，不打日志；image 条目遇到同样情况会打 warning（1068-1072）。比如 MinerU 中途崩溃、走 562-571 的部分恢复时，用户可能拿到带死链的正文，日志里查不出少了哪张。概率低，但「找不到时不吭声」正是这次要修的毛病之一。",
+      "severity": "小事",
+      "fix": "is_file() 不成立时，照 1069-1072 打同一条 warning。"
+    }
+  ]
+}

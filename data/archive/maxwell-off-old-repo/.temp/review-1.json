@@ -1,0 +1,57 @@
+{
+  "score": 77,
+  "goal_met": true,
+  "evidence": "静态核对加临时目录实验，全套测试、真转换、整体挡旧仓端到端都没跑。通过项：skills 和 README 里还要本机旧仓克隆的只剩 publish_wiki.py:16（不在评审范围）；已装环境的 lock.sha256 与 apps/perceives/uv.lock 的 sha256 前 16 位都是 539c3204e141eca5，pyvenv.cfg 和 python 软链都指在环境目录内，没有 .new- 残留；sandbox.py 与原 brief.py 的 profile、环境变量、超时处理逐项一致，test_scripts.py Box Brief 11 项 OK；diff、两条提交说明、.temp/pr.md 扫公司名、真名、本机路径、密钥样式、绕过类措辞均 0 命中；旧的 check_media_assets.py 和 check_series.py 去掉后，maxwell 现状（无媒体文件、无登记表）下没有实质漏拦。拆功能试红：去掉 status 的内容指纹会红，安装不套沙箱会红，失败不还原会红，videos.episodes() 去掉 takes 名字仍然 OK（6 项全过）。假 uv 实测：两个同时装 → 先装的报 '.new-xxxx/.venv/marker: No such file or directory'；ENV 指到已有项目 → 'binding.py: GONE; .venv/mine: GONE; .old-notes: GONE'；引用没推送的精读 → '1 处引用，0 处不对，0 处要人看'，链接指向空树提交。",
+  "cause": "目标达到。剩下的问题来自两个假设：安装脚本默认只有一个进程在装、ENV 是自己专用的目录；链接沿用旧做法的前提（读到的内容就在链接指的提交里），而现在读的是家目录文件。",
+  "lesson": "安装脚本清场前先拿文件锁、确认目录是自己的；测试里预置的数据不能和要证明的结果是同一份。",
+  "issues": [
+    {
+      "where": "skills/internalization/scripts/intake.py:82-83",
+      "problem": "两个会话同时跑 tools --install（自检和 engine() 报错都让人跑这条，一次要 8 分钟），后来的那个开头就把所有 .new-*、.old-* 删掉，包括别人正在用的。实测先装的失败，下好的 2.6 GB 白费。更坏的情况：后来者在先装者换目录时进来，删掉装着原环境的 .old-*，两边再都失败，环境目录清空，原来那份没了。",
+      "severity": "要改",
+      "fix": "清场前对 ENV/.lock 做 fcntl.flock(LOCK_EX|LOCK_NB)，拿不到就退出并说明有人在装；锁一直持有到装完。补一个并发用例。"
+    },
+    {
+      "where": "skills/internalization/scripts/intake.py:82, 98-99, 112-113",
+      "problem": "有人把 MAXWELL_PERCEIVES_ENV 指到已有内容的目录（比如自带 .venv 的项目，或旧仓里的转换器目录），跑 --install 成功后，原有的 .venv、python/（可能是源码目录）、lock.sha256 和任何 .old-*、.new-* 目录被永久删掉，没有任何提示。实测 python/binding.py、.venv/mine、.old-notes 全没了。",
+      "severity": "要改",
+      "fix": "ENV 非空且不是本脚本装过的目录（装前先放一个专用记号文件来认）就停下点名；清场和挪开只动认得的自家东西。"
+    },
+    {
+      "where": "skills/perception/scripts/kb.py:120-125, 173, 177",
+      "problem": "家目录里的精读或 I-NNN 还没进 refs/sync/base（新写未推、GitHub 合了拿回来但没跑 repo.py saw、没有 maxwell.git 时退到 main）时，cite --render 照样输出链接。主人点开精读是 GitHub 404，踩坑记录是旧版 issue.md 里找不到那个锚点；脚本报 0 处不对，谁都没被告知。旧做法读的是已推送分支，不会这样。",
+      "severity": "要改",
+      "fix": "建索引时用 git cat-file 比对该提交里的 blob 和本地文件，不在或不一致的标“未推送”，render 时不给链接或注明，并在 stderr 点名。"
+    },
+    {
+      "where": "skills/_evals/test_off_old_repo.py:82, 89-93",
+      "problem": "“收过的接着收”这条是空的：旧集在 OUT/takes 里是测试预置的，断言看到它不代表 pull 收了。把 episodes() 里并 takes 名字那段删掉，6 项全过。以后有人改掉它，素材库里那些只靠这条认的旧系列会静默不再收，测试不报。",
+      "severity": "要改",
+      "fix": "在 TAKES/旧集 里多放一个 OUT 里没有的文件（如 b.wav），断言 pull 后 OUT/takes/旧集/b.wav 存在。"
+    },
+    {
+      "where": "skills/internalization/scripts/intake.py:82, 96-111",
+      "problem": "换目录那几秒里断电或被杀：原环境还完整躺在 .old-*，但下次 --install 先删 .old-* 再下载，这次下载要是断网或磁盘不够，原来那份就没了（实测），与注释“原来那份照用”不符。下载阶段被打断则原环境不受影响。",
+      "severity": "小事",
+      "fix": "清场前先看 .old-* 里有没有完整的一份且 root 没有记号，有就先挪回去再装。"
+    },
+    {
+      "where": "skills/internalization/scripts/intake.py:103-111",
+      "problem": "写 lock.sha256 时磁盘满（或正好被 Ctrl-C）：open(x) 已建出空文件，还原时因 root/lock.sha256 存在而跳过旧记号，finally 又把它删了。实测原 .venv 回来了但 tools 报“对不上”，原环境用不了，得重新联网装。",
+      "severity": "小事",
+      "fix": "except 分支里先删掉本次新建的 stamp，再还原旧的。"
+    },
+    {
+      "where": "skills/perception/scripts/sandbox.py:21-25（intake.py install 用它跑 uv sync）",
+      "problem": "人对安装进程发 kill（SIGTERM）停它：except BaseException 不会执行，uv 在独立会话里继续下载和编译。实测父进程死后 4 秒子进程仍在写 .new-*；下次再装会删它正在写的目录。",
+      "severity": "小事",
+      "fix": "install() 里把 SIGTERM、SIGHUP 转成 SystemExit，让现有的 killpg 和清理跑到。"
+    },
+    {
+      "where": "skills/internalization/references/research-library.md:24",
+      "problem": "照做的 worker 被告知在 docs/assets/source-figures/<分组>/ 的 README 登记原图，但各分组目录都没有 README，清单在上一层 source-figures/README.md；worker 会新建一个分组 README，总清单漏登。",
+      "severity": "小事",
+      "fix": "改成在 docs/assets/source-figures/README.md 的“清单”里登记。"
+    }
+  ]
+}

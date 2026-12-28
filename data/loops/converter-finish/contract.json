@@ -1,0 +1,31 @@
+{
+ "name": "converter-finish",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/negentropy",
+ "base_ref": "2d860ad2b131b2d277bfdb537698ad5165f290de",
+ "base": "2d860ad2b131b2d277bfdb537698ad5165f290de",
+ "goal": "转换程序转不出来时说得出原因、不碰原来的文件；--remote 和批量拿到的跟本地单篇一样全；整个搬出这个仓库以后，单测照样全过。",
+ "out_of_scope": "不改 MinerU、docling 这些第三方引擎本身，不加依赖，不改版本号；marker 的图名、docling 图目录复用、auto 同名矢量图互盖、公式位置、MinerU 3.x 的页数和表格不在这次；apps/negentropy-perceives 和 docs/reference/perceives 以外的目录不动；不推送，不合并。",
+ "check": "python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/converter-finish/check.py",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml",
+  "apps/negentropy-perceives/pyproject.toml",
+  "apps/negentropy-perceives/uv.lock"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/converter-mineru/check.py": "190f6c9f0721bc9c96af0373e0ec965db599e5874127b4430c949c4fc8a4b062",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/converter-finish/check.py": "5b4bc8d5b01e23d6d453ce4619ada1d4626e7919c4937e423342ec4e08544bf9"
+ },
+ "rounds": 3,
+ "usd": 40.0,
+ "until": null,
+ "created": "2026-12-27T13:27:07"
+}

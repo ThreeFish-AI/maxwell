@@ -1,0 +1,747 @@
+{
+ "正常 GET /dashboard": {
+  "status": 200,
+  "headers": {
+   "cache-control": "no-cache",
+   "content-length": "166392",
+   "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+   "content-type": "text/html; charset=utf-8"
+  },
+  "bytes": 166392,
+  "body": "sha256:cb0108404e36bde5f7cd9c2c1f69d9d34e55722f2a9c4c73cfbe304974a93dde",
+  "logs": []
+ },
+ "正常 GET /favicon.ico": {
+  "status": 200,
+  "headers": {
+   "content-length": "4286",
+   "content-type": "image/x-icon"
+  },
+  "bytes": 4286,
+  "body": "\u0000\u0000\u0001\u0000\u0001\u0000  \u0000\u0000\u0001\u0000 \u0000�\u0010\u0000\u0000\u0016\u0000\u0000\u0000(\u0000\u0000\u0000 \u0000\u0000\u0000@\u0000\u0000\u0000\u0001\u0000 \u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��'���'���'�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��)���)���)���)���)���)���*���*���*���*���*�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��'���'���'���'�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��)���)���)���)���)���)���*���*���*���*���*�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��'���'���'���'���'�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��)���)���)���)���)���)���*���*���*���*���*�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��'���'���'���'���'���'�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��'���'���'���'���'���'�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��'���'���'���'���'���'�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��'���'���'���'���'���'�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��'���'���'���'���'�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��'���'���'���'�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��&���&���'���'���'�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��&���&���&���&���&���&�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��%���&���&���&���&���&�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��%���%���&���&���&���&�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��%���%���%���%���%���%�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��%���%���%���%���%�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��%���%���%���%�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000��$���$���$�\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+  "logs": []
+ },
+ "正常 GET /favicon.svg": {
+  "status": 200,
+  "headers": {
+   "content-length": "551",
+   "content-type": "image/svg+xml"
+  },
+  "bytes": 551,
+  "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><defs><linearGradient id=\"cpBrand\" gradientUnits=\"userSpaceOnUse\" x1=\"4\" y1=\"4\" x2=\"20\" y2=\"20\"><stop offset=\"0\" stop-color=\"#22d3ee\"/><stop offset=\"1\" stop-color=\"#2dd4bf\"/></linearGradient></defs><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"none\" stroke=\"url(#cpBrand)\" stroke-width=\"0.5\" stroke-opacity=\".55\"/><g fill=\"none\" stroke=\"url(#cpBrand)\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 7l5 5l-5 5\" /><path d=\"M13 17l6 0\" /></g></svg>",
+  "logs": []
+ },
+ "正常 GET /dashboard/": {
+  "status": 200,
+  "headers": {
+   "cache-control": "no-cache",
+   "content-length": "166392",
+   "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+   "content-type": "text/html; charset=utf-8"
+  },
+  "bytes": 166392,
+  "body": "sha256:cb0108404e36bde5f7cd9c2c1f69d9d34e55722f2a9c4c73cfbe304974a93dde",
+  "logs": []
+ },
+ "正常 GET /dashboard.html": {
+  "status": 404,
+  "headers": {
+   "content-length": "22",
+   "content-type": "application/json"
+  },
+  "bytes": 22,
+  "body": "{\"detail\":\"Not Found\"}",
+  "logs": []
+ },
+ "正常 GET /openapi.json": {
+  "status": 200,
+  "headers": {
+   "content-length": "3009",
+   "content-type": "application/json"
+  },
+  "bytes": 3009,
+  "body": "{\"openapi\":\"3.1.0\",\"info\":{\"title\":\"FastAPI\",\"version\":\"0.1.0\"},\"paths\":{\"/api/dashboard/summary\":{\"get\":{\"summary\":\"Dashboard Summary\",\"description\":\"返回 Dashboard 汇总数据（今日 / 所选区间）.\",\"operationId\":\"dashboard_summary_api_dashboard_summary_get\",\"parameters\":[{\"name\":\"days\",\"in\":\"query\",\"required\":false,\"schema\":{\"type\":\"integer\",\"default\":7,\"title\":\"Days\"}}],\"responses\":{\"200\":{\"description\":\"Successful Response\",\"content\":{\"application/json\":{\"schema\":{}}}},\"422\":{\"description\":\"Validation Error\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/HTTPValidationError\"}}}}}}},\"/api/dashboard/timeline\":{\"get\":{\"summary\":\"Dashboard Timeline\",\"description\":\"返回按天分组的时序数据（用于图表绘制）.\",\"operationId\":\"dashboard_timeline_api_dashboard_timeline_get\",\"parameters\":[{\"name\":\"days\",\"in\":\"query\",\"required\":false,\"schema\":{\"type\":\"integer\",\"default\":7,\"title\":\"Days\"}}],\"responses\":{\"200\":{\"description\":\"Successful Response\",\"content\":{\"application/json\":{\"schema\":{}}}},\"422\":{\"description\":\"Validation Error\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/HTTPValidationError\"}}}}}}},\"/api/dashboard/sessions\":{\"get\":{\"summary\":\"Dashboard Sessions\",\"description\":\"返回近期活跃会话聚合数据.\",\"operationId\":\"dashboard_sessions_api_dashboard_sessions_get\",\"parameters\":[{\"name\":\"hours\",\"in\":\"query\",\"required\":false,\"schema\":{\"type\":\"number\",\"default\":24.0,\"title\":\"Hours\"}},{\"name\":\"limit\",\"in\":\"query\",\"required\":false,\"schema\":{\"type\":\"integer\",\"default\":20,\"title\":\"Limit\"}}],\"responses\":{\"200\":{\"description\":\"Successful Response\",\"content\":{\"application/json\":{\"schema\":{}}}},\"422\":{\"description\":\"Validation Error\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/HTTPValidationError\"}}}}}}},\"/api/dashboard/subscriptions\":{\"get\":{\"summary\":\"Dashboard Subscriptions\",\"description\":\"返回三家订阅（Claude/GLM/Antigravity）档位与用量快照.\\n\\n探测按需：供应商闲置不探、有流量按间隔节流；`?force=glm,antigravity`\\n（人工点击刷新）无条件重探指定家。单家失败隔离；服务未装配时返回\\n空列表（200），保证 Overview 整体刷新不被该面板拖垮。\",\"operationId\":\"dashboard_subscriptions_api_dashboard_subscriptions_get\",\"responses\":{\"200\":{\"description\":\"Successful Response\",\"content\":{\"application/json\":{\"schema\":{}}}}}}}},\"components\":{\"schemas\":{\"HTTPValidationError\":{\"properties\":{\"detail\":{\"items\":{\"$ref\":\"#/components/schemas/ValidationError\"},\"type\":\"array\",\"title\":\"Detail\"}},\"type\":\"object\",\"title\":\"HTTPValidationError\"},\"ValidationError\":{\"properties\":{\"loc\":{\"items\":{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"integer\"}]},\"type\":\"array\",\"title\":\"Location\"},\"msg\":{\"type\":\"string\",\"title\":\"Message\"},\"type\":{\"type\":\"string\",\"title\":\"Error Type\"},\"input\":{\"title\":\"Input\"},\"ctx\":{\"type\":\"object\",\"title\":\"Context\"}},\"type\":\"object\",\"required\":[\"loc\",\"msg\",\"type\"],\"title\":\"ValidationError\"}}}}",
+  "logs": []
+ },
+ "正常 GET /api/dashboard/summary": {
+  "status": 200,
+  "headers": {
+   "content-length": "423",
+   "content-type": "application/json"
+  },
+  "bytes": 423,
+  "body": "{\"version\": \"0.6.28\", \"today\": {\"requests\": 5, \"tokens\": {\"input\": 100, \"output\": 27, \"cache_creation\": 5, \"cache_read\": 900}, \"failovers\": 1, \"avg_duration_ms\": 720, \"cost\": \"$1.02 + ¥0.01\"}, \"range\": {\"requests\": 5, \"tokens\": {\"input\": 100, \"output\": 27, \"cache_creation\": 5, \"cache_read\": 900}, \"failovers\": 1, \"avg_duration_ms\": 720, \"cost\": \"$1.02 + ¥0.01\"}, \"failover_stats\": [{\"from\": \"a\", \"to\": \"b\", \"count\": 2}]}",
+  "logs": []
+ },
+ "正常 GET /api/dashboard/summary?days=0": {
+  "status": 200,
+  "headers": {
+   "content-length": "423",
+   "content-type": "application/json"
+  },
+  "bytes": 423,
+  "body": "{\"version\": \"0.6.28\", \"today\": {\"requests\": 5, \"tokens\": {\"input\": 100, \"output\": 27, \"cache_creation\": 5, \"cache_read\": 900}, \"failovers\": 1, \"avg_duration_ms\": 720, \"cost\": \"$1.02 + ¥0.01\"}, \"range\": {\"requests\": 5, \"tokens\": {\"input\": 100, \"output\": 27, \"cache_creation\": 5, \"cache_read\": 900}, \"failovers\": 1, \"avg_duration_ms\": 720, \"cost\": \"$1.02 + ¥0.01\"}, \"failover_stats\": [{\"from\": \"a\", \"to\": \"b\", \"count\": 2}]}",
+  "logs": []
+ },
+ "正常 GET /api/dashboard/summary?days=999": {
+  "status": 200,
+  "headers": {
+   "content-length": "423",
+   "content-type": "application/json"
+  },
+  "bytes": 423,
+  "body": "{\"version\": \"0.6.28\", \"today\": {\"requests\": 5, \"tokens\": {\"input\": 100, \"output\": 27, \"cache_creation\": 5, \"cache_read\": 900}, \"failovers\": 1, \"avg_duration_ms\": 720, \"cost\": \"$1.02 + ¥0.01\"}, \"range\": {\"requests\": 5, \"tokens\": {\"input\": 100, \"output\": 27, \"cache_creation\": 5, \"cache_read\": 900}, \"failovers\": 1, \"avg_duration_ms\": 720, \"cost\": \"$1.02 + ¥0.01\"}, \"failover_stats\": [{\"from\": \"a\", \"to\": \"b\", \"count\": 2}]}",
+  "logs": []
+ },
+ "正常 GET /api/dashboard/summary?days=x": {
+  "status": 422,
+  "headers": {
+   "content-length": "148",
+   "content-type": "application/json"
+  },
+  "bytes": 148,
+  "body": "{\"detail\":[{\"type\":\"int_parsing\",\"loc\":[\"query\",\"days\"],\"msg\":\"Input should be a valid integer, unable to parse string as an integer\",\"input\":\"x\"}]}",
+  "logs": []
+ },
+ "正常 GET /api/dashboard/timeline": {
+  "status": 200,
+  "headers": {
+   "content-length": "859",
+   "content-type": "application/json"
+  },
+  "bytes": 859,
+  "body": "{\"period\": \"day\", \"count\": 7, \"rows\": [{\"date\": \"2026-12-25\", \"vendor\": \"anthropic\", \"model_served\": \"claude-opus\", \"client_category\": \"cc\", \"operation\": null, \"total_requests\": 3, \"total_input\": 100, \"total_output\": 20, \"total_cache_creation\": 5, \"total_cache_read\": 900, \"total_failovers\": 1, \"avg_duration_ms\": 1200.5}, {\"date\": \"2026-12-25\", \"vendor\": \"zhipu\", \"model_served\": \"glm-5\", \"client_category\": \"pi\", \"operation\": null, \"total_requests\": 2, \"total_input\": null, \"total_output\": 7, \"total_cache_creation\": null, \"total_cache_read\": 0, \"total_failovers\": null, \"avg_duration_ms\": null}, {\"date\": \"2026-12-25\", \"vendor\": \"free\", \"model_served\": \"x\", \"client_category\": \"cc\", \"operation\": null, \"total_requests\": 0, \"total_input\": 0, \"total_output\": 0, \"total_cache_creation\": 0, \"total_cache_read\": 0, \"total_failovers\": 0, \"avg_duration_ms\": 50}]}",
+  "logs": []
+ },
+ "正常 GET /api/dashboard/timeline?days=-1": {
+  "status": 200,
+  "headers": {
+   "content-length": "859",
+   "content-type": "application/json"
+  },
+  "bytes": 859,
+  "body": "{\"period\": \"day\", \"count\": 1, \"rows\": [{\"date\": \"2026-12-25\", \"vendor\": \"anthropic\", \"model_served\": \"claude-opus\", \"client_category\": \"cc\", \"operation\": null, \"total_requests\": 3, \"total_input\": 100, \"total_output\": 20, \"total_cache_creation\": 5, \"total_cache_read\": 900, \"total_failovers\": 1, \"avg_duration_ms\": 1200.5}, {\"date\": \"2026-12-25\", \"vendor\": \"zhipu\", \"model_served\": \"glm-5\", \"client_category\": \"pi\", \"operation\": null, \"total_requests\": 2, \"total_input\": null, \"total_output\": 7, \"total_cache_creation\": null, \"total_cache_read\": 0, \"total_failovers\": null, \"avg_duration_ms\": null}, {\"date\": \"2026-12-25\", \"vendor\": \"free\", \"model_served\": \"x\", \"client_category\": \"cc\", \"operation\": null, \"total_requests\": 0, \"total_input\": 0, \"total_output\": 0, \"total_cache_creation\": 0, \"total_cache_read\": 0, \"total_failovers\": 0, \"avg_duration_ms\": 50}]}",
+  "logs": []
+ },
+ "正常 GET /api/dashboard/timeline?days=91": {
+  "status": 200,
+  "headers": {
+   "content-length": "860",
+   "content-type": "application/json"
+  },
+  "bytes": 860,
+  "body": "{\"period\": \"day\", \"count\": 90, \"rows\": [{\"date\": \"2026-12-25\", \"vendor\": \"anthropic\", \"model_served\": \"claude-opus\", \"client_category\": \"cc\", \"operation\": null, \"total_requests\": 3, \"total_input\": 100, \"total_output\": 20, \"total_cache_creation\": 5, \"total_cache_read\": 900, \"total_failovers\": 1, \"avg_duration_ms\": 1200.5}, {\"date\": \"2026-12-25\", \"vendor\": \"zhipu\", \"model_served\": \"glm-5\", \"client_category\": \"pi\", \"operation\": null, \"total_requests\": 2, \"total_input\": null, \"total_output\": 7, \"total_cache_creation\": null, \"total_cache_read\": 0, \"total_failovers\": null, \"avg_duration_ms\": null}, {\"date\": \"2026-12-25\", \"vendor\": \"free\", \"model_served\": \"x\", \"client_category\": \"cc\", \"operation\": null, \"total_requests\": 0, \"total_input\": 0, \"total_output\": 0, \"total_cache_creation\": 0, \"total_cache_read\": 0, \"total_failovers\": 0, \"avg_duration_ms\": 50}]}",
+  "logs": []
+ },
+ "正常 GET /api/dashboard/sessions": {
+  "status": 200,
+  "headers": {
+   "content-length": "243",
+   "content-type": "application/json"
+  },
+  "bytes": 243,
+  "body": "{\"sessions\": [{\"session_key\": \"s1\", \"title\": \"修复 <b>标题</b>\", \"total_tokens\": 12, \"auxiliary\": false}, {\"session_key\": \"s2\", \"title\": \"[Chat Namer] 起名\", \"auxiliary\": false}, {\"session_key\": \"s3\", \"auxiliary\": false}], \"hours\": 24.0}",
+  "logs": []
+ },
+ "正常 GET /api/dashboard/sessions?hours=0&limit=0": {
+  "status": 200,
+  "headers": {
+   "content-length": "242",
+   "content-type": "application/json"
+  },
+  "bytes": 242,
+  "body": "{\"sessions\": [{\"session_key\": \"s1\", \"title\": \"修复 <b>标题</b>\", \"total_tokens\": 12, \"auxiliary\": false}, {\"session_key\": \"s2\", \"title\": \"[Chat Namer] 起名\", \"auxiliary\": false}, {\"session_key\": \"s3\", \"auxiliary\": false}], \"hours\": 1.0}",
+  "logs": []
+ },
+ "正常 GET /api/dashboard/sessions?hours=999&limit=999": {
+  "status": 200,
+  "headers": {
+   "content-length": "244",
+   "content-type": "application/json"
+  },
+  "bytes": 244,
+  "body": "{\"sessions\": [{\"session_key\": \"s1\", \"title\": \"修复 <b>标题</b>\", \"total_tokens\": 12, \"auxiliary\": false}, {\"session_key\": \"s2\", \"title\": \"[Chat Namer] 起名\", \"auxiliary\": false}, {\"session_key\": \"s3\", \"auxiliary\": false}], \"hours\": 168.0}",
+  "logs": []
+ },
+ "正常 GET /api/dashboard/clients": {
+  "status": 401,
+  "headers": {
+   "cache-control": "no-store",
+   "content-length": "32",
+   "content-type": "application/json"
+  },
+  "bytes": 32,
+  "body": "{\"error\":\"admin_token_required\"}",
+  "logs": []
+ },
+ "正常 GET /api/dashboard/subscriptions": {
+  "status": 200,
+  "headers": {
+   "content-length": "50",
+   "content-type": "application/json"
+  },
+  "bytes": 50,
+  "body": "{\"vendors\": [{\"key\": \"glm\", \"plan\": \"专业版\"}]}",
+  "logs": []
+ },
+ "正常 GET /api/dashboard/subscriptions?force=glm": {
+  "status": 200,
+  "headers": {
+   "content-length": "50",
+   "content-type": "application/json"
+  },
+  "bytes": 50,
+  "body": "{\"vendors\": [{\"key\": \"glm\", \"plan\": \"专业版\"}]}",
+  "logs": []
+ },
+ "正常 GET /api/dashboard/subscriptions?force=glm,%20antigravity,evil": {
+  "status": 200,
+  "headers": {
+   "content-length": "50",
+   "content-type": "application/json"
+  },
+  "bytes": 50,
+  "body": "{\"vendors\": [{\"key\": \"glm\", \"plan\": \"专业版\"}]}",
+  "logs": []
+ },
+ "正常 HEAD /dashboard": {
+  "status": 405,
+  "headers": {
+   "allow": "GET",
+   "content-length": "31",
+   "content-type": "application/json"
+  },
+  "bytes": 0,
+  "body": "",
+  "logs": []
+ },
+ "正常 POST /dashboard": {
+  "status": 405,
+  "headers": {
+   "allow": "GET",
+   "content-length": "31",
+   "content-type": "application/json"
+  },
+  "bytes": 31,
+  "body": "{\"detail\":\"Method Not Allowed\"}",
+  "logs": []
+ },
+ "正常 GET /api/dashboard/clients 带令牌": {
+  "status": 200,
+  "headers": {
+   "content-length": "1898",
+   "content-type": "application/json"
+  },
+  "bytes": null,
+  "body": "{\"base_url\": \"http://127.0.0.1:4999\", \"clients\": [{\"category\": \"cc\", \"label\": \"Claude Code\", \"docs_url\": \"https://docs.anthropic.com/en/docs/claude-code\", \"session_attribution\": \"metadata.user_id 内含 session 标识，会话归因完整\", \"artifacts\": {\"env\": {\"language\": \"bash\", \"code\": \"export ANTHROPIC_BASE_URL=\\\"http://127.0.0.1:4999\\\"\", \"hint\": \"写入 ~/.zshrc 或启动 Claude Code 前的 shell 中生效；认证凭证由代理原样透传（OAuth 登录态或 ANTHROPIC_API_KEY 均可），无需额外配置。\"}}, \"file_state\": null}, {\"category\": \"pi\", \"label\": \"PI\", \"docs_url\": \"https://docs.pi.dev/latest/\", \"session_attribution\": \"依赖 models.json compat 开启 x-session-affinity（产物已内置）；未开启时会话退化为内容指纹\", \"artifacts\": {\"env\": {\"language\": \"bash\", \"code\": \"export CODING_PROXY_TOKEN=\\\"coding-proxy\\\"\", \"hint\": \"PI 要求 apiKey 非空才会列出模型；本代理当前不校验该值，任意非空字符串即可（models.json 中以 $CODING_PROXY_TOKEN 插值引用）。\"}, \"models_json\": {\"language\": \"json\", \"code\": \"{\\n  \\\"$schema\\\": \\\"https://pi.dev/schemas/models.schema.json\\\",\\n  \\\"providers\\\": {\\n    \\\"anthropic\\\": {\\n      \\\"baseUrl\\\": \\\"http://127.0.0.1:4999\\\",\\n      \\\"apiKey\\\": \\\"$CODING_PROXY_TOKEN\\\",\\n      \\\"compat\\\": {\\n        \\\"sendSessionAffinityHeaders\\\": true,\\n        \\\"sessionAffinityFormat\\\": \\\"openrouter\\\"\\n      }\\n    }\\n  }\\n}\", \"hint\": \"写入 ~/.pi/agent/models.json（仅覆盖内置 anthropic provider 的三键，其余配置保留；可用下方按钮一键合并写入，写入前自动备份）。注意：若此前在 PI 内 /login 过 Anthropic，auth.json 优先级更高，请先在 PI 中 /logout anthropic。\"}}, \"file_state\": {\"path\": \"<临时目录>/agent/models.json\", \"exists\": false, \"configured\": false, \"current_base_url\": null}}]}",
+  "logs": []
+ },
+ "正常 POST /api/dashboard/clients/pi/setup": {
+  "status": 401,
+  "headers": {
+   "cache-control": "no-store",
+   "content-length": "32",
+   "content-type": "application/json"
+  },
+  "bytes": 32,
+  "body": "{\"error\":\"admin_token_required\"}",
+  "logs": []
+ },
+ "正常 POST /api/dashboard/clients/nope/setup 带令牌": {
+  "status": 404,
+  "headers": {
+   "content-length": "40",
+   "content-type": "application/json"
+  },
+  "bytes": 40,
+  "body": "{\"error\": \"未知客户端类别: nope\"}",
+  "logs": []
+ },
+ "正常 POST /api/dashboard/clients/cc/setup 带令牌": {
+  "status": 400,
+  "headers": {
+   "content-length": "80",
+   "content-type": "application/json"
+  },
+  "bytes": 80,
+  "body": "{\"error\": \"客户端 cc 无文件写入动作（接入产物请手动配置）\"}",
+  "logs": []
+ },
+ "正常 POST /api/dashboard/clients/pi/setup 带令牌": {
+  "status": 200,
+  "headers": {
+   "content-length": "289",
+   "content-type": "application/json"
+  },
+  "bytes": null,
+  "body": "{\"changed\": true, \"path\": \"<临时目录>/agent/models.json\", \"state\": {\"path\": \"<临时目录>/agent/models.json\", \"exists\": true, \"configured\": true, \"current_base_url\": \"http://127.0.0.1:4999\"}}",
+  "logs": []
+ },
+ "正常 传给下层的参数": [
+  [
+   [
+    "usage",
+    {
+     "count": "1",
+     "period": "day"
+    }
+   ],
+   [
+    "usage",
+    {
+     "count": "7",
+     "period": "day"
+    }
+   ],
+   [
+    "failover",
+    {
+     "days": "7"
+    }
+   ],
+   [
+    "usage",
+    {
+     "count": "1",
+     "period": "day"
+    }
+   ],
+   [
+    "usage",
+    {
+     "count": "1",
+     "period": "day"
+    }
+   ],
+   [
+    "failover",
+    {
+     "days": "1"
+    }
+   ],
+   [
+    "usage",
+    {
+     "count": "1",
+     "period": "day"
+    }
+   ],
+   [
+    "usage",
+    {
+     "count": "90",
+     "period": "day"
+    }
+   ],
+   [
+    "failover",
+    {
+     "days": "90"
+    }
+   ],
+   [
+    "usage",
+    {
+     "count": "7",
+     "period": "day"
+    }
+   ],
+   [
+    "usage",
+    {
+     "count": "1",
+     "period": "day"
+    }
+   ],
+   [
+    "usage",
+    {
+     "count": "90",
+     "period": "day"
+    }
+   ],
+   [
+    "sessions",
+    {
+     "hours": "24.0",
+     "limit": "20"
+    }
+   ],
+   [
+    "sessions",
+    {
+     "hours": "1.0",
+     "limit": "1"
+    }
+   ],
+   [
+    "sessions",
+    {
+     "hours": "168.0",
+     "limit": "200"
+    }
+   ]
+  ],
+  [
+   [],
+   [
+    "glm"
+   ],
+   [
+    "antigravity",
+    "glm"
+   ]
+  ]
+ ],
+ "路由表": [
+  [
+   "Route",
+   "/openapi.json",
+   [
+    "GET",
+    "HEAD"
+   ],
+   "openapi",
+   false
+  ],
+  [
+   "Route",
+   "/docs",
+   [
+    "GET",
+    "HEAD"
+   ],
+   "swagger_ui_html",
+   false
+  ],
+  [
+   "Route",
+   "/docs/oauth2-redirect",
+   [
+    "GET",
+    "HEAD"
+   ],
+   "swagger_ui_redirect",
+   false
+  ],
+  [
+   "Route",
+   "/redoc",
+   [
+    "GET",
+    "HEAD"
+   ],
+   "redoc_html",
+   false
+  ],
+  [
+   "Mount",
+   "/static",
+   [],
+   "static",
+   null
+  ],
+  [
+   "APIRoute",
+   "/favicon.ico",
+   [
+    "GET"
+   ],
+   "favicon",
+   false
+  ],
+  [
+   "APIRoute",
+   "/favicon.svg",
+   [
+    "GET"
+   ],
+   "favicon_svg",
+   false
+  ],
+  [
+   "APIRoute",
+   "/dashboard",
+   [
+    "GET"
+   ],
+   "dashboard",
+   false
+  ],
+  [
+   "APIRoute",
+   "/api/dashboard/summary",
+   [
+    "GET"
+   ],
+   "dashboard_summary",
+   true
+  ],
+  [
+   "APIRoute",
+   "/api/dashboard/timeline",
+   [
+    "GET"
+   ],
+   "dashboard_timeline",
+   true
+  ],
+  [
+   "APIRoute",
+   "/api/dashboard/sessions",
+   [
+    "GET"
+   ],
+   "dashboard_sessions",
+   true
+  ],
+  [
+   "APIRoute",
+   "/api/dashboard/clients",
+   [
+    "GET"
+   ],
+   "dashboard_clients",
+   false
+  ],
+  [
+   "APIRoute",
+   "/api/dashboard/clients/{category}/setup",
+   [
+    "POST"
+   ],
+   "dashboard_client_setup",
+   false
+  ],
+  [
+   "APIRoute",
+   "/api/dashboard/subscriptions",
+   [
+    "GET"
+   ],
+   "dashboard_subscriptions",
+   true
+  ]
+ ],
+ "/static 下能公开访问的文件": [
+  "config/config.css",
+  "config/config.js"
+ ],
+ "正常 GET /static/config/config.css": {
+  "status": 200,
+  "headers": {
+   "accept-ranges": "bytes",
+   "cache-control": "no-cache",
+   "content-length": "17353",
+   "content-type": "text/css; charset=utf-8",
+   "etag": "有",
+   "last-modified": "有",
+   "x-content-type-options": "nosniff"
+  },
+  "bytes": 17353,
+  "body": "sha256:a299938fab63d810179a6bf7c5f5a1a045700ed25d43acdd41d2ab2a8adc883e"
+ },
+ "正常 GET /static/config/config.js": {
+  "status": 200,
+  "headers": {
+   "accept-ranges": "bytes",
+   "cache-control": "no-cache",
+   "content-length": "149744",
+   "content-type": "text/javascript; charset=utf-8",
+   "etag": "有",
+   "last-modified": "有",
+   "x-content-type-options": "nosniff"
+  },
+  "bytes": 149744,
+  "body": "sha256:9ce76c322da08cd5404f637a678fa0160e049342318f20c9901c1d9e902b39c3"
+ },
+ "正常 GET /static/dashboard.py": {
+  "status": 404,
+  "headers": {
+   "content-length": "22",
+   "content-type": "application/json"
+  },
+  "bytes": 22,
+  "body": "{\"detail\":\"Not Found\"}"
+ },
+ "正常 GET /static/../dashboard.py": {
+  "status": 404,
+  "headers": {
+   "content-length": "22",
+   "content-type": "application/json"
+  },
+  "bytes": 22,
+  "body": "{\"detail\":\"Not Found\"}"
+ },
+ "没装配 GET /api/dashboard/summary": {
+  "status": 503,
+  "headers": {
+   "content-length": "38",
+   "content-type": "application/json"
+  },
+  "bytes": 38,
+  "body": "{\"error\":\"token_logger not available\"}",
+  "logs": []
+ },
+ "没装配 GET /api/dashboard/timeline": {
+  "status": 503,
+  "headers": {
+   "content-length": "38",
+   "content-type": "application/json"
+  },
+  "bytes": 38,
+  "body": "{\"error\":\"token_logger not available\"}",
+  "logs": []
+ },
+ "没装配 GET /api/dashboard/sessions": {
+  "status": 503,
+  "headers": {
+   "content-length": "38",
+   "content-type": "application/json"
+  },
+  "bytes": 38,
+  "body": "{\"error\":\"token_logger not available\"}",
+  "logs": []
+ },
+ "没装配 GET /api/dashboard/subscriptions": {
+  "status": 200,
+  "headers": {
+   "content-length": "14",
+   "content-type": "application/json"
+  },
+  "bytes": 14,
+  "body": "{\"vendors\":[]}",
+  "logs": []
+ },
+ "没装配 传给下层的参数": [
+  null,
+  null
+ ],
+ "下层出错 GET /api/dashboard/summary": {
+  "status": 500,
+  "headers": {
+   "content-length": "24",
+   "content-type": "application/json"
+  },
+  "bytes": 24,
+  "body": "{\"error\":\"query failed\"}",
+  "logs": [
+   [
+    "ERROR",
+    "dashboard_summary query error: 库读不出来",
+    true
+   ]
+  ]
+ },
+ "下层出错 GET /api/dashboard/timeline": {
+  "status": 500,
+  "headers": {
+   "content-length": "24",
+   "content-type": "application/json"
+  },
+  "bytes": 24,
+  "body": "{\"error\":\"query failed\"}",
+  "logs": [
+   [
+    "ERROR",
+    "dashboard_timeline query error: 库读不出来",
+    true
+   ]
+  ]
+ },
+ "下层出错 GET /api/dashboard/sessions": {
+  "status": 500,
+  "headers": {
+   "content-length": "24",
+   "content-type": "application/json"
+  },
+  "bytes": 24,
+  "body": "{\"error\":\"query failed\"}",
+  "logs": [
+   [
+    "ERROR",
+    "dashboard_sessions query error: 库读不出来",
+    true
+   ]
+  ]
+ },
+ "下层出错 GET /api/dashboard/subscriptions": {
+  "status": 200,
+  "headers": {
+   "content-length": "14",
+   "content-type": "application/json"
+  },
+  "bytes": 14,
+  "body": "{\"vendors\":[]}",
+  "logs": [
+   [
+    "ERROR",
+    "dashboard_subscriptions unexpected error: RuntimeError",
+    false
+   ]
+  ]
+ },
+ "下层出错 传给下层的参数": [
+  [
+   [
+    "usage",
+    {
+     "count": "1",
+     "period": "day"
+    }
+   ],
+   [
+    "usage",
+    {
+     "count": "7",
+     "period": "day"
+    }
+   ],
+   [
+    "sessions",
+    {
+     "hours": "24.0",
+     "limit": "20"
+    }
+   ]
+  ],
+  [
+   []
+  ]
+ ],
+ "没有价格表 GET /api/dashboard/summary": {
+  "status": 200,
+  "headers": {
+   "content-length": "401",
+   "content-type": "application/json"
+  },
+  "bytes": 401,
+  "body": "{\"version\": \"0.6.28\", \"today\": {\"requests\": 5, \"tokens\": {\"input\": 100, \"output\": 27, \"cache_creation\": 5, \"cache_read\": 900}, \"failovers\": 1, \"avg_duration_ms\": 720, \"cost\": \"–\"}, \"range\": {\"requests\": 5, \"tokens\": {\"input\": 100, \"output\": 27, \"cache_creation\": 5, \"cache_read\": 900}, \"failovers\": 1, \"avg_duration_ms\": 720, \"cost\": \"–\"}, \"failover_stats\": [{\"from\": \"a\", \"to\": \"b\", \"count\": 2}]}",
+  "logs": []
+ },
+ "没有价格表 传给下层的参数": [
+  [
+   [
+    "usage",
+    {
+     "count": "1",
+     "period": "day"
+    }
+   ],
+   [
+    "usage",
+    {
+     "count": "7",
+     "period": "day"
+    }
+   ],
+   [
+    "failover",
+    {
+     "days": "7"
+    }
+   ]
+  ],
+  []
+ ]
+}

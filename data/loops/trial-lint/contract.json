@@ -1,0 +1,22 @@
+{
+ "name": "trial-lint",
+ "repo": "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/presets-trial.NjlCGg/quality",
+ "base_ref": "origin/feature/1.x.x",
+ "base": "8d114e93b6332026ee230c3f308ed2b8e1e0cc06",
+ "goal": "`RUF006`、`S110`、`DTZ` 在 `src` 里清零（现在 9 处）",
+ "out_of_scope": "不顺手改别的规则，不改公开接口",
+ "check": "uv run --frozen ruff check --ignore-noqa --select RUF006,S110,DTZ --exclude secrets.py src && uv run --frozen ruff check --exclude secrets.py src && bash /Users/cm.huang/.orca/bots/attention/data/checks/trial-lint/box.sh uv run --frozen pytest -q -o addopts= -m \"not e2e\" --deselect tests/test_copilot.py::test_copilot_stream_421_retries_alternate_base_url",
+ "protect": [
+  "**/conftest.py",
+  ".github/**",
+  ".pre-commit-config.yaml",
+  "pyproject.toml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/trial-lint/box.sh": "2a005f4675bc2270bf059d770c50214d441ce923acd29744b815b194fbb28b93"
+ },
+ "rounds": 3,
+ "usd": 15.0,
+ "until": null,
+ "created": "2026-12-26T23:56:03"
+}

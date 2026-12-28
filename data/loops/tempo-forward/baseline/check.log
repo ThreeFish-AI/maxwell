@@ -1,0 +1,28 @@
+不通过  转发脚本不超过 70 行（现在 322 行）
+不通过  里面没有留下提速的实现
+不通过  --help 跟 vibe-video 那份一样
+        5c5,8
+        < 流水线位置：`pipeline.py tts` 之后、`build/check/render` 之前。
+        ---
+        > `tts` 的产物恒为 1.0× raw take（合成与缓存回收都不感知提速），整集提速是独立的
+        > 后期步骤：本脚本逐句从 tts-store 的 raw take 重算 atempo（保音高）并回写 manifest。
+        > 流水线位置：`tts` 之后、`render` / `check` / `captions` 之前；`tts` 复跑或换 worktree
+        > 会把 1.0× raw 恢复进 public/audio，须在其后重跑本脚本（`--check` 可作渲染前门）。
+        7,8c10
+通过  从别的目录调用，参数、报错和退出码原样转达（1 和 1）
+不通过  没装 vibe-video 时大声退出，说清怎么装
+          1.0× 的 raw 恢复回来，须在 `tts` 后重跑本脚本（`--check` 可作渲染前门）。恢复 1.0× 的
+          前提是 store raw 未被污染：`tts` 对 store 缺档句会把本地（已加速）mp3 按 raw digest 回填
+          入库顶替 raw，故 store 缺档时禁跑非 `--plan` 的 `tts`（`--plan` 命中句不查 store，探测不到）。
+        * 回写 manifest.json 的 durationSec（mutagen 实测），TS 与 Python 两侧 timeline、captions、
+          qa 自动一致；其余字段与排版同 tts.py（indent=1）。
+        * ffmpeg 取 Remotion 自带二进制（`video/node_modules/.bin/remotion ffmpeg`，含 atempo/libmp3lame）。
+        
+        options:
+          -h, --help         show this help message and exit
+          --project PROJECT  集目录（含 video/ 与 pipeline.toml）
+          --check            只读核验，不改任何文件；有问题 exit 1
+          --ffmpeg FFMPEG    覆盖 ffmpeg 可执行路径（缺省用集内 Remotion 自带）
+通过  留下来的单测能过
+通过  系列一致性检查没有 FAIL
+不通过

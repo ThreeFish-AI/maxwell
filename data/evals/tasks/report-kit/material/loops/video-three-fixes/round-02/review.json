@@ -1,0 +1,33 @@
+{
+ "score": 88,
+ "goal_met": true,
+ "evidence": "命令我一条没跑，运行结果依据 round-02/check.log 和 worker/r2 下的 e2e-bad.txt、e2e-lost.txt、sweep-3.txt、sweep-n1.txt、sweep-n2.txt、mut-4.txt，其余是读代码推的。下面的仓库路径都相对 /Users/cm.huang/orca/workspaces/vibe-video/video-three-fixes。目标一达到：check.log 第 1 到 5 行全部通过，含「新建一集，照骨架的锁文件原样装得上」「新建的集类型检查通过」「新建的集打得了包」「两套骨架的锁文件里没有高危以上的漏洞」；assets/video-skeleton/video/pnpm-lock.yaml:792、1195、1332、1350 已是 cross-spawn 7.1.2、source-map-js 1.3.0、ws 8.23.4、zod 4.6.7，tests/test_skeleton.py:418 盯着补丁地板和锁文件一致。目标二达到：scripts/tempo_audio.py:427 先 survey 再动手，264-297 行只读、一次列全；300-353 行只叫人删库里坏的那份、这几句已加速的 mp3 和全部 .tempo；385-413 行整集找不到时没有「删」字，tests/test_tempo_audio.py:684 也断言了。我另外推了库里 .sha 邻档坏、集里 .sha 坏、1.0× 和已加速混着、story 整块重录、照做到一半 tts 中断这几种，没有死循环，照做也不会把已加速的存回库。输出对得上：「5/5 种照做后 --check 通过」「6/6 种照做后 --check 通过」，随机组合 1600 组，mut-4.txt 里 23 种改坏全红。没有坏文件时，提速、跳过、重算、--check 的结果跟改前一样，每句最多多读一次 mp3 头；要重算又不用跑 tts 的坏文件不拦（324 行），不会误报。目标三达到：check.log 第 10 到 16 行七种改坏都红，baseline/check.log 里只有一种会红；用例在 tests/test_tempo_audio.py:218、236、261、300、390、773。照做的用例走真 tts.main()，只把 HTTP 换成桩，不是抄实现；没有 ffmpeg 或是 root 时，相关用例会跳过，Linux 和并行没看出会乱红。多出的 213 行逐段看过，没找到删了目标还能达到的大块。没找到输出、当没测的有两处，都不影响目标：PR 正文 22 行「实测重锁后 ws 退回 8.21.0、zod 退回 4.5.4」，台账 docs/.agents/issue.md:2307「重锁出来和骨架新锁文件逐字节相同」。",
+ "cause": "",
+ "lesson": "报错里叫人跑的核对命令，要先在没修好的状态下跑一遍，确认它真的会报不对；集里 mp3 和 .sha 都在时 tts --plan 不查库、总回 0 句，不能拿来对账。",
+ "issues": [
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-three-fixes/scripts/tempo_audio.py:407",
+   "problem": "集目录改过名、忘设环境变量或素材库真丢了，集里还留着已加速 mp3 的人，会照报错「核对完先跑 tts --plan 对账」。--plan 见集里 mp3 和 .sha 都在就算已缓存、不查库（scripts/tts.py:1514、1570），没修好也回「待合成合计 0 句」。仓库文档又把「零待合成」定为对上账、可以直接跑 tts（references/07-tts-voice.md:54、references/10-final-render.md:88，台账 2323 行也指去 10）。他一跑，整集已加速的 mp3 就被当成 raw 存进库（scripts/tts.py:535、793）。之后 --check 报「偏离 raw」，再照台账 2323 行删掉 .tempo 重跑，1.25 倍速的集就变成 1.5625 倍，--check 还通过。本 PR 自己在 07-tts-voice.md:56 写明 --plan 这时不算数，报错没跟上；tests/test_tempo_audio.py:702 只在修好之后跑 --plan，不修也是 0 句，测不出来。没到必须改，是因为报错的下一步是重跑本脚本，没修好会继续报同一条。",
+   "severity": "要改",
+   "fix": "有已加速 mp3 的那一支改成：核对完直接重跑本脚本，不再报这一条才算对上；tts --plan 这时不查库，没修好也回 0 句，别拿它当准；对上之前别跑 tts。没加过速的那一支保留 --plan。用例在迁移之前也跑一遍 --plan，断言它回 0 句而本脚本仍报错，再断言这一支不叫人拿 --plan 对账。references/10-final-render.md:88 补半句：集里留着已加速 mp3 时，零待合成不算数。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-three-fixes/scripts/tempo_audio.py:347",
+   "problem": "搬素材库时盘满、整集或一大片 raw 变成 0 字节的人（旧盘上那份还好好的）会白删录音。空文件算「坏了」不算「缺了」，「先确认不是找错了地方」那句不出现，报错直接逐句叫他删 raw 和集里已加速的 mp3。照做完，集里原本还能用的配音没了，整集要重录两三个小时，按 references/10-final-render.md:91 还得先等本人点头。只坏一两句时损失小，所以算小事。",
+   "severity": "小事",
+   "fix": "把这句提醒的条件从「有缺的」放宽到 raw 坏了或缺了都说：原库或备份里有好的，先拷回来再重跑本脚本；确实要重录的，先得到本人同意再删。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-three-fixes/scripts/tempo_audio.py:411",
+   "problem": "用默认 edge 草声配音、又在 timing.json 里设了 narrationTempo 的新手，跑本脚本会一直绕在同一条报错里。edge 从不进素材库，必然走到「跑一遍 tts 就会补上」；可 tts --plan 在 edge 下直接报错退出（scripts/tts.py:1226），跑多少遍 tts 也补不上。references/07-tts-voice.md:52 写了 edge 不经本脚本，改前也走不通，所以只算小事。",
+   "severity": "小事",
+   "fix": "public/audio/.engine 以「edge|」开头时单独说一句：edge 不进素材库，语速在合成时用 --rate 调，不用本脚本。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/vibe-video/video-three-fixes/scripts/tempo_audio.py:291",
+   "problem": "磁盘出错把某个 .tempo 弄成乱码的人，提速和 --check 都会看到 UnicodeDecodeError 的一长串 traceback，不带文件名，几十句里是哪句要自己试，正是 I-151 要治的毛病。.sha 乱码已经处理了（195 行），.tempo 漏了，台账「同类问题影响」也没提。改前就这样，概率低。",
+   "severity": "小事",
+   "fix": "291、360、475 三处读标记时加 errors='replace'，乱码就当成对不上的标记，重算时自然盖掉。"
+  }
+ ]
+}

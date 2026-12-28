@@ -1,0 +1,69 @@
+{
+ "score": 80,
+ "goal_met": false,
+ "evidence": "我只读了代码和材料，没有跑命令，失败的来路是顺着代码走的。短文件名都在 /Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/ 下。只转要的页：达到。pdf/engines/mineru.py:520-524 把结束页减一，417-419 和 516-517 两条调用路都用它，349-351 拦住空范围；check.log 第 6、7、24 行「传给 MinerU 前减一」「Python 接口：同样减一」「没带出第 5 页的字」。命令行的图：本地达到，check.log 第 25 行「正文里引用的图都在」；--remote 连另一台机器时没达到，报告自己写着「正文存得下来，图存不下来」。MCP 的图：parse_pdf_to_markdown 达到，ops/pdf.py:51-84 按正文引用先后排，check.log 第 13 到 16 行都通过；parse_pdfs_to_markdown 的正文和图仍是空的，已列给主人，没扣分。第 1 件：只做到一部分。文件不存在、空页码范围（本地、--remote、不给 -o）都走 cli/commands/parse_pdf.py:241-249，退出码 1、说得出原因、原文件和 images/ 不动，check.log 第 4、8、9、10 行通过；引擎没装也一样，但只是读代码（pdf/_engine_dispatch.py:100-107）；远程回的东西解析不出来时退出码 1、原文件不动，打的是 traceback。没做到的有两条：点名 mineru 转到一半失败，退出码和原文件都对，说出来的原因却是「Unknown extraction error」（pdf/processor.py:451-456）；正文是空串时照样把原文件写空、退出码 0（cli/commands/parse_pdf.py:257-258）。第 2 件：达到，parse_pdf.py:224 取 structured_content，check.log 第 19 行「存下来的是正文」。第 3 件：达到，ops/pdf.py:346 看的是真正转换的引擎，check.log 第 11 行通过，auto 降级到 docling 也不交。第 4 件：大体达到。三条约定写在 models.py:116-124，客户端从 outputSchema 看得到；marker 写在 tools/pdf.py:54-55、215-216、命令行帮助和使用手册 759 行；样例怎么造写进了 I-280 的「验证」。说过头的有三处：CHANGELOG.md:12「说清原因」、CHANGELOG.md:11「命令行存图不受影响」、I-280「图不受影响」。报告里「34 处逐个退掉」「136 项全过」「2069 过，3 败」找不到输出，按没测算；对得上的只有 check.log 里的 85 项。",
+ "cause": "命令行判断失败只看 result.success，而它两头都不准：点名的引擎失败时，真原因在 _engine_dispatch.py:138-142 只写进日志、返回 None，到 processor.py:454 就成了 Unknown extraction error；转出空正文时它又是 True，原文件照样被写空。",
+ "lesson": "验失败要让被点名的引擎真失败一次（退出码非 0、超时、页码超出页数、空白页），再看最后那句话和原文件；只拿空页码范围和文件不存在去试，碰不到引擎那一层。",
+ "issues": [
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/pdf/_engine_dispatch.py:138-142",
+   "problem": "点名 mineru 的人，在 MinerU 真失败时看不到原因。比如 15 页的 PDF 写成 --page-start 15 --page-end 16，MinerU 自己会报「Requested page range is empty for PDF」，但 convert() 只把它写进日志、返回 None，这里也返回 None。process_pdf 接着白跑一遍图表公式提取（processor.py:426-434，装了 docling 时是拿整本 PDF 跑公式模型），最后命令行打的是「转换失败，没有写 x.md：Unknown extraction error」（processor.py:451-456）。超过 600 秒、模型起不来、那一页是空白，也都落到这一句。本地还能从前面的 stderr 日志里翻到真原因，--remote 和 MCP 客户端完全看不到。测试和验收的失败用例只有空页码范围、文件不存在和假的 success=false，没碰到这条路。",
+   "severity": "必须改",
+   "fix": "method == desc.name 时不返回 None，返回 success 为 False、带原因的字典：processor.py:417-418 已经会直接交回去，后面的提取也就不跑了。原因要从 MinerUEngine 带出来：stderr 末尾、超时、没有 content_list.json、正文为空。加一条测试：假 mineru 命令往 stderr 写一句话再退出 1，本地与 --remote 都要在最后那句里看到它。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py:257-258",
+   "problem": "用 pymupdf 或 pypdf、页码整个超出页数的人（同样是 15 页的 PDF 写成 --page-start 15 --page-end 16）：processor.py:670-678 一页都不转，仍回 success=True、正文是空串。命令行只看 success，于是把 -o 指的文件写空，打「Output saved」，退出码 0，原来的内容没了，正是第 1 件要堵的损失。装了 docling 且 PDF 有公式时，写进去的是整本 PDF 的公式，也不是要的那页。点名 mineru 配 --pdf-format text 正文为空，这件已列给主人、没扣分，但它也会走到这里把原文件写空。",
+   "severity": "必须改",
+   "fix": "两处都改。pymupdf、pypdf 算出来一页都没有时回 success=False，原因写明页码超出页数、共几页（processor.py:670-672、882-884）。命令行再兜一层：正文去掉空白后为空也按失败处理，退出码 1，不写文件、不搬图。各加一条测试，命令行那条本地与 --remote 都跑。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py:97-114",
+   "problem": "用 --remote 连另一台机器的人：image_path 是那台机器上的路径，本机找不到，一张图都不落盘，正文里的图全是死链，只多一行黄字，结尾照样是「Output saved」、退出码 0。报告里承认了，CHANGELOG.md:10、13 和 I-280 都没写。反过来，远程给的 image_path 和 enhanced_assets.output_directory 会直接当本机路径去读（72、101-104 行），路径碰巧对上或对方乱写时，会把本机别处的图抄进 images/。",
+   "severity": "要改",
+   "fix": "趁连接还开着，按 resource_uri 把图读回来写进 images/，--remote 时不读对方给的本机路径。这一轮不做的话，在 CHANGELOG、I-280 和 --remote 的帮助里写明：服务在别的机器上时图存不下来。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/CHANGELOG.md:11",
+   "problem": "「命令行存图不受影响」不成立。用 docling 把两份 PDF 转进同一个文件夹的人（-o out/a.md、-o out/b.md）：docling 的图名只有页码和序号（pdf/engines/docling.py:817，如 img_p0_0.png），命令行直接往 out/images/ 里抄、不看有没有同名（parse_pdf.py:120），后一份会盖掉前一份，a.md 里显示的就成了 b 的图。这个行为早就有，但照这句话放心转的人会中招。默认的 auto 也会：fig_p1_1.png 这类矢量图，两份 PDF 不同名、只要存到同一个文件夹就撞，已列给主人的只有同名那种。",
+   "severity": "要改",
+   "fix": "改成：命令行每次是新进程，引擎那边不会互相盖；但 docling、marker、auto 的图名会重复，几份 PDF 不要存到同一个文件夹；mineru 用哈希名，不受影响。要根治就在抄图时给同名不同内容的图改名，并同步改正文引用，单独开一件。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/docs/.agents/issue.md:6103",
+   "problem": "「同类问题影响」第 1 点说主应用走 auto「图不受影响」，跟这次写进 models.py:122 的「次序不保证与正文一致」对不上。主应用按次序给图改名（/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy/src/negentropy/knowledge/ingestion/extraction.py:795-796），而 auto 的清单把正文没引用的图也列在中间：pipeline/convenience.py:347-377 全收，markdown/image_ref_normalizer.py:204-214 却把判为重复碎片的图不放进正文。碰上这种 PDF，后面的图就错位，读者看到的是别的图。主人照这句话会以为主应用不用管。这条是读代码得出的，没有实跑。",
+   "severity": "要改",
+   "fix": "改成「auto 填了 image_assets，但次序不保证，主应用按次序命名，可能贴错图」，并单独列给主人。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/models.py:120-123",
+   "problem": "照说明写客户端的人会碰到两处对不上。一是引用的图一个文件都没有时，ops/pdf.py:79-80 直接回 None，没有占位，客户端分不清是没有图还是图全丢了。二是 auto 的 pipeline 走不通、降级到 mineru 时，清单会带占位，说明却写 auto「不留占位」，照这句省掉判空的客户端会拿空地址去读。",
+   "severity": "小事",
+   "fix": "说明改成按真正转换的引擎算，auto 降级到 mineru 时同 mineru；再补一句引用的图全都没有文件时为 None，或者让这种情况也回占位。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/CHANGELOG.md:11",
+   "problem": "同一行说经 MCP 点名 mineru 时「图也交得到客户端了」「每张都能按 resource_uri 读到」，没说只限 parse_pdf_to_markdown。用批量工具的人照着升级，拿到的 image_assets 仍是 None；占位项的地址也是空的，读不到。",
+   "severity": "小事",
+   "fix": "写明只限单篇工具、批量入口还不行；「每张」改成「有文件的每张」。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/docs/.agents/issue.md:6101",
+   "problem": "照「验证」重做的人：three.pdf 画了 1 张柱状图、3 个图标、1 个圆章，共 5 张，后面只说「引用 3 张」「交出 3 张」，没说是哪 3 张、另外 2 张为什么正文没引用。重做出来数目不同时，分不清是样例画得不一样还是又丢了图。",
+   "severity": "小事",
+   "fix": "写明引用的是哪 3 张、另外 2 张去了哪里，或者把造样例的脚本贴进去。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py:224",
+   "problem": "--remote 连得上、但对方没回结构化结果，或 -m 写错被远程拒绝时：退出码 1、原文件不动，但打出来的是一长串 traceback，原因埋在最后；同样写错 -m，本地只打一句「Method must be one of」。",
+   "severity": "小事",
+   "fix": "接住 ValidationError 和 NegentropyPerceivesToolError，打一句远程没有回可用的结果和原因，再退出 1。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/negentropy/converter-mineru/apps/negentropy-perceives/src/negentropy/perceives/cli/commands/parse_pdf.py:131-133",
+   "problem": "想点名 mineru 的人看 parse-pdf --help：--method 只列了 auto|docling|pymupdf|pypdf，没有 mineru、marker、smart，会以为命令行点不了；这次给页码写的帮助又提到 marker，前后对不上。",
+   "severity": "小事",
+   "fix": "把 mineru、marker、smart 补进这一行。"
+  }
+ ]
+}

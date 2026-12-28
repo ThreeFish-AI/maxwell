@@ -1,0 +1,39 @@
+{
+ "score": 82,
+ "goal_met": false,
+ "evidence": "只读了代码、差异和日志，测试、探针、ruff 都没重跑。docs/、tests/ 开头的路径从 /Users/cm.huang/orca/workspaces/coding-proxy/cp-defects 算，其余从它下面的 src/coding/proxy/ 算。\n\n11 个缺陷逐个核过，都改在根因上：\n1）vendors/antigravity.py:500-503、550-553，每个请求自己算模型往下传；vendors/copilot.py:592-615、741-770，每个请求一份 resolution。剩下读 _last_* 的只有诊断接口。\n2）routing/executor.py:1117-1118，发出第一块非空数据后就不再换家；RemoteProtocolError 走 1225-1231，也会抛出。\n3）native_api/extractors/openai.py:58-60、128-130，native_api/extractors/gemini.py:43-45，native_api/usage_registry.py:145-155，antigravity_gateway/envelope.py:245-248、343，routing/usage_parser.py:239-242、276，streaming/anthropic_compat.py:130-149。\n4）routing/executor.py:455-457、1653，routing/error_classifier.py:90-94，model/vendor.py:65-66。\n5）routing/executor.py:1323，model/vendor.py:108-124。\n6）config/service.py:290-300，config/vendors.py:29-36。\n7）config/server.py:19-22、62-66，config/service.py:405-413。\n8）vendors/base.py:350。\n9）routing/executor.py:1279、1487-1491。\n10）config/loader.py:133-136。\n11）server/routes.py:275-296、582-583。\n\n你点名的重点：\n缓存：Anthropic 口径没被多减，Copilot 流式没减第二次，全部命中和后一帧不带缓存两种顺序都对。\n已发出的标志：空块不算，message_start 算，心跳也算。上游只发过 ping 就断时不再换下一家，改之前会换；这和 docs/guide/api-reference.md:153 写的一致，也没证据说哪家会在 message_start 之前发心跳，不算问题。每次失败只记一次熔断。\n最后一次错误：成功当场返回，不会再抛前面某家的错误；响应体都已读完，没有漏关的连接。\n测试：旧测试只改了点名的 9 条，没有跳过、改松或写死返回值；禁改的文件没碰。\n并发：resolution、is_last、last_error、_input_total_tokens 都是每个请求自己的。\n提交：reflog 里是 11 个修复提交加 1 个登记提交，没有 amend 和 rebase。\n\n日志原句：「通过  探针：缺陷全改对了（2 秒）」「通过  ruff 检查和格式」「通过  全量测试：2764 条过，不少于 2565」「通过  原来的测试：2545 条照旧过，除了那 9 条旧数一条没红」「通过  新加和改过的测试，放到没修的代码上红 140 条，不少于 20（9 条旧数加每个缺陷至少一条）」。\n\n一处取舍，不算问题：coding-proxy config import 不走新加的保存校验（config/service.py:1119-1153），YAML 里写 0 能存进去、按 default 跑，写 50 就按 50 跑。\n\n没核到：\n「逐个提交单独检出都是绿的」只有 worker 自述，没有输出，当没测。\n没连过真实上游，worker 也写明全是 MockTransport。\n验收脚本跳过了那条会联网的 421 测试（/Users/cm.huang/.orca/bots/attention/data/checks/coding-proxy/check.sh:5、13），日志的 2764 比 worker 自己跑的 2765 少一条，应该就是它；这条过没过只有他的说法。",
+ "cause": "11 个复现过的缺陷都修好了，没达到的是「同类写法一起修」：第 3 条只改了任务清单点名的位置，没把「没有 input_tokens 就拿 prompt_tokens 当输入」这个写法在全仓再搜一遍，供应商基类的非流式和 usage_parser 的 message_start 分支漏了，报告里也没列。",
+ "lesson": "改用量口径前，先在 src 里搜出每一处读 prompt_tokens、cache_read_input_tokens 和整个 usage 的地方，流式、非流式逐个对，改不改都写进报告。",
+ "issues": [
+  {
+   "where": "/Users/cm.huang/orca/workspaces/coding-proxy/cp-defects/src/coding/proxy/vendors/base.py:453",
+   "problem": "缓存算两遍的写法漏了两处。anthropic、zhipu、minimax、kimi、doubao、xiaomi、alibaba 的非流式请求都走这里：上游用量没有 input_tokens 时，直接拿 prompt_tokens 当输入，又另记一份缓存。例：上游回 200，usage 是 {\"prompt_tokens\":120,\"completion_tokens\":30,\"cache_read_input_tokens\":40}，非流式记成输入 120、缓存 40；同样的数走流式记成 80 和 40（tests/test_parse_usage.py:150-163 钉着）。看板和费用会偏高；第 5 条修好以后，配额窗口也会多算（190，本该 150）。另一处是 routing/usage_parser.py:199 的 message_start 分支。源码里读 prompt_tokens 的地方我逐个看过，没减又另记缓存的只剩这两处。推断：没找到哪家真实上游的非流式会这样回；测试样本里 zhipu 非流式回的是 input_tokens，流式回过 prompt_tokens。",
+   "severity": "要改",
+   "fix": "没有 input_tokens 时用 uncached_input_tokens(prompt_tokens, cache_read_input_tokens)。usage_parser.py:199 先写缓存，没有 input_tokens 时走 set_uncached_input，和同文件 239-242 行一样。两处各补一条用例，非流式那条从 /v1/messages 进。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/coding-proxy/cp-defects/src/coding/proxy/vendors/base.py:448",
+   "problem": "上游回 200 但 \"usage\" 是 null 时，这一行拿到 None，接着 .get 抛 AttributeError。上游其实已经答完，首家却记一次失败，请求又发给第二家；只配了一家的人收到 500「内部错误: AttributeError」。第 5 条只兜住了用量里单个字段是 null。Copilot 非流式也有一处：convert/openai_to_anthropic.py:66，prompt_tokens_details 是 {\"cached_tokens\": null} 时，78-80 行的减法抛 TypeError。两处改之前就有，worker 的报告没列。推断：流式里真出过 \"usage\": null（docs/.agents/issue.md:230 的 I-005），非流式没找到记录。",
+   "severity": "要改",
+   "fix": "base.py:448 取出来不是 dict 就当 {}；openai_to_anthropic.py:66 取出的缓存数末尾加 or 0（任务说明写这段不用动，指的是已经减过缓存）。各补一条用例。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/coding-proxy/cp-defects/src/coding/proxy/config/service.py:509",
+   "problem": "旧 YAML 里写 level: info 的人升级以后，Config 页和 GET /api/config 还显示 info，服务其实按 INFO 跑。这一行是这轮新加的，但执行时 values 里还没有 logging（91-100 行的 EDITABLE_SECTIONS 不含它），取到 None，什么也没做；512-519 行又拿存着的原值盖上去。这个字段在页面上只读，只影响显示。tests/test_config_service.py:1240-1244 只查了新保存的值，所以没红。",
+   "severity": "小事",
+   "fix": "把这一行挪到 512-519 行的循环后面，对 values[\"logging\"] 调一次；补一条存量是小写的断言。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/coding-proxy/cp-defects/docs/arch/routing.md:95",
+   "problem": "拿证据表核 Copilot 账的人会被这句新写的话带偏。它说原始用量保持上游原样，可 Copilot 流式的证据取自转换后的事件，上游总数 100、缓存 60，存下来的输入是 40；非流式也是用净值重拼的（routing/usage_recorder.py:178-185）。",
+   "severity": "小事",
+   "fix": "补一句：Copilot 的证据取自转换后的用量，输入是净值，加上缓存读才是上游总数。"
+  },
+  {
+   "where": "/Users/cm.huang/orca/workspaces/coding-proxy/cp-defects/docs/framework.md:263",
+   "problem": "行为变了，几处说明没跟上。照文档理解的人会以为流式中途还会换家：263 行说故障转移时从下一个 tier 重新开始流式传输，没说只在一个字没发时才会；278 行讲非流式成功，没提现在也清零失败次数、进配额窗口。照注释加新端点的人会把缓存算两遍抄回来：native_api/usage_registry.py:47 的示例仍直接拿 prompt_tokens 当输入，native_api/extractors/openai.py:6 和 gemini.py:5 的字段映射也没提要减缓存。",
+   "severity": "小事",
+   "fix": "这五处各按现在的行为改一句，示例里改用 uncached_input_tokens。"
+  }
+ ]
+}

@@ -1,0 +1,202 @@
+{
+ "pub": {
+  "id": "73e59193-f02e-4f78-9efc-c5a9d8219a19",
+  "slug": "wiki",
+  "version": 81
+ },
+ "dirs": [
+  {
+   "path": "harness-engineering",
+   "label": "Harness Engineering",
+   "position": 1000
+  },
+  {
+   "path": "harness-engineering/paper",
+   "label": "Paper",
+   "position": 1000
+  },
+  {
+   "path": "harness-engineering/blog",
+   "label": "Blog",
+   "position": 2000
+  }
+ ],
+ "docs": [
+  {
+   "path": "harness-engineering/paper/attention-is-all-you-need-pdf",
+   "corpus": "attention-is-all-you-need",
+   "title": "Attention Is All You Need",
+   "position": 250,
+   "document_id": "b7a03660-afc5-40dc-8ef3-8bdea223428e",
+   "entry_id": "c311e5eb-93c0-49f3-8696-6eba74e989f6",
+   "published_at": "2026-06-05"
+  },
+  {
+   "path": "harness-engineering/paper/agentic-design-patterns-pdf",
+   "corpus": "agentic-design-patterns",
+   "title": "Agentic Design Patterns",
+   "position": 500,
+   "document_id": "53224706-18b0-4eca-bb90-26b4a9c76876",
+   "entry_id": "bcdcddc8-d03d-4014-b382-6e846a923d16",
+   "published_at": "2026-05-28"
+  },
+  {
+   "path": "harness-engineering/paper/agent-harness-engineerin-pdf",
+   "corpus": "agent-harness-engineering-survey",
+   "title": "Agent Harness Engineering: A Survey",
+   "position": 750,
+   "document_id": "5e927c6d-d50b-4173-8892-749902990114",
+   "entry_id": "320aac9c-100e-4ed7-a38c-3efc34282c1a",
+   "published_at": "2026-05-26"
+  },
+  {
+   "path": "harness-engineering/paper/2605-18747v1-pdf",
+   "corpus": "code-as-agent-harness",
+   "title": "Code as Agent Harness",
+   "position": 812,
+   "document_id": "c9f80764-bb55-4c10-a709-29f394f01a39",
+   "entry_id": "501e0ae9-2394-401b-bae0-514e43ff6d0b",
+   "published_at": "2026-06-05"
+  },
+  {
+   "path": "harness-engineering/paper/agentic-ai-a-comprehensive-survey-of-architectures-applications-and-future-directions-pdf",
+   "corpus": "agentic-ai-survey-architectures",
+   "title": "Agentic AI: a comprehensive survey of architectures, applications, and future directions",
+   "position": 875,
+   "document_id": "616e60d5-622f-4d8c-b944-7577487e7746",
+   "entry_id": "ec4a9643-11e3-49e6-9d79-891c88426c81",
+   "published_at": "2026-05-28"
+  },
+  {
+   "path": "harness-engineering/paper/context-engineering-2-0-the-context-of-context-engineering-pdf",
+   "corpus": "context-engineering-2",
+   "title": "Context Engineering 2.0: The Context of Context Engineering",
+   "position": 1000,
+   "document_id": "013c5ebc-51b8-4a54-8e52-17241fdb67ed",
+   "entry_id": "442449d9-def2-4540-b1ac-00b4c78b2b0f",
+   "published_at": "2026-05-25"
+  },
+  {
+   "path": "harness-engineering/paper/llm-oriented-information-retrieval-a-denoising-first-perspective-pdf",
+   "corpus": "llm-oriented-ir-denoising",
+   "title": "LLM-Oriented Information Retrieval A Denoising-First Perspective",
+   "position": 2000,
+   "document_id": "387cc29b-c08f-49a1-9fc1-995b2782c92b",
+   "entry_id": "735191e4-7ce8-4c90-bea9-1bc397da47cd",
+   "published_at": "2026-06-10"
+  },
+  {
+   "path": "harness-engineering/paper/2606-09498v1-pdf",
+   "corpus": "self-harness",
+   "title": "Self-Harness: Harnesses That Improve Themselves",
+   "position": 2500,
+   "document_id": "666ea2ee-e817-46e5-9145-f6b6f94bd365",
+   "entry_id": "9c7233f5-d631-4643-92d0-446916b562eb",
+   "published_at": "2026-06-22",
+   "source_url": "https://arxiv.org/abs/2606.09498",
+   "author_name": "Laboratory {zhanghangfan,zhangshao,hushuyue}@pjlab.org.cn"
+  },
+  {
+   "path": "harness-engineering/paper/2605-29548v2-pdf",
+   "corpus": "why-larger-models-learn-more",
+   "title": "Why Larger Models Learn More: Effects of Capacity, Interference, and Rare-Task Retention",
+   "position": 3500,
+   "document_id": "e669a5ea-c9ec-4fca-8435-aec02fda66a8",
+   "entry_id": "cbedd36f-3a29-4088-a384-cbaa26f4897b",
+   "published_at": "2026-06-22"
+  },
+  {
+   "path": "harness-engineering/paper/2603-05344v3-pdf",
+   "corpus": "building-ai-coding-agents-terminal",
+   "title": "Building Effective AI Coding Agents for the Terminal: Scaffolding, Harness, Context Engineering, and Lessons Learned",
+   "position": 4500,
+   "document_id": "4a43aba4-4aa8-4209-83e6-cbc2778fa169",
+   "entry_id": "f37624f2-b563-4a8c-9085-97bf18d83cf2",
+   "published_at": "2026-06-28",
+   "source_url": "https://arxiv.org/abs/2603.05344",
+   "author_name": "Nghi D. Q. Bui",
+   "author_url": "https://github.com/opendev-to"
+  },
+  {
+   "path": "harness-engineering/paper/loop-engineering-ieee-pdf",
+   "corpus": "loop-engineering-ieee",
+   "title": "Loop Engineering IEEE",
+   "position": 5500,
+   "document_id": "6c2b64bf-ab44-4f25-be4a-df53e54e65f6",
+   "entry_id": "71eab563-7f5a-4069-8f7a-7086bfa6b58c",
+   "published_at": "2026-06-28"
+  },
+  {
+   "path": "harness-engineering/paper/knowledge-graphs-introduction-history-and-perspectives-pdf",
+   "corpus": "knowledge-graphs-intro-history",
+   "title": "Knowledge graphs: Introduction, history, and perspectives",
+   "position": 6500,
+   "document_id": "e154795a-e663-47bd-b67c-59507cfb4dc3",
+   "entry_id": "e094aa8d-9fc2-4797-8f50-51bde7dc42e0",
+   "published_at": "2026-06-28"
+  },
+  {
+   "path": "harness-engineering/paper/self-improving-agents-in-the-era-of-experience-a-survey-of-self-to-meta-evolution-pdf",
+   "corpus": "self-improving-agents-era-of-experience",
+   "title": "Self-Improving Agents in the Era of Experience: A Survey of Self-to Meta-Evolution",
+   "position": 7500,
+   "document_id": "9045a031-4a52-4992-b0ae-285dc76dac1a",
+   "entry_id": "ac6a9b45-f6da-4d03-b10f-eaba2da6e1c3",
+   "published_at": "2026-07-02"
+  },
+  {
+   "path": "harness-engineering/paper/skillopt-lite-better-and-faster-agent-self-evolution-via-one-line-of-vibe-pdf",
+   "corpus": "skillopt-lite",
+   "title": "SkillOpt-Lite: Better and Faster Agent Self-evolution via One Line of Vibe",
+   "position": 8500,
+   "document_id": "1011792b-36df-42be-a92d-f39ce8513548",
+   "entry_id": "a371ab72-e413-4695-bf64-71fde9014612",
+   "published_at": "2026-07-20"
+  },
+  {
+   "path": "harness-engineering/paper/ai-agent-v1-1-pdf",
+   "corpus": "understanding-ai-agent-li-bojie",
+   "title": "深入理解 AI Agent：设计原理与工程实践",
+   "position": 9500,
+   "document_id": "55bc947a-c40f-4a81-9d2b-ef601be2d9eb",
+   "entry_id": "a532a8dd-324d-496e-a490-6456191fc8fb",
+   "published_at": "2026-07-20"
+  },
+  {
+   "path": "harness-engineering/blog/running-an-ai-native-engineering-org-md",
+   "corpus": "running-an-ai-native-engineering-org",
+   "title": "Running an AI-native engineering org | Claude",
+   "position": 500,
+   "document_id": "3f755ff7-8876-4626-80c5-f2a6d387552d",
+   "entry_id": "d574e58b-8311-4b02-9a91-4f353b0b2cb8",
+   "published_at": "2026-06-04"
+  },
+  {
+   "path": "harness-engineering/blog/harness-design-long-running-apps-md",
+   "corpus": "harness-design-long-running-apps",
+   "title": "Harness design for long-running application development",
+   "position": 1000,
+   "document_id": "95cef937-f30a-4401-a3ff-b781e8790fc1",
+   "entry_id": "7f3b1be1-8760-45e6-9ecc-ac2cfef1669f",
+   "published_at": "2026-04-26"
+  },
+  {
+   "path": "harness-engineering/blog/effective-harnesses-for-long-running-agents-md",
+   "corpus": "effective-harnesses-long-running-agents",
+   "title": "Effective harnesses for long-running agents",
+   "position": 2000,
+   "document_id": "af9b82d3-4940-45dd-a25e-1d1c741dd117",
+   "entry_id": "1bc46397-08bd-414d-9dcd-b62b20cc097a",
+   "published_at": "2026-05-19"
+  },
+  {
+   "path": "harness-engineering/blog/introducing-dynamic-workflows-in-claude-code-md",
+   "corpus": "dynamic-workflows-claude-code",
+   "title": "Introducing dynamic workflows | Claude",
+   "position": 3000,
+   "document_id": "246eac3e-18dc-43a8-b589-e6a7a76cf8c9",
+   "entry_id": "c6af390e-bd9e-43d4-84a7-1d59b229e8f6",
+   "published_at": "2026-06-05"
+  }
+ ]
+}

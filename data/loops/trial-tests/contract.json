@@ -1,0 +1,29 @@
+{
+ "name": "trial-tests",
+ "repo": "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/presets-trial.NjlCGg/tests",
+ "base_ref": "origin/feature/1.x.x",
+ "base": "8d114e93b6332026ee230c3f308ed2b8e1e0cc06",
+ "goal": "`src/coding/proxy/routing/executor.py` 的这 6 个行为被改坏时，测试会变红：(1) 流式请求收到「额度用完」的 429 或 403，配额守卫要切到已超额；(2) 非流式请求也一样；(3) 流式成功后，缓存读和缓存写的 token 也要计入配额用量；(4) 流式请求断线、超时或连不上，要计入熔断，到次数就不再打这一家；(5) 流式请求的消息结构本身有错时，停在这一家，不转给下一家；(6) 前面的家失败、最后一家又被跳过时，流式请求抛出的是真实的上游错误，不是「无可用供应商」。测试写进 `tests/test_router_executor.py`、`tests/test_router_chain.py`，或新建 `tests/test_router_*.py`",
+ "out_of_scope": "不改源码；源码本身有错就停下来报，不写测试迁就它。不改、不删已有的断言",
+ "check": "bash /Users/cm.huang/.orca/bots/attention/data/checks/trial-tests/mutants.sh",
+ "protect": [
+  "**/conftest.py",
+  ".github/**",
+  ".pre-commit-config.yaml",
+  "src"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/trial-tests/box.sh": "2a005f4675bc2270bf059d770c50214d441ce923acd29744b815b194fbb28b93",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/trial-tests/mutants/message-cap.patch": "edc8814d66283d9740e79b21ec5cc792def1d4ed254555750772c839b1e9d250",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/trial-tests/mutants/stream-cap.patch": "14fa0163e7ee0fbda6cd11747b88daa653df9a100a6a7394c58d71f3ff2468e8",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/trial-tests/mutants/stream-last-error.patch": "9e47a35c15cd9a6cdfb1dd9cae7d5370943674f21dc3259a9a6ca0a244b3a2e9",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/trial-tests/mutants/stream-net-breaker.patch": "b86b2f4be1f9afd6447f702e3d7f8b87afc99e0b7d2197a48e558c2bb21ba287",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/trial-tests/mutants/stream-structural.patch": "6b4fc48569f3728d59f3203e61469a9775152259af7832ab0527a0ca20bee92b",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/trial-tests/mutants/stream-usage-cache.patch": "f95fd61a990d8a900ba1fe81dfdb14dfc7582fca32eac39e0c3faf60f1631451",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/trial-tests/mutants.sh": "9b5994d30345879e1ea1d6742e0675333208aba6731d32e77251103a752b480a"
+ },
+ "rounds": 3,
+ "usd": 15.0,
+ "until": null,
+ "created": "2026-12-26T23:56:03"
+}

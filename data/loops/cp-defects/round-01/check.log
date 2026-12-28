@@ -1,0 +1,65 @@
+通过  探针：缺陷全改对了（2 秒）
+通过  ruff 检查和格式
+通过  全量测试：2764 条过，不少于 2565
+通过  原来的测试：2545 条照旧过，除了那 9 条旧数一条没红
+通过  新加和改过的测试，放到没修的代码上红 140 条，不少于 20（9 条旧数加每个缺陷至少一条）
+ERROR    coding.proxy.config.importer:importer.py:699 配置导入未通过等价校验，字段: ['<import>']
+FAILED tests/test_antigravity.py::test_concurrent_requests_keep_their_own_model[message-gla]
+FAILED tests/test_antigravity.py::test_concurrent_requests_keep_their_own_model[message-v1internal]
+FAILED tests/test_antigravity.py::test_concurrent_requests_keep_their_own_model[stream-gla]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[server]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[primary]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[copilot]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[antigravity]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[fallback]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[circuit_breaker]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[copilot_circuit_breaker]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[antigravity_circuit_breaker]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[failover]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[model_mapping]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[quota_guard]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[copilot_quota_guard]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[antigravity_quota_guard]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[auth]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[database]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[logging]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[pricing]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[vendors]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[native_api]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[antigravity_gateway]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[session_policies]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[anthropic]
+FAILED tests/test_config_loader.py::test_blank_top_level_field_means_not_written[zhipu]
+FAILED tests/test_config_loader.py::test_blank_field_keeps_its_neighbours - T...
+FAILED tests/test_config_loader.py::test_old_yaml_with_blank_fields_is_imported_with_defaults
+FAILED tests/test_parse_usage.py::test_openai_final_chunk_with_cache_tokens
+FAILED tests/test_parse_usage.py::test_parse_usage_from_chunk_openai_details_fields
+FAILED tests/test_antigravity_gateway.py::test_extract_v1internal_usage_wrapped
+FAILED tests/test_config_service.py::test_model_concurrency_outside_1_to_20_is_rejected[0]
+FAILED tests/test_config_service.py::test_model_concurrency_outside_1_to_20_is_rejected[21]
+FAILED tests/test_config_service.py::test_model_concurrency_outside_1_to_20_is_rejected[3.0]
+FAILED tests/test_config_service.py::test_model_concurrency_outside_1_to_20_is_rejected[3]
+FAILED tests/test_config_service.py::test_model_concurrency_outside_1_to_20_is_rejected[True]
+FAILED tests/test_config_service.py::test_stored_bad_concurrency_does_not_block_requests_or_other_edits[0]
+FAILED tests/test_config_service.py::test_stored_bad_concurrency_does_not_block_requests_or_other_edits[-1]
+FAILED tests/test_config_service.py::test_log_level_is_saved_and_used_in_upper_case[info-INFO]
+FAILED tests/test_config_service.py::test_log_level_is_saved_and_used_in_upper_case[Debug-DEBUG]
+FAILED tests/test_config_service.py::test_log_level_is_saved_and_used_in_upper_case[warning-WARNING]
+FAILED tests/test_config_service.py::test_log_level_is_saved_and_used_in_upper_case[warn-WARN]
+FAILED tests/test_config_service.py::test_log_level_is_saved_and_used_in_upper_case[trace-TRACE]
+FAILED tests/test_config_service.py::test_saved_log_level_lets_logging_start[info]
+FAILED tests/test_config_service.py::test_saved_log_level_lets_logging_start[Error]
+FAILED tests/test_config_service.py::test_unknown_log_level_is_rejected[verbose]
+FAILED tests/test_config_service.py::test_unknown_log_level_is_rejected[] - F...
+FAILED tests/test_config_service.py::test_stored_log_level_never_blocks_startup[unknown]
+FAILED tests/test_config_service.py::test_stored_log_level_never_blocks_startup[lower_case]
+FAILED tests/test_config_service.py::test_stored_log_level_never_blocks_startup[unset_variable]
+FAILED tests/test_config_service.py::test_stored_log_level_never_blocks_startup[lower_case_variable]
+FAILED tests/test_parse_usage_gemini.py::test_gemini_usage_metadata_with_cached_content
+FAILED tests/test_parse_usage_gemini.py::test_gemini_usage_evidence_records_built
+ERROR    coding.proxy.routing.executor:executor.py:93 Tier first stream unexpected error: RemoteProtocolError
+ERROR    coding.proxy.routing.executor:executor.py:93 Tier first stream unexpected error: RuntimeError
+ERROR    coding.proxy.server.routes:routes.py:35 _stream_proxy 未预期异常: TypeError
+ERROR    coding.proxy.server.routes:routes.py:35 _stream_proxy 未预期异常: TypeError
+ERROR    coding.proxy.server.routes:routes.py:35 _stream_proxy 未预期异常: TypeError
+ERROR    coding.proxy.server.routes:routes.py:35 _stream_proxy 未预期异常: KeyError

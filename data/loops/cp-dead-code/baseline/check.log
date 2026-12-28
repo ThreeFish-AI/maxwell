@@ -1,0 +1,51 @@
+不通过  清干净了：is_retryable_error|is_retryable_status|has_tokens|clear_diagnostics|ex
+docs/arch/design-patterns.md:533:**可重试异常判定**（`is_retryable_error()`）：
+docs/arch/routing.md:141:| `is_retryable_error(exc)`       | 判断异常是否值得重试                                                                |
+docs/arch/routing.md:142:| `is_retryable_status(code)`     | 判断状态码是否值得重试（5xx）                                                       |
+src/coding/proxy/config/service.py:137:    reset_runtime_note: list[str] = field(default_factory=list)
+src/coding/proxy/model/pricing.py:37:_CURRENCY_SYMBOL_MAP: dict[Currency, str] = {
+src/coding/proxy/passthrough_kernel.py:89:    def has_tokens(self) -> bool:
+src/coding/proxy/routing/__init__.py:18:from .retry import RetryConfig, calculate_delay, is_retryable_error
+src/coding/proxy/routing/__init__.py:48:    "is_retryable_error",
+不通过  清干净了：retry_config
+src/coding/proxy/routing/tier.py:25:    retry_config: RetryConfig | None = field(default=None)
+不通过  清干净了：^_[a-z_]*backend[a-z_]*
+src/coding/proxy/server/factory.py:271:_find_anthropic_backend = _find_anthropic_vendor  # noqa: F401
+src/coding/proxy/server/factory.py:272:_find_copilot_backend = _find_copilot_vendor  # noqa: F401
+src/coding/proxy/server/factory.py:273:_create_backend_from_tier = _create_vendor_from_config  # noqa: F401
+不通过  清干净了：^(from|import)
+src/coding/proxy/antigravity_gateway/__init__.py:24:from __future__ import annotations
+src/coding/proxy/antigravity_gateway/__init__.py:26:from .config import AntigravityGatewayConfig
+src/coding/proxy/auth/__init__.py:3:from .providers.base import OAuthProvider
+src/coding/proxy/auth/__init__.py:4:from .providers.github import GitHubDeviceFlowProvider
+src/coding/proxy/auth/__init__.py:5:from .providers.google import GoogleOAuthProvider
+src/coding/proxy/auth/__init__.py:6:from .runtime import ReauthState, RuntimeReauthCoordinator
+src/coding/proxy/auth/__init__.py:7:from .store import ProviderTokens, TokenStoreManager
+src/coding/proxy/auth/providers/__init__.py:3:from .github import GitHubDeviceFlowProvider
+不通过  清干净了：BackendTier|_BACKEND_EXCLUSIVE_FIELDS|ModelConcurrencyLimiter|copilot_
+docs/arch/routing.md:48:**向后兼容别名**：`BackendTier = VendorTier`（deprecated）
+src/coding/proxy/config/routing.py:338:_BACKEND_EXCLUSIVE_FIELDS = _VENDOR_EXCLUSIVE_FIELDS
+src/coding/proxy/config/routing.py:352:    "_BACKEND_EXCLUSIVE_FIELDS",
+src/coding/proxy/config/schema.py:33:    _BACKEND_EXCLUSIVE_FIELDS,  # 向后兼容别名
+src/coding/proxy/config/schema.py:354:    "_BACKEND_EXCLUSIVE_FIELDS",
+src/coding/proxy/routing/__init__.py:21:from .tier import BackendTier
+src/coding/proxy/routing/__init__.py:35:    "BackendTier",
+src/coding/proxy/routing/router.py:26:BackendTier = VendorTier
+不通过  清干净了：NoCompatibleBackendError
+src/coding/proxy/server/routes.py:17:NoCompatibleBackendError = NoCompatibleVendorError  # noqa: F401  (deprecated)
+不通过  清干净了："(NativeApiConfig|NativeProviderConfig|OperationClassifier|StreamingUs
+src/coding/proxy/native_api/__init__.py:49:    if name == "OperationClassifier":
+src/coding/proxy/native_api/__init__.py:59:        "StreamingUsageAccumulator",
+src/coding/proxy/native_api/__init__.py:61:        "register_extractor",
+src/coding/proxy/native_api/__init__.py:75:    "NativeApiConfig",
+src/coding/proxy/native_api/__init__.py:76:    "NativeProviderConfig",
+src/coding/proxy/native_api/__init__.py:78:    "OperationClassifier",
+src/coding/proxy/native_api/__init__.py:81:    "StreamingUsageAccumulator",
+src/coding/proxy/native_api/__init__.py:83:    "register_extractor",
+通过  测试只动了用到旧名字的那几份
+通过  对外接口快照在，没改过
+通过  文档许诺留到 v2 的 10 个旧名字都在
+通过  每个模块单独导入都行
+通过  ruff 检查和格式
+通过  全量测试：2566 条过，不少于 2565
+        源码和文档净变 1 行

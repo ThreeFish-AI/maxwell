@@ -1,0 +1,297 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e90d33a..a1c28ce 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -6,14 +6,14 @@ All notable changes to this project will be documented in this file.
+ 
+ ### Added
+ 
+-- **`status` 报归档现状：归档到第几版、那一版是哪天的、之后旁白改了几句**（I-053，PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）：[pipeline.py](scripts/pipeline.py) 的 `status` 每种语言末尾加一行，形如 `归档  v10（2026-03-07），之后旁白改了 2 句`。都现算，不记账：版本号扫归档目录，日期取归档文件的修改时间，句数拿 `deliver` 随最新那一版带出的字幕（一句一条）和现在的旁白按顺序比，改字、新增、删除各算一句。那一版没带字幕就写比不出，不给数字，也不拿别的版本凑：内容仓现有 30 集归档时都没带字幕，眼下都是这一句，以后先跑 `captions` 再归档的集才有句数。没配归档目录、没登记、归档目录不在或没权限读、目录里没找到这一集、字幕读不出，都照实写原因，退出码仍是 0。此前归档到第几版只写在分集总表里，靠人记着更新；换一个新 worktree，③ 到 ⑩ 全是「待产出」，看不出这集早就交付过。查系列、查标题、扫版本用 [deliver.py](scripts/deliver.py) 的同一套；`deliver` 带字幕的规矩也改了：成片之后又改过稿或配过音的，或字幕比配音清单旧的，升版和补档都不带字幕，说明原因；归档现状那几个函数挪到 deliver.py，记点头的脚本也读它。背景见 [台账](docs/.agents/issue.md)。
++- **`status` 报归档现状：归档到第几版、那一版是哪天的、之后旁白改了几句**（I-053，PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）：[pipeline.py](scripts/pipeline.py) 的 `status` 每种语言末尾加一行，形如 `归档  v10（2026-03-07），之后旁白改了 2 句`。都现算，不记账：版本号扫归档目录，日期取归档文件的修改时间，句数拿 `deliver` 随最新那一版带出的字幕（一句一条）和现在的旁白按顺序比，改字、新增、删除各算一句。那一版没带字幕就写比不出，不给数字，也不拿别的版本凑：内容仓现有 30 集归档时都没带字幕，眼下都是这一句，以后先跑 `captions` 再归档的集才有句数。没配归档目录、没登记、归档目录不在或没权限读、目录里没找到这一集、字幕读不出，都照实写原因，退出码仍是 0。此前归档到第几版只写在分集总表里，靠人记着更新；换一个新 worktree，③ 到 ⑩ 全是「待产出」，看不出这集早就交付过。查系列、查标题、扫版本用 [deliver.py](scripts/deliver.py) 的同一套；`deliver` 带字幕的规矩也改了：成片之后又改过稿或配过音的，或字幕比配音清单、`timing.json` 旧的，升版和补档都不带字幕，说明原因；归档现状那几个函数挪到 deliver.py，记点头的脚本也读它。背景见 [台账](docs/.agents/issue.md)。
+ - **成文优化加两条用词检查：不用生造词、网络黑话和方言，一样东西全片一个叫法**（I-149，PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）：[05 规格](references/05-prose-refinement.md) 第八节检查表加 Z15 与 Z16，写明这两条出现一处就改，不等命中特征簇；信源自己定义的术语和行业通行的英文术语照用，首次出现时解释一句；画面文字也过这两条，叫法和逐字稿一致；按 [03 规格](references/03-narration.md) 只上角标、不口播的英文专名，不算另一个叫法。上游内容仓为这类词返工过三轮，检查表原来只管句式和空话，成文评审遇到「坏法」「牛马」这类词判不了 REWRITE。[研究文档](docs/research/prose-refinement.md) 的检查表范围同步，[计数测试](tests/test_prose_refinement_spec.py) 改成从 05 的表里现数，以后加条目不用再改测试里的数字。背景见 [台账](docs/.agents/issue.md)。
+ - **定视觉锚点之前先看信源里的原理图，看懂后重做成动图**（I-148，PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）：[02 规格](references/02-planning.md) 视觉语言加一条：把信源里讲机制的图找出来逐张打开，看到不读原文也能讲清什么东西从哪到哪、谁先谁后，图里画了出错情况的还要讲清哪一步会出错；挑最能讲清本集机制的几张重做成动图（用代码画的动画，不是 GIF），每张记一行来源、讲清了什么、用在第几幕、哪部分会动，没有就写「无」。版权边界写在同一处：只取图里的原理，不下载、不截图当素材，不贴进片子，也不照描原图；guided-learn 精读产物带来的 archify 图是自己画的，不受这条限制。[06 规格](references/06-storyboard.md) 切镜规则指过去。此前规格只写了不许下载图片，没写该看哪些图、怎么用，画面可以一张原理图都没看过就定稿。背景见 [台账](docs/.agents/issue.md)。
+ - **提速脚本六处没人盯的行为补上测试**（I-152，PR [#130](https://github.com/ThreeFish-AI/vibe-video/pull/130)）：[test_tempo_audio.py](tests/test_tempo_audio.py) 新增六条：换速率后从 raw take 重算；缺 `.tempo` 标记时 `--check` 报错；manifest 里别的字段和顺序原样留着，排版固定 `indent=1`；中途失败或被 Ctrl-C 都不留临时文件；mp3、`.sha`、`.tempo` 是指到集外的软链就拒绝；真 ffmpeg 变速不变调。最后一条要用环境变量 `VIBE_VIDEO_FFMPEG` 指到一个 ffmpeg 才跑，没设或指的不是文件就跳过。每处都改坏试过，对应的那条会红。脚本本身没动。背景见 [台账](docs/.agents/issue.md)。
+ 
+ ### Changed
+ 
+-- **文案没点头不配音，草渲没点头不终渲，由脚本拦**（I-147，PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）：用户看过以后，用 `pipeline.py approve script|draft --said '<用户原话>'` 记一笔；没记、或者之后又变了，`tts` 和 `render --final` 报错退出，写明变了什么、给用户看哪些文件、点头后跑哪条命令。草集用 edge 出主语言版的不拦，旧集没有记录的照拦。派活时说的话只在两种情况下能给文案点头：点过头的稿子之后只动了用户亲自给的句子；没有记录的旧集，归档后旁白一句没改。机器门逼出来的小改和点头那版比最多 5 句，每句增删改不超过 8 个字且不超过原句一半。`approve script` 和 `status` 把改过的句子逐句列出来。规则见 [02 规格](references/02-planning.md)「停下来给用户看」，背景见 [台账](docs/.agents/issue.md)。
++- **文案没点头不配音，草渲没点头不终渲，由脚本拦**（I-147，PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）：用户看过以后，用 `pipeline.py approve script|draft --said '<用户原话>'` 记一笔；没记、或者之后又变了，`tts` 和 `render --final` 报错退出，写明变了什么、给用户看哪些文件、点头后跑哪条命令。草集用 edge 出主语言版的不拦，旧集没有记录的照拦。派活时说的话只在两种情况下能给文案点头：点过头的稿子之后只动了用户亲自给的句子；没有记录的旧集，归档后旁白一句没改。机器门逼出来的小改和点头那版比最多 5 句，每句增删改不超过 8 个字且不超过原句一半。`approve script` 和 `status` 把改过的句子逐句列出来；记早了，`approve script` 的提示写明怎么撤。档位行写着草集、却没认作草集的，报错说明原因。规则见 [02 规格](references/02-planning.md)「停下来给用户看」，背景见 [台账](docs/.agents/issue.md)。
+ 
+ ### Fixed
+ 
+diff --git a/docs/.agents/issue.md b/docs/.agents/issue.md
+index fff007a..83ab0d5 100644
+--- a/docs/.agents/issue.md
++++ b/docs/.agents/issue.md
+@@ -1018,7 +1018,7 @@
+ 
+ **同类问题影响**：所有系列的 statusNote/README/CHANGELOG 交付登记面；`_captions` 归档验收（find 实物计数）。
+ 
+-**复盘点 2026-12-26（归档版本只记在散文里，接手的人看不出；PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）**：（用户指出，已脱敏）同一类问题出现在归档计数上：内容仓一个 20 集系列的第 1 集归档到 v9，分集总表只记到 v6；换一个新 worktree 跑 `status`，③ 到 ⑩ 全是「待产出」，看不出这集早就交付过。本次只收「归档计数」这一项：`status` 每种语言加一行 `归档  v10（2026-03-07），之后旁白改了 2 句`，都现算，不记账。版本号扫归档目录，日期取归档文件的修改时间。句数拿 `deliver` 随最新那一版带出的字幕（一句一条）和现在的旁白按顺序比：读音标注去掉，句尾标点按 [captions.py](../../scripts/captions.py) 导出字幕时的口径剥掉，改字、新增、删除各算一句。那一版没带字幕，就写「这一版没带字幕，比不出之后旁白改了几句」，不给数字，也不拿别的版本凑；内容仓现有 30 集归档时都没带字幕，眼下都是这一句。头一版是翻 Git 历史找归档前的那份稿子来比，放弃了：成片多半在合并之前就渲好，那份稿子留在工作分支上，squash 合并后分支一删就找不回来；拿内容仓 30 集的真实历史模拟，29 集查不出，剩下那集该是 0，报了 73。评审另查出三种情形数不对、一种把改动的方向说反。提交历史说不准片子里念的是哪一稿，字幕跟着成片走，可靠得多，所以整段删掉，不留作兜底。字幕跟错片子有两条路：成片归档以后又改稿、重配、重导字幕，再跑 `deliver` 会把新字幕补给旧成片；升一版时，成片渲好之后稿子或配音又动过，或 `captions` 是上一次配音导出的，新版本也会带出对不上的字幕。现在两处查同样的东西：逐字稿或配音清单比成片新，或字幕比配音清单旧，就不带字幕，写明原因，`status` 照实说比不出。按修改时间判，偏保守：终渲之后重跑过 `tts`（哪怕一个字没改）也不带。归档目录没权限读和没找到成片分开说：Python 3.14 起 `is_dir()` 遇到权限错误返回 False，不单独查会说成没归档过；没找到时写明是哪个目录，因为归档到别处、改过系列 id 的也会走到这里。查系列、查标题、扫版本沿用 [deliver.py](../../scripts/deliver.py)，它们失败就退出，`status` 接住后照实写一句；字幕读不出、没权限也照实写，退出码都是 0。没选「`deliver` 收尾印一份登记摘要让人抄」：抄完还是散文，下次归档照样会忘。已知局限：句子换了先后，挪一句算两句；旧版 `deliver` 事后补进归档的字幕可能是改稿后的，这种归档看着像没改；改过集标题或系列 id 的，旧版本在旧名下，查不到。时长、锚定率、块数三项的对账仍暂缓，本条状态不变。
++**复盘点 2026-12-26（归档版本只记在散文里，接手的人看不出；PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）**：（用户指出，已脱敏）同一类问题出现在归档计数上：内容仓一个 20 集系列的第 1 集归档到 v9，分集总表只记到 v6；换一个新 worktree 跑 `status`，③ 到 ⑩ 全是「待产出」，看不出这集早就交付过。本次只收「归档计数」这一项：`status` 每种语言加一行 `归档  v10（2026-03-07），之后旁白改了 2 句`，都现算，不记账。版本号扫归档目录，日期取归档文件的修改时间。句数拿 `deliver` 随最新那一版带出的字幕（一句一条）和现在的旁白按顺序比：读音标注去掉，句尾标点按 [captions.py](../../scripts/captions.py) 导出字幕时的口径剥掉，改字、新增、删除各算一句。那一版没带字幕，就写「这一版没带字幕，比不出之后旁白改了几句」，不给数字，也不拿别的版本凑；内容仓现有 30 集归档时都没带字幕，眼下都是这一句。头一版是翻 Git 历史找归档前的那份稿子来比，放弃了：成片多半在合并之前就渲好，那份稿子留在工作分支上，squash 合并后分支一删就找不回来；拿内容仓 30 集的真实历史模拟，29 集查不出，剩下那集该是 0，报了 73。评审另查出三种情形数不对、一种把改动的方向说反。提交历史说不准片子里念的是哪一稿，字幕跟着成片走，可靠得多，所以整段删掉，不留作兜底。字幕跟错片子有两条路：成片归档以后又改稿、重配、重导字幕，再跑 `deliver` 会把新字幕补给旧成片；升一版时，成片渲好之后稿子或配音又动过，或 `captions` 是上一次配音导出的，新版本也会带出对不上的字幕。现在两处查同样的东西：逐字稿或配音清单比成片新，或字幕比配音清单、`timing.json` 旧，就不带字幕，写明原因，`status` 照实说比不出。按修改时间判，偏保守：终渲之后重跑过 `tts`（哪怕一个字没改）也不带。归档目录没权限读和没找到成片分开说：Python 3.14 起 `is_dir()` 遇到权限错误返回 False，不单独查会说成没归档过；没找到时写明是哪个目录，因为归档到别处、改过系列 id 的也会走到这里。查系列、查标题、扫版本沿用 [deliver.py](../../scripts/deliver.py)，它们失败就退出，`status` 接住后照实写一句；字幕读不出、没权限也照实写，退出码都是 0。没选「`deliver` 收尾印一份登记摘要让人抄」：抄完还是散文，下次归档照样会忘。已知局限：句子换了先后，挪一句算两句；旧版 `deliver` 事后补进归档的字幕可能是改稿后的，这种归档看着像没改；改过集标题或系列 id 的，旧版本在旧名下，查不到。时长、锚定率、块数三项的对账仍暂缓，本条状态不变。
+ 
+ <a id="I-054"></a>
+ ## I-054：渲染产物完整性预检缺失：损坏 mp4 让整轮抽帧 QA 输出伪信号
+@@ -2315,6 +2315,8 @@
+ - **别的语言和录屏**：`series-layers.json` 和章节条一样按语言取指纹，给系列补英文标题不让中文草渲作废；场景里补英文改的是中文也用的源文件，07 写明放在中文出终版之后。带 archify 录屏的集换一份 clone 接手，报错和 `status` 照实说要重出草渲给用户看：录屏不进 Git，重录出来和原来的不一样。没改成按图源算指纹，因为成片用的是录出来的视频和实测时长（`lead_sec`、`story_sec` 写进 `archify.manifest.ts`），图源看不出重录掉帧或节奏变了。
+ - **草集不拦**：头部写着草集、主语言、edge 三样都占才放行。没写档位、没有 `planning.md`、写了两行对不上的，都按正集拦；档位那一行还提到正集、大集或升档的（「草集（已升正集）」）也按正集拦。
+ - **绕得开的命令**一并删掉：08、10、VOICE-CLONING 里直接渲 `final.mp4` 的命令，和骨架 `package.json` 的 `render`、`render:draft` 两个脚本。
++- **验收后评审补的四处**（2026-12-27）：`approve script` 收下后的提示和 `status` 原来只认 02 那两个例外，看着草渲说过「改完这处就出终版」的会被叫停再问一遍，两处措辞补上。只调 `timing.json` 的停顿、没重配音时，`deliver` 照带旧字幕，现在比配音清单和 `timing.json` 里较新的那个（字幕归属见 [I-053](#I-053)）。点头记录在提示打出来之前就落了盘，断在这中间，接手的会话当成点过头，提示里写明怎么撤。写着草集却没认作草集的（「草集（够不上正集）」），报错说明是这一行的写法造成的。
++- **和 #130 合流**：[test_tempo_audio.py](../../tests/test_tempo_audio.py) 里真跑 `tts.main()` 的用例要先记点头，门没放宽。
+ 
+ **后续防范**：要 Agent 停下来等人的规则，做成脚本能拦的门，不靠它读到文档。拦住时写清三样：缺什么或变了什么、给用户看哪个文件、点头后跑哪条命令。门放在所有入口都经过的那一层，不放在其中一个入口里。测门用真跑脚本的用例（[test_approvals.py](../../tests/test_approvals.py)），只看拦没拦住、有没有真去合成和渲染；不要比对文档原句，措辞改了、意思没变就红的用例，只会让人不敢改文档。
+ 
+diff --git a/references/PIPELINE.md b/references/PIPELINE.md
+index de4d815..2f04aae 100644
+--- a/references/PIPELINE.md
++++ b/references/PIPELINE.md
+@@ -122,7 +122,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P     {status|doctor|build
+ 
+ `status` 为派生式新鲜度表（无状态文件——幂等已由内容摘要提供，再存阶段状态即第二事实源），每种语言末尾一行报归档现状，两处点没点头读 `approve` 的记录；`doctor` 自检配置/时序 SSOT/样本指纹/IndexTTS 服务与自动化浏览器孤儿（`--clean-browsers` 回收）。`all` 一键链（build→check→tts→captions→render）是**草声链专用**：indextts 集在入口即拒（I-040，规则见 [07-tts-voice.md](./07-tts-voice.md)）。
+ 
+-归档行形如 `归档  v10（2026-03-07），之后旁白改了 2 句`，都是现算的：版本号扫归档目录；日期取那个文件的修改时间，也就是成片渲好的时间；句数拿 `deliver` 随那一版带出的字幕（`<集标题> v10.srt`，一句一条）和现在的旁白按顺序比，改字、新增、删除各算一句，读音标注和句尾的句号不算。只比最新那一版，它没带字幕就写「这一版没带字幕，比不出之后旁白改了几句」。查不到、没找到或比不出时，这一行会写明原因，退出码仍是 0，别当成没归档过，也别当成没改。成片之后又改过稿、配过音，或字幕比配音清单旧的，`deliver` 不带字幕。
++归档行形如 `归档  v10（2026-03-07），之后旁白改了 2 句`，都是现算的：版本号扫归档目录；日期取那个文件的修改时间，也就是成片渲好的时间；句数拿 `deliver` 随那一版带出的字幕（`<集标题> v10.srt`，一句一条）和现在的旁白按顺序比，改字、新增、删除各算一句，读音标注和句尾的句号不算。只比最新那一版，它没带字幕就写「这一版没带字幕，比不出之后旁白改了几句」。查不到、没找到或比不出时，这一行会写明原因，退出码仍是 0，别当成没归档过，也别当成没改。成片后改过稿、配过音，或字幕旧于配音清单、timing.json 的，`deliver` 不带字幕。
+ 
+ 句子换了先后，挪一句算两句。
+ 
+diff --git a/scripts/approvals.py b/scripts/approvals.py
+index 03b0601..e900ab4 100644
+--- a/scripts/approvals.py
++++ b/scripts/approvals.py
+@@ -110,12 +110,17 @@ def _write_json(p: Path, data: dict) -> None:
+ 
+ def is_sketch(root: Path) -> bool:
+     """planning.md 头部的成本档位写的是不是草集；没写、没有这份文件、写了两行对不上的都不是。"""
++    tiers = _tiers(root)
++    return bool(tiers) and all(map(SKETCH_RE.match, tiers))
++
++
++def _tiers(root: Path) -> list[str]:
++    """→ planning.md 头部每一行成本档位写的值。"""
+     try:
+         head = list(engines.header_lines(root / engines.PLANNING))
+     except (OSError, ValueError):
+-        return False
+-    tiers = [m[1] for m in map(TIER_RE.match, head) if m]
+-    return bool(tiers) and all(map(SKETCH_RE.match, tiers))
++        return []
++    return [m[1] for m in map(TIER_RE.match, head) if m]
+ 
+ 
+ def exempt(root: Path, lang: str, engine: str) -> bool:
+@@ -225,8 +230,10 @@ def approve_script(root: Path, lang: str, said: str) -> None:
+         if todo := changes(last | {"minor": {}}, now):
+             _say(
+                 f"   和上次（{_quote(last)}）比，这次一并同意了 {len(todo)} 句改动。"
+-                "用户没看过、又不在 02 那两个例外里的，现在发给用户看，回话前别往下走：",
++                "用户没看过、也没看着草渲说过「改完这处就出终版」、又不在 02 那两个例外里的，"
++                "现在发给用户看，回话前别往下走：",
+                 *_show(todo, limit=None),
++                _undo_hint(root, lang),
+             )
+         return
+     archive = deliver.archive_state(root, lang)
+@@ -235,6 +242,14 @@ def approve_script(root: Path, lang: str, said: str) -> None:
+             f"   ⚠️ 这一集归档过 {archive.text}。改过的地方用户没看过的话，"
+             "现在发给用户看，回话前别往下走。"
+         )
++        _say(_undo_hint(root, lang))
++
++
++def _undo_hint(root: Path, lang: str) -> str:
++    return (
++        f"   要先给用户看的话，这一笔记早了，撤掉：{_rel(root, lang)} 上一次的记录提交过，"
++        "就用 git 还原它；没提交过，就删掉它，重新给用户看。"
++    )
+ 
+ 
+ def approve_minor(root: Path, lang: str, why: str) -> None:
+@@ -525,7 +540,7 @@ def _script_status(root: Path, lang: str, engine: str, rec: dict) -> list[str]:
+     head = [f"✅ {_quote(script)}"]
+     if todo:
+         head = [
+-            f"⚠️ {_quote(script)}，之后又变了 {len(todo)} 句。记点头前先给用户看（两个例外见 02）：",
++            f"⚠️ {_quote(script)}，之后又变了 {len(todo)} 句。记点头前先给用户看（哪些不用再问，见 02）：",
+             *_show(todo, limit=None),
+         ]
+     if not (small := _small_lines(root, lang, rec)):
+@@ -587,9 +602,14 @@ def _names(what: list[str]) -> str:
+ 
+ def _not_sketch(root: Path) -> list[str]:
+     """拦住时头部却写着草集的，说一句为什么。"""
+-    if not is_sketch(root):
+-        return []
+-    return ["   头部写着草集，但只有主语言、edge 配音的版本不用点头，这一版不是。"]
++    if is_sketch(root):
++        return ["   头部写着草集，但只有主语言、edge 配音的版本不用点头，这一版不是。"]
++    if any("草集" in t and not SKETCH_RE.match(t) for t in _tiers(root)):
++        return [
++            "   档位那一行写着草集，但没认作草集（多半是还提到了正集、大集或升档），按正集拦；"
++            "真是草集就只写「草集」。"
++        ]
++    return []
+ 
+ 
+ def _recorded(root: Path) -> bool:
+diff --git a/scripts/deliver.py b/scripts/deliver.py
+index 58c500f..d02b4ba 100644
+--- a/scripts/deliver.py
++++ b/scripts/deliver.py
+@@ -40,7 +40,7 @@ tests/test_config.py::test_machine_property_never_in_toml）——~/Documents/vi
+     同字节跳过分支下归档字幕视为在档不动（已在档的补缺档形态除外）——
+     字幕更新随成片下一版本进档，版本快照语义与成片一致；dry-run 全程
+     零写入，跳过分支的补档也只打计划行。升版和补档都只带成片念的那一版字幕：
+-    成片之后又改过稿、配过音的，或者字幕比配音清单旧的，不带，打印原因。
++    成片之后又改过稿、配过音的，或者字幕比配音清单、timing.json 旧的，不带，打印原因。
+ 
+ 用法：
+   uv run --no-project $T/scripts/deliver.py --project $P [--lang zh|en]
+@@ -148,15 +148,22 @@ def film_outdated(project: Path, lang: str, film: Path) -> str:
+ def drop_old_captions(
+     project: Path, lang: str, plan: list[tuple[Path, Path]]
+ ) -> tuple[list[tuple[Path, Path]], str]:
+-    """→ (能带的字幕, 有没带的就写原因)。比配音清单旧的字幕是上一次配音导出的。"""
+-    manifest = langs.manifest(project, lang)
+-    if not manifest.is_file():
++    """→ (能带的字幕, 有没带的就写原因)。字幕的时间由配音清单和 timing.json 一起算
++    （captions.py），比两者中较新的那个旧，就和现在的声音对不上。"""
++    inputs = (langs.manifest(project, lang), project / "video" / "src" / "timing.json")
++    moved = {p.stat().st_mtime: p for p in inputs if p.is_file()}
++    if not moved:
+         return plan, ""
+-    at = manifest.stat().st_mtime
++    at = max(moved)
+     old = [src.name for src, _ in plan if src.stat().st_mtime < at]
+     if not old:
+         return plan, ""
+-    why = f"{'、'.join(old)} 比配音清单旧，是上一次配音导出的。重跑 captions 再 deliver"
++    why = "、".join(old) + (
++        " 比 timing.json 旧，是改节奏之前导出的"
++        if moved[at] == inputs[1]
++        else " 比配音清单旧，是上一次配音导出的"
++    )
++    why += "。重跑 captions 再 deliver"
+     return [x for x in plan if x[0].name not in old], why
+ 
+ 
+diff --git a/tests/test_approvals.py b/tests/test_approvals.py
+index 8e5c6bd..48a1c8a 100644
+--- a/tests/test_approvals.py
++++ b/tests/test_approvals.py
+@@ -250,10 +250,15 @@ def test_status_lists_every_change_and_approval_says_what_it_covers(ep):
+     assert "p0-14" not in e.pl("tts").out  # 报错照旧截断
+     out = e.pl("status").out
+     assert all(i in out for i in ids), out
++    assert "哪些不用再问，见 02" in out
+     assert lines[13] in out and "这次要说什么" in out
+     r = e.pl("approve", "script", "--said", "第二次点头")
+     assert r.ok and all(i in r.out for i in ids), r.out
+     assert "第一次点头" in r.out and lines[13] in r.out
++    # 看着草渲说过「改完这处就出终版」的算看过；记早了说得出怎么撤
++    assert "改完这处就出终版" in r.out, r.out
++    assert "script/approvals.json" in r.out and "git 还原" in r.out
++    assert "删掉它，重新给用户看" in r.out
+ 
+ 
+ def test_what_a_new_approval_covers_includes_earlier_small_edits(ep):
+@@ -297,7 +302,8 @@ def test_old_episode_reuses_the_redub_request_only_if_unchanged_since_archive(ep
+     r = e.pl("tts")
+     assert "之后旁白改了 1 句" in r.out and "发给用户看" in r.out, r.out
+     assert "可以直接" not in r.out
+-    assert "之后旁白改了 1 句" in e.pl("approve", "script", "--said", "行").out
++    out = e.pl("approve", "script", "--said", "行").out
++    assert "之后旁白改了 1 句" in out and "git 还原" in out and "删掉它" in out
+ 
+     e.record.unlink()
+     srt.unlink()
+@@ -426,6 +432,21 @@ def test_tier_line(tmp_path, line, sketch):
+     assert approvals.is_sketch(tmp_path) is sketch
+ 
+ 
++@pytest.mark.parametrize(
++    "tier, said",
++    [
++        ("草集（edge 草声，不升档）", True),
++        ("草集（够不上正集）", True),
++        ("草集", False),
++        ("正集", False),
++    ],
++)
++def test_a_tier_line_that_missed_the_sketch_rule_says_so(ep, tier, said):
++    """写着草集却按正集拦的，报错里说是这一行的写法造成的，不然只能停下来问人。"""
++    out = ep(tier=tier).pl("tts").out
++    assert ("真是草集就只写「草集」" in out) is said, out
++
++
+ def test_sketch_tier_does_not_cover_english(ep):
+     """中文按草集放行；英文要单独点头，中文点过的不算。"""
+     e = ep(tier="草集", en=True)
+diff --git a/tests/test_deliver_captions.py b/tests/test_deliver_captions.py
+index bdb10c7..c3b6ac9 100644
+--- a/tests/test_deliver_captions.py
++++ b/tests/test_deliver_captions.py
+@@ -246,6 +246,44 @@ def test_identical_rerun_backfills_late_captions(tmp_path: Path):
+     assert not (root / SID / f"{TITLE} v2.mp4").exists()
+ 
+ 
++@pytest.mark.parametrize(
++    "stamps, carried, why",
++    [
++        # (配音清单, timing.json, srt, vtt) 的修改时间 → 带出哪几个、原因里点哪一个
++        pytest.param((1000, 4000, 3000, 3000), [], "比 timing.json 旧", id="retimed"),
++        pytest.param((4000, 1000, 3000, 3000), [], "比配音清单旧", id="redubbed"),
++        pytest.param((1000, 4000, 6000, 3000), ["srt"], "比 timing.json 旧", id="one"),
++        pytest.param((1000, 2000, 3000, 3000), ["srt", "vtt"], "", id="fresh"),
++    ],
++)
++def test_captions_older_than_the_pacing_are_left_behind(tmp_path, stamps, carried, why):
++    """只调了 timing.json 的停顿、没重配音：字幕的时间还是旧的，升版和补档都不带。"""
++    ws = build_ws(tmp_path, captions=False)
++    ep, root = ws / "episodes" / SLUG, tmp_path / "deliver"
++    film = ep / "out/final.mp4"
++    assert run_deliver(ws, "--root", str(root)).returncode == 0  # v1，没有字幕
++    inputs = [ep / "video/public/audio/manifest.json", ep / "video/src/timing.json"]
++    subs = [ep / "out/captions.srt", ep / "out/captions.vtt"]
++    for p, at in zip([*inputs, *subs], stamps):
++        p.parent.mkdir(parents=True, exist_ok=True)
++        p.write_bytes(b"[]")
++        os.utime(p, (at, at))
++    for version, content in (("v1", None), ("v2", b"fake-final-B")):  # 补档，再升版
++        if content:
++            film.write_bytes(content)
++        os.utime(film, (5000, 5000))
++        r = run_deliver(ws, "--root", str(root))
++        assert r.returncode == 0, out_text(r)
++        have = [
++            f
++            for f in ("srt", "vtt")
++            if (root / SID / f"{TITLE} {version}.{f}").exists()
++        ]
++        assert have == carried and (why in r.stdout if why else "旧" not in r.stdout), (
++            out_text(r)
++        )
++
++
+ @pytest.mark.parametrize("moved", ["narration.md", "manifest.json"])
+ @pytest.mark.parametrize("extra", [(), ("--dry-run",)], ids=["deliver", "dry-run"])
+ def test_backfill_refused_when_script_or_dubbing_moved_on(tmp_path, moved, extra):
+diff --git a/tests/test_tempo_audio.py b/tests/test_tempo_audio.py
+index c2e73bb..df64e86 100644
+--- a/tests/test_tempo_audio.py
++++ b/tests/test_tempo_audio.py
+@@ -26,6 +26,7 @@ from pathlib import Path
+ import pytest
+ 
+ import tts
++from helpers import approve_as_is
+ from tempo_audio import (
+     DUR_TOL,
+     RAW_TOL,
+@@ -446,6 +447,7 @@ class Episode:
+         items = [{"id": i, "scene": i[:2].upper(), "text": f"{i}。"} for i in ids]
+         (self.project / "script").mkdir()
+         (self.project / "script" / "narration.json").write_text(json.dumps(items))
++        approve_as_is(self.project)  # tts 要文案点过头才配音（I-147）
+         monkeypatch.setenv("VIBE_VIDEO_TTS_STORE", str(self.store))
+         health = {"ok": True, "supports_seed": True, "supports_blocks": True}
+         monkeypatch.setattr(tts, "http_json", lambda *_a, **_k: health)
