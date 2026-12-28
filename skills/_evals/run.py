@@ -6,6 +6,24 @@ skips, most = 0, int(sys.argv[sys.argv.index("--max-skips") + 1]) if "--max-skip
 HERE = pathlib.Path(__file__).resolve().parent
 jobs = [(f, c) for f in sorted(HERE.glob("test_*.py")) for c in re.findall(r"(?m)^class (\w+)\((?:unittest\.)?TestCase\)", f.read_text())]
 run = lambda j: (j, subprocess.run([sys.executable, "-I", str(j[0]), j[1]], capture_output=True, text=True, timeout=600))
+def missed(jobs):
+    """源码里写了 test_、却没收进 jobs 的用例。jobs 里的名字是类名或「类.方法」，同一个文件里的父类跟着算收到。"""
+    import ast  # 不改上面的 import 行，#12 也在改它
+    def written(node, cls=""):  # 同步、异步都算；函数里面嵌的不算
+        for n in ast.iter_child_nodes(node):
+            if not isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)): yield from written(n, n.name if isinstance(n, ast.ClassDef) else cls)
+            elif n.name.startswith("test_"): yield cls, n.name
+    lost = []
+    for f in sorted(HERE.glob("test_*.py")):
+        tree = ast.parse(f.read_text())
+        parents = {c.name: [ast.unparse(b) for b in c.bases] for c in ast.walk(tree) if isinstance(c, ast.ClassDef)}
+        def family(c, seen=()): return [c, *(k for b in parents.get(c, []) if b not in seen for k in family(b, (*seen, c)))]
+        got = {(k, m) for g, name in jobs if g == f for cls, _, m in [name.partition(".")] for k in family(cls)}
+        lost += [f"{f.name}  {cls}.{m}".replace("  .", "  ") for cls, m in written(tree) if (cls, m) not in got and (cls, "") not in got]
+    return lost
+if "--max-skips" in sys.argv:
+    lost = missed(jobs); print(f"对数：源码里没收进来的用例 {len(lost)} 个", flush=True)
+    if lost: sys.exit("\n".join(["这些不会跑，算没过：", *lost]))
 t, total, bad = time.time(), 0, 0
 with concurrent.futures.ThreadPoolExecutor(4) as ex:
     for (f, c), r in ex.map(run, jobs):
