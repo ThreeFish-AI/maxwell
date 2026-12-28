@@ -8,7 +8,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 ## 六个技能
 
-技能是公用的，谁开工谁加载：主会话、干活的 worker、定时开的会话用同一份。派出去的一件活，由一个 worker 拿一个主技能做到底。分工和角色对照见 [整体架构](docs/concepts/framework.md)。
+技能是公用的，谁开工谁加载：主会话、干活的 worker、定时的固定对话用同一份。派出去的一件活，由一个 worker 拿一个主技能做到底。分工和角色对照见 [整体架构](docs/concepts/framework.md)。
 
 | 技能 | 什么时候用 | 交什么 |
 |---|---|---|
@@ -88,7 +88,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 8. `python3 -I skills/daily-brief/scripts/brief.py tools --install`，装简报用的两个第三方工具，两分钟左右。
 9. `python3 skills/perception/scripts/kb.py index` 建索引，还没收录东西也能建。
 10. `python3 -I skills/_evals/run.py` 跑一遍脚本测试，一两分钟，不花钱。
-11. 先跑一次 `python3 skills/influence/scripts/public_check.py --history <你的 GitHub 账号>` 把以前推过的看一遍（每周例行第一次只记位置，以前的不看；仓库多要跑很久），再建三条定时：工作日早上的每日简报，每周一次的每周例行，每半小时一次的巡检。跟 Bot 说一声就行，做法在 [action](skills/action/SKILL.md) 的「建定时」；三条的提示词分别指到 `daily-brief`、[weekly.md](skills/internalization/references/weekly.md) 和 [patrol.md](skills/action/references/patrol.md)，巡检的前置检查是 `python3 skills/action/scripts/patrol.py gate`。
+11. 先跑一次 `python3 skills/influence/scripts/public_check.py --history <你的 GitHub 账号>` 把以前推过的看一遍（每周例行第一次只记位置，以前的不看；仓库多要跑很久），再建三条定时：工作日早上的每日简报，每周一次的每周例行，每半小时一次的巡检；简报和每周例行各指到一段固定的对话。跟 Bot 说一声就行，做法在 [action](skills/action/SKILL.md) 的「建定时」；三条的提示词分别指到 `daily-brief`、[weekly.md](skills/internalization/references/weekly.md) 和 [patrol.md](skills/action/references/patrol.md)，巡检的前置检查是 `python3 skills/action/scripts/patrol.py gate`。
 12. `python3 skills/internalization/scripts/home.py snap` 存第一份留底，再跑 `python3 skills/internalization/scripts/home.py doctor` 自检，它会点名缺哪个程序、索引建没建、`gh` 登没登录、定时开没开。外部技能和 Playwright 它不查。
 
 ## 来历和许可

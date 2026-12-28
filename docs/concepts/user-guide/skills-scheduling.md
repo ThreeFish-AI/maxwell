@@ -10,11 +10,11 @@ sidebar_position: 9
 
 ## 现有三条定时
 
-| 定时 | 做什么 | 照哪份规矩 |
-|---|---|---|
-| 工作日早上的每日简报 | 采集、挑选、核对、登记，出当天的简报 | [daily-brief](../../../skills/daily-brief/SKILL.md) |
-| 每周一次的每周例行 | 论文、记忆和规矩、公开仓库、安全告警、体检五件事 | [weekly.md](../../../skills/internalization/references/weekly.md) |
-| 每半小时一次的巡检「任务巡检：收尾与推进」 | 看停着的活，能收的收掉，没人接的接上 | [patrol.md](../../../skills/action/references/patrol.md) |
+| 定时 | 做什么 | 在哪跑 | 照哪份规矩 |
+|---|---|---|---|
+| 工作日早上的每日简报 | 采集、挑选、核对、登记，出当天的简报 | 自己的一段固定对话 | [daily-brief](../../../skills/daily-brief/SKILL.md) |
+| 每周一次的每周例行 | 论文、记忆和规矩、公开仓库、安全告警、体检五件事 | 自己的一段固定对话 | [weekly.md](../../../skills/internalization/references/weekly.md) |
+| 每半小时一次的巡检「任务巡检：收尾与推进」 | 看停着的活，能收的收掉，没人接的接上 | 主聊天 | [patrol.md](../../../skills/action/references/patrol.md) |
 
 每周例行的结果存进数据目录的周报。记忆和规矩那一项它自己改，最多动三处，改了哪一处写一句；你定过的、会放宽权限的只提不改；别的几项只报告，要动手的等你点头。巡检在主聊天里做，响之前有一道前置检查：没有新情况就跳过，不叫醒主聊天，不花额度：
 
@@ -33,7 +33,14 @@ orca automations trigger-options --bot <名字>
 orca automations run <id>
 ```
 
-定时默认开新会话，不记得你们的对话，所以提示词要写全：读哪个技能、交什么、失败怎么办、没事就只回 `NO_REPLY`。带 `--runs-in chat` 的才接着主聊天跑，巡检用它。规则见 [action 的「建定时」](../../../skills/action/SKILL.md#建定时)。
+反复跑的定时固定在一段自己的对话里：过程和结果都留在那段，不每次新开，也不往主聊天里发。只有巡检接着主聊天跑，用 `--runs-in chat`。不指的话定时每次另开会话，所以要先开一段、查到它的 id：
+
+```bash
+orca orchestration send --to bot:<名字> --chat new --type handoff --subject '<定时的名字>' --body-file <文件>
+orca bot chats
+```
+
+建定时（或改已有的）时带上 `--runs-in chat:<对话 id>`，前置检查里放一句 `orca bot chats open <对话 id> --bot <名字>`，对话被关掉时能自己打开。提示词要写全：读哪个技能、交什么、失败怎么办、没事就只回 `NO_REPLY`。固定对话的提示词再加两句：前几次的内容只当历史，这次的现查；最终回复之前把这段对话压缩一次，下次不用花钱重读。规则见 [action 的「建定时」](../../../skills/action/SKILL.md#建定时)。
 
 ## 停一条
 
@@ -69,4 +76,4 @@ orca automations remove <id>
 
 ## 定时还活着吗
 
-自检会报「几个定时都开着」，停了或过点没跑的点名：`python3 skills/internalization/scripts/home.py doctor`。每次运行的历史看 `orca automations runs`。
+自检会报「几个定时都开着」，停了或过点没跑的点名：`python3 skills/internalization/scripts/home.py doctor`。每次运行的历史看 `orca automations runs`。固定的那段对话被关掉了会自己打开；整段删掉的话那次会失败，要重开一段再指过去。
