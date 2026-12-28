@@ -120,6 +120,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
           working-directory: apps/perceives
           enable-cache: true
+          prune-cache: true # 整包缓存有 3.8 GB，恢复比重新下载还慢
           cache-dependency-glob: uv.lock # 相对 working-directory
       - run: uv sync --locked
       - name: 测试
@@ -145,6 +146,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
           working-directory: apps/perceives
           enable-cache: true
+          prune-cache: true # 整包缓存有 3.8 GB，恢复比重新下载还慢
           cache-dependency-glob: uv.lock # 相对 working-directory
       - run: uv sync --locked
       - run: uv run ruff check src/negentropy/perceives/
@@ -169,6 +171,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
           working-directory: apps/perceives
           enable-cache: true
+          prune-cache: true # 整包缓存有 3.8 GB，恢复比重新下载还慢
           cache-dependency-glob: uv.lock # 相对 working-directory
       - run: uv sync --locked
       - run: uv run bandit -r src/negentropy/perceives/
@@ -222,6 +225,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
           working-directory: apps/perceives
           enable-cache: true
+          prune-cache: true # 整包缓存有 3.8 GB，恢复比重新下载还慢
           cache-dependency-glob: uv.lock # 相对 working-directory
       - run: uv sync --locked --no-dev
       - run: uv build
