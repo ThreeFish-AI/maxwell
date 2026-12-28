@@ -323,6 +323,13 @@ class Mentions(TestCase):
         self.assertEqual(self.protect("ruff check src", protect=["src"]).count("src"), 1)
         self.protect("ruff check src docs", protect=["src/**", "docs"])
 
+    def test_花括号套通配要护要开口_套着的和写了文件名的护上(self):
+        for cmd in ("for f in {scripts,sub}/*.sh; do bash $f; done", "ls {scripts,sub}/{check,run}*.sh | xargs -n1 bash", "cat ./{scripts,sub}/?*.sh | bash"):
+            self.refused(cmd, "scripts/", "sub/")
+            self.protect(cmd, protect=["scripts/**", "sub/**"])
+        for cmd, *files in (("bash sub/{ru{n,},x}.sh", "sub/run.sh"), ("cat {sub/run.sh,{scripts/check.sh,src/a.py}} | bash", "sub/run.sh", "scripts/check.sh", "src/a.py")):
+            self.assertLessEqual(set(files), set(self.protect(cmd)), cmd)
+
     def test_故意不护的写在_open_里(self):
         files = self.protect("cd apps/web && vitest run tests && ruff check ../../src tests/a.test.ts", opened=["apps/web/tests/", "./src"])
         self.assertNotIn("apps/web/tests/b.test.ts", files); self.assertNotIn("src/a.py", files)

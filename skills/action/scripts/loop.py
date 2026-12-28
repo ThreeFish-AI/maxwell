@@ -202,6 +202,18 @@ def latest(wt, c):
     return c["base"]
 
 
+def braced(word):
+    """花括号照 bash 展开：a{b,c}d 成 abd、acd，套着的一层层展开，{1..3} 当通配。没有的原样一个；展开出两百个以上的，整个花括号当通配。"""
+    word, got = re.sub(r"\{[\w-]+\.\.[\w.-]+\}", "*", word), []
+    todo = [word]
+    while todo and len(got) + len(todo) <= 200:
+        w = todo.pop(); m = re.search(r"(?<!\$)\{([^{}]*,[^{}]*)\}", w)
+        if m: todo += [w[:m.start()] + x + w[m.end():] for x in m[1].split(",")]
+        else: got.append(w)
+    while todo and word != (word := re.sub(r"(?<!\$)\{[^{}]*,[^{}]*\}", "**", word)): pass
+    return [word] if todo else got
+
+
 def globbed(pattern, tree):
     """通配对上的文件和目录里的文件。带 ** 的不分层。"""
     if "**" in pattern: return {f for f in tree if fnmatch.fnmatchcase(f, re.sub(r"\*\*/?", "*", pattern))}
@@ -245,7 +257,7 @@ def flat(tokens):
 def spelled(check, tree, place):
     """名字原样写在命令里的仓库文件。不看它在哪一句、哪层引号里，cd 到哪了也不管：mentions 按 shell 读，读错了靠这一层兜底。
     同名的挑写出来的目录对得上最多的。只写了名字的，留下目录名都在命令里出现过的；一个都没有，或者命令里有变量、通配、find、xargs，就全算。"""
-    text = re.sub(r"(\S*)\{([^{}\s]*,[^{}\s]*)\}(\S*)", lambda m: " ".join(m[1] + x + m[3] for x in m[2].split(",")), joined(check))
+    text = re.sub(r"\S*\{\S*\}\S*", lambda m: " ".join(braced(m[0])), joined(check))
     loose, got, by = re.search(r"[$`*?]|\b(?:find|xargs)\b", check), set(), {}
     for f in tree: by.setdefault(f.rsplit("/", 1)[-1], set()).add(f)
     for t in {text, re.sub(r"['\"\\]", "", text)}:
@@ -314,15 +326,16 @@ def mentions(check, repo, tree):
             else:
                 word = re.sub(r"^\$\{?PWD\}?/", lambda m: f"{repo}/", w.split("::")[0])
                 if re.search(r"\w", bare := re.sub(VAR, "", word)) and bare != word: word = re.sub(VAR, "*", word)  # 变量拼出来的路径，变量当通配
-                dotted = word.split(".") if re.fullmatch(r"[A-Za-z_]\w*(\.\w+)+", word) else []  # python -m unittest tests.test_x
-                tries = [word, *("/".join(dotted[:i]) + ".py" for i in range(len(dotted), 0, -1))]
-                for base, x in ((base, x) for base in dict.fromkeys((here, "")) for x in tries):
-                    if not (path := place(base, x)): continue
-                    if path in tree: files.add(path)
-                    elif hit := below.get(path) or re.search(r"[*?\[]", path) and globbed(path, tree): named[path] = hit
-                    else: continue
-                    if base: went[base] = True
-                    break
+                for word in braced(word):
+                    dotted = word.split(".") if re.fullmatch(r"[A-Za-z_]\w*(\.\w+)+", word) else []  # python -m unittest tests.test_x
+                    tries = [word, *("/".join(dotted[:i]) + ".py" for i in range(len(dotted), 0, -1))]
+                    for base, x in ((base, x) for base in dict.fromkeys((here, "")) for x in tries):
+                        if not (path := place(base, x)): continue
+                        if path in tree: files.add(path)
+                        elif hit := below.get(path) or re.search(r"[*?\[]", path) and globbed(path, tree): named[path] = hit
+                        else: continue
+                        if base: went[base] = True
+                        break
     read_words(words(check))
     files |= spelled(check, tree, lambda w: place("", w))
     named.update({d: below[d] for d, used in went.items() if not used and d in below})
