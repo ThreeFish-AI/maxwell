@@ -1,7 +1,8 @@
 """家目录和公开仓库来回同步：推哪些、扫什么、拿回家、远端被动过。python3 -I test_sync.py。本地裸仓库当 GitHub，PR 是假的，不碰真的仓库。"""
-import contextlib, functools, hashlib, importlib.util, io, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest, unittest.mock
+import atexit, contextlib, functools, hashlib, importlib.util, io, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest, unittest.mock
 
 HOME = tempfile.mkdtemp(prefix="maxwell-sync-")
+atexit.register(shutil.rmtree, HOME, ignore_errors=True)  # 临时家目录跑完就删
 os.environ["MAXWELL_HOME"] = HOME
 sys.dont_write_bytecode = True
 os.environ["GIT_CONFIG_GLOBAL"] = "/dev/null"
@@ -549,6 +550,72 @@ class Kept(Sync):
         base, branch = self.branch(); ours = self.head(branch); self.commit(branch, {"SOUL.md": "别人改的"}); self.put("SOUL.md", "别人改的")
         self.assertIn("没有要推的", self.ok(self.push())); self.bare("update-ref", f"refs/heads/{branch}", ours)
         self.put("MEMORY.md", "又记一笔"); self.releasable(); self.stop(self.push("MEMORY.md"), "别人的改动", "SOUL.md")
+
+    def left_behind(self, how, also={}):
+        """别人在分支 b 上改的存进家里认下（push 或 saw），b 关掉、家里改回去，再开分支 c。回 c 的头。"""
+        self.setUp(); self.settled(); self.ok(self.pull())
+        self.commit("rules/b", {"SOUL.md": "别人改的", **also}); self.open("rules/b"); self.put("SOUL.md", "别人改的")
+        for name, body in also.items(): self.put(name, body)
+        self.ok(self.saw(self.head("rules/b")) if how == "saw" else self.push())
+        self.prs["rules/b"] = [("CLOSED", "")]; self.put("SOUL.md", "甲")
+        return lambda files: (self.commit("rules/c", files), self.open("rules/c"), self.put("docs/c.md", "c"), self.put("MEMORY.md", "又记一笔"), self.releasable(), self.head("rules/c"))[-1]
+
+    def test_认过的分支关了_同样的改动又在另一条分支上_要问(self):
+        for how in ("saw", "push"):
+            with self.subTest(how=how):
+                tip = self.left_behind(how)({"SOUL.md": "别人改的", "docs/c.md": "c"})
+                self.stop(self.push("MEMORY.md", "docs"), "别人的改动", "SOUL.md"); self.assertEqual(self.head("rules/c"), tip)
+
+    def test_只在旧分支上的文件_新分支从没碰过_不算别人改的(self):
+        for how in ("saw", "push"):
+            with self.subTest(how=how):
+                self.left_behind(how, {"docs/b.md": "只在 b 上"})({"docs/c.md": "c"})
+                self.ok(self.push("MEMORY.md", "docs"))
+
+    def test_分支合进了main带来的没点头语料_不挡记看过_倒回了要问(self):
+        base, branch = self.branch(); self.commit("main", {"corpus/y/doc.md": "x"}); self.ok(self.pull())
+        made = self.bare("merge-tree", "--write-tree", branch, "main")
+        self.bare("update-ref", f"refs/heads/{branch}", self.bare("-c", "user.name=o", "-c", "user.email=o@x.y", "commit-tree", made, "-p", branch, "-p", "main", "-m", "合")); back = self.head(branch)
+        self.commit(branch, {"SOUL.md": "别人改的"}); self.put("SOUL.md", "别人改的"); self.assertIn("没有要推的", self.ok(self.push()))
+        self.bare("update-ref", f"refs/heads/{branch}", back); self.put("MEMORY.md", "又记一笔"); self.releasable(); self.stop(self.push("MEMORY.md"), "别人的改动", "SOUL.md")
+
+    def carried_on(self, how="saw"):
+        """别人在分支 b 上改了 SOUL.md、又一笔加了 docs/b.md，家里存下认了（push 或 saw），b 关掉。回 b 第一笔的提交号。"""
+        self.setUp(); self.settled(); self.ok(self.pull())
+        self.commit("rules/b", {"SOUL.md": "别人改的"}); first = self.head("rules/b"); self.commit("rules/b", {"docs/b.md": "第二笔"}); self.open("rules/b")
+        self.put("SOUL.md", "别人改的"); self.put("docs/b.md", "第二笔"); self.ok(self.saw(self.head("rules/b")) if how == "saw" else self.push()); self.prs["rules/b"] = [("CLOSED", "")]
+        return first
+
+    def onto_c(self):
+        """分支 c 上的提交做好了：开 PR，家里记一笔再推。回 (推之前 c 的头, 推的结果)。"""
+        self.open("rules/c"); self.put("MEMORY.md", "又记一笔"); self.releasable(); return self.head("rules/c"), self.push("MEMORY.md", "docs")
+
+    def test_换了分支_新分支上撤回删掉的要问(self):
+        def revert(first): self.commit("rules/c", {"SOUL.md": "甲"}, on="rules/b")
+        def delete(first): self.commit("rules/c", drop=("docs/b.md",), on="rules/b")
+        def middle(first): self.commit("rules/c", {"SOUL.md": "甲"}, on=first)
+        def redone(first): self.commit("rules/c", {"SOUL.md": "别人改的"}); self.commit("rules/c", {"SOUL.md": "甲"})
+        for how, make, name in (("saw", revert, "SOUL.md"), ("saw", delete, "docs/b.md"), ("push", delete, "docs/b.md"), ("saw", middle, "SOUL.md"), ("saw", redone, "SOUL.md")):
+            with self.subTest(how=how, make=make.__name__):
+                make(self.carried_on(how)); tip, got = self.onto_c(); self.stop(got, "别人的改动", name); self.assertEqual(self.head("rules/c"), tip)
+
+    def test_换了分支_新分支没碰过认下的文件_照推(self):
+        def fresh(): self.commit("rules/c", {"docs/c.md": "c"}); self.put("docs/c.md", "c")
+        def kept(): self.commit("rules/c", on="rules/b"); self.put("SOUL.md", "认下以后家里又改")
+        for make in (fresh, kept):
+            with self.subTest(make=make.__name__):
+                self.carried_on(); make(); self.ok(self.onto_c()[1])
+
+    def test_分支合进了拿回家的main_main带来的不算别人改(self):
+        self.setUp(); self.settled(); self.ok(self.pull()); self.commit("rules/c", {"docs/c.md": "c"}); self.commit("main", {"docs/m.md": "main 加的"}); self.ok(self.pull())
+        made = self.bare("merge-tree", "--write-tree", "rules/c", "main")
+        self.bare("update-ref", "refs/heads/rules/c", self.bare("-c", "user.name=o", "-c", "user.email=o@x.y", "commit-tree", made, "-p", "rules/c", "-p", "main", "-m", "合"))
+        self.put("docs/m.md", "家里又改过"); self.put("docs/c.md", "c"); self.ok(self.onto_c()[1])
+
+    def test_没点头的语料加了又删_照记看过_倒回了要问(self):
+        self.settled(); self.ok(self.pull()); self.commit("rules/c", {"corpus/y/doc.md": "误传"}); self.commit("rules/c", drop=("corpus/y/doc.md",)); self.open("rules/c"); back = self.head("rules/c")
+        self.commit("rules/c", {"SOUL.md": "别人改的"}); self.put("SOUL.md", "别人改的"); self.assertIn("没有要推的", self.ok(self.push()))
+        self.bare("update-ref", "refs/heads/rules/c", back); self.put("MEMORY.md", "又记一笔"); self.releasable(); self.stop(self.push("MEMORY.md"), "别人的改动", "SOUL.md")
 
     def test_认过的分支关了_又认另一条_合掉又被撤销就要问(self):
         for how in ("saw", "push"):  # 照提示认下，或者存进家里再推、没有要推的

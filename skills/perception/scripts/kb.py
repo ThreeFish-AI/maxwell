@@ -5,7 +5,7 @@
   kb.py search "中文词 中文词" "english terms"   两种语言各给一组词，结果交替合并
         [-k 5] [--src corpus|research|issue] [--doc 文件夹名或编号]
   kb.py show 123 [--around 1]                看某一段全文，前后各带几段
-  kb.py cite 草稿.md [--render]               核对草稿里的引用；--render 输出换好链接的成稿
+  kb.py cite 草稿.md [--render]               核对草稿里的引用；--render 输出换好链接的成稿。当前目录没有这份草稿就从家目录算起
 """
 import argparse, collections, datetime as dt, hashlib, html, json, math, os, pathlib, re, sqlite3, subprocess, sys, unicodedata
 
@@ -461,8 +461,13 @@ def claims(text):
         yield m.group(1), TAG.sub("", text[cut + 1:m.start()]).strip(" ，,;；")
 
 
+def from_home(path):
+    """命令行里给的路径：当前目录没有，就从家目录算起。"""
+    return pathlib.Path(path) if pathlib.Path(path).exists() else HOME / path
+
+
 def cmd_cite(a):
-    text = pathlib.Path(a.file).read_text()
+    text = from_home(a.file).read_text()
     con, bad, soft, n = db(), [], [], 0
     gone, told = lost(con), set()
     for tag, claim in claims(text):

@@ -272,7 +272,10 @@ WRAPS = ("env", "sudo", "nice", "nohup", "time", "timeout", "command", "exec", "
 
 def bare(one):
     """这一句是不是光一个解释器，没写跑哪个文件、哪段代码。是就回它的名字。"""
-    while one and (one[0].rsplit("/", 1)[-1] in WRAPS or re.fullmatch(r"\w+=.*|-.*|\d+\w?", one[0])): one = one[1:]
+    flagged = False  # 前面有过选项的，这里的 command 可能只是那个选项的值
+    while one and (one[0].rsplit("/", 1)[-1] in WRAPS or re.fullmatch(r"\w+=.*|-.*|\d+\w?", one[0])):
+        if not flagged and one[0].rsplit("/", 1)[-1] == "command" and re.match(r"(?:-p )*-p?[vV]", " ".join(one[1:])): return None  # command -v、-V 只查名字在不在
+        flagged, one = flagged or one[0].startswith("-"), one[1:]
     if not one or not SHELLS.fullmatch(one[0]): return None
     name, code = one[0], "c" if re.search(r"sh$", one[0]) else "cm" if "python" in one[0] else "eEp"
     rest = iter(one[1:])
@@ -356,14 +359,22 @@ def spots(check):
 
 
 def written(tokens):
-    """像是命令自己写出去的文件：重定向和 tee 后面的，引号里又是一段命令的进去看。只拿去问人，不拿来放行：引号里光一个大于号的，跟重定向分不开。"""
-    got, tee, was = set(), False, ""
+    """命令里的词分两摊，都换成实际路径：像是它自己写出去的（重定向和 tee 后面的），和别处点到的。引号里又是一段命令的进去看。
+    写出去那摊认得宽，单凭它不放行：引号里光一个大于号的，跟重定向分不开。"""
+    sent, read, tee, was = set(), set(), False, ""
     for w in tokens:
         if set(w) <= set(SEPS): tee = tee and not set(w) & set(";&|()\n")
-        elif tee or ">" in was and set(was) <= set(SEPS): got.add(os.path.realpath(homed(w)))
-        elif not os.path.exists(w): got |= written(inner(w) or ())
+        elif tee or ">" in was and set(was) <= set(SEPS): sent.add(os.path.realpath(homed(w)))
+        else:
+            read |= {os.path.realpath(homed(x)) for x in (w, *w.split("="))}
+            if not os.path.exists(w): more = written(inner(w) or ()); sent |= more[0]; read |= more[1]
         tee, was = tee or w.rsplit("/", 1)[-1] == "tee", w
-    return got
+    return sent, read
+
+
+def within(path, tops):
+    """path 是不是 tops 里某一个本身，或在它下面。两边都按实际位置比。"""
+    return any(f"{os.path.realpath(path)}/".startswith(os.path.join(os.path.realpath(t), "")) for t in tops)
 
 
 def abroad(check):
@@ -461,16 +472,18 @@ def new(a):
     near = [p for p in a.protect if not p.startswith("/")]
     # 命令里写了绝对路径的文件，只记我们自己放的：家目录、临时目录和仓库外的脚本，不记系统程序
     opened = [posixpath.normpath(p) for p in getattr(a, "open", None) or [] if p.strip()]
+    far_open = [p for p in opened if p.startswith("/")]  # 仓库外的表态只认绝对路径；写目录的，管它下面全部
     ours = [w for w in sorted({*abroad(a.check), *(w for t in said for w in (t, *t.split("=")) if os.path.exists(w))} - set(opened)) if w.startswith(str(HOME)) or (w.startswith("/") and pathlib.Path(w).suffix)]  # 整段命令当路径查会超长，先看在不在
-    sent = written(words(a.check))
-    if asks := [w for w in ours if w not in far and os.path.realpath(w) in sent]: raise SystemExit(f"这些仓库外的文件像是验收自己写出去的：{'、'.join(asks)}。是就加 --open（记了内容，它一变就作废），不是就加 --protect，都写绝对路径。")
-    outer = outside(far + ours)
+    sent, read = written(words(a.check))
+    if asks := [w for w in ours if os.path.realpath(w) in sent and not within(w, [*far, *far_open])]: raise SystemExit(f"这些仓库外的文件像是验收自己写出去的：{'、'.join(asks)}。是就加 --open（记了内容，它一变就作废），不是就加 --protect，都写绝对路径。")
+    freed = [w for w in ours if os.path.realpath(w) in sent - read and within(w, far_open)]  # 开了上面的目录、命令只往里写的不记；别处还点了名的照记
+    outer = outside(far + [w for w in ours if w not in freed])
     empty = [p for p in near if not any(match(t, [p]) for t in tree)] + [p for p in far if not outside([p])]
     if empty:
         raise SystemExit(f"这些受保护路径里一个文件都没有，检查写法：{empty}")
     links = aimed(repo, base); files, named = mentions(a.check, repo, tree, links)
     near += [glob.escape(t) for n in links if match(n, near) and (t := through(n, links)[0]) and t not in (".", *near, *opened)]  # --protect 点到软链的，指到的文件、目录一起护
-    if asks := sorted({t for n in links if (n in files or match(n, near)) and os.path.exists(t := os.path.realpath(repo / posixpath.dirname(n) / links[n])) and not t.startswith((f"{repo}/", *SYSTEM)) and not any(f"{os.path.realpath(p)}/".startswith(f"{t}/") for p in (*far, *opened))}):
+    if asks := sorted({t for n in links if (n in files or match(n, near)) and os.path.exists(t := os.path.realpath(repo / posixpath.dirname(n) / links[n])) and not t.startswith((f"{repo}/", *SYSTEM)) and not any(within(p, [t]) or within(t, [p]) for p in (*far, *far_open))}):
         raise SystemExit(f"点到的软链指到仓库外：{'、'.join(asks)}。要护就加 --protect，故意不护加 --open，都写绝对路径。")
     rest = "." in opened  # 主意是人拿的：没用 --protect 写到的，故意不护
     if (how := computed(a.check)) and not rest: raise SystemExit(f"验收命令里有跑的时候才算出来的文件（{'、'.join(how)}），光看命令认不全要护哪些。把用到的脚本和测试用 --protect 写全，再加 --open . 表示别的故意不护；或者写成脚本放到仓库外，命令只跑它，用到的仓库文件照样 --protect。")
@@ -487,7 +500,8 @@ def new(a):
     (d / "contract.json").write_text(json.dumps(body, ensure_ascii=False, indent=1) + "\n")
     digest = load(a.name)[1]
     if outer: print(f"仓库外这些记了内容，变了就作废：{'、'.join(outer)}。是验收自己写出来的，重立时用 --open 写它的绝对路径")
-    if skipped := loose(a.check, repo, [*outer, *far, *opened]): print(f"命令里这些在仓库外，没记内容：{'、'.join(skipped)}。验收靠它的，重立时用 --protect 写绝对路径")
+    if freed := [w for w in freed if w not in outer]: print(f"--open 了目录，里面这些当验收写出去的、没记内容：{'、'.join(freed)}")
+    if skipped := loose(a.check, repo, [*outer, *far, *far_open]): print(f"命令里这些在仓库外，没记内容：{'、'.join(skipped)}。验收靠它的，重立时用 --protect 写绝对路径")
     print(("" if files or named or outer or near else "命令里一个仓库文件都没认出来。") + "核一眼下面的清单：验收真会用到的脚本和测试都要在里面。只认得命令里写出来的名字，脚本里面又去调的、清单文件里列的、make 和 pytest 自己去找的，用 --protect 补；有 worker 本来就要改的，用 --open 写到那个文件本身")
     print(f"契约指纹 {digest}（记到 Item 里，judge 时要用）\n\n给 worker 的说明，原样放进 --spec：\n\n目标：{a.goal}\n不做：{a.out}\n验收命令：{a.check}\n"
           f"下面这些文件不能改，也不能新加，动了这一轮作废：{'、'.join(protect + list(outer))}\n这些原来没有的不能新加：{'、'.join(NEWONLY)}\n没过的一轮改完，按根因分开提交到工作分支。不合并，不推主分支，不碰生产数据库，不对外发消息。\n"

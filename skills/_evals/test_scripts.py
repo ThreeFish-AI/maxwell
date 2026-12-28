@@ -1233,14 +1233,14 @@ if path.startswith("users/"): say("好", "file://{up}", False); say("坏", "file
 elif path.startswith("repos/x/坏/"): sys.exit("HTTP 502")
 elif "/issues?" in path: say("https://g.example/issues/1", "题目提到某公司", None)
 elif "/issues/comments?" in path: say("https://g.example/issues/1#issuecomment-2", "第一行\u2028key 是 ghp_" + "c3" * 18)
-elif "/pulls/comments?" in path: say("https://g.example/pull/3#discussion_r4", "干净")
+elif "/pulls/comments?" in path: say("https://g.example/pull/3#discussion_r4", "token:\\r\\n" + " " * 12 + "".join(c + str(i * 7 % 10) for i, c in enumerate("qzrmtkvwhjgupnd")))
 """); gh.chmod(0o755)
         run = lambda: subprocess.run([sys.executable, "-I", str(SCAN), "--recent", "x"], capture_output=True, text=True, env={**os.environ, "MAXWELL_HOME": str(h), "PATH": f"{gh.parent}:{os.environ['PATH']}"})
         calls = lambda: [a for a in map(json.loads, asked.read_text().splitlines()) if a[2].startswith("repos/")]
         since = lambda: {a[2].split("/")[2]: a[2].split("since=")[1].split("&")[0] for a in calls()}
         ago = lambda t: (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(t)).total_seconds() / 86400
         r = run(); out = r.stdout; self.assertEqual(r.returncode, 1, r.stderr)
-        for want in ("https://g.example/issues/1  词表里的词（内容不显示）", "issuecomment-2  GitHub 或 GitLab token（内容不显示）", "改过的 Issue、PR 和留言 3 条", "没看成 坏 的 Issue 和留言：HTTP 502"): self.assertIn(want, out)
+        for want in ("https://g.example/issues/1  词表里的词（内容不显示）", "issuecomment-2  GitHub 或 GitLab token（内容不显示）", "discussion_r4  名字像密钥的值（内容不显示）", "改过的 Issue、PR 和留言 3 条", "没看成 坏 的 Issue 和留言：HTTP 502"): self.assertIn(want, out)
         self.assertNotIn("某公司", out); self.assertNotIn("c3c3", out)
         self.assertEqual({a[2].split("repos/x/好/")[1].split("since=")[0] for a in calls() if "/好/" in a[2]}, {"issues?state=all&", "issues/comments?", "pulls/comments?"})
         self.assertFalse([x for a in calls() for x in a if x in ("-f", "-F", "-X", "--method", "--field", "--input")], "只读")
@@ -1279,11 +1279,18 @@ elif "/pulls/comments?" in path: say("https://g.example/pull/3#discussion_r4", "
         for text in ("密钥是：请到控制台里自己申请一个，别抄别人的。", "密钥是：your_api_key_goes_here_and_stays", "token: |\n  " + "a" * 28, "token:\n    TheQuickBrownFoxJumpsOverTheLazyDog", "api_key:        {key_name_from_the_config}"):
             self.assertEqual(hits(text), [], text)
 
-    def test_每个像密钥的名字三种配法都认(self):
+    def test_嵌套深的YAML也认(self):
+        import public_check as pc
+        hits = lambda t: list(pc.scan("x", t, pc.secrets())); v = "".join(f"{c}{i * 7 % 10}" for i, c in enumerate("qzrmtkvwhjgupnd"))
+        for key, value, style in ((0, 9, ""), (8, 10, "|"), (8, 12, ">-"), (10, 12, ">"), (10, 12, ""), (30, 32, "|-")):
+            self.assertTrue(hits(f"{' ' * key}token: {style}\n{' ' * value}{v}"), (key, value, style))
+        self.assertTrue(hits(f"token:\n{' ' * 10}my_service_client_secret      = {v}"), "深缩进的长名字不能当成值吞掉")
+
+    def test_每个像密钥的名字四种配法都认(self):
         import public_check as pc
         rules = dict((r.pattern, (k, r)) for k, r in pc.secrets(False)); v = "".join(f"{c}{i * 7 % 10}" for i, c in enumerate("qzrmtkvwhjgupnd"))
         names = ["api_key", "Secret", "TOKEN", "password", "passwd", "access_key", "credential", "authorization", "auth_key", "webhook"]
-        for rule, names_, text in ((pc.APART, names + ["密码", "密钥", "口令", "令牌"], "{}:\n    {}"), (pc.SPACED, names + ["密码", "密钥", "口令", "令牌"], "{} {}"), (pc.OLDER, names, "{},\n{}")):
+        for rule, names_, text in ((pc.APART, names + ["密码", "密钥", "口令", "令牌"], "{}:\n    {}"), (pc.DEEP, names + ["密码", "密钥", "口令", "令牌"], "{}:\n          {}"), (pc.SPACED, names + ["密码", "密钥", "口令", "令牌"], "{} {}"), (pc.OLDER, names, "{},\n{}")):
             for n in names_: self.assertTrue(rules[rule][1].search(text.format(n, v)), (n, text))
 
     def test_名字转义过_值在下一行也认_行号不变(self):
@@ -1393,6 +1400,40 @@ if __name__ == "__main__":
         code, out, shown = run(); self.assertEqual((code, shown, done()), (1, [], ["x/one"]), out); self.assertIn("没看成 two", out); self.assertIn("以前有命中的：one（1 处）", out); (d / "aside").rename(obj)
         code, out, shown = run(); self.assertEqual((code, shown, done()), (1, ["two"], ["x/one", "x/two"]), out)
         code, out, shown = run("--again"); self.assertEqual((code, shown), (1, ["one", "two"]), out)
+
+    def account(self):
+        """假账号名下一个公开仓库 one。回 (Bot 家目录, 提交并删文件, 用某份扫描脚本扫一次整段历史)。"""
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); h, gh, up = d / "home", d / "bin/gh", d / "one"
+        (h / "data").mkdir(parents=True); (h / "data/private-terms.txt").write_text("某公司\n"); (h / "data/private-notes.md").write_text(NOTE); up.mkdir(); sh(up, "git", "init", "-q", "-b", "main")
+        for k in ("allowFilter", "allowAnySHA1InWant"): sh(up, "git", "config", f"uploadpack.{k}", "true")
+        gh.parent.mkdir(); gh.write_text(f"#!{sys.executable}\nimport json\nprint(json.dumps(['one', 'file://{up}', False]))\n"); gh.chmod(0o755)
+        def commit(files={}, drop=()):
+            for n, body in files.items(): (up / n).write_text(body)
+            for n in drop: (up / n).unlink()
+            sh(up, "git", "add", "-A"); sh(up, "git", *self.WHO, "commit", "-qm", "x")
+        def run(script=SCAN):
+            r = subprocess.run([sys.executable, "-I", str(script), "--history", "x"], capture_output=True, text=True, env={**os.environ, "MAXWELL_HOME": str(h), "PATH": f"{gh.parent}:{os.environ['PATH']}"})
+            return r.returncode, r.stdout + r.stderr
+        return h, commit, run
+
+    def test_整段历史_有过命中的仓库又有新提交_重跑照样点名(self):
+        _, commit, run = self.account(); key = "ghp_" + "".join(f"{c}{i * 7 % 10}" for i, c in enumerate("qzrmtkvwhjgupndxsb"))
+        commit({"a.txt": key + "\n", "b.txt": "x\n"}); code, out = run(); self.assertEqual(code, 1, out); self.assertIn("one/a.txt@", out)
+        commit(drop=["a.txt"])
+        for _ in range(2):  # 有新提交的这次，和之后没有新推送的那次
+            code, out = run(); self.assertEqual(code, 1, out); self.assertIn("以前有命中的：one（1 处）", out)
+
+    def test_整段历史_换了词表规则或脚本_记过的作废(self):
+        h, commit, run = self.account(); commit({"a.txt": "现编词甲，Marigold Abacus，zq-734219。\n"}); said = "扫描规则换过了"
+        code, out = run(); self.assertEqual(code, 0, out); code, out = run(); self.assertEqual(code, 0, out); self.assertNotIn(said, out); self.assertIn("没有新推送", out)
+        for name, body in (("private-terms.txt", "某公司\n现编词甲\n"), ("private-patterns.txt", "zq-[0-9]{6}\n"), ("private-notes.md", NOTE.replace("。", "、Marigold Abacus。"))):
+            f = h / "data" / name; old = f.read_text() if f.exists() else None; f.write_text(body)
+            code, out = run(); self.assertEqual(code, 1, out); self.assertIn(said, out); self.assertIn("one/a.txt@", out)
+            f.unlink() if old is None else f.write_text(old); code, out = run(); self.assertEqual(code, 0, out)
+        record = (h / "data/index/public-history.json").read_text(); self.assertRegex(json.loads(record)["x/one"]["rules"], r"^[0-9a-f]{64}$")
+        for raw in ("某公司", "现编词甲", "zq-", "Zorblat", "ghp_"): self.assertNotIn(raw, record)
+        newer = h / "public_check.py"; newer.write_text(SCAN.read_text() + "\n# 升级过的脚本\n")  # 脚本自带的规则也算在指纹里
+        code, out = run(newer); self.assertEqual(code, 0, out); self.assertIn(said, out)
 
     def test_停用的仓库跳过_不点名(self):
         import public_check as pc

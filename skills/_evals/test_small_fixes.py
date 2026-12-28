@@ -366,6 +366,34 @@ class Mentions(TestCase):
         for cmd, k in ((f"/usr/bin/env bash {far} > /dev/null", {}), (f"ls {self.repo}/tests && bash {far}", {"opened": ["tests"]}), (f"bash {far} > {out}", {"opened": [out]}), (f"pytest {d}/suite", {"protect": [f"{d}/suite"]})):
             self.assertNotIn("没记内容", new(cmd, **k)[0], cmd)  # 系统自带的、仓库里的、记过的和表过态的不打
 
+    def test_仓库外的表态只认绝对路径(self):
+        write(self.d, {"checks/one.sh": "exit 0\n", "linked.sh": "exit 0\n"}); (self.repo / "near.sh").symlink_to(self.d / "linked.sh"); sh(self.repo, "git", "add", "-A"); sh(self.repo, "git", "commit", "-qm", "link")
+        with contextlib.chdir(HOME):  # 立契约的命令在家目录里跑，相对的 --open . 盖不掉家目录底下的仓库外文件
+            said = self.new(check=f"for f in {self.d}/checks/*.sh; do bash $f; done", name=self.name + "g", opened=["."])
+            self.assertIn(f"没记内容：{self.d}/checks/*.sh", said)
+            with self.assertRaisesRegex(SystemExit, "软链指到仓库外"): self.new(check="bash near.sh", name=self.name + "l", opened=["."])
+
+    def test_仓库外的表态写成目录也算(self):
+        d = pathlib.Path(os.path.realpath(tempfile.mkdtemp(prefix="far-"))); self.addCleanup(shutil.rmtree, d); write(d, {"verify.sh": "exit 0\n", "checks/far.sh": "exit 0\n", "logs/run.log": "1"})
+        (self.repo / "chk.sh").symlink_to(d / "checks/far.sh"); sh(self.repo, "git", "add", "-A"); sh(self.repo, "git", "commit", "-qm", "link")
+        far, log, script = (str(d / n) for n in ("verify.sh", "logs/run.log", "checks/far.sh")); n = 0
+        def new(check, **k):
+            nonlocal n; n += 1; said = self.new(check=check, name=f"{self.name}d{n}", **k); return said, list(loop.load(f"{self.name}d{n}")[0]["outside"])
+        run = f"bash {far} > {log}"
+        self.refused(run, "自己写出去的", log); self.refused("bash chk.sh", "软链指到仓库外")
+        said, got = new(run, opened=[str(d / "logs")]); self.assertEqual(got, [far]); self.assertIn(f"没记内容：{log}", said)
+        self.assertEqual(new(run, protect=[str(d / "logs")])[1], [log, far])
+        self.assertEqual(new("bash chk.sh", opened=[str(d / "checks")])[1], []); self.assertEqual(new("bash chk.sh", protect=[str(d / "checks")])[1], [script])
+        self.assertEqual(new(f"bash {script}", opened=[str(d / "checks")])[1], [script])  # 命令里直接点名的脚本，开它所在的目录照样记
+        self.assertEqual(new(f"grep -q tee {far} && bash {far}", opened=[str(d)])[1], [far])  # 像写出去、别处又点了名的也照记
+
+    def test_command_v_只查名字在不在_不当解释器(self):
+        for cmd in ("command -v python3 >/dev/null && bash scripts/check.sh | tee run.log", "command -v node >/dev/null 2>&1 || exit 1; bash scripts/check.sh | tail -1",
+                    "command -V node >/dev/null; bash scripts/check.sh | cat", "command -pv python3; bash scripts/check.sh | cat"):
+            self.assertIn("scripts/check.sh", self.protect(cmd), cmd)
+        for cmd in ("cat x.sh | command bash", "command -v bash >/dev/null; cat x.sh | bash", "cat x.sh | command -p bash", "cat x.sh | command bash -v", "cat x.sh | env -u command -v bash"):
+            self.refused(cmd, "| bash")
+
     def test_判的时候仓库外的变了_点名是哪个(self):
         write(self.d, {"a.log": "1"}); out = os.path.realpath(self.d / "a.log"); self.new(check=f"python3 -c 'open(\"{out}\", \"a\").write(\"x\")'", name=self.name + "v")
         code, said = self.judge(name=self.name + "v"); self.assertEqual(code, 3, said); self.assertIn(out, said)
@@ -977,6 +1005,22 @@ def tiny_pdf(*lines):
     return paged_pdf(lines)
 
 
+class Elsewhere(unittest.TestCase):
+    """命令里写相对路径，当前目录没有就从家目录算起。"""
+
+    def test_kb_cite_和_pdfcheck_在别的目录也能跑(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); home, own, empty = d / "home", d / "own", d / "empty"; empty.mkdir()
+        for root, fact, n in ((home, 4217, 2), (own, 4219, 3)):  # 两边内容不一样，看得出读的是哪份
+            pages = [f"page {i} of a made up paper about nothing at all" for i in range(1, n + 1)]
+            write(root, {"data/drafts/x.md": f"这份记了 {fact} 件事。\n", "data/staging/paper/source.pdf": "%PDF-made-up", "data/staging/paper/doc.md": "\n\n".join(pages) + "\n", "data/staging/paper/source.txt": "\f".join(pages) + "\f"})
+        run = lambda cwd, *a: subprocess.run([sys.executable, "-I", "-B", *map(str, a)], cwd=cwd, env={**os.environ, "MAXWELL_HOME": str(home)}, capture_output=True, text=True)
+        kb, check = SKILLS / "perception/scripts/kb.py", SKILLS / "internalization/scripts/pdfcheck.py"
+        self.assertEqual(run(empty, kb, "index").returncode, 0)
+        for cwd, fact, n in ((empty, 4217, 2), (own, 4219, 3)):
+            for args, said in (((kb, "cite", "data/drafts/x.md"), f"记了 {fact} 件事"), ((check, "data/staging/paper"), f"paper：{n} 页"), ((check, "data/staging/paper", "--pages", f"1-{n}"), f"第 1 到 {n} 页：{n} 页过")):
+                r = run(cwd, *args); self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertIn(said, r.stdout + r.stderr)
+
+
 class Poppler(unittest.TestCase):
     """打开外来 PDF 的程序只拿 PATH 和 LANG。"""
 
@@ -1070,7 +1114,7 @@ class Signing(unittest.TestCase):
 class Cleanup(unittest.TestCase):
     def test_脚本测试跑完不留临时目录(self):
         d = tempfile.mkdtemp(dir=HOME)
-        for name in ("fidelity", "off_old_repo", "patrol", "scripts", "small_fixes"):  # 一个用例也不挑：只看载入时建的目录收没收
+        for name in ("brief_names", "fidelity", "off_old_repo", "patrol", "scripts", "small_fixes", "sync"):  # 一个用例也不挑：只看载入时建的目录收没收
             subprocess.run([sys.executable, "-I", "-B", str(SKILLS / f"_evals/test_{name}.py"), "-k", "没有这个用例"], env={**os.environ, "TMPDIR": d}, capture_output=True, timeout=120)
         self.assertEqual(os.listdir(d), [])
 

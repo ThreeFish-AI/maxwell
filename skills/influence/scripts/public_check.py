@@ -6,7 +6,8 @@
   public_check.py --published 仓库                          查已经公开的：本机上次 fetch 到的 origin 各分支现在的文件、文件名和分支名（不替你 fetch），不含历史提交；没有 origin 引用就扫本机分支，会说一声
   public_check.py --recent ThreeFish-AI                     每周巡查：名下公开仓库从上次看到的地方起新推送的内容，分支、tag 和 PR 都算；上次以后改过的 Issue、PR 和留言也看，第一次看近 8 天
                                                            第一次跑只记下分支的位置，以前的提交没看，退出码非 0
-  public_check.py --history ThreeFish-AI[/仓库]              整段历史：每个分支、tag 和 PR 的全部提交，fork 只看比上游多出来的。慢，扫完一个仓库打一个，扫到哪记着，停了再跑接着来；改了规则以后加 --again 从头扫一次。只看得到公开的仓库
+  public_check.py --history ThreeFish-AI[/仓库]              整段历史：每个分支、tag 和 PR 的全部提交，fork 只看比上游多出来的。慢，扫完一个仓库打一个，扫到哪记着，停了再跑接着来；--again 从头扫一次。只看得到公开的仓库
+                                                           词表、自配写法、项目清单或这份脚本变了，记过的作废，自动从头扫；以前扫出过命中的仓库，重跑照样点名、退出码非 0
                                                            被 force-push 掉、不在任何分支、tag 和 PR 上的提交看不到，GitHub 上按提交号可能仍打得开
 
 --git、--recent 和 --history 一个提交一个提交地看，加了又删的也算。命中写成「文件@提交:行号」，后面跟 blob 号，用 git cat-file -p <blob 号> 看内容，不把别人起的文件名写进命令。Issue 和留言命中只给网址，内容不显示。
@@ -23,7 +24,7 @@ TERMS, SHAPES = HOME / "data/private-terms.txt", HOME / "data/private-patterns.t
 NOTES = HOME / "data/private-notes.md"  # 只在本机；里面列的公司项目名也算自己配的写法
 SEEN = HOME / "data/index/public-refs.json"  # 每个公开仓库的分支、tag 和 PR 上次看到哪个提交
 TALK = HOME / "data/index/public-talk.json"  # 每个公开仓库的 Issue、PR 和留言看到什么时候
-HISTORY = HOME / "data/index/public-history.json"  # --history 扫到哪了：账号/仓库 → 当时的分支和 tag、累计命中数
+HISTORY = HOME / "data/index/public-history.json"  # --history 扫到哪了：账号/仓库 → 当时的分支和 tag、累计命中数、用的规则指纹
 NAMED = "名字像密钥的值"
 SECRETS = {
     "Anthropic 或 OpenAI key": r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}",
@@ -44,13 +45,15 @@ SECRETS = {
 }
 # 中英文混排，边界只认 ASCII；前面是下划线的也算开头
 SECRETS = {k: v.replace(r"\b", r"(?<![A-Za-z0-9])") for k, v in SECRETS.items()}
-# 名字像密钥的值分三条配，种类名一样。字典里那条认得最宽，值写在下一行的也认；可上一行末尾是名字、下一行整条是 NAME=值 时，
+# 名字像密钥的值分几条配，种类名一样。字典里那条认得最宽，值写在下一行的也认；可上一行末尾是名字、下一行整条是 NAME=值 时，
 # 它会把后一个名字当成前一个的值吞掉。所以另配两条：OLDER 只认带分隔符号的写法；SPACED 跟字典里那条认一样的写法，空白只认空格和制表符
 # 三条开头先看首字母，不用在每个位置把名字挨个试一遍；名字里添新的，首字母也要添
 OLDER = r"(?i)(?=[astpcw密口令])(?:api[_-]?key|secret|token|passw(?:or)?d|access[_-]?key|credential|authorization|auth[_-]?key|webhook)[a-z0-9_]{0,30}[\"'`]?\s{0,4}(?::=|=>|[:=,(>])\s{0,4}[\"'`(]{0,2}(?:(?:bearer|basic)\s+)?[\"'`]?([a-z0-9_\-/+=.]{16,200})"
 SPACED = r"(?i)(?=[astpcw密口令])(?:api[ _-]?key|secret|token|passw(?:or)?d|access[_-]?key|credential|authorization|auth[_-]?key|webhook|密码|密钥|口令|令牌)[a-z0-9_]{0,30}(?:\\?[\"'`])?(?:[ \t]{0,4}(?::=|=>|[:=,(>：|])[ \t]{0,4}|[ \t]{1,4})(?:\\?[\"'`(]){0,2}(?:(?:bearer|basic)[ \t]+)?(?:\\?[\"'`])?([a-z0-9_\-/+=.]{16,200})"
 # 值隔得远的：名字后面接「是：」、用几个空格对齐、或者值写在下一行（YAML 的 | 和 > 也算）
 APART = r"(?i)(?=[astpcw密口令])(?:api[ _-]?key|secret|token|passw(?:or)?d|access[_-]?key|credential|authorization|auth[_-]?key|webhook|密码|密钥|口令|令牌)[a-z0-9_]{0,30}(?:\\?[\"'`])?(?:[ \t]{0,2}[是为][ \t]{0,2}[：:][ \t]{0,4}|[ \t]{5,8}(?:(?::=|=>|[:=：|])[ \t]{0,8})?|[ \t]{0,4}(?::=|=>|[:=：|])[ \t]{5,8}|[ \t]{0,4}[:=：][ \t]{0,4}(?:[|>][0-9]?[+-]?[ \t]*)?\n[ \t]{1,8})(?:\\?[\"'`(]){0,2}(?:(?:bearer|basic)[ \t]+)?(?:\\?[\"'`])?([a-z0-9_\-/+=.]{16,200})"
+# 嵌套深的 YAML：值在下一行、缩进超过 8 格。另配一条而不放宽 APART：放宽了，它会把下一行的长名字当值吞掉，那一行本来认得出的就丢了
+DEEP = r"(?i)(?=[astpcw密口令])(?:api[ _-]?key|secret|token|passw(?:or)?d|access[_-]?key|credential|authorization|auth[_-]?key|webhook|密码|密钥|口令|令牌)[a-z0-9_]{0,30}(?:\\?[\"'`])?[ \t]{0,4}[:=：][ \t]{0,4}(?:[|>][0-9]?[+-]?[ \t]*)?\n[ \t]{9,40}(?:\\?[\"'`(]){0,2}(?:(?:bearer|basic)[ \t]+)?(?:\\?[\"'`])?([a-z0-9_\-/+=.]{16,200})"
 FAKE = re.compile(r"(?i)example|fake|dummy|placeholder|your|xxx|test|sample|mock|redact|abcdef|123456|deadbeef|changeme|\.(?:py|md|tsx?|js|json|toml|ya?ml)\b")
 # 有的字放进方括号，免得这份脚本自己被扫出来
 INSIDE = r"(?i)仅限?内[部]|我[司]|(?a:\binternal[- ]onl[y]\b|\bconfidentia[l]\b)"
@@ -174,7 +177,7 @@ def noted_names():
 def secrets(named_too=True):
     """像密钥的写法：上面那些，加自己配的和公司项目名（named_too 为假不带项目名，调用的人自己查）。单个词的误伤了逐行记进 public-ok.txt 放行。"""
     own = [x for x in SHAPES.read_text().splitlines() if x.strip() and not x.startswith("#")] if SHAPES.exists() else []
-    return [(k, re.compile(v)) for k, v in [*SECRETS.items(), (NAMED, OLDER), (NAMED, SPACED), (NAMED, APART)]] + [(QUIET, re.compile(x, re.I)) for x in own] + [(Name(), readings(n)) for n in (noted_names() if named_too else [])]  # 自己配的一条一个规则，叠在一起的两处都报得出
+    return [(k, re.compile(v)) for k, v in [*SECRETS.items(), (NAMED, OLDER), (NAMED, SPACED), (NAMED, APART), (NAMED, DEEP)]] + [(QUIET, re.compile(x, re.I)) for x in own] + [(Name(), readings(n)) for n in (noted_names() if named_too else [])]  # 自己配的一条一个规则，叠在一起的两处都报得出
 
 
 def rules(named_too=True):
@@ -184,6 +187,12 @@ def rules(named_too=True):
     if not words:
         raise SystemExit("词表是空的")
     return [*(secrets() if named_too else secrets(False)), ("不该公开的措辞", re.compile(INSIDE)), (WORDS, re.compile("|".join(map(re.escape, words)), re.I))]
+
+
+def rulebook():
+    """这份脚本和现在用的全部规则（词表、自配写法、项目名都在里面）合成一个指纹，不带原文。哪个变了，--history 记过的都不算数。"""
+    used = [[kind, [x.pattern for x in rx] if isinstance(kind, Name) else rx.pattern] for kind, rx in rules()]
+    return hashlib.sha256(pathlib.Path(__file__).read_bytes() + json.dumps(used).encode()).hexdigest()
 
 
 def real(value):
@@ -465,14 +474,19 @@ def recent(owner, whole=False):
 
 def by_repo(owner, whole=False, again=False):
     """一个仓库给一次：(仓库名, 要扫的几段, 现在的分支和 tag)，看到了什么记在 recent 的属性上。上次见过的只看新提交；没见过的仓库从头看，它对外人就是新的。第一次跑只记下现在的位置。
-    whole 是整段历史，扫到哪另记一份（recent.done），again 不认记过的；owner 可以写成 账号/仓库。哪个仓库没看成就点名，它的位置不往前挪，下次接着看，不耽误别的。"""
+    whole 是整段历史，扫到哪另记一份（recent.done），again 不认记过的，规则换过（recent.rules）的记录也不认；owner 可以写成 账号/仓库。哪个仓库没看成就点名，它的位置不往前挪，下次接着看，不耽误别的。"""
     owner, _, only = owner.partition("/"); repos, bad = public_repos(owner), {}
     if only: repos = {n: r for n, r in repos.items() if n == only} or sys.exit(f"{owner} 名下没有公开的 {only}，没扫")
     if whole: control()
     old = {} if whole else json.loads(SEEN.read_text()) if SEEN.exists() else None
     if whole:
         done = json.loads(HISTORY.read_text()) if HISTORY.exists() else {}
-        if again: done = {k: v for k, v in done.items() if not (k == f"{owner}/{only}" if only else k.startswith(f"{owner}/"))}; keep(HISTORY, done)
+        mine = lambda k: k == f"{owner}/{only}" if only else k.startswith(f"{owner}/")
+        if again: done = {k: v for k, v in done.items() if not mine(k)}; keep(HISTORY, done)
+        recent.rules = rulebook()  # 扫之前记下：中途改了规则，下次照样从头扫
+        stale = {k for k, v in done.items() if v.get("rules") != recent.rules}
+        if n := sum(map(mine, stale)): print(f"扫描规则换过了（词表、自配写法、项目清单或这份脚本），扫过的 {n} 个仓库从头扫")
+        done = {k: v for k, v in done.items() if k not in stale}
         old, recent.done = {k.split("/", 1)[1]: v["tips"] for k, v in done.items() if k.startswith(f"{owner}/")}, done
     was = old or {}
     recent.first = old is None
@@ -509,7 +523,7 @@ def talk(owner):
     with cf.ThreadPoolExecutor(8) as ex:
         for rows in ex.map(one, recent.repos):
             for url, *text in rows:
-                n += 1; yield url, "\n".join(filter(None, text))
+                n += 1; yield url, "\n".join(filter(None, text)).replace("\r\n", "\n")  # 网页上写的多是 \r\n
     talk.now = old | {name: now for name in recent.repos if name not in bad}
     recent.bad.update({f"{name} 的 Issue 和留言": why for name, why in bad.items()})
     print(f"改过的 Issue、PR 和留言 {n} 条" + "".join(f"\n没看成 {name} 的 Issue 和留言：{why}" for name, why in bad.items()))
@@ -576,17 +590,18 @@ if __name__ == "__main__":
             pics = sum(MEDIA in h for h in left) if out and not a.all else 0  # 已经公开的仓库里图片成百上千，只报个数
             print(f"有 {len(left)} 份没扫" + (f"，其中{MEDIA} {pics} 份" if pics else "") + "：" * (len(left) > pics)); show([h for h in left if not pics or MEDIA not in h], len(left) if every else 60)
     if a.history:  # 一个仓库扫完就打、就记
-        owner, found = a.history.partition("/")[0], 0
+        owner, found, earlier = a.history.partition("/")[0], 0, {}  # earlier：这次重扫的仓库以前记了几处命中
         for name, rows, tips_ in by_repo(a.history, True, a.again):
             if name in recent.bad: continue
             n, hits, left = sift(rows); found += len(hits)
             late, old = [], signal.signal(signal.SIGINT, lambda *_: late.append(1))  # 打到记完之间按 Ctrl-C，记完再停
             print(f"== {name}"); report(n, hits, left); sys.stdout.flush()
-            recent.done[f"{owner}/{name}"] = {"tips": tips_, "hits": recent.done.get(f"{owner}/{name}", {}).get("hits", 0) + len(hits)}; keep(HISTORY, recent.done)
+            earlier[name] = recent.done.get(f"{owner}/{name}", {}).get("hits", 0)
+            recent.done[f"{owner}/{name}"] = {"tips": tips_, "hits": earlier[name] + len(hits), "rules": recent.rules}; keep(HISTORY, recent.done)
             signal.signal(signal.SIGINT, old)
             if late: raise KeyboardInterrupt
-        if before := [f"{n}（{k} 处）" for n in recent.skipped if (k := recent.done[f"{owner}/{n}"]["hits"])]:
-            print(f"这次没重扫、以前有命中的：{'、'.join(before)}。要再看加 --again")
+        if before := [f"{n}（{k} 处）" for n in recent.repos if (k := earlier.get(n, recent.done.get(f"{owner}/{n}", {}).get("hits", 0)))]:
+            print(f"以前有命中的：{'、'.join(before)}，那些提交这次没有重看。要再看加 --again")
         sys.exit(1 if found or before or recent.bad else 0)
     n, hits, left = sift(from_git(a.git, a.base) if a.git else published(a.published) if a.published else online() if a.recent else files(a.paths))
     if not n and not a.recent: sys.exit("一份能看的都没有，没扫")

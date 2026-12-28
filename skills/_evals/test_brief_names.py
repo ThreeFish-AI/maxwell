@@ -1,7 +1,8 @@
 """简报登记前那道检查：公开扫描和公司项目名。名字和词全是现编的。python3 -I test_brief_names.py"""
-import contextlib, importlib.util, io, os, pathlib, re, sys, tempfile, types, unicodedata, unittest, unittest.mock
+import atexit, contextlib, importlib.util, io, os, pathlib, re, shutil, sys, tempfile, types, unicodedata, unittest, unittest.mock
 
 HOME = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-test-"))
+atexit.register(shutil.rmtree, HOME, ignore_errors=True)  # 临时家目录跑完就删
 os.environ["MAXWELL_HOME"] = str(HOME)
 sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location("brief", pathlib.Path(__file__).resolve().parents[1] / "daily-brief/scripts/brief.py")
