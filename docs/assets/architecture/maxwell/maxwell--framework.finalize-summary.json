@@ -7,12 +7,12 @@
   "quality": "showcase",
   "specification": {
     "path": "docs/diagrams/maxwell--framework/maxwell--framework.json",
-    "sha256": "34d843209ef7232d2358c8b4acac006778264ecd330988468764554c9085d95f",
+    "sha256": "2edce1e2329d5db7e1a95f0aa6079a9c7f786b2e88489eac0828068480bbe810",
     "bytes": 8111
   },
   "artifact": {
     "path": "docs/assets/architecture/maxwell/maxwell--framework.html",
-    "sha256": "a7e9d244971c9587d0cc493875c0843d7b2527fa7eaa6984a05aa1c8eba92653",
+    "sha256": "e4411ad43f135c63db4cb06a55e3e9b78cf19d4cd570d23ae1e68b8ba893cba3",
     "bytes": 1227967
   },
   "gates": {
@@ -28,7 +28,7 @@
     "truncated": false
   },
   "visualReview": "not-requested",
-  "durationMs": 2241,
+  "durationMs": 5187,
   "browserCheck": {
     "requested": true,
     "ran": true

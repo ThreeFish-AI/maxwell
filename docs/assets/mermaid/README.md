@@ -194,6 +194,6 @@
 
 | slug | 源文档锚点 | 类型 | 产物 | 状态 | 备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| [maxwell--framework](./maxwell/maxwell--framework.mmd) | [整体架构](../../concepts/framework.md) | architecture | ✓ | done | 上层是你和要改的仓库，中层是临时会话（主会话派活，干活的 worker 拿一个主技能，评审单开，定时开的会话），下层是本体（家目录）；各种会话都从本体加载、收工写回；编号 1 到 6 是一件活从提需求到点头才合的顺序；candidate JSON 入 docs/diagrams/maxwell--framework/ |
+| [maxwell--framework](./maxwell/maxwell--framework.mmd) | [整体架构](../../concepts/framework.md) | architecture | ✓ | done | 上层是你和要改的仓库，中层是临时会话（主会话派活，干活的 worker 拿一个主技能，评审单开，简报和每周例行各用定时的固定对话），下层是本体（家目录）；各种会话都从本体加载、收工写回；编号 1 到 6 是一件活从提需求到点头才合的顺序；candidate JSON 入 docs/diagrams/maxwell--framework/ |
 | [maxwell--task-loop](./maxwell/maxwell--task-loop.mmd) | [长任务怎么跑](../../concepts/subsystems/039-the-routine-system.md) | workflow | ✓ | done | 一件事的闭环：验收先红，worker 改完由程序判，单开评审，达标才交给你合；停和作废单列一道；candidate JSON 入 docs/diagrams/maxwell--task-loop/ |
 | [maxwell--knowledge-flow](./maxwell/maxwell--knowledge-flow.mmd) | [知识库怎么设计](../../concepts/subsystems/035-the-knowledge-base.md) | workflow | ✓ | done | 收一份材料到引文核对：转换、逐页核对、入库、索引、检索、核对引文；两处停下来的出口；candidate JSON 入 docs/diagrams/maxwell--knowledge-flow/ |

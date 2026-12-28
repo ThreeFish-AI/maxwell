@@ -155,7 +155,7 @@
     {
       "id": "timed",
       "type": "backend",
-      "label": "定时开的会话",
+      "label": "定时的固定对话",
       "pos": [
         516,
         370
@@ -164,7 +164,7 @@
         140,
         56
       ],
-      "sublabel": "每日简报 daily-brief",
+      "sublabel": "简报、每周例行",
       "icon": "none"
     },
     {
