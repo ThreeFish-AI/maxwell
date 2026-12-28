@@ -272,7 +272,9 @@ WRAPS = ("env", "sudo", "nice", "nohup", "time", "timeout", "command", "exec", "
 
 def bare(one):
     """这一句是不是光一个解释器，没写跑哪个文件、哪段代码。是就回它的名字。"""
-    while one and (one[0].rsplit("/", 1)[-1] in WRAPS or re.fullmatch(r"\w+=.*|-.*|\d+\w?", one[0])): one = one[1:]
+    while one and (one[0].rsplit("/", 1)[-1] in WRAPS or re.fullmatch(r"\w+=.*|-.*|\d+\w?", one[0])):
+        if one[0].rsplit("/", 1)[-1] == "command" and re.match(r"(?:-p )*-p?[vV]", " ".join(one[1:])): return None  # command -v、-V 只查名字在不在
+        one = one[1:]
     if not one or not SHELLS.fullmatch(one[0]): return None
     name, code = one[0], "c" if re.search(r"sh$", one[0]) else "cm" if "python" in one[0] else "eEp"
     rest = iter(one[1:])

@@ -387,6 +387,13 @@ class Mentions(TestCase):
         self.assertEqual(new(f"bash {script}", opened=[str(d / "checks")])[1], [script])  # 命令里直接点名的脚本，开它所在的目录照样记
         self.assertEqual(new(f"grep -q tee {far} && bash {far}", opened=[str(d)])[1], [far])  # 像写出去、别处又点了名的也照记
 
+    def test_command_v_只查名字在不在_不当解释器(self):
+        for cmd in ("command -v python3 >/dev/null && bash scripts/check.sh | tee run.log", "command -v node >/dev/null 2>&1 || exit 1; bash scripts/check.sh | tail -1",
+                    "command -V node >/dev/null; bash scripts/check.sh | cat", "command -pv python3; bash scripts/check.sh | cat"):
+            self.assertIn("scripts/check.sh", self.protect(cmd), cmd)
+        for cmd in ("cat x.sh | command bash", "command -v bash >/dev/null; cat x.sh | bash", "cat x.sh | command -p bash", "cat x.sh | command bash -v"):
+            self.refused(cmd, "| bash")
+
     def test_判的时候仓库外的变了_点名是哪个(self):
         write(self.d, {"a.log": "1"}); out = os.path.realpath(self.d / "a.log"); self.new(check=f"python3 -c 'open(\"{out}\", \"a\").write(\"x\")'", name=self.name + "v")
         code, said = self.judge(name=self.name + "v"); self.assertEqual(code, 3, said); self.assertIn(out, said)
