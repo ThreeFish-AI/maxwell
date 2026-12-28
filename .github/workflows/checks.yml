@@ -67,9 +67,10 @@ jobs:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
         run: |
-          # 自己配的词表不进仓库，这里放一个随机占位词：只认脚本自带的密钥和措辞规则
+          # 自己配的词表和项目名清单不进仓库，这里各放一个随机占位：只认脚本自带的密钥和措辞规则
           mkdir -p "$RUNNER_TEMP/scan/data"
           openssl rand -hex 16 > "$RUNNER_TEMP/scan/data/private-terms.txt"
+          printf '公开词：zz%s。\n' "$(openssl rand -hex 8)" > "$RUNNER_TEMP/scan/data/private-notes.md"
           base=HEAD^1
           if [ "$EVENT" = push ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base="$BEFORE"; fi
           MAXWELL_HOME="$RUNNER_TEMP/scan" python3 -I skills/influence/scripts/public_check.py --git . --base "$base"
