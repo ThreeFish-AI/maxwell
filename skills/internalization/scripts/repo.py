@@ -622,12 +622,12 @@ def touched(at, *seen):
 
 def theirs_on(st, branch, at, every=False):
     """分支上别人改过的（every 连没点头的语料一起）：名字 → (模式, blob 号)，删掉的是 None。从 since() 给的提交比到分支现在的头，删掉、撤回的都算；
-    跟着拿回家的 main 合进去的不算；我们在分支上改过、合的时候换成 main 那一版的，是把我们的去掉了，算。没看过的分支，它自己的提交碰过的也都算。"""
+    跟着拿回家的 main 合进去的不算；我们在分支上改过、合的时候换成 main 那一版的，是把我们的去掉了，算。没看过的分支，它自己的提交碰过的也算（没点头的语料只看净差）。"""
     last, own = since(st, branch, at); fork = st.base and last and git("merge-base", st.base, last, ok=(0, 1))
     old, mine, now, ok = entries(fork), entries(last), entries(st.base), approved()
     got = {n: v for n, v in changed(last, at).items() if not (v == now.get(n) and mine.get(n) == old.get(n))}
     if not own:
-        new = entries(at); got |= {n: new.get(n) for n in touched(at, st.base, last)}
+        new = entries(at); got |= {n: new.get(n) for n in touched(at, st.base, last) if not passive(n, ok)}
     return {n: v for n, v in got.items() if every or not passive(n, ok)}
 
 

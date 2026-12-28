@@ -612,6 +612,11 @@ class Kept(Sync):
         self.bare("update-ref", "refs/heads/rules/c", self.bare("-c", "user.name=o", "-c", "user.email=o@x.y", "commit-tree", made, "-p", "rules/c", "-p", "main", "-m", "合"))
         self.put("docs/m.md", "家里又改过"); self.put("docs/c.md", "c"); self.ok(self.onto_c()[1])
 
+    def test_没点头的语料加了又删_照记看过_倒回了要问(self):
+        self.settled(); self.ok(self.pull()); self.commit("rules/c", {"corpus/y/doc.md": "误传"}); self.commit("rules/c", drop=("corpus/y/doc.md",)); self.open("rules/c"); back = self.head("rules/c")
+        self.commit("rules/c", {"SOUL.md": "别人改的"}); self.put("SOUL.md", "别人改的"); self.assertIn("没有要推的", self.ok(self.push()))
+        self.bare("update-ref", "refs/heads/rules/c", back); self.put("MEMORY.md", "又记一笔"); self.releasable(); self.stop(self.push("MEMORY.md"), "别人的改动", "SOUL.md")
+
     def test_认过的分支关了_又认另一条_合掉又被撤销就要问(self):
         for how in ("saw", "push"):  # 照提示认下，或者存进家里再推、没有要推的
             with self.subTest(how=how):
