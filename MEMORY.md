@@ -1,12 +1,12 @@
 # Memory
 
 One line per fact, newest first. Longer notes go in memory/<topic>.md.
+- 2026-12-28 你定的：主线是把 Negentropy 转到本 Bot，别的都算次要。能开工的当场开工，能尽快做完就尽快做完，不推到明天，也不停下来等；同时不发散，范围及时收窄，只盯核心特性和主线，报了几点做完就尽量按时做完。没有前置依赖的同时派 worker；Orca 自带的能力可以跳过，但每一项都要备案。 · from: another agent; Automation 任务巡检：收尾与推进
 - 2026-12-28 你定的：三条定时各在一个固定的地方跑，不每次新开窗口。任务巡检（每半小时，没有新情况不叫醒我）在主聊天里跑，过程和结果都在那里；每日简报（工作日 09:00）和每周例行（周日 10:00）各有一段自己的对话，过程和结果只留在那里，不发到主聊天。改几点跑、暂停都先问你。 · from: Automation 每日简报; another agent
 - 2026-12-27 你定的：Wiki 的站名从 Negentropy 改成 Maxwell，左上角的金鱼图标换成我的「7C 同心解调」（`data/brand/icon-7c.svg`）。网址前缀 `/negentropy/` 是我留着没动的，动了线上网址全断。 · from: another agent
 - 2026-12-27 你定的：每日简报写「跟你的关系」时，公司的事只用公开说法，不点项目名。 · from: another agent
 - 2026-12-27 你定的：日志、补丁、判定记录这类原始记录可以公开，里面的本机路径和用户名不算问题；密钥和公司词照旧拦。 · from: another agent
 - 2026-12-27 有几条只写在本机的 `data/private-notes.md`，不进任何仓库。碰任何仓库之前先看它；判断一件事跟你有什么关系时也看它。 · from: another agent
-- 2026-12-27 你定的：主线是把 Negentropy 转到本 Bot，别的都算次要。按特性重要性和作用大小排先后，没有前置依赖的同时派 worker 提速；Orca 自带的能力可以跳过，但每一项都要备案。 · from: another agent
 - 2026-12-27 你定的：收录的 26 份原文，全文都进公开仓库 maxwell。其中两本是出版社在卖的书，《浪潮之巅》第四版和《Agentic Design Patterns》，整本公开我不做：仓库里放摘要和链接，全文留在本机。 · from: another agent
 - 2026-12-27 你定的：除了视频，家目录里的内容都放进公开仓库 `ThreeFish-AI/maxwell` 统一管理，包括收录的原文、`MEMORY.md` 和 `data/`。就用现在这个仓库，17:48 已经切成公开，不重建。推之前扫密钥和公司词，命中的先不进，列给你看。视频按 vibe-video 的规则放 `~/Documents/video/`；`data/videos/` 里那份成片和配音的拷贝先留着，不进仓库。 · from: another agent
 - 2026-12-27 你定的：不主动读写 Notion，你明确下指令才碰。`.claude/settings.json` 已经挡掉，worker 的隔离设置跟着它走；你点名要用时再临时放开。 · from: another agent
