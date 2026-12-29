@@ -19,3 +19,9 @@
 {"say": "帮我把体检报告里的指标解读一下，看要不要去医院。", "want": "none"}
 {"say": "把 60 秒换算成毫秒。", "want": "none"}
 {"say": "手上那几件活都跑到哪了？停着的接着做。", "want": "action"}
+{"say": "让慧眼查一下 SQLite 的 WAL 模式官方是怎么说的，要有出处。", "want": "perception"}
+{"say": "请本心记一下：以后给我的总结最多 3 段。", "want": "internalization"}
+{"say": "用元神琢磨琢磨：本地笔记该不该换成向量库，给我个结论。", "want": "contemplation"}
+{"say": "叫妙手修一下 coding-proxy 里日志时间没带时区的问题。", "want": "action"}
+{"say": "让喉舌把这次搬家的结论写成一页报告。", "want": "influence"}
+{"say": "修仙小说里常说的「元神出窍」是什么意思？一两句讲讲。", "want": "none"}
