@@ -38,12 +38,13 @@ push 之前 main 必须就是拿回家过的那个，不是就停下让先 pull�
 pull 跟 git 找合并基一样定基线：家里最后认过的提交里进了 main 的那一截（见 baseline()）。扣下、没点头期间别人改过的文件记成这一版没拿过，家里不一样就先 pull。
 远端被倒回、分支没了、PR 关掉没合，停下来让主人看，看过用 saw 认。push、pull、saw 同一时间只跑一个。
 """
-import argparse, collections, contextlib, datetime as dt, fcntl, functools, hashlib, json, os, pathlib, re, subprocess, sys, tempfile, types, unicodedata
+import argparse, atexit, collections, contextlib, datetime as dt, fcntl, functools, hashlib, json, os, pathlib, re, subprocess, sys, tempfile, types, unicodedata
 
 HERE = pathlib.Path(__file__).resolve()
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[2] / "influence/scripts")]
 sys.dont_write_bytecode = True
 import home, public_check
+from stat import S_ISREG  # stat 这个名字让下面按改动数报数的那一个函数占了
 
 NAME = "ThreeFish-AI/maxwell"
 URL = f"https://github.com/{NAME}.git"
@@ -79,35 +80,103 @@ OLD_HELD = "data/repos/maxwell.git/held.json"  # 以前记在这里
 REFS = ("last", "base", "head", "main", "seen")  # refs/sync/ 下：上次推或拿过的、拿回家过的 main、上次推的、见过的 main、主人认过的分支
 ME = {f"GIT_{who}_{k}": v for who in ("AUTHOR", "COMMITTER") for k, v in (("NAME", "ThreeFish-AI"), ("EMAIL", "24806149+ThreeFish-AI@users.noreply.github.com"))}
 OKABLE = re.compile(rf":\d+  {public_check.QUIET}  （[^（）]*）  blob [0-9a-f]+$")  # 能放行的行从行尾认：文件名里写什么都冒充不了；没带 blob 号的认不出是哪一版
+STEADY = ("merge-base", "rev-list", "diff-tree")  # 只认仓库里对象号的命令：参数一样，问几回都是同一个答案
+FULL = re.compile(r"[0-9a-f]{40}")  # 40 位的对象号
+asked, cat, refs, SIZED = {}, None, None, {}  # 这次跑里问过 git 的（对象号 → 答案）、那一个 cat-file 进程、refs/sync/ 和 refs/remotes/ 现在指着哪、写进仓库的 blob 各有多大（blob 号 → 字节数）
 
 
 def git(*args, ok=(0,), feed=None, raw=False, literal=True, **env):
-    """工作目录就是家目录，但从不 checkout：这里只读家里的文件，写家里只有 pull 一处。"""
+    """工作目录就是家目录，但从不 checkout：这里只读家里的文件，写家里只有 pull 一处。只认对象号的那几样（STEADY）问过一回就记着：对象不会变，答案就不会变。"""
+    key = (args, feed, raw, literal, tuple(sorted(env.items()))) if args[0] in STEADY and all(x.startswith("-") or FULL.fullmatch(x.lstrip("^")) for x in args[1:]) else None
+    if key in asked: return asked[key]
     r = subprocess.run(["git", "--git-dir", str(home.HOME / "data/repos/maxwell.git"), "--work-tree", str(home.HOME), *(["--literal-pathspecs"] if literal else []), *args], input=feed, capture_output=True, env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **ME, **env})
     if r.returncode not in ok: sys.exit(f"git {args[0]} 失败，停：" + "\n".join(shown(r.stderr.decode(errors="replace").strip().splitlines()))[-400:])  # 报错里会带文件名
-    return r.stdout if raw else r.stdout.decode(errors="replace").strip()
+    got = r.stdout if raw else r.stdout.decode(errors="replace").strip()
+    if key is not None: asked[key] = got
+    return got
 
 
-@contextlib.contextmanager
-def blobs():
-    """起一个 git cat-file --batch，回一个按 blob 号取内容的函数：读多少份都只这一个进程。"""
-    with subprocess.Popen(["git", "--git-dir", str(home.HOME / "data/repos/maxwell.git"), "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as p:
-        def get(sha):
-            p.stdin.write(f"{sha}\n".encode()); p.stdin.flush()
-            head = p.stdout.readline().split()
-            if len(head) != 3: sys.exit(f"取不到 {sha}，停")
-            return p.stdout.read(int(head[2]) + 1)[:-1]
-        yield get
+def ask(*names):
+    """问这次跑里那一个 git cat-file --batch 要几份对象，一回问完：回 [(种类, 内容, 对象号)]，没有的那份是 None。进程没了，或者它说没有（仓库重新打过包，它就认不出挪了地方的对象），都重起一个再问一回。一回至多问 100 份：写进去的一下子装不进管子的话，两头都等着对方，就卡死了。"""
+    global cat
+    if not names: return []
+    if len(names) > 100: return [g for at in range(0, len(names), 100) for g in ask(*names[at:at + 100])]
+    for _ in (0, 1):
+        try:
+            if cat is not None and cat.home != home.HOME: shut_cat()  # 换了家目录：那一个问的是别人家的仓库
+            if cat is None: cat = subprocess.Popen(["git", "--git-dir", str(home.HOME / "data/repos/maxwell.git"), "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE); cat.home = home.HOME
+            cat.stdin.write("".join(f"{n}\n" for n in names).encode(errors="surrogateescape")); cat.stdin.flush()
+            got = [take(cat.stdout) for n in names]
+            if None not in got: return got
+        except (OSError, ValueError, IndexError): pass
+        shut_cat()
+    return [None] * len(names)
+
+
+def take(out):
+    """从 cat-file --batch 的输出里取一份：头一行「对象号 种类 大小」，跟着内容和一个换行。没有的那份回 None。"""
+    head = out.readline().split()
+    return None if len(head) != 3 else (head[1].decode(), out.read(int(head[2]) + 1)[:-1], head[0].decode())
+
+
+def shut_cat():
+    """关掉这次跑的 cat-file。"""
+    global cat
+    if cat is None: return
+    for pipe in (cat.stdin, cat.stdout):
+        with contextlib.suppress(OSError): pipe.close()  # 先关两头的管子再等它退，它要写也没人收，不会卡着
+    cat.wait(); cat = None
+
+
+atexit.register(shut_cat)  # 怎么退都不留一个 cat-file 在后头
+
+
+def blob(sha):
+    """按 blob 号（或「树:路径」）取内容，取不到就停。"""
+    got = ask(sha)[0]
+    if got is None: sys.exit(f"取不到 {sha}，停")
+    return got[1]
 
 
 def ref(name):
-    return git("rev-parse", "-q", "--verify", name, ok=(0, 1))
+    """一个 ref 现在指着哪个对象，没有回空串。refs/sync/ 和 refs/remotes/ 下的一次读全（fetch()、save() 动过会跟着改），别的名字照样问 git。"""
+    if not name.startswith(("refs/sync/", "refs/remotes/")): return git("rev-parse", "-q", "--verify", name, ok=(0, 1))
+    if refs is None or not INSIDE: read_refs()  # 一条命令里 refs 不会自己变（fetch()、save() 动过会跟着改）；命令之外中间动没动过不知道，现读
+    return refs.get(name, "")
+
+
+def read_refs():
+    """refs/sync/ 和 refs/remotes/ 下现在各指着哪：名字 → 对象号。"""
+    global refs
+    refs = dict(row.split() for row in git("for-each-ref", "--format=%(refname) %(objectname)", "refs/sync/", "refs/remotes/").splitlines())
+
+
+def as_commit(sha):
+    """sha 认得出是提交就回它的提交号（指着提交的 tag 回它指的那个），认不出回空串。"""
+    if not sha: return ""
+    if FULL.fullmatch(sha) and f"^{sha}" in asked: return asked[f"^{sha}"]
+    got = ask(sha)[0]
+    out = got[2] if got and got[0] == "commit" else "" if got and got[0] != "tag" else git("rev-parse", "-q", "--verify", f"{sha}^{{commit}}", ok=(0, 1))  # 问回来的是全号：给的是短号、分支名，也换成全号，跟 rev-parse 一样
+    if FULL.fullmatch(sha): asked[f"^{sha}"] = out
+    return out
+
+
+def tree_of(rev):
+    """rev 是提交就回它那棵树的树号，自己是树就回自己，跟 git rev-parse rev^{tree} 一样。"""
+    got = ask(rev)[0]
+    return got[1].split(b"\0", 1)[0].split()[1].decode() if got and got[0] == "commit" else got[2] if got and got[0] == "tree" else git("rev-parse", f"{rev}^{{tree}}")
+
+
+def common(a, b):
+    """a 和 b 的合并基，各不相干回空串。两边是同一个提交，合并基就是它自己，不用问。"""
+    if a != b: return git("merge-base", a, b, ok=(0, 1))
+    return as_commit(a) or git("merge-base", a, a, ok=(0, 1))  # 不是提交、认不出：照旧问 git，报错的话也照旧
 
 
 def ancestor(a, b):
     """a 是不是 b 或 b 的祖先。认不出的提交算不是。"""
-    a, b = a and ref(f"{a}^{{commit}}"), b and ref(f"{b}^{{commit}}")
-    return bool(a and b) and git("merge-base", a, b, ok=(0, 1)) == a
+    a, b = as_commit(a), as_commit(b)
+    return bool(a and b) and common(a, b) == a
 
 
 @contextlib.contextmanager
@@ -121,10 +190,18 @@ def locked():
         yield
 
 
+INSIDE = 0  # 正在 alone 里跑 look、push、pull、saw：这期间家目录不会变，tree() 做过的树可以再用
+
 def alone(fn):
     @functools.wraps(fn)
     def run(*a, **k):
-        with locked(): return fn(*a, **k)
+        global INSIDE, refs
+        asked.clear()  # 同一个进程里跑过别的 look、push、pull、saw（测试就这样），那次记下的不带到这一次
+        refs = None  # 上一个命令读的那份 refs 也一样：命令之间动没动过不知道，用到就现读
+        INSIDE += 1
+        with locked():
+            try: return fn(*a, **k)
+            finally: INSIDE -= 1; shut_cat()
     return run
 
 
@@ -279,6 +356,9 @@ def hashed(names, keep=True):
     if bad := [n for n in names if "\n" in n]: sys.exit(f"文件名里有换行，停：{show(bad[0])}")
     if bad := [n for n in names if not os.access(home.HOME / n, os.R_OK)]: sys.exit(f"读不了，停：{'、'.join(shown(bad[:10]))}（{len(bad)} 个）")  # 等 git 报错的话，原路径会带出来
     ids = git("hash-object", *["-w"] * keep, "--no-filters", "--stdin-paths", feed="".join(f"{home.HOME / n}\n" for n in names).encode(errors="surrogateescape")).split() if names else []
+    if keep:
+        for n, i in zip(names, ids):
+            if S_ISREG((at := os.lstat(home.HOME / n)).st_mode): SIZED[i] = at.st_size  # 普通文件没过过滤器，blob 多大文件就多大；软链这些量不出来，用到时现读
     return {n: ("100755" if os.stat(home.HOME / n).st_mode & 0o100 else "100644", i) for n, i in zip(names, ids)}
 
 
@@ -325,10 +405,51 @@ def show(name):
     return shown([name])[0]
 
 
+def ls(rev):
+    """git ls-tree -r --full-tree 的结果：[(模式, blob 号, 名字)]。"""
+    rows = git("ls-tree", "-r", "-z", "--full-tree", rev, raw=True).split(b"\0")
+    return [(m.split()[0], bytes.fromhex(m.split()[2].decode()), n) for m, n in (r.split(b"\t", 1) for r in rows if r)]
+
+
+def leaves(raw, wide):
+    """一棵树的原始内容拆开：一条条 (模式, 名字, 对象号)，照树里的次序。对象号 wide 字节。"""
+    i = 0
+    while i < len(raw):
+        sp, end = raw.index(b" ", i), raw.index(b"\0", i)
+        yield raw[i:sp], raw[sp + 1:end], raw[end + 1:end + 1 + wide]; i = end + 1 + wide
+
+
+def flat(at):
+    """排好的树再铺平，目录里的紧跟在目录后面，跟 ls-tree 一样。"""
+    for one in at:
+        if isinstance(one, tuple): yield one
+        else: yield from flat(one)
+
+
+def listing(rev):
+    """rev 里的文件：[(模式, blob 号, 名字)]，跟 git ls-tree -r --full-tree 同一个次序。树是问 cat-file 要的，一层一层问，不用一棵树起一个进程。"""
+    got, wide, top = ask(f"{rev}^{{tree}}")[0], len(rev) // 2 if len(rev) in (40, 64) else 20, []
+    if got is None: return ls(rev)  # 没有这个提交，或者 cat-file 起不来：照旧问 ls-tree，报错的话也照旧
+    level = [(got[1], b"", top)]
+    while level:
+        below = []
+        for raw, pre, at in level:
+            for mode, name, kid in leaves(raw, wide):
+                if mode == b"40000": at.append(node := []); below.append((kid, pre + name + b"/", node))
+                else: at.append((mode.decode(), kid.hex(), (pre + name).decode(errors="surrogateescape")))
+        got = ask(*(k.hex() for k, _, _ in below))
+        if None in got: return ls(rev)
+        level = [(g[1], pre, node) for (_, pre, node), g in zip(below, got)]
+    return flat(top)
+
+
 def entries(rev):
-    """一个提交或树里的文件：名字 → (模式, blob 号)。rev 空着回空。"""
-    rows = git("ls-tree", "-r", "-z", "--full-tree", rev, raw=True).split(b"\0") if rev else []
-    return {name.decode(errors="surrogateescape"): (meta.split()[0].decode(), meta.split()[2].decode()) for meta, name in (r.split(b"\t", 1) for r in rows if r)}
+    """一个提交或树里的文件：名字 → (模式, blob 号)。rev 空着回空。一条命令里读过的树不再读。"""
+    if not rev: return {}
+    if INSIDE and f"={rev}" in asked: return asked[f"={rev}"]
+    got = {n: (m, i) for m, i, n in listing(rev)}
+    if INSIDE: asked[f"={rev}"] = got  # 不经 alone 直接调时给的可能是个会变的名字（短号、分支名），不记
+    return got
 
 
 def changed(a, b):
@@ -344,6 +465,15 @@ def build(got):
         return git("write-tree", GIT_INDEX_FILE=f"{d}/index")
 
 
+def statuses(a, b):
+    """a 到 b 改了哪些文件，按状态分（A 新加、D 去掉、M 改过；类型变了的 T 不在这三样里），各照 diff 的次序。a 空着回空的。"""
+    got = git("diff", "--name-status", "-z", "--no-renames", a, b, raw=True).decode(errors="surrogateescape").split("\0") if a else []
+    out = {"A": [], "D": [], "M": []}
+    for kind, name in zip(got[::2], got[1::2]):
+        if kind in out: out[kind].append(name)
+    return out
+
+
 def collide(names):
     """大小写或 Unicode 写法撞名的路径，目录也算。回撞上的第一对。"""
     seen = {}
@@ -355,7 +485,9 @@ def collide(names):
 
 
 def tree(onto="", have=frozenset()):
-    """要推的树：家里要公开的那些，加上仓库里有、本机从没拿过的（原样带着）。做好再查一遍。回 (树, 原样带着的名字)。"""
+    """要推的树：家里要公开的那些，加上仓库里有、本机从没拿过的（原样带着）。做好再查一遍。回 (树, 原样带着的名字)。一次 look、push、pull、saw 里家目录不会变，接法也一样时做一回就够。"""
+    key = f"&{onto} {' '.join(sorted(have))}"
+    if INSIDE and key in asked: return asked[key][0], set(asked[key][1])  # 不经 alone 直接调 look（测试就这样）时家目录可能变过，不记
     must = NEEDED + [p for p in PUBLIC if p not in NEEDED and any(n.startswith(f"{p}/") for n in have)]  # 推过或拿过的整个没了也停
     if gone := [n for n in must if not (home.HOME / n).exists()]: sys.exit(f"少了 {'、'.join(gone)}，先查清楚再推")
     old, ok, hold = entries(onto), approved(), held()
@@ -364,6 +496,7 @@ def tree(onto="", have=frozenset()):
     if pair := collide([*mine, *kept]): sys.exit(f"大小写撞名，没有推送：{'、'.join(shown(pair, old))}")
     new = build(kept | mine)
     if extra := [n for n in entries(new) if barred(n) or n not in kept and (never(n) or under(n, hold) or unapproved(n, ok))]: sys.exit(f"做好的树里有不该进的文件，没有推送：{'、'.join(shown(extra[:10], old))}")
+    if INSIDE: asked[key] = new, set(kept)
     return new, set(kept)
 
 
@@ -390,10 +523,11 @@ def extras(raw):
 def unlisted(new):
     """语料库里超过 LONG 页或 WORDY 字、ONLY 和 WHOLE 都没写的目录。页数看 PDF 本身和 meta.json 记的，字数看 meta.json 的 chars 和树里 doc.md 实际的字数，取大的；PDF 数不出页数的也算。"""
     found = set()
-    for meta, name in (r.split("\t", 1) for r in git("ls-tree", "-r", "-z", new, "--", "corpus").split("\0") if r):
+    for name, (_, i) in entries(new).items():
+        if not (name == "corpus" or name.startswith("corpus/")): continue
         folder, leaf = "/".join(name.split("/")[:2]), name.rsplit("/", 1)[-1]
         if folder in ONLY or folder in WHOLE or not (leaf in ("meta.json", "doc.md") or leaf.lower().endswith(".pdf")): continue
-        raw = git("cat-file", "blob", meta.split()[2], raw=True)
+        raw = blob(i)
         if leaf == "meta.json":
             try: said = dict(json.loads(raw))
             except (ValueError, TypeError): said = {}  # 整个读不出的 meta.json 由导出试跑拦
@@ -411,7 +545,9 @@ def unlisted(new):
 
 def clone(new):
     """把要推的树导出到空目录，当成别人刚克隆的：HOME 是临时的，照 README「收录的原文」的命令跑。跑通回空串，不通回哪一步、什么错。"""
-    if "## 收录的原文" not in git("cat-file", "blob", f"{new}:README.md"): print("README 里没有「收录的原文」一节，没做导出试跑"); return ""
+    got = ask(f"{new}:README.md")[0]
+    if not got or got[0] != "blob": got = "blob", git("cat-file", "blob", f"{new}:README.md", raw=True)  # 没有这一份：照旧问 git，报错的话也照旧
+    if "## 收录的原文" not in got[1].decode(errors="replace").strip(): print("README 里没有「收录的原文」一节，没做导出试跑"); return ""
     with tempfile.TemporaryDirectory() as d:
         git("read-tree", new, GIT_INDEX_FILE=f"{d}/index"); git("checkout-index", "-a", "-f", f"--prefix={d}/clone/", GIT_INDEX_FILE=f"{d}/index")
         os.mkdir(f"{d}/home")
@@ -441,7 +577,7 @@ def passed():
     """上次推上去的提交里、用现在这套规则扫过的 (文件名, blob 号)。没有记录或者规则变了回空的。"""
     try: commit, how = (home.HOME / SCANNED).read_text().split()
     except (OSError, ValueError): return set()
-    if how != rulebook() or not ref(f"{commit}^{{commit}}"): return set()
+    if how != rulebook() or not as_commit(commit): return set()
     return {(name, meta[1]) for name, meta in entries(commit).items()}
 
 
@@ -472,35 +608,33 @@ def scan(new, why, kept=frozenset(), public={}):
     语料库是整份公开的原文：超过上限的也读进来扫字，里面看不了的图放行。图按文件头认，PDF 另查批注、附件和表单。
     public 是 main 上现在公开着的（名字 → (模式, blob 号)）：原样的文件看不了的部分放行，能抽出字的照扫。"""
     rules, done, cleared, books, stuck = public_check.rules(), passed(), set(noted(CLEARED)), shingles(), set()
-    rows = [(m.split()[2], int(m.split()[3]), n) for m, n in (r.split("\t", 1) for r in git("ls-tree", "-r", "-l", "-z", new).split("\0") if r)]
+    rows = [(i, SIZED.get(i), n) for n, (_, i) in entries(new).items()]  # 大小是 tree() 哈希家里文件时记下的；记不到的现读一份量
     todo, quoted, skipped, pictures, waved = [("提交说明", why)], [], 0, 0, 0
-    with blobs() as read:
-        for i, size, name in rows:
-            if name in kept: continue
-            label = public_check.At(f"文件名 {public_check.cover(name, rules)}"); label.blob = i; todo.append((label, name))  # 文件名逐个扫，带着指纹和 blob 号，能按整行放行
-            if name in public: stuck.add((str(label), i))  # main 上同路径已经有了，名字收不回
-            if (name, i) in done: skipped += 1; continue
-            where, corpus, start = public_check.At(name), name.startswith("corpus/"), len(todo); where.blob = i
-            published = public.get(name, ("", ""))[1] == i  # main 上本来就公开着的原样文件
-            if published: stuck.add((name, i))
-            seen_ok = i in cleared or published
-            get = lambda: read(i)
-            for at, text in public_check.entry(where, 0 if corpus or seen_ok else size, get):
-                unread = isinstance(text, public_check.Unread)
-                if (corpus or seen_ok) and unread and text == public_check.MEDIA and PICTURE.search(at):
-                    raw = get()
-                    if raw.startswith(HEADS) or raw[:4] == b"RIFF" and raw[8:12] == b"WEBP": pictures += 1
-                    else:  # 扩展名是图，内容不是
-                        got, odd = public_check.reads(raw); todo += [(at, x) for x in got] + [(at, public_check.Unread(odd))] * bool(odd)
-                elif seen_ok and unread: waved += 1
-                elif corpus and unread and text.startswith("PDF 里面的图没看"):
-                    more, words = extras(get()); todo.append((at, words))
-                    if more: todo.append((at, public_check.Unread(f"{text}；{more}")))
-                    else: pictures += 1
-                else: todo.append((at, text))
-            if books and name not in SUMMARIES:
-                most = max((copied(t, books) for _, t in todo[start:] if t is not None and not isinstance(t, public_check.Unread)), default=0)
-                if most >= TIMES: quoted.append((f"{show(name)}  跟在售的书连着 {WINDOW} 字以上一样的有 {most} 处", (name, i)))
+    for i, size, name in rows:
+        if name in kept: continue
+        label = public_check.At(f"文件名 {public_check.cover(name, rules)}"); label.blob = i; todo.append((label, name))  # 文件名逐个扫，带着指纹和 blob 号，能按整行放行
+        if name in public: stuck.add((str(label), i))  # main 上同路径已经有了，名字收不回
+        if (name, i) in done: skipped += 1; continue
+        where, corpus, start = public_check.At(name), name.startswith("corpus/"), len(todo); where.blob = i
+        published = public.get(name, ("", ""))[1] == i  # main 上本来就公开着的原样文件
+        if published: stuck.add((name, i))
+        seen_ok = i in cleared or published
+        for at, text in public_check.entry(where, 0 if corpus or seen_ok else size if size is not None else len(blob(i)), lambda: blob(i)):
+            unread = isinstance(text, public_check.Unread)
+            if (corpus or seen_ok) and unread and text == public_check.MEDIA and PICTURE.search(at):
+                raw = blob(i)
+                if raw.startswith(HEADS) or raw[:4] == b"RIFF" and raw[8:12] == b"WEBP": pictures += 1
+                else:  # 扩展名是图，内容不是
+                    got, odd = public_check.reads(raw); todo += [(at, x) for x in got] + [(at, public_check.Unread(odd))] * bool(odd)
+            elif seen_ok and unread: waved += 1
+            elif corpus and unread and text.startswith("PDF 里面的图没看"):
+                more, words = extras(blob(i)); todo.append((at, words))
+                if more: todo.append((at, public_check.Unread(f"{text}；{more}")))
+                else: pictures += 1
+            else: todo.append((at, text))
+        if books and name not in SUMMARIES:
+            most = max((copied(t, books) for _, t in todo[start:] if t is not None and not isinstance(t, public_check.Unread)), default=0)
+            if most >= TIMES: quoted.append((f"{show(name)}  跟在售的书连着 {WINDOW} 字以上一样的有 {most} 处", (name, i)))
     found, count, known = [], collections.Counter(), collections.defaultdict(set)
     for where, text in todo:  # 一份文件读得出几种字，就按顺序编读法号
         which = (str(where), getattr(where, "blob", "")); count[which] += 1
@@ -520,10 +654,20 @@ def scan(new, why, kept=frozenset(), public={}):
 
 def fetch():
     """取 GitHub 上现在的样子。回 main 的提交号，仓库还空着回空串。"""
+    global refs
     if not (home.HOME / "data/repos/maxwell.git").exists():
+        shut_cat()  # 仓库是刚建的：上一个 cat-file 看的不是这一份
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(home.HOME / "data/repos/maxwell.git")], check=True); git("remote", "add", "origin", URL)
     git("fetch", "-q", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*")
+    refs = None
     return ref("refs/remotes/origin/main")
+
+
+def remotes(prefix=""):
+    """GitHub 上 origin 的分支 (名字, 提交号)：refs/remotes/origin/<prefix> 自己和它下面的，照 ref 名的次序。"""
+    ref("refs/remotes/")
+    at = f"refs/remotes/origin/{prefix}"
+    return [(n[len("refs/remotes/origin/"):], s) for n, s in refs.items() if n.startswith(at) and (len(n) == len(at) or n[len(at)] == "/" or at.endswith("/"))]
 
 
 def remote(branch):
@@ -535,7 +679,7 @@ def first(got, main):
     try: scanned = ref(f"{(home.HOME / SCANNED).read_text().split()[0]}^{{commit}}")
     except (OSError, IndexError): scanned = ""
     last, note = got["last"], {}
-    if last and main and not got["base"]: got["base"] = git("merge-base", last, main, ok=(0, 1))
+    if last and main and not got["base"]: got["base"] = common(last, main)
     if scanned and main and not ancestor(scanned, main):
         got["head"] = scanned
         if at := git("for-each-ref", "--format=%(refname:lstrip=3)", "--points-at", scanned, "refs/remotes/origin/rules").split(): note["to"] = at[0]
@@ -555,9 +699,12 @@ def state(main):
 
 
 def save(st):
+    lines = []
     for k in REFS:
-        if v := getattr(st, k): git("update-ref", f"refs/sync/{k}", v)
-        else: git("update-ref", "-d", f"refs/sync/{k}")
+        v = getattr(st, k)
+        lines.append(f"update refs/sync/{k} {v}\n" if v else f"delete refs/sync/{k}\n")
+        if refs is not None: refs[f"refs/sync/{k}"] = v
+    git("update-ref", "--stdin", feed="".join(lines).encode())
     part = home.HOME / f"{NOTE}.part"
     part.write_text(json.dumps({"to": st.to, "seen_on": st.seen_on, "acked": st.acked, "have": sorted(st.have), "pending": st.pending, "behind": sorted(st.behind)})); part.replace(home.HOME / NOTE)
 
@@ -585,21 +732,21 @@ def baseline(st, main):
     合掉的 PR 在认过的提交后面又动过它、main 上现在又是认过的那一版的。拿不准又跟基线不一样（家里动过）的，只要跟 main 不一样就要主人定。"""
     old, tip = entries(st.base), st.seen or st.head
     if not (tip and st.base): return old, set()
-    top, after, cut = git("merge-base", tip, main, ok=(0, 1)) or st.base, [], []
+    top, after, cut = common(tip, main) or st.base, [], []
     for pr in states(st.to) if st.to else []:
         if pr[0] != "MERGED" or not ancestor(pr[1], main): continue
         head = head_of(pr, st.to)
         if ancestor(tip, head): top = tip; after.append(head)
         else:
             cut.append(head)  # 分支倒回过、改写过，或者正好在我们推上去之前合掉
-            if (both := git("merge-base", head, tip, ok=(0, 1))) and not ancestor(both, top): top = both
-    fork, new = entries(git("merge-base", top, st.base, ok=(0, 1))), entries(top)
+            if (both := common(head, tip)) and not ancestor(both, top): top = both
+    fork, new = entries(common(top, st.base)), entries(top)
     names = old.keys() | new.keys()
     base = {n: v for n in names if (v := new.get(n) if old.get(n) == fork.get(n) else old.get(n))}
     now, mine = entries(main), entries(tip)
     gone = lambda a, b: {n for n in a.keys() | b.keys() if a.get(n) != b.get(n) != now.get(n)}  # a 到 b 是我们改的，main 上现在又不是 b
     unsure = {n for head in after for n in changed(tip, head) if now.get(n) == mine.get(n)} | gone(fork, new)
-    if cut: unsure |= gone(entries(git("merge-base", tip, st.base, ok=(0, 1))), mine) | {n for h in cut for n in changed(h, tip) if now.get(n) != mine.get(n)}  # 后半：我们改了又撤回的，净差是零
+    if cut: unsure |= gone(entries(common(tip, st.base)), mine) | {n for h in cut for n in changed(h, tip) if now.get(n) != mine.get(n)}  # 后半：我们改了又撤回的，净差是零
     return base, unsure
 
 
@@ -610,7 +757,7 @@ def since(st, branch, at):
     base = [f"^{st.base}"] if st.base else []
     for last in filter(None, (st.seen, st.head)):
         if git("rev-list", "--count", last, *base) != git("rev-list", "--count", last, f"^{at}", *base): return last, False
-    return st.base and git("merge-base", st.base, at, ok=(0, 1)), False
+    return st.base and common(st.base, at), False
 
 
 def touched(at, *seen):
@@ -623,7 +770,7 @@ def touched(at, *seen):
 def theirs_on(st, branch, at, every=False):
     """分支上别人改过的（every 连没点头的语料一起）：名字 → (模式, blob 号)，删掉的是 None。从 since() 给的提交比到分支现在的头，删掉、撤回的都算；
     跟着拿回家的 main 合进去的不算；我们在分支上改过、合的时候换成 main 那一版的，是把我们的去掉了，算。没看过的分支，它自己的提交碰过的也算（没点头的语料只看净差）。"""
-    last, own = since(st, branch, at); fork = st.base and last and git("merge-base", st.base, last, ok=(0, 1))
+    last, own = since(st, branch, at); fork = st.base and last and common(st.base, last)
     old, mine, now, ok = entries(fork), entries(last), entries(st.base), approved()
     got = {n: v for n, v in changed(last, at).items() if not (v == now.get(n) and mine.get(n) == old.get(n))}
     if not own:
@@ -648,7 +795,7 @@ def doomed(st, main):
     if merged_in(prs, main) or there and (any(s == "OPEN" for s, *_ in prs) or not any(s in ("CLOSED", "MERGED") for s, *_ in prs)): return "", []
     end = there or (head_of(max(prs, key=lambda p: p[3]), st.to) if prs else "")
     if not end or ancestor(end, main) and ancestor(st.head, end): return "", []  # 倒回到起点的，头在 main 上，可我们推的没进去
-    got, now, was = entries(end), entries(main), entries(st.base and git("merge-base", st.base, main, ok=(0, 1)))  # was 是 saw 之后 pull 拿来比的那一版
+    got, now, was = entries(end), entries(main), entries(st.base and common(st.base, main))  # was 是 saw 之后 pull 拿来比的那一版
     return end, [n for n in lost_on(st, st.to, end) if not (got.get(n) == now.get(n) != was.get(n))]
 
 
@@ -704,8 +851,7 @@ def where():
 def unmerged(main):
     """GitHub 上还没合进 main 的 rules/ 分支。PR 全是关了没合的不算。"""
     got = []
-    for row in git("for-each-ref", "--format=%(refname:lstrip=3) %(objectname)", "refs/remotes/origin/rules").splitlines():
-        name, tip = row.split()
+    for name, tip in remotes("rules"):
         if ancestor(tip, main): continue
         prs = states(name)
         if not (merged_in(prs, main) or prs and all(s == "CLOSED" for s, *_ in prs)): got.append(name)
@@ -717,7 +863,7 @@ def merge(at, main, have):
     got = git("merge-tree", "--write-tree", "--no-messages", "--name-only", "-z", at, main, ok=(0, 1), raw=True).split(b"\0")
     clash = [n.decode(errors="surrogateescape") for n in got[1:] if n]
     if not clash: return got[0].decode(), []
-    files, out = entries(got[0].decode()), outside(clash, have, held(), approved())
+    files, out = dict(entries(got[0].decode())), outside(clash, have, held(), approved())  # alone 里 entries() 回的是记下的那一本，要改先拷一份
     here = hashed([n for n in clash if n not in out and (home.HOME / n).is_file() and not linked(n)])
     for n in clash:
         if n in here: files[n] = here[n]
@@ -736,15 +882,15 @@ def look(why="", names=(), pushing=False):
     """打印这次的改动和拦下来的原因。回的东西里：go 能不能推，bad 有没有拦下来，new 要推的树。"""
     got = where(); new, kept = tree(got.onto, got.st.have)
     copies, there = heldback(), entries(got.main).keys() | entries(got.onto).keys()  # there：GitHub 上已经有的名字
-    same = bool(got.onto) and not got.clash and git("rev-parse", f"{got.onto}^{{tree}}") == new  # 有冲突的合并提交得推上去，PR 才合得了
+    same = bool(got.onto) and not got.clash and tree_of(got.onto) == new  # 有冲突的合并提交得推上去，PR 才合得了
     if not same: print(stat(got.onto, new) if got.onto else f"仓库还空着，第一次推 {len(entries(new))} 个文件")
     elif got.branch: print(f"跟仓库里的一样，没有要推的。分支 {got.branch} 还没合进 main" + ("" if got.ever else "，还没开 PR"))
     else: print("跟 main 一样，没有要推的" if got.st.base == got.main else "家里没有要推的改动")
     if got.clash: print(f"分支跟 main 冲突 {len(got.clash)} 个，照家里的版本合：{'、'.join(map(public_check.safe, got.clash[:10]))}{' 等' if len(got.clash) > 10 else ''}")
     if got.branch and not got.pr and not got.stop and not same: print(f"{got.branch} 推过了还没有 PR，接着它推，别忘了开 PR")
-    listing = lambda kind: [n.decode(errors="surrogateescape") for n in git("diff", "--name-only", "-z", "--no-renames", f"--diff-filter={kind}", got.onto, new, raw=True).split(b"\0") if n] if got.onto else []  # 原样的文件名，不要加引号转义的
-    if added := listing("A"): print(f"新文件 {len(added)} 个（push 时用 --new 点名）：\n" + "\n".join(f"  {n}" for n in shown(added)))
-    if gone := [n for n in listing("D") if os.path.lexists(home.HOME / n)]: print(f"本机还在、这次会从仓库里去掉 {len(gone)} 个（扣下名单、忽略规则或固定规则里的），历史提交里仍然看得到：\n" + "\n".join(f"  {public_check.safe(n)}" for n in gone))
+    listed = {"A": [], "D": [], "M": []} if same else statuses(got.onto, new)  # 原样的文件名，不要加引号转义的
+    if added := listed["A"]: print(f"新文件 {len(added)} 个（push 时用 --new 点名）：\n" + "\n".join(f"  {n}" for n in shown(added)))
+    if gone := [n for n in listed["D"] if os.path.lexists(home.HOME / n)]: print(f"本机还在、这次会从仓库里去掉 {len(gone)} 个（扣下名单、忽略规则或固定规则里的），历史提交里仍然看得到：\n" + "\n".join(f"  {public_check.safe(n)}" for n in gone))
     if kept: print(f"仓库里有 {len(kept)} 个文件本机没拿过，原样带着（repo.py pull 能拿回家）")
     if skipped := unasked(held()): print(f"语料库里这些没有主人点头，没带：{'、'.join(shown(skipped))}。问过能公开就写进 {APPROVED}")
     stop = list(got.stop)
@@ -757,7 +903,7 @@ def look(why="", names=(), pushing=False):
     if hits := scan(new, why, kept, entries(got.main)): stop.append("扫到不该公开的：\n" + "\n".join(hits[:40]))
     if books := unlisted(new): stop.append(f"超过 {LONG} 页或 {WORDY // 10000} 万字：{'、'.join(shown(books))}。先认是不是出版社在卖的书：是就写进 repo.py 的 ONLY 和 .gitignore，看过可以放全文的写进 WHOLE")
     for s in stop: print("先别推：" + s)
-    changed_ = [n for n in listing("M") if curated(n)]
+    changed_ = [n for n in listed["M"] if curated(n)]
     if got.clash:  # 冲突里合进去的新内容（跟分支、main 都不一样）照样要点名
         now, was, theirs = entries(new), entries(got.at), entries(got.main)
         changed_ += [n for n in got.clash if curated(n) and n in now and now[n] not in (was.get(n), theirs.get(n)) and n not in changed_ and n not in added]
@@ -785,7 +931,7 @@ def push(why, names=()):
             if not any(passive(n, ok) for n in theirs_on(got.st, got.branch, got.at, every=True)): met(got.st, got.branch, got.at); save(got.st)
         return got.bad
     if broke := clone(got.new): print(f"先别推：导出的树照 README 跑不通：{broke}"); return 1
-    day = f"rules/{dt.date.today()}"; taken = set(git("for-each-ref", "--format=%(refname:lstrip=3)", "refs/remotes/origin").splitlines())
+    day = f"rules/{dt.date.today()}"; taken = {n for n, _ in remotes()}
     to = "main" if not got.at else got.branch or next(n for n in [day, *(f"{day}-{i}" for i in range(2, 99))] if n not in taken and not states(n))  # 开过 PR 的名字不再用
     by = os.environ.get("MAXWELL_BY") or "Claude Opus 5.6"  # 别的模型推的时候自己报名字
     done = git("commit-tree", got.new, *(x for p in got.parents for x in ("-p", p)), feed=f"{why}\n\nCo-Authored-By: {by} <noreply@anthropic.com>\n".encode())
@@ -820,7 +966,7 @@ def saw(commit, mine=()):
         print("没有要认的状态，main 上的改动跑 repo.py pull 拿"); return 1
     name, (end, lost) = st.to, doomed(st, main)  # 认了就忘掉的分支，忘之前先看过
     if not end and c == tip and theirs:
-        if not ancestor(git("merge-base", main, tip, ok=(0, 1)), st.base):  # 认了的话，pull 会当家里见过 main 那些改动
+        if not ancestor(common(main, tip), st.base):  # 认了的话，pull 会当家里见过 main 那些改动
             print(f"先别记：{got.branch} 上合进了还没拿回家的 main。先跑 repo.py pull，拿完再来认分支上的改动"); return 1
         name, end, lost = got.branch, tip, lost_on(st, got.branch, tip)
     if missing := [n for n in lost if n not in mine]:
@@ -828,11 +974,11 @@ def saw(commit, mine=()):
         print(f"他们那一版这样看：git --git-dir data/repos/maxwell.git show {end[:9]}:路径。要的存进家里；就用家里的，点名重跑：repo.py saw {c[:9]} --mine 路径 …"); return 1
     if extra := sorted(set(mine) - set(lost)):
         print("没有记。--mine 里这些不用点名（家里跟分支上一样，或者不是别人在分支上改的）：\n" + "\n".join(f"  {public_check.safe(n)}" for n in extra)); return 1
-    if st.main and not ancestor(st.main, main) and got.branch and (both := git("merge-base", st.main, got.at, ok=(0, 1))) and not ancestor(both, main):
+    if st.main and not ancestor(st.main, main) and got.branch and (both := common(st.main, got.at)) and not ancestor(both, main):
         prs = states(got.branch)
         if not prs or any(s == "OPEN" for s, *_ in prs): print(f"先别记：{got.branch} 上还带着 main 撤掉的提交，接着推、合进去会把撤掉的带回 main 的历史。关掉这个 PR（还没开 PR 的删掉这个分支）再跑"); return 1
     if st.base and not ancestor(st.base, main):  # main 倒回过：退到分叉点，撤掉又加上的那些下次 pull 重新比
-        old, st.base = st.base, git("merge-base", st.base, main, ok=(0, 1))
+        old, st.base = st.base, common(st.base, main)
         kept_ = entries(st.base); gone = {n: v for n, v in entries(old).items() if kept_.get(n) != v}
         here = hashed([n for n in gone if (home.HOME / n).is_file() and not linked(n)])
         if still := sorted(n for n, v in here.items() if v == gone[n]): print("main 撤掉的这些版本家里还留着，下次 push 会再带上去，不想公开的先改掉：\n" + "\n".join(f"  {public_check.safe(n)}" for n in still[:40]))
@@ -916,12 +1062,11 @@ def prune(name):
 def write(files):
     """名字 → (模式, blob 号) 逐个写进家目录：先写到同步仓库里的临时文件再挪过去，断在哪个文件上都不会留下半个。"""
     part = home.HOME / "data/repos/maxwell.git/pull.part"
-    with blobs() as get:
-        for name, (mode, sha) in files.items():
-            data, target = get(sha), home.HOME / name
-            bits = target.stat().st_mode & 0o777 if target.is_file() else 0o644
-            part.write_bytes(data); part.chmod(bits | 0o111 if mode == "100755" else bits & ~0o111)
-            target.parent.mkdir(parents=True, exist_ok=True); os.replace(part, target)
+    for name, (mode, sha) in files.items():
+        data, target = blob(sha), home.HOME / name
+        bits = target.stat().st_mode & 0o777 if target.is_file() else 0o644
+        part.write_bytes(data); part.chmod(bits | 0o111 if mode == "100755" else bits & ~0o111)
+        target.parent.mkdir(parents=True, exist_ok=True); os.replace(part, target)
 
 
 @alone

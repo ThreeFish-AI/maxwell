@@ -1,5 +1,5 @@
 """家目录和公开仓库来回同步：推哪些、扫什么、拿回家、远端被动过。python3 -I test_sync.py。本地裸仓库当 GitHub，PR 是假的，不碰真的仓库。"""
-import atexit, contextlib, functools, hashlib, importlib.util, io, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest, unittest.mock
+import atexit, contextlib, functools, hashlib, importlib.util, io, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, unittest, unittest.mock
 
 HOME = tempfile.mkdtemp(prefix="maxwell-sync-")
 atexit.register(shutil.rmtree, HOME, ignore_errors=True)  # 临时家目录跑完就删
@@ -30,8 +30,8 @@ LIST = "data/drafts/maxwell/data-releasable.tsv"  # 清点名单：blob 号<Tab>
 CORPUS = "skills/internalization/public-corpus.txt"  # 主人点过头、能公开全文的语料目录
 
 
-def run(cwd, *args):
-    return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+def run(cwd, *args, feed=None):
+    return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True, input=feed).stdout.strip()
 
 
 class Sync(unittest.TestCase):
@@ -51,7 +51,7 @@ class Sync(unittest.TestCase):
 
     def listed(self, branch):
         """假 PR：测试里只写 (状态, 合出来的提交[, 分支头])，补成 repo.states 那样的四项；没写分支头的取现在的。"""
-        tip = self.bare("for-each-ref", "--format=%(objectname)", f"refs/heads/{branch}")
+        tip = self.tip(branch)
         return [(p[0], p[1], p[2] if len(p) > 2 else tip, i + 1) for i, p in enumerate(self.prs.get(branch, []))]
 
     # ---------- 家里 ----------
@@ -96,16 +96,19 @@ class Sync(unittest.TestCase):
     # ---------- GitHub ----------
     def seed(self, files):
         """仓库里原来就有的：直接在 GitHub 那头做出 main。"""
-        index = self.d / "seed.index"; env = {**os.environ, "GIT_INDEX_FILE": str(index), "GIT_AUTHOR_NAME": "o", "GIT_AUTHOR_EMAIL": "o@x.y", "GIT_COMMITTER_NAME": "o", "GIT_COMMITTER_EMAIL": "o@x.y"}
-        git = lambda *a, **k: subprocess.run(["git", "--git-dir", str(self.up), *a], check=True, capture_output=True, text=True, env=env, **k).stdout.strip()
-        for name, body in files.items(): git("update-index", "--add", "--cacheinfo", f"100644,{git('hash-object', '-w', '--stdin', input=body)},{name}")
-        git("update-ref", "refs/heads/main", git("commit-tree", git("write-tree"), "-m", "x")); index.unlink()
+        self.feed("main", "", files)
 
     def bare(self, *a):
         return run(self.d, "git", "--git-dir", str(self.up), *a)
 
+    def tip(self, branch):
+        """GitHub 那头 branch 现在指着哪，没有这个分支回空串。ref 是 git 目录里的一份文件，直接读，不起进程；读出来不是提交号的（并进 packed-refs 了）再问 git。"""
+        f = self.up / "refs/heads" / branch
+        got = f.read_text().strip() if f.is_file() else ""
+        return got if re.fullmatch(r"[0-9a-f]{40}", got) else self.bare("for-each-ref", "--format=%(objectname)", f"refs/heads/{branch}")
+
     def head(self, branch="main"):
-        return self.bare("rev-parse", branch)
+        return self.tip(branch) or self.bare("rev-parse", branch)
 
     def branches(self):
         return [b for b in self.bare("for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads").split() if b.startswith("rules/")]
@@ -118,17 +121,16 @@ class Sync(unittest.TestCase):
 
     def commit(self, branch, files={}, drop=(), modes={}, on="main"):
         """在 GitHub 那一头提交：branch 上没有就从 on 起。modes 给软链一类的特殊模式。"""
-        index = self.d / "gh.index"; env = {**os.environ, "GIT_INDEX_FILE": str(index), "GIT_AUTHOR_NAME": "o", "GIT_AUTHOR_EMAIL": "o@x.y", "GIT_COMMITTER_NAME": "o", "GIT_COMMITTER_EMAIL": "o@x.y"}
-        git = lambda *a, **k: subprocess.run(["git", "--git-dir", str(self.up), *a], check=True, capture_output=True, text=True, env=env, **k).stdout.strip()
-        start = branch if self.bare("for-each-ref", f"refs/heads/{branch}") else on
-        git("read-tree", start)
-        if drop: git("update-index", "--index-info", input="".join(f"0 {'0' * 40}\t{name}\n" for name in drop))
-        for name, body in files.items():
-            blob = git("hash-object", "-w", "--stdin", input=body)
-            git("update-index", "--add", "--cacheinfo", f"{modes.get(name, '100644')},{blob},{name}")
-        done = git("commit-tree", git("write-tree"), "-p", start, "-m", "x")
-        git("update-ref", f"refs/heads/{branch}", done); index.unlink()
-        return done
+        return self.feed(branch, self.tip(branch) or on, files, drop, modes)
+
+    def feed(self, branch, on, files, drop=(), modes={}):
+        """git fast-import 一个进程做完：在 GitHub 那头接在 on 后面（on 空着就是头一个提交）加上 files、去掉 drop，再让 branch 指着这个提交。回提交号。
+        GitHub 上的路径分大小写：macOS 上 git 默认不分，docs/A.md 和 docs/a.md 会被并成一份，所以关掉。"""
+        now = int(time.time()); out = [f"commit refs/heads/{branch}", f"author o <o@x.y> {now} +0000", f"committer o <o@x.y> {now} +0000", "data 2", "x"] + [f"from {on}^0"] * bool(on)
+        for n in drop: out.append(f"D {n}")
+        for name, body in files.items(): out += [f"M {modes.get(name, '100644')} inline {name}", f"data {len(body.encode())}", body]
+        run(self.d, "git", "--git-dir", str(self.up), "-c", "core.ignorecase=false", "fast-import", "--force", "--quiet", feed="\n".join(out) + "\n")
+        return self.tip(branch)
 
     def mine(self):
         """推上去的那条还没合的分支。"""
@@ -143,11 +145,11 @@ class Sync(unittest.TestCase):
         """在 GitHub 上合一个 PR。"""
         squash = self.SQUASH if squash is None else squash
         env = {**os.environ, "GIT_AUTHOR_NAME": "o", "GIT_AUTHOR_EMAIL": "o@x.y", "GIT_COMMITTER_NAME": "o", "GIT_COMMITTER_EMAIL": "o@x.y"}
-        git = lambda *a: subprocess.run(["git", "--git-dir", str(self.up), *a], check=True, capture_output=True, text=True, env=env).stdout.strip()
-        tree = git("merge-tree", "--write-tree", "main", branch).split("\n")[0]
+        git = lambda *a, **k: subprocess.run(["git", "--git-dir", str(self.up), *a], check=True, capture_output=True, text=True, env=env, **k).stdout.strip()
+        tree, tip = git("merge-tree", "--write-tree", "main", branch).split("\n")[0], self.head(branch)
         parents = ["-p", "main"] + ([] if squash else ["-p", branch])
         done = git("commit-tree", tree, *parents, "-m", "merge")
-        git("update-ref", "refs/heads/main", done); git("update-ref", "refs/pull/1/head", branch); self.prs[branch] = [("MERGED", done, git("rev-parse", branch))]
+        git("update-ref", "--stdin", input=f"update refs/heads/main {done}\nupdate refs/pull/1/head {tip}\n"); self.prs[branch] = [("MERGED", done, tip)]
         return done
 
     def settled(self):
