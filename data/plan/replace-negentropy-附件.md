@@ -12,8 +12,8 @@
 | Wiki 网站 | 搬到 `apps/wiki/` | 已做完 |
 | Wiki 知识图谱页 | 随网站搬，图冻结在 `data/wiki/graph.json` | 已做完 |
 | 转换服务和开发包 | 随转换程序搬 | 已做完 |
-| 30 集视频的内容工程 | 已在 `data/videos/source/` | 改[视频说明](../videos/README.md)里「去原仓改」那句 |
-| 章节到分集的信源地图 | 已在 `data/videos/source/source-map/` | 同上 |
+| 30 集视频的内容工程 | 已在 `data/videos/source/` | 已做完 |
+| 章节到分集的信源地图 | 已在 `data/videos/source/source-map/` | 已做完 |
 | 真人实拍项目 | 已在 `data/videos/source/live/` | 接不接着做，封存前问你 |
 | 架构图截静图和动图 | 脚本随文章搬到 `docs/.agents/` | 已带 |
 | 仓库卫生检查 | 接在精读验收 `skills/internalization/scripts/reading_check.py` 里，不再调旧仓 | 已做完（[#11](https://github.com/ThreeFish-AI/maxwell/pull/11)） |
