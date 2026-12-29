@@ -1,0 +1,26 @@
+不通过  1 带技能：空仓库：action 没链、contemplation 没链、daily-brief 没链、influence 没链、internalization 没链、perception 没链
+        带自家技能的仓库：action 没链、contemplation 没链、daily-brief 没链、influence 没链、internalization 没链、perception 没链
+        那里已经有真的 .claude/skills/action 时 fence 照样退 0，没停下
+不通过  2 真看得见：init 的 skills 里缺 6 个：perception、internalization、contemplation、action、influence、daily-brief（只认项目里的技能，用户级的关掉了）
+不通过  3 不进 Git：空仓库：链接没建对（见第 1 条）：action 没链、contemplation 没链、daily-brief 没链
+        带自家技能的仓库：链接没建对（见第 1 条）：action 没链、contemplation 没链、daily-brief 没链
+不通过  4 护正本：链接没建出来，真试没跑
+        没法试删工作区：链接没建对（见第 1 条）：action 没链、contemplation 没链、daily-brief 没链
+不通过  5 命令到处能跑：还有 31 处 python3 skills/… 写法，换个目录就找不到文件：skills/action/SKILL.md:10、skills/action/SKILL.md:60、skills/action/references/patrol.md:3、skills/action/references/worker.md:12、skills/action/references/worker.md:19
+        skills/action/SKILL.md:10 `python3 skills/action/scripts/loop.py`：skills/action/scripts/loop.py 在别的目录里找不到这个文件
+        skills/action/SKILL.md:26 `LOOP new`：skills/action/scripts/loop.py 在别的目录里找不到这个文件
+        skills/action/SKILL.md:28 `LOOP judge`：skills/action/scripts/loop.py 在别的目录里找不到这个文件
+        skills/action/SKILL.md:32 `LOOP fence --worktree <路径>`：skills/action/scripts/loop.py 在别的目录里找不到这个文件
+        skills/action/SKILL.md:40 `LOOP judge`：skills/action/scripts/loop.py 在别的目录里找不到这个文件
+        skills/action/SKILL.md:41 `LOOP review`：skills/action/scripts/loop.py 在别的目录里找不到这个文件
+        skills/action/SKILL.md:42 `LOOP cost`：skills/action/scripts/loop.py 在别的目录里找不到这个文件
+        还有 82 处
+不通过  6 查命令的还管用：技能文档里没有一条新写法的命令（见第 5 条），memo.py 认不认新写法没法验
+不通过  7 action 分两半：SKILL.md 里还有只给主会话的命令：orchestration send、LOOP judge、LOOP review、LOOP next
+        SKILL.md 开头没有一句指到给主会话看的那份（要有链接和「主会话」；那份开头写明只给主会话，判、审、下结论的命令在里面）
+不通过  8 派活说明：模板开头（loop.py new 打印的主体之前）没有点名主技能、叫 worker 先用 Skill 工具加载
+        角色对照表缺或配错：研究员→perception、馆员→internalization、参谋→contemplation、工程师→action、讲述者→influence、评审→reviewer
+        模板里没写「单开 worker」「问主人」归主会话
+        模板里没写 data/、corpus/ 在家目录
+
+0 条通过，不通过：第 1、2、3、4、5、6、7、8 条。用时 16 秒，花了 0.00 美元

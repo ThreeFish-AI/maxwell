@@ -1,0 +1,34 @@
+{
+ "name": "skills-anywhere",
+ "repo": "/Users/cm.huang/orca/workspaces/maxwell/skills-anywhere",
+ "base_ref": "origin/main",
+ "base": "001309214c93d2bfe8df520277815ea847ab1674",
+ "goal": "在别的仓库里干活的 worker 也看得见、加载得了、跑得起六个技能：派活前放一次隔离设置就带上；技能里的命令在哪个目录都能跑；action 里派活、审、问主人合不合那部分只给主会话，规矩一条不丢",
+ "out_of_scope": "不动架构图和说明那一半（另一个 PR 在改 docs/、README.md 和图），不改技能的描述和触发，不新加技能、规矩和依赖，不动另外五个技能的做法，只换命令写法",
+ "check": "ONLY=1,2,3,4,5,6,7,8 python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/worker-skills/check.py",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/worker-skills/rules.tsv": "4fc6852837cd64aa9d1460136e640f2cd6dbbf93c099f8169af55142dfdb4301",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/worker-skills/check.py": "21aa0e95d2b653f3ae35501806f3456f57e9b1750826918654b4a69cf376693b",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/worker-skills/README.md": "b6a3b0434cb708fa1caaf83c0fb01592b9bb0156def383ed6ac539fea8f3807e"
+ },
+ "rounds": 3,
+ "usd": 40.0,
+ "until": null,
+ "created": "2026-12-28T21:42:29",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ]
+}

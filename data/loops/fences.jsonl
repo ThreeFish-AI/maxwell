@@ -29,3 +29,5 @@
 {"at": "2026-12-28T11:56:22", "worktree": "/Users/cm.huang/orca/workspaces/vibe-video/maxwell-links", "sha": "219175861681bfd035789cd1743bef6bb4b31d3c81367df8ce4684edad827c71"}
 {"at": "2026-12-28T16:34:45", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/worker-skills", "sha": "d1388a0964d77d75412887eb33f63f7dc6425d3caa5b951d9f396d7fe61c2221"}
 {"at": "2026-12-28T19:59:06", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/data-memory", "sha": "219175861681bfd035789cd1743bef6bb4b31d3c81367df8ce4684edad827c71"}
+{"at": "2026-12-28T21:43:01", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/skills-anywhere", "sha": "378d9a264c784be17d973862826d6bc1b52a2311c6b9bc37a5314fe3a566a4f2", "seal": 1}
+{"at": "2026-12-29T00:18:13", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/leftovers", "sha": "a6c992e2c8b351328676491c268c251d6768971fd6a79debae3a7fd21745d3b7", "seal": 1}
