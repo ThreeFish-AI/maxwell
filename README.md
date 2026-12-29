@@ -24,7 +24,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 规矩分别写在 [daily-brief](skills/daily-brief/SKILL.md)、[weekly.md](skills/internalization/references/weekly.md) 和 [patrol.md](skills/action/references/patrol.md)，怎么加减、怎么确认还活着见[定时和巡检](docs/concepts/user-guide/skills-scheduling.md)。
 
-**不定时、主人说一句就做的**：收论文和网页、精读、改代码、写报告、做图和视频、翻译、发布 Wiki，见下面的技能表。
+**不定时、主人说一句就做的**：收论文和网页、精读、改代码、写报告、做图和视频、翻译、发布 Wiki、诊股，见下面的技能表。
 
 **攒下来的东西**，从仓库 `main` 上数出来的，每个数字怎么数记在 [claims.json](data/checks/readme/claims.json)：
 
@@ -80,12 +80,12 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 |---|---|---|---|
 | [perception](skills/perception/SKILL.md) | 👁️ 慧眼 · 感知 | 查资料、核实说法、问语料库、找论文 | 每条关键事实都点得回原文的答复 |
 | [internalization](skills/internalization/SKILL.md) | 💎 本心 · 内化 | 收录 PDF 和网页、精读、记住偏好 | 用平时的问法搜得到的材料 |
-| [contemplation](skills/contemplation/SKILL.md) | 🧠 元神 · 坐照 | 选型、出方案、找根因、挑毛病 | 能直接拍板的结论 |
+| [contemplation](skills/contemplation/SKILL.md) | 🧠 元神 · 坐照 | 选型、出方案、找根因、挑毛病；诊股、复盘上次的建议、看持仓该不该加仓时，点名外部技能 `vibe-stock` | 能直接拍板的结论。诊股的台账和报告留在家目录外（`~/.vibe-stock/`），不进仓库 |
 | [action](skills/action/SKILL.md) | ✋ 妙手 · 知行 | 改代码、修缺陷、建定时、看手上的活跑到哪了 | 验收过、等主人合并的 PR |
 | [influence](skills/influence/SKILL.md) | 🗣️ 喉舌 · 影响 | 报告、配图、视频、翻译、发布 | 成品，公开前扫过密钥和自己配的词 |
 | [daily-brief](skills/daily-brief/SKILL.md) | 🌊 听潮亭 · 简报 | 工作日早上，或问「近 30 天大家怎么说」 | 最多 10 条、每条带一手链接的简报 |
 
-什么话走哪个技能、哪些事必须先问主人，写在 [SOUL.md](SOUL.md)；每个技能怎么叫、什么时候不用，见[六个技能速查](docs/concepts/user-guide/skills-basics.md)。评审另开一个只读的 worker，叫 🛡️ 护道人 · 评审，写的不能是评的。
+什么话走哪个技能、哪些事必须先问主人，写在 [SOUL.md](SOUL.md)；每个技能怎么叫、什么时候不用，见[六个技能速查](docs/concepts/user-guide/skills-basics.md)。评审另开一个只读的 worker，叫 🛡️ 护道人 · 评审，写的不能是评的；技能自带的检验是例外（比如 `guided-learn` 的外行读者、`vibe-video` 的成文评审），留在干活的那个 worker 里跑。
 
 ### 一件活怎么从派出去走到合进基线
 
@@ -156,7 +156,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 1. 在 Orca 里新建一个 Bot，把这里的内容拷进它的家目录。`MEMORY.md` 用 Orca 给你建的那份。
 2. 装好 `python3`、`uv`、`git`、`gh`、`pnpm`、Node、`lychee` 和 poppler，用 `gh auth login` 登录。Python：脚本用到了 3.12 才有的 `itertools.batched`，更低的不行；作者只用 3.15 跑过，别的版本没试过，macOS 命令行工具自带的 3.9 不够用。Node 要 22 以上，作者和 CI 用的是 24。poppler 要它的 `pdftotext`、`pdfinfo`、`pdfdetach` 和 `pdftoppm`。代理软件要关掉假地址模式（fake-ip）：域名解析到 198.18 开头的话，收网页、核引用和简报都会失败。网页要浏览器才读得出来的，用隔离的 Playwright，在 Claude Code 里登记：`claude mcp add -s user playwright -- npx @playwright/mcp@0.0.88 --isolated`。
 3. `python3 -I skills/internalization/scripts/intake.py tools --install`，装 PDF 和网页转换用的环境：照 `apps/perceives/uv.lock` 装在家目录外的 `~/.local/share/attention/perceives/`（`MAXWELL_PERCEIVES_ENV` 换地方），约 2.6 GB，模型第一次用到时下载。装依赖会执行别人的代码，安装关在系统沙箱里；转换时没有套沙箱，只收信得过的 PDF。
-4. 技能里点到的外部技能要自己装，没装的用到那一步会停。它们等于给 Bot 的指令。作者自己写的在 GitHub 的 [ThreeFish-AI](https://github.com/ThreeFish-AI) 名下：`commit`、`pr-feature`、`preening-substrate` 在 [skills](https://github.com/ThreeFish-AI/skills) 仓库里，其余各一个仓库，仓库名就是技能名；钉在哪一版、哪里要按 Maxwell 的规矩改着用，写在 [external-skills.json](skills/action/references/external-skills.json) 里。别人的看各自的仓库：[archify](https://github.com/tt-a1i/archify)、[humanizer](https://github.com/blader/humanizer)，`diagnosing-bugs` 在 [mattpocock/skills](https://github.com/mattpocock/skills) 里；`dataviz` 是 Claude Code 自带的。没公开的 `testing-enhance`、`tidy`、`veracity-attestation` 是作者本机的命令，补测试和整理文档时用到：换成你自己的，或者从 [presets.md](skills/action/references/presets.md) 里去掉。升以前先看改了什么。
+4. 技能里点到的外部技能要自己装，没装的用到那一步会停。它们等于给 Bot 的指令，源头在各自的仓库，只链接、不拷贝：克隆下来，在 `~/.claude/skills/` 下建同名链接指过去。作者自己的在 GitHub 的 [ThreeFish-AI](https://github.com/ThreeFish-AI) 名下：`commit`、`pr-feature`、`preening-substrate` 在 [skills](https://github.com/ThreeFish-AI/skills) 仓库里，其余各一个仓库，仓库名就是技能名；它们和全局规约 `agents.md` 钉在哪一版、哪里要按 Maxwell 的规矩改着用，写在 [external-skills.json](skills/action/references/external-skills.json) 里，有毛病用 `rsi` 送回它自己的仓库改，不在这里改。`agents.md` 也会加载进会话，跟 Maxwell 的规矩相反时以 Maxwell 为准，见 [SOUL.md](SOUL.md)。别人的看各自的仓库：[archify](https://github.com/tt-a1i/archify)、[humanizer](https://github.com/blader/humanizer)，`diagnosing-bugs` 在 [mattpocock/skills](https://github.com/mattpocock/skills) 里；`dataviz` 是 Claude Code 自带的。没公开的 `testing-enhance`、`tidy`、`veracity-attestation` 是作者本机的命令，补测试和整理文档时用到：换成你自己的，或者从 [presets.md](skills/action/references/presets.md) 里去掉。升以前先看改了什么。
 5. 改掉写死的：`SOUL.md` 里的名字、仓库和家目录；`grep -rn 'ThreeFish-AI\|feature/1.x.x\|bots/attention\|share/attention' skills` 列出来的仓库名、分支和目录（精读和踩坑记录的链接指到哪个仓库在 `kb.py` 的 `WEB`）；要收自己的视频，改 `videos.py` 的 `SERIES`；`skills/internalization/scripts/repo.py` 里的 `ME`（提交人和邮箱，邮箱前面那串数字是账号 ID，一起换，不换的话提交会记在作者账号名下）；`data/brief/config/horizon.json` 里的新闻来源。
 6. 建 `data/private-terms.txt`，一行一个不能公开的词。没有它，扫描会停下来，不会放行。不好用词写的，写成正则放 `data/private-patterns.txt`，一行一条，可以没有。还要 `data/private-notes.md`，里面一行「公开词：项目名（公开说法）、…。」：有词表没有它，扫描同样停。
 7. 建 `.claude/settings.json`（Claude Code 的设置），把不想让 Bot 碰的连接器、目录和命令挡掉，上面两个词表也别让它读。再把其中必须有的抄进 `data/settings-must.json`，写法一样，自检拿它逐条对，少一条就报。`./` 开头的路径按 Bot 的家目录算，派 worker 前 `loop.py fence` 会换成绝对路径再放过去。挡哪些、为什么，见[权限和隔离](docs/concepts/user-guide/admin.md)。最小的一份：
@@ -172,7 +172,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 9. `python3 skills/perception/scripts/kb.py index` 建索引，还没收录东西也能建。
 10. `python3 -I skills/_evals/run.py` 跑一遍脚本测试，不花钱，要几分钟；跑哪些、多久，见[测试说明](skills/_evals/README.md)。
 11. 先跑一次 `python3 skills/influence/scripts/public_check.py --history <你的 GitHub 账号>` 把以前推过的看一遍（第一次只记位置，以前的不看；仓库多要跑很久），再跟 Bot 说一声，建三条定时：工作日早上的每日简报，每周一次的每周例行，每半小时一次的巡检；简报和每周例行各指到一段固定的对话。做法在 [action](skills/action/references/lead.md#建定时) 的「建定时」，三条各照什么规矩做见[定时和巡检](docs/concepts/user-guide/skills-scheduling.md)。
-12. `python3 skills/internalization/scripts/home.py snap` 存第一份留底，再跑 `python3 skills/internalization/scripts/home.py doctor` 自检：逐样打「好」或「要看」，缺哪个程序、索引建没建、`gh` 登没登录、定时开没开都会点名，它查哪几样见[日常维护](docs/concepts/operations/maintenance.md)。装到这里说一句「跑一下自检」或「收一下这篇 `<网址>`」，该看到什么见[快速上手](docs/concepts/user-guide/quickstart.md)。
+12. `python3 skills/internalization/scripts/home.py snap` 存第一份留底，再跑 `python3 skills/internalization/scripts/home.py doctor` 自检：逐样打「好」或「要看」，缺哪个程序、索引建没建、`gh` 登没登录、定时开没开、外部技能和全局规约链上没有或者版本跟清单对不上，都会点名，它查哪几样见[日常维护](docs/concepts/operations/maintenance.md)。装到这里说一句「跑一下自检」或「收一下这篇 `<网址>`」，该看到什么见[快速上手](docs/concepts/user-guide/quickstart.md)。
 
 ## 来历和许可
 
