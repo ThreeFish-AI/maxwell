@@ -61,6 +61,31 @@
    "evidence": "skills/internalization/references/weekly.md 第 1 条「挑最多 3 篇」"
   },
   {
+   "pattern": "(?P<v>2026-12-30) 为止",
+   "fixed": "2026-12-30",
+   "evidence": "到这一天为止的数，2026-12-30 查：简报看家目录 data/brief/briefs/ 和 git ls-files data/brief/briefs，周报看家目录 data/reports/weekly/，巡检看家目录 data/ledger/patrol.jsonl 的行数；三条定时哪天建、上次哪天跑用 orca automations list --json 查（「每日简报」12-25 建，「每周例行」12-26 建、12-27 跑过，「任务巡检：收尾与推进」12-27 建）。定时和后两样不在仓库里，只能在装了 Orca 的本机查"
+  },
+  {
+   "pattern": "简报出了 (?P<v>\\d+) 期",
+   "fixed": "3",
+   "evidence": "家目录 data/brief/briefs/ 下的文件：2026-12-25.md、2026-12-28.md、2026-12-29.md（ls 查，2026-12-30 是 3 个）。每期存哪见 skills/daily-brief/SKILL.md 第 6 步"
+  },
+  {
+   "pattern": "仓库里存着 (?P<v>\\d+) 期",
+   "fixed": "2",
+   "evidence": "git ls-files data/brief/briefs（2026-12-30 在 main 的 f26406f 上是 2 个：2026-12-25.md、2026-12-28.md；12-29 那期还没同步进仓库）。家里多出来的那期同步进来以后这个数要改"
+  },
+  {
+   "pattern": "出了 (?P<v>\\d+) 份周报",
+   "fixed": "2",
+   "evidence": "家目录 data/reports/weekly/ 下的文件：2026-12-26.md、2026-12-27.md（ls 查，2026-12-30 是 2 个）。仓库里没有这个目录；存哪见 skills/internalization/references/weekly.md 开头"
+  },
+  {
+   "pattern": "到 12-29 一共 (?P<v>\\d+) 条",
+   "fixed": "26",
+   "evidence": "家目录 data/ledger/patrol.jsonl 的行数（wc -l，2026-12-30 是 26 行，每行一条「清工作区」，最后一行 12-29 20:26）。文件不进仓库，记法见 skills/action/scripts/patrol.py 开头"
+  },
+  {
    "pattern": "(?P<v>\\d+) 份，约 \\d+ MB；\\d+ 份有全文",
    "fact": "corpus.count"
   },
