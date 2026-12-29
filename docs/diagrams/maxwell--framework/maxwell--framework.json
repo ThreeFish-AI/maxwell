@@ -48,9 +48,9 @@
       "emphasis": true
     },
     {
-      "id": "r_research",
+      "id": "r_perception",
       "type": "backend",
-      "label": "研究员",
+      "label": "👁️ 慧眼 · 感知",
       "pos": [
         36,
         204
@@ -63,9 +63,9 @@
       "icon": "none"
     },
     {
-      "id": "r_librarian",
+      "id": "r_internalization",
       "type": "backend",
-      "label": "馆员",
+      "label": "💎 本心 · 内化",
       "pos": [
         36,
         250
@@ -78,9 +78,9 @@
       "icon": "none"
     },
     {
-      "id": "r_advisor",
+      "id": "r_contemplation",
       "type": "backend",
-      "label": "参谋",
+      "label": "🧠 元神 · 坐照",
       "pos": [
         36,
         296
@@ -93,9 +93,9 @@
       "icon": "none"
     },
     {
-      "id": "r_engineer",
+      "id": "r_action",
       "type": "backend",
-      "label": "工程师",
+      "label": "✋ 妙手 · 知行",
       "pos": [
         36,
         342
@@ -108,9 +108,9 @@
       "icon": "none"
     },
     {
-      "id": "r_teller",
+      "id": "r_influence",
       "type": "backend",
-      "label": "讲述者",
+      "label": "🗣️ 喉舌 · 影响",
       "pos": [
         36,
         388
@@ -139,7 +139,7 @@
     {
       "id": "main",
       "type": "backend",
-      "label": "主会话",
+      "label": "🔮 本我 · 调度核心",
       "pos": [
         412,
         172
@@ -148,7 +148,7 @@
         170,
         72
       ],
-      "sublabel": "跟你说话的窗口",
+      "sublabel": "主会话，跟你说话的窗口",
       "tag": "分析、派活、审、问你",
       "icon": "none"
     },
@@ -164,13 +164,14 @@
         180,
         56
       ],
-      "sublabel": "简报（daily-brief）、每周例行",
+      "sublabel": "🌊 听潮亭 · 简报（daily-brief）",
+      "tag": "每周例行",
       "icon": "none"
     },
     {
       "id": "reviewer",
       "type": "backend",
-      "label": "评审 worker",
+      "label": "🛡️ 护道人 · 评审",
       "pos": [
         696,
         172
@@ -179,7 +180,7 @@
         140,
         72
       ],
-      "sublabel": "每轮新开，只读",
+      "sublabel": "worker：每轮新开，只读",
       "tag": "reviewer 角色卡",
       "icon": "none"
     },
@@ -417,14 +418,14 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "会话：临时工位，关了不丢东西",
+      "label": "会话：化身，散了不丢东西",
       "pad": 30,
       "wraps": [
-        "r_research",
-        "r_librarian",
-        "r_advisor",
-        "r_engineer",
-        "r_teller",
+        "r_perception",
+        "r_internalization",
+        "r_contemplation",
+        "r_action",
+        "r_influence",
         "worker",
         "main",
         "timed",
@@ -436,11 +437,11 @@
       "label": "一件活一个，拿一个主技能",
       "pad": 20,
       "wraps": [
-        "r_research",
-        "r_librarian",
-        "r_advisor",
-        "r_engineer",
-        "r_teller"
+        "r_perception",
+        "r_internalization",
+        "r_contemplation",
+        "r_action",
+        "r_influence"
       ]
     },
     {

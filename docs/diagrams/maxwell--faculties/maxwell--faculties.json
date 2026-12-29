@@ -1,0 +1,343 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Maxwell 一核五翼",
+    "locale": "zh-CN",
+    "output": "maxwell--faculties.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "hidden"
+    },
+    "subtitle": "名字和分工沿用一核五翼，做法换了：技能公用，一件活由一个 worker 拿一个主技能做到底",
+    "viewBox": [
+      900,
+      460
+    ]
+  },
+  "components": [
+    {
+      "id": "core",
+      "type": "backend",
+      "label": "🔮 Maxwell",
+      "sublabel": "本我 · 调度核心（主会话）",
+      "tag": "正交分解",
+      "pos": [
+        352,
+        44
+      ],
+      "size": [
+        196,
+        80
+      ],
+      "icon": "none"
+    },
+    {
+      "id": "perception",
+      "type": "backend",
+      "label": "👁️ 慧眼 · 感知",
+      "sublabel": "perception",
+      "pos": [
+        34,
+        196
+      ],
+      "size": [
+        152,
+        80
+      ],
+      "icon": "none"
+    },
+    {
+      "id": "internalization",
+      "type": "backend",
+      "label": "💎 本心 · 内化",
+      "sublabel": "internalization",
+      "pos": [
+        204,
+        196
+      ],
+      "size": [
+        152,
+        80
+      ],
+      "icon": "none"
+    },
+    {
+      "id": "contemplation",
+      "type": "backend",
+      "label": "🧠 元神 · 坐照",
+      "sublabel": "contemplation",
+      "pos": [
+        374,
+        196
+      ],
+      "size": [
+        152,
+        80
+      ],
+      "icon": "none"
+    },
+    {
+      "id": "action",
+      "type": "backend",
+      "label": "✋ 妙手 · 知行",
+      "sublabel": "action",
+      "pos": [
+        544,
+        196
+      ],
+      "size": [
+        152,
+        80
+      ],
+      "icon": "none"
+    },
+    {
+      "id": "influence",
+      "type": "backend",
+      "label": "🗣️ 喉舌 · 影响",
+      "sublabel": "influence",
+      "pos": [
+        714,
+        196
+      ],
+      "size": [
+        152,
+        80
+      ],
+      "icon": "none"
+    },
+    {
+      "id": "overload",
+      "type": "external",
+      "label": "信息过载",
+      "sublabel": "噪音淹没信号",
+      "pos": [
+        34,
+        364
+      ],
+      "size": [
+        152,
+        72
+      ],
+      "icon": "none"
+    },
+    {
+      "id": "forgetting",
+      "type": "external",
+      "label": "遗忘",
+      "sublabel": "知识碎片化",
+      "pos": [
+        204,
+        364
+      ],
+      "size": [
+        152,
+        72
+      ],
+      "icon": "none"
+    },
+    {
+      "id": "shallow",
+      "type": "external",
+      "label": "肤浅",
+      "sublabel": "表层响应",
+      "pos": [
+        374,
+        364
+      ],
+      "size": [
+        152,
+        72
+      ],
+      "icon": "none"
+    },
+    {
+      "id": "talk",
+      "type": "external",
+      "label": "虚谈",
+      "sublabel": "认知-行动断裂",
+      "pos": [
+        544,
+        364
+      ],
+      "size": [
+        152,
+        72
+      ],
+      "icon": "none"
+    },
+    {
+      "id": "opaque",
+      "type": "external",
+      "label": "晦涩",
+      "sublabel": "价值传递失真",
+      "pos": [
+        714,
+        364
+      ],
+      "size": [
+        152,
+        72
+      ],
+      "icon": "none"
+    }
+  ],
+  "connections": [
+    {
+      "id": "to_perception",
+      "from": "core",
+      "to": "perception",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "派活",
+      "via": [
+        [
+          450,
+          160
+        ],
+        [
+          110,
+          160
+        ]
+      ],
+      "labelAt": [
+        110,
+        178
+      ]
+    },
+    {
+      "id": "to_internalization",
+      "from": "core",
+      "to": "internalization",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "派活",
+      "via": [
+        [
+          450,
+          160
+        ],
+        [
+          280,
+          160
+        ]
+      ],
+      "labelAt": [
+        280,
+        178
+      ]
+    },
+    {
+      "id": "to_contemplation",
+      "from": "core",
+      "to": "contemplation",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "派活",
+      "labelAt": [
+        450,
+        178
+      ]
+    },
+    {
+      "id": "to_action",
+      "from": "core",
+      "to": "action",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "派活",
+      "via": [
+        [
+          450,
+          160
+        ],
+        [
+          620,
+          160
+        ]
+      ],
+      "labelAt": [
+        620,
+        178
+      ]
+    },
+    {
+      "id": "to_influence",
+      "from": "core",
+      "to": "influence",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "派活",
+      "via": [
+        [
+          450,
+          160
+        ],
+        [
+          790,
+          160
+        ]
+      ],
+      "labelAt": [
+        790,
+        178
+      ]
+    },
+    {
+      "id": "vs_overload",
+      "from": "perception",
+      "to": "overload",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "对抗"
+    },
+    {
+      "id": "vs_forgetting",
+      "from": "internalization",
+      "to": "forgetting",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "对抗"
+    },
+    {
+      "id": "vs_shallow",
+      "from": "contemplation",
+      "to": "shallow",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "对抗"
+    },
+    {
+      "id": "vs_talk",
+      "from": "action",
+      "to": "talk",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "对抗"
+    },
+    {
+      "id": "vs_opaque",
+      "from": "influence",
+      "to": "opaque",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "对抗"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Maxwell 熵减引擎",
+      "pad": 20,
+      "wraps": [
+        "core",
+        "perception",
+        "internalization",
+        "contemplation",
+        "action",
+        "influence"
+      ]
+    }
+  ]
+}

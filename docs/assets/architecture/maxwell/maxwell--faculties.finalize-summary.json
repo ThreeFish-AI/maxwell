@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "docs/diagrams/maxwell--faculties/maxwell--faculties.json",
+    "sha256": "fa26978587bfa5a2ec24169d2f08b4697234ccc104901d55cf3c3cbc0f0bfe0a",
+    "bytes": 5978
+  },
+  "artifact": {
+    "path": "docs/assets/architecture/maxwell/maxwell--faculties.html",
+    "sha256": "296007aa1e920980a7fb0c3c84ab14cceab59bd9a75ea39715b25c91299feee2",
+    "bytes": 1211967
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2252,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

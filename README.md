@@ -6,20 +6,47 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 这个仓库放的是它的规矩：身份、技能、脚本和测试。2026 年 12 月起用，是真在干活的那一份，不是样例，所以仓库名和新闻来源写的都是作者自己的，拿去用要改几处，见[搬到你的 Bot 上](#搬到你的-bot-上)。文件里说的「主人」就是使用者，「我」是 Bot。
 
+## 为什么要有它
+
+用过不少 Agent 的话，这五种熵增你大概都碰过：
+
+- 🌀 **信息过载**：Agent 获取了海量信息，但信号和噪音齐飞，你只得到一堆「有用的废话」
+- 🕳️ **金鱼记忆**：上一轮对话的结论，下一轮就被忘得一干二净，仿佛每次都在重启人生
+- 🏄 **浅尝辄止**：Agent 只会表面回答，从不会深挖二阶问题，「为什么」永远没人替你问
+- 💬 **纸上谈兵**：分析得头头是道，真正需要执行代码、操作文件时就开始「建议您手动操作」
+- 🌫️ **晦涩难懂**：明明是专业的洞察，输出却像天书，价值传递的损耗率直逼 80%
+
+**Maxwell 的回答**：一个本我带五翼，每一翼盯住一种熵增。下面图和表里的信息过载、遗忘、肤浅、虚谈、晦涩，按顺序就是上面这五种。本我就是跟你说话的主会话，分析、派活、审、问你合不合；五翼是五个系部，各有一个技能。前身是五个常驻 Agent，这里只沿用名字和分工，做法换了：技能公用，一件活由一个 worker 拿一个主技能做到底，拿了哪个，这一件就按哪个系部叫它。会话是家目录这个本体的化身，散了不丢东西。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/maxwell/maxwell--faculties-dark.png">
+  <img src="docs/assets/architecture/maxwell/maxwell--faculties-light.png" alt="Maxwell 一核五翼图：本我（主会话，正交分解）向五个系部派活，慧眼·感知对抗信息过载，本心·内化对抗遗忘，元神·坐照对抗肤浅，妙手·知行对抗虚谈，喉舌·影响对抗晦涩">
+</picture>
+
+| 图腾 | 系部 | 对抗目标 | 核心职责 | 技能 |
+|:---:|---|---|---|---|
+| 👁️ | 慧眼 · 感知 | 信息过载 | 广域扫描、噪音过滤、多源交叉验证 | [perception](skills/perception/SKILL.md) |
+| 💎 | 本心 · 内化 | 遗忘 | 知识结构化、长期记忆管理、一致性维护 | [internalization](skills/internalization/SKILL.md) |
+| 🧠 | 元神 · 坐照 | 肤浅 | 二阶思维、策略规划、错误根因分析 | [contemplation](skills/contemplation/SKILL.md) |
+| ✋ | 妙手 · 知行 | 虚谈 | 精准执行、代码生成、安全变更 | [action](skills/action/SKILL.md) |
+| 🗣️ | 喉舌 · 影响 | 晦涩 | 价值传递、格式适配、说服与教育 | [influence](skills/influence/SKILL.md) |
+
+这些名字是比喻，方便按角色叫它，不涉及任何宗教。
+
 ## 六个技能
 
-技能是公用的，谁都用得上：主会话、干活的 worker、定时的固定对话用同一份。派出去的一件活，由一个 worker 拿一个主技能做到底。分工和角色对照见 [整体架构](docs/concepts/framework.md)。
+技能是公用的，谁都用得上：主会话、干活的 worker、定时的固定对话用同一份。派出去的一件活，由一个 worker 拿一个主技能做到底。分工和角色对照见 [整体架构](docs/concepts/framework.md)。`daily-brief` 不在五翼里，单管简报。
 
-| 技能 | 什么时候用 | 交什么 |
-|---|---|---|
-| [perception](skills/perception/SKILL.md) | 查资料、核实说法、问语料库、找论文 | 每条关键事实都点得回原文的答复 |
-| [internalization](skills/internalization/SKILL.md) | 收录 PDF 和网页、精读、记住偏好 | 用平时的问法搜得到的材料 |
-| [contemplation](skills/contemplation/SKILL.md) | 选型、出方案、找根因、挑毛病 | 能直接拍板的结论 |
-| [action](skills/action/SKILL.md) | 改代码、修缺陷、建定时、看手上的活跑到哪了 | 验收过、等主人合并的 PR |
-| [influence](skills/influence/SKILL.md) | 报告、配图、视频、翻译、发布 | 成品，公开前扫过密钥和自己配的词 |
-| [daily-brief](skills/daily-brief/SKILL.md) | 工作日早上，或问「近 30 天大家怎么说」 | 最多 10 条、每条带一手链接的简报 |
+| 技能 | 角色 | 什么时候用 | 交什么 |
+|---|---|---|---|
+| [perception](skills/perception/SKILL.md) | 👁️ 慧眼 · 感知 | 查资料、核实说法、问语料库、找论文 | 每条关键事实都点得回原文的答复 |
+| [internalization](skills/internalization/SKILL.md) | 💎 本心 · 内化 | 收录 PDF 和网页、精读、记住偏好 | 用平时的问法搜得到的材料 |
+| [contemplation](skills/contemplation/SKILL.md) | 🧠 元神 · 坐照 | 选型、出方案、找根因、挑毛病 | 能直接拍板的结论 |
+| [action](skills/action/SKILL.md) | ✋ 妙手 · 知行 | 改代码、修缺陷、建定时、看手上的活跑到哪了 | 验收过、等主人合并的 PR |
+| [influence](skills/influence/SKILL.md) | 🗣️ 喉舌 · 影响 | 报告、配图、视频、翻译、发布 | 成品，公开前扫过密钥和自己配的词 |
+| [daily-brief](skills/daily-brief/SKILL.md) | 🌊 听潮亭 · 简报 | 工作日早上，或问「近 30 天大家怎么说」 | 最多 10 条、每条带一手链接的简报 |
 
-什么话走哪个技能、哪些事必须先问主人，写在 [SOUL.md](SOUL.md)。
+什么话走哪个技能、哪些事必须先问主人，写在 [SOUL.md](SOUL.md)。评审另开一个只读的 worker，叫 🛡️ 护道人 · 评审。
 
 ## 靠程序把关的地方
 
@@ -93,6 +120,6 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 ## 来历和许可
 
-前身是 [negentropy](https://github.com/ThreeFish-AI/negentropy) 里的一核五翼：一个主 Agent 带五个专职 Agent。这里换成六个公用技能和临时开的会话：一件活由一个 worker 做到底，角色临时配；资料存成文件，不用常驻后端和数据库。
+前身是 [negentropy](https://github.com/ThreeFish-AI/negentropy) 里的一核五翼：一个主 Agent 带五个专职 Agent。这里名字和分工沿用一核五翼，做法换了：六个公用技能加临时开的会话，一件活由一个 worker 做到底，角色临时配；资料存成文件，不用常驻后端和数据库。
 
 [MIT](LICENSE)。

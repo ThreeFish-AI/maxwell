@@ -40,18 +40,19 @@ orca orchestration send --to dispatch:<id> --subject '<标题>' --body-file <文
 
 | 角色 | 主技能 |
 |---|---|
-| 研究员 | `perception` |
-| 馆员 | `internalization` |
-| 参谋 | `contemplation` |
-| 工程师 | `action` |
-| 讲述者 | `influence` |
-| 简报编辑（定时开的会话） | `daily-brief` |
-| 评审 | 不拿主技能，照角色卡 `.claude/agents/reviewer.md` |
+| 👁️ 慧眼 · 感知 | `perception` |
+| 💎 本心 · 内化 | `internalization` |
+| 🧠 元神 · 坐照 | `contemplation` |
+| ✋ 妙手 · 知行 | `action` |
+| 🗣️ 喉舌 · 影响 | `influence` |
+| 🌊 听潮亭 · 简报（定时开的会话） | `daily-brief` |
+| 🛡️ 护道人 · 评审 | 不拿主技能，照角色卡 `.claude/agents/reviewer.md` |
 
 `loop.py new` 会打印主体，原样用，前后各补一段：
 
 ```text
 <开头>
+这一件你是 Maxwell 的 <角色：照上表填，例如 ✋ 妙手 · 知行>。
 主技能：<名字>。开工先用 Skill 工具加载它，照它做；缺别的技能再加载。加载不了的按路径读 <我的家目录>/skills/<名字>/SKILL.md。要开 PR 的，主技能不是 action 也照 action 做。
 技能里派活、单开 worker、审、问主人那几步归主会话，你不做，要问的写进报告。技能里的 data/…、corpus/… 都在家目录 <我的家目录>；在别的仓库里干活时，草稿放工作目录的 .temp/。
 仓库 ThreeFish-AI/<名字>，你在 worktree <路径>，分支从 origin/<基线> 切出。

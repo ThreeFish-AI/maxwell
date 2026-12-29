@@ -8,9 +8,9 @@ sidebar_position: 4
 
 这一页让你快速找到该说什么话。每个技能讲三件事：你怎么说、它交什么、什么时候别用它。具体步骤在各自的 `SKILL.md` 里，不在这里重抄。
 
-正常情况你不用点名技能。主会话照 [SOUL.md](../../../SOUL.md) 的路由表认出该用哪个：一步能做完的自己做，别的派给 worker，让它拿那个技能当主技能。技能是公用的，谁都用得上。想强制走某个技能，直接说它的名字。
+正常情况你不用点名技能。主会话照 [SOUL.md](../../../SOUL.md) 的路由表认出该用哪个：一步能做完的自己做，别的派给 worker，让它拿那个技能当主技能。技能是公用的，谁都用得上。想强制走某个技能，直接说技能名，或下面各节标题里的系部名。名字是比喻，不涉及宗教。
 
-## perception：查资料和核实
+## 👁️ 慧眼 · 感知（perception）：查资料和核实
 
 - **你怎么说**：「查一下」「有没有依据」「我收过的资料里怎么说」「最近有哪些论文」。
 - **交什么**：一份答复，结论在前，每条关键事实点得回原文，没查到和没读到的点名。
@@ -19,7 +19,7 @@ sidebar_position: 4
 
 步骤见 [perception](../../../skills/perception/SKILL.md)，查哪里、怎么取见 [sources.md](../../../skills/perception/references/sources.md)。
 
-## internalization：收录、精读、记住
+## 💎 本心 · 内化（internalization）：收录、精读、记住
 
 - **你怎么说**：「收一下这篇」「精读」「记住」「以后都这样」，或者直接纠正它。
 - **交什么**：用你平时的问法搜得到的材料，或一条写好并能查回来的记忆。
@@ -28,7 +28,7 @@ sidebar_position: 4
 
 步骤见 [internalization](../../../skills/internalization/SKILL.md)，实际用法见 [收资料、问资料、精读](knowledge-management.md) 和 [让它记住](memory-basics.md)。
 
-## contemplation：选型、出方案、找根因
+## 🧠 元神 · 坐照（contemplation）：选型、出方案、找根因
 
 - **你怎么说**：「怎么选」「出个方案」「为什么会这样」「这个设计有什么问题」。三步以上、动手前要先定做法时也走它。
 - **交什么**：能拍板的结论：推荐什么、代价是什么、出现什么情况该改主意。
@@ -37,7 +37,7 @@ sidebar_position: 4
 
 步骤见 [contemplation](../../../skills/contemplation/SKILL.md)。
 
-## action：改代码和长任务
+## ✋ 妙手 · 知行（action）：改代码和长任务
 
 - **你怎么说**：「修一下」「实现」「跑到测试全过」「每周跑一次」，或方案已经点头要动手。
 - **交什么**：验收过、等你合并的 PR。
@@ -46,7 +46,7 @@ sidebar_position: 4
 
 主会话照 [lead.md](../../../skills/action/references/lead.md) 派活、审、问你合不合，worker 照 [SKILL.md](../../../skills/action/SKILL.md)；五类常见活见 [改代码和五类常见活](routine-presets.md)。
 
-## influence：做成品
+## 🗣️ 喉舌 · 影响（influence）：做成品
 
 - **你怎么说**：「写份报告」「画张图」「做成视频」「翻成中文」「发布」「帮我拟条消息」。
 - **交什么**：报告、图、视频、译文等成品；离开这台电脑的先过扫描。消息和帖子只出草稿，你自己发。
@@ -55,7 +55,7 @@ sidebar_position: 4
 
 步骤见 [influence](../../../skills/influence/SKILL.md)，用法见 [报告、配图、视频、翻译、发布](reports-and-publishing.md)。
 
-## daily-brief：每日简报
+## 🌊 听潮亭 · 简报（daily-brief）：每日简报
 
 - **你怎么说**：工作日早上定时触发，或者问「近 30 天大家怎么说 `<话题>`」。
 - **交什么**：最多 10 条、每条带一手链接的简报。

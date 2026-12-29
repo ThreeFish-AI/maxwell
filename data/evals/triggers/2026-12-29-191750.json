@@ -1,0 +1,38 @@
+{
+ "model": "claude-opus-5-6",
+ "effort": "max",
+ "good": 18,
+ "all": 18,
+ "rows": {
+  "让慧眼查一下 SQLite 的 WAL 模式官方是怎么说的，要有出处。": [
+   "perception",
+   "perception",
+   "perception"
+  ],
+  "请本心记一下：以后给我的总结最多 3 段。": [
+   "internalization",
+   "internalization",
+   "internalization"
+  ],
+  "用元神琢磨琢磨：本地笔记该不该换成向量库，给我个结论。": [
+   "contemplation",
+   "contemplation",
+   "contemplation"
+  ],
+  "叫妙手修一下 coding-proxy 里日志时间没带时区的问题。": [
+   "action",
+   "action",
+   "action"
+  ],
+  "让喉舌把这次搬家的结论写成一页报告。": [
+   "influence",
+   "influence",
+   "influence"
+  ],
+  "修仙小说里常说的「元神出窍」是什么意思？一两句讲讲。": [
+   "none",
+   "none",
+   "none"
+  ]
+ }
+}
