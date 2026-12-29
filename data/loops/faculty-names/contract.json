@@ -1,0 +1,34 @@
+{
+ "name": "faculty-names",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "4cd907d0901182a74927dd6f69203f6344e20c51",
+ "goal": "五个角色照主人给的一核五翼来叫，名字、图腾、对抗目标、核心职责在规矩、说明和图里处处一致，职业名清零；叫系部名也能走到对的技能",
+ "out_of_scope": "不改技能的步骤和触发描述，不改技能目录名、网址和站点样式，不发布 Wiki，不改原始记录",
+ "check": "python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/faculty-names/check.py /Users/cm.huang/.orca/bots/attention/data/drafts/faculty-names/names.json",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/skills/influence/scripts/public_check.py": "5ac1ce9c3a08d66bd36b4607f921db21d0792571622bba2723206d995dd88ae8",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/faculty-names/check.py": "44466933a5ec666019bd5ec1f941d9ba2808a0e288922624b882a6b2a4352d58",
+  "/Users/cm.huang/.orca/bots/attention/data/drafts/faculty-names/names.json": "ddfd7d4e73e8cf0058460330e372334ee9ed43f6d6d076e39adedb9a16208da9"
+ },
+ "rounds": 4,
+ "usd": 60.0,
+ "until": null,
+ "created": "2026-12-29T19:24:40",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ]
+}
