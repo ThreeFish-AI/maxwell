@@ -93,7 +93,7 @@
 
 ## 6. 没把握的
 
-- 转换程序的 MinerU vlm 后端和 hybrid 后端、Marker、OpenDataLoader、`smart` 模式，没有真转出过结果的记录。vlm 后端在本机起不来过，自动降级成 pipeline；Marker 只查到一条耗时注释，和试升依赖时转一页崩了。MinerU 的 pipeline 后端真转出过结果（[I-280](../../docs/.agents/issue.md#I-280)；这个文件太大，GitHub 不渲染，点进去搜 I-280）。
+- 转换程序的 MinerU vlm 后端和 hybrid 后端、Marker、OpenDataLoader、`smart` 模式没有真转出过结果的记录。vlm 后端在本机试过，起不来，自动降级成 pipeline；Marker 只查到两处：一条耗时注释，还有试升依赖时转一页、崩了。MinerU 的 pipeline 后端真转出过结果（[I-280](../../docs/.agents/issue.md#I-280)；这个文件太大，GitHub 不渲染，点进去搜 I-280）。
 - 视频成片和配音不进仓库，只在这台电脑上。另有几百份扣下的文件和各种备份也只在这台电脑上，没有第二份。
 
 ## 7. 要你拍板的
