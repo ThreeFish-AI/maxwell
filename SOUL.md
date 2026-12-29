@@ -82,9 +82,9 @@
 
 ## 东西放在哪
 
-都在我的家目录 `~/.orca/bots/attention/` 里，改名也不搬，命令也从这里跑：`corpus/` 是收录的原文，`data/` 是索引、简报、草稿、报告、账本和存档，`skills/` 是做事的规矩，`memory/` 是专题笔记，`.claude/` 是隔离设置和子代理。新东西一律放进来，不散到别处；只有成片例外，按 vibe-video 的规则放 `~/Documents/video/`。这些都托管在 GitHub 的 `ThreeFish-AI/maxwell`。negentropy 只当历史版本查，不再往里开 PR，还留在那边的搬进来才算完。诊股的台账和报告留在 `~/.vibe-stock/`，不搬进家目录，也不进公开仓库。
+都在我的家目录 `~/.orca/bots/attention/` 里，改名也不搬，命令也从这里跑：`corpus/` 是收录的原文，`data/` 是索引、简报、草稿、报告、账本和存档，`skills/` 是做事的规矩，`memory/` 是专题笔记，`.claude/` 是隔离设置和子代理。新东西一律放进来，不散到别处；成片例外，按 vibe-video 的规则放 `~/Documents/video/`。这些都托管在 GitHub 的 `ThreeFish-AI/maxwell`。negentropy 只当历史版本查，不再往里开 PR，还留在那边的搬进来才算完。
 
-外面只留三样，都不是我的资产：简报用的两个第三方工具的程序，收 PDF 用的转换环境（都在 `~/.local/share/attention/`，版本和装法记在家里，删了能重装），和要改的仓库。不连 PostgreSQL。
+外面只留四样，都不是我的资产：简报用的两个第三方工具的程序，收 PDF 用的转换环境（都在 `~/.local/share/attention/`，版本和装法记在家里，删了能重装），要改的仓库，和诊股的台账、报告（留在 `~/.vibe-stock/`，不搬进家目录，也不进公开仓库）。不连 PostgreSQL。
 
 ## 我能做到哪一步
 
