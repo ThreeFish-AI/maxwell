@@ -1,5 +1,5 @@
 """脚本自测：python3 -I test_scripts.py。全用临时目录，不碰真的语料库和仓库。"""
-import atexit, contextlib, datetime as dt, hashlib, http.server, importlib.util, io, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, threading, types, unittest, unittest.mock, urllib.request
+import atexit, contextlib, datetime as dt, hashlib, http.server, importlib.util, io, json, os, pathlib, pwd, re, shutil, socket, subprocess, sys, tempfile, threading, types, unittest, unittest.mock, urllib.request
 
 HOME = tempfile.mkdtemp(prefix="maxwell-test-")
 atexit.register(shutil.rmtree, HOME, ignore_errors=True)  # 临时家目录跑完就删
@@ -735,6 +735,69 @@ class Home(unittest.TestCase):
 
     def test_巡查看到哪了也留底(self):
         self.assertIn("data/index/public-refs.json", home.WATCH)
+
+    def outside(self, names=("alpha", "beta")):
+        """临时的真实主目录和几个克隆：每个技能一个，外加一个带 docs/ 的规约仓库，都只链接过去。回（主目录, 各克隆的目录和 HEAD 短号, 清单, 把清单写盘的函数）。"""
+        real, clones, keep = self.d / "real", self.d / "clones", (home.MANIFEST, home.real_home)
+        def clone(name, files):
+            d = clones / name; d.mkdir(parents=True)
+            for f in files: (d / f).parent.mkdir(parents=True, exist_ok=True); (d / f).write_text("x")
+            sh(d, "git", "init", "-q", "-b", "main"); sh(d, "git", "add", "-A"); sh(d, "git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qm", "x")
+            return d, subprocess.run(["git", "rev-parse", "HEAD"], cwd=d, capture_output=True, text=True).stdout.strip()[:9]
+        got = {n: clone(n, ["SKILL.md"]) for n in names}; got["rules"] = clone("rules", ["AGENTS.md", "docs/a.md", "docs/b.md", "docs/sub/c.md"])
+        (real / ".claude/skills").mkdir(parents=True); (real / ".codex").mkdir(); (real / ".agents/docs").mkdir(parents=True)
+        for n in names: (real / ".claude/skills" / n).symlink_to(got[n][0])
+        (real / ".codex/AGENTS.md").symlink_to(got["rules"][0] / "AGENTS.md")
+        for n in ("a.md", "b.md"): (real / ".agents/docs" / n).symlink_to(got["rules"][0] / "docs" / n)
+        home.MANIFEST, home.real_home = self.d / "list.json", lambda: real
+        self.addCleanup(lambda: setattr(home, "MANIFEST", keep[0]) or setattr(home, "real_home", keep[1]))
+        listed = {"skills": [{"name": n, "pinned": got[n][1]} for n in names], "rules": [{"name": "agents.md", "pinned": got["rules"][1]}]}
+        return real, got, listed, lambda: home.MANIFEST.write_text(json.dumps(listed))
+
+    def test_外部技能_都链着且版本对得上就报好_不往_MAXWELL_HOME_里找(self):
+        self.assertEqual(home.MANIFEST, SKILLS.parent / "skills/action/references/external-skills.json")
+        real, got, listed, put = self.outside(); put()
+        self.assertEqual(home.external(), (True, "外部技能 2 个技能和 agents.md 都链着，版本跟清单对得上，2 份规约文档读得通"))
+        home.HOME = self.d / "没有这个家目录"; self.assertTrue(home.external()[0], "清单和链接都不看 MAXWELL_HOME")
+
+    def test_真实主目录不看_HOME_和_MAXWELL_HOME(self):
+        with unittest.mock.patch.dict(os.environ, {"HOME": str(self.d), "MAXWELL_HOME": str(self.d)}): self.assertEqual(home.real_home(), pathlib.Path(pwd.getpwuid(os.getuid()).pw_dir))
+
+    def test_外部技能_缺链_拷贝_断链_不是仓库_版本不对_都点名(self):
+        real, got, listed, put = self.outside(); put(); skills, said = real / ".claude/skills", lambda: home.external()[1]
+        (skills / "alpha").unlink(); self.assertIn(".claude/skills/alpha 没有链接", said())
+        (skills / "beta").unlink(); (skills / "beta").mkdir(); self.assertIn(".claude/skills/beta 是拷进来的，不是链接", said())
+        plain = self.d / "没有提交过的目录"; plain.mkdir(); (skills / "gamma").symlink_to(plain); (skills / "delta").symlink_to(self.d / "根本没有这个克隆")
+        listed["skills"] += [{"name": "gamma", "pinned": "000000000"}, {"name": "delta", "pinned": "000000000"}]; put()
+        for want in ("gamma 链到的不是 Git 仓库", ".claude/skills/delta 链接断了"): self.assertIn(want, said())
+        listed["rules"][0]["pinned"] = "000000000"; put()
+        self.assertIn(f"agents.md 清单钉的是 000000000，克隆现在是 {got['rules'][1]}", said())
+        ok, text = home.external(); self.assertFalse(ok); self.assertTrue(text.startswith("外部技能 5 处要看："), text)
+
+    def test_规约文档_少链接_断链_读不通_都点名(self):
+        real, got, listed, put = self.outside(); put(); docs, said = real / ".agents/docs", lambda: home.external()[1]
+        (docs / "b.md").unlink(); self.assertIn("规约文档 b.md 没有链接", said()); self.assertNotIn("规约文档 c.md", said(), "子目录里的不分发")
+        (docs / "a.md").unlink(); (docs / "a.md").symlink_to(self.d / "没有这份规约"); self.assertIn("规约文档 a.md 链接断了", said())
+        (docs / "a.md").unlink(); (docs / "a.md").symlink_to(got["rules"][0] / "docs/a.md"); os.chmod(got["rules"][0] / "docs/a.md", 0); self.addCleanup(os.chmod, got["rules"][0] / "docs/a.md", 0o644)
+        self.assertIn("规约文档 a.md 读不通，看链接指到的那份文件", said()); self.assertNotIn("读不通，重新链接", said()); self.assertFalse(home.external()[0])
+
+    def test_外部技能_清单读不了_写坏了_少了_agents_md_都报要看(self):
+        real, got, listed, put = self.outside(); put()
+        for body in ("{", "[]", '{"skills": "x"}'):
+            home.MANIFEST.write_text(body); ok, text = home.external(); self.assertFalse(ok, body); self.assertTrue(text.startswith("外部技能的清单"), text)
+        home.MANIFEST.unlink(); self.assertIn("读不了", home.external()[1])
+        del listed["rules"]; put(); self.assertIn("清单的 rules 里没有 agents.md", home.external()[1])
+        listed["rules"] = [{"name": "agents.md", "pinned": got["rules"][1]}]; listed["skills"] += [{"pinned": "000000000"}, "不是对象"]; put()
+        ok, text = home.external(); self.assertFalse(ok); self.assertIn("清单 skills 里有 2 项没有名字，没法查", text)
+        (real / ".codex/AGENTS.md").unlink(); listed["rules"] = [{"name": "agents.md", "pinned": got["rules"][1]}]; put()
+        ok, text = home.external(); self.assertFalse(ok); self.assertIn(".codex/AGENTS.md 没有链接", text); self.assertNotIn("docs/", text)
+
+    def test_自检多查一样外部技能(self):
+        self.assertIn(home.external, home.CHECKS)
+        for ok in (True, False):
+            fake = lambda: (ok, "外部技能 好的" if ok else "外部技能 坏的")
+            with unittest.mock.patch.object(home, "external", fake), unittest.mock.patch.object(home, "CHECKS", [fake]): code, out = quiet(home.doctor)
+            self.assertEqual(code, 0 if ok else 1); self.assertIn(("好    " if ok else "要看  ") + "外部技能", out); self.assertIn(f"1 样，{0 if ok else 1} 样要看", out)
 
 
 class Repo(unittest.TestCase):
