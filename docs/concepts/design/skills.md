@@ -16,7 +16,7 @@ sidebar_position: 1
 - `references/`：细则和模板，用到才读。
 - `scripts/`：能让程序判的部分。
 
-现在的六个见 [skills](../../../skills/) 目录。外部技能（如 `archify`、`guided-learn`）单独安装，版本清单在 [README](../../../README.md#搬到你的-bot-上) 里。它们等于给 Bot 的指令，升级前先看改了什么。
+现在的六个见 [skills](../../../skills/) 目录。外部技能单独安装，不拷进仓库：作者自己的九个技能和全局规约 `agents.md` 钉在哪一版，见 [external-skills.json](../../../skills/action/references/external-skills.json)；别人的（如 `archify`、`humanizer`）看各自的仓库。它们等于给 Bot 的指令，升级前先看改了什么。
 
 ## 路由表和触发
 
