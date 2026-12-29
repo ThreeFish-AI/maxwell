@@ -8,8 +8,9 @@
 |---|---|---|
 | 清单 | `skills/action/references/external-skills.json` | 九个技能和 `agents.md` 各写归属、钉的版本、什么时候用、规矩在哪一份、跟 Maxwell 哪里不一样、以谁为准。版本是对着链接指到的克隆此刻的 HEAD 核过再写的，十项都对得上 |
 | 人读的说明只改一处 | `docs/concepts/design/skills.md` | 「版本清单在 README」改成指向清单。`git grep` 了 `docs/`，说外部技能版本在 README 里的只有这一处 |
-| `SOUL.md` 三处 | `SOUL.md` | 讲先后、技能自带的检验例外、`vibe-stock` 的路由行和放哪，另在「我管哪些事」里加上诊股。整份从 8,938 字节到 9,821 字节，净增 883 |
-| 派活模板 | `skills/action/references/worker.md` | 结尾多一行，以 Maxwell 为准；「不用会话里的子代理」后面补上例外 |
+| `SOUL.md` 三处 | `SOUL.md` | 讲先后、技能自带的检验例外、`vibe-stock` 的路由行和放哪，另在「我管哪些事」里加上诊股。整份从 8,938 字节到 9,809 字节，净增 871 |
+| 派活模板 | `skills/action/references/worker.md` | 结尾多一行，以 Maxwell 为准；「不用会话里的子代理」后面补上例外；模板里多一行，写明改技能走仓库里的 `skills/…`，工作区的 `.claude/skills/` 只拿来读 |
+| 坐照的对抗目标和 presets 的旧规矩 | `SOUL.md`、`skills/action/references/presets.md` | 主会话后来定的：路由表里坐照对抗的写成「肤浅」，五个系部各对抗一种熵增，不另起名字；`presets.md` 结构熵减那节的旧规矩改成技能自带的核验留在干活的 worker 会话里跑，跟 `SOUL.md` 的例外一致 |
 | 规矩两条 | `skills/action/SKILL.md` | `commit` 技能推之前先扫；外部技能的毛病写进报告交主会话走 `rsi`，`commit` 和 `pr-feature` 走普通 PR |
 | 自检多一样 | `skills/internalization/scripts/home.py` | `doctor` 多查「外部技能」，一共 13 样，这一样单独跑 0.12 秒。`Home` 多 6 项用例 |
 | 说明跟着对齐 | `docs/concepts/operations/maintenance.md`、`docs/concepts/user-guide/quickstart.md`、`docs/concepts/subsystems/040-routine-multi-agent-faculty.md` | 自检表多一行；quickstart 不再写「外部技能它不查」；多 Agent 那份说明补上检验例外 |
@@ -104,7 +105,7 @@ uv run --no-project --with edge-tts --with mutagen <vibe-tts 的克隆>/scripts/
 | `python3 -I skills/_evals/test_scripts.py Place` | 通过 |
 | `python3 -I -X cpu_count=5 skills/_evals/run.py`，全套，同时 5 个进程 | 第一遍 646 项、1 项没过、507 秒，没过的是 `Place.test_家目录外只碰说好的几处`；改掉以后第二遍 646 项全过、599 秒；证据和这份报告提交以后，在 `e2ec73e` 上第三遍 646 项全过、884 秒；四处说法改了以后，在 `674b802` 上第四遍 646 项全过、578 秒。跳过 2 项，是 `Older` 那两条，要家目录的同步仓库才跑得了 |
 | `python3 -B skills/influence/scripts/public_check.py` 扫改过的 14 个文件 | 报「扫了 20 份，没有命中」；推送前按 Git 模式对 `origin/main` 再扫一遍（它一个提交一个提交地看，份数跟着提交数变），文本都没有命中。两遍都只有 mp3 扫不了（音视频），所以退出码 1 |
-| PR 上的自动检查，第一次跑在 `6a93122` 上 | 「改了哪块」过。「公开扫描」没过，日志是「扫了 28 份，没有命中」「有 1 份没扫：`data/checks/external-skills/vibe-tts-edge.mp3`」，退出码 1；照 CI 的做法在本地复现，输出一样。「脚本」在 macOS 上排队 15 分钟被取消，第二次（`2479a36`）同样被取消；第三次（`674b802`）排到了机器，「脚本」过，日志是「646 项，0 项没过，666 秒」，「公开扫描」还是只因为 mp3 没过，「全部通过」跟着红。这份报告最后一次提交只改报告，它的检查结果在 PR 的检查页上 |
+| PR 上的自动检查，第一次跑在 `6a93122` 上 | 「改了哪块」过。「公开扫描」没过，日志是「扫了 28 份，没有命中」「有 1 份没扫：`data/checks/external-skills/vibe-tts-edge.mp3`」，退出码 1；照 CI 的做法在本地复现，输出一样。「脚本」在 macOS 上排队 15 分钟被取消，第二次（`2479a36`）同样被取消；第三次（`674b802`）排到了机器，「脚本」过，日志是「646 项，0 项没过，666 秒」，「公开扫描」还是只因为 mp3 没过，「全部通过」跟着红。之后的提交只改规矩里的三处说法和这份报告，它们的检查结果以 PR 的检查页为准 |
 | `git grep -n -i sonnet` | 规矩里只剩 `skills/action/scripts/loop.py` 的价目表和 `skills/_evals/test_scripts.py` 测署名的夹具；其余见下一节 |
 
 本地跑全套用了 `-X cpu_count=5`，是为了同时不超过四五个进程，CI 用的是 6。
@@ -114,7 +115,7 @@ uv run --no-project --with edge-tts --with mutagen <vibe-tts 的克隆>/scripts/
 ## 没把握的地方
 
 - **`Place` 那条不变量的白名单是主人定的**，我没往里加 `.vibe-stock`，改成清单里不写 `vibe-stock` 的目录，指向 `SOUL.md`。`SOUL.md` 里「诊股的台账和报告留在 `~/.vibe-stock/`」那句不在那条测试的扫描范围里；以后 `skills/` 下要写这个路径，得先把它加进白名单。
-- **`presets.md` 跟新加的例外说法不一**：结构熵减那一节写「它要的独立盲审由评审来做，说明里写明别另派」，`SOUL.md` 新加的例外是 `preening-substrate` 的核验留在干活的 worker 会话里跑。两处会同时成立还是以哪处为准，我没动，要主人定。
+- **`presets.md` 跟新加的例外原来说法不一，现在已对齐**：结构熵减那一节原先写「它要的独立盲审由评审来做，说明里写明别另派」，跟 `SOUL.md` 的例外相反。主会话定了以 `SOUL.md` 为准，那一句改成「它自带的核验（Verifier 子代理）留在干活那个 worker 的会话里跑，PR 的评审照旧单开 worker。」
 - **路由表加了诊股那一行，没跑触发测试**：它会用额度，`triggers.jsonl` 里也没有诊股的题。
 - **doctor 有两个盲区**：`commit`、`pr-feature`、`preening-substrate` 在同一个仓库、HEAD 相同，链接指错了兄弟目录查不出来；克隆有未提交的改动或不在默认分支时，HEAD 对得上但内容不一样，也查不出来。
 - **mp3 让「公开扫描」只能是红的**：`public_check.py` 见了音视频就报「没扫」、退出码 1，没有「主人看过了」的放行名单，这一轮又不让改它和 `.github/`。这段 mp3 进了仓库，那一格就红。三次运行的 CI 日志我都核过，没扫的只有它，文本都没有命中。要它绿，得给扫描脚本加一份看过的音视频名单，或者 mp3 不进仓库，两样都超出这次的范围，要主人定。mp3 的 sha256 在「vibe-tts 怎么跑的」里，主人听一遍就能核。
@@ -124,8 +125,8 @@ uv run --no-project --with edge-tts --with mutagen <vibe-tts 的克隆>/scripts/
 ## 目标之外看见的、要主会话定的
 
 - **`README.md` 两处过期**：第 119 行还写着「外部技能和 Playwright 它不查」；第 102 行还抄着版本，`vibe-video` 写的是 `53c1f2a`，实际是 `99b9ab55d`。这次不让动 README，PR #24 在重写它，要对齐到那件活里。
-- **`MEMORY.md` 第 19 行跟这次定的相反**：记着「以后派的 worker 默认用 Claude Code + Sonnet 5.6 + max」。`MEMORY.md` 归 Orca 管，要用 `orca bot memory forget` 换掉，直接改会被放回来，我没动。合进去之前不改，每段会话读到的两份说法是打架的。
-- **`loop.py fence` 拦不住经链接的 Bash 写入**：隔离设置里的 `Edit(<家>/**)` 只拦改文件的工具，见下一节。
+- **仓库里 `MEMORY.md` 第 19 行还是旧说法**：基线 `f26406f` 上记着「以后派的 worker 默认用 Claude Code + Sonnet 5.6 + max」。主会话说家里那行 12-29 23:07 已经换掉；`MEMORY.md` 归 Orca 管，直接改会被放回来，我没动，仓库里这份等它同步。
+- **`loop.py fence` 拦不住经链接的 Bash 写入**：隔离设置里的 `Edit(<家>/**)` 只拦改文件的工具，见下一节。主会话定了以后另做，这次只在派活的模板里加了一行提醒。
 - **`sonnet` 剩下的命中都不是规矩**：`MEMORY.md` 1 处；`data/` 下 52 份日志、补丁、草稿和方案共 119 处（其中 `data/plan/replace-negentropy.md` 3 处，家里那份已经写成现在的说法；这份报告自己引用了 3 处）；`corpus/` 15 份精读原文 26 处；`docs/` 16 份调研笔记、图和历史踩坑记录 39 处（`docs/.agents/issue.md` 占 10 处）；`apps/perceives/tests/fixtures/` 一份网页夹具 3 处。
 - **一处提交号不用改**：`docs/research/self-evolution/263-rewriting-their-own-rules.md` 里有 `rsi` 的提交号，是引用的永久链接，不是版本清单。
 
