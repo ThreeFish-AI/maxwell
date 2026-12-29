@@ -1,6 +1,6 @@
 # 外部技能接入的报告
 
-九个外部技能和全局规约 `agents.md` 现在只链接、不拷贝地接进了 Maxwell：清单、规矩、自检和两份实跑记录都在这个 PR 里，验收命令 11 项全过，全套脚本测试 646 项全过。中途我出过一次错，把两处改动写进了 Bot 的家目录，已经退回并核对过，写在「我出的错」里。
+九个外部技能和全局规约 `agents.md` 现在只链接、不拷贝地接进了 Maxwell：清单、规矩、自检和两份实跑记录都在这个 PR 里，验收命令 11 项全过，全套脚本测试 646 项全过。PR 是 [#25](https://github.com/ThreeFish-AI/maxwell/pull/25)，它上面「公开扫描」那一格是红的，只因为那段 mp3 扫不了，见「没把握的地方」。中途我出过一次错，把两处改动写进了 Bot 的家目录，已经退回并核对过，写在「我出的错」里。
 
 ## 改了什么、为什么
 
@@ -13,7 +13,7 @@
 | 规矩两条 | `skills/action/SKILL.md` | `commit` 技能推之前先扫；外部技能的毛病写进报告交主会话走 `rsi`，`commit` 和 `pr-feature` 走普通 PR |
 | 自检多一样 | `skills/internalization/scripts/home.py` | `doctor` 多查「外部技能」，一共 13 样，这一样单独跑 0.12 秒。`Home` 多 6 项用例 |
 | 说明跟着对齐 | `docs/concepts/operations/maintenance.md`、`docs/concepts/user-guide/quickstart.md`、`docs/concepts/subsystems/040-routine-multi-agent-faculty.md` | 自检表多一行；quickstart 不再写「外部技能它不查」；多 Agent 那份说明补上检验例外 |
-| 模型 | `SOUL.md`、`skills/action/references/lead.md`、`worker.md` 和上面两份说明 | worker 默认改回 Opus 5.6 加 max，跟家目录那份对齐（家目录的 `lead.md`、`SOUL.md` 是 12-29 23:07 改的） |
+| 模型 | `SOUL.md`、`skills/action/references/lead.md`、`worker.md` 和上面两份说明 | worker 默认改回 Opus 5.6 加 max，主人 12-29 23:02 定的；家目录那份 23:07 已经改了，这次把仓库里的对齐 |
 | 证据 | `data/checks/external-skills/` | mp3、review-once 记录、这份报告 |
 
 提交按根因分了五笔，证据和这份报告另算，模型的改动单独一笔，所以前四笔里 `SOUL.md`、`worker.md` 等文件还是旧说法。踩坑记录多一条 I-281，见「我出的错」。
@@ -104,6 +104,7 @@ uv run --no-project --with edge-tts --with mutagen <vibe-tts 的克隆>/scripts/
 | `python3 -I skills/_evals/test_scripts.py Place` | 通过 |
 | `python3 -I -X cpu_count=5 skills/_evals/run.py`，全套，同时 5 个进程 | 第一遍 646 项、1 项没过、507 秒，没过的是 `Place.test_家目录外只碰说好的几处`；改掉以后第二遍 646 项全过、599 秒；证据和这份报告提交以后，在 `e2ec73e` 上第三遍 646 项全过、884 秒。跳过 2 项，是 `Older` 那两条，要家目录的同步仓库才跑得了 |
 | `python3 -B skills/influence/scripts/public_check.py` 扫改过的 14 个文件 | 报「扫了 20 份，没有命中」；推送前按 Git 模式对 `origin/main` 再扫一遍（它一个提交一个提交地看，份数跟着提交数变），文本都没有命中。两遍都只有 mp3 扫不了（音视频），所以退出码 1 |
+| PR 上的自动检查，第一次跑在 `6a93122` 上 | 「改了哪块」过。「公开扫描」没过，日志是「扫了 28 份，没有命中」「有 1 份没扫：`data/checks/external-skills/vibe-tts-edge.mp3`」，退出码 1；照 CI 的做法在本地复现，输出一样。「脚本」在 macOS 上排队 15 分钟被取消，要重跑，结果见交活的消息 |
 | `git grep -n -i sonnet` | 规矩里只剩 `skills/action/scripts/loop.py` 的价目表和 `skills/_evals/test_scripts.py` 测署名的夹具；其余见下一节 |
 
 本地跑全套用了 `-X cpu_count=5`，是为了同时不超过四五个进程，CI 用的是 6。
@@ -114,7 +115,7 @@ uv run --no-project --with edge-tts --with mutagen <vibe-tts 的克隆>/scripts/
 - **`presets.md` 跟新加的例外说法不一**：结构熵减那一节写「它要的独立盲审由评审来做，说明里写明别另派」，`SOUL.md` 新加的例外是 `preening-substrate` 的核验留在干活的 worker 会话里跑。两处会同时成立还是以哪处为准，我没动，要主人定。
 - **路由表加了诊股那一行，没跑触发测试**：它会用额度，`triggers.jsonl` 里也没有诊股的题。
 - **doctor 有两个盲区**：`commit`、`pr-feature`、`preening-substrate` 在同一个仓库、HEAD 相同，链接指错了兄弟目录查不出来；克隆有未提交的改动或不在默认分支时，HEAD 对得上但内容不一样，也查不出来。
-- **mp3 过不了扫描脚本**：本地的 `public_check.py` 报「没扫」并退出码 1。PR 上「公开扫描」那一格的结果以 PR 的检查页为准，要是红了，先看是不是只因为这段 mp3。
+- **mp3 让「公开扫描」只能是红的**：`public_check.py` 见了音视频就报「没扫」、退出码 1，没有「主人看过了」的放行名单，这一轮又不让改它和 `.github/`。这段 mp3 进了仓库，那一格就红。我在 CI 的日志里核过，没扫的只有它，28 份文本没有命中。要它绿，得给扫描脚本加一份看过的音视频名单，或者 mp3 不进仓库，两样都超出这次的范围，要主人定。mp3 的 sha256 在「vibe-tts 怎么跑的」里，主人听一遍就能核。
 - **vibe-tts 没锁版本**，重跑装到的包可能不同；uv 这次用的是 3.14.10 的临时解释器，不是系统的 3.15.2。
 - **review-once 的 Token 没有全实测**：reviewer 四个实例是实测，主 Agent 那部分是估的；第一次运行的送审包是我发坏的，细节在记录里。
 
@@ -123,7 +124,7 @@ uv run --no-project --with edge-tts --with mutagen <vibe-tts 的克隆>/scripts/
 - **`README.md` 两处过期**：第 119 行还写着「外部技能和 Playwright 它不查」；第 102 行还抄着版本，`vibe-video` 写的是 `53c1f2a`，实际是 `99b9ab55d`。这次不让动 README，PR #24 在重写它，要对齐到那件活里。
 - **`MEMORY.md` 第 19 行跟这次定的相反**：记着「以后派的 worker 默认用 Claude Code + Sonnet 5.6 + max」。`MEMORY.md` 归 Orca 管，要用 `orca bot memory forget` 换掉，直接改会被放回来，我没动。合进去之前不改，每段会话读到的两份说法是打架的。
 - **`loop.py fence` 拦不住经链接的 Bash 写入**：隔离设置里的 `Edit(<家>/**)` 只拦改文件的工具，见下一节。
-- **`sonnet` 剩下的命中都不是规矩**：`MEMORY.md` 1 处；`data/` 下 49 份日志、补丁、草稿和方案共 113 处（其中 `data/plan/replace-negentropy.md` 3 处，家里那份已改）；`corpus/` 15 份精读原文 26 处；`docs/` 16 份调研笔记、图和历史踩坑记录 39 处（`docs/.agents/issue.md` 占 10 处）；`apps/perceives/tests/fixtures/` 一份网页夹具 3 处。
+- **`sonnet` 剩下的命中都不是规矩**：`MEMORY.md` 1 处；`data/` 下 52 份日志、补丁、草稿和方案共 119 处（其中 `data/plan/replace-negentropy.md` 3 处，家里那份已经写成现在的说法；这份报告自己引用了 3 处）；`corpus/` 15 份精读原文 26 处；`docs/` 16 份调研笔记、图和历史踩坑记录 39 处（`docs/.agents/issue.md` 占 10 处）；`apps/perceives/tests/fixtures/` 一份网页夹具 3 处。
 - **一处提交号不用改**：`docs/research/self-evolution/263-rewriting-their-own-rules.md` 里有 `rsi` 的提交号，是引用的永久链接，不是版本清单。
 
 ## 我出的错
