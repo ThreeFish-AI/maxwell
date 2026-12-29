@@ -67,7 +67,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P render --final --lang zh
 ## 实现要点
 
 - 公共画面件在 [stage.tsx](./video/src/components/stage.tsx)，只收数值 prop，自己不动效；动效在各幕场景文件里用运动层的 hook 算好再传进去。分镜和场景互比认的是 `w('p2-03', 'p2-05')` 这种字面形态，分镜表里的句区间改了，场景里要跟着改。
-- **字幕单行靠集内补丁。** 冻结骨架的 `Subtitle.tsx` 给 `text-wrap` 赋空值时，会把单行档的 `white-space: nowrap` 一起抹掉（[踩坑记录 I-286](../../../../../../docs/.agents/issue.md#I-286)）。[SubtitleRule.tsx](./video/src/components/SubtitleRule.tsx) 往文档里注一条 CSS 把它钉回去，每个场景的根节点挂一次。上游修掉以后，删掉这个文件和五处引用。
+- **字幕单行靠集内补丁。** 冻结骨架的 `Subtitle.tsx` 给 `text-wrap` 赋空值时，会把单行档的 `white-space: nowrap` 一起抹掉（[踩坑记录 I-295](../../../../../../docs/.agents/issue.md#I-295)）。[SubtitleRule.tsx](./video/src/components/SubtitleRule.tsx) 往文档里注一条 CSS 把它钉回去，每个场景的根节点挂一次。上游修掉以后，删掉这个文件和五处引用。
 - 草渲按 1080p 出（[pipeline.toml](./pipeline.toml) 的 `draft_scale = 1.0`）：草渲是审片版本，全尺寸才看得出字号和版式。
 
 ## 内容修改守则
