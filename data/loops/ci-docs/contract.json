@@ -1,0 +1,37 @@
+{
+ "name": "ci-docs",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "f26406f37070f5202084e29999881072c314c569",
+ "goal": "只改文档的 PR 不再排 macOS 上的「脚本」：checks.yml 的 pick skills 去掉 README，别的场景的结果跟基线逐字一样，公开扫描照跑，读 README 的那条用例推进 main 时照跑",
+ "out_of_scope": "不加新作业；perceives、wiki 两块的条件和 push、手动触发全跑的逻辑不动；不改测试和脚本",
+ "check": "(cd /Users/cm.huang/orca/workspaces/maxwell/ci-docs && python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/ci-docs/check.py)",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/ci-docs/check.py": "516bc7a838b89683b3f5e4ccd932e6cf5e9d607c0651f53e577b6f9e92ed4302",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/ci-docs/mutate.log": "3671b67f0561b13df3fb6fa808e8b2427120fed166d58ff38fb65de523c57f9d",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/ci-docs/report.md": "403bb321e034bf567ae2ae3d19327912f9cd818e2a073c1172e7219305ff5a7d"
+ },
+ "rounds": 3,
+ "usd": 20.0,
+ "until": null,
+ "created": "2026-12-30T01:12:05",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ],
+ "allow": [
+  ".github/workflows/checks.yml"
+ ]
+}

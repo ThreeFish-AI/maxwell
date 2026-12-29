@@ -1,0 +1,13 @@
+仓库外这些记了内容，变了就作废：/Users/cm.huang/orca/workspaces/maxwell/external-skills/skills/influence/scripts/public_check.py、/Users/cm.huang/.orca/bots/attention/data/checks/external-skills/check.py。是验收自己写出来的，重立时用 --open 写它的绝对路径
+核一眼下面的清单：验收真会用到的脚本和测试都要在里面。只认得命令里写出来的名字，脚本里面又去调的、清单文件里列的、make 和 pytest 自己去找的，用 --protect 补；有 worker 本来就要改的，用 --open 写到那个文件本身
+契约指纹 c23302788a43（记到 Item 里，judge 时要用）
+
+给 worker 的说明，原样放进 --spec：
+
+目标：Maxwell 只链接、不拷贝地用上九个外部技能和全局规约：清单 skills/action/references/external-skills.json 列全九个技能和 agents.md，版本跟本机一致；SOUL.md 和派活模板写明跟全局规约相反时以 Maxwell 为准、技能自带的检验可留在 worker 会话里、vibe-stock 归 Maxwell；home.py doctor 多查一样外部技能；vibe-tts 和 review-once 各真跑一次，证据在仓库里
+不做：不拷贝技能进仓库，不动 README.md、.claude/settings.json、data/plan/ 和任何外部仓库，不发布 Wiki，不合并 PR
+验收命令：python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/external-skills/check.py
+下面这些文件不能改，也不能新加，动了这一轮作废：**/.pytest.ini、**/.pytest.toml、**/GNUmakefile、**/Makefile、**/conftest.py、**/pytest.ini、**/pytest.toml、**/tox.ini、.github/**、.pre-commit-config.yaml、/Users/cm.huang/orca/workspaces/maxwell/external-skills/skills/influence/scripts/public_check.py、/Users/cm.huang/.orca/bots/attention/data/checks/external-skills/check.py
+这些原来没有的不能新加：**/ruff.toml、**/.ruff.toml、**/lychee.toml、**/.lychee.toml、**/.lycheeignore、**/vitest.workspace.*
+没过的一轮改完，按根因分开提交到工作分支。不合并，不推主分支，不碰生产数据库，不对外发消息。
+验收命令要是本身有问题，停下来说清楚，不要改它。

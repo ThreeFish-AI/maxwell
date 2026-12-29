@@ -1,0 +1,2 @@
+改过的验收文件：/Users/cm.huang/.orca/bots/attention/data/checks/external-skills/check.py；放行：没有；放宽：没有
+理由已记进账本。契约指纹 c23302788a43 → 2a6a36fdd512，之后 judge 用新的
