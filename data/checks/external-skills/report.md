@@ -8,12 +8,12 @@
 |---|---|---|
 | 清单 | `skills/action/references/external-skills.json` | 九个技能和 `agents.md` 各写归属、钉的版本、什么时候用、规矩在哪一份、跟 Maxwell 哪里不一样、以谁为准。版本是对着链接指到的克隆此刻的 HEAD 核过再写的，十项都对得上 |
 | 人读的说明只改一处 | `docs/concepts/design/skills.md` | 「版本清单在 README」改成指向清单。`git grep` 了 `docs/`，说外部技能版本在 README 里的只有这一处 |
-| `SOUL.md` 三处 | `SOUL.md` | 讲先后、技能自带的检验例外、`vibe-stock` 的路由行和放哪，另在「我管哪些事」里加上诊股。整份从 8,938 字节到 9,758 字节，净增 820 |
+| `SOUL.md` 三处 | `SOUL.md` | 讲先后、技能自带的检验例外、`vibe-stock` 的路由行和放哪，另在「我管哪些事」里加上诊股。整份从 8,938 字节到 9,821 字节，净增 883 |
 | 派活模板 | `skills/action/references/worker.md` | 结尾多一行，以 Maxwell 为准；「不用会话里的子代理」后面补上例外 |
 | 规矩两条 | `skills/action/SKILL.md` | `commit` 技能推之前先扫；外部技能的毛病写进报告交主会话走 `rsi`，`commit` 和 `pr-feature` 走普通 PR |
 | 自检多一样 | `skills/internalization/scripts/home.py` | `doctor` 多查「外部技能」，一共 13 样，这一样单独跑 0.12 秒。`Home` 多 6 项用例 |
 | 说明跟着对齐 | `docs/concepts/operations/maintenance.md`、`docs/concepts/user-guide/quickstart.md`、`docs/concepts/subsystems/040-routine-multi-agent-faculty.md` | 自检表多一行；quickstart 不再写「外部技能它不查」；多 Agent 那份说明补上检验例外 |
-| 模型 | `SOUL.md`、`skills/action/references/lead.md`、`worker.md` 和上面两份说明 | worker 默认改回 Opus 5.6 加 max，主人 12-29 23:02 定的；家目录那份 23:07 已经改了，这次把仓库里的对齐 |
+| 模型 | `SOUL.md`、`skills/action/references/lead.md`、`worker.md` 和上面两份说明 | worker 默认改回 Opus 5.6 加 max，主人 12-29 23:02 定的；家目录那份 23:07 已经改了，这次把仓库里的对齐。主人 12-30 00:07 又纠正了一句，Maxwell 不绑 Claude Code，Orca 里能调用的本地 Agent 都能派：`SOUL.md`、`lead.md`、`maintenance.md` 和 `040-routine-multi-agent-faculty.md` 四处逐字改成「默认 Claude Code 加 Opus 5.6 加 max，别的本地 Agent 也能派」；`worker.md` 两行命令里的 `--model claude-opus-5-6` 没动 |
 | 证据 | `data/checks/external-skills/` | mp3、review-once 记录、这份报告 |
 
 提交按根因分了五笔，证据和这份报告另算，模型的改动单独一笔，所以前四笔里 `SOUL.md`、`worker.md` 等文件还是旧说法。踩坑记录多一条 I-281，见「我出的错」。
@@ -104,7 +104,7 @@ uv run --no-project --with edge-tts --with mutagen <vibe-tts 的克隆>/scripts/
 | `python3 -I skills/_evals/test_scripts.py Place` | 通过 |
 | `python3 -I -X cpu_count=5 skills/_evals/run.py`，全套，同时 5 个进程 | 第一遍 646 项、1 项没过、507 秒，没过的是 `Place.test_家目录外只碰说好的几处`；改掉以后第二遍 646 项全过、599 秒；证据和这份报告提交以后，在 `e2ec73e` 上第三遍 646 项全过、884 秒。跳过 2 项，是 `Older` 那两条，要家目录的同步仓库才跑得了 |
 | `python3 -B skills/influence/scripts/public_check.py` 扫改过的 14 个文件 | 报「扫了 20 份，没有命中」；推送前按 Git 模式对 `origin/main` 再扫一遍（它一个提交一个提交地看，份数跟着提交数变），文本都没有命中。两遍都只有 mp3 扫不了（音视频），所以退出码 1 |
-| PR 上的自动检查，第一次跑在 `6a93122` 上 | 「改了哪块」过。「公开扫描」没过，日志是「扫了 28 份，没有命中」「有 1 份没扫：`data/checks/external-skills/vibe-tts-edge.mp3`」，退出码 1；照 CI 的做法在本地复现，输出一样。「脚本」在 macOS 上排队 15 分钟被取消，要重跑，结果见交活的消息 |
+| PR 上的自动检查，第一次跑在 `6a93122` 上 | 「改了哪块」过。「公开扫描」没过，日志是「扫了 28 份，没有命中」「有 1 份没扫：`data/checks/external-skills/vibe-tts-edge.mp3`」，退出码 1；照 CI 的做法在本地复现，输出一样。「脚本」在 macOS 上排队 15 分钟被取消；第二次（`2479a36`）同样被取消。重跑到底的结果见交活的消息 |
 | `git grep -n -i sonnet` | 规矩里只剩 `skills/action/scripts/loop.py` 的价目表和 `skills/_evals/test_scripts.py` 测署名的夹具；其余见下一节 |
 
 本地跑全套用了 `-X cpu_count=5`，是为了同时不超过四五个进程，CI 用的是 6。
