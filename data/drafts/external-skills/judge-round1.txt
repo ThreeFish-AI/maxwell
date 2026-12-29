@@ -1,0 +1,13 @@
+第 1 轮：通过（退出码 0，改动 16 个文件）
+交给评审的材料：/Users/cm.huang/.orca/bots/attention/data/loops/external-skills/round-01/diff.patch、/Users/cm.huang/.orca/bots/attention/data/loops/external-skills/round-01/check.log
+1 清单列全了：过
+2 版本对得上：过
+3 文档链接齐：过
+4 SOUL 写了先后：过
+5 派活模板写了：过
+6 规矩补 commit 和 rsi：过
+7 自检多一样：过
+8 证据在仓库里：过
+9 只动该动的：过
+10 能公开：过
+11 写法合规：过

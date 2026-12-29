@@ -1,0 +1,4 @@
+{"at": "2026-12-30T00:44:17", "kind": "baseline", "round": 0, "result": "不通过", "exit": 1, "changed": 0, "commit": "f26406f37070", "why": null, "extra": "data/videos/source/series.json", "seal": 1}
+{"at": "2026-12-30T02:28:56", "kind": "cost", "total": 0, "messages": 294, "source": "会话记录", "seal": 1}
+{"at": "2026-12-30T03:17:33", "kind": "cost", "total": 0, "messages": 416, "source": "会话记录", "seal": 1}
+{"at": "2026-12-30T03:17:50", "kind": "judge", "round": 1, "result": "通过", "exit": 0, "changed": 62, "commit": "7030dccfe3bb", "why": null, "extra": "data/videos/source/series.json", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/s01-viral", "base": "f26406f37070f5202084e29999881072c314c569", "tree": "0d52186053c9e9018a71f0a0e64b5c1ed13d0621", "state": "9c024815127cd40629924979640b55e2ea485b56b8b9b5cf5f195a1de64b9ca8", "seal": 1}

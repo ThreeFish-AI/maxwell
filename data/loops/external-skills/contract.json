@@ -1,0 +1,33 @@
+{
+ "name": "external-skills",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "f26406f37070f5202084e29999881072c314c569",
+ "goal": "Maxwell 只链接、不拷贝地用上九个外部技能和全局规约：清单 skills/action/references/external-skills.json 列全九个技能和 agents.md，版本跟本机一致；SOUL.md 和派活模板写明跟全局规约相反时以 Maxwell 为准、技能自带的检验可留在 worker 会话里、vibe-stock 归 Maxwell；home.py doctor 多查一样外部技能；vibe-tts 和 review-once 各真跑一次，证据在仓库里",
+ "out_of_scope": "不拷贝技能进仓库，不动 README.md、.claude/settings.json、data/plan/ 和任何外部仓库，不发布 Wiki，不合并 PR",
+ "check": "python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/external-skills/check.py",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/orca/workspaces/maxwell/external-skills/skills/influence/scripts/public_check.py": "5ac1ce9c3a08d66bd36b4607f921db21d0792571622bba2723206d995dd88ae8",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/external-skills/check.py": "4a40ee4345b07bd4c230fc3fbba5c162495ad75a5beaad9de6335b56dac04b82"
+ },
+ "rounds": 3,
+ "usd": 25.0,
+ "until": null,
+ "created": "2026-12-29T23:13:02",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ]
+}

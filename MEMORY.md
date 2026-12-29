@@ -1,6 +1,9 @@
 # Memory
 
 One line per fact, newest first. Longer notes go in memory/<topic>.md.
+- 2026-12-30 你纠正的：Maxwell 不绑 Claude Code，Orca 里能调用的本地 Agent 都能派来干活；到现在派的 worker 都是 Claude Code，默认还是 Claude Code + Opus 5.6 + max。README 和说明页里不写「用 Claude Code 干活」。
+- 2026-12-29 你定的：以后派的 worker 默认用 Claude Code + Opus 5.6 + max，派的时候写明 `--model claude-opus-5-6 --effort max`，12-27 定的 Sonnet 5.6 作废。`send` 换不了模型，所以后面的活都新开 worker，不续旧会话。 · from: another agent
+- 2026-12-29 你定的：ThreeFish-AI 的九个技能和全局规约 `agents.md` 源头留在各自仓库，Maxwell 只链接、不拷贝；跟全局规约相反时以 Maxwell 的规矩为准，推送前照旧先扫；技能自带的检验（外行读者、核验、`review-once`、`rsi` 要派的子代理）留在干活的 worker 会话里跑，PR 的评审照旧单开 worker；`vibe-stock` 归我管。 · from: another agent
 - 2026-12-29 你定的：五个角色照一核五翼的系部叫，图和文都照这套：慧眼 · 感知、本心 · 内化、元神 · 坐照、妙手 · 知行、喉舌 · 影响。每日简报叫听潮亭，评审叫护道人，会话叫化身。不用研究员、工程师这类职业名；再给别的角色起名，参考「修仙文明」的风格。
 - 2026-12-29 你定的：旧仓 negentropy 不动，留作参考和回顾，不归档、不转私有；旧库也留着没删，「封旧仓、删旧库」那件已经关掉。所有业务都在本 Bot，不用并行跑 30 天。 · from: another agent; Automation 额度重置后接着跑; Automation 额度清零后接着跑（第二次）; Automation 任务巡检：收尾与推进
 - 2026-12-28 我查到的：在事项上问你的题，答复送回当时问的那段对话，不看事项归哪段（99、106 两次都这样）。所以谁问谁接着做；要交给别的对话做的，收到答复当场转过去。 · from: Automation 任务巡检：收尾与推进; another agent
@@ -16,7 +19,6 @@ One line per fact, newest first. Longer notes go in memory/<topic>.md.
 - 2026-12-27 你定的：除了视频，家目录里的内容都放进公开仓库 `ThreeFish-AI/maxwell` 统一管理，包括收录的原文、`MEMORY.md` 和 `data/`。就用现在这个仓库，17:48 已经切成公开，不重建。推之前扫密钥和公司词，命中的先不进，列给你看。视频按 vibe-video 的规则放 `~/Documents/video/`；`data/videos/` 里那份成片和配音的拷贝先留着，不进仓库。 · from: another agent
 - 2026-12-27 你定的：不主动读写 Notion，你明确下指令才碰。`.claude/settings.json` 已经挡掉，worker 的隔离设置跟着它走；你点名要用时再临时放开。 · from: another agent
 - 2026-12-27 你定的：定时的名字要让你一眼看出它是做什么的，用业务的话起，别只写「巡检」这种词。 · from: another agent; Automation 暂停任务巡检：收尾与推进
-- 2026-12-27 你定的：以后派的 worker 默认用 Claude Code + Sonnet 5.6 + max，派的时候写明 `--model claude-sonnet-5-6 --effort max`。定的时候正在跑的，做完手上这一轮不换；后面的活都新开 worker，不续旧会话，因为 `send` 换不了模型。你只点了 worker，我自己的对话、定时和 reviewer、scout 子代理还是 Opus 5.6。 · from: another agent
 - 2026-12-27 你定的：用 Bot 替代 Negentropy 的方案和进度，一直维护在 `data/plan/replace-negentropy.md`，有进展就改它，别另起一份。 · from: another agent
 - 2026-12-27 你定的：Wiki 整站都从我家目录里维护的文件发布，不再从 negentropy 仓库拉文章和网站程序；推到站点仓库 `ThreeFish-AI/threefish-ai.github.io`。过程里不往电脑的 home 写副本，不动家目录以外的本机路径。 · from: another agent
 - 2026-12-27 你定的：从 Negentropy 源工程转换的是能力和原有资产。原先做过的视频是制作产物，原样迁移，不重做。

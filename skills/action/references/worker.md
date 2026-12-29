@@ -25,7 +25,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/loop.py" judge search-esc-clears --worktree
 orca orchestration worker-start --environment local --worktree path:<路径> --agent claude \
   --model claude-opus-5-6 --effort max --item <n> --task-title '<标题>' --spec-file <说明文件>
 
-# 4 审出问题，打回给同一个 worker
+# 4 审出问题，打回给同一个 worker。它正等在 gh run watch 里就看不到来信，要它先改，停掉那条 gh run watch
 #   连改法一起给的，先在副本上做出来、跟原版对照着跑过再发；没试过的只写差在哪，改法让 worker 定
 orca orchestration send --to dispatch:<id> --subject '<标题>' --body-file <文件>
 ```
@@ -78,7 +78,8 @@ PR 开好、检查全绿交给我审才算交活，写文章、搬家、改文�
 评审和大范围查资料单开一个 worker，不用会话里的子代理，技能自带的检验除外，主人在侧栏里看得见、插得上话。大篇幅翻译分块并行也这么开。
 
 ```bash
-# 代码评审进被评的 worktree；评方案和文章、查资料、翻译用 path:<我的家目录>
+# 代码评审进被评的 worktree，写 path:<被评 worktree 的路径>；评方案和文章、查资料、翻译把 --worktree 换成 current
+#   （家目录是文件夹型工作区，path:<家目录> 选不中它，12-30 实测报 selector_not_found）
 orca orchestration worker-start --environment local --worktree path:<路径> --agent claude \
   --model claude-opus-5-6 --effort max --item <n> --task-title '<标题>' --spec-file <说明文件>
 orca orchestration send --to dispatch:<id> --subject '到点了' --body '现在把结果交回来'
@@ -101,7 +102,7 @@ orca orchestration worker-stop --dispatch <id>
 {"score": 0 到 100, "goal_met": true 或 false, "evidence": "文件和行号，或日志原句", "cause": "没达到的根因", "lesson": "下一轮要带上的一句话"}
 ```
 
-交上来后 `loop.py review <任务> --file <路径>/.temp/review-<轮次>.json`。85 分以上、`goal_met` 为真、验收命令通过，三样齐了、改动也都提交了，才达标。
+交上来后 `loop.py review <任务> --file <路径>/.temp/review-<轮次>.json`。记完马上把这个 JSON 拷成 `data/loops/<任务>/round-0<轮次>/review.json`：账本不记逐条意见，worker 收工又会删 `.temp`。85 分以上、`goal_met` 为真、验收命令通过，三样齐了、改动也都提交了，才达标。
 
 **评方案和文章**：说明给题目、约束和全文，不说我偏向哪个、担心哪里，照 reviewer.md 评，同样只读、限时 15 分钟。
 
@@ -115,4 +116,6 @@ orca orchestration worker-stop --dispatch <id>
 - worker 没报告就停了：先 `orca orchestration worker-show`，确认真的停了再决定续还是换。
 - worker 说验收命令本身错了：我来核实，不让它改。真错了我改，再 `loop.py recheck <任务> --why '<哪里错了>'` 换新指纹，在没改过的代码上重判一次红，轮次和花费接着算；放宽了哪条，告诉主人。目标或范围变了才重立契约、重新判基线。
 - 活在跑的时候，别动验收会读到的东西。12-26 我中途换了语料库里一篇文章，Wiki 那件的「跟线上一字不差」当场变红。
+- 契约命令里，仓库里的路径写成相对 worktree 根的（`cd data/x && … --project y`），不写 worktree 的绝对路径。12-30 一条 `cd` 写了绝对路径，`loop.py` 只认 `--repo` 那个目录下面的算仓库内，worktree 的 2094 个文件被当成仓库外逐个记了哈希，worker 一改就作废，立了三次才对。
+- `--protect` 不写 worker 要往里加文件的目录，旧的子目录逐个写，新的写 `--open`。judge 判受保护文件时不看 `--open`，护住的目录下面新加的文件也算动了（读 `loop.py` 的 `touched()` 得出，没实跑）。
 - 别的 Bot 和主人开着的 worktree 一律不碰。

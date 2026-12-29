@@ -1,0 +1,9 @@
+1 链接和锚点：过；外链 11 个，没查
+2 被引用的两处：过
+3 技能表：过
+4 数字有出处：没过：data/checks/readme/claims.json 不在 HEAD 里，该先写好：每个数字要有出处
+5 在跑的写了：没过：正文里没有「任务巡检：收尾与推进」，该写上；正文里没有以 https://threefish-ai.github.io/negentropy/ 开头的线上 Wiki 网址，该链上
+6 写法：过
+7 只动该动的：没过：基线到 HEAD 没有改动，该改了 README 再验
+8 能公开：没过：public_check.py 扫出命中，最后 30 行：
+没有要推的提交，没扫
