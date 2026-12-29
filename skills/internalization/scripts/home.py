@@ -5,7 +5,7 @@
   home.py diff [时间戳]            现在跟那一份差在哪，默认最近一份
   home.py restore 时间戳 文件       把一个文件退回那一份；动手前先把现在的存一份
 """
-import argparse, datetime as dt, difflib, hashlib, io, json, os, pathlib, re, shutil, subprocess, sys, tarfile, time
+import argparse, datetime as dt, difflib, hashlib, io, json, os, pathlib, pwd, re, shutil, subprocess, sys, tarfile, time
 
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])
 SNAPS = HOME / "data/archive/snapshots"
@@ -13,6 +13,7 @@ KEEP = 30
 WATCH = ["SOUL.md", "MEMORY.md", "memory", "skills", ".claude/settings.json", ".claude/agents", "data/brief/config", "data/wiki", "data/checks", "data/ledger", "data/private-terms.txt", "data/private-patterns.txt", "data/settings-must.json", "data/index/public-refs.json"]
 SKIP = re.compile(r"(^|/)(__pycache__|pending|\.DS_Store|\.env[^/]*|credentials[^/]*|secrets\.[^/]*|[^/]*\.(pem|key|p12|pfx|pyc))(/|$)")
 ORCA = os.environ.get("ORCA_CLI_COMMAND") or "orca"
+MANIFEST = pathlib.Path(__file__).resolve().parents[3] / "skills/action/references/external-skills.json"  # 不取 MAXWELL_HOME：在工作区里跑，读的就是工作区那份
 
 
 # ---------- 留底 ----------
@@ -220,7 +221,55 @@ def backup():
     return days < 8, f"最近一份留底是 {days:.0f} 天前" if last else "还没有留底，跑 home.py snap"
 
 
-CHECKS = [disk, index, memory, scripts, fence, tools, brief, github, quota, jobs, leftovers, backup]
+def real_home():
+    """真实主目录，不看 HOME 和 MAXWELL_HOME：外部技能的链接装在那里。"""
+    return pathlib.Path(pwd.getpwuid(os.getuid()).pw_dir)
+
+
+def external():
+    """外部技能和全局规约只链接、不拷贝，有几个、钉在哪一版都以清单为准：链接都在、指得到，清单钉的版本跟克隆此刻的 HEAD 对得上，规约文档都有链接、读得通。不联网。"""
+    def git(at, *args):
+        try: return subprocess.run(["git", *args], cwd=at, capture_output=True, text=True, timeout=10).stdout.strip()
+        except (OSError, subprocess.TimeoutExpired): return ""
+    def pointed(link):
+        """链接指到的真实路径。不是链接、断了或没有，回（None, 原因和该怎么办）。"""
+        if not link.is_symlink(): return None, "没有链接，重新链接" if not link.exists() else "是拷进来的，不是链接，换成链接"
+        at = pathlib.Path(os.path.realpath(link))
+        return (at, "") if at.exists() else (None, "链接断了，重新链接")
+    home, bad = real_home(), []
+    try: listed = json.loads(MANIFEST.read_text())
+    except (OSError, ValueError): return False, f"外部技能的清单 {MANIFEST.name} 读不了，它在 skills/action/references/ 里，告诉主人"
+    if not isinstance(listed, dict) or not isinstance(listed.get("skills"), list): return False, "外部技能的清单里没有 skills 列表，告诉主人"
+
+    def check(item, link):
+        """清单的一条：回链接指到的目录，坏处记进 bad。"""
+        at, why = pointed(link)
+        if why: bad.append(f"{link.relative_to(home)} {why}"); return None
+        at = at if at.is_dir() else at.parent
+        now = git(at, "rev-parse", "--verify", "HEAD")[:9]
+        if not now: bad.append(f"{item['name']} 链到的不是 Git 仓库，重新链接"); return None
+        if now != item.get("pinned"): bad.append(f"{item['name']} 清单钉的是 {item.get('pinned')}，克隆现在是 {now}，更新清单里的 pinned")
+        return at
+    skills = [x for x in listed["skills"] if isinstance(x, dict) and x.get("name")]
+    for item in skills: check(item, home / ".claude/skills" / item["name"])
+    if len(skills) < len(listed["skills"]): bad.append(f"清单 skills 里有 {len(listed['skills']) - len(skills)} 项没有名字，没法查，告诉主人")
+    rules = [x for x in listed.get("rules") or [] if isinstance(x, dict) and x.get("name") == "agents.md"]
+    repo = check(rules[0], home / ".codex/AGENTS.md") if rules else None
+    top = git(repo, "rev-parse", "--show-toplevel") if repo else ""
+    docs = sorted(pathlib.Path(top).glob("docs/*.md")) if top else []
+    if not rules: bad.append("清单的 rules 里没有 agents.md，告诉主人")
+    if repo and not docs: bad.append("agents.md 的仓库里找不到 docs/ 下的 .md，告诉主人")
+    for doc in docs:
+        at, why = pointed(home / ".agents/docs" / doc.name)
+        if not why:
+            try: at.open("rb").close()
+            except OSError: why = "读不通，看链接指到的那份文件"
+        if why: bad.append(f"规约文档 {doc.name} {why}")
+    if not bad: return True, f"外部技能 {len(skills)} 个技能和 agents.md 都链着，版本跟清单对得上，{len(docs)} 份规约文档读得通"
+    return False, f"外部技能 {len(bad)} 处要看：" + "；".join(bad)
+
+
+CHECKS = [disk, index, memory, scripts, fence, tools, brief, github, quota, jobs, leftovers, backup, external]
 
 
 def doctor():
