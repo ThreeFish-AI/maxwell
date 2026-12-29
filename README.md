@@ -20,7 +20,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 | 每周例行 | 周日 10:00 | 自己的一段固定对话 | 近 7 天值得看的 AI Agent 论文，最多 3 篇；记忆和规矩整理一遍；公开仓库有没有泄露；新的安全告警；体检。存成一份周报 |
 | 任务巡检：收尾与推进 | 每 30 分钟 | 主聊天 | 看一遍停着的活：做完的收掉工作区，没人接的催，该主人定的问。没有新情况不出声 |
 
-到 2026-12-30 为止，三条定时都出过东西。每日简报出了 3 期，仓库里存着 2 期，在 [data/brief/briefs/](data/brief/briefs/) 里；每周例行出了 2 份周报，仓库里没有存，文件在家目录的 `data/reports/weekly/`，往期在 Orca「每周例行」那段对话里看；巡检清掉的工作区记在家目录的 `data/ledger/patrol.jsonl` 里，到 12-29 一共 26 条。
+到 2026-12-29 为止，三条定时都出过东西。每日简报出了 3 期，仓库里存着 2 期，在 [data/brief/briefs/](data/brief/briefs/) 里；每周例行出了 2 份周报，仓库里没有存，文件在家目录的 `data/reports/weekly/`，往期在 Orca「每周例行」那段对话里看；巡检清掉的工作区记在家目录的 `data/ledger/patrol.jsonl` 里，到 12-29 一共 26 条。
 
 规矩分别写在 [daily-brief](skills/daily-brief/SKILL.md)、[weekly.md](skills/internalization/references/weekly.md) 和 [patrol.md](skills/action/references/patrol.md)，怎么加减、怎么确认还活着见[定时和巡检](docs/concepts/user-guide/skills-scheduling.md)。
 
