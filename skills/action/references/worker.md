@@ -23,7 +23,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/loop.py" judge search-esc-clears --worktree
 
 # 3 派 worker 进这个 worktree
 orca orchestration worker-start --environment local --worktree path:<路径> --agent claude \
-  --model claude-sonnet-5-6 --effort max --item <n> --task-title '<标题>' --spec-file <说明文件>
+  --model claude-opus-5-6 --effort max --item <n> --task-title '<标题>' --spec-file <说明文件>
 
 # 4 审出问题，打回给同一个 worker
 #   连改法一起给的，先在副本上做出来、跟原版对照着跑过再发；没试过的只写差在哪，改法让 worker 定
@@ -79,7 +79,7 @@ PR 开好、检查全绿交给我审才算交活，写文章、搬家、改文�
 ```bash
 # 代码评审进被评的 worktree；评方案和文章、查资料、翻译用 path:<我的家目录>
 orca orchestration worker-start --environment local --worktree path:<路径> --agent claude \
-  --model claude-sonnet-5-6 --effort max --item <n> --task-title '<标题>' --spec-file <说明文件>
+  --model claude-opus-5-6 --effort max --item <n> --task-title '<标题>' --spec-file <说明文件>
 orca orchestration send --to dispatch:<id> --subject '到点了' --body '现在把结果交回来'
 orca orchestration worker-stop --dispatch <id>
 ```

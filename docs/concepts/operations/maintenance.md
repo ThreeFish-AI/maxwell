@@ -49,7 +49,7 @@ python3 skills/internalization/scripts/home.py restore <时间戳> <文件>
 
 ## 用哪个模型
 
-以 [SOUL.md](../../../SOUL.md) 的写法为准：主会话 Claude Code 加 Opus 5.6 加 max，worker 用 Sonnet 5.6 加 max，派活时写明；周额度可以用到 100%，不自己降档。照搬时换成你自己的选择。花费记录出现没见过的模型，先看是不是 `loop.py` 价目表里还没有的正常新模型；不是，再当请求被换了模型。
+以 [SOUL.md](../../../SOUL.md) 的写法为准：主会话和 worker 都用 Claude Code 加 Opus 5.6 加 max，派活时写明；周额度可以用到 100%，不自己降档。照搬时换成你自己的选择。花费记录出现没见过的模型，先看是不是 `loop.py` 价目表里还没有的正常新模型；不是，再当请求被换了模型。
 
 ## 磁盘
 

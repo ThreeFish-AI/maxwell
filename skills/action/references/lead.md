@@ -26,7 +26,7 @@
 
 ## 2. 派 worker
 
-一件事从头到尾一个 worker，不拆成几件：独立 worktree，Claude Code + Sonnet 5.6 + max。先 `LOOP fence --worktree <路径>`，没放好不派；活里要试跑 `claude -p` 的，加 `--allow-claude`。说明里写全：目标，不做什么，验收命令，不能动的文件。怎么查、怎么改由它自己深挖，做到 PR 开好、检查全绿再交回来。推送前它自己扫一遍，有命中就停下来告诉我，命令在 SKILL.md 里。
+一件事从头到尾一个 worker，不拆成几件：独立 worktree，Claude Code + Opus 5.6 + max。先 `LOOP fence --worktree <路径>`，没放好不派；活里要试跑 `claude -p` 的，加 `--allow-claude`。说明里写全：目标，不做什么，验收命令，不能动的文件。怎么查、怎么改由它自己深挖，做到 PR 开好、检查全绿再交回来。推送前它自己扫一遍，有命中就停下来告诉我，命令在 SKILL.md 里。
 
 过关：`fence` 说放好了，回执显示 worker 已经开工，Item 挂上了它；说明里写明 PR 开好、检查全绿交回来才算交活，没有「不开 PR」「不推送」。
 
