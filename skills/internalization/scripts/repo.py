@@ -195,8 +195,9 @@ INSIDE = 0  # 正在 alone 里跑 look、push、pull、saw：这期间家目录�
 def alone(fn):
     @functools.wraps(fn)
     def run(*a, **k):
-        global INSIDE
+        global INSIDE, refs
         asked.clear()  # 同一个进程里跑过别的 look、push、pull、saw（测试就这样），那次记下的不带到这一次
+        refs = None  # 上一个命令读的那份 refs 也一样：命令之间动没动过不知道，用到就现读
         INSIDE += 1
         with locked():
             try: return fn(*a, **k)
@@ -862,7 +863,7 @@ def merge(at, main, have):
     got = git("merge-tree", "--write-tree", "--no-messages", "--name-only", "-z", at, main, ok=(0, 1), raw=True).split(b"\0")
     clash = [n.decode(errors="surrogateescape") for n in got[1:] if n]
     if not clash: return got[0].decode(), []
-    files, out = entries(got[0].decode()), outside(clash, have, held(), approved())
+    files, out = dict(entries(got[0].decode())), outside(clash, have, held(), approved())  # alone 里 entries() 回的是记下的那一本，要改先拷一份
     here = hashed([n for n in clash if n not in out and (home.HOME / n).is_file() and not linked(n)])
     for n in clash:
         if n in here: files[n] = here[n]
