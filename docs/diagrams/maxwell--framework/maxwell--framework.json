@@ -139,7 +139,7 @@
     {
       "id": "main",
       "type": "backend",
-      "label": "🔮 主会话 · 本我",
+      "label": "🔮 本我 · 调度核心",
       "pos": [
         412,
         172
@@ -148,7 +148,7 @@
         170,
         72
       ],
-      "sublabel": "跟你说话的窗口",
+      "sublabel": "主会话，跟你说话的窗口",
       "tag": "分析、派活、审、问你",
       "icon": "none"
     },
@@ -164,7 +164,8 @@
         180,
         56
       ],
-      "sublabel": "听潮亭简报（daily-brief）、每周例行",
+      "sublabel": "🌊 听潮亭 · 简报（daily-brief）",
+      "tag": "每周例行",
       "icon": "none"
     },
     {
