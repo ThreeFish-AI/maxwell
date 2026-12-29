@@ -6,11 +6,21 @@ import {SceneFade} from './components/SceneFade';
 import {Subtitle} from './components/Subtitle';
 import {theme} from './design/theme';
 import {LangProvider} from './i18n';
+import {P0EnterKey} from './scenes/P0EnterKey';
+import {P1NoHands} from './scenes/P1NoHands';
+import {P2LoopSignals} from './scenes/P2LoopSignals';
+import {P3WhenToStop} from './scenes/P3WhenToStop';
+import {P4Closing} from './scenes/P4Closing';
 import {computeTimeline, SCENE_FADE_FRAMES} from './timing';
 import type {Lang} from './i18n';
 import type {ManifestItem, SceneRange} from './types';
 
 const SCENE_COMPONENTS: Record<string, React.FC<{scene: SceneRange}>> = {
+  P0: P0EnterKey,
+  P1: P1NoHands,
+  P2: P2LoopSignals,
+  P3: P3WhenToStop,
+  P4: P4Closing,
 };
 
 export type MainProps = {manifest: ManifestItem[]; lang?: Lang};

@@ -2,7 +2,7 @@
   {
     "id": "p0-01",
     "scene": "P0",
-    "text": "This is an AI that writes code, yet it cannot press Enter.",
+    "text": "This is the most tedious step of coding with AI: it hands you a command, and you copy, paste, press Enter, then paste the output back.",
     "beatStart": true
   },
   {
@@ -295,5 +295,11 @@
     "id": "p4-05",
     "scene": "P4",
     "text": "If you want to run it yourself, pick a temporary directory you would not mind losing."
+  },
+  {
+    "id": "p4-06",
+    "scene": "P4",
+    "text": "This episode draws on the open-source course Learn Claude Code.",
+    "beatStart": true
   }
 ]

@@ -45,6 +45,13 @@ narration_ids = ["p0-01", "p5-06"]
 # ⑧ 轮场景落地补登（承 ep1–ep13 形态）：P0 首部署源角标 / P5 尾部署源卡
 scene_stems = ["P0NoClockLoop", "P5BranchAndNext"]
 
+# claude-code-viral 第一集（2026-12-30 主人定）：片尾口播点名来源，配署源卡。全片只有这一处署源位，
+# 正文（归属句「有人核查过」）照旧不点名；豁免面是该句口播行与其 beat 画面备注、storyboard 同 id 行、
+# P4 场景文件全文（卡面的信源名、仓库地址和 MIT 角注写在场景里）。
+[check_series.source_credit."s01-agent-loop"]
+narration_ids = ["p4-06"]
+scene_stems = ["P4Closing"]
+
 # ── 骨架合法偏离登记(vibe-video 2.0.0 起登记面住工作区,RSI-010)─────────────
 # 自 skill 1.x assets/video-skeleton/skeleton.toml 原样搬迁(表名加 skeleton.
 # 前缀;npmrc-inert-key 代随 .npmrc 退出受门作废未搬)。格式说明与档位语义见

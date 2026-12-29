@@ -1,12 +1,12 @@
-# English narration: Your AI Writes Code. So Why Are You Still Pressing Enter? (v3, refined with the main script)
+# English narration: Your AI Writes Code. So Why Are You Still Pressing Enter? (v4, aligned with the main script)
 
 > Format: `- [sentence id] spoken text`, one sentence per line. Ids, order, and act membership match `narration.md` one to one; that file is the single source of truth. `>` lines are stage notes and are not voiced.
 
 ## P0 The Enter Key
 
-> Frame: close-up. A command scrolls into a chat window and the cursor stops at the end of the line; the Enter key beside it is untouched. At p0-03 a golden loop lights up from off-screen.
+> Frame: close-up. A command scrolls into a chat window and the cursor stops at the end of the line. An Enter key sits under a terminal. A figure reaches out and carries the command into the terminal: copy, paste, press Enter, then the output goes back into the window, one round trip. At p0-03 a golden loop lights up from off-screen.
 
-- [p0-01] This is an AI that writes code, yet it cannot press Enter.
+- [p0-01] This is the most tedious step of coding with AI: it hands you a command, and you copy, paste, press Enter, then paste the output back.
 - [p0-02] You ask it to list the Python files in this directory, it hands you a command, and stops.
 - [p0-03] The thing pressing Enter for it is thirty-odd lines of code outside the AI.
 
@@ -101,3 +101,7 @@
 - [p4-03] What we covered is the teaching version: one tool, and no real permission system.
 - [p4-04] That review also says that in a real product, everything added to this loop is protection.
 - [p4-05] If you want to run it yourself, pick a temporary directory you would not mind losing.
+
+> Frame: closing source card. The source name, the repository address and the licence note land one after another with the narration, then the act fades to black.
+
+- [p4-06] This episode draws on the open-source course Learn Claude Code.

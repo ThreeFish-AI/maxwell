@@ -1,0 +1,8 @@
+# 本集的派生产物不入库。规则照 vibe-video 工作区模板的 gitignore.tmpl（TTS 与渲染产物通配到分集级）；
+# 本仓 data/videos/source 下没有那份忽略文件，规则落在集目录里。
+.temp/
+out/
+video/public/audio/
+*.mp4
+*.mp3
+*.wav
