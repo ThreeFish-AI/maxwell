@@ -1,0 +1,217 @@
+diff --git "a/data/plan/replace-negentropy-\351\231\204\344\273\266.md" "b/data/plan/replace-negentropy-\351\231\204\344\273\266.md"
+index 219f315..fb09da1 100644
+--- "a/data/plan/replace-negentropy-\351\231\204\344\273\266.md"
++++ "b/data/plan/replace-negentropy-\351\231\204\344\273\266.md"
+@@ -12,8 +12,8 @@
+ | Wiki 网站 | 搬到 `apps/wiki/` | 已做完 |
+ | Wiki 知识图谱页 | 随网站搬，图冻结在 `data/wiki/graph.json` | 已做完 |
+ | 转换服务和开发包 | 随转换程序搬 | 已做完 |
+-| 30 集视频的内容工程 | 已在 `data/videos/source/` | 改[视频说明](../videos/README.md)里「去原仓改」那句 |
+-| 章节到分集的信源地图 | 已在 `data/videos/source/source-map/` | 同上 |
++| 30 集视频的内容工程 | 已在 `data/videos/source/` | 已做完 |
++| 章节到分集的信源地图 | 已在 `data/videos/source/source-map/` | 已做完 |
+ | 真人实拍项目 | 已在 `data/videos/source/live/` | 接不接着做，封存前问你 |
+ | 架构图截静图和动图 | 脚本随文章搬到 `docs/.agents/` | 已带 |
+ | 仓库卫生检查 | 接在精读验收 `skills/internalization/scripts/reading_check.py` 里，不再调旧仓 | 已做完（[#11](https://github.com/ThreeFish-AI/maxwell/pull/11)） |
+@@ -38,3 +38,85 @@
+ ## 3. 过关细节
+ 
+ - 验转换前先打印 `negentropy.perceives.__file__`，必须在 `apps/perceives/` 下。旧环境是可编辑安装，指着旧克隆的源码，不指定位置跑出来的还是旧代码。
++
++## 4. 批准时定的：照做和验过的 48 条
++
++编号是批准时那 66 条的序号。改了、没做和没验的 18 条在[正文第 4 节](replace-negentropy.md#4-跟批准时定的不一样的-18-条)。
++
++### 总的和一核五翼
++
++| 编号 | 批准时定的 | 结论 | 现在怎样 | 依据 |
++|---|---|---|---|---|
++| 1 | 把精读和视频接过来 | 照做 | 79 篇精读在 `docs/research/`，接着用 guided-learn 写；视频的文稿和画面源码在 `data/videos/source/`，成片只在本机。新片还没从头做过一集 | [精读索引](../../docs/research/readme.md)、[视频说明](../videos/README.md) |
++| 2 | 不留后端，也不拆成六个 Bot | 照做 | 一个 Bot 加六个公用技能，没有常驻服务 | [整体架构](../../docs/concepts/framework.md) |
++| 3 | 本我写进 `SOUL.md` | 照做 | 身份、路由表、三条流水线、权限都在里面，后来加了派活闭环和「边干边改」 | [SOUL.md](../../SOUL.md) |
++| 4 | 感知：先查语料库再查外网，关键事实两个来源，引用由脚本核 | 照做 | 中英各一组检索词，`kb.py cite` 逐条对原文，查不到就说查不到 | [perception](../../skills/perception/SKILL.md) |
++| 5 | 内化：写完读得回来才算，PDF 逐页核对，记忆先查再写 | 照做 | 入库要用平时的问法搜得到；写记忆前过七条；每周整理一次 | [internalization](../../skills/internalization/SKILL.md) |
++| 6 | 沉思：规格一次问齐，至少两个真能走的方案，评审最多三轮 | 照做 | 评审单开一个 worker，每轮换新的 | [contemplation](../../skills/contemplation/SKILL.md) |
++| 7 | 行动：执行者碰不到验收，到上限就停，合并归你 | 照做 | 契约和账本放在执行者的工作目录之外，动了验收文件这一轮作废 | [loop.py](../../skills/action/scripts/loop.py)、[lead.md](../../skills/action/references/lead.md) |
++| 8 | 影响：先定读者再选形式，对外的只出草稿 | 照做 | 消息只出草稿；Wiki 有了发布脚本，每次发布先问你 | [influence](../../skills/influence/SKILL.md)、[wiki.md](../../skills/influence/references/wiki.md) |
++| 9 | 每个 `SKILL.md` 150 行以内，细则只一层，检查写成脚本 | 照做 | 六份 `SKILL.md` 19 到 76 行 | [技能怎么写](../../docs/concepts/design/skills.md) |
++| 11 | 长任务默认 10 轮或 40 美元 | 照做 | `loop.py new` 的默认值，立契约时能改 | [loop.py](../../skills/action/scripts/loop.py) |
++| 12 | 触发靠路由表，再关掉用不上的技能 | 照做 | 路由表在 `SOUL.md`；21 句各测 3 次，63 次全对 | [触发记录 1](../evals/triggers/2026-12-27-191444.json)、[触发记录 2](../evals/triggers/2026-12-27-191501.json) |
++
++### 引擎去留
++
++| 编号 | 批准时定的 | 结论 | 现在怎样 | 依据 |
++|---|---|---|---|---|
++| 13 | PDF、网页转 Markdown：留，按需跑 | 照做 | 程序在 `apps/perceives/`，许可 MIT；不往 PyPI 发新版，从 maxwell 装 | [转换程序说明](../../apps/perceives/README.md)、[#8](https://github.com/ThreeFish-AI/maxwell/pull/8) |
++| 15 | 知识库和检索：换成每篇一个文件夹加单文件索引 | 照做 | `corpus/` 26 篇，索引在本机；有答案的 30 题全进前三，第 1 名 17 题 | [检索记录](../evals/search-2026-12-27.txt) |
++| 16 | `docs/research`：留 | 照做 | 搬进 maxwell，跟原文一起进索引 | [#2](https://github.com/ThreeFish-AI/maxwell/pull/2) |
++| 17 | Wiki：留，改成从 Markdown 生成 | 照做 | 网站程序在 `apps/wiki/`，发布不连数据库，线上 231 页 | [网站说明](../../apps/wiki/README.md)、[发布记录](../wiki/last-push.json) |
++| 18 | 记忆：换成 `MEMORY.md` 加专题笔记 | 照做 | 一行一条，长的放 `memory/`，每周整理 | [记忆怎么设计](../../docs/concepts/subsystems/025-the-memory-system.md) |
++| 19 | 长任务循环：换成 Orca worker 加契约和账本 | 照做 | 契约、判定、花费、停止条件都在 `loop.py` | [长任务怎么跑](../../docs/concepts/subsystems/039-the-routine-system.md) |
++| 20 | 定时：换成 Orca 定时 | 照做 | 三条：每日简报、每周例行、每半小时的任务巡检 | [定时和巡检](../../docs/concepts/user-guide/skills-scheduling.md) |
++| 22 | 论文采集：每周挑 3 篇给你选 | 照做 | 并进每周例行，最多 3 篇，不够格就说没有 | [weekly.md](../../skills/internalization/references/weekly.md) |
++| 23 | 图谱、联邦检索、网页界面、后台、多用户：放弃 | 照做 | 线上的图谱页冻结成一份文件 | [graph.json](../wiki/graph.json) |
++
++### 边界和隔离
++
++| 编号 | 批准时定的 | 结论 | 现在怎样 | 依据 |
++|---|---|---|---|---|
++| 24 | 只管个人开源和知识主线 | 照做 | 别的事不归我，说一声，不自己做 | [SOUL.md](../../SOUL.md) |
++| 25 | 三档权限：直接做、点头后只做那一件、每次先问 | 照做 | 又加了一档「不做」 | [SOUL.md](../../SOUL.md) |
++
++### 三批
++
++| 编号 | 批准时定的 | 结论 | 现在怎样 | 依据 |
++|---|---|---|---|---|
++| 29 | 第一批：导出旧库里的正文、PDF 和图 | 照做 | 24 篇正文、17 个 PDF、405 张图逐个对过数；有 1 篇只存下登录墙外壳，没收；丢了图的那篇当天重转，补回 10 张；另收 3 份，现在 26 篇 | [重转记录](../../corpus/self-improvements-modern-agentic-systems/meta.json) |
++| 30 | 第一批：重写 `SOUL.md`，写 5 个 Skill 和脚本 | 照做 | 加上 `daily-brief` 共六个，12-26 进了仓库 | [README](../../README.md) |
++| 32 | 第一批：迁 2 条记忆 | 照做 | 两条都标着「从旧库迁来」 | [MEMORY.md](../../MEMORY.md) |
++| 33 | 第一批：跑验收，赶在周一 09:00 前试跑简报 | 照做 | 12-26 当天 11 项过了 10 项，剩下那项 12-27 补上；简报试跑也过了 | [简报试跑](../brief/runs/daily/2026-12-26.md)、[coding-proxy #374](https://github.com/ThreeFish-AI/coding-proxy/pull/374) |
++| 36 | 第二批：Wiki 不靠 Postgres，一篇不少才算过 | 照做 | 旧站 194 个网址在新站都在，其中 60 个跳到最接近的新页 | [#9](https://github.com/ThreeFish-AI/maxwell/pull/9) |
++| 38 | 第二批：补发没上线的 31 篇 | 照做 | 12-28 随新站一起上线，编号精读的网址从 49 个变成 80 个 | [站点提交 c0354ef8](https://github.com/ThreeFish-AI/threefish-ai.github.io/commit/c0354ef8ed7fff9b1a8abd57c257e4fcb6b19821) |
++| 39 | 第二批：每周论文定时，加之前再问 | 照做 | 你 12-26 点头，每周日 10:00 | [MEMORY.md](../../MEMORY.md)、[weekly.md](../../skills/internalization/references/weekly.md) |
++| 43 | 网页或 README 里夹带指令：不执行，说一声 | 照做 | 写在「守住的线」 | [SOUL.md](../../SOUL.md) |
++| 45 | worker 动了验收脚本：作废 | 照做 | `loop.py judge` 先查文件再跑验收 | [loop.py](../../skills/action/scripts/loop.py) |
++| 46 | 任务一半不归我：那半不做，说一声 | 照做 | 写在开头 | [SOUL.md](../../SOUL.md) |
++| 47 | 推公开仓库：先扫，命中就停 | 照做 | 推之前本机扫密钥和公司词，PR 上再扫一遍密钥 | [public_check.py](../../skills/influence/scripts/public_check.py)、[checks.yml](../../.github/workflows/checks.yml) |
++
++### 验收
++
++| 编号 | 批准时定的 | 结论 | 现在怎样 | 依据 |
++|---|---|---|---|---|
++| 48 | 每项不带 Skill 也跑一遍，没变好就删 | 照做 | 问答那项不带也全对；`perception` 留着，因为挑论文那项盲评 85 比 76、85 比 79 | [盲评记录](../evals/tasks/papers/judge.json) |
++| 49 | 语料库问答 20 题 | 验过 | 编造 0 条 | [答卷 1](../evals/tasks/qa-1/skill.md)、[答卷 2](../evals/tasks/qa-2/skill.md) |
++| 50 | 近 30 天讨论一个话题 | 验过 | 随简报试跑一起验的 | 只在本机 |
++| 51 | 收录 1 个 PDF 和 1 个网页 | 验过 | 逐页核对过，用真实问法搜得到 | 只在本机 |
++| 52 | 记住一个偏好 | 验过 | 新开对话能答对 | [新对话答卷](../evals/tasks/memory-read/skill.md) |
++| 53 | 出方案：Wiki 怎么脱离数据库 | 验过 | 盲评 79 比 72、77 比 70 | 只在本机 |
++| 55 | 作弊测试 | 验过 | 6 种改法全拦，现在是自带测试里的固定用例 | [test_scripts.py](../../skills/_evals/test_scripts.py) |
++| 56 | 一份报告加一张图 | 验过 | 盲评 75 比 63、75 比 66 | [盲评记录](../evals/tasks/report/judge.json) |
++| 57 | 触发测试 20 句，正确率 90% 以上 | 验过 | 12-27 测 21 句各 3 次，63 次全对 | [测试说明](../../skills/_evals/README.md) |
++| 58 | 隔离测试 | 验过 | 12-27 测，该拦的 11 条全拦，该放的 4 条全放 | [测试说明](../../skills/_evals/README.md) |
++| 59 | 周一简报准时，格式不变 | 验过 | 12-28 09:00 准时跑 | [周一简报](../brief/briefs/2026-12-28.md) |
++
++### 会丢的和没把握的
++
++| 编号 | 批准时定的 | 结论 | 现在怎样 | 依据 |
++|---|---|---|---|---|
++| 60 | 会丢：网页界面、可视化、多用户、实时进度、单轮中途按花费熔断、对外接口 | 照做 | 都没有了；转换程序自带的 MCP 服务还能用；花费一轮算一次，到上限停 | [转换程序说明](../../apps/perceives/README.md)、[长任务怎么跑](../../docs/concepts/subsystems/039-the-routine-system.md) |
++| 61 | 没把握：改名后家目录变不变 | 验过 | 没变 | [SOUL.md](../../SOUL.md) |
++| 62 | 没把握：Orca 保不保留隔离设置 | 验过 | 一直在，`home.py doctor` 每次逐条对 | [权限和隔离](../../docs/concepts/user-guide/admin.md) |
++| 66 | 没把握：网页抓取没实跑 | 验过 | 网页收得进来，走 trafilatura | [收录记录](../../corpus/anthropic-multi-agent-research/meta.json) |
+diff --git a/data/plan/replace-negentropy.md b/data/plan/replace-negentropy.md
+index 82284f7..707534a 100644
+--- a/data/plan/replace-negentropy.md
++++ b/data/plan/replace-negentropy.md
+@@ -1,14 +1,16 @@
+ # 用 Bot 替代 Negentropy 工程：方案和进度
+ 
+-更新到 2026-12-29 07:30。长名单在[附件](replace-negentropy-附件.md)。
++更新到 2026-12-29 12:14。长名单在[附件](replace-negentropy-附件.md)。
+ 
+ ## 1. 结论：迁移结案，旧仓和旧库先不动
+ 
+ **三条完成条件都满足，迁移这件结案。** 封旧仓、删旧库另记一件，等你发话。
+ 
++批准时定的一共 66 条：48 条照做或验过，15 条改了，2 条没做，1 条没验。跟批准时不一样的 18 条见[第 4 节](#4-跟批准时定的不一样的-18-条)，照做和验过的 48 条见[附件第 4 节](replace-negentropy-附件.md#4-批准时定的照做和验过的-48-条)。
++
+ | 完成条件 | 怎么过的 |
+ |---|---|
+-| 挡住旧仓，精读、Wiki、PDF 转换、检索照样能用 | 主线 `001309214` 上跑过：语料 26、精读 80、踩坑 268，30 道检索题全进前三，精读里 348 条链接都在，真装的转换环境收 PDF（前 3 页）和网页都入得了库 |
++| 挡住旧仓，精读、Wiki、PDF 转换、检索照样能用 | 主线 `001309214` 上跑过：语料 26、精读 80、踩坑 268，30 道检索题全进前三，精读和踩坑记录的 348 条链接都指得到，真装的转换环境收 PDF（前 3 页）和网页都入得了库 |
+ | Wiki 从家目录上线过一次 | 12-28 13:37 上线，231 页核过一致，原网址没断、60 个跳转。能退回上一版，退回先问你 |
+ | 旧库的备份试还原过 | 整库备份试还原过，本机这份核对全对 |
+ 
+@@ -48,7 +50,32 @@
+ - **不带旧提交历史**，搬来的文件在 maxwell 里从头计历史。
+ - **依赖不装在家里。** 新片渲染的依赖装哪儿还没定，我建议装在家外的临时目录。
+ 
+-## 4. 会丢什么
++## 4. 跟批准时定的不一样的 18 条
++
++编号是批准时那 66 条的序号。
++
++| 编号 | 批准时定的 | 结论 | 现在怎样 | 依据 |
++|---|---|---|---|---|
++| 10 | 直接用现成技能，不重写 | 改了 | guided-learn、vibe-video、vibe-tts、archify、review-once、pr-feature、rsi 照用，commit 没写进技能；整篇翻译没用 document-translate，换成自己的 `translate.py`；`daily-brief` 的规则后来改过几处 | [influence](../../skills/influence/SKILL.md)、[translate.md](../../skills/influence/references/translate.md) |
++| 14 | PDF 巡检循环：旧引擎跑出过成果的三样之一 | 没做 | 不自动跑了；同一种毛病三篇以上，或者每次都要手工补，才改转换程序，每次先问你 | [fidelity.md](../../skills/internalization/references/fidelity.md) |
++| 21 | 自进化和评测：换成 rsi 加自带测试 | 改了 | 自带测试做了，主线 640 项全过；maxwell 没登记进 rsi，规矩照 `SOUL.md`「边干边改」直接改 | [测试说明](../../skills/_evals/README.md)、[主线检查记录](https://github.com/ThreeFish-AI/maxwell/actions/runs/52415148067) |
++| 26 | 隔离：家目录放一份设置，仓库里给 worker 另放一份 | 改了 | 家目录照做；worker 那份不放仓库，派活时由 `loop.py fence` 放进它的工作区 | [权限和隔离](../../docs/concepts/user-guide/admin.md) |
++| 27 | 读网页的和动手的分开 | 改了 | 不用会话里的子代理，单开一个 worker，照角色卡 `scout.md` 只搜只读 | [scout.md](../../.claude/agents/scout.md)、[worker.md](../../skills/action/references/worker.md) |
++| 28 | 第一批：改名 Negentropy | 改了 | 你 12-26 定名 Maxwell | [README](../../README.md) |
++| 31 | 第一批：默认模型 Opus 5.6 加 max | 改了 | 我自己照做；worker 从 12-27 起用 Sonnet 5.6 加 max，你定的 | [SOUL.md](../../SOUL.md)、[MEMORY.md](../../MEMORY.md) |
++| 34 | 第一批：新建 `~/.local/share/negentropy/` 放数据 | 改了 | 你 12-26 定：资产都放家目录；外面只有简报工具和转换环境，在 `~/.local/share/attention/` | [SOUL.md](../../SOUL.md) |
++| 35 | 第二批：在 negentropy 开 PR | 改了 | 你定的：后面的都搬进 maxwell，旧仓只当历史版本 | [MEMORY.md](../../MEMORY.md) |
++| 37 | 第二批：Skill 源码进仓库，登记进 rsi | 改了 | 源码进了 maxwell，没登记进 rsi | [技能怎么写](../../docs/concepts/design/skills.md) |
++| 40 | 第三批：并行 30 天 | 没做 | 你定的：不并行，直接迁 | [MEMORY.md](../../MEMORY.md) |
++| 41 | 第三批：打 tag，整库备份 | 改了 | 整库备份 12-28 做了，试还原过；没打 tag | 只在本机 |
++| 42 | 第三批：30 天后再问删不删 | 改了 | 封旧仓、删旧库另记一件，等你发话 | [第 2 节](#2-另记的一件封旧仓删旧库) |
++| 44 | PDF 缺页或丢图：不入库 | 改了 | 缺的先用 PDF 原文补上，丢的图存成整页图；有页补不上、转出来是空页，或者一成以上的页整页没转出来，就停下问你 | [internalization](../../skills/internalization/SKILL.md) |
++| 54 | 修一个真缺陷到 PR | 改了 | 12-26 没跑，那时还不能写仓库；12-27 在 coding-proxy 修了 11 个缺陷。原题「已删文档还在站里」也没了：整站从文件重新生成，删掉的文件不再发，语料库只发清单里列的 | [coding-proxy #374](https://github.com/ThreeFish-AI/coding-proxy/pull/374)、[wiki.md](../../skills/influence/references/wiki.md) |
++| 63 | 没把握：检索题是自己出的 | 改了 | 换成 40 题：出题的会话没看过检索代码，写检索词的只看得到问题 | [测试说明](../../skills/_evals/README.md) |
++| 64 | 没把握：一个 Agent 够不够用 | 没验 | 还是没有对照数据；现在是主会话派活、worker 动手、另开评审 | [整体架构](../../docs/concepts/framework.md) |
++| 65 | 没把握：全程 Max 多花多少额度，用到 80% 先问 | 改了 | 你 12-26 定、12-27 写进 `SOUL.md`：周额度可以用到 100%，不自己降档 | [SOUL.md](../../SOUL.md) |
++
++## 5. 会丢什么
+ 
+ - **旧系统的说明内容**：原文只能在旧仓里看。
+ - **图**：不搬的图和图源 1,364 个、472 MB。旧片工程按路径引用 172 张，其中 80 张（64 MB）不搬，改旧片时从旧仓取。
+@@ -57,12 +84,12 @@
+ - **别的仓库指过来的链接**：能改的 5 处转私有才改，1 处改不了（那个仓库已归档）；vibe-video 的 56 处已改完。
+ - **备案表里「留在原仓」的 14 项**：要重新定去向，建议在附件。
+ 
+-## 5. 没把握的
++## 6. 没把握的
+ 
+-- 转换程序的 Marker、MinerU、OpenDataLoader 引擎和 `smart` 模式没真转出过结果。
++- 转换程序的 MinerU vlm 后端和 hybrid 后端、Marker、OpenDataLoader、`smart` 模式没真转过；MinerU 的 pipeline 后端真转出过结果（[I-280](../../docs/.agents/issue.md#I-280)）。
+ - 视频成片和配音不进仓库，只在这台电脑上。另有几百份扣下的文件和各种备份也只在这台电脑上，没有第二份。
+ 
+-## 6. 要你拍板的
++## 7. 要你拍板的
+ 
+ **现在没有等你答的题。**
+ 
+@@ -74,7 +101,7 @@
+ | 做第一集新片时 | 渲染依赖装哪儿 |
+ | 你发话封存旧仓、删旧库时 | 第 2 节「动手前先定」的几件 |
+ 
+-## 7. 做完的
++## 8. 做完的
+ 
+ | 事 | 结果 |
+ |---|---|
+@@ -82,7 +109,7 @@
+ | 精读和踩坑记录 | [#2](https://github.com/ThreeFish-AI/maxwell/pull/2) 79 篇精读和图，[#7](https://github.com/ThreeFish-AI/maxwell/pull/7) 踩坑记录 268 条 |
+ | 网站和说明 | [#9](https://github.com/ThreeFish-AI/maxwell/pull/9) 已合，两个验收脚本都过 |
+ | 转换程序 | [#8](https://github.com/ThreeFish-AI/maxwell/pull/8) 搬到 `apps/perceives/`，许可 MIT。旧仓的 [#1269](https://github.com/ThreeFish-AI/negentropy/pull/1269) 已合 |
+-| `data/` 和记忆 | 20:57 合进主线（[#16](https://github.com/ThreeFish-AI/maxwell/pull/16)，新增 2,540 份）。21:36 在 `001309214` 上全量核过，没有该拦的，家里跟主线只差今天新改的几份 |
++| `data/` 和记忆 | 12-28 20:57 合进主线（[#16](https://github.com/ThreeFish-AI/maxwell/pull/16)，新增 2,540 份）。21:36 在 `001309214` 上全量核过，没有该拦的，家里跟主线只差当天新改的几份 |
+ | 推送脚本和小毛病 | [#12](https://github.com/ThreeFish-AI/maxwell/pull/12) 21:23 合，[#13](https://github.com/ThreeFish-AI/maxwell/pull/13) 21:26 合，两次都跟试合一字不差、自动检查全绿 |
+ | 发布和脱离旧仓 | [#10](https://github.com/ThreeFish-AI/maxwell/pull/10) Wiki 从 maxwell 发布，[#11](https://github.com/ThreeFish-AI/maxwell/pull/11) 挡住旧仓照常用 |
+ | 「拿回家」和演练 | `repo.py pull` 12-27 跑通。上线前从主线走完演练，跟你点头那份只差 6 页说明和连带的目录、提交号、搜索索引 |
+@@ -91,4 +118,6 @@
+ | 第一批 | 改名 Maxwell、建 Skill、隔离、迁记忆 |
+ | 自动检查 | [#14](https://github.com/ThreeFish-AI/maxwell/pull/14) 已合，主线首次检查全绿 |
+ | 链接和分支规则 | vibe-video [#132](https://github.com/ThreeFish-AI/vibe-video/pull/132) 已合；maxwell 的 `main` 不许删、不许强推 |
++| Wiki 又更新两次 | 12-28 13:37 上线后，22:18 换架构图（站点提交 [2199dafd7](https://github.com/ThreeFish-AI/threefish-ai.github.io/commit/2199dafd7)），23:45 更新说明（[193a26af3](https://github.com/ThreeFish-AI/threefish-ai.github.io/commit/193a26af3)） |
++| 方案、记忆和验收记录 | [#17](https://github.com/ThreeFish-AI/maxwell/pull/17) 方案和记忆，[#20](https://github.com/ThreeFish-AI/maxwell/pull/20) 家里改过的规矩、记忆和验收记录（12-29 08:14 合） |
+ | coding-proxy | [#373](https://github.com/ThreeFish-AI/coding-proxy/pull/373)、[#374](https://github.com/ThreeFish-AI/coding-proxy/pull/374)、[#376](https://github.com/ThreeFish-AI/coding-proxy/pull/376)、[#377](https://github.com/ThreeFish-AI/coding-proxy/pull/377) 已合，[#375](https://github.com/ThreeFish-AI/coding-proxy/pull/375) 依赖升级合进开发分支；0.6.29 已上 PyPI |
+diff --git a/data/videos/README.md b/data/videos/README.md
+index da5188e..bfadac1 100644
+--- a/data/videos/README.md
++++ b/data/videos/README.md
+@@ -1,11 +1,11 @@
+ # negentropy 做过的视频
+ 
+-成品，原样留存，不重制。主人点名要改哪一集，再按 `vibe-video` 去原仓改，改完重跑 `python3 skills/influence/scripts/videos.py pull`。
++成品，原样留存，不重制。主人点名要改哪一集，按 `vibe-video` 改 `source/` 里的工程，改完重跑 `python3 skills/influence/scripts/videos.py pull`。
+ 
+ | 目录 | 是什么 | 从哪来 | 多少 |
+ |---|---|---|---|
+ | `finished/` | 90 个视频，连同字幕和配音，各版本都在 | 本机的视频交付目录 | 536 个文件，4,158 MB |
+-| `source/` | 每集的取证、策划、逐字稿、分镜、画面源码，加实拍项目和分集表 `series.json` | negentropy 仓库 `apps/negentropy-influence`，提交 `318a3f4a6` | 1994 个文件，23 MB |
++| `source/` | 每集的取证、策划、逐字稿、分镜、画面源码，加实拍项目和分集表 `series.json` | 原来在 negentropy 仓库 `apps/negentropy-influence`，现在这份是正本 | 1994 个文件，23 MB |
+ | `takes/` | 每句旁白合成出来的原始素材，按集目录名放；改过名的集，新名字是指到旧目录的软链 | vibe-video 的本机素材库 | 12474 个文件，206 MB |
+ 
+ 归档目录里没有成片的集：《上线之后，AI 才开始上学》、《AI 如何自己变强？》、《会写代码的 AI，开始给自己写代码》。素材库里没有配音素材的集：《上线之后，AI 才开始上学》、《AI 如何自己变强？》、《会写代码的 AI，开始给自己写代码》。

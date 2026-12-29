@@ -1,0 +1,34 @@
+{
+ "name": "plan-align",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "931598735e51168cececb5718e2c9fdd3f7711a7",
+ "goal": "迁移方案跟实际一致：批准时定的 66 条都查得到现在怎样，依据点得开，写错的改掉",
+ "out_of_scope": "只改 data/plan/replace-negentropy.md、data/plan/replace-negentropy-附件.md、data/videos/README.md；踩到新坑才另外登记 docs/.agents/issue.md。不改脚本、技能和说明，不新建第三份方案，不动封旧仓、删旧库那件的结论",
+ "check": "python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/plan-align/check.py /Users/cm.huang/.orca/bots/attention/data/drafts/plan-align/facts.md",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/plan-align/check.py": "ff145284515703a46833a4e38b9828115534d3c481290e9a85cc9c17f2d57b3a",
+  "/Users/cm.huang/.orca/bots/attention/data/drafts/plan-align/facts.md": "da2b325010fb135ad55665d54b3736f9c5ecee0bff9de9f7d92774b8032a93cf",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/plan-align/report.md": "5830d072889ed88f42cef0194f5ddc9fedeabd4dc796c9a8b4d33e925a9cbbfa"
+ },
+ "rounds": 4,
+ "usd": 40.0,
+ "until": null,
+ "created": "2026-12-29T12:12:30",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ]
+}

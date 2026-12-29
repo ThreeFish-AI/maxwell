@@ -1,0 +1,16 @@
+{
+  "score": 93,
+  "goal_met": true,
+  "evidence": "docs/diagrams/maxwell--framework/maxwell--framework.json:142、167、174 的名字和图腾与 names.json、一核五翼图一致；深浅两张整体架构图打开看过，五个系部、本我·调度核心、护道人·评审、听潮亭·简报都写全，没看到字截断或线压字；finalize-summary.json 的 sha256 和字节数与图源、html 实物一致。README.md:19 交代了五种熵增和图里五个词按顺序对应，README.md:19、docs/concepts/framework.md:36、skills/action/references/worker.md 的对照表对 worker 叫名说法一致。旧叫法 git grep 只剩 docs/reference/wiki/deployment.md:7、ops.md:7 两处指读者的「工程师」和 data/brief/runs/daily/2026-12-25.md:85 一条外部新闻标题里的「工位」。触发题记录 data/evals/triggers/2026-12-29-191750.json 18/18、191821.json 21/21。本轮两个提交没改技能。check.log 只有逐项「过」，没带命令输出，以上是另外核的。",
+  "cause": "无，目标达到。只剩整体架构图定时对话框的一处读法问题。",
+  "lesson": "图里把一行并列内容拆成两行时，重读一遍读者会把下面那行算到谁头上。",
+  "issues": [
+    {
+      "where": "docs/diagrams/maxwell--framework/maxwell--framework.json:167-168",
+      "what": "「听潮亭简报（daily-brief）、每周例行」本来是并列的两段对话，这一轮拆成 sublabel 加 tag 后，「每周例行」单独一行绿字，容易读成听潮亭·简报是每周跑的。",
+      "why": "PNG 里这个框是「定时的固定对话 / 🌊 听潮亭 · 简报（daily-brief） / 每周例行」，同图本我框、护道人框的绿字行都是在说本框本身；而 README.md:118 写的是简报工作日早上跑、每周例行另指一段对话。",
+      "fix": "tag 改成「另一段：每周例行」，docs/assets/mermaid/maxwell/maxwell--framework.mmd:19 一起改，重出图。",
+      "must": false
+    }
+  ]
+}

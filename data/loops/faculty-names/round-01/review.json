@@ -1,0 +1,58 @@
+{
+  "score": 92,
+  "goal_met": true,
+  "evidence": "对照 names.json：README.md:13-32、docs/concepts/framework.md:36-51、六份 SKILL.md 标题和首行、worker.md:41-49、两张图深浅四张 PNG，名字、图腾、对抗目标、核心职责、五种熵增没有写错或写串，只有下面列的缩写。旧叫法自搜（排除原始记录目录）：现行规矩和说明里只剩 docs/reference/wiki/deployment.md:7、ops.md:7 两处指读者的「工程师」。叫名字触发：data/evals/triggers/2026-12-29-191750.json 18/18，191821.json 21/21。两张图 finalize 回执四门 pass，图源和 HTML 的 sha256 与现文件一致。SOUL.md、技能、角色卡只增了名字和说明，原规矩没改意思。data/plan 两份里旧仓「已定不动」前后一致，gh run list 数到旧仓 4 个定时工作流，对得上。没核的：「那件事项已经关掉」没去 Orca 查，两份 HTML 没逐行看。",
+  "cause": "目标达到，没有会让主人或 worker 得出错结论的问题。",
+  "lesson": "图里的框文字和说明表也按底稿写全「图腾 名 · 名」，别为框宽或表宽缩写。",
+  "issues": [
+    {
+      "where": "docs/assets/mermaid/maxwell/maxwell--framework.mmd:19；docs/diagrams/maxwell--framework/maxwell--framework.json:167",
+      "what": "整体架构图写的是「听潮亭简报」，少了 🌊 和「·」。",
+      "why": "names.json 里是「🌊 听潮亭 · 简报」，同一张图的系部和护道人都带图腾、写全名，深浅两张 PNG 上看得到。",
+      "fix": "改成「🌊 听潮亭 · 简报（daily-brief）、每周例行」，放不下就折两行；重跑 finalize 并重导 PNG。",
+      "must": false
+    },
+    {
+      "where": "docs/assets/mermaid/maxwell/maxwell--framework.mmd:18",
+      "what": "整体架构图主会话框写「🔮 主会话 · 本我」，套了名字的格式，跟一核五翼图和底稿的「本我 · 调度核心」不一样。",
+      "why": "names.json core.name 是「本我 · 调度核心」，「主会话」是解释它是谁的字段。",
+      "fix": "框标题写「🔮 本我 · 调度核心」，下一行写「主会话，跟你说话的窗口」。",
+      "must": false
+    },
+    {
+      "where": "README.md:42-46",
+      "what": "六个技能表的「角色」列只写「慧眼」「本心」这样的半截名、不带图腾，同一列最后一行却是「🌊 听潮亭 · 简报」。",
+      "why": "同页 28-32 行的系部表写全名，一列里两种写法。",
+      "fix": "写全「👁️ 慧眼 · 感知」等。",
+      "must": false
+    },
+    {
+      "where": "README.md:13-19",
+      "what": "五种熵增叫「金鱼记忆、浅尝辄止、纸上谈兵、晦涩难懂」，下面图表里叫「遗忘、肤浅、虚谈、晦涩」，没说怎么对应。",
+      "why": "两套词都是主人给的，新读者只能靠顺序猜。",
+      "fix": "主人的原句不动，在 19 行加半句「下面的图和表按同样顺序对应」。",
+      "must": false
+    },
+    {
+      "where": "README.md:19",
+      "what": "「会话是家目录这个本体的化身，做完就散」，固定对话和主会话并不是做完就散。",
+      "why": "framework.md:26 写「固定的对话也是化身，每次开工照样从本体重新加载」；底稿写的是「会话散了不丢东西」。",
+      "fix": "改成「散了不丢东西，东西都在家目录」。",
+      "must": false
+    },
+    {
+      "where": "README.md:19；docs/concepts/framework.md:36",
+      "what": "两页没有一句直说「worker 拿了哪个主技能，这一件就按哪个系部叫它」。",
+      "why": "这层关系只在派活模板 worker.md:55 写明，新读者看图上从本我向五个系部「派活」，要自己推出系部不是五个固定的 worker。",
+      "fix": "在 framework.md:36 末尾补一句：worker 拿了哪个主技能，这一件就按那个系部叫它。",
+      "must": false
+    },
+    {
+      "where": "docs/concepts/framework.md:91",
+      "what": "「对应上面表里的三条」紧挨着的表现在是「前身 / 现在」四行，里面没有流水线。（这句原来就有）",
+      "why": "实际指的是 70-76 行「三条常用流水线」那张表。",
+      "fix": "改成「对应上面『三条常用流水线』那张表」。",
+      "must": false
+    }
+  ]
+}
