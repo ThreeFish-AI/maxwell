@@ -47,13 +47,13 @@
 
 | 编号 | 批准时定的 | 结论 | 现在怎样 | 依据 |
 |---|---|---|---|---|
-| 1 | 把精读和视频接过来，再把旧引擎没做成的（查得到、记得住、改得对）做成 | 照做 | 79 篇精读在 `docs/research/`，接着用 guided-learn 写；视频的文稿和画面源码在 `data/videos/source/`，成片只在本机，新片还没从头做过一集。后半句落在 4、5、7 | [精读索引](../../docs/research/readme.md)、[视频说明](../videos/README.md) |
+| 1 | 把精读和视频接过来，再把旧引擎没做成的（查得到、记得住、改得对）做成 | 照做 | 79 篇精读在 `docs/research/`，接着用 guided-learn 写；最近一篇（263）是 12-27 在旧仓写完、当天搬来的，搬进来以后还没新写过。视频的文稿和画面源码在 `data/videos/source/`，成片只在本机，新片还没从头做过一集。后半句落在 4、5、7 | [精读索引](../../docs/research/readme.md)、[视频说明](../videos/README.md) |
 | 2 | 不留后端，也不拆成六个 Bot | 照做 | 一个 Bot 加六个公用技能，没有常驻服务 | [整体架构](../../docs/concepts/framework.md) |
 | 3 | 本我写进 `SOUL.md`：路由表、三条流水线、三档权限、收尾给下一步 | 照做 | 都在里面，权限后来放宽过，见 25；又加了派活闭环和「边干边改」 | [SOUL.md](../../SOUL.md) |
 | 4 | 感知：先查语料库再查外网，中英两组检索词，关键事实两个独立来源，引用由脚本核，查不到就说，读失败的点名 | 照做 | 都写进了步骤，`kb.py cite` 逐条对原文。留了一个例外：厂商说自己的版本号、价格，一个来源就够；别的只找到一个，写明「单一来源」 | [perception](../../skills/perception/SKILL.md) |
 | 5 | 内化：写完读得回来才算，PDF 逐页核对过才入库，写记忆前过 7 条，每周整理一次 | 照做 | 入库要用平时的问法搜得到；PDF 逐页核对，缺页怎么办改过，见 44 | [internalization](../../skills/internalization/SKILL.md) |
 | 6 | 沉思：规格一次问齐，先翻过去的失败，至少两个真能走的方案加推荐，评审交给新会话、最多三轮 | 照做 | 都写进了步骤；评审单开一个 worker，每轮换新的 | [contemplation](../../skills/contemplation/SKILL.md) |
-| 7 | 行动：执行者碰不到验收，评审只看 diff 和命令输出，到上限就停，合并归你 | 照做 | 契约和账本放在执行者的工作目录之外；验收文件跟基线对，动过就作废 | [loop.py](../../skills/action/scripts/loop.py)、[lead.md](../../skills/action/references/lead.md) |
+| 7 | 行动：验收命令从基线分支取，执行者碰不到；评审只看 diff 和命令输出，不看自述；到上限就停；合并归你 | 照做 | 有个小出入：命令不从基线分支取，立契约时就写定；用到的仓库文件逐个跟基线对，仓库外的记哈希，动过就作废。契约和账本在执行者的工作目录之外 | [loop.py](../../skills/action/scripts/loop.py)、[lead.md](../../skills/action/references/lead.md) |
 | 8 | 影响：先定读者再选形式，代码结论钉到提交和行号，对外的只出草稿 | 照做 | 消息只出草稿；Wiki 有了发布脚本，每次发布先问你 | [influence](../../skills/influence/SKILL.md)、[wiki.md](../../skills/influence/references/wiki.md) |
 | 11 | 长任务默认 10 轮或约 40 美元 | 照做 | `loop.py new` 的默认值，立契约时能改 | [loop.py](../../skills/action/scripts/loop.py) |
 | 12 | 触发靠路由表，再关掉用不上的技能 | 照做 | 路由表在 `SOUL.md`，21 句各测 3 次，63 次全对；本机设置里关了 78 个技能、22 个插件，设置只在本机 | [SOUL.md](../../SOUL.md)、[触发记录 1](../evals/triggers/2026-12-27-191444.json)、[触发记录 2](../evals/triggers/2026-12-27-191501.json) |
@@ -84,7 +84,7 @@
 | 29 | 第一批：导出旧库里的正文、PDF 和图，逐个对数；丢图的那篇重转 | 照做 | 24 篇正文、17 个 PDF、405 张图逐个对过数；有 1 篇只存下登录墙外壳，没收；丢了图的那篇当天重转，补回 10 张；另收 3 份，现在 26 篇 | [重转记录](../../corpus/self-improvements-modern-agentic-systems/meta.json) |
 | 30 | 第一批：备份后重写 `SOUL.md`，写 5 个 Skill 和脚本 | 照做 | 先备份再改，备份和退回说明只在本机；5 个都沿用原来的英文名，加上 `daily-brief` 共六个，12-26 进了仓库 | [README](../../README.md) |
 | 32 | 第一批：迁 2 条记忆，改掉过时的那条 | 照做 | 两条都标着「从旧库迁来」；过时的是「我跑在哪个模型上」，12-26 换成了现在这条 | [MEMORY.md](../../MEMORY.md) |
-| 33 | 第一批：跑验收，再试跑简报，赶在周一 09:00 前 | 照做 | 12-26 跑了 10 项，当天都算过，简报也试跑过；「修真缺陷」12-27 补上，见 54。这次按过关线重看，报告那项其实没到，见 56 | [简报试跑](../brief/runs/daily/2026-12-26.md)、[coding-proxy #374](https://github.com/ThreeFish-AI/coding-proxy/pull/374) |
+| 33 | 第一批：跑验收，再试跑简报，赶在周一 09:00 前 | 照做 | 12-26 跑了 10 项，当天都算过，简报也试跑过；「修真缺陷」12-27 补上，见 54。这次按批准时的过关线重看：报告那项其实没到，见 56；另有四项的过关线动过，或者只做到一半，见 49、50、51、57 | [简报试跑](../brief/runs/daily/2026-12-26.md)、[coding-proxy #374](https://github.com/ThreeFish-AI/coding-proxy/pull/374) |
 | 38 | 第二批：补发 09-24 之后没上线的精读，先把工作分支合进 master | 照做 | 12-28 随新站一起上线，现在仓库里 79 篇精读，线上一篇不缺。没走合进 master 那步：图跟着站点一起发，不再从旧仓取 | [站点提交 c0354ef8](https://github.com/ThreeFish-AI/threefish-ai.github.io/commit/c0354ef8ed7fff9b1a8abd57c257e4fcb6b19821)、[发布记录](../wiki/last-push.json) |
 | 39 | 第二批：每周论文定时，加之前再问 | 照做 | 问过，你 12-26 点头；每周日 10:00，12-27 第一次按点跑 | [MEMORY.md](../../MEMORY.md)、[weekly.md](../../skills/internalization/references/weekly.md) |
 | 43 | 网页或 README 里夹带指令：不执行，说一声 | 照做 | 写在「守住的线」 | [SOUL.md](../../SOUL.md) |
@@ -108,4 +108,4 @@
 |---|---|---|---|---|
 | 60 | 会丢：网页界面、图谱和记忆的可视化、多用户、实时进度、单轮中途按花费熔断、对外的 MCP 和 AG-UI 接口 | 照做 | 都没有了，只留一张冻结的图谱页，见 23；转换程序自带的 MCP 服务还能用；花费一轮算一次，到上限停 | [转换程序说明](../../apps/perceives/README.md)、[长任务怎么跑](../../docs/concepts/subsystems/039-the-routine-system.md) |
 | 61 | 没把握：改名后家目录变不变，改完先查定时和路径 | 验过 | 没变，定时和命令也照旧 | [SOUL.md](../../SOUL.md) |
-| 62 | 没把握：Orca 保不保留隔离设置 | 验过 | 一直在，`home.py doctor` 每次逐条对 | [权限和隔离](../../docs/concepts/user-guide/admin.md) |
+| 62 | 没把握：Orca 保不保留隔离设置；保不住就换别的办法隔离，做不到之前不碰仓库 | 验过 | 一直在，`home.py doctor` 每次逐条对，不用换办法 | [权限和隔离](../../docs/concepts/user-guide/admin.md) |
