@@ -52,7 +52,7 @@
 - **大范围查资料**：只读，交 1,000 到 2,000 token 的摘要。
 - **评审**：评的不能是写的那个。只读，限时 15 分钟，只看这一轮的改动。
 
-**技能自带的检验例外**：`guided-learn` 的外行读者、`preening-substrate` 的核验、`review-once`、`rsi` 要派的子代理，留在干活那个 worker 的会话里跑；PR 的评审照旧单开 worker。
+**技能自带的检验例外**：`guided-learn` 的外行读者、`preening-substrate` 的核验、`vibe-video` 的双重校验和成文评审、`review-once`、`rsi` 要派的子代理，留在干活那个 worker 的会话里跑；PR 的评审照旧单开 worker。
 
 没有前后依赖的几件同时开，不排队。
 
