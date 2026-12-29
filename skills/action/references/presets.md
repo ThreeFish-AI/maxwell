@@ -92,7 +92,7 @@ exit $bad
 
 ## 结构熵减
 
-主人说「梳理一下」「清掉死代码」「拆开这个大文件」。方法在 `preening-substrate`，worker 加载它；它要的独立盲审由评审来做，说明里写明别另派。契约只管验收。没点名的先审全仓：分头找，换没参与找的 worker 逐条反驳（开法见 [worker.md](worker.md)），活下来的分批，主人点头一批立一份契约。样板：`<家>/data/evals/tasks/repo-audit/report.md`。
+主人说「梳理一下」「清掉死代码」「拆开这个大文件」。方法在 `preening-substrate`，worker 加载它；它自带的核验（Verifier 子代理）留在干活那个 worker 的会话里跑，PR 的评审照旧单开 worker。契约只管验收。没点名的先审全仓：分头找，换没参与找的 worker 逐条反驳（开法见 [worker.md](worker.md)），活下来的分批，主人点头一批立一份契约。样板：`<家>/data/evals/tasks/repo-audit/report.md`。
 
 - **目标**：点名的符号删掉，或 `<大文件>` 拆到多少行以内，外部行为不变。删一类东西就写「这一类剩 0 个」：12-26 清 coding-proxy 只查点名的，漏了 9 处照样绿。
 - **不做**：不改行为，路上发现的缺陷单开一件。
