@@ -1,0 +1,29 @@
+%% source: README.md 为什么要有它、docs/concepts/framework.md 角色对照
+%% slug: maxwell/maxwell--faculties
+%% type: architecture
+%% derived: docs/assets/architecture/maxwell/maxwell--faculties.html
+%% 副标题：名字和分工沿用一核五翼，做法换了：技能公用，一件活由一个 worker 拿一个主技能做到底
+flowchart TB
+    subgraph engine["Maxwell 熵减引擎"]
+        core["🔮 Maxwell<br/>本我 · 调度核心（主会话）<br/>正交分解"]
+        p["👁️ 慧眼 · 感知<br/>perception"]
+        i["💎 本心 · 内化<br/>internalization"]
+        c["🧠 元神 · 坐照<br/>contemplation"]
+        a["✋ 妙手 · 知行<br/>action"]
+        v["🗣️ 喉舌 · 影响<br/>influence"]
+    end
+    overload["信息过载<br/>噪音淹没信号"]
+    forgetting["遗忘<br/>知识碎片化"]
+    shallow["肤浅<br/>表层响应"]
+    talk["虚谈<br/>认知-行动断裂"]
+    opaque["晦涩<br/>价值传递失真"]
+    core -->|"派活"| p
+    core -->|"派活"| i
+    core -->|"派活"| c
+    core -->|"派活"| a
+    core -->|"派活"| v
+    p -->|"对抗"| overload
+    i -->|"对抗"| forgetting
+    c -->|"对抗"| shallow
+    a -->|"对抗"| talk
+    v -->|"对抗"| opaque
