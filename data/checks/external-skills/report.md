@@ -102,8 +102,8 @@ uv run --no-project --with edge-tts --with mutagen <vibe-tts 的克隆>/scripts/
 |---|---|
 | `python3 -I skills/_evals/test_scripts.py Home` | 最后一次改动之后 14 项通过 |
 | `python3 -I skills/_evals/test_scripts.py Place` | 通过 |
-| `python3 -I -X cpu_count=5 skills/_evals/run.py`，全套，同时 5 个进程 | 第一遍 646 项、1 项没过、507 秒，没过的是 `Place.test_家目录外只碰说好的几处`；改掉以后第二遍 646 项全过、599 秒。跳过 2 项，是 `Older` 那两条，要家目录的同步仓库才跑得了 |
-| `python3 -B skills/influence/scripts/public_check.py` 扫改过的 14 个文件 | 报「扫了 20 份，没有命中」；mp3 扫不了（音视频），所以退出码 1 |
+| `python3 -I -X cpu_count=5 skills/_evals/run.py`，全套，同时 5 个进程 | 第一遍 646 项、1 项没过、507 秒，没过的是 `Place.test_家目录外只碰说好的几处`；改掉以后第二遍 646 项全过、599 秒；证据和这份报告提交以后，在 `e2ec73e` 上第三遍 646 项全过、884 秒。跳过 2 项，是 `Older` 那两条，要家目录的同步仓库才跑得了 |
+| `python3 -B skills/influence/scripts/public_check.py` 扫改过的 14 个文件 | 报「扫了 20 份，没有命中」；推送前按 Git 模式对 `origin/main` 再扫，报「扫了 26 份，没有命中」。两遍都只有 mp3 扫不了（音视频），所以退出码 1 |
 | `git grep -n -i sonnet` | 规矩里只剩 `skills/action/scripts/loop.py` 的价目表和 `skills/_evals/test_scripts.py` 测署名的夹具；其余见下一节 |
 
 本地跑全套用了 `-X cpu_count=5`，是为了同时不超过四五个进程，CI 用的是 6。
