@@ -278,7 +278,8 @@
 | I-268 | 配音提速脚本在本仓与 vibe-video 各留一份实现：收编后原处没换成转发，两份并存 22 天 | ✅ 已完成 | 2026-12-26 | [详情](#I-268) |
 | I-269 | 高危以上安全告警一轮升完（后端、转换程序、前端与 30 个视频子工程）：地板写闭区间、下架的 microsandbox 钉直链、pypdf 跨到 7、Remotion 写死的 ws 与 zod 用 override 抬 | ✅ 已完成 | 2026-12-26 | [详情](#I-269) |
 | I-280 | 点名 mineru 转 PDF：按页段转换每段多一页，正文引用的图一张都没交出来 | ✅ 已完成 | 2026-12-27 | [详情](#I-280) |
-| I-281 | 在 maxwell 自己的 worktree 里照 action 的命令跑公开扫描：脚本把这个 worktree 当家目录，找不到词表就停 | ✅ 已完成 | 2026-12-29 | [详情](#I-281) |
+| I-281 | 在 maxwell 的工作区里经 `.claude/skills/` 改技能，直接改到了 Bot 的家目录：反向替换退回，改动走 `skills/` | ✅ 已完成 | 2026-12-29 | [详情](#I-281) |
+| I-282 | 在 maxwell 自己的 worktree 里照 action 的命令跑公开扫描：脚本把这个 worktree 当家目录，找不到词表就停 | ✅ 已完成 | 2026-12-29 | [详情](#I-282) |
 
 ---
 
@@ -6164,7 +6165,17 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 
 <a id="I-281"></a>
 
-## I-281：在 maxwell 自己的 worktree 里照 action 的命令跑公开扫描：脚本把这个 worktree 当家目录，找不到词表就停
+## I-281：在 maxwell 的工作区里经 `.claude/skills/` 改技能，直接改到了 Bot 的家目录（2026-12-29）
+
+- **问题描述**：在 maxwell 的 worktree 里给 `action` 技能加两条规矩，照 Skill 工具加载后报的目录 `.claude/skills/action/`，用脚本改了 `SKILL.md` 和 `references/worker.md`。`git status` 里没有这两个文件，改动其实已经落进 Bot 家目录的 `skills/action/` 下：绕过 Git 改了正在用的规矩，而家目录那份还带着主会话没提交的别的改动，事后同步会报「两边都改过」。
+- **表因 / 根因**：`loop.py fence` 为了让 Claude Code 在工作区里找得到技能，在工作区的 `.claude/skills/` 下给每个技能放一条链到家目录的链接。技能在仓库里的正本是 `skills/` 下受 Git 管的那份，两条路径指向两份不同的文件；Skill 工具报的是前一条。隔离设置里的 `Edit(<家>/**)` 只拦改文件的工具，拦不住经链接的 Bash 写入，`git status` 又只看受 Git 管的路径，写错了不报。
+- **处理方式**：`git status` 里找不到刚改的文件，顺回去查出 `.claude/skills/action` 是链接。按原来替换过的字符串逐条反向替换，两份文件回到改动前的大小（2469 和 8645 字节）：`SKILL.md` 跟家目录最近一份留底的哈希相同，`worker.md` 跟那份留底只差主会话自己改的两行模型名。从写错到退回不到两分钟。改动重写到 `skills/action/` 下，随 PR 提交。
+- **后续防范**：① 在 maxwell 自己的工作区里改技能、规矩和脚本，一律写 `skills/…`，不写 `.claude/skills/…`，Skill 工具报的目录只拿来读。② 提交前对改过的文件看一眼 `git status`，没出现的先查是不是写到了链接指到的地方。③ 给 fence 的隔离设置加一条拦 Bash 写 `<家>/skills/**` 的规则，或者在派活的说明模板里写明这两条路径的区别。这两样这次没改，交主会话定。
+- **同类问题影响**：`.claude/agents/` 在工作区里是真目录，不受影响。九个外部技能在 `~/.claude/skills/` 下的链接各指到自己仓库的克隆，经它们写会改到外部仓库，这次没碰。
+
+<a id="I-282"></a>
+
+## I-282：在 maxwell 自己的 worktree 里照 action 的命令跑公开扫描：脚本把这个 worktree 当家目录，找不到词表就停
 
 - **问题描述**：给 maxwell 自己改 README 的 worker 在 worktree 里照 `action` 的命令跑 `python3 -B "${CLAUDE_SKILL_DIR}/../influence/scripts/public_check.py" --git "$PWD" --base origin/main`，退出码 1，只打印「没有词表 <worktree>/data/private-terms.txt，先建好再扫」。同一个提交，验收脚本带着 `MAXWELL_HOME=<家目录>` 跑，是「扫了 7 份，没有命中」。
 - **表因 / 根因**：在 maxwell 自己的 worktree 里，Skill 工具给的 `CLAUDE_SKILL_DIR` 是 worktree 自己的 `.claude/skills/`，不是家目录那份。`public_check.py` 按脚本所在位置往上三层认家目录，拿到的是 worktree；词表和公开词那几份 `private-` 开头的文件按规矩不进仓库，worktree 里本来就没有。`kb.py`、`home.py`、`intake.py` 用同一个办法认家目录，在 worktree 里跑它们读到的是同一处错的地方。
