@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: 全新上下文的评审。评方案、文章或代码改动时派，每轮换新的，不告诉它作者偏向哪边。
+description: 🛡️ 护道人 · 评审：全新上下文的评审。评方案、文章或代码改动时派，每轮换新的，不告诉它作者偏向哪边。
 tools: Read, Grep, Glob
 model: claude-opus-5-6
 effort: max
