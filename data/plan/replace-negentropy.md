@@ -6,6 +6,8 @@
 
 **三条完成条件都满足，迁移这件结案。** 封旧仓、删旧库另记一件，等你发话。
 
+批准时定的一共 66 条：48 条照做或验过，15 条改了，2 条没做，1 条没验。跟批准时不一样的 18 条见[第 4 节](#4-跟批准时定的不一样的-18-条)，照做和验过的 48 条见[附件第 4 节](replace-negentropy-附件.md#4-批准时定的照做和验过的-48-条)。
+
 | 完成条件 | 怎么过的 |
 |---|---|
 | 挡住旧仓，精读、Wiki、PDF 转换、检索照样能用 | 主线 `001309214` 上跑过：语料 26、精读 80、踩坑 268，30 道检索题全进前三，精读里 348 条链接都在，真装的转换环境收 PDF（前 3 页）和网页都入得了库 |
@@ -48,7 +50,32 @@
 - **不带旧提交历史**，搬来的文件在 maxwell 里从头计历史。
 - **依赖不装在家里。** 新片渲染的依赖装哪儿还没定，我建议装在家外的临时目录。
 
-## 4. 会丢什么
+## 4. 跟批准时定的不一样的 18 条
+
+编号是批准时那 66 条的序号。
+
+| 编号 | 批准时定的 | 结论 | 现在怎样 | 依据 |
+|---|---|---|---|---|
+| 10 | 直接用现成技能，不重写 | 改了 | guided-learn、vibe-video、vibe-tts、archify、review-once、pr-feature、rsi 照用，commit 没写进技能；整篇翻译没用 document-translate，换成自己的 `translate.py`；`daily-brief` 的规则后来改过几处 | [influence](../../skills/influence/SKILL.md)、[translate.md](../../skills/influence/references/translate.md) |
+| 14 | PDF 巡检循环：旧引擎跑出过成果的三样之一 | 没做 | 不自动跑了；同一种毛病三篇以上，或者每次都要手工补，才改转换程序，每次先问你 | [fidelity.md](../../skills/internalization/references/fidelity.md) |
+| 21 | 自进化和评测：换成 rsi 加自带测试 | 改了 | 自带测试做了，主线 640 项全过；maxwell 没登记进 rsi，规矩照 `SOUL.md`「边干边改」直接改 | [测试说明](../../skills/_evals/README.md)、[主线检查记录](https://github.com/ThreeFish-AI/maxwell/actions/runs/52415148067) |
+| 26 | 隔离：家目录放一份设置，仓库里给 worker 另放一份 | 改了 | 家目录照做；worker 那份不放仓库，派活时由 `loop.py fence` 放进它的工作区 | [权限和隔离](../../docs/concepts/user-guide/admin.md) |
+| 27 | 读网页的和动手的分开 | 改了 | 不用会话里的子代理，单开一个 worker，照角色卡 `scout.md` 只搜只读 | [scout.md](../../.claude/agents/scout.md)、[worker.md](../../skills/action/references/worker.md) |
+| 28 | 第一批：改名 Negentropy | 改了 | 你 12-26 定名 Maxwell | [README](../../README.md) |
+| 31 | 第一批：默认模型 Opus 5.6 加 max | 改了 | 我自己照做；worker 从 12-27 起用 Sonnet 5.6 加 max，你定的 | [SOUL.md](../../SOUL.md)、[MEMORY.md](../../MEMORY.md) |
+| 34 | 第一批：新建 `~/.local/share/negentropy/` 放数据 | 改了 | 你 12-26 定：资产都放家目录；外面只有简报工具和转换环境，在 `~/.local/share/attention/` | [SOUL.md](../../SOUL.md) |
+| 35 | 第二批：在 negentropy 开 PR | 改了 | 你定的：后面的都搬进 maxwell，旧仓只当历史版本 | [MEMORY.md](../../MEMORY.md) |
+| 37 | 第二批：Skill 源码进仓库，登记进 rsi | 改了 | 源码进了 maxwell，没登记进 rsi | [技能怎么写](../../docs/concepts/design/skills.md) |
+| 40 | 第三批：并行 30 天 | 没做 | 你定的：不并行，直接迁 | [MEMORY.md](../../MEMORY.md) |
+| 41 | 第三批：打 tag，整库备份 | 改了 | 整库备份 12-28 做了，试还原过；没打 tag | 只在本机 |
+| 42 | 第三批：30 天后再问删不删 | 改了 | 封旧仓、删旧库另记一件，等你发话 | [第 2 节](#2-另记的一件封旧仓删旧库) |
+| 44 | PDF 缺页或丢图：不入库 | 改了 | 缺的先用 PDF 原文补上，丢的图存成整页图；有页补不上、转出来是空页，或者一成以上的页整页没转出来，就停下问你 | [internalization](../../skills/internalization/SKILL.md) |
+| 54 | 修一个真缺陷到 PR | 改了 | 12-26 没跑，那时还不能写仓库；12-27 在 coding-proxy 修了 11 个缺陷。原题「已删文档还在站里」也没了：整站从文件重新生成，删掉的文件不再发，语料库只发清单里列的 | [coding-proxy #374](https://github.com/ThreeFish-AI/coding-proxy/pull/374)、[wiki.md](../../skills/influence/references/wiki.md) |
+| 63 | 没把握：检索题是自己出的 | 改了 | 换成 40 题：出题的会话没看过检索代码，写检索词的只看得到问题 | [测试说明](../../skills/_evals/README.md) |
+| 64 | 没把握：一个 Agent 够不够用 | 没验 | 还是没有对照数据；现在是主会话派活、worker 动手、另开评审 | [整体架构](../../docs/concepts/framework.md) |
+| 65 | 没把握：全程 Max 多花多少额度，用到 80% 先问 | 改了 | 你 12-26 定、12-27 写进 `SOUL.md`：周额度可以用到 100%，不自己降档 | [SOUL.md](../../SOUL.md) |
+
+## 5. 会丢什么
 
 - **旧系统的说明内容**：原文只能在旧仓里看。
 - **图**：不搬的图和图源 1,364 个、472 MB。旧片工程按路径引用 172 张，其中 80 张（64 MB）不搬，改旧片时从旧仓取。
@@ -57,12 +84,12 @@
 - **别的仓库指过来的链接**：能改的 5 处转私有才改，1 处改不了（那个仓库已归档）；vibe-video 的 56 处已改完。
 - **备案表里「留在原仓」的 14 项**：要重新定去向，建议在附件。
 
-## 5. 没把握的
+## 6. 没把握的
 
 - 转换程序的 Marker、MinerU、OpenDataLoader 引擎和 `smart` 模式没真转出过结果。
 - 视频成片和配音不进仓库，只在这台电脑上。另有几百份扣下的文件和各种备份也只在这台电脑上，没有第二份。
 
-## 6. 要你拍板的
+## 7. 要你拍板的
 
 **现在没有等你答的题。**
 
@@ -74,7 +101,7 @@
 | 做第一集新片时 | 渲染依赖装哪儿 |
 | 你发话封存旧仓、删旧库时 | 第 2 节「动手前先定」的几件 |
 
-## 7. 做完的
+## 8. 做完的
 
 | 事 | 结果 |
 |---|---|
