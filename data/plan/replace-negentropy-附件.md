@@ -2,11 +2,11 @@
 
 正文在 [replace-negentropy.md](replace-negentropy.md)。旧仓事实钉在 `feature/1.x.x` 的 `291b2f864`。
 
-## 1. 备案表里「留在原仓」的 14 项，重新定去向
+## 1. 备案表里「留在原仓」的 14 项，现在怎样
 
-旧仓一封，「照旧用」就不成立了。下面是建议和现状。
+旧仓**你 12-29 定**不动，留着参考和回顾。下面是搬过来和没搬的现状。
 
-| 能力 | 建议去向 | 要做什么 |
+| 能力 | 去向 | 要做什么 |
 |---|---|---|
 | PDF 转 Markdown | 搬到 `apps/perceives/` | 已做完 |
 | Wiki 网站 | 搬到 `apps/wiki/` | 已做完 |
@@ -14,7 +14,7 @@
 | 转换服务和开发包 | 随转换程序搬 | 已做完 |
 | 30 集视频的内容工程 | 已在 `data/videos/source/` | 已做完 |
 | 章节到分集的信源地图 | 已在 `data/videos/source/source-map/` | 已做完 |
-| 真人实拍项目 | 已在 `data/videos/source/live/` | 接不接着做，封存前问你 |
+| 真人实拍项目 | 已在 `data/videos/source/live/` | 接着做时再定 |
 | 架构图截静图和动图 | 脚本随文章搬到 `docs/.agents/` | 已带 |
 | 仓库卫生检查 | 接在精读验收 `skills/internalization/scripts/reading_check.py` 里，不再调旧仓 | 已做完（[#11](https://github.com/ThreeFish-AI/maxwell/pull/11)） |
 | 转换程序的自动检查和发版 | 只搬自动测试，另外 3 个工作流不搬；不往 PyPI 发新版，从 maxwell 装 | 已做完（[#14](https://github.com/ThreeFish-AI/maxwell/pull/14)） |
@@ -28,10 +28,10 @@
 | 仓库 | 处 |
 |---|---|
 | vibe-video | 56，改完并合了（[#132](https://github.com/ThreeFish-AI/vibe-video/pull/132)） |
-| threefish-ai | 3，转私有才改 |
-| coding-proxy | 1，转私有才改 |
+| threefish-ai | 3，旧仓不转私有，不用改 |
+| coding-proxy | 1，旧仓不转私有，不用改 |
 | preening-substrate | 1，仓库已归档，改不了 |
-| skills | 1，转私有才改 |
+| skills | 1，旧仓不转私有，不用改 |
 
 其余 13 个公开非 fork 仓库是 0（maxwell、站点仓库没算进去）。
 
@@ -50,11 +50,11 @@
 | 1 | 把精读和视频接过来，再把旧引擎没做成的（查得到、记得住、改得对）做成 | 照做 | 79 篇精读在 `docs/research/`，接着用 guided-learn 写；最近一篇（263）是 12-27 在旧仓写完、当天搬来的，搬进来以后还没新写过。视频的文稿和画面源码在 `data/videos/source/`，成片只在本机，新片还没从头做过一集。后半句落在 4、5、7 | [精读索引](../../docs/research/readme.md)、[视频说明](../videos/README.md) |
 | 2 | 不留后端，也不拆成六个 Bot | 照做 | 一个 Bot 加六个公用技能，没有常驻服务 | [整体架构](../../docs/concepts/framework.md) |
 | 3 | 本我写进 `SOUL.md`：路由表、三条流水线、三档权限、收尾给下一步 | 照做 | 都在里面，权限后来放宽过，见 25；又加了派活闭环和「边干边改」 | [SOUL.md](../../SOUL.md) |
-| 4 | 感知：先查语料库再查外网，中英两组检索词，关键事实两个独立来源，引用由脚本核，查不到就说，读失败的点名 | 照做 | 都写进了步骤，`kb.py cite` 逐条对原文。留了一个例外：厂商说自己的版本号、价格，一个来源就够；别的只找到一个，写明「单一来源」 | [perception](../../skills/perception/SKILL.md) |
-| 5 | 内化：写完读得回来才算，PDF 逐页核对过才入库，写记忆前过 7 条，每周整理一次 | 照做 | 入库要用平时的问法搜得到；PDF 逐页核对，缺页怎么办改过，见 44 | [internalization](../../skills/internalization/SKILL.md) |
-| 6 | 沉思：规格一次问齐，先翻过去的失败，至少两个真能走的方案加推荐，评审交给新会话、最多三轮 | 照做 | 都写进了步骤；评审单开一个 worker，每轮换新的 | [contemplation](../../skills/contemplation/SKILL.md) |
-| 7 | 行动：验收命令从基线分支取，执行者碰不到；评审只看 diff 和命令输出，不看自述；到上限就停；合并归你 | 照做 | 有个小出入：命令不从基线分支取，立契约时就写定；用到的仓库文件逐个跟基线对，仓库外的记哈希，动过就作废。契约和账本在执行者的工作目录之外 | [loop.py](../../skills/action/scripts/loop.py)、[lead.md](../../skills/action/references/lead.md) |
-| 8 | 影响：先定读者再选形式，代码结论钉到提交和行号，对外的只出草稿 | 照做 | 消息只出草稿；Wiki 有了发布脚本，每次发布先问你 | [influence](../../skills/influence/SKILL.md)、[wiki.md](../../skills/influence/references/wiki.md) |
+| 4 | 👁️ 慧眼 · 感知：先查语料库再查外网，中英两组检索词，关键事实两个独立来源，引用由脚本核，查不到就说，读失败的点名 | 照做 | 都写进了步骤，`kb.py cite` 逐条对原文。留了一个例外：厂商说自己的版本号、价格，一个来源就够；别的只找到一个，写明「单一来源」 | [perception](../../skills/perception/SKILL.md) |
+| 5 | 💎 本心 · 内化：写完读得回来才算，PDF 逐页核对过才入库，写记忆前过 7 条，每周整理一次 | 照做 | 入库要用平时的问法搜得到；PDF 逐页核对，缺页怎么办改过，见 44 | [internalization](../../skills/internalization/SKILL.md) |
+| 6 | 🧠 元神 · 坐照：规格一次问齐，先翻过去的失败，至少两个真能走的方案加推荐，评审交给新会话、最多三轮 | 照做 | 都写进了步骤；评审单开一个 worker，每轮换新的 | [contemplation](../../skills/contemplation/SKILL.md) |
+| 7 | ✋ 妙手 · 知行：验收命令从基线分支取，执行者碰不到；评审只看 diff 和命令输出，不看自述；到上限就停；合并归你 | 照做 | 有个小出入：命令不从基线分支取，立契约时就写定；用到的仓库文件逐个跟基线对，仓库外的记哈希，动过就作废。契约和账本在执行者的工作目录之外 | [loop.py](../../skills/action/scripts/loop.py)、[lead.md](../../skills/action/references/lead.md) |
+| 8 | 🗣️ 喉舌 · 影响：先定读者再选形式，代码结论钉到提交和行号，对外的只出草稿 | 照做 | 消息只出草稿；Wiki 有了发布脚本，每次发布先问你 | [influence](../../skills/influence/SKILL.md)、[wiki.md](../../skills/influence/references/wiki.md) |
 | 11 | 长任务默认 10 轮或约 40 美元 | 照做 | `loop.py new` 的默认值，立契约时能改 | [loop.py](../../skills/action/scripts/loop.py) |
 | 12 | 触发靠路由表，再关掉用不上的技能 | 照做 | 路由表在 `SOUL.md`，21 句各测 3 次，63 次全对；本机设置里关了 78 个技能、22 个插件，设置只在本机 | [SOUL.md](../../SOUL.md)、[触发记录 1](../evals/triggers/2026-12-27-191444.json)、[触发记录 2](../evals/triggers/2026-12-27-191501.json) |
 
