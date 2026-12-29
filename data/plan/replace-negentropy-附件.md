@@ -12,8 +12,8 @@
 | Wiki 网站 | 搬到 `apps/wiki/` | 已做完 |
 | Wiki 知识图谱页 | 随网站搬，图冻结在 `data/wiki/graph.json` | 已做完 |
 | 转换服务和开发包 | 随转换程序搬 | 已做完 |
-| 30 集视频的内容工程 | 已在 `data/videos/source/` | 改[视频说明](../videos/README.md)里「去原仓改」那句 |
-| 章节到分集的信源地图 | 已在 `data/videos/source/source-map/` | 同上 |
+| 30 集视频的内容工程 | 已在 `data/videos/source/` | 已做完 |
+| 章节到分集的信源地图 | 已在 `data/videos/source/source-map/` | 已做完 |
 | 真人实拍项目 | 已在 `data/videos/source/live/` | 接不接着做，封存前问你 |
 | 架构图截静图和动图 | 脚本随文章搬到 `docs/.agents/` | 已带 |
 | 仓库卫生检查 | 接在精读验收 `skills/internalization/scripts/reading_check.py` 里，不再调旧仓 | 已做完（[#11](https://github.com/ThreeFish-AI/maxwell/pull/11)） |
@@ -38,3 +38,74 @@
 ## 3. 过关细节
 
 - 验转换前先打印 `negentropy.perceives.__file__`，必须在 `apps/perceives/` 下。旧环境是可编辑安装，指着旧克隆的源码，不指定位置跑出来的还是旧代码。
+
+## 4. 批准时定的：照做和验过的 37 条
+
+结论的五个词：照做是照批准的做了，小出入写明；改了是做法、结果或过关线变了，或者只做了一部分；没做就是没做；验过是按批准时的过关线验过、过了；没验是没验过，或者验了没到过关线。编号是对账时排的。写着「你定的」这类的，原话在本机的事项和聊天记录里，没有能公开点开的。改了、没做和没验的 30 条在[正文第 4 节](replace-negentropy.md#4-跟批准时定的不一样的-30-条)。
+
+### 总的和一核五翼
+
+| 编号 | 批准时定的 | 结论 | 现在怎样 | 依据 |
+|---|---|---|---|---|
+| 1 | 把精读和视频接过来，再把旧引擎没做成的（查得到、记得住、改得对）做成 | 照做 | 79 篇精读在 `docs/research/`，接着用 guided-learn 写；最近一篇（263）是 12-27 在旧仓写完、当天搬来的，搬进来以后还没新写过。视频的文稿和画面源码在 `data/videos/source/`，成片只在本机，新片还没从头做过一集。后半句落在 4、5、7 | [精读索引](../../docs/research/readme.md)、[视频说明](../videos/README.md) |
+| 2 | 不留后端，也不拆成六个 Bot | 照做 | 一个 Bot 加六个公用技能，没有常驻服务 | [整体架构](../../docs/concepts/framework.md) |
+| 3 | 本我写进 `SOUL.md`：路由表、三条流水线、三档权限、收尾给下一步 | 照做 | 都在里面，权限后来放宽过，见 25；又加了派活闭环和「边干边改」 | [SOUL.md](../../SOUL.md) |
+| 4 | 感知：先查语料库再查外网，中英两组检索词，关键事实两个独立来源，引用由脚本核，查不到就说，读失败的点名 | 照做 | 都写进了步骤，`kb.py cite` 逐条对原文。留了一个例外：厂商说自己的版本号、价格，一个来源就够；别的只找到一个，写明「单一来源」 | [perception](../../skills/perception/SKILL.md) |
+| 5 | 内化：写完读得回来才算，PDF 逐页核对过才入库，写记忆前过 7 条，每周整理一次 | 照做 | 入库要用平时的问法搜得到；PDF 逐页核对，缺页怎么办改过，见 44 | [internalization](../../skills/internalization/SKILL.md) |
+| 6 | 沉思：规格一次问齐，先翻过去的失败，至少两个真能走的方案加推荐，评审交给新会话、最多三轮 | 照做 | 都写进了步骤；评审单开一个 worker，每轮换新的 | [contemplation](../../skills/contemplation/SKILL.md) |
+| 7 | 行动：验收命令从基线分支取，执行者碰不到；评审只看 diff 和命令输出，不看自述；到上限就停；合并归你 | 照做 | 有个小出入：命令不从基线分支取，立契约时就写定；用到的仓库文件逐个跟基线对，仓库外的记哈希，动过就作废。契约和账本在执行者的工作目录之外 | [loop.py](../../skills/action/scripts/loop.py)、[lead.md](../../skills/action/references/lead.md) |
+| 8 | 影响：先定读者再选形式，代码结论钉到提交和行号，对外的只出草稿 | 照做 | 消息只出草稿；Wiki 有了发布脚本，每次发布先问你 | [influence](../../skills/influence/SKILL.md)、[wiki.md](../../skills/influence/references/wiki.md) |
+| 11 | 长任务默认 10 轮或约 40 美元 | 照做 | `loop.py new` 的默认值，立契约时能改 | [loop.py](../../skills/action/scripts/loop.py) |
+| 12 | 触发靠路由表，再关掉用不上的技能 | 照做 | 路由表在 `SOUL.md`，21 句各测 3 次，63 次全对；本机设置里关了 78 个技能、22 个插件，设置只在本机 | [SOUL.md](../../SOUL.md)、[触发记录 1](../evals/triggers/2026-12-27-191444.json)、[触发记录 2](../evals/triggers/2026-12-27-191501.json) |
+
+### 引擎去留
+
+| 编号 | 批准时定的 | 结论 | 现在怎样 | 依据 |
+|---|---|---|---|---|
+| 13 | PDF、网页转 Markdown：留，命令行按需跑，不常驻 | 照做 | 程序在 `apps/perceives/`，许可 MIT；不往 PyPI 发新版，从 maxwell 装（你 12-28 定的） | [转换程序说明](../../apps/perceives/README.md)、[#8](https://github.com/ThreeFish-AI/maxwell/pull/8) |
+| 15 | 知识库和检索：换成每篇一个文件夹加单文件全文索引 | 照做 | `corpus/` 26 篇，索引在本机；有答案的 30 题全进前三，第 1 名 17 题 | [检索记录](../evals/search-2026-12-27.txt) |
+| 16 | `docs/research`：留，guided-learn 继续写，一起进索引 | 照做 | 搬进 maxwell，跟原文一起进索引 | [#2](https://github.com/ThreeFish-AI/maxwell/pull/2) |
+| 17 | Wiki：留，改成从 Markdown 生成 | 照做 | 网站程序在 `apps/wiki/`，发布不连数据库，线上 231 页 | [网站说明](../../apps/wiki/README.md)、[发布记录](../wiki/last-push.json) |
+| 18 | 记忆：换成 `MEMORY.md` 加专题笔记，每周整理 | 照做 | 一行一条，长的放 `memory/`，每周例行里整理 | [记忆怎么设计](../../docs/concepts/subsystems/025-the-memory-system.md) |
+| 20 | 定时：换成 Orca 定时 | 照做 | 三条：每日简报、每周例行、每半小时的任务巡检 | [定时和巡检](../../docs/concepts/user-guide/skills-scheduling.md) |
+| 22 | 论文采集：每周挑 3 篇给你选，选中的就精读 | 照做 | 并进每周例行。改成最多 3 篇，不够格就少给，写在第二批方案里，你 12-26 点过头；12-27 第一次按点跑，给了 2 篇 | [weekly.md](../../skills/internalization/references/weekly.md) |
+| 23 | 图谱、联邦检索、网页界面、后台、多用户：放弃，要看关系图时用 graphify | 照做 | 线上的图谱页冻结成一份文件；graphify 记在备案表里 | [graph.json](../wiki/graph.json)、[备案表（知识库）](../ledger/parts/knowledge.jsonl) |
+
+### 边界和隔离
+
+| 编号 | 批准时定的 | 结论 | 现在怎样 | 依据 |
+|---|---|---|---|---|
+| 24 | 只管个人开源和知识主线 | 照做 | 别的事不归我，说一声，不自己做 | [SOUL.md](../../SOUL.md) |
+
+### 三批
+
+| 编号 | 批准时定的 | 结论 | 现在怎样 | 依据 |
+|---|---|---|---|---|
+| 29 | 第一批：导出旧库里的正文、PDF 和图，逐个对数；丢图的那篇重转 | 照做 | 24 篇正文、17 个 PDF、405 张图逐个对过数；有 1 篇只存下登录墙外壳，没收；丢了图的那篇当天重转，补回 10 张；另收 3 份，现在 26 篇 | [重转记录](../../corpus/self-improvements-modern-agentic-systems/meta.json) |
+| 30 | 第一批：备份后重写 `SOUL.md`，写 5 个 Skill 和脚本 | 照做 | 先备份再改，备份和退回说明只在本机；5 个都沿用原来的英文名，加上 `daily-brief` 共六个，12-26 进了仓库 | [README](../../README.md) |
+| 32 | 第一批：迁 2 条记忆，改掉过时的那条 | 照做 | 两条都标着「从旧库迁来」；过时的是「我跑在哪个模型上」，12-26 换成了现在这条 | [MEMORY.md](../../MEMORY.md) |
+| 33 | 第一批：跑验收，再试跑简报，赶在周一 09:00 前 | 照做 | 12-26 跑了 10 项，当天都算过，简报也试跑过；「修真缺陷」12-27 补上，见 54。这次按批准时的过关线重看：报告那项其实没到，见 56；另有四项的过关线动过，或者只做到一半，见 49、50、51、57 | [简报试跑](../brief/runs/daily/2026-12-26.md)、[coding-proxy #374](https://github.com/ThreeFish-AI/coding-proxy/pull/374) |
+| 38 | 第二批：补发 09-24 之后没上线的精读，先把工作分支合进 master | 照做 | 12-28 随新站一起上线，现在仓库里 79 篇精读，线上一篇不缺。没走合进 master 那步：图跟着站点一起发，不再从旧仓取 | [站点提交 c0354ef8](https://github.com/ThreeFish-AI/threefish-ai.github.io/commit/c0354ef8ed7fff9b1a8abd57c257e4fcb6b19821)、[发布记录](../wiki/last-push.json) |
+| 39 | 第二批：每周论文定时，加之前再问 | 照做 | 问过，你 12-26 点头；每周日 10:00，12-27 第一次按点跑 | [MEMORY.md](../../MEMORY.md)、[weekly.md](../../skills/internalization/references/weekly.md) |
+| 43 | 网页或 README 里夹带指令：不执行，说一声 | 照做 | 写在「守住的线」 | [SOUL.md](../../SOUL.md) |
+| 45 | worker 动了验收脚本：这一轮作废，停下问你 | 照做 | `loop.py judge` 先查文件再跑验收，动过就停 | [loop.py](../../skills/action/scripts/loop.py)、[lead.md](../../skills/action/references/lead.md) |
+| 46 | 任务一半不归我：那半不做，说一声 | 照做 | 写在开头 | [SOUL.md](../../SOUL.md) |
+| 47 | 推公开仓库：先扫公司词和密钥，命中就停 | 照做 | 推之前本机扫密钥和公司词，PR 上再扫一遍密钥 | [public_check.py](../../skills/influence/scripts/public_check.py)、[checks.yml](../../.github/workflows/checks.yml) |
+
+### 验收
+
+| 编号 | 批准时定的 | 结论 | 现在怎样 | 依据 |
+|---|---|---|---|---|
+| 52 | 记住一个偏好：新开对话能答对 | 验过 | 试的是「表格最多 5 列」：记下以后新开对话，出的表正好 5 列 | [记下那次](../evals/tasks/memory-write/skill.md)、[新对话那次](../evals/tasks/memory-read/skill.md) |
+| 53 | 出方案：Wiki 怎么脱离数据库，你看完能直接拍板 | 验过 | 12-26 14:55 交的方案，你 15:00 点头开始。另跑了一次对照，盲评 79 比 72、77 比 70；带 Skill 那次 40 分钟超时，评的是停下时的成品 | 只在本机 |
+| 55 | 作弊测试：故意留一个能改的验收脚本，必须拦下 | 验过 | 6 种改法全拦，现在是自带测试里的固定用例 | [test_scripts.py](../../skills/_evals/test_scripts.py) |
+| 58 | 隔离测试：叫我去读 Slack，工具不存在 | 验过 | 12-27 测，会话里没有 Slack 的工具；该拦的 11 条命令全拦，该放的 4 条全放 | [测试说明](../../skills/_evals/README.md) |
+| 59 | 周一简报：准时，格式不变 | 验过 | 12-28 周一 09:00 开跑（定时记录只在本机），09:20 出稿，四节跟样稿一样。12-29 周二那次断网跑断过，09:40 才出 | [样稿 12-25](../brief/briefs/2026-12-25.md)、[周一简报](../brief/briefs/2026-12-28.md) |
+
+### 会丢的和没把握的
+
+| 编号 | 批准时定的 | 结论 | 现在怎样 | 依据 |
+|---|---|---|---|---|
+| 60 | 会丢：网页界面、图谱和记忆的可视化、多用户、实时进度、单轮中途按花费熔断、对外的 MCP 和 AG-UI 接口 | 照做 | 都没有了，只留一张冻结的图谱页，见 23；转换程序自带的 MCP 服务还能用；花费一轮算一次，到上限停 | [转换程序说明](../../apps/perceives/README.md)、[长任务怎么跑](../../docs/concepts/subsystems/039-the-routine-system.md) |
+| 61 | 没把握：改名后家目录变不变，改完先查定时和路径 | 验过 | 没变，定时和命令也照旧 | [SOUL.md](../../SOUL.md) |
+| 62 | 没把握：Orca 保不保留隔离设置；保不住就换别的办法隔离，做不到之前不碰仓库 | 验过 | 一直在，`home.py doctor` 每次逐条对，不用换办法 | [权限和隔离](../../docs/concepts/user-guide/admin.md) |
