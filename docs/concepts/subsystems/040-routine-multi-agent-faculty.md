@@ -30,7 +30,7 @@ sidebar_position: 4
 - 评审：代码改动、方案、文章都一样。
 - 大篇幅翻译：超过 10 块时分给几个 worker 并行。
 
-单开 worker 而不用会话里的子代理，是为了让你在侧栏里看得见、插得上话。没有前后依赖的几件同时开。
+单开 worker 而不用会话里的子代理，是为了让你在侧栏里看得见、插得上话。技能自带的检验例外：`guided-learn` 的外行读者、`preening-substrate` 的核验、`review-once`、`rsi` 要派的子代理，留在干活那个 worker 的会话里跑；PR 的评审照旧单开 worker。没有前后依赖的几件同时开。
 
 ## 一个 worker 从头做到尾
 
