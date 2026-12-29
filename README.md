@@ -16,7 +16,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 - 💬 **纸上谈兵**：分析得头头是道，真正需要执行代码、操作文件时就开始「建议您手动操作」
 - 🌫️ **晦涩难懂**：明明是专业的洞察，输出却像天书，价值传递的损耗率直逼 80%
 
-**Maxwell 的回答**：一个本我带五翼，每一翼盯住一种熵增。本我就是跟你说话的主会话，分析、派活、审、问你合不合；五翼是五个系部，各有一个技能。前身是五个常驻 Agent，这里只沿用名字和分工，做法换了：技能公用，一件活由一个 worker 拿一个主技能做到底。会话是家目录这个本体的化身，做完就散，东西留在家目录。
+**Maxwell 的回答**：一个本我带五翼，每一翼盯住一种熵增。下面图和表里的信息过载、遗忘、肤浅、虚谈、晦涩，按顺序就是上面这五种。本我就是跟你说话的主会话，分析、派活、审、问你合不合；五翼是五个系部，各有一个技能。前身是五个常驻 Agent，这里只沿用名字和分工，做法换了：技能公用，一件活由一个 worker 拿一个主技能做到底，拿了哪个，这一件就按哪个系部叫它。会话是家目录这个本体的化身，散了不丢东西。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/maxwell/maxwell--faculties-dark.png">
@@ -39,11 +39,11 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 | 技能 | 角色 | 什么时候用 | 交什么 |
 |---|---|---|---|
-| [perception](skills/perception/SKILL.md) | 慧眼 | 查资料、核实说法、问语料库、找论文 | 每条关键事实都点得回原文的答复 |
-| [internalization](skills/internalization/SKILL.md) | 本心 | 收录 PDF 和网页、精读、记住偏好 | 用平时的问法搜得到的材料 |
-| [contemplation](skills/contemplation/SKILL.md) | 元神 | 选型、出方案、找根因、挑毛病 | 能直接拍板的结论 |
-| [action](skills/action/SKILL.md) | 妙手 | 改代码、修缺陷、建定时、看手上的活跑到哪了 | 验收过、等主人合并的 PR |
-| [influence](skills/influence/SKILL.md) | 喉舌 | 报告、配图、视频、翻译、发布 | 成品，公开前扫过密钥和自己配的词 |
+| [perception](skills/perception/SKILL.md) | 👁️ 慧眼 · 感知 | 查资料、核实说法、问语料库、找论文 | 每条关键事实都点得回原文的答复 |
+| [internalization](skills/internalization/SKILL.md) | 💎 本心 · 内化 | 收录 PDF 和网页、精读、记住偏好 | 用平时的问法搜得到的材料 |
+| [contemplation](skills/contemplation/SKILL.md) | 🧠 元神 · 坐照 | 选型、出方案、找根因、挑毛病 | 能直接拍板的结论 |
+| [action](skills/action/SKILL.md) | ✋ 妙手 · 知行 | 改代码、修缺陷、建定时、看手上的活跑到哪了 | 验收过、等主人合并的 PR |
+| [influence](skills/influence/SKILL.md) | 🗣️ 喉舌 · 影响 | 报告、配图、视频、翻译、发布 | 成品，公开前扫过密钥和自己配的词 |
 | [daily-brief](skills/daily-brief/SKILL.md) | 🌊 听潮亭 · 简报 | 工作日早上，或问「近 30 天大家怎么说」 | 最多 10 条、每条带一手链接的简报 |
 
 什么话走哪个技能、哪些事必须先问主人，写在 [SOUL.md](SOUL.md)。评审另开一个只读的 worker，叫 🛡️ 护道人 · 评审。
