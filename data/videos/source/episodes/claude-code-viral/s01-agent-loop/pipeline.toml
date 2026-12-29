@@ -1,0 +1,29 @@
+# 本集可执行参数的唯一来源（README 只引用配置，不复制参数）。
+# 编排入口：uv run --no-project $T/scripts/pipeline.py --project $P <cmd>（$T/$W/$P/$V 见 vibe-video skill 的 references/PIPELINE.md）
+# 只写本集偏离：机制常数的默认值在 skill 仓 scripts/config.py；字段表见 skill 的 references/PIPELINE.md，
+# 跑 `pipeline.py doctor` 打印带来源标注的生效配置全表。
+
+[episode]
+slug = "s01-agent-loop"
+
+[narration]
+# 成片时长硬窗 3 到 5 分钟（目标 3 到 4 分钟，分幕预算见 script/planning.md）。
+target_minutes = [3.0, 5.0]
+# 本集出中英两版：zh 主稿是唯一事实源，en 译稿按句 id 1:1 对齐。
+langs = ["zh", "en"]
+# edge 预置音色的含停顿等效语速，2026-12-30 样音实测：zh-CN-YunxiNeural、+4%、11 句 259 字，
+# 纯语音 294.9 字/分，加上 timing.json 的句间与幕间停顿后 269 字/分（样本见 script/planning.md 第一节）。
+chars_per_min = 269
+# 英文同口径实测：en-US-AndrewNeural、+4%、11 句 150 词，纯语音 199.6 词/分，含停顿 179.7 词/分。
+words_per_min = 180
+
+[narration.en]
+target_minutes = [3.0, 5.0]
+
+[tts]
+# edge 预置音色是本集的成片声音：不挂 tts.style（以 edge 为终声的集不得挂终声档锚点）。
+engine = "edge"
+
+[render]
+# 渲染引擎按 references/ENGINE-ROUTING.md 判：双语（R3）只能用 remotion，系列内固定。
+engine = "remotion"

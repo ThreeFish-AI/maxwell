@@ -1,0 +1,13 @@
+{
+ "seriesId": "claude-code-viral",
+ "layers": [
+  {
+   "index": 1,
+   "layer": "一集一个机制",
+   "title": "AI 会写代码，为什么还要你替它按回车？",
+   "published": false
+  }
+ ],
+ "activeIndex": 1,
+ "next": null
+}

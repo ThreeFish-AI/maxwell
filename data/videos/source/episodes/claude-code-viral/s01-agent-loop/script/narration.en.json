@@ -1,0 +1,299 @@
+[
+  {
+    "id": "p0-01",
+    "scene": "P0",
+    "text": "This is an AI that writes code, yet it cannot press Enter.",
+    "beatStart": true
+  },
+  {
+    "id": "p0-02",
+    "scene": "P0",
+    "text": "You ask it to list the Python files in this directory, it hands you a command, and stops."
+  },
+  {
+    "id": "p0-03",
+    "scene": "P0",
+    "text": "The thing pressing Enter for it is thirty-odd lines of code outside the AI."
+  },
+  {
+    "id": "p1-01",
+    "scene": "P1",
+    "text": "Those thirty-odd lines can wait. You might assume the model inside an AI assistant acts on its own.",
+    "beatStart": true
+  },
+  {
+    "id": "p1-02",
+    "scene": "P1",
+    "text": "The model can indeed write a correct command."
+  },
+  {
+    "id": "p1-03",
+    "scene": "P1",
+    "text": "But a command is only text. The model writes it and stops, and never runs it itself."
+  },
+  {
+    "id": "p1-04",
+    "scene": "P1",
+    "text": "When no one takes over, you are the one running the command.",
+    "beatStart": true
+  },
+  {
+    "id": "p1-05",
+    "scene": "P1",
+    "text": "You run that command from the opening yourself, watch the result, paste it back, then run the next one."
+  },
+  {
+    "id": "p1-06",
+    "scene": "P1",
+    "text": "On every round trip, you are the middleman."
+  },
+  {
+    "id": "p1-07",
+    "scene": "P1",
+    "text": "The model only decides what to do next."
+  },
+  {
+    "id": "p1-08",
+    "scene": "P1",
+    "text": "Running commands and watching the results is all on you."
+  },
+  {
+    "id": "p1-09",
+    "scene": "P1",
+    "text": "So the model has no hands. It only outputs text.",
+    "beatStart": true
+  },
+  {
+    "id": "p1-10",
+    "scene": "P1",
+    "text": "Then what if a program took over that round trip and kept repeating it?"
+  },
+  {
+    "id": "p2-01",
+    "scene": "P2",
+    "text": "That is what an agent is.",
+    "beatStart": true
+  },
+  {
+    "id": "p2-02",
+    "scene": "P2",
+    "text": "The core is simple: one loop, plus two signals."
+  },
+  {
+    "id": "p2-03",
+    "scene": "P2",
+    "text": "On the first turn, your question goes into the conversation.",
+    "beatStart": true
+  },
+  {
+    "id": "p2-04",
+    "scene": "P2",
+    "text": "The conversation is everything you and the model have said so far."
+  },
+  {
+    "id": "p2-05",
+    "scene": "P2",
+    "text": "The program takes that conversation to the model."
+  },
+  {
+    "id": "p2-06",
+    "scene": "P2",
+    "text": "Sometimes the model's reply carries a tool call, meaning: please run this command for me.",
+    "beatStart": true
+  },
+  {
+    "id": "p2-07",
+    "scene": "P2",
+    "text": "When the program sees a call, it runs the command for the model and puts the result back into the conversation."
+  },
+  {
+    "id": "p2-08",
+    "scene": "P2",
+    "text": "Then it asks again, with the longer conversation."
+  },
+  {
+    "id": "p2-09",
+    "scene": "P2",
+    "text": "If the reply has no call, the loop exits."
+  },
+  {
+    "id": "p2-10",
+    "scene": "P2",
+    "text": "A call keeps it going. No call means stop.",
+    "beatStart": true
+  },
+  {
+    "id": "p2-11",
+    "scene": "P2",
+    "text": "Those are the two signals."
+  },
+  {
+    "id": "p2-12",
+    "scene": "P2",
+    "text": "The loop only takes over running commands and watching results. Deciding still belongs to the model."
+  },
+  {
+    "id": "p2-13",
+    "scene": "P2",
+    "text": "Those thirty-odd lines from the opening are exactly this loop."
+  },
+  {
+    "id": "p2-14",
+    "scene": "P2",
+    "text": "Let's walk through \"list the Python files in this directory.\"",
+    "beatStart": true
+  },
+  {
+    "id": "p2-15",
+    "scene": "P2",
+    "text": "That request goes into the conversation, and the program takes it to the model."
+  },
+  {
+    "id": "p2-16",
+    "scene": "P2",
+    "text": "The model's reply carries a tool call: a file-finding command."
+  },
+  {
+    "id": "p2-17",
+    "scene": "P2",
+    "text": "The program checks the signal: there is a call, so the loop goes on."
+  },
+  {
+    "id": "p2-18",
+    "scene": "P2",
+    "text": "It runs the command on the model's behalf and finds three files."
+  },
+  {
+    "id": "p2-19",
+    "scene": "P2",
+    "text": "The program puts the three file names back into the conversation and asks again."
+  },
+  {
+    "id": "p2-20",
+    "scene": "P2",
+    "text": "On turn two the model's reply is plain text, with no call.",
+    "beatStart": true
+  },
+  {
+    "id": "p2-21",
+    "scene": "P2",
+    "text": "The program checks the signal: no call, so it exits."
+  },
+  {
+    "id": "p2-22",
+    "scene": "P2",
+    "text": "You say just one sentence, and the loop runs every round trip."
+  },
+  {
+    "id": "p2-23",
+    "scene": "P2",
+    "text": "But how does the program tell whether a reply carries a call?"
+  },
+  {
+    "id": "p3-01",
+    "scene": "P3",
+    "text": "Those thirty-odd lines of code actually come in two versions.",
+    "beatStart": true
+  },
+  {
+    "id": "p3-02",
+    "scene": "P3",
+    "text": "The website version watches a stop marker, which comes at the end of each reply from the model."
+  },
+  {
+    "id": "p3-03",
+    "scene": "P3",
+    "text": "Take the two turns we just saw: a marker that says \"use a tool\" keeps the loop going, and one that says \"done\" makes it exit."
+  },
+  {
+    "id": "p3-04",
+    "scene": "P3",
+    "text": "The newer version in the code repository watches the content instead: a call keeps it going, no call means stop."
+  },
+  {
+    "id": "p3-05",
+    "scene": "P3",
+    "text": "So when does the marker let you down?",
+    "beatStart": true
+  },
+  {
+    "id": "p3-06",
+    "scene": "P3",
+    "text": "A streamed reply arrives one piece at a time."
+  },
+  {
+    "id": "p3-07",
+    "scene": "P3",
+    "text": "Someone has reviewed the code of the real product, Claude Code.",
+    "beatStart": true
+  },
+  {
+    "id": "p3-08",
+    "scene": "P3",
+    "text": "That review found that in a stream, the stop marker may arrive later than the tool call."
+  },
+  {
+    "id": "p3-09",
+    "scene": "P3",
+    "text": "Suppose one turn looks like this: the call has arrived, but the marker still says the model is done.",
+    "beatStart": true
+  },
+  {
+    "id": "p3-10",
+    "scene": "P3",
+    "text": "Watching only the marker, the loop exits right away, and that call is silently dropped."
+  },
+  {
+    "id": "p3-11",
+    "scene": "P3",
+    "text": "Watching the content, the loop spots the call and runs it as usual."
+  },
+  {
+    "id": "p3-12",
+    "scene": "P3",
+    "text": "The code on the website is not streamed, so its stop marker never arrives late."
+  },
+  {
+    "id": "p3-13",
+    "scene": "P3",
+    "text": "A toy experiment tried both, marker-only and content-only, with a model that follows a script.",
+    "beatStart": true
+  },
+  {
+    "id": "p3-14",
+    "scene": "P3",
+    "text": "The marker-only loop stopped eight turns into the script."
+  },
+  {
+    "id": "p3-15",
+    "scene": "P3",
+    "text": "Two of the tool runs it should have made never happened."
+  },
+  {
+    "id": "p4-01",
+    "scene": "P4",
+    "text": "Back to the AI from the opening: it still cannot press Enter.",
+    "beatStart": true
+  },
+  {
+    "id": "p4-02",
+    "scene": "P4",
+    "text": "The model does the thinking, the loop lends the hands, and together they are an agent."
+  },
+  {
+    "id": "p4-03",
+    "scene": "P4",
+    "text": "What we covered is the teaching version: one tool, and no real permission system.",
+    "beatStart": true
+  },
+  {
+    "id": "p4-04",
+    "scene": "P4",
+    "text": "That review also says that in a real product, everything added to this loop is protection."
+  },
+  {
+    "id": "p4-05",
+    "scene": "P4",
+    "text": "If you want to run it yourself, pick a temporary directory you would not mind losing."
+  }
+]
