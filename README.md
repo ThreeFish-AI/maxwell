@@ -6,7 +6,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 它只管个人开源和知识这一条线，别的事会说一声，不自己做。这个仓库放的是它的规矩和攒下的东西：身份、六个技能、脚本和测试，语料库、精读和说明页。2026 年 12 月起用，是真在干活的那一份，不是样例，所以仓库名和新闻来源写的都是作者自己的，拿去用要改几处，见[「搬到你的 Bot 上」](#搬到你的-bot-上)。文件里说的「主人」就是使用者，「我」是 Bot。
 
-接着看哪一页：想细看，从[说明总览](docs/concepts/readme.md)进，线上版是 [Maxwell Wiki](https://threefish-ai.github.io/negentropy/concepts/readme/)；想装一个，先看[快速上手](docs/concepts/user-guide/quickstart.md)（[线上版](https://threefish-ai.github.io/negentropy/concepts/user-guide/quickstart/)），命令在[「搬到你的 Bot 上」](#搬到你的-bot-上)；想知道它靠什么不胡说、不乱来，看[靠程序把关的几样](#靠程序把关的几样)。
+接着看哪一页：想细看，从[说明总览](docs/concepts/readme.md)进，线上版在 [Maxwell Wiki](https://threefish-ai.github.io/negentropy/concepts/readme/)（网址里的 `negentropy` 是旧名，留着没改）；想装一个，先看[快速上手](docs/concepts/user-guide/quickstart.md)（[线上版](https://threefish-ai.github.io/negentropy/concepts/user-guide/quickstart/)），命令在[「搬到你的 Bot 上」](#搬到你的-bot-上)；想知道它靠什么不胡说、不乱来，看[靠程序把关的几样](#靠程序把关的几样)。
 
 ## 它是什么，现在在跑什么
 
@@ -102,11 +102,11 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 | 关什么 | 谁来判 | 怎么判 |
 |---|---|---|
-| 改完了没有 | [loop.py](skills/action/scripts/loop.py) | 同一条验收命令，动手前跑不通过，做完跑通过，中间没人动过验收文件和测试配置。没红过的不算达标，动过的一轮作废。细则见[长任务怎么跑](docs/concepts/subsystems/039-the-routine-system.md) |
-| 引文和数字对不对得上原文 | [kb.py](skills/perception/scripts/kb.py) 的 `cite` | 按编号和网址抓原文来比，引文有一处对不上就不出成稿；没带标记的引文不比，网页读不全的只列出来让人看 |
+| 改完了没有 | [loop.py](skills/action/scripts/loop.py) | 同一条验收命令，动手前跑不通过，做完跑通过，中间没人动过验收文件和测试配置。没红过的不算达标，动过的一轮作废；账本旁边另记整份的哈希，改过就停下，这只防手滑。`pyproject.toml`、`package.json` 一类只提醒，依赖目录不查，以 CI 为准。细则见[长任务怎么跑](docs/concepts/subsystems/039-the-routine-system.md)，护哪些文件、什么时候重判见 action 的 [lead.md](skills/action/references/lead.md) |
+| 引文和数字对不对得上原文 | [kb.py](skills/perception/scripts/kb.py) 的 `cite` | 按编号和网址抓原文来比，引文有一处对不上就不出成稿，数字没找到的列出来给人看；没带标记的引文不比，网页读不全的只列出来让人看 |
 | PDF 转坏了没有 | [pdfcheck.py](skills/internalization/scripts/pdfcheck.py) | 拿 PDF 自带的文字逐页比，缺页、缺段先用原文补上，再点名哪几页要人看 |
-| 公开前有没有带上不该带的 | [public_check.py](skills/influence/scripts/public_check.py) | 认常见的密钥写法和自己配的词表，推送前一个提交一个提交地看，命中就停，密钥不打印。图片、压缩包这类扫不了的会逐个点名，不算扫过，要你自己打开看。查得了什么、查不了什么见[把关和公开](docs/concepts/design/qa-delivery-pipeline.md) |
-| 第三方采集工具 | [brief.py](skills/daily-brief/scripts/brief.py) | 关在系统沙箱里跑：单独的 HOME，只读得到自己要用的几处，只写得进一个文件夹，碰不到剪贴板、屏幕和别的程序；版本钉在提交号上，出简报前先核对 |
+| 公开前有没有带上不该带的 | [public_check.py](skills/influence/scripts/public_check.py) | 认常见的密钥写法和自己配的词表，推送前一个提交一个提交地看，命中就停，密钥不打印。图片、压缩包这类扫不了的会逐个点名，不算扫过，要你自己打开看。扫已经公开的仓库（`--published`、`--history`）时，扫不了的只报个数，加 `--all` 才列名字。查得了什么、查不了什么见[把关和公开](docs/concepts/design/qa-delivery-pipeline.md) |
+| 第三方采集工具 | [brief.py](skills/daily-brief/scripts/brief.py) | 关在系统沙箱里跑：在家目录、外接磁盘、临时目录和 Homebrew 的数据目录里，只读得到自己的程序、uv 装的 Python、数据和新闻来源的配置，只写得进一个文件夹；剪贴板、屏幕、系统设置、别的程序的通道和本机端口碰不到（查域名和走代理除外），也不能叫系统在沙箱外面另开程序；版本钉在提交号上，出简报前先核对 |
 | 取网页 | [web.py](skills/perception/scripts/web.py) | 只连公网地址，跳转的每一跳都查，本机和内网一律不取 |
 | 简报能不能发 | `brief.py done` | 先过公开扫描，再查条数、字数和链接，显示「可以发了」才算过 |
 | 隔离设置还在不在 | [home.py](skills/internalization/scripts/home.py) 的 `doctor` | 拿必备清单逐条对，少一条或被改松就报 |
@@ -145,7 +145,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 怎么搜：`python3 skills/perception/scripts/kb.py index` 建索引，再 `python3 skills/perception/scripts/kb.py search "上下文 压缩" "context compaction"`，中英文各给一组词，`kb.py show <编号>` 看原段。不建索引也能直接 `grep -rn '词' corpus --include=doc.md`。两本书没有正文，建索引时点名跳过，克隆下来能搜的是 24 份。
 
-原文的版权归各自作者和出版方，来源记在每份的 `meta.json`（有网址的记网址，没有的记原文件名）。MIT 许可只管作者自己写的代码和说明，不包括这些原文。`repo.py` 只推 [public-corpus.txt](skills/internalization/public-corpus.txt) 里列的目录，照搬这套的话先清空它：不想公开的不写，只许放摘要的写进 `ONLY`。超过 200 页或 40 万字、看过可以放全文的写进 `WHOLE`，两边都没有的长目录 `repo.py` 不推。
+原文的版权归各自作者和出版方，来源记在每份的 `meta.json`（有网址的记网址，没有的记原文件名）。MIT 许可只管作者自己写的代码和说明，不包括这些原文。`repo.py` 只推 [public-corpus.txt](skills/internalization/public-corpus.txt) 里列的目录，照搬这套的话先清空它：不想公开的不写，只许放摘要的写进 `ONLY`。超过 200 页或 40 万字、看过可以放全文的写进 `WHOLE`，两边都没有的长目录 `repo.py` 不推。推的时候它自己也过一遍扫描：`corpus/` 是整份公开的原文，扫文字；按文件头认得出的图片和 PDF 里的图扫不了，照推；PDF 带附件、链接以外的批注、表单或追加保存的旧版本，或者查不成的，拦下。扫描命中的、别的看不了的图和大文件，要主人看过才放行。
 
 ## 搬到你的 Bot 上
 
