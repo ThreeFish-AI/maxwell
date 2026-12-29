@@ -1,6 +1,6 @@
 # 用 Bot 替代 Negentropy 工程：方案和进度
 
-更新到 2026-12-29 07:30。长名单在[附件](replace-negentropy-附件.md)。
+更新到 2026-12-29 12:14。长名单在[附件](replace-negentropy-附件.md)。
 
 ## 1. 结论：迁移结案，旧仓和旧库先不动
 
@@ -109,7 +109,7 @@
 | 精读和踩坑记录 | [#2](https://github.com/ThreeFish-AI/maxwell/pull/2) 79 篇精读和图，[#7](https://github.com/ThreeFish-AI/maxwell/pull/7) 踩坑记录 268 条 |
 | 网站和说明 | [#9](https://github.com/ThreeFish-AI/maxwell/pull/9) 已合，两个验收脚本都过 |
 | 转换程序 | [#8](https://github.com/ThreeFish-AI/maxwell/pull/8) 搬到 `apps/perceives/`，许可 MIT。旧仓的 [#1269](https://github.com/ThreeFish-AI/negentropy/pull/1269) 已合 |
-| `data/` 和记忆 | 20:57 合进主线（[#16](https://github.com/ThreeFish-AI/maxwell/pull/16)，新增 2,540 份）。21:36 在 `001309214` 上全量核过，没有该拦的，家里跟主线只差今天新改的几份 |
+| `data/` 和记忆 | 12-28 20:57 合进主线（[#16](https://github.com/ThreeFish-AI/maxwell/pull/16)，新增 2,540 份）。21:36 在 `001309214` 上全量核过，没有该拦的，家里跟主线只差当天新改的几份 |
 | 推送脚本和小毛病 | [#12](https://github.com/ThreeFish-AI/maxwell/pull/12) 21:23 合，[#13](https://github.com/ThreeFish-AI/maxwell/pull/13) 21:26 合，两次都跟试合一字不差、自动检查全绿 |
 | 发布和脱离旧仓 | [#10](https://github.com/ThreeFish-AI/maxwell/pull/10) Wiki 从 maxwell 发布，[#11](https://github.com/ThreeFish-AI/maxwell/pull/11) 挡住旧仓照常用 |
 | 「拿回家」和演练 | `repo.py pull` 12-27 跑通。上线前从主线走完演练，跟你点头那份只差 6 页说明和连带的目录、提交号、搜索索引 |
@@ -118,4 +118,6 @@
 | 第一批 | 改名 Maxwell、建 Skill、隔离、迁记忆 |
 | 自动检查 | [#14](https://github.com/ThreeFish-AI/maxwell/pull/14) 已合，主线首次检查全绿 |
 | 链接和分支规则 | vibe-video [#132](https://github.com/ThreeFish-AI/vibe-video/pull/132) 已合；maxwell 的 `main` 不许删、不许强推 |
+| Wiki 又更新两次 | 12-28 13:37 上线后，22:18 换架构图（站点提交 [2199dafd7](https://github.com/ThreeFish-AI/threefish-ai.github.io/commit/2199dafd7)），23:45 更新说明（[193a26af3](https://github.com/ThreeFish-AI/threefish-ai.github.io/commit/193a26af3)） |
+| 方案、记忆和验收记录 | [#17](https://github.com/ThreeFish-AI/maxwell/pull/17) 方案和记忆，[#20](https://github.com/ThreeFish-AI/maxwell/pull/20) 家里改过的规矩、记忆和验收记录（12-29 08:14 合） |
 | coding-proxy | [#373](https://github.com/ThreeFish-AI/coding-proxy/pull/373)、[#374](https://github.com/ThreeFish-AI/coding-proxy/pull/374)、[#376](https://github.com/ThreeFish-AI/coding-proxy/pull/376)、[#377](https://github.com/ThreeFish-AI/coding-proxy/pull/377) 已合，[#375](https://github.com/ThreeFish-AI/coding-proxy/pull/375) 依赖升级合进开发分支；0.6.29 已上 PyPI |
