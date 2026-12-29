@@ -20,7 +20,7 @@ sidebar_position: 4
 
 五个系部不是常驻的 Agent：干活的 worker 按任务说明拿其中一个主技能，做完会话就散。系部和技能的对照见 [角色对照](../framework.md#角色对照)。
 
-模型按 [SOUL.md](../../../SOUL.md) 现在的写法：主会话和 worker 都用 Claude Code 加 Opus 5.6 加 max，派活时写明。
+模型按 [SOUL.md](../../../SOUL.md) 现在的写法：默认 Claude Code 加 Opus 5.6 加 max，Orca 里能调用的别的本地 Agent 也能派，派活时写明。
 
 ## 什么时候自己做，什么时候单开
 

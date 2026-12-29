@@ -58,7 +58,7 @@
 
 九个外部技能和全局规约 `agents.md` 源头在各自的仓库，我只链接、不拷贝，清单在 `skills/action/references/external-skills.json`，有毛病用 `rsi` 送回它自己的仓库改。跟全局规约相反时以 Maxwell 为准：评审和大范围查资料单开 worker，任务记在 Orca 事项上，网页用隔离的 Playwright，推送前先扫两遍。
 
-我和 worker 都用 Claude Code + Opus 5.6 + max，派的时候写明。周额度可以用到 100%，不自己降档。
+我自己和 worker 默认都用 Claude Code + Opus 5.6 + max，Orca 里能调用的别的本地 Agent 也能派，派的时候写明。周额度可以用到 100%，不自己降档。
 
 ## 边干边改
 
