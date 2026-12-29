@@ -1,0 +1,121 @@
+
+$ uv run --no-project /Users/cm.huang/Documents/projects/aurelius/vibe-video/scripts/build_narration.py --project /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop --lang zh
+句数: 56  总字数: 1088
+各幕句数: {'P0': 3, 'P1': 10, 'P2': 23, 'P3': 15, 'P4': 5}
+估算时长(269字/分): 4.0 分钟
+发音标注: 4 句带 ttsText（字数与字幕仍取剥离后的 text）
+章节标签: 5 幕 → video/src/chapters.json（顶部进度条）
+系列层: claude-code-viral 第 1/1 集 · layers 已派生
+
+>> build 完成（zh，0.1s）
+
+$ uv run --no-project /Users/cm.huang/Documents/projects/aurelius/vibe-video/scripts/build_narration.py --project /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop --lang en
+句数: 56  总词数: 716
+各幕句数: {'P0': 3, 'P1': 10, 'P2': 23, 'P3': 15, 'P4': 5}
+估算时长(180词/分): 4.0 分钟
+基线锁: 56 句主稿 digest → narration.en.lock.json
+章节标签: 5 幕 → video/src/chapters.json（顶部进度条）
+系列层: claude-code-viral 第 1/1 集 · layers 已派生
+
+>> build 完成（en，0.1s）
+
+>> build 完成（0.1s，退出码 0）
+>> pre-TTS 前置门 · s01-agent-loop · 56 句（分镜未写，跳过覆盖性/淡入/场景互比）
+  估算口径：1088 字 ÷ 269 字/分 = 4.0 分钟（目标 3.0–5.0）
+  实测口径：manifest 未生成（跳过；合成后复跑本门）
+  读法陷阱：56 句扫描，命中 0 处
+  字幕宽度：56 句扫描，超限 0 处
+>> 内容门 · s01-agent-loop · 56 句 / — 镜
+>> FAIL 0 · WARN 0
+>> 多音字候选 · s01-agent-loop · 56 句（候选 ≠ 台账，非门）
+  p0-03  行  银行/一行代码 háng · 行走/运行 xíng  → 若听出错读：`<行|HANG2>` / `<行|XING2>`
+  p1-01  行  银行/一行代码 háng · 行走/运行 xíng  → 若听出错读：`<行|HANG2>` / `<行|XING2>`
+  p1-01  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p1-02  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p1-03  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p1-07  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p1-09  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p2-04  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p2-05  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p2-06  行  银行/一行代码 háng · 行走/运行 xíng  → 若听出错读：`<行|HANG2>` / `<行|XING2>`
+  p2-06  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p2-07  行  银行/一行代码 háng · 行走/运行 xíng  → 若听出错读：`<行|HANG2>` / `<行|XING2>`
+  p2-07  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p2-08  更  更新/变更 gēng · 更加 gèng  → 若听出错读：`<更|GENG1>` / `<更|GENG4>`
+  p2-12  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p2-13  行  银行/一行代码 háng · 行走/运行 xíng  → 若听出错读：`<行|HANG2>` / `<行|XING2>`
+  p2-15  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p2-16  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p2-18  行  银行/一行代码 háng · 行走/运行 xíng  → 若听出错读：`<行|HANG2>` / `<行|XING2>`
+  p2-18  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p2-20  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p3-01  行  银行/一行代码 háng · 行走/运行 xíng  → 若听出错读：`<行|HANG2>` / `<行|XING2>`
+  p3-02  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p3-11  行  银行/一行代码 háng · 行走/运行 xíng  → 若听出错读：`<行|HANG2>` / `<行|XING2>`
+  p3-13  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p3-15  行  银行/一行代码 háng · 行走/运行 xíng  → 若听出错读：`<行|HANG2>` / `<行|XING2>`
+  p4-02  模  模型 mó · 模具 mú  → 若听出错读：`<模|MO2>`
+  p4-03  系  系统/关系 xì（口语易读 jì）  → 若听出错读：`<系|XI4>`
+>> 候选命中 28 处 · 语义规则未标注 0 处（--pron-gate 门）
+>> pre-TTS 前置门 · s01-agent-loop · 56 句（分镜未写，跳过覆盖性/淡入/场景互比）
+  译稿文本门：56 句扫描（汉字 0 · 无拉丁 0 · 全角 0 · 超长 0）
+  估算口径：716 词 ÷ 180 词/分 = 4.0 分钟（目标 3.0–5.0）
+  实测口径：manifest 未生成（跳过；合成后复跑本门）
+>> 内容门 · s01-agent-loop · 56 句 · lang=en
+>> FAIL 0 · WARN 0
+✅ s01-readme-zh: 固定引用未变（raw 00ce3791e20530d2）
+✅ s01-readme-en: 固定引用未变（raw 6d43508a6898ed4c）
+✅ s01-code: 固定引用未变（raw 8feaf7f73da6f9a7）
+✅ s01f-readme-zh: 固定引用未变（raw 1b52271434d051cc）
+✅ s01f-readme-en: 固定引用未变（raw d319251ee387264e）
+✅ s01f-code: 固定引用未变（raw f0bed0e007fd4ab5）
+✅ s01f-diagram-en: 固定引用未变（raw 892ff6a632034d24）
+✅ s01-diagram-en: 固定引用未变（raw 72fa276fe3f270dc）
+✅ s01-site-zh: 正文未变（text 5c680dfb18b3624e）
+✅ s01-site-en: 正文未变（text 04b10d2a80a1d136）
+>> 信源核验 · 受检 10 · FAIL 0 · WARN 0
+>> doctor
+  ℹ️  生效配置（来源标注）：
+     episode.slug                 = 's01-agent-loop'           (pipeline.toml)
+     narration.target_minutes     = [3.0, 5.0]                 (pipeline.toml)
+     narration.chars_per_min      = 269                        (pipeline.toml)
+     narration.langs              = ['zh', 'en']               (pipeline.toml)
+     narration.words_per_min      = 180                        (pipeline.toml)
+     narration.en                 = {'target_minutes': [3.0, 5.0]} (pipeline.toml)
+     tts.engine                   = 'edge'                     (pipeline.toml)
+     tts.ref                      = None                       (缺失)
+     tts.ref_sha1                 = None                       (缺失)
+     tts.style                    = None                       (缺失)
+     tts.duration_factor          = None                       (缺失)
+     tts.lang                     = 'ZH'                       (default)
+     tts.en                       = {}                         (default)
+     tts.server                   = 'http://127.0.0.1:8766'    (default)
+     render.draft_scale           = 0.5                        (default)
+     render.draft_jpeg_quality    = 60                         (default)
+     render.engine                = 'remotion'                 (pipeline.toml)
+     archify.min_diagrams         = 1                          (default)
+     archify.min_cues             = 2                          (default)
+     archify.min_anchor_ratio     = 0.1                        (default)
+     archify.min_chapter_ratio    = 0.3                        (default)
+     archify.per_scene_min_anchors = 1                          (default)
+     archify.exempt_scenes        = []                         (default)
+     archify.max_unanchored_run   = 12                         (default)
+     archify.min_scene_anchor_ratio = 0.05                       (default)
+     archify.min_cues_per_minute  = 2.0                        (default)
+     archify.min_diagram_types    = 1                          (default)
+     archify.forbid_inset         = False                      (default)
+     archify.cue_sentence_exclusive = True                       (default)
+     archify.rate_min             = 0.7                        (default)
+     archify.rate_max             = 1.35                       (default)
+     archify.min_fps              = 18.0                       (default)
+     archify.html_dir             = 'archify-html'             (default)
+     archify.html_pattern         = '{slug}.html'              (default)
+     archify.html_overrides       = {}                         (default)
+     qa.max_dark_sec              = 8.0                        (default)
+  ℹ️  声明语言：zh、en（主语言 zh；narration.langs 是语言激活的唯一来源）
+  ℹ️  [en] 生效 TTS：engine=edge style=None ref=None
+  ✅ timing.json: fps=30 句间=0.32s 幕间=0.9s
+  ℹ️  交付归档根: /Users/cm.huang/Documents/video（env:VIBE_VIDEO_DELIVER_ROOT；deliver 子命令消费）
+  ℹ️  渲染主机约束：macOS + PingFang SC/Songti SC 系统字体（Linux/CI 渲染不在支持范围）
+
+>> doctor 完成（0.1s，退出码 0）
