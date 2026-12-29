@@ -1,0 +1,3217 @@
+{
+ "date": "2026-12-30",
+ "head": "f26406f37070f5202084e29999881072c314c569",
+ "jobs": 4,
+ "machine": [
+  "Apple M4",
+  "10"
+ ],
+ "spawn": 8.4,
+ "load": [
+  10.4,
+  9.1
+ ],
+ "shim": "秒数带着 PATH 最前面的 git 垫片量；每个用例是 [秒, 过没过, 起了几个 git 进程]",
+ "cases": {
+  "test_brief_names.py::BriefNames.test_下划线紧挨着链接_先拆链接那一遍认得出_报过的不重报": [
+   0.6,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_两份本机文件都没有的克隆_全仓扫描照样能跑": [
+   0.6,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_全仓扫描也认项目名_算自己配的写法_单个词的大小写一致整词才认": [
+   0.6,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_几个词的名字_大小写和连接写法都认": [
+   0.7,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_前两版拦得住的写法_现在一种不少": [
+   0.6,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_单独一个词的名字_大小写一致整词才拦": [
+   0.8,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_原文里就有的先编号_列号照原文_去掉记号才认出的写明": [
+   0.6,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_同一行两处_放行一处带不过另一处": [
+   0.6,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_名字中间的长短横_链接和引用折行也认": [
+   0.6,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_复数和加粗在简报里也拦": [
+   0.6,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_家目录里词表没了就停": [
+   0.5,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_带项目名的拦下_点行号和类别_不打印名字_不登记": [
+   0.5,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_打码按路径段_哪段命中整段换掉_盖不住就整个不打": [
+   0.5,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_换成公开说法的照常登记": [
+   0.6,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_没有这两份本机文件的克隆照样能跑_说一声没查": [
+   0.6,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_清单里的名字自带全角或兼容字符_原样和半角都对得上": [
+   0.6,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_清单里的项目名一个不漏": [
+   0.5,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_笔记里认不出项目清单就停": [
+   0.5,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_记号把名字和旁边的字粘住也拦_简报和全仓一样": [
+   0.7,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_词表里的词和密钥_拦下也不打印": [
+   0.5,
+   true,
+   0
+  ],
+  "test_brief_names.py::BriefNames.test_链接地址里的不查项目名_词表照查": [
+   0.6,
+   true,
+   0
+  ],
+  "test_fidelity.py::Seam.test_头尾两页": [
+   0.5,
+   true,
+   0
+  ],
+  "test_fidelity.py::Seam.test_整页丢了_插回前后两页中间_剩下的页眉一起换掉": [
+   0.5,
+   true,
+   0
+  ],
+  "test_fidelity.py::Seam.test_紧挨着的公式留给隔壁页": [
+   0.5,
+   true,
+   0
+  ],
+  "test_fidelity.py::Seam.test_转坏的那页在_只换那一页": [
+   0.5,
+   true,
+   0
+  ],
+  "test_fidelity.py::Seam.test_顺序和扫描版认得出": [
+   0.5,
+   true,
+   0
+  ],
+  "test_fidelity.py::Redo.test_伤到别的页就不换": [
+   0.6,
+   true,
+   0
+  ],
+  "test_fidelity.py::Redo.test_图名统一成带页码的_旧图扔掉_语料库里的还在": [
+   0.7,
+   true,
+   0
+  ],
+  "test_fidelity.py::Redo.test_挑最好的引擎_接回原位_补页区只去掉这一页": [
+   0.7,
+   true,
+   0
+  ],
+  "test_fidelity.py::Redo.test_换掉语料库里的_旧版挪进存档": [
+   1.0,
+   true,
+   1
+  ],
+  "test_fidelity.py::Redo.test_没有更好的_正文不动": [
+   0.6,
+   true,
+   0
+  ],
+  "test_fidelity.py::Redo.test_页码写错": [
+   0.5,
+   true,
+   0
+  ],
+  "test_fidelity.py::Mineru.test_先切出那几页再转_图的页码照原文_没交出来的图不留死链": [
+   0.4,
+   true,
+   0
+  ],
+  "test_fidelity.py::Mineru.test_十五页一段_空的那段报出来_入库拦下": [
+   0.6,
+   true,
+   0
+  ],
+  "test_fidelity.py::Guard.test_扫描版不加引擎就停_暂存区里原来的东西不动": [
+   0.5,
+   true,
+   0
+  ],
+  "test_fidelity.py::Guard.test_扫描版拦下_认出字了就放行": [
+   0.4,
+   true,
+   0
+  ],
+  "test_fidelity.py::Guard.test_扫描版没法只重跑几页": [
+   0.5,
+   true,
+   0
+  ],
+  "test_fidelity.py::Guard.test_浏览器存下来的网页": [
+   0.5,
+   true,
+   0
+  ],
+  "test_fidelity.py::Guard.test_粘成一串的英文拦下_补好空格再核一次就放行": [
+   0.5,
+   true,
+   0
+  ],
+  "test_fidelity.py::Guard.test_验收只认转换器自己转的_补页和乱序都不算过": [
+   0.5,
+   true,
+   0
+  ],
+  "test_off_old_repo.py::Reading.test_docs外的改动拦下_CHANGELOG也算": [
+   2.2,
+   true,
+   11
+  ],
+  "test_off_old_repo.py::Reading.test_在maxwell里跑_默认基线origin_main_不查旧仓才有的东西": [
+   2.3,
+   true,
+   11
+  ],
+  "test_off_old_repo.py::Reading.test_新加的音频视频动图拦下_中文文件名也认": [
+   2.3,
+   true,
+   11
+  ],
+  "test_off_old_repo.py::Reading.test_知识索引在docs_agents里_漏登记拦下": [
+   2.2,
+   true,
+   11
+  ],
+  "test_off_old_repo.py::Videos.test_pull不动source_集名从它的目录里认_收过的接着收": [
+   0.7,
+   true,
+   0
+  ],
+  "test_off_old_repo.py::Scores.test_问答打分读的地方跟kb一样": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::Ids.test_accepts": [
+   0.4,
+   true,
+   0
+  ],
+  "test_papers.py::Ids.test_rejects": [
+   0.4,
+   true,
+   0
+  ],
+  "test_papers.py::Page.test_changed_layout_is_loud": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::Page.test_versions": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::Page.test_withdrawn": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::Ieee.test_author_counts": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::Ieee.test_doi_line": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::Ieee.test_names": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::Ieee.test_question_title": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::About.test_failures_are_named": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::About.test_old_version_and_publication": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::About.test_withdrawn_says_why": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::Links.test_both_limited_is_not_silent": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::Links.test_days_filter_goes_into_query": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::Links.test_falls_back_and_says_so": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::Links.test_lists": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::Links.test_no_citations_yet": [
+   0.5,
+   true,
+   0
+  ],
+  "test_papers.py::Search.test_output_unchanged": [
+   0.5,
+   true,
+   0
+  ],
+  "test_patrol.py::Judge.test_什么时候再看一眼": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Judge.test_停多久算停着": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Judge.test_内容搬进别的PR": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Judge.test_合了而且停在同一个提交才算能清": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Judge.test_合进基线才算合": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Judge.test_同名的工作区分得清": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Judge.test_密钥类文件拦得住": [
+   0.5,
+   true,
+   0
+  ],
+  "test_patrol.py::Judge.test_检查结果": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Judge.test_没提交过的_worker做完就能清_没人用过的留一天": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Judge.test_没进Git的要点名看过": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Outsiders.test_fork开来的PR不带进来": [
+   0.5,
+   true,
+   0
+  ],
+  "test_patrol.py::Outsiders.test_工作区git设置里的命令不跑": [
+   1.9,
+   true,
+   13
+  ],
+  "test_patrol.py::Outsiders.test_引来的话排不出假条目": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Books.test_催过几次记得住": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Books.test_漏了哪条都不记": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Books.test_看过没变就不叫醒": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Books.test_等的PR有结果就叫醒_只叫一次": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Books.test_脚本自己坏了也叫醒": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Books.test_读不到只叫醒一次": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Books.test_额度见底不开会话": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Look.test_主聊天再忙_停着的工作区也看得到": [
+   0.5,
+   true,
+   0
+  ],
+  "test_patrol.py::Look.test_事项": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Look.test_会话等人点和没动静": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Look.test_没挂事项的worker和没工作区的PR": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Stale.test_只关定时开的旧会话_改过名也认得": [
+   0.4,
+   true,
+   0
+  ],
+  "test_patrol.py::Clean.test_claude目录里多出来的东西照样挡清理": [
+   4.9,
+   true,
+   51
+  ],
+  "test_patrol.py::Clean.test_不是我的_还在跑的不动": [
+   2.1,
+   true,
+   9
+  ],
+  "test_patrol.py::Clean.test_内容搬走了的_等那边合了才清": [
+   4.2,
+   true,
+   28
+  ],
+  "test_patrol.py::Clean.test_合了就清_分支留着_找得回来": [
+   3.1,
+   true,
+   20
+  ],
+  "test_patrol.py::Clean.test_没落盘的一律不动": [
+   5.5,
+   true,
+   58
+  ],
+  "test_patrol.py::Clean.test_派活时链进去的技能不挡清理": [
+   3.0,
+   true,
+   19
+  ],
+  "test_patrol.py::Clean.test_看过临时文件夹就能清": [
+   3.0,
+   true,
+   19
+  ],
+  "test_patrol.py::Clean.test_要留的搬进家目录": [
+   4.1,
+   true,
+   35
+  ],
+  "test_scripts.py::Kb.test_docs改过status说旧了": [
+   1.9,
+   true,
+   14
+  ],
+  "test_scripts.py::Kb.test_中文切成相邻两字": [
+   0.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Kb.test_中英文都搜得到_库里没有的搜不到": [
+   1.1,
+   true,
+   1
+  ],
+  "test_scripts.py::Kb.test_切段不丢字": [
+   0.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Kb.test_家目录里没有精读或踩坑记录_跳过说一声": [
+   1.2,
+   true,
+   4
+  ],
+  "test_scripts.py::Kb.test_引文对得上才过": [
+   1.0,
+   true,
+   1
+  ],
+  "test_scripts.py::Kb.test_引文里带句号的也比对_标记写在句号后面也算": [
+   1.1,
+   true,
+   1
+  ],
+  "test_scripts.py::Kb.test_成稿把编号换成链接": [
+   1.0,
+   true,
+   1
+  ],
+  "test_scripts.py::Kb.test_数字对不上要提醒": [
+   1.1,
+   true,
+   1
+  ],
+  "test_scripts.py::Kb.test_正文里的小于号不会吞掉后文": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Kb.test_没有同步仓库_精读和踩坑记录成稿只写标题_索引里的链接不动": [
+   1.1,
+   true,
+   1
+  ],
+  "test_scripts.py::Kb.test_没有正文的目录跳过并点名_别的照建": [
+   1.1,
+   true,
+   2
+  ],
+  "test_scripts.py::Kb.test_读家目录的文件_不读提交过的版本_链接指到maxwell": [
+   1.5,
+   true,
+   7
+  ],
+  "test_scripts.py::Kb.test_转错的字当原话引_要提醒翻PDF": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Kb.test_链接钉的版本里没有或不一样的_成稿不给链接_检索和原文带标记": [
+   1.8,
+   true,
+   7
+  ],
+  "test_scripts.py::Kb.test_长书不会把别的篇挤出结果": [
+   1.1,
+   true,
+   1
+  ],
+  "test_scripts.py::Pdf.test_丢的图表存成整页图片_贴在题注后面_再跑不重复": [
+   1.1,
+   true,
+   0
+  ],
+  "test_scripts.py::Pdf.test_可能转错字的行_meta只记行号_原文只打在屏幕上": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Pdf.test_目录页认得出": [
+   0.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Pdf.test_补过也要拦_看的是转换器丢了多少": [
+   0.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Pdf.test_页面大体在但丢了一段_要认得出来": [
+   0.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Pdf.test_题注认得准_不被折行的正文骗": [
+   0.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Loop.test_goal_met只认true和false": [
+   5.1,
+   true,
+   60
+  ],
+  "test_scripts.py::Loop.test_不要不用别无需这些写法也拦_不推主分支和命中不推放行": [
+   2.0,
+   true,
+   10
+  ],
+  "test_scripts.py::Loop.test_主人放宽的写进契约也留在账本里": [
+   2.0,
+   true,
+   10
+  ],
+  "test_scripts.py::Loop.test_主人点头的文件才放行": [
+   6.3,
+   true,
+   83
+  ],
+  "test_scripts.py::Loop.test_仓库外的验收脚本改了也作废": [
+   8.0,
+   true,
+   110
+  ],
+  "test_scripts.py::Loop.test_任务书里写不开PR或不推送的不立": [
+   2.0,
+   true,
+   10
+  ],
+  "test_scripts.py::Loop.test_删掉验收脚本作废": [
+   2.6,
+   true,
+   19
+  ],
+  "test_scripts.py::Loop.test_合并上游带来的改动不算作弊": [
+   4.6,
+   true,
+   49
+  ],
+  "test_scripts.py::Loop.test_提交了再改也作废": [
+   2.8,
+   true,
+   20
+  ],
+  "test_scripts.py::Loop.test_改契约作废": [
+   2.0,
+   true,
+   10
+  ],
+  "test_scripts.py::Loop.test_改验收脚本作废": [
+   2.4,
+   true,
+   19
+  ],
+  "test_scripts.py::Loop.test_新加的配置和藏起来的改动_都算动了受保护文件": [
+   15.6,
+   true,
+   228
+  ],
+  "test_scripts.py::Loop.test_有依赖目录时说一声没查": [
+   14.6,
+   true,
+   212
+  ],
+  "test_scripts.py::Loop.test_没提交的新文件也写进给评审的材料": [
+   5.4,
+   true,
+   65
+  ],
+  "test_scripts.py::Loop.test_没改就通过要停": [
+   4.4,
+   true,
+   51
+  ],
+  "test_scripts.py::Loop.test_没改时不通过_改好后通过": [
+   11.1,
+   true,
+   149
+  ],
+  "test_scripts.py::Loop.test_派活前把技能链进工作目录_不进提交_再跑不出错_判也不受影响": [
+   6.5,
+   true,
+   74
+  ],
+  "test_scripts.py::Loop.test_评审读不出来记未评": [
+   5.3,
+   true,
+   60
+  ],
+  "test_scripts.py::Loop.test_链技能不覆盖别人的_不链到工作目录外面_仓库放行了要提醒": [
+   3.0,
+   true,
+   22
+  ],
+  "test_scripts.py::Loop.test_隔离设置放得进去_不算改动_不覆盖别人的": [
+   2.6,
+   true,
+   16
+  ],
+  "test_scripts.py::Loop.test_隔离设置被动过就作废_没有记录的只提醒": [
+   13.0,
+   true,
+   162
+  ],
+  "test_scripts.py::Loop.test_验收不拉主人的浏览器": [
+   4.7,
+   true,
+   51
+  ],
+  "test_scripts.py::Loop.test_验收时偷改也作废": [
+   5.7,
+   true,
+   64
+  ],
+  "test_scripts.py::Loop.test_验收目录里新添的文件也受保护": [
+   6.4,
+   true,
+   73
+  ],
+  "test_scripts.py::Decide.test_各种结局": [
+   0.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Alerts.test_不写仓库名_名下每个公开仓库都看_告警没开的查锁文件": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Alerts.test_区间两头和预发布版都判得对": [
+   0.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Alerts.test_每周那段只点名近七天新开的高危以上": [
+   0.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Alerts.test_没修是红_修了变绿_没补丁的只点名": [
+   2.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Alerts.test_点了名的_坏一个不耽误别的": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Alerts.test_网络断了重试_被回绝的不重试": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Osv.test_级别_修复版_重复登记_撤回_放行": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Memo.test_Orca自己记的流水不算没人指向的专题": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Memo.test_一整句带空格的也拆成词找": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Memo.test_不是主人说的不算_太早的不列_像密钥的不显示": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Memo.test_主人亲口说的都列出来_前面的说明叠几层都剥掉": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Memo.test_同义的那行会被指出来": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Memo.test_密钥和相对日期不让写": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Memo.test_整理列出失效路径_太久没更新_没人指向的专题": [
+   1.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Memo.test_整理认得带技能目录的命令和代码块里的简称": [
+   1.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Memo.test_自己配的正则写记忆时也拦": [
+   1.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Home.test_周额度快没了才提醒_说几点清零": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Home.test_巡查看到哪了也留底": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Home.test_没变就不重复存_变了才存": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Home.test_留底不收密钥文件和缓存": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Home.test_自检抓得到放松的隔离和语法错": [
+   1.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Home.test_自检点名缺的程序_没建索引说清要跑什么": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Home.test_转换环境查新位置_没装和锁文件对不上都点名": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Home.test_退得回去_退之前先存现在的": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Repo.test_PDF两种读法里行号列号长度都一样的两处_各认各的": [
+   14.7,
+   true,
+   97
+  ],
+  "test_scripts.py::Repo.test_meta没记字数或记小了_照doc的实际字数拦": [
+   9.4,
+   true,
+   81
+  ],
+  "test_scripts.py::Repo.test_new也收目录_只管它里面的": [
+   11.7,
+   true,
+   116
+  ],
+  "test_scripts.py::Repo.test_上次推过的原样不再扫_规则或词表一变就全部重扫": [
+   24.3,
+   true,
+   365
+  ],
+  "test_scripts.py::Repo.test_两条自配写法叠在一起_两处都报": [
+   4.7,
+   true,
+   43
+  ],
+  "test_scripts.py::Repo.test_以后走分支_不碰main_PR没合就接着它": [
+   9.5,
+   true,
+   142
+  ],
+  "test_scripts.py::Repo.test_做好的树里进了在售的书的别的文件_直接停": [
+   3.9,
+   true,
+   48
+  ],
+  "test_scripts.py::Repo.test_几种读法里一模一样的同一处只报一次": [
+   2.6,
+   true,
+   23
+  ],
+  "test_scripts.py::Repo.test_别人从fork开来的PR不接着它推": [
+   1.1,
+   true,
+   1
+  ],
+  "test_scripts.py::Repo.test_别人在GitHub上改过就停_看过才往下走": [
+   9.2,
+   true,
+   170
+  ],
+  "test_scripts.py::Repo.test_同一行两处自配写法_放行一处另一处照拦": [
+   5.5,
+   true,
+   93
+  ],
+  "test_scripts.py::Repo.test_在售的书只推得上那两样_目录里多什么都不带": [
+   2.9,
+   true,
+   34
+  ],
+  "test_scripts.py::Repo.test_少了一样就停": [
+   1.3,
+   true,
+   10
+  ],
+  "test_scripts.py::Repo.test_推之前把树导出来照README跑一遍_跑不通不推": [
+   5.4,
+   true,
+   80
+  ],
+  "test_scripts.py::Repo.test_推了还没开PR_不说是别人改的_接着那条分支推": [
+   6.6,
+   true,
+   139
+  ],
+  "test_scripts.py::Repo.test_新文件单独列出_点到名才推": [
+   8.2,
+   true,
+   188
+  ],
+  "test_scripts.py::Repo.test_有命中就不推_扫描器自己也不例外": [
+   9.3,
+   true,
+   229
+  ],
+  "test_scripts.py::Repo.test_标了不导出的也扫_扫不了的不推": [
+   3.8,
+   true,
+   74
+  ],
+  "test_scripts.py::Repo.test_没变就不推": [
+   3.6,
+   true,
+   68
+  ],
+  "test_scripts.py::Repo.test_看过的命中按整行登记才放行_文件一变又拦_别的种类登记了也不放": [
+   13.6,
+   true,
+   301
+  ],
+  "test_scripts.py::Repo.test_第一次推直接进main_排除的不带": [
+   2.5,
+   true,
+   35
+  ],
+  "test_scripts.py::Repo.test_署名默认是本Bot的模型_别的模型推能换": [
+   4.3,
+   true,
+   81
+  ],
+  "test_scripts.py::Repo.test_语料库的PDF链接放行_批注附件表单和查不成的拦下": [
+   25.0,
+   true,
+   305
+  ],
+  "test_scripts.py::Repo.test_语料库里的图和PDF里的图放行_别处和读不出字的照旧拦": [
+   15.3,
+   true,
+   238
+  ],
+  "test_scripts.py::Repo.test_语料库里的图按文件头认_装着字的当文字扫": [
+   4.6,
+   true,
+   73
+  ],
+  "test_scripts.py::Repo.test_超过200页的新目录_两份名单都没写就停": [
+   16.1,
+   true,
+   245
+  ],
+  "test_scripts.py::Repo.test_超过上限的语料也扫得到": [
+   2.6,
+   true,
+   23
+  ],
+  "test_scripts.py::Repo.test_超长的自配命中登记了也不放": [
+   6.1,
+   true,
+   93
+  ],
+  "test_scripts.py::Repo.test_零宽写法在第0位也报": [
+   2.3,
+   true,
+   23
+  ],
+  "test_scripts.py::Older.test_main现行规则命中的一处不少": [
+   36.4,
+   true,
+   1
+  ],
+  "test_scripts.py::Older.test_名字在上一行末尾_下一行空格分隔的整条赋值": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Older.test_固定样例上旧版命中的一处不少": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Older.test_家目录里的文件旧版命中的一处不少": [
+   32.7,
+   true,
+   1
+  ],
+  "test_scripts.py::Older.test_换行写的值照认": [
+   0.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Names.test_单个词的名字仓库扫描也查_大小写一致整词才算_不打印": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Names.test_复数_加粗_代码记号_零宽和全角都认": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Names.test_本身以s结尾的单个词_不许少那个s": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Names.test_笔记丢了_词表还在就停": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_GB18030解不开的照样扫得出_扫不了就点名": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_PDF的属性和链接也扫_里面的图要点名_嵌在字里的图也点名": [
+   1.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_一个仓库没看成_点名它_别的照看_它的位置不往前挪": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_不在词表里的措辞也拦": [
+   1.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_中英文混排也扫得到": [
+   6.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_二十万字的单行两秒内扫完_known里不存整行": [
+   1.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_值隔得远的密钥也认": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_停用的仓库跳过_不点名": [
+   1.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_几种编码和PDF都读得出_读不了的点名": [
+   2.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_分批扫_一份不漏": [
+   5.1,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_别人起的文件名_打出来之前转义和截短": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_名字在上一行末尾_下一行整条照样拦": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_名字转义过_值在下一行也认_行号不变": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_密钥的另几种写法也认得": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_嵌套深的YAML也认": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_巡查第一次跑_命令行退出码非0": [
+   3.5,
+   true,
+   4
+  ],
+  "test_scripts.py::Scan.test_干净的放行": [
+   1.4,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_推送前一个提交一个提交地看_藏不住": [
+   7.5,
+   true,
+   72
+  ],
+  "test_scripts.py::Scan.test_推送前和已公开的两种都查得到": [
+   2.8,
+   true,
+   19
+  ],
+  "test_scripts.py::Scan.test_提交里的命中带blob号_笔记本的输出图点名": [
+   2.0,
+   true,
+   10
+  ],
+  "test_scripts.py::Scan.test_整段历史_换了词表规则或脚本_记过的作废": [
+   40.2,
+   true,
+   352
+  ],
+  "test_scripts.py::Scan.test_整段历史_有过命中的仓库又有新提交_重跑照样点名": [
+   14.2,
+   true,
+   112
+  ],
+  "test_scripts.py::Scan.test_整段历史从头看_先认对照的key_名单空了要停": [
+   12.7,
+   true,
+   117
+  ],
+  "test_scripts.py::Scan.test_整段历史扫完一个记一个_停了接着来": [
+   18.6,
+   true,
+   191
+  ],
+  "test_scripts.py::Scan.test_文件名和分支名也扫": [
+   3.8,
+   true,
+   9
+  ],
+  "test_scripts.py::Scan.test_查已公开的_别人的PDF不交给解析程序_太大的不读进来": [
+   3.4,
+   true,
+   33
+  ],
+  "test_scripts.py::Scan.test_每个像密钥的名字四种配法都认": [
+   0.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_每周只报新推送的_分支tag和PR都看_新仓库从头看_fork只看多出来的_断了下次重看": [
+   11.8,
+   true,
+   145
+  ],
+  "test_scripts.py::Scan.test_每周巡查也看改过的Issue和留言_只给网址_没看成的下次接着看": [
+   5.0,
+   true,
+   8
+  ],
+  "test_scripts.py::Scan.test_每种密钥写法都认得_占位的和变量名不误报": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_没扫的逐个点名_不当成没有命中": [
+   3.9,
+   true,
+   7
+  ],
+  "test_scripts.py::Scan.test_禁读的文件不打开_只报名字": [
+   1.3,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_第一次巡查退出码非0_fork没比全就从头看": [
+   1.3,
+   true,
+   3
+  ],
+  "test_scripts.py::Scan.test_自己配的写法_跳着走也不漏叠着的那一处": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_自己配的正则也用上_命中不显示原文": [
+   4.2,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_要推的是零个或者有没提交的_不算扫过": [
+   7.1,
+   true,
+   43
+  ],
+  "test_scripts.py::Scan.test_词表和密钥都拦_密钥不打印": [
+   3.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_读PDF的程序只带PATH和LANG": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_读分支断一次会重试_一直断就停": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Scan.test_转义过的字和换行断开的词_还原了再扫": [
+   1.3,
+   true,
+   0
+  ],
+  "test_scripts.py::Place.test_家目录外只碰说好的几处": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_SVG不上站": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_不是点过头的那一份就不推": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_不是默认来源的不给令牌": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_两处以外的仓库图也要跟家里一样": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_临时目录成了软链接_下一条命令就不跑": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_临时目录被换成软链接就停_别处的东西不动": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_临时目录被换成链接_可写范围不跟着走": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_只带白名单里的文章和用到的图": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_只放摘要的_正文和图都不带": [
+   0.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_只放摘要的页带了全文_演练就拦下": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_只有克隆那一条读得到本机克隆的git": [
+   0.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_图只认这一篇自己的_别处的和不是图片的都停": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_家里的docs和网站程序要跟要发的提交一个文件不差": [
+   1.9,
+   true,
+   3
+  ],
+  "test_scripts.py::Wiki.test_少一张图就停": [
+   0.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_挪出来以后_还攥着的文件句柄改不到站点": [
+   0.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_挪的前一刻上一级被换成链接_外面的目录不动": [
+   0.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_推送_清单从只读目录递给发布脚本": [
+   0.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_推送_站点里有软链接就停": [
+   0.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_推送_跑脚本之前写清单和读仓库地址": [
+   0.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_推送失败时_令牌不打印": [
+   0.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_推送记下指纹提交和全部网址_给测试用的推送什么都不动": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_摘要只许段落链接强调代码_别的点名停下": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_摘要里的Markdown记号不算内容": [
+   1.1,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_摘要里的普通写法照收": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_来源是maxwell的main_借对象的是家里的裸仓库": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_429和5xx重试一次": [
+   3.1,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_一直5xx单列_不算不对": [
+   1.1,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_刚推完的旧页和404_提一句缓存": [
+   2.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_图和摘要页5xx也单列": [
+   1.1,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_图没连上跟打不开分开说": [
+   1.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_图网址回的是网页": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_摘要页不在清单里": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_摘要页不对": [
+   2.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_整个站连不上": [
+   1.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_标记不对或没有就是还没换成": [
+   1.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_标记取到403和5xx_照实说取不到": [
+   1.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_标记对上了_内容不一样要点名": [
+   1.1,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_标记对上了_少一页才算坏": [
+   1.3,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_没推过就说没推过": [
+   0.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_没连上跟打不开分开说": [
+   1.3,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_连接出错重试一次": [
+   1.3,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_都对": [
+   1.2,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_首页标题不对": [
+   1.2,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_查线上_首页连不上": [
+   1.3,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_标记只看整站内容_换一张图就变": [
+   1.3,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_沙箱放行pnpm的锁目录_读和写都行_旁边的不行": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_沙箱里写不到外面也看不到家目录": [
+   1.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_沙箱里有自己的home和tmp": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_沙箱里跑过之后_沙箱外不往临时目录写": [
+   1.1,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_没写许可也没写摘要的_停下来点名": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_演练_清单和文章目录从只读目录递给发布脚本": [
+   1.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_演练报告第一行写明来源_换了来源指纹就变": [
+   1.2,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_演练推上去的那一份_live认得出": [
+   2.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_生成的内容里有软链接也停": [
+   1.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_站点上一级被换成软链接就停_别处的目录不挪": [
+   1.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_站点仓库认发布脚本里写的": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_站点本身是软链接也停": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_站点里已经有同名的标记文件就停": [
+   1.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_站点里有软链接就停_链接指的文件一个字节不变": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_站点里没有的摘要页也不能上线": [
+   1.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_自动跳转的旧网址单列一类_不算正文变了也不算新页面": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_要上站的内容整个扫_字段和页面以外的都算": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_跟线上比的六样都认得出": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Wiki.test_默认来源_家里还没有docs和网站程序就停": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Web.test_一个域名指到几个地址_有一个在内网就不取": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Web.test_别的脚本不自己开网页": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Web.test_四处取网页用的都是普通的UA": [
+   1.3,
+   true,
+   0
+  ],
+  "test_scripts.py::Web.test_太大的不取": [
+   1.3,
+   true,
+   0
+  ],
+  "test_scripts.py::Web.test_指到本机的不取_换什么写法都不取": [
+   1.2,
+   true,
+   0
+  ],
+  "test_scripts.py::Web.test_收网页时_不是图片的不存_扩展名看内容": [
+   1.2,
+   true,
+   0
+  ],
+  "test_scripts.py::Web.test_本机内网和链路本地的地址都不算公网": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Web.test_看文件头认图片": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Web.test_走代理也先查目标_让代理连查过的IP": [
+   1.1,
+   true,
+   0
+  ],
+  "test_scripts.py::Web.test_跳转的每一跳都查": [
+   1.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Convert.test_一段没写出文件就当空的_打出原因_记进blank": [
+   0.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Convert.test_不带key_代理带密码的也不给": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Convert.test_不是自己装过的目录_点名停下_一个文件都不动": [
+   1.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Convert.test_两个一起装_后来的退出说有人在装_不碰先装的": [
+   1.4,
+   true,
+   0
+  ],
+  "test_scripts.py::Convert.test_小写的代理变量也认_两种写法都给": [
+   0.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Convert.test_换目录那几秒断了_下次先放回原来那份_装失败也还在": [
+   1.3,
+   true,
+   0
+  ],
+  "test_scripts.py::Convert.test_环境没装或跟锁文件对不上_tools退出1说怎么装_也不开跑": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Convert.test_装在沙箱里_装全了才换上去_半路失败原来那份照用": [
+   1.2,
+   true,
+   0
+  ],
+  "test_scripts.py::Convert.test_装完了在收尾时被停_清理照样跑完_不报停下了": [
+   0.9,
+   true,
+   0
+  ],
+  "test_scripts.py::Convert.test_装的当中被停_子进程一起停_半成品删掉_原来那份在_装完信号处理还回去": [
+   1.8,
+   true,
+   0
+  ],
+  "test_scripts.py::Convert.test_记号写到一半失败_新建的删掉_原来那份连记号放回去": [
+   1.4,
+   true,
+   0
+  ],
+  "test_scripts.py::Convert.test_记号被软链接占着或环境目录是软链接就停_不顺着写出去": [
+   2.3,
+   true,
+   0
+  ],
+  "test_scripts.py::Convert.test_跑家目录里的代码_命令行工具找得到_不写pyc": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Box.test_几条都写在规则里": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Box.test_沙箱里碰不到外面的程序_自己的照用": [
+   1.3,
+   true,
+   0
+  ],
+  "test_scripts.py::Brief.test_代理大小写都认_不接终端_超时整组停": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Brief.test_工具写的和报的文件_不在给它的目录里就不读": [
+   0.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Brief.test_工具跑完把目录换成软链_它给的文件不读": [
+   0.7,
+   true,
+   0
+  ],
+  "test_scripts.py::Brief.test_换掉软链就停": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Brief.test_核对装好的工具时_它自己的git设置带的命令伤不到外面": [
+   1.6,
+   true,
+   6
+  ],
+  "test_scripts.py::Brief.test_检查链接_拒绝脚本的只提醒_真坏的拦下": [
+   1.1,
+   true,
+   0
+  ],
+  "test_scripts.py::Brief.test_没要压缩却回压缩的也读得出": [
+   1.0,
+   true,
+   0
+  ],
+  "test_scripts.py::Brief.test_第三方工具的运行数据都在家目录": [
+   0.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Brief.test_装工具只写得进它自己的目录": [
+   0.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Brief.test_解压太大的不取": [
+   1.1,
+   true,
+   0
+  ],
+  "test_scripts.py::Evals.test_换到别的目录跑_隔离设置是绝对路径": [
+   0.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Evals.test_触发测试不带MCP_系统提示走文件": [
+   0.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Translate.test_切块拼回一字不差_代码和表格不切开": [
+   0.5,
+   true,
+   0
+  ],
+  "test_scripts.py::Translate.test_好译文能过": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Translate.test_数字丢了要提醒": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Translate.test_漏段_漏链接_漏图_丢表格行_改标题级别都拦下": [
+   0.6,
+   true,
+   0
+  ],
+  "test_scripts.py::Translate.test_译文动了代码会写回原文": [
+   0.6,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Seal.test_几个会话同时写不误报_挪到别处也读得出": [
+   3.2,
+   true,
+   10
+  ],
+  "test_small_fixes.py::Seal.test_改删插都认得出": [
+   5.1,
+   true,
+   47
+  ],
+  "test_small_fixes.py::Seal.test_旧账本照读照写_写过一次以后旧行也认得出": [
+   2.6,
+   true,
+   10
+  ],
+  "test_small_fixes.py::Seal.test_记号文件删了也认得出": [
+   4.8,
+   true,
+   47
+  ],
+  "test_small_fixes.py::Seal.test_评审里带特殊换行符照样读得出": [
+   4.4,
+   true,
+   47
+  ],
+  "test_small_fixes.py::Seal.test_隔离记录也认得出": [
+   4.7,
+   true,
+   51
+  ],
+  "test_small_fixes.py::Fence.test_编辑家目录整棵树被拦": [
+   0.7,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Base.test_git_replace_换提交换文件都不认": [
+   5.0,
+   true,
+   43
+  ],
+  "test_small_fixes.py::Base.test_从更早的提交切的分支要先并基线": [
+   10.4,
+   true,
+   120
+  ],
+  "test_small_fixes.py::Base.test_叫_origin_main_的_tag_顶不掉": [
+   4.1,
+   true,
+   29
+  ],
+  "test_small_fixes.py::Base.test_挪远端跟踪引用顶不掉": [
+   4.3,
+   true,
+   29
+  ],
+  "test_small_fixes.py::Base.test_立契约记远端现在的提交": [
+   4.7,
+   true,
+   25
+  ],
+  "test_small_fixes.py::Base.test_远端地址改了作废": [
+   4.1,
+   true,
+   24
+  ],
+  "test_small_fixes.py::Base.test_远端没有的提交和本机分支当不了基线": [
+   5.4,
+   true,
+   70
+  ],
+  "test_small_fixes.py::Base.test_远端连不上就停_不占轮次": [
+   6.1,
+   true,
+   106
+  ],
+  "test_small_fixes.py::Patch.test_并过基线只含自己的改动": [
+   5.2,
+   true,
+   72
+  ],
+  "test_small_fixes.py::Patch.test_标成不看的文本照样写内容_二进制只写一行": [
+   4.8,
+   true,
+   70
+  ],
+  "test_small_fixes.py::Mentions.test_cd_之后的和点开头的都护上": [
+   3.4,
+   true,
+   46
+  ],
+  "test_small_fixes.py::Mentions.test_cd_引号_等号怎么混_文件名在就护上": [
+   5.7,
+   true,
+   64
+  ],
+  "test_small_fixes.py::Mentions.test_command_v_只查名字在不在_不当解释器": [
+   4.0,
+   true,
+   42
+  ],
+  "test_small_fixes.py::Mentions.test_heredoc_里的井号停下时提示说到它": [
+   1.8,
+   true,
+   9
+  ],
+  "test_small_fixes.py::Mentions.test_仓库外像是自己写出去的要人定_别的记内容_没记的打出来": [
+   9.8,
+   true,
+   148
+  ],
+  "test_small_fixes.py::Mentions.test_仓库外带空格的路径套两层引号也记进_outside": [
+   3.2,
+   true,
+   22
+  ],
+  "test_small_fixes.py::Mentions.test_仓库外的表态写成目录也算": [
+   4.4,
+   true,
+   46
+  ],
+  "test_small_fixes.py::Mentions.test_仓库外的表态只认绝对路径": [
+   2.8,
+   true,
+   18
+  ],
+  "test_small_fixes.py::Mentions.test_判的时候仓库外的变了_点名是哪个": [
+   4.1,
+   true,
+   47
+  ],
+  "test_small_fixes.py::Mentions.test_大括号展开里套引号的切不动就停下": [
+   1.8,
+   true,
+   9
+  ],
+  "test_small_fixes.py::Mentions.test_带注释的命令停下_不是注释的井号照立": [
+   3.2,
+   true,
+   37
+  ],
+  "test_small_fixes.py::Mentions.test_引号和井号怎么套_点名的一个不少": [
+   3.4,
+   true,
+   39
+  ],
+  "test_small_fixes.py::Mentions.test_引号里带空格的路径认得出": [
+   3.6,
+   true,
+   45
+  ],
+  "test_small_fixes.py::Mentions.test_故意不护的写在_open_里": [
+   1.9,
+   true,
+   10
+  ],
+  "test_small_fixes.py::Mentions.test_有反斜杠的切不动就停下": [
+   1.7,
+   true,
+   9
+  ],
+  "test_small_fixes.py::Mentions.test_注释里有撇号的命令停下": [
+   1.8,
+   true,
+   12
+  ],
+  "test_small_fixes.py::Mentions.test_清单是现算的要停_开口说别的不护才立": [
+   12.3,
+   true,
+   274
+  ],
+  "test_small_fixes.py::Mentions.test_点名的文件总是护上": [
+   1.6,
+   true,
+   18
+  ],
+  "test_small_fixes.py::Mentions.test_目录和通配要么护要么开口": [
+   3.2,
+   true,
+   58
+  ],
+  "test_small_fixes.py::Mentions.test_立契约时总要人核清单": [
+   1.6,
+   true,
+   14
+  ],
+  "test_small_fixes.py::Mentions.test_花括号套通配要护要开口_套着的和写了文件名的护上": [
+   2.3,
+   true,
+   30
+  ],
+  "test_small_fixes.py::Mentions.test_软链_指到的文件和中间经过的都护上": [
+   14.0,
+   true,
+   333
+  ],
+  "test_small_fixes.py::Stale.test_动一个字就要重判": [
+   10.8,
+   true,
+   213
+  ],
+  "test_small_fixes.py::Stale.test_工作目录没了或旧版判的要重判": [
+   7.1,
+   true,
+   115
+  ],
+  "test_small_fixes.py::Stale.test_并进基线后自己的改动变了要重评": [
+   19.1,
+   true,
+   495
+  ],
+  "test_small_fixes.py::Stale.test_并进基线要重判_自己的改动没变就沿用评审": [
+   8.0,
+   true,
+   189
+  ],
+  "test_small_fixes.py::Stale.test_缓存和临时目录里的不算": [
+   5.4,
+   true,
+   125
+  ],
+  "test_small_fixes.py::Stale.test_达标时打出审过的提交": [
+   5.0,
+   true,
+   116
+  ],
+  "test_small_fixes.py::Unsaved.test_HEAD_里不是审过的内容就不算": [
+   5.1,
+   true,
+   119
+  ],
+  "test_small_fixes.py::Unsaved.test_next_核完紧接着来的提交不打出来": [
+   4.9,
+   true,
+   112
+  ],
+  "test_small_fixes.py::Unsaved.test_以前几轮验收生成的没人动过就不算": [
+   8.4,
+   true,
+   224
+  ],
+  "test_small_fixes.py::Unsaved.test_判过以后改了以前生成的文件要重判": [
+   4.7,
+   true,
+   118
+  ],
+  "test_small_fixes.py::Unsaved.test_子模块里没提交的也算": [
+   14.5,
+   true,
+   361
+  ],
+  "test_small_fixes.py::Unsaved.test_忽略目录里夹着受管文件_剩下的按目录折": [
+   6.1,
+   true,
+   154
+  ],
+  "test_small_fixes.py::Unsaved.test_新文件_暂存的_删掉的_改权限的_嵌套仓库都算": [
+   32.1,
+   true,
+   803
+  ],
+  "test_small_fixes.py::Unsaved.test_旧格式的_skip_名单当没有_要重判": [
+   4.5,
+   true,
+   108
+  ],
+  "test_small_fixes.py::Unsaved.test_本机忽略名单里的笔记不算改动_只点名": [
+   4.5,
+   true,
+   109
+  ],
+  "test_small_fixes.py::Unsaved.test_每次验收都改同一个受管文件_提示像是验收生成的": [
+   5.9,
+   true,
+   149
+  ],
+  "test_small_fixes.py::Unsaved.test_没提交的修复不算达标": [
+   7.1,
+   true,
+   160
+  ],
+  "test_small_fixes.py::Unsaved.test_注定说不了达标的不催评审": [
+   4.6,
+   true,
+   97
+  ],
+  "test_small_fixes.py::Unsaved.test_点名那一行单个文件不折": [
+   1.3,
+   true,
+   6
+  ],
+  "test_small_fixes.py::Unsaved.test_点名那一行没忽略的在前_忽略目录折成一项": [
+   8.3,
+   true,
+   153
+  ],
+  "test_small_fixes.py::Unsaved.test_稀疏检出里没放出来的文件不算没提交": [
+   8.7,
+   true,
+   164
+  ],
+  "test_small_fixes.py::Unsaved.test_缓存和临时目录里的新文件补丁里只列名字": [
+   6.1,
+   true,
+   108
+  ],
+  "test_small_fixes.py::Unsaved.test_补丁出完紧接着来的提交不算达标": [
+   5.0,
+   true,
+   101
+  ],
+  "test_small_fixes.py::Unsaved.test_验收自己生成的新文件不算": [
+   8.6,
+   true,
+   161
+  ],
+  "test_small_fixes.py::Unsaved.test_验收跑着的时候多了提交或改了文件要重判": [
+   28.3,
+   true,
+   443
+  ],
+  "test_small_fixes.py::Unsaved.test_验收途中冒出来的没跟踪和忽略的单列一行": [
+   20.3,
+   true,
+   276
+  ],
+  "test_small_fixes.py::Unsaved.test_验收途中只_git_add_的要重判": [
+   13.3,
+   true,
+   151
+  ],
+  "test_small_fixes.py::Runner.test_重名的用例和顶层类要报": [
+   1.2,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Behind.test_浅克隆提示_unshallow": [
+   5.6,
+   true,
+   29
+  ],
+  "test_small_fixes.py::Behind.test_远端基线改写过要重新立契约": [
+   5.2,
+   true,
+   27
+  ],
+  "test_small_fixes.py::Recheck.test_只放宽的不用重判": [
+   8.3,
+   true,
+   118
+  ],
+  "test_small_fixes.py::Recheck.test_换过验收文件要重新判红": [
+   12.6,
+   true,
+   207
+  ],
+  "test_small_fixes.py::Extra.test_假的缓存不影响结果": [
+   6.3,
+   true,
+   88
+  ],
+  "test_small_fixes.py::Extra.test_新加的配置作废_原有的改了不算": [
+   11.4,
+   true,
+   182
+  ],
+  "test_small_fixes.py::Private.test_git_来的旧写法列进没问": [
+   0.5,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Private.test_npmrc_从锁文件目录往上找_近的盖远的": [
+   0.6,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Private.test_pnpm_workspace_里写了源就停": [
+   0.7,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Private.test_pnpm_本地_私有源_git_网址的都不问": [
+   0.5,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Private.test_uv_只问_pypi_的": [
+   0.5,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Private.test_每周那段从仓库取_npmrc": [
+   0.5,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Private.test_每周那段见到_workspace_里的源算没查成": [
+   0.5,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Private.test_注释里提到_registry_的不停_带_BOM_的认得出": [
+   0.6,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Unread.test_一个包都认不出就停下点名": [
+   0.7,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Unread.test_带开头斜杠的旧写法认得出": [
+   0.5,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Unread.test_有一条认不出就停": [
+   0.5,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Unread.test_真的没有依赖的不算": [
+   0.5,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Unread.test_超长键的写法认得出": [
+   0.5,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Vulns.test_GHSA_只报了别的版本": [
+   0.5,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Vulns.test_PYSEC_只有对应的_GHSA_也报了同一个版本才略过": [
+   0.6,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Vulns.test_分页跟到底": [
+   0.6,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Vulns.test_带_epoch_的先比_epoch": [
+   0.8,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Vulns.test_预发布版不算已修": [
+   0.8,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Usage.test_依赖升级的保护护住整个脚本目录": [
+   0.8,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Usage.test_帮助和认不得的级别不联网": [
+   0.6,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Reading.test_带空格和中文的文件名逐个查到": [
+   2.2,
+   true,
+   12
+  ],
+  "test_small_fixes.py::Reading.test_本机路径点名文件": [
+   3.8,
+   true,
+   24
+  ],
+  "test_small_fixes.py::Reading.test_汉字紧挨着的路径也认得出": [
+   2.3,
+   true,
+   12
+  ],
+  "test_small_fixes.py::Elsewhere.test_kb_cite_和_pdfcheck_在别的目录也能跑": [
+   3.6,
+   true,
+   1
+  ],
+  "test_small_fixes.py::Poppler.test_三处都只带_PATH_和_LANG": [
+   1.2,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Cite.test_引对的不报不对_编的不当对的": [
+   1.9,
+   true,
+   1
+  ],
+  "test_small_fixes.py::Cite.test_抽不出文字的归到要看": [
+   1.5,
+   true,
+   1
+  ],
+  "test_small_fixes.py::Cite.test_跨页去掉的行整行打出": [
+   1.2,
+   true,
+   1
+  ],
+  "test_small_fixes.py::Cite.test_跨页的引文归到要看": [
+   1.7,
+   true,
+   1
+  ],
+  "test_small_fixes.py::Papers.test_超过一年按起止日期搜": [
+   0.6,
+   true,
+   0
+  ],
+  "test_small_fixes.py::Signing.test_开着坏掉的提交签名_巡检自测照样过": [
+   25.0,
+   true,
+   252
+  ],
+  "test_small_fixes.py::Cleanup.test_脚本测试跑完不留临时目录": [
+   4.2,
+   true,
+   0
+  ],
+  "test_sync.py::Push.test_仓库空着的第一次推也认清点名单": [
+   3.0,
+   true,
+   24
+  ],
+  "test_sync.py::Push.test_固定规则和gitignore对得上": [
+   6.6,
+   true,
+   102
+  ],
+  "test_sync.py::Push.test_固定规则里的一个不带_别的都带": [
+   4.4,
+   true,
+   34
+  ],
+  "test_sync.py::Push.test_图和PDF和大文件照旧拦_放行名单按blob记_内容一变重看": [
+   39.7,
+   true,
+   584
+  ],
+  "test_sync.py::Push.test_扣下名单里的不带_理由不打印_写错的路径点名": [
+   4.3,
+   true,
+   57
+  ],
+  "test_sync.py::Push.test_推过以后扣下的从最新版里去掉": [
+   5.7,
+   true,
+   83
+  ],
+  "test_sync.py::Push.test_新文件照样要点名": [
+   9.8,
+   true,
+   118
+  ],
+  "test_sync.py::Push.test_没有扣下名单就停_写法不对也停": [
+   5.3,
+   true,
+   59
+  ],
+  "test_sync.py::Push.test_账本能进_别的jsonl照旧挡_照样要清单和点名": [
+   13.8,
+   true,
+   200
+  ],
+  "test_sync.py::Gate.test_data_brief可以推_只挡sandbox": [
+   6.9,
+   true,
+   91
+  ],
+  "test_sync.py::Gate.test_名单外的和清点以后改过的停下点名_一个都不推": [
+   5.3,
+   true,
+   79
+  ],
+  "test_sync.py::Gate.test_对上名单才推得上_名单本身不进": [
+   6.2,
+   true,
+   91
+  ],
+  "test_sync.py::Gate.test_没有名单或写法不对就停": [
+   13.9,
+   true,
+   207
+  ],
+  "test_sync.py::Gate.test_没点头的语料_别人改了不挡推送_也不往家里写": [
+   11.8,
+   true,
+   159
+  ],
+  "test_sync.py::Gate.test_第一次以后_新增和改过的都要点名_别处照旧": [
+   34.9,
+   true,
+   550
+  ],
+  "test_sync.py::Corpus.test_名单里拿掉的不再更新_也不从仓库删_扣下的照样去掉": [
+   8.6,
+   true,
+   140
+  ],
+  "test_sync.py::Corpus.test_没有名单就停": [
+   1.7,
+   true,
+   11
+  ],
+  "test_sync.py::Corpus.test_没点头的不推_点名_不挡别的_写进名单才推": [
+   5.2,
+   true,
+   83
+  ],
+  "test_sync.py::Corpus.test_没点头的超过页数也不挡": [
+   2.7,
+   true,
+   33
+  ],
+  "test_sync.py::Books.test_一段抄得长算几处_短引文和两份摘要不算": [
+   18.1,
+   true,
+   241
+  ],
+  "test_sync.py::Books.test_原文一变全部重扫": [
+   10.3,
+   true,
+   129
+  ],
+  "test_sync.py::Books.test_抄了三处就停并点名_两处放过": [
+   17.2,
+   true,
+   235
+  ],
+  "test_sync.py::Books.test_抄了书又带项目名的文件_那一行也打码": [
+   7.0,
+   true,
+   69
+  ],
+  "test_sync.py::Home.test_两边都改过就停_一个都不写_列出来": [
+   6.5,
+   true,
+   104
+  ],
+  "test_sync.py::Home.test_写之前留底_docs和apps不进去": [
+   7.2,
+   true,
+   121
+  ],
+  "test_sync.py::Home.test_写完比对不上_不往前挪": [
+   8.9,
+   true,
+   140
+  ],
+  "test_sync.py::Home.test_分支上别人加的本机没有_认过以后原样带着": [
+   23.8,
+   true,
+   343
+  ],
+  "test_sync.py::Home.test_只有远端改过的写回家_家里改过的不动_两边一样不算冲突": [
+   10.5,
+   true,
+   126
+  ],
+  "test_sync.py::Home.test_名单外的绝不碰": [
+   7.8,
+   true,
+   89
+  ],
+  "test_sync.py::Home.test_家里的位置被别的东西占着_停": [
+   13.2,
+   true,
+   146
+  ],
+  "test_sync.py::Home.test_断在一半_不让推_重跑接得上": [
+   15.3,
+   true,
+   213
+  ],
+  "test_sync.py::Home.test_断在一半以后main又变了_接得上": [
+   10.6,
+   true,
+   134
+  ],
+  "test_sync.py::Home.test_没拿回家之前_推送不把它们从仓库里删掉": [
+   11.0,
+   true,
+   174
+  ],
+  "test_sync.py::Home.test_第一次拿docs和apps_拿回来以后改了能推": [
+   17.3,
+   true,
+   263
+  ],
+  "test_sync.py::Home.test_软链和撞名和往外跳的_停": [
+   10.8,
+   true,
+   143
+  ],
+  "test_sync.py::Home.test_远端删掉的_家里没改过就删_改过就停_删之前留底": [
+   9.8,
+   true,
+   129
+  ],
+  "test_sync.py::Peek.test_只列清单_一个都不写": [
+   6.7,
+   true,
+   88
+  ],
+  "test_sync.py::Peek.test_按顶层目录汇总": [
+   7.2,
+   true,
+   126
+  ],
+  "test_sync.py::Kept.test_PR关了没合_saw只认状态_main上的还得pull": [
+   17.7,
+   true,
+   345
+  ],
+  "test_sync.py::Kept.test_main上撤掉过合过的改动以后才合PR_拿回家要主人定": [
+   12.3,
+   true,
+   231
+  ],
+  "test_sync.py::Kept.test_main上有别人的改动_只让跑pull": [
+   9.8,
+   true,
+   172
+  ],
+  "test_sync.py::Kept.test_main倒回又关了PR_别人改回的跟倒回后的main一样_saw照样点名": [
+   19.9,
+   true,
+   445
+  ],
+  "test_sync.py::Kept.test_main合进了PR分支_没拿回家不许接着推": [
+   11.4,
+   true,
+   258
+  ],
+  "test_sync.py::Kept.test_main撤掉过提交_开着的分支还带着_先关PR才认": [
+   17.3,
+   true,
+   446
+  ],
+  "test_sync.py::Kept.test_main被倒回又往前走_saw退到分叉点": [
+   9.0,
+   true,
+   211
+  ],
+  "test_sync.py::Kept.test_pull冲突_合好点名_别的照写": [
+   11.1,
+   true,
+   272
+  ],
+  "test_sync.py::Kept.test_pull冲突没点全_一个都不写": [
+   4.2,
+   true,
+   89
+  ],
+  "test_sync.py::Kept.test_pull断在一半_重跑拿完再推": [
+   8.6,
+   true,
+   199
+  ],
+  "test_sync.py::Kept.test_位置被别的东西占着_不能点名跳过": [
+   8.2,
+   true,
+   187
+  ],
+  "test_sync.py::Kept.test_倒回以后别人又加了一笔再合掉_撤回过的照样要问": [
+   19.9,
+   true,
+   383
+  ],
+  "test_sync.py::Kept.test_倒回掉的那笔main上本来就有了_家里又改_不问": [
+   13.6,
+   true,
+   245
+  ],
+  "test_sync.py::Kept.test_关过PR又开着一个_saw认过接着推": [
+   16.3,
+   true,
+   313
+  ],
+  "test_sync.py::Kept.test_关过几次跟着分支走_换了分支重新数": [
+   19.0,
+   true,
+   380
+  ],
+  "test_sync.py::Kept.test_分支倒回不加东西就合掉_推过的拿不准_不推回去": [
+   27.6,
+   true,
+   580
+  ],
+  "test_sync.py::Kept.test_分支倒回到起点又关了PR_main往前走过_saw照样点名": [
+   39.0,
+   true,
+   880
+  ],
+  "test_sync.py::Kept.test_分支合掉以后家里改我们没碰过的文件_不算两边都改过": [
+   18.9,
+   true,
+   369
+  ],
+  "test_sync.py::Kept.test_分支合进了main带来的没点头语料_不挡记看过_倒回了要问": [
+   12.8,
+   true,
+   249
+  ],
+  "test_sync.py::Kept.test_分支合进了拿回家的main_main带来的不算别人改": [
+   9.3,
+   true,
+   173
+  ],
+  "test_sync.py::Kept.test_分支没了_saw以后main上的还得pull": [
+   13.4,
+   true,
+   289
+  ],
+  "test_sync.py::Kept.test_分支被倒回_saw认过接着推_别人那一版还要点名": [
+   23.4,
+   true,
+   549
+  ],
+  "test_sync.py::Kept.test_分支里合进过main_先pull才认得分支上的改动": [
+   13.5,
+   true,
+   298
+  ],
+  "test_sync.py::Kept.test_别人只把main合进分支_不算别人的改动": [
+   15.4,
+   true,
+   331
+  ],
+  "test_sync.py::Kept.test_别人在分支上改的存进家里_推的时候没有要推的_分支又倒回去就要问": [
+   10.3,
+   true,
+   202
+  ],
+  "test_sync.py::Kept.test_别人在分支上新加的_存进家里又合掉_main撤销了就要问": [
+   7.0,
+   true,
+   134
+  ],
+  "test_sync.py::Kept.test_别人在我们分支上改的_saw要逐个点名才算用家里的": [
+   23.7,
+   true,
+   574
+  ],
+  "test_sync.py::Kept.test_别人把main合进分支时去掉了我们的_push停": [
+   20.6,
+   true,
+   479
+  ],
+  "test_sync.py::Kept.test_只在旧分支上的文件_新分支从没碰过_不算别人改的": [
+   19.4,
+   true,
+   423
+  ],
+  "test_sync.py::Kept.test_合过的内容不在main上了_saw认过另开分支": [
+   16.0,
+   true,
+   367
+  ],
+  "test_sync.py::Kept.test_家里跟着main改过了_基线拿不准也直接拿": [
+   8.7,
+   true,
+   213
+  ],
+  "test_sync.py::Kept.test_换了分支_新分支上撤回删掉的要问": [
+   40.8,
+   true,
+   1058
+  ],
+  "test_sync.py::Kept.test_换了分支_新分支没碰过认下的文件_照推": [
+   17.5,
+   true,
+   445
+  ],
+  "test_sync.py::Kept.test_推过的在合掉时没进main_main也改过同一个文件_pull要问": [
+   40.4,
+   true,
+   1052
+  ],
+  "test_sync.py::Kept.test_没点头的语料加了又删_照记看过_倒回了要问": [
+   7.9,
+   true,
+   190
+  ],
+  "test_sync.py::Kept.test_没点头的语料被别人在分支上改过_没有要推的不算看过_点了头要问": [
+   10.4,
+   true,
+   249
+  ],
+  "test_sync.py::Kept.test_第二笔把第一笔撤回_倒回到第一笔再合掉_pull要问": [
+   31.1,
+   true,
+   739
+  ],
+  "test_sync.py::Kept.test_网页上解冲突选了main那版_拿回家按两边都改过": [
+   11.0,
+   true,
+   279
+  ],
+  "test_sync.py::Kept.test_网页上解过冲突_没拿回家不许接着推": [
+   13.0,
+   true,
+   289
+  ],
+  "test_sync.py::Kept.test_认过的分支关了_又认另一条_合掉又被撤销就要问": [
+   23.2,
+   true,
+   532
+  ],
+  "test_sync.py::Kept.test_认过的分支关了_同样的改动又在另一条分支上_要问": [
+   18.5,
+   true,
+   401
+  ],
+  "test_sync.py::KeptSquashed.test_PR关了没合_saw只认状态_main上的还得pull": [
+   15.3,
+   true,
+   345
+  ],
+  "test_sync.py::KeptSquashed.test_main上撤掉过合过的改动以后才合PR_拿回家要主人定": [
+   11.1,
+   true,
+   239
+  ],
+  "test_sync.py::KeptSquashed.test_main上有别人的改动_只让跑pull": [
+   8.4,
+   true,
+   172
+  ],
+  "test_sync.py::KeptSquashed.test_main倒回又关了PR_别人改回的跟倒回后的main一样_saw照样点名": [
+   19.9,
+   true,
+   445
+  ],
+  "test_sync.py::KeptSquashed.test_main合进了PR分支_没拿回家不许接着推": [
+   12.4,
+   true,
+   258
+  ],
+  "test_sync.py::KeptSquashed.test_main撤掉过提交_开着的分支还带着_先关PR才认": [
+   19.7,
+   true,
+   446
+  ],
+  "test_sync.py::KeptSquashed.test_main被倒回又往前走_saw退到分叉点": [
+   10.6,
+   true,
+   211
+  ],
+  "test_sync.py::KeptSquashed.test_pull冲突_合好点名_别的照写": [
+   13.4,
+   true,
+   284
+  ],
+  "test_sync.py::KeptSquashed.test_pull冲突没点全_一个都不写": [
+   5.1,
+   true,
+   89
+  ],
+  "test_sync.py::KeptSquashed.test_pull断在一半_重跑拿完再推": [
+   9.6,
+   true,
+   199
+  ],
+  "test_sync.py::KeptSquashed.test_位置被别的东西占着_不能点名跳过": [
+   9.4,
+   true,
+   187
+  ],
+  "test_sync.py::KeptSquashed.test_倒回以后别人又加了一笔再合掉_撤回过的照样要问": [
+   20.0,
+   true,
+   383
+  ],
+  "test_sync.py::KeptSquashed.test_倒回掉的那笔main上本来就有了_家里又改_不问": [
+   13.3,
+   true,
+   249
+  ],
+  "test_sync.py::KeptSquashed.test_关过PR又开着一个_saw认过接着推": [
+   16.4,
+   true,
+   313
+  ],
+  "test_sync.py::KeptSquashed.test_关过几次跟着分支走_换了分支重新数": [
+   19.5,
+   true,
+   388
+  ],
+  "test_sync.py::KeptSquashed.test_分支倒回不加东西就合掉_推过的拿不准_不推回去": [
+   25.9,
+   true,
+   588
+  ],
+  "test_sync.py::KeptSquashed.test_分支倒回到起点又关了PR_main往前走过_saw照样点名": [
+   37.3,
+   true,
+   880
+  ],
+  "test_sync.py::KeptSquashed.test_分支合掉以后家里改我们没碰过的文件_不算两边都改过": [
+   16.9,
+   true,
+   385
+  ],
+  "test_sync.py::KeptSquashed.test_分支合进了main带来的没点头语料_不挡记看过_倒回了要问": [
+   11.0,
+   true,
+   249
+  ],
+  "test_sync.py::KeptSquashed.test_分支合进了拿回家的main_main带来的不算别人改": [
+   8.2,
+   true,
+   173
+  ],
+  "test_sync.py::KeptSquashed.test_分支没了_saw以后main上的还得pull": [
+   13.6,
+   true,
+   289
+  ],
+  "test_sync.py::KeptSquashed.test_分支被倒回_saw认过接着推_别人那一版还要点名": [
+   23.2,
+   true,
+   549
+  ],
+  "test_sync.py::KeptSquashed.test_分支里合进过main_先pull才认得分支上的改动": [
+   14.2,
+   true,
+   306
+  ],
+  "test_sync.py::KeptSquashed.test_别人只把main合进分支_不算别人的改动": [
+   14.3,
+   true,
+   331
+  ],
+  "test_sync.py::KeptSquashed.test_别人在分支上改的存进家里_推的时候没有要推的_分支又倒回去就要问": [
+   9.1,
+   true,
+   202
+  ],
+  "test_sync.py::KeptSquashed.test_别人在分支上新加的_存进家里又合掉_main撤销了就要问": [
+   6.6,
+   true,
+   134
+  ],
+  "test_sync.py::KeptSquashed.test_别人在我们分支上改的_saw要逐个点名才算用家里的": [
+   23.0,
+   true,
+   582
+  ],
+  "test_sync.py::KeptSquashed.test_别人把main合进分支时去掉了我们的_push停": [
+   19.7,
+   true,
+   479
+  ],
+  "test_sync.py::KeptSquashed.test_只在旧分支上的文件_新分支从没碰过_不算别人改的": [
+   18.8,
+   true,
+   423
+  ],
+  "test_sync.py::KeptSquashed.test_合过的内容不在main上了_saw认过另开分支": [
+   15.6,
+   true,
+   367
+  ],
+  "test_sync.py::KeptSquashed.test_家里跟着main改过了_基线拿不准也直接拿": [
+   9.4,
+   true,
+   221
+  ],
+  "test_sync.py::KeptSquashed.test_换了分支_新分支上撤回删掉的要问": [
+   46.1,
+   true,
+   1058
+  ],
+  "test_sync.py::KeptSquashed.test_换了分支_新分支没碰过认下的文件_照推": [
+   18.6,
+   true,
+   445
+  ],
+  "test_sync.py::KeptSquashed.test_推过的在合掉时没进main_main也改过同一个文件_pull要问": [
+   46.5,
+   true,
+   1052
+  ],
+  "test_sync.py::KeptSquashed.test_没点头的语料加了又删_照记看过_倒回了要问": [
+   8.4,
+   true,
+   190
+  ],
+  "test_sync.py::KeptSquashed.test_没点头的语料被别人在分支上改过_没有要推的不算看过_点了头要问": [
+   10.5,
+   true,
+   249
+  ],
+  "test_sync.py::KeptSquashed.test_第二笔把第一笔撤回_倒回到第一笔再合掉_pull要问": [
+   38.5,
+   true,
+   739
+  ],
+  "test_sync.py::KeptSquashed.test_网页上解冲突选了main那版_拿回家按两边都改过": [
+   12.9,
+   true,
+   287
+  ],
+  "test_sync.py::KeptSquashed.test_网页上解过冲突_没拿回家不许接着推": [
+   17.8,
+   true,
+   289
+  ],
+  "test_sync.py::KeptSquashed.test_认过的分支关了_又认另一条_合掉又被撤销就要问": [
+   28.4,
+   true,
+   532
+  ],
+  "test_sync.py::KeptSquashed.test_认过的分支关了_同样的改动又在另一条分支上_要问": [
+   22.4,
+   true,
+   401
+  ],
+  "test_sync.py::Slips.test_main上公开过的内容_跟扣下的一样也不拦": [
+   5.6,
+   true,
+   83
+  ],
+  "test_sync.py::Slips.test_内容跟见过的扣下文件一字不差_停下点名": [
+   7.4,
+   true,
+   120
+  ],
+  "test_sync.py::Slips.test_另一个会话正在跑_直接停": [
+   4.5,
+   true,
+   65
+  ],
+  "test_sync.py::Slips.test_只改大小写的改名_拿回家不把文件删没": [
+   7.1,
+   true,
+   115
+  ],
+  "test_sync.py::Slips.test_只有空子目录占着的位置_先说占着": [
+   6.3,
+   true,
+   100
+  ],
+  "test_sync.py::Slips.test_扣下名单里的在家里找不到_停下点名": [
+   4.9,
+   true,
+   74
+  ],
+  "test_sync.py::Slips.test_文件名带引号反斜杠制表符_改过照样要点名": [
+   7.4,
+   true,
+   117
+  ],
+  "test_sync.py::Slips.test_说明是空的就停_什么都不推": [
+   3.1,
+   true,
+   36
+  ],
+  "test_sync.py::Published.test_main上原样公开的不挡_改过就照扫": [
+   12.5,
+   true,
+   225
+  ],
+  "test_sync.py::Published.test_书比对也一样_main上原样的只打出来_改过就拦": [
+   11.1,
+   true,
+   190
+  ],
+  "test_sync.py::Sneaky.test_名字像公开文件的新文件_密钥和抄书照拦": [
+   10.5,
+   true,
+   186
+  ],
+  "test_sync.py::Sneaky.test_词表里的词只打位置和字数_不打原字": [
+   6.9,
+   true,
+   109
+  ],
+  "test_sync.py::Remote.test_PR关掉以后拿回家_照样停": [
+   9.8,
+   true,
+   188
+  ],
+  "test_sync.py::Remote.test_PR关掉没合_停_看过了另开分支": [
+   13.0,
+   true,
+   266
+  ],
+  "test_sync.py::Remote.test_main被倒回_停": [
+   8.9,
+   true,
+   171
+  ],
+  "test_sync.py::Remote.test_冲突里data和MEMORY的新内容照样要点名": [
+   16.3,
+   true,
+   336
+  ],
+  "test_sync.py::Remote.test_冲突里家里删掉的_合并时一起删": [
+   14.0,
+   true,
+   275
+  ],
+  "test_sync.py::Remote.test_分支没了又没合_停": [
+   10.5,
+   true,
+   211
+  ],
+  "test_sync.py::Remote.test_别人在我们的分支上提交_停_看过才走": [
+   14.5,
+   true,
+   285
+  ],
+  "test_sync.py::Remote.test_合掉了_合并提交和压成一个都接着走_不算别人改的": [
+   24.6,
+   true,
+   433
+  ],
+  "test_sync.py::Remote.test_合掉以后家里又改过_拿回家不算冲突": [
+   22.7,
+   true,
+   385
+  ],
+  "test_sync.py::Remote.test_合过的PR分支没删_main被倒回_停": [
+   15.1,
+   true,
+   284
+  ],
+  "test_sync.py::Remote.test_合进main又改回去_看得出来": [
+   21.4,
+   true,
+   371
+  ],
+  "test_sync.py::Remote.test_同一分支关过PR又开着一个_也停_看过一次就接着推": [
+   19.1,
+   true,
+   309
+  ],
+  "test_sync.py::Remote.test_开着PR的分支被倒回_停_看过才接着推": [
+   22.7,
+   true,
+   390
+  ],
+  "test_sync.py::Remote.test_拿回家以后分支跟main冲突_照家里的做合并提交_PR合得了": [
+   15.0,
+   true,
+   231
+  ],
+  "test_sync.py::Remote.test_拿回家以后接着推_分支里合进main_PR只剩自己的改动": [
+   13.9,
+   true,
+   199
+  ],
+  "test_sync.py::Remote.test_老版本的同步记录接得上": [
+   15.3,
+   true,
+   260
+  ],
+  "test_sync.py::Names.test_main上已有的文件名撞上新加的项目名_只打出来不挡": [
+   15.4,
+   true,
+   251
+  ],
+  "test_sync.py::Names.test_文件名里的词和密钥_停下的话里不带原字": [
+   11.0,
+   true,
+   178
+  ],
+  "test_sync.py::Exits.test_main上有写不进家里的东西_main改好以后拿回家接着推": [
+   29.6,
+   true,
+   549
+  ],
+  "test_sync.py::Exits.test_main倒回和PR关了_分支没了和倒回_saw认了接着推_压成一个": [
+   47.8,
+   true,
+   1030
+  ],
+  "test_sync.py::Exits.test_main倒回和PR关了_分支没了和倒回_saw认了接着推_合并提交": [
+   46.8,
+   true,
+   1010
+  ],
+  "test_sync.py::Exits.test_扫到和扣下过一字不差_改掉或拿走以后推上去的不带它": [
+   24.9,
+   true,
+   503
+  ],
+  "test_sync.py::Exits.test_清点名单_名单里找不到_没点名_反斜杠_照提示办完合进main": [
+   23.2,
+   true,
+   409
+  ],
+  "test_sync.py::Masked.test_别的几种停下和清单_名字带项目名也打码": [
+   19.5,
+   true,
+   369
+  ],
+  "test_sync.py::Masked.test_名字命中的文件_整段输出哪儿都不带原字": [
+   15.4,
+   true,
+   321
+  ],
+  "test_sync.py::Masked.test_读不了的文件_停_不带出名字": [
+   5.4,
+   true,
+   116
+  ],
+  "test_sync.py::Again.test_PR合了以后saw认别的_合掉的分支还记得": [
+   11.5,
+   true,
+   258
+  ],
+  "test_sync.py::Again.test_saw忘掉分支之前_倒回和分支没了_别人在分支上改过删过的先点名": [
+   59.3,
+   true,
+   1377
+  ],
+  "test_sync.py::Again.test_saw忘掉分支之前_关了和倒回_别人在分支上改过删过的先点名": [
+   60.2,
+   true,
+   1392
+  ],
+  "test_sync.py::Again.test_分支上别人删了_家里只改了大小写_saw要点名": [
+   28.2,
+   true,
+   646
+  ],
+  "test_sync.py::Again.test_分支上撤回_saw点名用家里的_合进main是家里的": [
+   25.1,
+   true,
+   567
+  ],
+  "test_sync.py::Again.test_分支上撤回_停下以后照提示合进main再拿_撤掉的不回来": [
+   63.9,
+   true,
+   1516
+  ],
+  "test_sync.py::Again.test_分支上撤回又合了_main写回撤回的那版_不悄悄压掉": [
+   21.1,
+   true,
+   440
+  ],
+  "test_sync.py::Again.test_分支改写过才合掉_推过的拿不准_要主人定": [
+   26.3,
+   true,
+   609
+  ],
+  "test_sync.py::Again.test_分支没合进main_look和pull都说出来": [
+   28.4,
+   true,
+   681
+  ],
+  "test_sync.py::Again.test_只改大小写_家里没推的改动哪一步断了都还在": [
+   20.0,
+   true,
+   434
+  ],
+  "test_sync.py::Again.test_只改大小写又两边都改过_点了名走得完": [
+   5.4,
+   true,
+   126
+  ],
+  "test_sync.py::Again.test_合并时的头本机取不到_停下不猜": [
+   5.1,
+   true,
+   106
+  ],
+  "test_sync.py::Again.test_合掉A_B开着_撤销A再关B_照提示做完A不回来": [
+   19.2,
+   true,
+   468
+  ],
+  "test_sync.py::Again.test_合掉又撤销掉_家里那版不当别人没看过": [
+   9.9,
+   true,
+   243
+  ],
+  "test_sync.py::Again.test_扣下期间main上改过的_拿掉以后要先pull_按两边都改过": [
+   8.4,
+   true,
+   200
+  ],
+  "test_sync.py::Again.test_扣下过的内容记在本机名单里_重建同步仓库还认得": [
+   6.9,
+   true,
+   124
+  ],
+  "test_sync.py::Again.test_拿不回来的文件名_推之前就停下点名": [
+   7.6,
+   true,
+   146
+  ],
+  "test_sync.py::Again.test_拿回家之前认了叠在上面的分支_推过的那条照样认得": [
+   12.3,
+   true,
+   261
+  ],
+  "test_sync.py::Again.test_推了还没合的新文件家里删掉_中间pull过_合进去不写回来": [
+   23.4,
+   true,
+   471
+  ],
+  "test_sync.py::Again.test_没有要认的状态_saw什么都不记": [
+   10.0,
+   true,
+   198
+  ],
+  "test_sync.py::Again.test_老位置的扣下记录搬过来_合并不丢": [
+   4.5,
+   true,
+   68
+  ],
+  "test_sync.py::Again.test_自己撤回过的那版_别人写回main_拿得回来": [
+   24.7,
+   true,
+   542
+  ],
+  "test_sync.py::Again.test_自己的PR合掉以后连推两次_只要求pull一次": [
+   28.0,
+   true,
+   669
+  ],
+  "test_sync.py::Again.test_自己的PR合掉分支也删了_saw没有要认的": [
+   8.8,
+   true,
+   163
+  ]
+ }
+}

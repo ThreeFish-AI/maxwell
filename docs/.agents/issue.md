@@ -280,6 +280,7 @@
 | I-280 | 点名 mineru 转 PDF：按页段转换每段多一页，正文引用的图一张都没交出来 | ✅ 已完成 | 2026-12-27 | [详情](#I-280) |
 | I-281 | 在 maxwell 的工作区里经 `.claude/skills/` 改技能，直接改到了 Bot 的家目录：反向替换退回，改动走 `skills/` | ✅ 已完成 | 2026-12-29 | [详情](#I-281) |
 | I-282 | 在 maxwell 自己的 worktree 里直接跑仓库那份 `skills/` 下的脚本：脚本把 worktree 当家目录，找不到词表就停 | ✅ 已完成 | 2026-12-29 | [详情](#I-282) |
+| I-283 | 只改文档的 PR 也去排 macOS 的「脚本」：`pick skills` 为一条读 README 的用例带上了 `README.md`，去掉它；`.github/` 被忽略名单挡着，`git add` 暂存了却报错退出 | ✅ 已完成 | 2026-12-30 | [详情](#I-283) |
 
 ---
 
@@ -6183,3 +6184,14 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 - **后续防范**：在 maxwell 自己的 worktree 里要跑家目录的那一份，路径写 `.claude/skills/<技能>/scripts/…` 或者家目录的全路径；要试 worktree 里改过的那份，带上 `MAXWELL_HOME`，不然读到的是没词表、没索引的半个家目录。经 `.claude/skills/` 只读不写，往里写会改到家目录，见 I-281。
 - **同类问题影响**：`kb.py cite` 走仓库那份报「还没有索引，先跑 kb.py index」，是同一个原因；带上 `MAXWELL_HOME` 用家目录的索引，同一份草稿跑通。别的仓库的 worktree 里没有 `skills/` 这份拷贝，照代码推不受影响，这次没在别的仓库里实跑。
 - **更正（2026-12-30）**：这条原来登记成 I-281，题目和根因写的是「照 `action` 的命令跑会停」「`CLAUDE_SKILL_DIR` 是 worktree 自己的 `.claude/skills/`」。回头查当时跑的命令，停下来的是仓库那份路径；`action` 的命令经链接指到家目录，能扫。上面已经改对。编号按「后合的让号」改成 I-282，I-281 是经 `.claude/skills/` 改技能改到家目录那条。
+
+<a id="I-283"></a>
+
+## I-283：只改文档的 PR 也去排 macOS 的「脚本」：`pick skills` 为一条读 README 的用例带上了 `README.md`；`.github/` 被忽略名单挡着，`git add` 暂存了却报错退出（2026-12-30）
+
+- **问题描述**：2026-12-30 问起 GitHub Actions 为什么慢。近 55 次运行共 92 次尝试，慢的只有 macOS 上的「脚本」那一格：跑成功 44 次，中位 10.8 分钟；39 次一步没跑就被取消，其中 34 次是建出来 15 分钟整；没过 2 次。只改 `README.md`、`docs/`、`data/` 的 PR 本来一分钟就有结果（「脚本」跳过的 4 次运行是 0.5 到 0.6 分钟），也跟着排。#24 只改了 `README.md`、`data/checks/readme/claims.json` 和这份记录，头四次尝试里「改了哪块」和「公开扫描」二十几秒就完了，「脚本」每次一步都没跑，建出来 15 分钟整被取消。
+- **表因 / 根因**：两处。① 表因是 macOS 机器紧，根因是 #14 按路径分块时把 `README.md` 归进了脚本那块，理由是 `skills/_evals/test_scripts.py` 有一条用例读 README 的「收录的原文」一节。同一个文件里读真仓库 `corpus/` 和 `data/checks/` 的用例已经按「PR 不跑，推进 `main` 时兜底」处理，README 没有照样做。带上以后，只改文档的 PR 也要等那一格。排不上被取消的格子，抽查的一个在 GitHub 的回执里没写是谁取消的。② `.gitignore` 第 2 行的 `/*` 把 `.github/` 整个挡着，后面没有放行它，工作流文件是 #14 加进来的。改了它再 `git add .github/workflows/checks.yml`，文件暂存好了，命令却报「ignored」退出 1（`--dry-run` 也报），后面用 `&&` 接的 `git commit` 不跑。
+- **处理方式**：① `pick skills` 的正则去掉 `README\.md$`，其余不动；`perceives`、`wiki` 两行和推进 `main`、手动触发全跑的逻辑照旧。那条用例现在在推进 `main` 和手动触发时跑，PR 同时改到 `skills/`、`.gitignore`、`.github/` 时也跑。工作流里那条注释补上 README 和原因。② 提交改好的工作流用 `git add -f`，或者暂存以后单独 `git commit`，不在 `git add` 后面接 `&&`。
+- **验证**：① 验收脚本（不在仓库里）动手前不过，红在「只改 `README.md` 的 PR `skills=true`」，改完五条全过：11 个场景加固定种子拼的 6 个，新旧两份 `pick` 脚本原样跑，只改文档的 PR `skills` 从 true 变 false，别的场景输出逐字相等。另外拿新旧两份脚本跑了 177 个场景（26 个只改 `README.md`、`docs/`、`data/`）：109 个输出逐字相同，68 个只有 `skills` 从 true 变 false，没有别的差别。这个 PR 自己改了 `.github/`，「脚本」照跑，那几次运行记在 PR 里。合进 `main` 以后第一个只改文档的 PR 才看得出线上的效果，写这条时还没看到。② 见过一次：`git status` 里文件已经在暂存区，`git log` 还停在原来的提交。
+- **后续防范**：① 往 `pick` 里加路径以前，先看那一格跑在哪台机器上：带上一个被测试读的文件，改它的每个 PR 都要等那一格。读仓库里现成文件的用例，PR 可以不跑，推进 `main` 时兜底；兜底靠的是 `pick` 里「不是 `pull_request` 就三条全 true」那一句，别把它改掉。② 改 `pick` 的正则，要拿新旧两份脚本在场景上对：去掉一个分支，只该让「只匹配这个分支」的改动变结果。③ 改 `.github/` 下的文件，提交以后看一眼 `git log`，别只看 `git add` 的退出码。
+- **同类问题影响**：① `.gitignore`、`.github/` 改动的 PR 照旧排 macOS；`.github/` 是有意的，改了工作流本身要跑一遍。② 代价在 README 那条用例上：只改文档的 PR 里，「收录的原文」写的命令跟脚本对不上了，要等合进 `main` 以后那一轮才红，红了回改 README。③ `data/archive/maxwell-auto-checks/.temp/pr-body.md` 里 #14 的说明还写着「`README.md`、`.gitignore` 归脚本那块」，是存档，没改。

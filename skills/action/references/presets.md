@@ -11,6 +11,8 @@
 - **没改就绿的命令测不到东西。** 旧预设的 `pytest -x -q` 和 `ruff check` 基线就是绿的；`ruff check --select ALL` 基线有 37,275 处，永远红。报错和文档里叫人跑的核对命令也一样，先在没修好的状态下跑一遍：vibe-video 的 `tts --plan` 没修好也回「待合成 0 句」，12-26 我让人拿它对账，写错了。
 - **要 worker 改的文件别写进验收命令**：命令里提到的仓库文件、软链指到的文件会被 `LOOP new` 护住，一改就作废。包进 `<检查>` 里的脚本；非点名不可的，`--open` 写这个文件本身。
 - **命令里提到的目录和通配要表态**，只 `cd` 进去、后面没点名文件的工程目录也算：要护的 `--protect`，worker 要改的 `--open`。清单现算的写法（`$( )`、`xargs`、`find -exec` 这些）不立契约：用到的 `--protect` 写全再加 `--open .`，或者写成仓库外的脚本。
+- **「输出里没有一行提到 X」这种条件，先看基线输出**：工具的 INFO 行、没入库的 WARN 行也会带路径。12-30 我写「`check_series.py` 的输出不提新系列名」，登记色值的 INFO 行和死链的 WARN 行都命中，worker 只好不登记色值（I-285）。条件改成只筛 `FAIL` 行。
+- **护一片配置之前，想想这一轮要不要往里登记东西**。12-30 我把工作区的 `vibe-video.toml` 整个护住，署源位只能登记在那个文件里，worker 只好把口播改成不点名（I-284）。要登记的，把那个文件本身 `--open`。
 - **目标是一份清单的，说明里补一句「整份清单算一个根因，一轮做完」**。
 - **coding-proxy 的 `tests/test_copilot.py:589` 真连 GitHub Copilot**，主人又常开着代理。测试和服务套上 `<家>/data/checks/trial-split/box.sh`（临时 HOME，断外网），那一条用 `--deselect` 放过。
 - **negentropy 后端的测试一启动就连本机 PostgreSQL**（`tests/conftest.py:40`）。测纯函数这样跑：`NE_DB_URL=postgresql+asyncpg://127.0.0.1:1/x_test uv run pytest --noconftest -o addopts= <文件>`。`--noconftest` 把改连测试库的那层隔离也关掉了，所以地址要指到一个连不上的，漏 mock 的地方会报错，不会写进真库。非连不可的先问主人；整套后端测试看 PR 上的 Backend Test Suite。

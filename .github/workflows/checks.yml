@@ -46,8 +46,9 @@ jobs:
             if [ "$EVENT" != pull_request ] || grep -qE "$2" "$RUNNER_TEMP/changed"; then echo "$1=true"; else echo "$1=false"; fi | tee -a "$GITHUB_OUTPUT"
           }
           # 后两条里的 docs/reference/ 是两边测试会读的说明文档
-          # #12 合进来以后有一条脚本测试读真仓库的 corpus/ 和 data/checks/；只改语料的 PR 不跑它，推进 main 时兜底
-          pick skills    '^(skills/|README\.md$|\.gitignore$|\.github/)'
+          # #12 合进来以后有一条脚本测试读真仓库的 corpus/ 和 data/checks/，另有一条（skills/_evals/test_scripts.py）读 README.md 的「收录的原文」一节
+          # 只改语料或 README 的 PR 不跑它，推进 main 时兜底：脚本那格要排 macOS 机器，只改文档的 PR 本来一分钟就有结果
+          pick skills    '^(skills/|\.gitignore$|\.github/)'
           pick perceives '^(apps/perceives/|docs/reference/perceives/|\.github/)'
           pick wiki      '^(apps/wiki/|docs/reference/wiki/|\.github/)'
 

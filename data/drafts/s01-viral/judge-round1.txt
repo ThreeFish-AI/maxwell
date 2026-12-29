@@ -1,0 +1,20 @@
+依赖目录没查，以 CI 为准
+验收途中冒出来、没进提交的：data/videos/source/series.json
+这些配置也左右得了验收，先亲眼看 diff：data/videos/source/episodes/claude-code-viral/s01-agent-loop/video/package.json
+第 1 轮：通过（退出码 0，改动 62 个文件）
+交给评审的材料：/Users/cm.huang/.orca/bots/attention/data/loops/s01-viral-script/round-01/diff.patch、/Users/cm.huang/.orca/bots/attention/data/loops/s01-viral-script/round-01/check.log
+     archify.cue_sentence_exclusive = True                       (default)
+     archify.rate_min             = 0.7                        (default)
+     archify.rate_max             = 1.35                       (default)
+     archify.min_fps              = 18.0                       (default)
+     archify.html_dir             = 'archify-html'             (default)
+     archify.html_pattern         = '{slug}.html'              (default)
+     archify.html_overrides       = {}                         (default)
+     qa.max_dark_sec              = 8.0                        (default)
+  ℹ️  声明语言：zh、en（主语言 zh；narration.langs 是语言激活的唯一来源）
+  ℹ️  [en] 生效 TTS：engine=edge style=None ref=None
+  ✅ timing.json: fps=30 句间=0.32s 幕间=0.9s
+  ℹ️  交付归档根: /Users/cm.huang/Documents/video（env:VIBE_VIDEO_DELIVER_ROOT；deliver 子命令消费）
+  ℹ️  渲染主机约束：macOS + PingFang SC/Songti SC 系统字体（Linux/CI 渲染不在支持范围）
+
+>> doctor 完成（0.1s，退出码 0）

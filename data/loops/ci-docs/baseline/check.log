@@ -1,0 +1,5 @@
+1 工作流读得懂：过
+2 场景演算：没过：PR 改 README.md：skills=true，该是 false；PR 改 README.md、data/checks/readme/claims.json、docs/.agents/issue.md：skills=true，该是 false；PR 改 README.md、docs/.agents/issue.md、docs/concepts/readme.md：skills=true，该是 false；PR 改 README.md、data/checks/readme/claims.json、docs/.agents/issue.md、docs/concepts/readme.md：skills=true，该是 false；场景 17 个，拼的 6 个
+3 读 README 的用例还有人跑：过
+4 公开扫描照跑：过
+5 只动该动的：没过：基线到 HEAD 没有改动，该改了 checks.yml 再验
