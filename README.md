@@ -2,7 +2,7 @@
 
 # Maxwell
 
-Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，用 Claude Code 干活：工作日早上出 AI 简报，把论文和网页收成搜得到、引文能核对的知识库，改代码验收到通过再开 PR 等你合并。它把散的信息变成查得到的知识、讲得清的内容、验收过的代码。
+Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，用 Orca 里能调用的本地 Agent 干活：工作日早上出 AI 简报，把论文和网页收成搜得到、引文能核对的知识库，改代码验收到通过再开 PR 等你合并。到现在主会话、worker 和三条定时跑的都是 Claude Code，别的 Agent 还没在 Maxwell 的活上跑过。它把散的信息变成查得到的知识、讲得清的内容、验收过的代码。
 
 它只管个人开源和知识这一条线，别的事会说一声，不自己做。这个仓库放的是它的规矩和攒下的东西：身份、六个技能、脚本和测试，语料库、精读和说明页。2026 年 12 月起用，是真在干活的那一份，不是样例，所以仓库名和新闻来源写的都是作者自己的，拿去用要改几处，见[「搬到你的 Bot 上」](#搬到你的-bot-上)。文件里说的「主人」就是使用者，「我」是 Bot。
 
@@ -120,7 +120,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 | [SOUL.md](SOUL.md) | 身份、路由表、哪些事能直接做、哪些要先问 |
 | [skills/](skills/) | 六个公用技能，每个一份 `SKILL.md`，细节在 `references/`，脚本在 `scripts/` |
 | [skills/_evals/](skills/_evals/README.md) | 脚本测试、触发测试、检索题，还有带技能和不带技能的对照。检索题要换成自己的材料才能跑 |
-| [.claude/agents/](.claude/agents/) | scout（查资料）和 reviewer（评审）两份做法，单开 worker 时照着做，评测脚本也用 |
+| [.claude/agents/](.claude/agents/) | scout（查资料）和 reviewer（评审）两份角色卡，Claude Code 的子代理格式，单开 worker 时照着做，评测脚本也用 |
 | [corpus/](corpus/) | 收录的原文，见下一节 |
 | [docs/](docs/README.md) | 精读在 `research/`，说明页在 `concepts/`，两个程序的参考说明在 `reference/`，图在 `assets/` |
 | [apps/](apps/) | PDF 和网页转 Markdown 的程序在 `perceives/`，Wiki 网站程序在 `wiki/` |
@@ -149,15 +149,15 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 ## 搬到你的 Bot 上
 
-整个 Bot 只在作者的一台 Mac 上跑过（macOS 27、Python 3.15；脚本测试另外在 GitHub 的 macOS 26 机器上跑）。简报、发布 Wiki、装转换环境和收视频的脚本用了 `sandbox-exec` 和 APFS 克隆，换系统要改代码。发布 Wiki（`publish_wiki.py`）是给作者自己的站点写的，用不上可以整个不管。
+整个 Bot 只在作者的一台 Mac 上跑过（macOS 27、Python 3.15；脚本测试另外在 GitHub 的 macOS 26 机器上跑）。简报、发布 Wiki、装转换环境和收视频的脚本用了 `sandbox-exec` 和 APFS 克隆，换系统要改代码。发布 Wiki（`publish_wiki.py`）是给作者自己的站点写的，用不上可以整个不管。装法是按 Claude Code 写的：技能靠它的 Skill 工具加载，隔离设置和两份角色卡在它的 `.claude/` 下，四个要花额度的评测脚本调的是 `claude -p`。换别的 Agent，这几样要自己补，补了也没验过。
 
 1. 在 Orca 里新建一个 Bot，把这里的内容拷进它的家目录。`MEMORY.md` 用 Orca 给你建的那份。
-2. 装好 `python3`、`uv`、`git`、`gh`、`pnpm`、Node、`lychee` 和 poppler，用 `gh auth login` 登录。Python：脚本用到了 3.12 才有的 `itertools.batched`，更低的不行；作者只用 3.15 跑过，别的版本没试过，macOS 命令行工具自带的 3.9 不够用。Node 要 22 以上，作者和 CI 用的是 24。poppler 要它的 `pdftotext`、`pdfinfo`、`pdfdetach` 和 `pdftoppm`。代理软件要关掉假地址模式（fake-ip）：域名解析到 198.18 开头的话，收网页、核引用和简报都会失败。网页要浏览器才读得出来的，用隔离的 Playwright：`claude mcp add -s user playwright -- npx @playwright/mcp@0.0.88 --isolated`。
+2. 装好 `python3`、`uv`、`git`、`gh`、`pnpm`、Node、`lychee` 和 poppler，用 `gh auth login` 登录。Python：脚本用到了 3.12 才有的 `itertools.batched`，更低的不行；作者只用 3.15 跑过，别的版本没试过，macOS 命令行工具自带的 3.9 不够用。Node 要 22 以上，作者和 CI 用的是 24。poppler 要它的 `pdftotext`、`pdfinfo`、`pdfdetach` 和 `pdftoppm`。代理软件要关掉假地址模式（fake-ip）：域名解析到 198.18 开头的话，收网页、核引用和简报都会失败。网页要浏览器才读得出来的，用隔离的 Playwright，在 Claude Code 里登记：`claude mcp add -s user playwright -- npx @playwright/mcp@0.0.88 --isolated`。
 3. `python3 -I skills/internalization/scripts/intake.py tools --install`，装 PDF 和网页转换用的环境：照 `apps/perceives/uv.lock` 装在家目录外的 `~/.local/share/attention/perceives/`（`MAXWELL_PERCEIVES_ENV` 换地方），约 2.6 GB，模型第一次用到时下载。装依赖会执行别人的代码，安装关在系统沙箱里；转换时没有套沙箱，只收信得过的 PDF。
 4. 技能里点到的外部技能要自己装，没装的用到那一步会停。它们等于给 Bot 的指令，哪个仓库归谁、装哪个版本以 [external-skills.json](skills/action/references/external-skills.json) 为准，升以前先看改了什么。
 5. 改掉写死的：`SOUL.md` 里的名字、仓库和家目录；`grep -rn 'ThreeFish-AI\|feature/1.x.x\|bots/attention\|share/attention' skills` 列出来的仓库名、分支和目录（精读和踩坑记录的链接指到哪个仓库在 `kb.py` 的 `WEB`）；要收自己的视频，改 `videos.py` 的 `SERIES`；`skills/internalization/scripts/repo.py` 里的 `ME`（提交人和邮箱，邮箱前面那串数字是账号 ID，一起换，不换的话提交会记在作者账号名下）；`data/brief/config/horizon.json` 里的新闻来源。
 6. 建 `data/private-terms.txt`，一行一个不能公开的词。没有它，扫描会停下来，不会放行。不好用词写的，写成正则放 `data/private-patterns.txt`，一行一条，可以没有。还要 `data/private-notes.md`，里面一行「公开词：项目名（公开说法）、…。」：有词表没有它，扫描同样停。
-7. 建 `.claude/settings.json`，把不想让 Bot 碰的连接器、目录和命令挡掉，上面两个词表也别让它读。再把其中必须有的抄进 `data/settings-must.json`，写法一样，自检拿它逐条对，少一条就报。`./` 开头的路径按 Bot 的家目录算，派 worker 前 `loop.py fence` 会换成绝对路径再放过去。挡哪些、为什么，见[权限和隔离](docs/concepts/user-guide/admin.md)。最小的一份：
+7. 建 `.claude/settings.json`（Claude Code 的设置），把不想让 Bot 碰的连接器、目录和命令挡掉，上面两个词表也别让它读。再把其中必须有的抄进 `data/settings-must.json`，写法一样，自检拿它逐条对，少一条就报。`./` 开头的路径按 Bot 的家目录算，派 worker 前 `loop.py fence` 会换成绝对路径再放过去。挡哪些、为什么，见[权限和隔离](docs/concepts/user-guide/admin.md)。最小的一份：
 
    ```json
    {
