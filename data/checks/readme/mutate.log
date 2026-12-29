@@ -1,0 +1,33 @@
+1a｜改了 README 加一个链到不存在文件的链接｜1 链接和锚点 红：「README.md 链到 docs/missing.md：文件不在」
+1b｜改了 README 自链锚点改成不存在的锚｜1 链接和锚点 红：「README.md 链到 #搬到不存在的锚：没有锚点 #搬到不存在的锚」
+1c｜改了 docs/note.md 反向链的锚点改坏｜1 链接和锚点 红：「docs/note.md 链到 ../README.md#别的标题：没有锚点 #别的标题」
+1d｜改了 图片 src 指向不存在的文件｜1 链接和锚点 红：「README.md 链到 assets/gone.svg：文件不在」
+2a｜改了 删掉「## 收录的原文」一节标题｜2 被引用的两处 红：「没有「## 收录的原文」一节，该有：skills/_evals/test_scripts.py:954 读它」
+2b｜改了 收录一节里删掉 grep -rn 半句｜2 被引用的两处 红：「「收录的原文」一节里没有「grep -rn」，该至少出现一次（test_scripts.py 照它跑）」
+2c｜改了 「## 搬到你的 Bot 上」改名搬家指南｜2 被引用的两处 红：「没有「## 搬到你的 Bot 上」二级标题，该有：quickstart.md 和 skills/_evals/README.md 链它的锚点」
+3a｜改了 删 README 技能表（全部 SKILL.md 链接没了）｜3 技能表 红：「技能 demo 没被 README 链到，该有一条 [..](skills/demo/SKILL.md)」
+3b｜改了 README 加链到不存在技能的链接｜3 技能表 红：「README 链到 skills/ghost/SKILL.md，但这份文件不在 HEAD 里」
+3c｜改了 skills/demo/SKILL.md 改名成 SKILL2.md｜3 技能表 红：「README 链到 skills/demo/SKILL.md，但这份文件不在 HEAD 里」
+4a｜改了 正文多放一个没出处的数字（约 99 MB）｜4 数字有出处 红：「正文里的数字 99 没有出处：…一段占一行，全量约【99】MB，表格列数对齐…，该落进某条 claim 或写进 uncited」
+4b｜改了 fact 值对不上：语料共 3 份改成 5 份｜4 数字有出处 红：「claims 里 pattern「语料共 (?P<v>\d+) 份」抓到 5，对的值是 3（corpus.count）」
+4c｜改了 uncited 条目删掉，放行的数字露出来｜4 数字有出处 红：「正文里的数字 1 没有出处：…7 的决议执行，第【1】步先建目录： 1…，该落进某条 claim 或写进 uncited」
+4d｜改了 fixed 的 evidence 字段删掉｜4 数字有出处 红：「claims 里 fixed「7」没带 evidence，该写一条能照着核的命令或网址」
+4e｜改了 fact 名字写成不认得的 corpus.count2｜4 数字有出处 红：「claims 里 fact「corpus.count2」不认得，该是 --facts 打印的、算得出的名字」
+4f｜改了 claim 的 pattern 改成匹配不到｜4 数字有出处 红：「claims 里 pattern「语料共 (?P<v>\\d+) 份呀」在正文里没匹配到，该至少命中一次」
+4g｜改了 删掉 data/videos/source/README.md 让 videos.episodes 算不出，claims 里再用它｜4 数字有出处 红：「claims 里 fact「videos.episodes」算不出，该是 --facts 打印的、算得出的名字」
+4h｜改了 正文里的只放摘要目录 mag-summary-only 不点名｜4 数字有出处 红：「只放摘要的语料目录 mag-summary-only（corpus.summary_only）没在 README 里出现，该点名写明」
+5a｜改了 「任务巡检：收尾与推进」删后半截｜5 在跑的写了 红：「正文里没有「任务巡检：收尾与推进」，该写上」
+5b｜改了 删掉线上 Wiki 链接｜5 在跑的写了 红：「正文里没有以 https://threefish-ai.github.io/negentropy/ 开头的线上 Wiki 网址，该链上」
+5c｜改了 删表格里「元神 · 坐照」那行｜5 在跑的写了 红：「正文里没有「元神 · 坐照」，该写上」
+5d｜改了 删「护道人」三个字｜5 在跑的写了 红：「正文里没有「护道人」，该写上」
+6a｜改了 写法示例一段折成两行｜6 写法 红：「README.md:34 一段折成了两行，该合成一个物理行」
+6b｜改了 正文里放一个破折号｜6 写法 红：「正文里有破折号（—），该删掉，停顿和补充用冒号、括号或逗号」
+6c｜改了 表格某行少一列｜6 写法 红：「表格行「| 遗忘 | 本心 · 内化 |…」有 2 列，表头只有 3 列，该对齐」
+6d｜改了 正文里写个 TODO｜6 写法 红：「正文里有「TODO」：…一行，表格列数对齐，TODO 后面补。…，该删掉或写完」
+6e｜改了 多加 4 个二级标题凑到 8 个｜6 写法 红：「二级标题有 8 个，该 4 到 7 个」
+7a｜改了 造一个改动范围外的新文件 data/brief/config/horizon.json｜7 只动该动的 红：「改了 data/brief/config/horizon.json，不在许改的范围里：只许 README.md、data/checks/readme/claims.json、docs/.agents/issue.md，以及 docs/、skills/、SOUL.md、MEMORY.md、memory」
+7b｜改了 skills/demo/SKILL.md 改了一行不含 README 的｜7 只动该动的 红：「skills/demo/SKILL.md 改了不含 README 的行（如「样例技能。」），只许链接跟着 README 改」
+7c｜改了 README 和 claims.json 都还原成基线，改动清零｜7 只动该动的 红：「基线到 HEAD 没有改动，该改了 README 再验」
+8a｜改了 README 放一个拼接的 Anthropic 形状假密钥｜8 能公开 红：「public_check.py 扫出命中，最后 30 行： ▸ README.md@ed7d3ae27:34  Anthropic 或 OpenAI key  （47 个字符，不显示）  blob df685a020d86512fe9d2d890e2e88f3da49c2055」
+8b｜改了 README 放一个 AWS 形状假密钥｜8 能公开 红：「public_check.py 扫出命中，最后 30 行： ▸ README.md@661098d65:34  AWS key  （20 个字符，不显示）  blob 87bb8690f0fad07a6b96689bcc623e135292c38c」
+8c｜改了 README 放一个 GitHub PAT 形状假密钥｜8 能公开 红：「public_check.py 扫出命中，最后 30 行： ▸ README.md@6275e756a:34  GitHub 或 GitLab token  （40 个字符，不显示）  blob f9a9fdd880b943c3c29687c68ca5199933517f48」

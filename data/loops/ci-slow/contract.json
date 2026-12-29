@@ -1,0 +1,33 @@
+{
+ "name": "ci-slow",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "f26406f37070f5202084e29999881072c314c569",
+ "goal": "脚本测试提速：全套起的 git 进程数不超过基线 74236 个的一半，640 个用例一个不少、全过、没有新增跳过、断言没删；PR 自己那次 CI 运行里「脚本测试」一步降到 300 秒以内",
+ "out_of_scope": "不改断言、不删用例、不新增跳过、不放宽 --max-skips；skills/internalization/scripts/repo.py 对外的行为不变（用法、退出码、人读的输出、什么时候停下来问）；不动 .github/；不合并",
+ "check": "(cd /Users/cm.huang/orca/workspaces/maxwell/ci-slow && python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/ci-slow/check.py)",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/drafts/ci-slow/baseline.json": "95e46e72be809e1aa279e0e81347225dcddb8bb98040f2cdaf589e298d5fcc92",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/ci-slow/check.py": "fe35790a079675bc700df817e8891b24fdd4cd571d31ebd121bfd9613d1370aa"
+ },
+ "rounds": 4,
+ "usd": 60.0,
+ "until": null,
+ "created": "2026-12-30T01:38:44",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ]
+}

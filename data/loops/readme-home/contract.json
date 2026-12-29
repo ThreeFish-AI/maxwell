@@ -1,0 +1,32 @@
+{
+ "name": "readme-home",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "f26406f37070f5202084e29999881072c314c569",
+ "goal": "README 按实际落地情况重写，当得上 GitHub 首页：三条定时、线上 Wiki、语料和说明页的规模写准，每个数字查得到出处，链接和锚点不断；仓库设置的建议（Description、Website、Topics）写进 PR 正文",
+ "out_of_scope": "不改 SOUL.md、技能、说明页正文和仓库设置；装法不搬进 docs/；不写没落地的东西；不合并",
+ "check": "(cd /Users/cm.huang/orca/workspaces/maxwell/readme && python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/readme/check.py)",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/readme/check.py": "72d844414bac3d8c94d91c35c23a11199ff26d945ce1e105854045363330521e"
+ },
+ "rounds": 4,
+ "usd": 60.0,
+ "until": null,
+ "created": "2026-12-29T23:13:54",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ]
+}
