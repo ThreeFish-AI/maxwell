@@ -279,6 +279,7 @@
 | I-269 | 高危以上安全告警一轮升完（后端、转换程序、前端与 30 个视频子工程）：地板写闭区间、下架的 microsandbox 钉直链、pypdf 跨到 7、Remotion 写死的 ws 与 zod 用 override 抬 | ✅ 已完成 | 2026-12-26 | [详情](#I-269) |
 | I-280 | 点名 mineru 转 PDF：按页段转换每段多一页，正文引用的图一张都没交出来 | ✅ 已完成 | 2026-12-27 | [详情](#I-280) |
 | I-281 | 在 maxwell 的工作区里经 `.claude/skills/` 改技能，直接改到了 Bot 的家目录：反向替换退回，改动走 `skills/` | ✅ 已完成 | 2026-12-29 | [详情](#I-281) |
+| I-282 | 在 maxwell 自己的 worktree 里直接跑仓库那份 `skills/` 下的脚本：脚本把 worktree 当家目录，找不到词表就停 | ✅ 已完成 | 2026-12-29 | [详情](#I-282) |
 | I-283 | 只改文档的 PR 也去排 macOS 的「脚本」：`pick skills` 为一条读 README 的用例带上了 `README.md`，去掉它；`.github/` 被忽略名单挡着，`git add` 暂存了却报错退出 | ✅ 已完成 | 2026-12-30 | [详情](#I-283) |
 | I-284 | 同一门课另开新系列，口播要点它的名得先登记署源位：check_series 规则 7 对全系列执法 | ✅ 已完成 | 2026-12-30 | [详情](#I-284) |
 | I-285 | 拿「check_series 输出里没有一行提到系列名」当验收，会被 INFO 行和没入库的 WARN 行误伤 | ✅ 已完成 | 2026-12-30 | [详情](#I-285) |
@@ -6183,6 +6184,17 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 - **处理方式**：`git status` 里找不到刚改的文件，顺回去查出 `.claude/skills/action` 是链接。按原来替换过的字符串逐条反向替换，两份文件回到改动前的大小（2469 和 8645 字节）：`SKILL.md` 跟家目录最近一份留底的哈希相同，`worker.md` 跟那份留底只差主会话自己改的两行模型名。从写错到退回不到两分钟。改动重写到 `skills/action/` 下，随 PR 提交。
 - **后续防范**：① 在 maxwell 自己的工作区里改技能、规矩和脚本，一律写 `skills/…`，不写 `.claude/skills/…`，Skill 工具报的目录只拿来读。② 提交前对改过的文件看一眼 `git status`，没出现的先查是不是写到了链接指到的地方。③ 给 fence 的隔离设置加一条拦 Bash 写 `<家>/skills/**` 的规则，或者在派活的说明模板里写明这两条路径的区别。这两样这次没改，交主会话定。
 - **同类问题影响**：`.claude/agents/` 在工作区里是真目录，不受影响。九个外部技能在 `~/.claude/skills/` 下的链接各指到自己仓库的克隆，经它们写会改到外部仓库，这次没碰。
+
+<a id="I-282"></a>
+
+## I-282：在 maxwell 自己的 worktree 里直接跑仓库那份 `skills/` 下的脚本：脚本把 worktree 当家目录，找不到词表就停（2026-12-29）
+
+- **问题描述**：给 maxwell 自己改 README 的 worker 在 worktree 里跑 `python3 -B skills/influence/scripts/public_check.py --git "$PWD" --base origin/main`，退出码 1，只打印「没有词表 <worktree>/data/private-terms.txt，先建好再扫」。同一个提交，验收脚本带着 `MAXWELL_HOME=<家目录>` 跑，是「扫了 7 份，没有命中」。
+- **表因 / 根因**：maxwell 自己的 worktree 里有一份仓库的 `skills/`，直接跑它，`public_check.py` 就按脚本所在位置往上三层认家目录，拿到的是 worktree；词表和公开词那几份 `private-` 开头的文件按规矩不进仓库，worktree 里本来就没有。经 `.claude/skills/` 跑不会这样：那是 `loop.py fence` 放的链接，指到家目录的正本，`action` 里用 `${CLAUDE_SKILL_DIR}` 的那条命令在同一个 worktree 里不带 `MAXWELL_HOME` 也扫得过。同样认家目录的还有 `kb.py`、`home.py`、`loop.py`、`patrol.py` 等 10 个脚本，都是没设 `MAXWELL_HOME` 就按脚本自己的位置算。
+- **处理方式**：没有改脚本。带上家目录再跑一遍：`MAXWELL_HOME=<家目录> python3 -B <家目录>/skills/influence/scripts/public_check.py --git "$PWD" --base origin/main`，结果「扫了 7 份，没有命中」。
+- **后续防范**：在 maxwell 自己的 worktree 里要跑家目录的那一份，路径写 `.claude/skills/<技能>/scripts/…` 或者家目录的全路径；要试 worktree 里改过的那份，带上 `MAXWELL_HOME`，不然读到的是没词表、没索引的半个家目录。经 `.claude/skills/` 只读不写，往里写会改到家目录，见 I-281。
+- **同类问题影响**：`kb.py cite` 走仓库那份报「还没有索引，先跑 kb.py index」，是同一个原因；带上 `MAXWELL_HOME` 用家目录的索引，同一份草稿跑通。别的仓库的 worktree 里没有 `skills/` 这份拷贝，照代码推不受影响，这次没在别的仓库里实跑。
+- **更正（2026-12-30）**：这条原来登记成 I-281，题目和根因写的是「照 `action` 的命令跑会停」「`CLAUDE_SKILL_DIR` 是 worktree 自己的 `.claude/skills/`」。回头查当时跑的命令，停下来的是仓库那份路径；`action` 的命令经链接指到家目录，能扫。上面已经改对。编号按「后合的让号」改成 I-282，I-281 是经 `.claude/skills/` 改技能改到家目录那条。
 
 <a id="I-283"></a>
 

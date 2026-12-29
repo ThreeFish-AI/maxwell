@@ -1,0 +1,211 @@
+{
+ "claims": [
+  {
+   "pattern": "(?P<v>2026) 年 \\d+ 月起用",
+   "fixed": "2026",
+   "evidence": "git log --reverse --format=%ad --date=short | head -1：第一个提交在 2026-12-26；data/plan/replace-negentropy.md 第 28 条「你 12-26 定名 Maxwell」"
+  },
+  {
+   "pattern": "年 (?P<v>\\d+) 月起用",
+   "fixed": "12",
+   "evidence": "同上一条：第一个提交在 2026-12-26"
+  },
+  {
+   "pattern": "(?P<v>2026-12-29) 用 ",
+   "fixed": "2026-12-29",
+   "evidence": "orca automations list --json（2026-12-29 查；定时不在仓库里，只能在装了 Orca 的本机查）：「每日简报」的 rrule 是 0 9 * * 1-5，「每周例行」是 FREQ=WEEKLY;BYDAY=SU;BYHOUR=10;BYMINUTE=0，「任务巡检：收尾与推进」是 */30 * * * *，timezone 都是 Asia/Shanghai"
+  },
+  {
+   "pattern": "工作日 (?P<v>\\d+):\\d+",
+   "fixed": "09",
+   "evidence": "orca automations list --json（2026-12-29 查；定时不在仓库里，只能在装了 Orca 的本机查）：「每日简报」的 rrule 是 0 9 * * 1-5"
+  },
+  {
+   "pattern": "工作日 \\d+:(?P<v>\\d+)",
+   "fixed": "00",
+   "evidence": "orca automations list --json（2026-12-29 查；定时不在仓库里，只能在装了 Orca 的本机查）：「每日简报」的 rrule 是 0 9 * * 1-5"
+  },
+  {
+   "pattern": "周日 (?P<v>\\d+):\\d+",
+   "fixed": "10",
+   "evidence": "orca automations list --json（2026-12-29 查；定时不在仓库里，只能在装了 Orca 的本机查）：「每周例行」的 rrule 是 FREQ=WEEKLY;BYDAY=SU;BYHOUR=10;BYMINUTE=0"
+  },
+  {
+   "pattern": "周日 \\d+:(?P<v>\\d+)",
+   "fixed": "00",
+   "evidence": "orca automations list --json（2026-12-29 查；定时不在仓库里，只能在装了 Orca 的本机查）：「每周例行」的 rrule 是 FREQ=WEEKLY;BYDAY=SU;BYHOUR=10;BYMINUTE=0"
+  },
+  {
+   "pattern": "每 (?P<v>\\d+) 分钟 \\| 主聊天",
+   "fixed": "30",
+   "evidence": "orca automations list --json（2026-12-29 查；定时不在仓库里，只能在装了 Orca 的本机查）：「任务巡检：收尾与推进」的 rrule 是 */30 * * * *"
+  },
+  {
+   "pattern": "最多 (?P<v>\\d+) 条[，、]每条带一手链接",
+   "fixed": "10",
+   "evidence": "skills/daily-brief/SKILL.md「出一份简报」第 4 步「最多 10 条」"
+  },
+  {
+   "pattern": "近 (?P<v>\\d+) 天大家(?:在讨论什么|怎么说)",
+   "fixed": "30",
+   "evidence": "skills/daily-brief/SKILL.md 开头的 description「近 30 天」"
+  },
+  {
+   "pattern": "近 (?P<v>\\d+) 天值得看的",
+   "fixed": "7",
+   "evidence": "skills/internalization/references/weekly.md 第 1 条「找近 7 天的 AI Agent 论文」"
+  },
+  {
+   "pattern": "最多 (?P<v>\\d+) 篇；记忆和规矩",
+   "fixed": "3",
+   "evidence": "skills/internalization/references/weekly.md 第 1 条「挑最多 3 篇」"
+  },
+  {
+   "pattern": "(?P<v>2026-12-29) 为止",
+   "fixed": "2026-12-29",
+   "evidence": "到这一天 24:00 为止的数（Asia/Shanghai），2026-12-30 查，都按时间戳只数 12-29 24:00 以前的：简报和周报看家目录 data/brief/briefs/、data/reports/weekly/ 里文件名上的日期和创建时间（stat -f %SB），仓库里的看 main 在那个时点的头（git rev-list -1 --before '2026-12-29 23:59:59 +0800' origin/main，再 git ls-tree），巡检看家目录 data/ledger/patrol.jsonl 里每行的 at；三条定时哪天建、上次哪天跑用 orca automations list --json 查（「每日简报」12-25 建，「每周例行」12-26 建、12-27 跑过，「任务巡检：收尾与推进」12-27 建）。定时、周报和巡检的记录不在仓库里，简报只有同步进去的两期在，只能在装了 Orca 的本机查"
+  },
+  {
+   "pattern": "简报出了 (?P<v>\\d+) 期",
+   "fixed": "3",
+   "evidence": "家目录 data/brief/briefs/ 下文件名上的日期不晚于 12-29 的有 3 个：2026-12-25.md、2026-12-28.md、2026-12-29.md，创建时间（stat -f %SB）是 12-25 13:20、12-28 09:19、12-29 09:37，都在 12-29 24:00 以前。2026-12-30 06:51 查的；12-30 及以后出的那几期不计在 12-29 里。每期存哪见 skills/daily-brief/SKILL.md 第 6 步"
+  },
+  {
+   "pattern": "仓库里存着 (?P<v>\\d+) 期",
+   "fixed": "2",
+   "evidence": "git ls-files data/brief/briefs 是 2 个：2026-12-25.md、2026-12-28.md，同一个提交 a9d2296（2026-12-28 20:31 +08:00）放进仓库，#16 在 2026-12-28 20:57 合进 main。main 在 12-29 24:00 的头是 f26406f，里面就是这 2 个；到 2026-12-30 06:50 查的时候，那以后没有提交再动过这个目录。12-29 那期还在家目录里没同步进来，同步进来以后这个数要改"
+  },
+  {
+   "pattern": "出了 (?P<v>\\d+) 份周报",
+   "fixed": "2",
+   "evidence": "家目录 data/reports/weekly/ 下文件名上的日期不晚于 12-29 的有 2 个：2026-12-26.md、2026-12-27.md，创建时间（stat -f %SB）是 12-26 14:53、12-27 10:20，都在 12-29 24:00 以前（2026-12-30 06:51 查）。仓库里没有这个目录；存哪见 skills/internalization/references/weekly.md 开头"
+  },
+  {
+   "pattern": "到 12-29 一共 (?P<v>\\d+) 条",
+   "fixed": "26",
+   "evidence": "家目录 data/ledger/patrol.jsonl 里 at 不晚于 2026-12-29T23:59:59 的行：26 行，每行一条「清工作区」（12-27 10 行、12-28 13 行、12-29 3 行，最后一行 12-29 20:26；at 不带时区，是本机时间）。文件一直在涨，2026-12-30 06:50 查一共 28 行，多的是 12-30 的，所以按 at 数，不用 wc -l。文件不进仓库，记法见 skills/action/scripts/patrol.py 开头"
+  },
+  {
+   "pattern": "(?P<v>\\d+) 份，约 \\d+ MB；\\d+ 份有全文",
+   "fact": "corpus.count"
+  },
+  {
+   "pattern": "共 (?P<v>\\d+) 份，约 \\d+ MB。",
+   "fact": "corpus.count"
+  },
+  {
+   "pattern": "约 (?P<v>\\d+) MB",
+   "fact": "corpus.mb"
+  },
+  {
+   "pattern": "MB；(?P<v>\\d+) 份有全文",
+   "fact": "corpus.fulltext"
+  },
+  {
+   "pattern": "其中 (?P<v>\\d+) 份带原件",
+   "fact": "corpus.with_source"
+  },
+  {
+   "pattern": "另 (?P<v>\\d+) 份是出版社在卖的书",
+   "fact": "corpus.summary_only.count"
+  },
+  {
+   "pattern": "（(?P<v>\\d+) 份全文里 \\d+ 份带",
+   "fact": "corpus.fulltext"
+  },
+  {
+   "pattern": "份全文里 (?P<v>\\d+) 份带",
+   "fact": "corpus.with_source"
+  },
+  {
+   "pattern": "能搜的是 (?P<v>\\d+) 份",
+   "fact": "corpus.fulltext"
+  },
+  {
+   "pattern": "研究索引\\]\\(\\)进 \\| (?P<v>\\d+) 篇",
+   "fixed": "79",
+   "evidence": "git ls-files docs/research | grep '\\.md$' | grep -vc 'readme\\.md$'：docs/research 下的 .md 去掉各层的 readme.md；data/plan/replace-negentropy-附件.md 第 1 条也写着 79 篇"
+  },
+  {
+   "pattern": "(?P<v>\\d+) 篇精读和 \\d+ 集视频",
+   "fixed": "79",
+   "evidence": "同上一条"
+  },
+  {
+   "pattern": "说明总览\\]\\(\\)进 \\| (?P<v>\\d+) 篇",
+   "fact": "docs.pages"
+  },
+  {
+   "pattern": "(?P<v>\\d+) 个网址，连目录页",
+   "fact": "wiki.pages"
+  },
+  {
+   "pattern": "(?P<v>\\d+) 集的取证",
+   "fact": "videos.episodes"
+  },
+  {
+   "pattern": "篇精读和 (?P<v>\\d+) 集视频",
+   "fact": "videos.episodes"
+  },
+  {
+   "pattern": "超过 (?P<v>\\d+) 页或",
+   "fixed": "200",
+   "evidence": "skills/internalization/SKILL.md「收录」第 1 步「超过 200 页或 40 万字」；skills/_evals/test_scripts.py 的 test_超过200页的新目录_两份名单都没写就停"
+  },
+  {
+   "pattern": "页或 (?P<v>\\d+) 万字",
+   "fixed": "40",
+   "evidence": "同上一条"
+  },
+  {
+   "pattern": "macOS (?P<v>\\d+)、Python",
+   "fixed": "27",
+   "evidence": "作者本机 sw_vers：ProductVersion 27.3.1（2026-12-29）"
+  },
+  {
+   "pattern": "、Python (?P<v>\\d+\\.\\d+)；",
+   "fixed": "3.15",
+   "evidence": ".github/workflows/checks.yml 的 python-version 是 \"3.15\"；作者本机 python3 --version 是 3.15.2"
+  },
+  {
+   "pattern": "GitHub 的 macOS (?P<v>\\d+) 机器",
+   "fixed": "26",
+   "evidence": ".github/workflows/checks.yml 的「脚本」一格 runs-on: macos-26"
+  },
+  {
+   "pattern": "用到了 (?P<v>\\d+\\.\\d+) 才有的",
+   "fixed": "3.12",
+   "evidence": "git grep -n 'batched' skills/influence/scripts/public_check.py：用了 itertools.batched，Python 3.12 才有（https://docs.python.org/3/library/itertools.html#itertools.batched）"
+  },
+  {
+   "pattern": "作者只用 (?P<v>\\d+\\.\\d+) 跑过",
+   "fixed": "3.15",
+   "evidence": ".github/workflows/checks.yml 的 python-version 是 \"3.15\"；作者本机 python3 --version 是 3.15.2"
+  },
+  {
+   "pattern": "自带的 (?P<v>\\d+\\.\\d+) 不够用",
+   "fixed": "3.9",
+   "evidence": "macOS 命令行工具的 /usr/bin/python3 --version：Python 3.9.6（作者本机，macOS 27.3.1）；脚本还用了 3.11 才有的 tomllib（skills/action/scripts/alerts_left.py）"
+  },
+  {
+   "pattern": "Node 要 (?P<v>\\d+) 以上",
+   "fixed": "22",
+   "evidence": "apps/wiki/package.json 的 engines.node 是 \">=22\""
+  },
+  {
+   "pattern": "CI 用的是 (?P<v>\\d+)。",
+   "fixed": "24",
+   "evidence": ".github/workflows/checks.yml 的 node-version 是 \"24\""
+  },
+  {
+   "pattern": "域名解析到 (?P<v>\\d+\\.\\d+) 开头",
+   "fixed": "198.18",
+   "evidence": "skills/perception/scripts/web.py 开头那段「有的代理软件会把域名都解析到 198.18 开头的假地址」"
+  },
+  {
+   "pattern": "约 (?P<v>\\d+\\.\\d+) GB，模型",
+   "fixed": "2.6",
+   "evidence": "作者本机 du -sk ~/.local/share/attention/perceives：2577520 KiB，合 2.64 GB（2026-12-29 量的，装的是 apps/perceives/uv.lock 那一版）"
+  }
+ ]
+}
