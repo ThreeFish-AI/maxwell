@@ -1,16 +1,16 @@
 # ④⑤ 校验记录
 
-> 对象是 [narration.md](../narration.md)（v3，56 句）和 [narration.en.md](../narration.en.md)。v1 是初稿，v2 过了双重校验，v3 是成文优化后的定稿，停在文案待审。判定口径是 vibe-video 的 `references/04-verification.md` 和 `references/05-prose-refinement.md`。每份表都由没参与写稿的独立子代理出，换一轮换一个。
+> 对象是 [narration.md](../narration.md)（v4，57 句）和 [narration.en.md](../narration.en.md)。v1 是初稿，v2 过了双重校验，v3 是成文优化后的定稿；主人看过 v3 的文案之后定了两处（钩子换 H2、片尾加署源句），是 v4。v4 的改动句回过 ④ 复核，成文评到第 6 轮 REWRITE 归零。判定口径是 vibe-video 的 `references/04-verification.md` 和 `references/05-prose-refinement.md`。每份表都由没参与写稿的独立子代理出，换一轮换一个。
 
 ## 文件
 
 | 文件 | 管什么 | 最终结论 |
 |---|---|---|
-| [4A-veracity.md](./4A-veracity.md) | ④A 真实性：56 句逐句回溯事实源，穿透到字节副本 | ✅ 52 · ⚠️ 4 · ❌ RISKY 0 · ✏️ REWRITE 0 |
-| [4B-accessibility.md](./4B-accessibility.md) | ④B 易懂性：术语系统、17 拍检查表、四道门 | REWRITE 0，四道门全过 |
-| [4C-translation.md](./4C-translation.md) | ④C 译文保真：56 对中英逐句对照 | ✅ 51 · ⚠️ 5 · ❌ RISKY 0 · ✏️ REWRITE 0 |
-| [5-prose-review.md](./5-prose-review.md) | ⑤ 成文评审，三轮，对照 05 第三至第八节 | 三轮累计 9 处 REWRITE 全关，最终 REWRITE 0 |
-| [5-change-log.md](./5-change-log.md) | v2 到 v3 的改动表，每处带规则编号 | 逐字稿 17 行、英文 10 行、策划案 8 行 |
+| [4A-veracity.md](./4A-veracity.md) | ④A 真实性：57 句逐句回溯事实源，穿透到字节副本 | ✅ 54 · ⚠️ 3 · ❌ RISKY 0 · ✏️ REWRITE 0 |
+| [4B-accessibility.md](./4B-accessibility.md) | ④B 易懂性：术语系统、18 拍检查表、四道门 | REWRITE 0，四道门全过 |
+| [4C-translation.md](./4C-translation.md) | ④C 译文保真：57 对中英逐句对照 | ✅ 53 · ⚠️ 4 · ❌ RISKY 0 · ✏️ REWRITE 0 |
+| [5-prose-review.md](./5-prose-review.md) | ⑤ 成文评审，六轮，对照 05 第三至第八节 | v3 三轮 8、1、0 处，v4 三轮 6、4、0 处，最终 REWRITE 0 |
+| [5-change-log.md](./5-change-log.md) | v2 到 v3、v3 到 v4 的改动表，每处带规则编号 | v3：逐字稿 17 行、英文 10 行、策划案 8 行；v4：逐字稿 6 行、英文 3 行、策划案 5 行，另有评审后修正表 10 行 |
 
 三张 ④ 的表只留 ✅ 和 ⚠️ 的行。v1、v2 里判过 RISKY 或 REWRITE、后来修掉的条目不在逐句表里，去向是文末的「改动句复核（v3）」和改动表。
 
@@ -20,13 +20,15 @@
 2. **④ 第二轮（v2）。** 三张表都清零：✅ 52 ⚠️ 4、REWRITE 0 四门过、✅ 55 ⚠️ 1。
 3. **⑤（v2 到 v3）。** 按 L1 到 L4 改了 13 句中文、14 句英文、三行画面备注，策划案改了小标题和边界节。成文评审三轮：8 处、1 处、0 处。
 4. **改动句复核（v3）。** 三份都回到 ④ 只核改动句和它们的前后句：13 句全部可回溯，易懂性没有退步，译文没有丢限定。结果并进了三张表的文末。
+5. **v4：主人看过文案之后。** 钩子换成 H2，片尾加署源句 p4-06，两句都是主人给的句子，记在 [approvals.json](../approvals.json)。署源位登记进了工作区的 `vibe-video.toml`，来源的名全片只在这一句出现。三张 ④ 表只核改动句和前后句：4A 两句都 ✅，4C 两句都 ✅，4B 的钩子门三条都过。我自己动的文首两条、画面备注和策划案送了成文评审，三轮：6 处、4 处、0 处。
 
 ## 留着的 ⚠️
 
-中文四句、英文五句，都是「按回车」和「模型没有手」两个在册类比（[gl-notes](../../research/gl-notes.md) 附录 A 第 1 条、第 15 条），边界句是 p2-12。4C 多一句 p4-02，因为英文把「动手」明译成了 hands。
+中文三句、英文四句，都是「按回车」和「模型没有手」两个在册类比（[gl-notes](../../research/gl-notes.md) 附录 A 第 1 条、第 15 条），边界句是 p2-12。4C 多一句 p4-02，因为英文把「动手」明译成了 hands。p0-01 换成 H2 之后说的是你自己按的那下回车，不再是类比句。
 
 ## 没做到的
 
-- 术语密度的机器面还有 3 处 WARN：p0-01 的两个专名、p3-07 里 Claude Code 被拆成两个词、p4-03 的三个自明的合成词。人工评审判不算超预算。
-- 易懂性是读稿判断的，没人听过配音。p1-05「你得自己跑」的「得」不在多音字候选表里，配音后要听一次。
-- 还没有分镜，覆盖性和画面文字复述门这一轮跑不了。
+- 易懂性的机器面还有 3 处 WARN，报超的 beat 和 v3 是同样三处；人工评审判不算超预算。
+- 没有人耳听过整条配音。4B 的 v4 复核量了配音的时长和停顿，但没听声音；p1-05「你得自己跑」的「得」、英文 p4-06 里课名的读音都还没听验。
+- 英文 p0-01 念 output，P1 起念 result。p0-01 是主人给的原话，没动；英文观众会先听到 output、再听到 result，要不要统一由主人定。
+- 三张 ④ 的表和成文评审记录都超出了单篇文档的体量预算（每份两三万字），没拆成子文档。
