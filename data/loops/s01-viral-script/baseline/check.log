@@ -1,0 +1,2 @@
+配置校验失败：
+  ❌ 缺少分集配置: /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop/pipeline.toml（字段表见 references/PIPELINE.md）

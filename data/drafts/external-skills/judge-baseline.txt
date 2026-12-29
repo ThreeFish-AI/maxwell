@@ -1,0 +1,12 @@
+基线：不通过（退出码 1）。看一眼失败的原因是不是要修的那件事，不是就先修环境或命令。
+1 清单列全了：没过：skills/action/references/external-skills.json 在 HEAD 里没有，该交这份清单
+2 版本对得上：没过：skills/action/references/external-skills.json 在 HEAD 里读不到或读不通，版本没得对
+3 文档链接齐：过
+4 SOUL 写了先后：没过：SOUL.md 里没有「external-skills.json」；SOUL.md 里没有「以 Maxwell 为准」；SOUL.md 里没有「技能自带的检验」；SOUL.md 里没有「vibe-stock」；SOUL.md 里没有「.vibe-stock/」；路由表里没有一行同时有 vibe-stock 和一个系部名
+5 派活模板写了：没过：worker.md 里没有「agents.md」；worker.md 里没有「以 Maxwell 为准」；worker.md 里没有「Playwright」；worker.md 里没有「扫」；worker.md 里没有「Orca 事项」
+6 规矩补 commit 和 rsi：没过：SKILL.md 里没有「commit」，该写明外部技能的 commit 怎么用；SKILL.md 里没有「rsi」，该写明自改进回路怎么走
+7 自检多一样：没过：doctor 输出里没有以「好」开头、含「外部技能」的一行（开头几行是：要看  语料库还没有索引，先跑 kb.py index／要看  data/settings-must.json 没有／要看  jobs 查不了：FileNotFoundError），该有一条外部技能自检且这会儿是好的
+8 证据在仓库里：没过：data/checks/external-skills/vibe-tts-edge.mp3 在 HEAD 里没有或不超过 10 KB（0 字节），该放一段真配出来的音频；data/checks/external-skills/review-once.md 在 HEAD 里没有或不超过 300 字节（0 字节），该放真跑过的记录；data/checks/external-skills/report.md 在 HEAD 里没有或不超过 300 字节（0 字节），该放真跑过的记录
+9 只动该动的：过
+10 能公开：过
+11 写法合规：过
