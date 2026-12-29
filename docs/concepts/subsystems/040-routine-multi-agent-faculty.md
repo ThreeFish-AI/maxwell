@@ -20,7 +20,7 @@ sidebar_position: 4
 
 五个系部不是常驻的 Agent：干活的 worker 按任务说明拿其中一个主技能，做完会话就散。系部和技能的对照见 [角色对照](../framework.md#角色对照)。
 
-模型按 [SOUL.md](../../../SOUL.md) 现在的写法：主会话 Claude Code 加 Opus 5.6 加 max，worker 用 Sonnet 5.6 加 max，派活时写明。
+模型按 [SOUL.md](../../../SOUL.md) 现在的写法：默认 Claude Code 加 Opus 5.6 加 max，Orca 里能调用的别的本地 Agent 也能派，派活时写明。
 
 ## 什么时候自己做，什么时候单开
 
@@ -30,7 +30,7 @@ sidebar_position: 4
 - 评审：代码改动、方案、文章都一样。
 - 大篇幅翻译：超过 10 块时分给几个 worker 并行。
 
-单开 worker 而不用会话里的子代理，是为了让你在侧栏里看得见、插得上话。没有前后依赖的几件同时开。
+单开 worker 而不用会话里的子代理，是为了让你在侧栏里看得见、插得上话。技能自带的检验例外：`guided-learn` 的外行读者、`preening-substrate` 的核验、`vibe-video` 的双重校验和成文评审、`review-once`、`rsi` 要派的子代理，留在干活那个 worker 的会话里跑；PR 的评审照旧单开 worker。没有前后依赖的几件同时开。
 
 ## 一个 worker 从头做到尾
 
