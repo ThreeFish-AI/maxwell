@@ -6,7 +6,7 @@ sidebar_position: 0
 
 # 说明总览
 
-这里是 Maxwell 的说明。Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot：本体是一个家目录，会话是临时工位，六个技能谁都用得上。这一页帮你找到该看哪一页。
+这里是 Maxwell 的说明。Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot：本体是一个家目录，会话是它的化身，六个技能谁都用得上。这一页帮你找到该看哪一页。
 
 ## 按你是谁看
 
@@ -16,7 +16,7 @@ sidebar_position: 0
 
 ## 整体和入门
 
-- [整体架构](framework.md)：本体和会话怎么分、五条原理、角色对照，一件活怎么走。想看全貌时看。
+- [整体架构](framework.md)：本体和会话怎么分、五条原理、一核五翼的角色对照，一件活怎么走。想看全貌时看。
 - [认识 Maxwell](user-guide/overview.md)：它管什么、不管什么，六个公用技能和三条流水线。第一次听说时看。
 - [快速上手](user-guide/quickstart.md)：要准备什么，第一次说什么，怎么算装好。要装时看。
 - [怎么跟它配合](user-guide/chat-essentials.md)：怎么提需求，一件事怎么走完，哪些要先问。开始用时看。

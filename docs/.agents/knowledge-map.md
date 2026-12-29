@@ -17,7 +17,7 @@
 ## Maxwell 说明
 
 - [说明总览](../concepts/readme.md)：按读者给出阅读顺序和每页一句话。不知道从哪看时看。
-- [整体架构](../concepts/framework.md)：本体和会话、五条原理、角色对照、一件活怎么走、为什么不用后端。想看全貌时看。
+- [整体架构](../concepts/framework.md)：本体和会话、五条原理、一核五翼的角色对照、一件活怎么走、为什么不用后端。想看全貌时看。
 - [认识 Maxwell](../concepts/user-guide/overview.md)：它管什么、不管什么，六个公用技能和三条流水线。第一次听说时看。
 - [快速上手](../concepts/user-guide/quickstart.md)：要备什么、整体几步、怎么算装好。准备装一个时看。
 - [怎么跟它配合](../concepts/user-guide/chat-essentials.md)：怎么提需求、一件事的四步、哪些要先问。开始用时看。
