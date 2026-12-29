@@ -83,4 +83,4 @@ zh 字幕底部恒单行，一句一条，和配音同步；最长的一句 p0-0
 | P3 | [P3WhenToStop.tsx](../video/src/scenes/P3WhenToStop.tsx) | 菱形近景、核查卡、左右两路、两条计数道 |
 | P4 | [P4Closing.tsx](../video/src/scenes/P4Closing.tsx) | 回扣开场、方括号、保护环、目录卡、署源卡和渐黑 |
 
-公共件放在 [components/](../video/src/components/)：`stage.tsx` 是回路图（对话、模型、菱形、执行、出口五件和连线，带数据点和括号）、聊天窗口、终端、回答卡、核查卡、标签胶囊，都只收数值，不动效；动效一律在各幕场景文件里用运动层的 hook 做。`anchors.ts` 把落点换算成镜内帧：`at` 取句首，`land` 取句内某个比例，`word` 按当前语言的原文找到某个词。画面文字走 `i18n` 的 `L`，英文缺省回落中文。
+公共件放在 [components/stage.tsx](../video/src/components/stage.tsx)：`stage.tsx` 是回路图（对话、模型、菱形、执行、出口五件和连线，带数据点和括号）、聊天窗口、终端、回答卡、核查卡、标签胶囊，都只收数值，不动效；动效一律在各幕场景文件里用运动层的 hook 做。`anchors.ts` 把落点换算成镜内帧：`at` 取句首，`land` 取句内某个比例，`word` 按当前语言的原文找到某个词。画面文字走 `i18n` 的 `L`，英文缺省回落中文。

@@ -23,7 +23,7 @@
 | `script/narration*.json`、`video/src/chapters.json`、`video/src/series-layers.json` | `build` 的派生物，不手改 |
 | `scripts/*.py` | 薄包装，转到 vibe-video 的 `scripts/` |
 | [video/](./video/package.json) | Remotion 独立 pnpm 工程；五幕场景在 `video/src/scenes/`，概念色在 [theme.ts](./video/src/design/theme.ts) |
-| [video/src/components/](./video/src/components/) | 本集的公共画面件：`stage.tsx`（回路图、窗口、卡片、标签）、`anchors.ts`（落点换算）、`SubtitleRule.tsx`（字幕补丁） |
+| [video/src/components/stage.tsx](./video/src/components/stage.tsx) | 本集的公共画面件：回路图、窗口、卡片、标签；同目录的 `anchors.ts` 管落点换算，`SubtitleRule.tsx` 是字幕补丁 |
 | [pipeline.toml](./pipeline.toml) | 本集可执行参数的唯一来源（字段表见 [vibe-video 的 references/PIPELINE.md](https://github.com/ThreeFish-AI/vibe-video/blob/main/references/PIPELINE.md)） |
 | `out/`、`video/public/audio/` | 渲染产物和配音，不入库（规则在集目录的 `.gitignore`） |
 
