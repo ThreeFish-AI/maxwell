@@ -7,7 +7,8 @@
           [--protect '路径或通配' ...] [--open 故意不护的路径 ...] [--rounds 10] [--usd 40] [--until 2026-12-31T18:00]
                                                          风险定要不要评审：低不用，中评一轮，高（不写就是高）改完的内容都要评过
                                                          --case 是清单，从 1 编号。--tests 是归 worker 写、放开不护的测试：判的时候多查清单条条有测试、
-                                                         干净目录里（先跑 --setup）也过、换回旧代码就不过，都对就不用另判基线
+                                                         干净目录里（先跑 --setup）也过、换回旧代码它自己报没过，都对就不用另判基线。
+                                                         --protect 也对得上的，写得更细的算
   loop.py recheck 任务名 --why 理由 [--allow 文件] [--out 不做什么] [--usd 75] [--rounds 5] [--setup '准备命令']
                                                          验收脚本由我改过之后重记哈希；主人点头放宽的（受保护文件、不做什么、花费、轮次）、补的准备命令改进契约。都换新指纹
   loop.py fence --worktree 路径 [--allow-claude]         把隔离设置和六个技能的链接放进去，派 worker 之前跑。活里要试跑 claude -p 的才加后面那个
@@ -25,7 +26,7 @@
 工作分支要包含契约记的基线提交。达标只认提交了的内容。验收命令里点名的文件总是护上，--open 写到这个文件本身才放开。
 验收命令里不写注释，要写就放进脚本。
 """
-import argparse, contextlib, datetime as dt, fcntl, fnmatch, glob, hashlib, json, os, pathlib, posixpath, re, shlex, signal, subprocess, sys, tempfile
+import argparse, contextlib, datetime as dt, fcntl, fnmatch, functools, glob, hashlib, json, os, pathlib, posixpath, re, shlex, signal, subprocess, sys, tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "influence/scripts"))
 sys.dont_write_bytecode = True
@@ -471,9 +472,26 @@ def mentions(check, repo, tree, links={}, coming=lambda path: False):
     return files, named
 
 
+def fine(pattern):
+    """写得多细：第一个通配前面有多长，末尾的斜杠不算。没有 * 和 ? 的是名字，方括号也算名字里的字。"""
+    return len((re.split(r"[*?\[]", pattern)[0] if re.search(r"[*?]", pattern) else pattern).rstrip("/"))
+
+
+def meets(a, b):
+    """两条通配会不会对上同一个文件。方括号里的当成随便一个字，拿不准算会。"""
+    @functools.cache
+    def go(x, y):
+        if y[:1] == "*": x, y = y, x
+        if x[:1] == "*": return go(x[1:], y) or bool(y) and go(x, y[1:])
+        return (x[0] == y[0] or "?" in x[0] + y[0]) and go(x[1:], y[1:]) if x and y else x == y
+    a, b = (re.sub(r"\[[^\]]+\]", "?", p.lower()) for p in (a, b))
+    return any(go(x, y) for x, y in ((a, b), ("/" + a, b), (a, "/" + b)))  # 跟 match 一样，路径前面添一条斜杠对得上的也算
+
+
 def theirs(path, tests, kept):
-    """--tests 划给 worker 写的。--protect 写到了那个文件的，conftest.py、Makefile 这些左右验收的，通配对上了也照旧护。"""
-    return (path in tests or match(path, tests)) and path not in kept and not match(path, [*ALWAYS, *NEWONLY])
+    """--tests 划给 worker 写的。--protect 也对得上的，写得更细的算。conftest.py、Makefile 这些左右验收的，怎么写都护。"""
+    deep = lambda patterns: max((fine(p) for p in patterns if p == path or match(path, [p])), default=-1)
+    return deep(tests) > deep(kept) and not match(path, [*ALWAYS, *NEWONLY])
 
 
 def unpinned(repo, *commands):
@@ -490,6 +508,7 @@ def new(a):
     cases, tests, setup = [" ".join(x.split()) for x in getattr(a, "case", None) or []], [posixpath.normpath(p) for p in getattr(a, "tests", None) or []], (getattr(a, "setup", None) or "").strip()
     if half := [x for x in cases if not all(s.strip() for s in x.partition("|")[::2])]: raise SystemExit(f"--case 写成 '给什么输入 | 该看到什么'，两半都要有：「{half[0]}」")
     if off := [p for p in tests if p.startswith(("/", "..")) or p == "."]: raise SystemExit(f"--tests 写仓库里的相对路径或通配：{off[0]}")
+    if off := [p for p in tests if match(p, [*ALWAYS, *NEWONLY])]: raise SystemExit(f"--tests 放不开 {off[0]}，它左右得了验收：先问主人，点了头用 recheck --allow 放行")
     if tests and not cases: raise SystemExit("给了 --tests，至少写一条 --case：没有清单，不知道测试该测什么")
     if setup and not tests: raise SystemExit("--setup 是干净目录里先跑的准备命令，给了 --tests 才用得上")
     repo = pathlib.Path(a.repo).expanduser().resolve()
@@ -517,6 +536,9 @@ def new(a):
         raise SystemExit(f"这些受保护路径里一个文件都没有，检查写法：{empty}")
     links = aimed(repo, base); files, named = mentions(a.check, repo, tree, links, lambda path: theirs(path, tests, near))
     near += [glob.escape(t) for n in links if match(n, near) and (t := through(n, links)[0]) and t not in (".", *near, *opened)]  # --protect 点到软链的，指到的文件、目录一起护
+    below = lambda p: p.rstrip("/") + "/*" if any(f.startswith(p.rstrip("/") + "/") for f in tree) or not (p in tree or re.search(r"[*?]|\.\w+$", p)) else p  # 写目录的，管下面全部
+    if clash := next(((t, k) for t in tests for k in near if fine(k) <= fine(t) and meets(below(t), below(k)) and not (fine(k) < fine(t) and match(t, [k]))), None):
+        raise SystemExit("--tests {} 和 --protect {} 会对上同样的文件，分不出听谁的。哪边算，就把哪边写得更细、整个落在另一边里面：护 tests/golden、放开 tests/*，或者护 tests/、放开 tests/new.sh".format(*clash))
     if asks := sorted({t for n in links if (n in files or match(n, near)) and os.path.exists(t := os.path.realpath(repo / posixpath.dirname(n) / links[n])) and not t.startswith((f"{repo}/", *SYSTEM)) and not any(within(p, [t]) or within(t, [p]) for p in (*far, *far_open))}):
         raise SystemExit(f"点到的软链指到仓库外：{'、'.join(asks)}。要护就加 --protect，故意不护加 --open，都写绝对路径。")
     rest = "." in opened  # 主意是人拿的：没用 --protect 写到的，故意不护
@@ -538,9 +560,10 @@ def new(a):
     if skipped := loose(a.check, repo, [*outer, *far, *far_open]): print(f"命令里这些在仓库外，没记内容：{'、'.join(skipped)}。验收靠它的，重立时用 --protect 写绝对路径")
     print(("" if files or named or outer or near or tests else "命令里一个仓库文件都没认出来。") + "核一眼下面的清单：验收真会用到的脚本和测试都要在里面。只认得命令里写出来的名字，脚本里面又去调的、清单文件里列的、make 和 pytest 自己去找的，用 --protect 补；有 worker 本来就要改的，用 --open 写到那个文件本身")
     todo = "清单" + "，每条至少写一个测试，测试名、docstring 或注释里写「清单 N」" * bool(tests) + "：\n" + "".join(f"{i}. {x}\n" for i, x in enumerate(cases, 1)) if cases else ""
-    if tests: todo += f"测试归你写，写在 {'、'.join(tests)}。先提交测试，再提交改动。判的时候在干净目录里{'先跑 ' + setup + '，' if setup else ''}再跑一遍验收，还要把别的改动换回旧代码跑一遍，那一遍要不过。\n"
+    if tests: todo += f"测试归你写，写在 {'、'.join(tests)}，下面点了名不能改的除外。先提交测试，再提交改动。判的时候在干净目录里{'先跑 ' + setup + '，' if setup else ''}再跑一遍验收，还要把别的改动换回旧代码跑一遍，那一遍要测试自己报没过：旧代码还没有的命令，测试接住，打出「没过」再退出 1；会卡住的，测试自己设时限。命令找不到、到点被掐都不算。\n"
+    walls = [p + (f"（归你写的 {'、'.join(won)} 除外）" if p not in ALWAYS and (won := [t for t in tests if fine(t) > fine(p) and match(t, [p])]) else "") for p in protect]
     print(f"契约指纹 {digest}（记到 Item 里，judge 时要用）。风险：{a.risk}\n\n给 worker 的说明，原样放进 --spec：\n\n目标：{a.goal}\n不做：{a.out}\n验收命令：{a.check}\n{todo}"
-          f"下面这些文件不能改，也不能新加，动了这一轮作废：{'、'.join(protect + list(outer))}\n这些原来没有的不能新加：{'、'.join(NEWONLY)}\n没过的一轮改完，按根因分开提交到工作分支。不合并，不推主分支，不碰生产数据库，不对外发消息。\n"
+          f"下面这些文件不能改，也不能新加，动了这一轮作废：{'、'.join([*walls, *outer])}\n这些原来没有的不能新加：{'、'.join(NEWONLY)}\n没过的一轮改完，按根因分开提交到工作分支。不合并，不推主分支，不碰生产数据库，不对外发消息。\n"
           f"验收命令要是本身有问题，停下来说清楚，不要改它。")
 
 
@@ -802,15 +825,15 @@ def wipe(wt):
 
 
 def attempt(cmd, cwd, timeout):
-    """在干净目录里跑一条命令，回 (退出码, 记进日志的那段)。超时的、半路被停的，它开出来的进程一起收掉。"""
+    """在干净目录里跑一条命令，回 (退出码, 怎么结束的, 记进日志的那段)。到点被掐的没有退出码，是 None，命令自己拿 124 退出的不算。它开出来的进程一起收掉。"""
     with tempfile.TemporaryFile() as out:
         p = subprocess.Popen(["/bin/bash", "-c", cmd], cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env={**os.environ, **BROWSER}, start_new_session=True)
         try: code, end = (got := p.wait(timeout)), f"退出码 {got}"
-        except subprocess.TimeoutExpired: code, end = 124, f"超过 {timeout} 秒，停掉了"
+        except subprocess.TimeoutExpired: code, end = None, f"超过 {timeout} 秒，停掉了"
         finally:
             with contextlib.suppress(OSError): os.killpg(p.pid, signal.SIGKILL)
             p.wait()
-        out.seek(0); return code, f"$ {cmd}\n{out.read().decode('utf-8', 'replace').rstrip()}\n[{end}]\n"
+        out.seek(0); return code, end, f"$ {cmd}\n{out.read().decode('utf-8', 'replace').rstrip()}\n[{end}]\n"
 
 
 @contextlib.contextmanager
@@ -839,16 +862,22 @@ def proven(wt, c, merged, head, d, timeout):
     with clean(wt, head) as at:
         def run(log):
             got = [attempt(x, at, timeout) for x in (c.get("setup"), c["check"]) if x]
-            (d / log).write_text("\n".join(text for _, text in got)); return [code for code, _ in got]
-        if any(codes := run("clean.log")): return [*flaws, f"干净目录跑不起来（退出码 {'、'.join(map(str, codes))}），是环境的事：缺依赖的用 recheck --setup 补准备命令，忘了提交的先提交，看 {d}/clean.log"]
+            (d / log).write_text("\n".join(text for *_, text in got)); return got
+        got = run("clean.log")
+        if any(code != 0 for code, *_ in got): return [*flaws, f"干净目录跑不起来（{'、'.join(end for _, end, _ in got)}），是环境的事：缺依赖的用 recheck --setup 补准备命令，忘了提交的先提交，看 {d}/clean.log"]
         with scratch(at, merged) as (look, *_):  # 分叉点的内容，换上归 worker 写的那些测试
             look("update-index", "-z", "--index-info", feed="".join(f"{m[1]} {m[3]}\t{n}\0" for n, m in mine.items())); tree = look("write-tree").strip()
         who = {f"GIT_{x}_{y}": "maxwell" for x in ("AUTHOR", "COMMITTER") for y in ("NAME", "EMAIL")}
+        subprocess.run(["chmod", "-R", "u+w", at], stderr=subprocess.DEVNULL)  # 上一遍留下只读目录的，不放开清不掉
         git(at, "reset", "-q", "--hard", git(at, "commit-tree", tree, "-p", merged, "-m", "旧代码加新测试", **who).strip())
-        git(at, "clean", "-ffdxq", *(f"--exclude={x}" for x in ("node_modules", *VENV)), check=False)  # 上一遍生成的不留给这一遍，装好的依赖留着
-        *ready, code = run("red.log")
-        if code == 0: flaws.append("新测试在旧代码上也是绿的，没测到要改的东西")
-        elif any(ready): print(f"提醒：换回旧代码以后准备命令没跑成，红的也许只是环境，看一眼 {d}/red.log")
+        git(at, "clean", "-ffdxq", *(f"--exclude={x}" for x in ("node_modules", *VENV)))  # 上一遍生成的不留给这一遍，装好的依赖留着
+        *ready, (code, end, text) = run("red.log")
+    if code == 0: return [*flaws, "新测试在旧代码上也是绿的，没测到要改的东西"]
+    if ready and ready[0][0] != 0: why, how = f"准备命令{ready[0][1]}", "准备命令在旧代码上也要跑得成，换的用 recheck --setup"
+    elif code is None: why, how = end, "会卡住的，测试自己设时限，到点就报没过"
+    else: why, how = crashed(c, code, text), "验收入口要么旧代码里就有，要么划进 --tests；测试和脚本里用到、旧代码还没有的，自己接住，打出「没过」再退出 1"
+    if why: return [*flaws, f"换回旧代码那一遍没跑起来（{why}），不算红过：{how}。看 {d}/red.log"]
+    print(f"换回旧代码那一遍没过（{end}）。看一眼红在哪，是不是要改的那件事，全文在 {d}/red.log，末尾几行：\n" + "\n".join([x for x in text[-3000:].splitlines() if x.strip()][-15:]))
     return flaws
 
 
