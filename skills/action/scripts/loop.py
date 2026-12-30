@@ -479,18 +479,18 @@ def fine(pattern):
 
 def meets(a, b):
     """两条通配会不会对上同一个文件。方括号里的当成随便一个字，拿不准算会。"""
-    a, b = (re.sub(r"\[[^\]]+\]", "?", p.lower()) for p in (a, b)); seen = set()
-    todo = [(a, b), ("/" + a, b), (a, "/" + b)]  # 跟 match 一样，路径前面添一条斜杠对得上的也算
-    while todo:
-        x, y = todo.pop()
-        if (x, y) in seen: continue
-        seen.add((x, y))
-        if y[:1] == "*": x, y = y, x
-        if x[:1] == "*": todo += [(x[1:], y), *[(x, y[1:])] * bool(y)]
-        elif not (x and y):
-            if x == y: return True
-        elif x[0] == y[0] or "?" in x[0] + y[0]: todo.append((x[1:], y[1:]))
-    return False
+    def go(a, b):
+        row = []  # 从末尾往前推：a 剩下这截，跟 b 从每个字起剩下的那截，撞不撞得上
+        for x in ("", *reversed(a)):
+            up, row = row, [False] * (len(b) + 1)
+            for j in range(len(b), -1, -1):
+                y = b[j:j + 1]
+                if "*" in (x, y): row[j] = bool(x and up[j] or y and row[j + 1])
+                elif x and y: row[j] = (x == y or "?" in (x, y)) and up[j + 1]
+                else: row[j] = x == y
+        return row[0]
+    a, b = (re.sub(r"\[[^\]]+\]", "?", p.lower()) for p in (a, b))
+    return any(go(x, y) for x, y in ((a, b), ("/" + a, b), (a, "/" + b)))  # 跟 match 一样，路径前面添一条斜杠对得上的也算
 
 
 def theirs(path, tests, kept):

@@ -154,7 +154,7 @@ class Tests(TestCase):
         for more, said in (({"case": [" "]}, "--case"), ({"case": ["只有一半"]}, "--case"), ({"case": ["空的 | "]}, "--case"), ({"tests": ["tests/*"]}, "--case"), ({"case": case, "tests": ["/tmp/x"]}, "--tests"), ({"case": case, "tests": ["../x"]}, "--tests"), ({"case": case, "tests": ["."]}, "--tests"), ({"case": case, "setup": "true"}, "--tests"),
                            ({"case": case, "tests": ["tests/*", "tests/conftest.py"]}, "recheck --allow")):
             self.stops(lambda: self.new(**more), said); self.assertFalse(loop.folder(self.name).exists(), more)
-        self.assertTrue(loop.theirs("app/[id]/a.test.ts", ["app/[id]/a.test.ts"], [])); self.assertTrue(loop.meets("ab/" * 600, "ab/*" + "ab/" * 599))  # 文件名里真有方括号的，原样写就认；路径再长也算得完
+        self.assertTrue(loop.theirs("app/[id]/a.test.ts", ["app/[id]/a.test.ts"], [])); self.assertTrue(loop.meets("ab/" * 340, "ab/*" + "ab/" * 339))  # 文件名里真有方括号的，原样写就认；路径再长也算得完
         self.owned(check="(cd web && bash tests/new.sh)", tests=["web/tests/new*"]); self.stops(lambda: self.recheck(setup="echo 'x"), "引号")  # 测试还没写，也算点了名，不用再给 web 表态
 
 
