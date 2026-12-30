@@ -62,6 +62,8 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/public_check.py" --published <仓库>   # �
 python3 "${CLAUDE_SKILL_DIR}/scripts/public_check.py" --history <账号>[/<仓库>]   # 整段提交历史，分支、tag 和 PR 里的都算，不看 Issue 和留言，慢，放后台跑；停了再跑接着来，换了词表、自配写法、项目清单或脚本自动从头扫，--again 手动从头
 ```
 
+音视频不进公开仓库 maxwell。图片，正文引用的可以进，进之前协调者逐张看过，看过的内容哈希登记在本机 `data/private-cleared.json`（不进仓库）。
+
 命中就停，改到没有命中。机器扫过之后，自己再从头通读一遍。点名「没扫」的逐个打开看，「不能打开的文件」请主人看。
 
 ## 6. 交付

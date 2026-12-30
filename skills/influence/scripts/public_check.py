@@ -25,6 +25,7 @@ NOTES = HOME / "data/private-notes.md"  # 只在本机；里面列的公司项�
 SEEN = HOME / "data/index/public-refs.json"  # 每个公开仓库的分支、tag 和 PR 上次看到哪个提交
 TALK = HOME / "data/index/public-talk.json"  # 每个公开仓库的 Issue、PR 和留言看到什么时候
 HISTORY = HOME / "data/index/public-history.json"  # --history 扫到哪了：账号/仓库 → 当时的分支和 tag、累计命中数、用的规则指纹
+CLEARED = HOME / "data/private-cleared.json"  # 只在本机：协调者逐张看过的图片 {"blob 号": "是什么"}，只认内容哈希，音视频登记也不放行
 NAMED = "名字像密钥的值"
 SECRETS = {
     "Anthropic 或 OpenAI key": r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}",
@@ -62,7 +63,10 @@ LONGEST = 1000  # 自己配的一处命中超过这么长（贪婪的写法套�
 EMBED = re.compile(r'(?i)data:imag[e]/|"imag[e]/(?:png|jpe?g|gif|webp)"\s*:\s*\[?\s*"[a-z0-9+/]{64}')  # 嵌在字里的图，和笔记本的输出图。放进方括号，免得点到这份脚本自己
 BIG = 5_000_000
 SKIP = {".git", "node_modules", ".venv", "__pycache__", ".next"}  # 依赖、缓存和 git 自己的目录，不进去，只点名
-BINARY = re.compile(r"(?i)\.(?:png|jpe?g|gif|webp|avif|heic|bmp|tiff?|ico|icns|woff2?|ttf|otf|eot|mp[34]|m4a|wav|mov|webm|zip|gz|tgz|bz2|xz|7z|rar|wasm)$")
+AUDIO_VIDEO = re.compile(r"(?i)\.(?:mp[34]|m4[av]|wav|webm|mov|avi|mkv|flac|ogg|oga|opus|aac|wma|wmv|aiff?)$")
+PICTURE = re.compile(r"(?i)\.(?:png|jpe?g|gif|webp|avif|heic|bmp|tiff?|ico|icns)$")
+HEADS = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")
+BINARY = re.compile(r"(?i)\.(?:png|jpe?g|gif|webp|avif|heic|bmp|tiff?|ico|icns|woff2?|ttf|otf|eot|mp[34]|m4[av]|wav|mov|webm|avi|mkv|flac|ogg|oga|opus|aac|wma|wmv|aiff?|zip|gz|tgz|bz2|xz|7z|rar|wasm)$")
 UNREAD, MEDIA = "  没扫  ", "图片、音视频、字体或压缩包"
 USUAL = re.compile(r"[\t\n\r -~\u2010-\u2027\u3000-\u303f\u4e00-\u9fff\uff00-\uffef\ufeff]")  # 中英文正文里常见的字
 
@@ -308,10 +312,34 @@ def reads(raw):
     return got, why or part or ("里面嵌了图，图没看" if any(map(EMBED.search, got)) else "")
 
 
-def entry(name, size, get):
+def is_picture_bytes(raw):
+    """按文件头认是不是常见图片；扩展名是图、内容不是图的不能放行，要当文字扫。"""
+    return raw.startswith(HEADS) or raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
+
+
+def cleared_blobs():
+    """读取本机看过的图片名单 data/private-cleared.json，只认 40 位 git blob 号，不认路径。"""
+    try: data = json.loads(CLEARED.read_text())
+    except FileNotFoundError: return set()
+    except (OSError, ValueError): sys.exit(f"{CLEARED} 读不了（要写成 JSON 对象），停")
+    if not isinstance(data, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in data.items()):
+        sys.exit(f'{CLEARED} 要写成 {{"blob 号": "一句话"}}，停')
+    return {k for k in data if re.fullmatch(r"[0-9a-f]{40}", k)}
+
+
+def entry(name, size, get, check_cleared=False):
     """一份文件要扫的几段：(位置, 字)。不许打开的、太大的、读不了的都点名。get() 才去取内容。"""
     if LOCKED.search(name): yield name, None
-    elif BINARY.search(name): yield name, Unread(MEDIA)
+    elif AUDIO_VIDEO.search(name): yield name, Unread(MEDIA)
+    elif BINARY.search(name):
+        if check_cleared and PICTURE.search(name) and size < BIG and (cleared := cleared_blobs()):
+            raw = get(); sha = hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
+            if sha in cleared:
+                if is_picture_bytes(raw): return
+                got, why = reads(raw); yield from ((name, x) for x in got)
+                if why: yield name, Unread(why)
+                return
+        yield name, Unread(MEDIA)
     elif size >= BIG: yield name, Unread("太大")
     else:
         got, why = reads(get()); yield from ((name, x) for x in got)
@@ -337,12 +365,20 @@ def from_git(repo, base):
     if not commits: sys.exit("没有要推的提交，没扫" + (f"。还有没提交的改动：{'、'.join(dirty[:20])}" if dirty else ""))
     yield "分支名", git(repo, "branch", "--show-current")
     yield from ((n, Unread("改动还没提交")) for n in dirty)
-    yield from pushed(repo, commits)
+    tree_out = git(repo, "ls-tree", "-r", "-z", start)
+    known_blobs = frozenset(
+        meta.split()[2]
+        for row in tree_out.split("\0")
+        if row and (meta := row.split("\t", 1)[0]).split()[1] == "blob"
+    )
+    yield from pushed(repo, commits, known_blobs=known_blobs)
 
 
-def pushed(repo, commits, others=False):
+def pushed(repo, commits, others=False, known_blobs=frozenset()):
     """这些提交各自新增的行、文件名、提交说明和提交人，先旧后新。同一个提交里只是挪了地方的行不算新增。
-    others：里面有别人推进来的（查已经公开的仓库），PDF 不交给解析程序。"""
+    others：里面有别人推进来的（查已经公开的仓库），PDF 不交给解析程序。
+    音视频一律不放行；图片只按内容哈希认本机 private-cleared.json 或 known_blobs（远端基线已有），任一笔没看过都拦。"""
+    pushed.remote = pushed.cleared = 0
     if not commits: return
     log = lambda *a: git(repo, "log", "--no-walk=unsorted", "--stdin", "--root", "--no-show-signature", *a, feed="\n".join(commits))
     yield "提交说明", log("--format=%B")
@@ -358,30 +394,64 @@ def pushed(repo, commits, others=False):
             mine.append((next(cells), ids[:-1], ids[-1]))
     names = sorted({name for mine in rows.values() for name, _, new in mine if new})
     yield "文件名", "\n".join(names)
-    yield from ((n, None) if LOCKED.search(n) else (n, Unread(MEDIA)) for n in names if LOCKED.search(n) or BINARY.search(n))
-    rows = {c: [r for r in mine if not LOCKED.search(r[0]) and not BINARY.search(r[0])] for c, mine in rows.items()}
-    rows = {c: mine for c, mine in rows.items() if any(new for _, _, new in mine)}
-    want = {i for mine in rows.values() for _, old, new in mine for i in (*old, new)} - {""}
+    cleared = cleared_blobs()
+    want_check = {new for mine in rows.values() for name, _, new in mine if new and not LOCKED.search(name) and not AUDIO_VIDEO.search(name) and PICTURE.search(name) and (new in cleared or new in known_blobs)}
+    text_rows = {c: [r for r in mine if not LOCKED.search(r[0]) and not BINARY.search(r[0])] for c, mine in rows.items()}
+    want = {i for mine in text_rows.values() for _, old, new in mine for i in (*old, new)} | want_check
+    want.discard("")
     if want and "promisor" in git(repo, "config", "--list", "--name-only"):
         # 克隆时没带文件内容，要用的一次取齐；不取的话 git 会一个一个地要，又慢又容易断
         git(repo, "-c", "fetch.negotiationAlgorithm=noop", "fetch", "-q", "origin", "--no-tags", "--no-write-fetch-head", "--filter=blob:none", "--stdin", feed="\n".join(want))
     with subprocess.Popen(["git", "-C", str(repo), "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as p:
         @functools.lru_cache(256)
-        def lines(i):
-            """几种读法，每种一行一行的；没读全的再带上原因。"""
-            if not i: return [], ""
+        def raw_of(i):
+            if not i: return b""
             p.stdin.write(f"{i}\n".encode()); p.stdin.flush(); head = p.stdout.readline().split()
             if len(head) != 3: sys.exit(f"取不到 {i}，没扫完")
             size = int(head[2])
             if size >= BIG:
                 for left in range(size + 1, 0, -BIG): p.stdout.read(min(left, BIG))  # 读掉才轮得到下一个
-                return [], "太大"
-            raw = p.stdout.read(size + 1)[:-1]
+                return None
+            return p.stdout.read(size + 1)[:-1]
+
+        @functools.lru_cache(256)
+        def lines(i):
+            """几种读法，每种一行一行的；没读全的再带上原因。"""
+            if not i: return [], ""
+            raw = raw_of(i)
+            if raw is None: return [], "太大"
             if others and raw[:5] == b"%PDF-": return [], "PDF，这种查法不打开"
             got, why = reads(raw); return [x.split("\n") for x in got], why
 
-        seen = {}
+        reported, remote_pics, cleared_pics, fake_pics = set(), set(), set(), {}
         for commit, mine in rows.items():
+            for name, old, new in mine:
+                if not new: continue
+                if LOCKED.search(name):
+                    if name not in reported: reported.add(name); yield name, None
+                elif AUDIO_VIDEO.search(name):
+                    if name not in reported: reported.add(name); yield name, Unread(MEDIA)
+                elif PICTURE.search(name):
+                    if new in cleared or new in known_blobs:
+                        raw = raw_of(new)
+                        if raw is not None and is_picture_bytes(raw):
+                            if new in known_blobs: remote_pics.add((name, new))
+                            else: cleared_pics.add((name, new))
+                        elif raw is None:
+                            if (name, new) not in reported: reported.add((name, new)); yield name, Unread("太大")
+                        else:
+                            fake_pics.setdefault(commit, []).append((name, old, new))
+                    else:
+                        if name not in reported: reported.add(name); yield name, Unread(MEDIA)
+                elif BINARY.search(name):
+                    if name not in reported: reported.add(name); yield name, Unread(MEDIA)
+        pushed.remote, pushed.cleared = len(remote_pics), len(cleared_pics)
+        for commit, extra in fake_pics.items():
+            text_rows.setdefault(commit, []).extend(extra)
+        text_rows = {c: mine for c, mine in text_rows.items() if any(new for _, _, new in mine)}
+
+        seen = {}
+        for commit, mine in text_rows.items():
             was = {x for _, old, _ in mine for i in old for one in lines(i)[0] for x in one}
             for name, _, new in mine:
                 had, where, (got, why) = seen.setdefault(name, set()), At(f"{name}@{commit[:9]}"), lines(new)
@@ -389,6 +459,9 @@ def pushed(repo, commits, others=False):
                 left = [["" if x in was or x in had else x for x in one] for one in got]; had.update(*left)
                 yield from ((where, "\n".join(one)) for one in left if any(one))
                 if new and why: yield where, Unread(why)
+
+
+pushed.remote = pushed.cleared = 0
 
 
 def shut(url):
@@ -549,7 +622,7 @@ def published(repo):
 
 
 def files(paths):
-    one = lambda f: entry(str(f), f.stat().st_size, f.read_bytes) if f.is_file() else [(str(f), Unread("链接指到的不是文件"))]
+    one = lambda f: entry(str(f), f.stat().st_size, f.read_bytes, check_cleared=True) if f.is_file() else [(str(f), Unread("链接指到的不是文件"))]
     seen = []  # 文件名也要扫，从给的那一层往下算，外面的路径不会跟着公开
     for p in map(pathlib.Path, paths):
         if not p.exists():
@@ -586,6 +659,8 @@ if __name__ == "__main__":
         every = a.all or a.recent or a.history  # 巡查和整段历史打印完就往前记，截断了后面的就永远看不到
         show(hits, len(hits) if every else 60)
         if not hits: print(f"扫了 {n - len(left)} 份，没有命中")
+        if pushed.remote: print(f"远端已有的图片 {pushed.remote} 份，只报个数")
+        if pushed.cleared: print(f"看过名单里的图片 {pushed.cleared} 份，放行")
         if left:
             pics = sum(MEDIA in h for h in left) if out and not a.all else 0  # 已经公开的仓库里图片成百上千，只报个数
             print(f"有 {len(left)} 份没扫" + (f"，其中{MEDIA} {pics} 份" if pics else "") + "：" * (len(left) > pics)); show([h for h in left if not pics or MEDIA not in h], len(left) if every else 60)
@@ -603,6 +678,7 @@ if __name__ == "__main__":
         if before := [f"{n}（{k} 处）" for n in recent.repos if (k := earlier.get(n, recent.done.get(f"{owner}/{n}", {}).get("hits", 0)))]:
             print(f"以前有命中的：{'、'.join(before)}，那些提交这次没有重看。要再看加 --again")
         sys.exit(1 if found or before or recent.bad else 0)
+    pushed.remote = pushed.cleared = 0
     n, hits, left = sift(from_git(a.git, a.base) if a.git else published(a.published) if a.published else online() if a.recent else files(a.paths))
     if not n and not a.recent: sys.exit("一份能看的都没有，没扫")
     report(n, hits, left)
