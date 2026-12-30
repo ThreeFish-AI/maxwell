@@ -116,8 +116,10 @@ class Tests(TestCase):
         case = ["空的 | 报错"]
         for more, said in (({"case": [" "]}, "--case"), ({"case": ["只有一半"]}, "--case"), ({"case": ["空的 | "]}, "--case"), ({"tests": ["tests/*"]}, "--case"), ({"case": case, "tests": ["/tmp/x"]}, "--tests"), ({"case": case, "tests": ["../x"]}, "--tests"), ({"case": case, "tests": ["."]}, "--tests"), ({"case": case, "setup": "true"}, "--tests")):
             self.stops(lambda: self.new(**more), said); self.assertFalse(loop.folder(self.name).exists(), more)
-        self.owned(tests=["tests/new*"], protect=["tests"]); self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\n" + FIXED}); self.judges(0)
-        for bad in ("tests/old.sh", "tests/newer/conftest.py"): self.put({bad: "exit 0\n"}); self.judges(3, bad); sh(self.wt, "git", "reset", "-q", "--hard", "HEAD~1")
+        self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\n" + FIXED}); name = self.name
+        for n, (tests, protect) in enumerate(((["tests/new*"], ["tests"]), (["tests/**"], ["tests/old.sh"]))):  # 护整个目录、只放开新的；放开整个目录、只护点名的那个
+            self.name = f"{name}{n}"; self.owned(tests=tests, protect=protect); self.judges(0)
+            for bad in ("tests/old.sh", "tests/newer/conftest.py"): self.put({bad: "exit 0\n"}); self.judges(3, bad); sh(self.wt, "git", "reset", "-q", "--hard", "HEAD~1")
 
 
 class Rounds(TestCase):

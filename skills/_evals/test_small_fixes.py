@@ -100,7 +100,7 @@ class Task(Plain):
 
     def recheck(self, **k):
         a = types.SimpleNamespace(**{"name": self.name, "why": "改过", "allow": [], "out": None, "usd": None, "rounds": None, **k})
-        _, out = quiet(loop.recheck, a); self.digest = out.split("→ ")[1][:12]
+        _, out = quiet(loop.recheck, a); self.digest = out.split("契约指纹 ")[1].split("→ ")[1][:12]
         return out
 
     def rows(self):
@@ -464,7 +464,7 @@ class Mentions(TestCase):
         said, got = new(f"python3 -c 'open(\"{out}\", \"w\")'"); self.assertIn("仓库外这些记了内容", said); self.assertEqual(got, [out])
         for cmd, what in ((f"pytest {d}/suite", f"{d}/suite"), (f"bash {d}/verify", f"{d}/verify"), (f"for f in {d}/*.sh; do bash $f; done", f"{d}/*.sh"), (f"cd {d} && bash far.sh", str(d)), ("bash ../far.sh", "../far.sh"), ("cd sub && bash run.sh && bash ../../far.sh", "../../far.sh"), (f"ls {d}/su*/t.sh", f"{d}/su*/t.sh")):
             said, got = new(cmd); self.assertIn("没记内容：" + what, said, cmd); self.assertEqual(got, [], cmd)
-        for cmd, k in ((f"/usr/bin/env bash {far} > /dev/null", {}), (f"ls {self.repo}/tests && bash {far}", {"opened": ["tests"]}), (f"bash {far} > {out}", {"opened": [out]}), (f"pytest {d}/suite", {"protect": [f"{d}/suite"]})):
+        for cmd, k in ((f"/usr/bin/env bash {far} > /dev/null", {}), (f"ls tests && bash {far}", {"opened": ["tests"]}), (f"bash {far} > {out}", {"opened": [out]}), (f"pytest {d}/suite", {"protect": [f"{d}/suite"]})):
             self.assertNotIn("没记内容", new(cmd, **k)[0], cmd)  # 系统自带的、仓库里的、记过的和表过态的不打
 
     def test_仓库外的表态只认绝对路径(self):
