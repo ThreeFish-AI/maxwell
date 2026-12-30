@@ -12,8 +12,8 @@
   },
   "artifact": {
     "path": "docs/assets/architecture/maxwell/maxwell--framework.html",
-    "sha256": "8e12285d098e59d056555b1568ab7c94cf285d3c8b657ea55c6459e0d00b4af6",
-    "bytes": 1238023
+    "sha256": "a682cbc53b010e7c286890c9cfd5d42dc5aab85eb1901228339881987a42172d",
+    "bytes": 1231284
   },
   "gates": {
     "validate": "pass",
@@ -28,7 +28,7 @@
     "truncated": false
   },
   "visualReview": "not-requested",
-  "durationMs": 3094,
+  "durationMs": 2260,
   "browserCheck": {
     "requested": true,
     "ran": true
