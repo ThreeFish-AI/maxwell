@@ -25,7 +25,7 @@ python3 skills/influence/scripts/public_check.py --git <worktree> --base origin/
 
 - **常见密钥和令牌写法**：含私钥、带密码的连接串、写死的密码；
 - **内部措辞**；
-- **你自己配的词表和正则**：`data/private-terms.txt`（必须有，没有就停）和 `data/private-patterns.txt`（可以没有）。
+- **你自己配的词表、正则和项目名清单**：`data/private-terms.txt`（必须有，没有就停）、`data/private-patterns.txt`（可以没有）和 `data/private-notes.md`（里面列的公司项目名同样拦，命中了也不显示原文；有词表没有这份清单就停）。
 
 除了直接传文件或目录，还有三个常用模式：
 
