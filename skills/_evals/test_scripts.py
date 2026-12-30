@@ -799,6 +799,42 @@ class Home(unittest.TestCase):
             with unittest.mock.patch.object(home, "external", fake), unittest.mock.patch.object(home, "CHECKS", [fake]): code, out = quiet(home.doctor)
             self.assertEqual(code, 0 if ok else 1); self.assertIn(("好    " if ok else "要看  ") + "外部技能", out); self.assertIn(f"1 样，{0 if ok else 1} 样要看", out)
 
+    def test_外部技能_指到同仓库别的文件也报要看(self):
+        real, got, listed, put = self.outside(); put()
+        skills_repo = self.d / "clones/pair"
+        for n in ("one", "two"):
+            p = skills_repo / "skills" / n / "SKILL.md"; p.parent.mkdir(parents=True); p.write_text(f"---\nname: {n}\n---\n")
+        sh(skills_repo, "git", "init", "-q", "-b", "main"); sh(skills_repo, "git", "add", "-A"); sh(skills_repo, "git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qm", "x")
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=skills_repo, capture_output=True, text=True).stdout.strip()[:9]
+        (real / ".claude/skills/one").symlink_to(skills_repo / "skills/two")
+        (real / ".claude/skills/two").symlink_to(skills_repo / "skills/two")
+        listed["skills"] += [{"name": "one", "pinned": head}, {"name": "two", "pinned": head}]; put()
+        (real / ".agents/docs/a.md").unlink(); (real / ".agents/docs/a.md").symlink_to(got["rules"][0] / "docs/b.md")
+        ok, text = home.external()
+        self.assertFalse(ok)
+        self.assertIn("one 链接指到了 two", text)
+        self.assertIn("规约文档 a.md 链接指到了 b.md", text)
+        (real / ".codex/AGENTS.md").unlink(); (real / ".codex/AGENTS.md").symlink_to(got["rules"][0] / "docs/a.md")
+        ok, text = home.external()
+        self.assertFalse(ok)
+        self.assertIn("agents.md 链接指到了 a.md", text)
+
+    def test_本机克隆_干净_未提交_未推送(self):
+        self.assertIn(home.clone, home.CHECKS)
+        real, keep = self.d / "real-clone", home.real_home
+        home.real_home = lambda: real
+        self.addCleanup(setattr, home, "real_home", keep)
+        up = self.d / "up.git"; up.mkdir(); sh(up, "git", "init", "-q", "--bare", "-b", "main")
+        seed = self.d / "seed"; seed.mkdir(); (seed / "a.txt").write_text("1")
+        sh(seed, "git", "init", "-q", "-b", "main"); sh(seed, "git", "add", "-A"); sh(seed, "git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qm", "init"); sh(seed, "git", "push", "-q", str(up), "main")
+        at = real.joinpath(*home.CLONE_REL); at.parent.mkdir(parents=True)
+        sh(self.d, "git", "clone", "-q", str(up), str(at))
+        self.assertTrue(home.clone()[0])
+        (at / "a.txt").write_text("dirty")
+        ok, text = home.clone(); self.assertFalse(ok); self.assertIn("未提交", text)
+        sh(at, "git", "add", "-A"); sh(at, "git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qm", "ahead")
+        ok, text = home.clone(); self.assertFalse(ok); self.assertIn("未推送", text)
+
 
 class Repo(unittest.TestCase):
     """推到公开仓库：除了排除的都带，扫过才推，平时不碰 main，别人改过就停。推哪些、拿回家、远端被动过在 test_sync.py。"""
@@ -884,8 +920,8 @@ class Repo(unittest.TestCase):
         with unittest.mock.patch.object(repo.public_check, "BIG", 9):  # 语料库里超过上限的照样读进来扫，别处超过上限的照旧点名
             code, out = self.push(); self.assertEqual(code, 1, out); self.assertIn("skills/a/big.md  没扫  太大", out); self.assertNotIn("corpus/", out.split("先别推")[1])
         (self.h / "skills/a/big.md").unlink(); self.assertEqual(self.push()[0], 0); self.assertIn("corpus/x/source.pdf", self.names())
-        self.put("corpus/x/a.zip", "x"); self.assertEqual(self.push("corpus")[0], 0); self.assertNotIn("corpus/x/a.zip", self.names()); (self.h / "corpus/x/a.zip").unlink()  # 压缩包根本不带
-        for name, text, says in (("corpus/x/a.mp3", "x", "corpus/x/a.mp3  没扫"), ("corpus/x/source.pdf", Scan.PDF.format(""), "抽不出字"), ("corpus/x/source.pdf", Scan.PDF.format("sk-ant-" + "a1" * 20), "Anthropic"), ("skills/a/b.png", "x", "skills/a/b.png  没扫")):
+        self.put("corpus/x/a.zip", "x"); self.put("corpus/x/a.mp3", "x"); self.assertEqual(self.push("corpus")[0], 0); self.assertNotIn("corpus/x/a.zip", self.names()); self.assertNotIn("corpus/x/a.mp3", self.names()); (self.h / "corpus/x/a.zip").unlink(); (self.h / "corpus/x/a.mp3").unlink()  # 压缩包和音视频根本不带
+        for name, text, says in (("corpus/x/source.pdf", Scan.PDF.format(""), "抽不出字"), ("corpus/x/source.pdf", Scan.PDF.format("sk-ant-" + "a1" * 20), "Anthropic"), ("skills/a/b.png", "x", "skills/a/b.png  没扫")):
             f = self.h / name; keep = f.read_text() if f.exists() else None; self.put(name, text); code, out = self.push("corpus", "skills")
             self.assertEqual(code, 1, name); self.assertIn(says, out); self.put(name, keep) if keep is not None else f.unlink()
 

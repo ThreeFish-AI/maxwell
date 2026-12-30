@@ -227,7 +227,7 @@ def real_home():
 
 
 def external():
-    """外部技能和全局规约只链接、不拷贝，有几个、钉在哪一版都以清单为准：链接都在、指得到，清单钉的版本跟克隆此刻的 HEAD 对得上，规约文档都有链接、读得通。不联网。"""
+    """外部技能和全局规约只链接、不拷贝，有几个、钉在哪一版都以清单为准：链接都在、指得到对的那一份，清单钉的版本跟克隆此刻的 HEAD 对得上，规约文档都有链接、读得通。不联网。"""
     def git(at, *args):
         try: return subprocess.run(["git", *args], cwd=at, capture_output=True, text=True, timeout=10).stdout.strip()
         except (OSError, subprocess.TimeoutExpired): return ""
@@ -236,22 +236,37 @@ def external():
         if not link.is_symlink(): return None, "没有链接，重新链接" if not link.exists() else "是拷进来的，不是链接，换成链接"
         at = pathlib.Path(os.path.realpath(link))
         return (at, "") if at.exists() else (None, "链接断了，重新链接")
+    def frontmatter_name(skill_md):
+        try: lines = skill_md.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError: return ""
+        if not lines or lines[0].strip() != "---": return ""
+        for line in lines[1:]:
+            if line.strip() == "---": break
+            if m := re.match(r"^name:\s*(.+?)\s*$", line): return m[1].strip("\"'")
+        return ""
     home, bad = real_home(), []
     try: listed = json.loads(MANIFEST.read_text())
     except (OSError, ValueError): return False, f"外部技能的清单 {MANIFEST.name} 读不了，它在 skills/action/references/ 里，告诉主人"
     if not isinstance(listed, dict) or not isinstance(listed.get("skills"), list): return False, "外部技能的清单里没有 skills 列表，告诉主人"
 
-    def check(item, link):
+    def check(item, link, is_skill=False):
         """清单的一条：回链接指到的目录，坏处记进 bad。"""
-        at, why = pointed(link)
+        target, why = pointed(link)
         if why: bad.append(f"{link.relative_to(home)} {why}"); return None
-        at = at if at.is_dir() else at.parent
+        at = target if target.is_dir() else target.parent
         now = git(at, "rev-parse", "--verify", "HEAD")[:9]
         if not now: bad.append(f"{item['name']} 链到的不是 Git 仓库，重新链接"); return None
+        if is_skill:
+            skill_md = target / "SKILL.md" if target.is_dir() else None
+            fm = frontmatter_name(skill_md) if skill_md and skill_md.is_file() else ""
+            if not target.is_dir() or target.name != item["name"] or (fm and fm != item["name"]):
+                bad.append(f"{item['name']} 链接指到了 {target.name}，应该指到 {item['name']}，重新链接"); return None
+        elif target.is_dir() or target.name != "AGENTS.md":
+            bad.append(f"{item['name']} 链接指到了 {target.name}，应该指到 AGENTS.md，重新链接"); return None
         if now != item.get("pinned"): bad.append(f"{item['name']} 清单钉的是 {item.get('pinned')}，克隆现在是 {now}，更新清单里的 pinned")
         return at
     skills = [x for x in listed["skills"] if isinstance(x, dict) and x.get("name")]
-    for item in skills: check(item, home / ".claude/skills" / item["name"])
+    for item in skills: check(item, home / ".claude/skills" / item["name"], is_skill=True)
     if len(skills) < len(listed["skills"]): bad.append(f"清单 skills 里有 {len(listed['skills']) - len(skills)} 项没有名字，没法查，告诉主人")
     rules = [x for x in listed.get("rules") or [] if isinstance(x, dict) and x.get("name") == "agents.md"]
     repo = check(rules[0], home / ".codex/AGENTS.md") if rules else None
@@ -261,6 +276,8 @@ def external():
     if repo and not docs: bad.append("agents.md 的仓库里找不到 docs/ 下的 .md，告诉主人")
     for doc in docs:
         at, why = pointed(home / ".agents/docs" / doc.name)
+        if not why and at != pathlib.Path(os.path.realpath(doc)):
+            why = f"链接指到了 {at.name}，应该指到 {doc.name}，重新链接"
         if not why:
             try: at.open("rb").close()
             except OSError: why = "读不通，看链接指到的那份文件"
@@ -269,7 +286,31 @@ def external():
     return False, f"外部技能 {len(bad)} 处要看：" + "；".join(bad)
 
 
-CHECKS = [disk, index, memory, scripts, fence, tools, brief, github, quota, jobs, leftovers, backup, external]
+CLONE_REL = ("Documents", "projects", "aurelius", "maxwell")
+
+
+def clone():
+    """本机克隆有没有未提交的改动，或者没推到远端的提交。路径从真实主目录算。"""
+    at = real_home().joinpath(*CLONE_REL)
+    if not (at / ".git").exists():
+        return False, f"本机克隆不在 {'/'.join(CLONE_REL)}"
+    def git(*args):
+        try: return subprocess.run(["git", *args], cwd=at, capture_output=True, text=True, timeout=10)
+        except (OSError, subprocess.TimeoutExpired) as e: return subprocess.CompletedProcess(args, 127, "", str(e))
+    st = git("--no-optional-locks", "status", "--porcelain")
+    lg = git("log", "--branches", "--not", "--remotes", "--oneline")
+    if st.returncode or lg.returncode:
+        err = (st.stderr + lg.stderr).strip() or "git 命令没走通"
+        return False, f"本机克隆查不了：{err[:120]}"
+    dirty = [x for x in st.stdout.splitlines() if x.strip()]
+    ahead = [x for x in lg.stdout.splitlines() if x.strip()]
+    if not dirty and not ahead:
+        return True, "本机克隆干净，没有未提交的改动，也没有未推送的提交"
+    parts = ([f"{len(dirty)} 个文件有未提交的改动"] if dirty else []) + ([f"{len(ahead)} 笔提交未推送"] if ahead else [])
+    return False, "本机克隆：" + "，".join(parts)
+
+
+CHECKS = [disk, index, memory, scripts, fence, tools, brief, github, quota, jobs, leftovers, backup, external, clone]
 
 
 def doctor():
