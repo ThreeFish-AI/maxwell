@@ -26,3 +26,10 @@
 .skip-link:focus {
   top: 0;
 }
+/* 「跳到主要内容」落到这里：让开吸顶的顶栏。整块正文不画焦点框，不然点一下正文再按方向键也会冒出来。 */
+#wiki-main {
+  scroll-margin-top: var(--wiki-header-height);
+}
+#wiki-main:focus {
+  outline: none;
+}

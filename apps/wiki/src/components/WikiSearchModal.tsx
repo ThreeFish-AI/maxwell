@@ -93,12 +93,13 @@ export function WikiSearchModal({
   const abortRef = useRef<AbortController | null>(null);
   const reqIdRef = useRef(0);
 
-  // 挂载时聚焦输入框，卸载时把焦点归还触发器
+  // 挂载时聚焦输入框，卸载时把焦点还回去。点过正文再开搜索，还给的是整块 <main>，
+  // 不加 preventScroll 浏览器会把它滚回视口，页面跳一下。
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
     requestAnimationFrame(() => inputRef.current?.focus());
     return () => {
-      previouslyFocused?.focus?.();
+      previouslyFocused?.focus?.({ preventScroll: true });
     };
   }, []);
 
