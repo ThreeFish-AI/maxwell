@@ -109,7 +109,7 @@
       "lane": "main",
       "type": "backend",
       "label": "记账下结论",
-      "sublabel": "85 分起才算达标"
+      "sublabel": "必改清完才算达标"
     },
     {
       "id": "merge",
