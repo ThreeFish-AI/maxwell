@@ -23,7 +23,7 @@
 | `script/narration*.json`、`video/src/chapters.json`、`video/src/series-layers.json` | `build` 的派生物，不手改 |
 | `scripts/*.py` | 薄包装，转到 vibe-video 的 `scripts/` |
 | [video/](./video/package.json) | Remotion 独立 pnpm 工程；五幕场景在 `video/src/scenes/`，概念色在 [theme.ts](./video/src/design/theme.ts) |
-| [video/src/components/stage.tsx](./video/src/components/stage.tsx) | 本集的公共画面件：回路图、窗口、卡片、标签；同目录的 `anchors.ts` 管落点换算，`SubtitleRule.tsx` 是字幕补丁 |
+| [video/src/components/stage.tsx](./video/src/components/stage.tsx) | 本集的公共画面件：回路图、窗口、卡片、标签；同目录的 `anchors.ts` 管落点换算，`SubtitleRule.tsx` 是字幕补丁，`ChapterRule.tsx` 是顶栏补丁 |
 | [pipeline.toml](./pipeline.toml) | 本集可执行参数的唯一来源（字段表见 [vibe-video 的 references/PIPELINE.md](https://github.com/ThreeFish-AI/vibe-video/blob/main/references/PIPELINE.md)） |
 | `out/`、`video/public/audio/` | 渲染产物和配音，不入库（规则在集目录的 `.gitignore`） |
 
@@ -68,6 +68,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P render --final --lang zh
 
 - 公共画面件在 [stage.tsx](./video/src/components/stage.tsx)，只收数值 prop，自己不动效；动效在各幕场景文件里用运动层的 hook 算好再传进去。分镜和场景互比认的是 `w('p2-03', 'p2-05')` 这种字面形态，分镜表里的句区间改了，场景里要跟着改。
 - **字幕单行靠集内补丁。** 冻结骨架的 `Subtitle.tsx` 给 `text-wrap` 赋空值时，会把单行档的 `white-space: nowrap` 一起抹掉（[踩坑记录 I-295](../../../../../../docs/.agents/issue.md#I-295)）。[SubtitleRule.tsx](./video/src/components/SubtitleRule.tsx) 往文档里注一条 CSS 把它钉回去，每个场景的根节点挂一次。上游修掉以后，删掉这个文件和五处引用。
+- **顶栏当前幕的进度是段底细线，也靠集内补丁。** 冻结骨架的 `ChapterProgress.tsx` 让亮填充从段左缘往右扫、扫过的字翻成深色，幕头那一小块白块正好压在章节名的首字上（[踩坑记录 I-296](../../../../../../docs/.agents/issue.md#I-296)）。[ChapterRule.tsx](./video/src/components/ChapterRule.tsx) 把当前幕的填充改成贴着段底的 3px 细线，幕尾 16 帧长回整块，接上骨架「播过的幕是整段亮块」的样子；五个场景的根节点各挂一次，传 `scene`。顶栏的章节名来自 [narration.en.md](./script/narration.en.md) 的幕标题行，`build` 每次重写 `chapters.json`，英文幕标题要放得进最窄的一格（P0，文字宽 117px，见 [I-297](../../../../../../docs/.agents/issue.md#I-297)）。
 - 草渲按 1080p 出（[pipeline.toml](./pipeline.toml) 的 `draft_scale = 1.0`）：草渲是审片版本，全尺寸才看得出字号和版式。
 
 ## 内容修改守则
