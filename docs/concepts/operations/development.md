@@ -15,7 +15,7 @@ sidebar_position: 1
 两类例外要注意：
 
 - **网站程序和这些说明页**：走 PR 改，见 [长任务怎么跑](../subsystems/039-the-routine-system.md)。
-- **收 PDF 的转换程序**：跑的是家目录 `apps/perceives/` 的代码，要的包装在家目录外。改了代码直接影响收录，改了 `uv.lock` 要按 README [「搬到你的 Bot 上」](../../../README.md#搬到你的-bot-上) 第 3 步重装。
+- **收 PDF 的转换程序**：跑的是家目录 `apps/perceives/` 的代码，要的包装在家目录外。改了代码直接影响收录，改了 `uv.lock` 要按 [安装步骤](../user-guide/install.md) 第 3 步重装。
 
 ## 目录各放什么
 
@@ -54,7 +54,7 @@ python3 skills/internalization/scripts/home.py snap --why '<改什么>'
 
 ### 推什么，不推什么
 
-- **推**：脚本里写死的那几处：规矩、技能、脚本、点过头的语料，以及 `MEMORY.md`、`memory/`、`data/`、`docs/`、`apps/`。`corpus/` 只推 `skills/internalization/public-corpus.txt` 里列的。记忆会公开，不想公开的事别往 `MEMORY.md` 和 `memory/` 里写。
+- **推**：脚本里写死的那几处：规矩、技能、脚本、点过头的语料，以及 `MEMORY.md`、`memory/`、`data/`、`docs/`、`apps/`。`corpus/` 只推 [public-corpus.txt](../../../skills/internalization/public-corpus.txt) 里列的目录，照搬这套的话先清空它：不想公开的不写，只许放摘要的写进 `ONLY`，超过 200 页或 40 万字、看过可以放全文的写进 `WHOLE`，两边都没有的长目录不推。记忆会公开，不想公开的事别往 `MEMORY.md` 和 `memory/` 里写。
 - **不推**：家目录里另建的顶层目录（也不提示），密钥和凭据文件，扫描用的词表、笔记和名单，各处设置和隔离用例，索引和同步仓库这类能重建的，会话记录（`.jsonl`，手写的评测题和自己的账本除外）、运行状态和留底，压缩包，视频成片和配音，简报采集的原始数据，Orca 自动写的记忆流水，你扣下的，没点过头的语料。完整规则见 `repo.py --help` 开头那段。
 - **扣下清单**：写进 `data/private-hold.json`，格式是 `{"路径": "为什么扣下"}`，写目录就管它里面的全部；一个都不扣也要写 `{}`。改名或挪走以后名单要跟着改，不然会停下。
 
@@ -68,7 +68,7 @@ python3 skills/internalization/scripts/repo.py push --why '<type(Topic): 中文�
 - **先看再推**：`look` 列改动、点出要点名的、扫一遍，不推。先把结果给你看，你点头才 `push` 到工作分支，之后开 PR；扫描没命中是前提，不代替点头。
 - **`--new` 点名**：`data/`、`memory/`、`MEMORY.md` 里新增和改过的文件每次都要用 `--new` 点名，别处只有新文件要点名。
 - **首次清点名单**：`data/`、`memory/`、`MEMORY.md` 第一次推还要过 `data/drafts/maxwell/data-releasable.tsv`（每行 blob 号、Tab、路径），只认你认过的：名单外的、清点以后改过的，列出来停下。
-- **大语料和导出试跑**：超过 200 页或 40 万字的语料目录要在脚本里登记，没登记不推。推之前 `repo.py` 会把要推的树导出来、按 README 的命令跑一遍，跑不通不推。
+- **大语料、PDF 扫描与导出试跑**：超过 200 页或 40 万字的语料目录要在 `WHOLE` 或 `ONLY` 里登记，没登记不推。推 `corpus/` 时会过一遍扫描：整份公开的原文扫文字，按文件头认得出的图片和 PDF 里的图扫不了、照推；PDF 带附件、链接以外的批注、表单或追加保存的旧版本，或者查不成的，一律拦下；扫描命中的、别的看不了的图和大文件，要你看过才放行。推之前 `repo.py` 还会把要推的树导出来、按 README 的命令跑一遍，跑不通不推。
 
 ## 有人在 GitHub 上改过
 

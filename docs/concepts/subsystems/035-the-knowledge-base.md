@@ -18,7 +18,7 @@ sidebar_position: 2
 |---|---|
 | `doc.md` | 转成 Markdown 的正文，检索和引用都读它 |
 | `meta.json` | 标题、类型、来源网址、收录日期、页数和校验记录 |
-| `source.pdf` 或 `source.html` | 原件 |
+| `source.pdf`、`source.html`、`source.md` | 原件，有的才带，收的是哪种就是哪种 |
 | `source.txt` | 从 PDF 抽出的纯文字，页之间用换页符分开 |
 | `assets/` | 正文引用的图 |
 | `doc.zh.md` | 中文译文，有的才带 |
@@ -29,7 +29,7 @@ sidebar_position: 2
 
 脚本是 [intake.py](../../../skills/internalization/scripts/intake.py)。`pdf`、`web`、`redo` 只写进暂存区、打印核对结果，`add` 才搬进语料库。四步按实际执行顺序走：
 
-1. **转换**。PDF 跑的是家目录 `apps/perceives/` 的代码（[说明](../../reference/perceives/readme.md)），每 40 页一段；要的包装在家目录外。改了代码直接影响收录，改了 `uv.lock` 要按 README [「搬到你的 Bot 上」](../../../README.md#搬到你的-bot-上) 第 3 步重装。网页用正文抽取工具，图片按内容认。
+1. **转换**。PDF 跑的是家目录 `apps/perceives/` 的代码（[说明](../../reference/perceives/readme.md)），每 40 页一段；要的包装在家目录外。改了代码直接影响收录，改了 `uv.lock` 要按 [安装步骤](../user-guide/install.md) 第 3 步重装。网页用正文抽取工具，图片按内容认。
 2. **逐页核对**。[pdfcheck.py](../../../skills/internalization/scripts/pdfcheck.py) 拿 PDF 自带的文字跟转出来的比：缺页缺段用原文补在文末，丢的图表存成整页图片，对不上的页点名让人看。
 3. **查重**。`add` 先查重：同一份原件或同一个网址收过就不再收。
 4. **过闸**。`add` 接着核对转换结果，下面 6 条触发任何一条就停，要你点头并写明原因才放行：
@@ -49,7 +49,7 @@ python3 skills/perception/scripts/kb.py index
 python3 skills/perception/scripts/kb.py search "<中文词 中文词>" "<english terms>"
 ```
 
-两组词的结果交替合并。范围是收录的原文、自己写的精读和踩坑记录，`--src corpus`、`--src research`、`--src issue` 分开看。最好的一段覆盖太少时提示「命中偏弱」，它只提示、不下结论：40 题实测里，它会漏掉少数无答案题（10 题有 9 题低于阈值线、触发提示），也会误报部分有答案题（30 题有 7 题低于阈值线、触发提示）。
+两组词的结果交替合并。检索按词匹配，认不出近义词，换个说法才搜得到。范围是收录的原文、自己写的精读和踩坑记录，`--src corpus`、`--src research`、`--src issue` 分开看。最好的一段覆盖太少时提示「命中偏弱」，它只提示、不下结论：40 题实测里，它会漏掉少数无答案题（10 题有 9 题低于阈值线、触发提示），也会误报部分有答案题（30 题有 7 题低于阈值线、触发提示）。
 
 ## 引用核对
 
@@ -64,7 +64,7 @@ python3 skills/perception/scripts/kb.py cite <草稿.md> --render
 - 引文在原文里找不到，算「不对」，不出成稿。
 - 语料库的引文另对一遍 PDF 原文，转换时认错的字在这里露出来。
 - 数字没找到、网页读不全，列成「要看」让人逐条看。
-- 有数字却没带标记的段落，列出来。
+- 有数字却没带标记的段落，列出来；没带标记的引文不比。
 
 过了之后 `--render` 把标记换成带页码或小节名的链接。这一步作不了全部担保，关键事实还是点回原文看。
 

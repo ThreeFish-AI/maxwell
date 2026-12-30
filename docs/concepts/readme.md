@@ -19,6 +19,7 @@ sidebar_position: 0
 - [整体架构](framework.md)：本体和会话怎么分、五条原理、一核五翼角色对照和一件活的流程。想看全貌时看。
 - [认识 Maxwell](user-guide/overview.md)：管什么、不管什么，六个公用技能和三条流水线。第一次听说时看。
 - [快速上手](user-guide/quickstart.md)：装之前准备什么、第一次说什么、怎么确认装好。要装时看。
+- [安装步骤](user-guide/install.md)：搬到自己 Bot 上的 12 步完整命令、依赖和隔离配置。动手装时照着跑。
 - [怎么跟它配合](user-guide/chat-essentials.md)：怎么提需求、一件事怎么走完、哪些直接做和哪些先问。开始用时看。
 - [六个技能速查](user-guide/skills-basics.md)：每个技能怎么叫、交什么、什么时候别用它。想找对词时看。
 
