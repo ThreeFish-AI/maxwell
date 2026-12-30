@@ -13,7 +13,7 @@ description: 把想清楚的东西讲给人听：报告、配图、数据图、�
 
 ## 1. 定读者
 
-写一句：谁看，看完要做什么决定或动作，现在知道多少。主人没说的先猜一个，写在答复开头让主人纠正。
+写一句：谁看，看完要做什么决定或动作，现在知道多少。主人没说的先猜，写在答复开头等纠正。
 
 过关：能说出读者看完最可能问的三个问题。
 
@@ -21,7 +21,7 @@ description: 把想清楚的东西讲给人听：报告、配图、数据图、�
 
 | 要什么 | 用什么 |
 |---|---|
-| 报告、说明、总结 | 自己写，结论在第一句 |
+| 报告、说明、总结 | 自己写，开头写结论和要主人定的事 |
 | 架构、流程、时序、状态图 | `archify`，过它的 `finalize --quality showcase` |
 | 数据图 | `dataviz` |
 | 把一份材料给外行讲透 | `internalization` 的精读 |
@@ -36,18 +36,18 @@ description: 把想清楚的东西讲给人听：报告、配图、数据图、�
 
 ## 3. 写，数字追到出处
 
-- 事实和数字的标记、核对用 perception 第 5 步：草稿放 `data/drafts/`，跑 `python3 "${CLAUDE_SKILL_DIR}/../perception/scripts/kb.py" cite <草稿> --render`，0 处不对。
-- 代码结论链到带提交号的 GitHub 永久链接，写到行。
-- 图里的数字跟正文同一个出处；推断出来的写明是推断。
-- 开头的状态话（「都补齐了」「可以直接用」）最容易写过头：每句去成品里找反例，找到一个就把例外写进同一句。
-- 会改变读者做法的限制，跟它限制的那句话写在一起，不放页脚。
-- 叫读者去翻的东西给能点开的位置，文件加行号或页码。
+- 先定篇幅（一页 1,000 到 1,200 字），超了就删。
+- 事实和数字照 perception 第 5 步标、核：草稿放 `data/drafts/`，跑 `python3 "${CLAUDE_SKILL_DIR}/../perception/scripts/kb.py" cite <草稿> --render`，0 处不对。
+- 代码结论链到钉提交号的 GitHub 行；叫读者去翻的，给点得开的行号或页码。
+- 图里的数字跟正文同出处；推断的写明。
+- 开头的状态话（「都补齐了」）容易写过头：每句去成品里找反例，找到就写进同一句。
+- 会改变读者做法的限制，跟它限制的话写在一起。
 
-过关：随便指一个数字，都说得出它从哪来。
+过关：随便指一个数字，都说得出从哪来。
 
 ## 4. 换个人读
 
-给一份正式的报告或长文，单开一个评审 worker（做法见 [worker.md](../action/references/worker.md)），只给成稿和第 1 步那三个问题，让它照文章回答。答错或答不上来的地方改文章，改完换新的再问一次。
+正式的报告或长文，单开一个评审 worker（做法见 [worker.md](../action/references/worker.md)），给成稿、材料和那三个问题：先点出重复的、放错位置的、能删的，再拿材料核说法、照文章答题。答不对的改文章，换新的再问。
 
 过关：三个问题都答对。短消息、单张图不走这步。
 
@@ -59,7 +59,7 @@ description: 把想清楚的东西讲给人听：报告、配图、数据图、�
 python3 "${CLAUDE_SKILL_DIR}/scripts/public_check.py" <文件或目录>
 python3 "${CLAUDE_SKILL_DIR}/scripts/public_check.py" --git <worktree> --base origin/<基线>
 python3 "${CLAUDE_SKILL_DIR}/scripts/public_check.py" --published <仓库>   # 本机上次 fetch 到的各分支现在的文件（先 git fetch），不含历史提交，一分钟以内
-python3 "${CLAUDE_SKILL_DIR}/scripts/public_check.py" --history <账号>[/<仓库>]   # 整段提交历史，分支、tag 和 PR 里的都算，不看 Issue 和留言，慢，放后台跑；停了再跑接着来，换了词表、自配写法、项目清单或脚本自动从头扫，--again 手动从头
+python3 "${CLAUDE_SKILL_DIR}/scripts/public_check.py" --history <账号>[/<仓库>]   # 整段提交历史，分支、tag 和 PR 里的都算，不看 Issue 和留言，慢，放后台跑；停了再跑接着来，换了词表、自配写法、项目清单、放行名单或脚本自动从头扫，--again 手动从头
 ```
 
 音视频不进公开仓库 maxwell。图片，正文引用的可以进，进之前协调者逐张看过，看过的内容哈希登记在本机 `data/private-cleared.json`（不进仓库）。

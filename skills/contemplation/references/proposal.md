@@ -11,4 +11,4 @@
 7. **验收**：一张表，任务和过关线。过关线要能用一条命令或一次操作判定。
 8. **要你拍板的**：最多三题，只放不答就没法开工的。每题一句人话，带推荐，不带编号和哈希。
 
-放到 Item：全文存成文件，用 `orca bot item comment <n> --text '<两三句摘要>' --file <方案.md>`；问题用 `orca bot item set <n> --status needs-you --comment '…' --ask '…？' --option '…'`。
+放到 Item：全文存成文件，用 `orca bot item comment <n> --text '<两三句摘要>' --file <方案.md>`；问题用 `python3 "${CLAUDE_SKILL_DIR}/../action/scripts/ask.py" <n> --comment '…' --ask '…？' --option '…'`，带数字的、说死的、替主人判断的每句加一条 `--basis '<话里的一段> | <命令、文件加行号，或链接>'`。
