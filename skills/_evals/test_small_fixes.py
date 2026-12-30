@@ -214,6 +214,26 @@ class Marks(TestCase):
 class Verdict(TestCase):
     """评审这一关的别的几样：次数、风险、模型、since.patch、汇总。"""
 
+    def test_评满三次还有必改就停(self):
+        self.new(); self.judge(); self.judged("好的\n")
+        for _ in range(2): self.review(findings=[self.found()])
+        self.blocked("2 条必改挡着"); self.review(findings=[self.found()]); code, out = self.next(); self.assertEqual(code, 2, out)
+        for x in ("停：评审满 3 轮还没过", "先回头想做法", "问主人"): self.assertIn(x, out)
+
+    def test_碰到高风险文件_写低也按高(self):
+        for f in ("skills/influence/scripts/public_check.py", "repo.py", "a/loop.py", "patrol.py", "a/web.py", "sandbox.py", ".claude/agents/reviewer.md", "a/.github/workflows/ci.yml", "settings.json", "a/settings.local.json",
+                  "skills/internalization/public-corpus.txt", "data/public-ok.txt", "data/private-cleared.json"): self.assertTrue(loop.RISKY.search(f), f)
+        for f in ("app.txt", "docs/loop.md", "my_loop.py", "settings/a.json", "a/data/public-ok.txt", "claude/a.md"): self.assertFalse(loop.RISKY.search(f), f)
+        self.new(risk="低"); self.judge(); write(self.wt, {"tools/loop.py": "x\n"}); sh(self.wt, "git", "add", "tools/loop.py"); self.judged("好的\n")
+        self.blocked("还差评审", "tools/loop.py，按高算")
+
+    def test_写低的不用评审(self):
+        self.new(risk="低"); self.judge(); self.judged("好的\n"); out = self.next()[1]; self.assertIn("达标", out); self.assertIn("自己把 diff 看一遍", out)
+
+    def test_写中的评一轮_改完不用再评(self):
+        self.new(risk="中"); self.judge(); self.judged("好的\n"); self.blocked("还差评审"); self.review(); self.assertIn("达标", self.next()[1])
+        self.judged("好的，改过\n"); self.assertIn("达标", self.next()[1])
+
     def test_模型不对_交的是旧文件_都记未评(self):
         self.new(); logs = self.d / ".claude/projects" / re.sub(r"[^A-Za-z0-9]", "-", str(self.wt.resolve()))
         def talk(name, model, minutes):
@@ -228,6 +248,20 @@ class Verdict(TestCase):
             talk("a", "glm-5.4", -20); got, why = told(); self.assertEqual(got, "未评"); self.assertIn("glm-5.4", why)
             talk("b", "claude-opus-5-6", -10); self.assertEqual(told()[0], "已评")
             talk("c", "claude-opus-5-6", 10); got, why = told(); self.assertEqual(got, "未评"); self.assertIn("旧文件", why)  # 又换了新会话，它还没交
+
+    def test_since_patch只有评审以后的改动(self):
+        self.new(); self.judge(); self.judged("好的，评过的\n"); self.review(); self.merge_base_change({"other.txt": "基线带来的\n"})
+        write(self.wt, {"new.txt": "后改的\n"}); sh(self.wt, "git", "add", "new.txt"); sh(self.wt, "git", "commit", "-qm", "more"); self.judge()
+        got = (loop.folder(self.name) / "round-02/since.patch").read_text(); self.assertIn("+后改的", got)
+        for x in ("评过的", "基线带来的"): self.assertNotIn(x, got)
+
+    def test_reviews把全部账本汇总(self):
+        with unittest.mock.patch.object(loop, "ROOT", self.d / "loops"):  # 别的用例的账本不掺进来
+            self.new(); self.review(findings=[self.found("必改" if i % 2 else "可不改") for i in range(10)]); self.review()
+            self.mark("1 修了", "2 修了", "3 修了", "4 判错了：看漏了", "5 判错了：看漏了", "6 不重要：没人用", round=0)
+            loop.note(self.name, kind="review", round=0, result="已评", score=90, met=True)  # 老评审没有逐条意见，不算
+            shutil.copytree(loop.ROOT / self.name, loop.ROOT / "again")
+            self.assertIn("评审 4 轮，意见 20 条：修了 6，判错了 4，不重要 2，没标 8（其中必改 4）", quiet(loop.tally, None)[1])
 
 
 class Fence(unittest.TestCase):
