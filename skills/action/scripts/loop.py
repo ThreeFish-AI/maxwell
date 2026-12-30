@@ -9,6 +9,9 @@
   loop.py fence --worktree 路径 [--allow-claude]         把隔离设置和六个技能的链接放进去，派 worker 之前跑。活里要试跑 claude -p 的才加后面那个
   loop.py judge 任务名 --worktree 路径 --digest 指纹     核对隔离设置和受保护文件，再跑验收命令
   loop.py review 任务名 --file 评审.json                 记下评审结果
+  loop.py mark 任务名 --round 第几轮 --note '1 修了' --note '2 判错了：理由' --note '3 不重要：理由'
+                                                         记每条意见的结果。必改没标的一直挡着
+  loop.py reviews                                        全部账本里逐条记了意见的评审，汇总成一行
   loop.py cost 任务名 --worktree 路径 | --usd 3.2         记花费
   loop.py next 任务名                                    达标、继续还是停下
 
@@ -24,7 +27,8 @@ from public_check import LOCKED
 
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])
 ROOT = HOME / "data/loops"
-PASS_SCORE = 85
+PASS_SCORE = 85  # 只用来判没有 findings 的老评审，新的分数只记不当门槛
+LEVELS, PROOFS, RESULTS = ("必改", "可不改", "原来就有"), ("跑出来的", "读出来的"), ("修了", "判错了", "不重要")
 # 测试里的 Selenium 默认去拉系统装的 Chrome，那是主人的。改成用它自己下载的测试版，worker 和验收都带上
 BROWSER = {"SE_FORCE_BROWSER_DOWNLOAD": "true", "SE_CACHE_PATH": "/private/tmp/negentropy-selenium"}
 # 验收听它们的话，放在哪一层都护着，新加的也算
@@ -827,21 +831,81 @@ def judge(a):
     return {"通过": 0, "不通过": 1, "作废": 3}[result]
 
 
+def finding(n, x):
+    """评审的一条意见，编上序号。缺字段的抛 KeyError，写了别的字、该写的空着抛 ValueError。"""
+    got = {k: x[k] for k in ("level", "where", "what", "proof", "evidence", "same")}
+    for k, words in (("level", LEVELS), ("proof", PROOFS)):
+        if got[k] not in words: raise ValueError(f"第 {n} 条的 {k} 写了「{got[k]}」，只认{'、'.join(words)}")
+    if blank := [k for k in ("where", "what", "evidence") if not str(got[k] or "").strip()]: raise ValueError(f"第 {n} 条的 {'、'.join(blank)} 空着")
+    return {"n": n, **got}
+
+
+def opinions(rows):
+    """账本里的每条意见：(评审在第几行, 那次评审, 意见, 标的结果)。标过几次的认最后一次，没标的是 None。"""
+    marks = {(r["round"], x["n"]): x for r in rows if r["kind"] == "mark" for x in r["notes"]}
+    return [(i, r, f, marks.get((r["round"], f["n"]))) for i, r in enumerate(rows) if r["kind"] == "review" for f in r.get("findings", [])]
+
+
+def musts(rows):
+    """(还挡着的必改, 驳回了的必改)，每条一句话。标「修了」的，那次评审之后又判过一次通过才算数。"""
+    stuck, waived = [], []
+    for i, r, f, m in opinions(rows):
+        if f["level"] != "必改": continue
+        at, what = f"第 {r['round']} 轮第 {f['n']} 条", f"{f['where']}，{f['what']}"
+        if not m: stuck.append(f"{at}还没标结果：{what}")
+        elif m["result"] != "修了": waived.append(f"{at}，{m['result']}：{m['why']}\n  原来的意见：{what}")
+        elif not any(x["kind"] == "judge" and x["result"] == "通过" for x in rows[i:]): stuck.append(f"{at}标了「修了」，之后还没判过一次通过：{what}")
+    return stuck, waived
+
+
+def worded(f):
+    return f"{f['n']} {f['level']}（{f['proof']}）{f['where']}：{f['what']}"
+
+
 def review(a):
-    n = sum(r["kind"] == "judge" for r in ledger(a.name))
+    rows = ledger(a.name)
+    n = sum(r["kind"] == "judge" for r in rows)
+    had = sum(r["round"] == n for _, r, *_ in opinions(rows))  # 同一轮评过不止一次的，序号接着往下编，mark 才分得清是哪条
     try:
         text = pathlib.Path(a.file).read_text()
         got = json.loads(text[text.index("{"):text.rindex("}") + 1])
         if not isinstance(got["goal_met"], bool): raise ValueError("goal_met 只认 true 和 false")
-        row = {"score": int(got["score"]), "met": got["goal_met"], "evidence": got["evidence"], "cause": got.get("cause", ""), "lesson": got["lesson"]}
+        if not isinstance(got["findings"], list): raise ValueError("findings 要写成数组，没有意见就写 []")
+        row = {"score": int(got["score"]), "met": got["goal_met"], "findings": [finding(i, x) for i, x in enumerate(got["findings"], had + 1)], "evidence": got["evidence"], "lesson": got["lesson"]}
         if not 0 <= row["score"] <= 100 or not row["evidence"]:
             raise ValueError("分数越界或没有证据")
+        if not row["met"] and all(x["level"] != "必改" for x in row["findings"]): raise ValueError("说目标没达到，却一条必改都没有，自相矛盾")
     except (ValueError, KeyError, TypeError, OSError) as e:
-        note(a.name, kind="review", round=n, result="未评", why=str(e)[:120])
-        print(f"评审结果读不出来，记成「未评」，不算通过：{e}。换个新会话重评一次。")
+        why = f"缺字段 {e}" if isinstance(e, KeyError) else str(e)
+        note(a.name, kind="review", round=n, result="未评", why=why[:120])
+        print(f"记成「未评」，不算通过：{why}。换个新会话重评一次。")
         return 1
     note(a.name, kind="review", round=n, result="已评", **row)
     print(f"第 {n} 轮评审：{row['score']} 分，目标{'达到' if row['met'] else '没达到'}")
+    for x in row["findings"]: print(worded(x))
+    if any(x["level"] == "必改" for x in row["findings"]): print(f"必改每条都要标结果，没标的一直挡着：loop.py mark {a.name} --round {n} --note '<序号> 修了'，驳回的写 '<序号> 判错了：理由' 或 '<序号> 不重要：理由'")
+
+
+def outcome(a):
+    """记每条意见的结果，一次给的几条要么都记、要么都不记。"""
+    known, notes = {f["n"] for _, r, f, _ in opinions(ledger(a.name)) if r["round"] == a.round}, []
+    if not known: raise SystemExit(f"第 {a.round} 轮没有逐条记了意见的评审，没东西可标")
+    for text in a.note:
+        if not (m := re.fullmatch(rf"\s*(\d+)\s*({'|'.join(RESULTS)})\s*(?:[：:](.*))?", text, re.S)): raise SystemExit(f"看不懂「{text}」，什么都没记。结果只有三种写法：'1 修了'、'2 判错了：理由'、'3 不重要：理由'")
+        n, result, why = int(m[1]), m[2], (m[3] or "").strip()
+        if n not in known: raise SystemExit(f"第 {a.round} 轮没有第 {n} 条，什么都没记")
+        if result != "修了" and not why: raise SystemExit(f"第 {n} 条标「{result}」要写理由，什么都没记")
+        notes.append({"n": n, "result": result, **({"why": why} if why else {})})
+    note(a.name, kind="mark", round=a.round, notes=notes)
+    print(f"记下 {len(notes)} 条。第 {a.round} 轮的意见和结果，下一轮原样给评审：")
+    for _, r, f, m in opinions(ledger(a.name)):
+        if r["round"] == a.round: print(f"{worded(f)} → {'：'.join(filter(None, (m['result'], m.get('why')))) if m else '还没标'}")
+
+
+def tally(a):
+    books = [read(f) for f in sorted(ROOT.glob("*/ledger.jsonl"))]
+    got = [(f, m["result"] if m else "没标") for rows in books for _, _, f, m in opinions(rows)]
+    print(f"评审 {sum('findings' in r for rows in books for r in rows)} 轮，意见 {len(got)} 条：" + "，".join(f"{k} {sum(x == k for _, x in got)}" for k in (*RESULTS, "没标")) + f"（其中必改 {sum(x == '没标' and f['level'] == '必改' for f, x in got)}）")
 
 
 def spent(worktree, since):
@@ -885,6 +949,17 @@ def cost(a):
     print(f"到现在按公开价折合 {usd:.2f} 美元（{n} 条模型回复）" + (f"；这些模型没有价格，没算进去：{sorted(unknown)}" if unknown else "") + ("；一条记录都没找到，检查路径" if not n else ""))
 
 
+def gate(rows, got):
+    """评审这一关：(达标还是继续, 理由)。got 是评过现在这份内容的那次评审。分数只记不当门槛，没有 findings 的老评审才照老规矩看分。"""
+    if stuck := musts(rows)[0]: return "继续", f"还有 {len(stuck)} 条必改挡着"
+    if not got or got["result"] == "未评": return "继续", "验收命令过了，还差评审：开新会话评一次"
+    if "findings" not in got: return ("达标", f"评审 {got['score']} 分并确认目标达到。交给主人合并") if got["score"] >= PASS_SCORE and got["met"] else ("继续", "")
+    if not got["met"]: return "继续", f"第 {got['round']} 轮评审说目标没达到：另评一轮"
+    if any(x is got and f["level"] == "必改" and m and m["result"] == "修了" for _, x, f, m in opinions(rows)):
+        return "继续", f"第 {got['round']} 轮的必改标了「修了」，改完的内容还没评过：再评一次"
+    return "达标", f"第 {got['round']} 轮评审 {got['score']} 分，目标达到，没有还挡着的必改。交给主人合并"
+
+
 def decide(c, rows, now):
     """只看账本：(结论, 理由)。"""
     judges, red = [r for r in rows if r["kind"] == "judge"], any(r["kind"] == "baseline" and r["result"] == "不通过" for r in rows)
@@ -897,12 +972,13 @@ def decide(c, rows, now):
     if last["result"] == "作废":
         return "停", f"第 {last['round']} 轮作废：{last['why']}"
     got = reviews.get(last["round"]) or reviews.get(last.get("same_as"))
-    if last["result"] == "通过" and got and got["result"] == "已评" and got["score"] >= PASS_SCORE and got["met"]:
+    verdict, say = gate(rows, got)
+    if last["result"] == "通过" and verdict == "达标":
         if not red: return "停", "基线没红过：在没改过的代码上判一次，不通过才说明验收测到了点上"
         swap = max((i for i, r in enumerate(rows) if r["kind"] == "recheck" and r.get("files")), default=-1)  # 换过验收文件，之前的红和过都不算
         if rows.index(last) < swap or not any(r["kind"] == "baseline" and r["result"] == "不通过" for r in rows[swap + 1:]):
             return "继续", "换过验收文件，旧的结果不算：在没改过的代码上重判一次（要不通过），再判现在这份"
-        return "达标", f"验收命令通过，评审 {got['score']} 分并确认目标达到。交给主人合并"
+        return "达标", f"验收命令通过，{say}"
     usd = max([r["total"] for r in rows if r["kind"] == "cost" and "total" in r], default=0) + sum(r.get("add", 0) for r in rows if r["kind"] == "cost")
     if len(judges) >= c["rounds"]:
         return "停", f"到了 {c['rounds']} 轮上限"
@@ -922,8 +998,7 @@ def decide(c, rows, now):
             return "停", f"最近 3 轮没超过之前的最高分 {max(scores[:-3])}"
     if last["result"] == "通过" and "held" in last:  # 这一轮注定说不了达标，评审先不用做
         return "继续", f"第 {last['round']} 轮{last['held']}"
-    if last["result"] == "通过" and (not got or got["result"] == "未评"):
-        return "继续", "验收命令过了，还差评审：开新会话评一次"
+    if last["result"] == "通过" and say: return "继续", say
     return "继续", f"第 {last['round']} 轮{last['result']}" + (f"，评审 {got['score']} 分" if got and got["result"] == "已评" else "") + f"，已花 {usd:.2f} 美元"
 
 
@@ -950,6 +1025,9 @@ def next_(a):
     verdict, why = decide(c, rows, dt.datetime.now())
     if verdict == "达标": verdict, why = still(rows, why)
     print(f"{verdict}：{why}")
+    stuck, waived = musts(rows)
+    if verdict == "达标" and waived: print("这几条必改驳回了，原样转告主人：\n" + "\n".join("- " + x for x in waived))
+    if verdict != "达标" and stuck: print("还挡着的必改：\n" + "\n".join("- " + x for x in stuck))
     lessons = [f"第 {r['round']} 轮：{r['lesson']}" for r in rows if r["kind"] == "review" and r.get("lesson")][-5:]
     if verdict == "继续" and lessons:
         print("带给下一轮的教训：\n" + "\n".join("- " + x for x in lessons))
@@ -966,7 +1044,9 @@ if __name__ == "__main__":
     q = s.add_parser("fence"); q.add_argument("--worktree", required=True); q.add_argument("--allow-claude", action="store_true")
     q = s.add_parser("judge"); q.add_argument("name"); q.add_argument("--worktree", required=True); q.add_argument("--digest", required=True); q.add_argument("--timeout", type=int, default=900)
     q = s.add_parser("review"); q.add_argument("name"); q.add_argument("--file", required=True)
+    q = s.add_parser("mark"); q.add_argument("name"); q.add_argument("--round", type=int, required=True); q.add_argument("--note", action="append", required=True)
+    s.add_parser("reviews")
     q = s.add_parser("cost"); q.add_argument("name"); g = q.add_mutually_exclusive_group(required=True); g.add_argument("--worktree"); g.add_argument("--usd", type=float)
     q = s.add_parser("next"); q.add_argument("name")
     a = p.parse_args()
-    sys.exit({"new": new, "recheck": recheck, "fence": fence, "judge": judge, "review": review, "cost": cost, "next": next_}[a.cmd](a) or 0)
+    sys.exit({"new": new, "recheck": recheck, "fence": fence, "judge": judge, "review": review, "mark": outcome, "reviews": tally, "cost": cost, "next": next_}[a.cmd](a) or 0)

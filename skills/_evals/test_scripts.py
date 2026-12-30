@@ -450,7 +450,7 @@ class Loop(unittest.TestCase):
     def test_goal_met只认true和false(self):
         (self.wt / "app.txt").write_text("好的\n"); self.judge(); f = self.d / "r.json"
         for met, want in (("false", 1), ("true", 1), (1, 1), (False, 0)):
-            f.write_text(json.dumps({"score": 95, "goal_met": met, "evidence": "有", "lesson": "无"}))
+            f.write_text(json.dumps({"score": 95, "goal_met": met, "findings": [{"level": "必改", "where": "app.txt:1", "what": "没改对", "proof": "读出来的", "evidence": "原句", "same": "无"}], "evidence": "有", "lesson": "无"}))
             self.assertEqual(quiet(loop.review, Args(name=self.name, file=str(f)))[0], want, met)
             self.assertEqual(loop.ledger(self.name)[-1].get("result") == "未评", bool(want), met)
 

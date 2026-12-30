@@ -71,8 +71,8 @@ class Task(Plain):
     def judge(self, wt=None, digest=None, name=None):
         return quiet(loop.judge, types.SimpleNamespace(name=name or self.name, worktree=str(wt or self.wt), digest=digest or self.digest, timeout=120))
 
-    def review(self, score=90, met=True):
-        f = self.d / "review.json"; f.write_text(json.dumps({"score": score, "goal_met": met, "evidence": "有", "lesson": "无"}))
+    def review(self, score=90, met=True, findings=()):
+        f = self.d / "review.json"; f.write_text(json.dumps({"score": score, "goal_met": met, "findings": list(findings), "evidence": "有", "lesson": "无"}))
         return quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(f)))
 
     def next(self):
@@ -138,7 +138,7 @@ class Seal(TestCase):
 
     def test_评审里带特殊换行符照样读得出(self):
         self.new(); self.judge(); f = self.d / "review.json"
-        f.write_text(json.dumps({"score": 90, "goal_met": True, "evidence": "原句\u2028下一段\u2029再下\x85完", "lesson": "无"}, ensure_ascii=False))
+        f.write_text(json.dumps({"score": 90, "goal_met": True, "findings": [], "evidence": "原句\u2028下一段\u2029再下\x85完", "lesson": "无"}, ensure_ascii=False))
         quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(f)))
         self.assertEqual(self.next()[0], 0); self.cost(); self.assertEqual([r["kind"] for r in self.rows()], ["baseline", "review", "cost"])
 
@@ -162,6 +162,38 @@ class Seal(TestCase):
         other = pathlib.Path(tempfile.mkdtemp(dir=HOME)).resolve(); shutil.copytree(loop.ROOT, other / "data/loops")  # 原样拷到另一个家目录，像推上去再拿回来
         r = subprocess.run([sys.executable, "-I", "-B", str(script), "next", self.name], capture_output=True, text=True, env={**os.environ, "MAXWELL_HOME": str(other)})
         self.assertEqual(r.returncode, 0, r.stderr); self.assertNotIn("记号", r.stderr)
+
+
+class Marks(TestCase):
+    """评审提的必改，标了结果才不挡。"""
+
+    def found(self, level="必改"):
+        return {"level": level, "where": "app.txt:1", "what": "没改对", "proof": "读出来的", "evidence": "原句", "same": "无"}
+
+    def mark(self, *notes, round=1):
+        return quiet(loop.outcome, types.SimpleNamespace(name=self.name, round=round, note=list(notes)))
+
+    def judged(self, text):
+        """改成 text 提交，判一次要过。"""
+        (self.wt / "app.txt").write_text(text); sh(self.wt, "git", "commit", "-qam", "fix"); code, out = self.judge(); self.assertEqual(code, 0, out)
+
+    def blocked(self, *said):
+        code, out = self.next(); self.assertEqual(code, 0, out); self.assertNotIn("达标", out)
+        for x in said: self.assertIn(x, out)
+        return out
+
+    def test_哪一轮的必改没标都一直挡着_后一轮评审干净也一样(self):
+        self.new(); self.judge(); self.judged("好的\n"); self.review(findings=[self.found("可不改"), self.found()])
+        self.blocked("第 1 轮第 2 条还没标结果")
+        self.judged("好的，改过\n"); self.review()  # 第 2 轮，一条意见都没有
+        self.assertNotIn("第 1 轮第 1 条", self.blocked("第 1 轮第 2 条还没标结果"), "可不改的不用标")
+        self.mark("2 修了"); self.assertIn("达标", self.next()[1])
+
+    def test_同一轮评两次序号接着编_标了修了的内容要再评(self):
+        self.new(); self.judge(); self.judged("好的\n"); self.review(findings=[self.found()]); self.review(findings=[self.found()])
+        self.mark("1 判错了：看漏了一行"); self.blocked("第 1 轮第 2 条还没标结果")
+        self.mark("2 修了"); self.blocked("第 1 轮第 2 条标了「修了」"); self.assertEqual(self.judge()[0], 0)  # 内容没变，只是又判了一次
+        self.blocked("还没评过"); self.review(); out = self.next()[1]; self.assertIn("达标", out); self.assertIn("判错了：看漏了一行", out)
 
 
 class Fence(unittest.TestCase):
