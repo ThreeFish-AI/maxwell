@@ -221,8 +221,8 @@ def c5(r, F, bad, notes):
     t = fenced(r.text("README.md") or "")
     words = ["每日简报", "每周例行", "任务巡检：收尾与推进", "慧眼 · 感知", "本心 · 内化", "元神 · 坐照", "妙手 · 知行", "喉舌 · 影响", "护道人", "听潮亭"]
     bad += [f"正文里没有「{w}」，该写上" for w in words if w not in t]
-    if "https://threefish-ai.github.io/negentropy/" not in t:
-        bad.append("正文里没有以 https://threefish-ai.github.io/negentropy/ 开头的线上 Wiki 网址，该链上")
+    if "https://threefish-ai.github.io/maxwell/" not in t:
+        bad.append("正文里没有以 https://threefish-ai.github.io/maxwell/ 开头的线上 Wiki 网址，该链上")
 
 
 def c6(r, F, bad, notes):

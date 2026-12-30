@@ -102,7 +102,7 @@ server {
 
 wiki 构建时只读 `content/`，内容上线要两步：
 
-1. **生成**：[`sync-wiki-content.sh`](../../../apps/wiki/scripts/sync-wiki-content.sh) 调 [`export_wiki_files.py`](../../../apps/wiki/exporter/export_wiki_files.py)，把文章目录和 `docs/` 写成 `content/`。文章目录发到 `/<slug>/…`（`slug` 写在目录里），`docs/` 发到 `/negentropy/…`。
+1. **生成**：[`sync-wiki-content.sh`](../../../apps/wiki/scripts/sync-wiki-content.sh) 调 [`export_wiki_files.py`](../../../apps/wiki/exporter/export_wiki_files.py)，把文章目录和 `docs/` 写成 `content/`。文章目录发到 `/<slug>/…`（`slug` 写在目录里），`docs/` 发到 `/maxwell/…`。
 2. **构建**：`next build` 把 `content/` 烘焙进 `out/`，`pagefind` 建搜索索引。之后推到 GitHub Pages，或者传到自己的静态托管。
 
 生成脚本自己的几个小依赖写在脚本头里，版本锁在 `export_wiki_files.py.lock`，由 `uv` 在第一次跑时下载。检查没通过时直接停，上一次生成的 `content/` 原样不动。
@@ -198,7 +198,7 @@ WIKI_LIBRARY_DIR=<文章目录> WIKI_PAGES_DRY_RUN=1 ./apps/wiki/scripts/publish
 (cd apps/wiki && pnpm exec serve ../../.temp/wiki-pages-rehearsed -l 3092)      # http://localhost:3092
 ```
 
-有网址会从线上消失时，演练会停下来逐条列出，这一份也不会另存。确认该删的，原样存成一个文件，一行一个（比如 `negentropy/research/foo`），加上 `WIKI_PAGES_REMOVED_OK=<清单文件>` 再演练一次。
+有网址会从线上消失时，演练会停下来逐条列出，这一份也不会另存。确认该删的，原样存成一个文件，一行一个（比如 `maxwell/research/foo`），加上 `WIKI_PAGES_REMOVED_OK=<清单文件>` 再演练一次。
 
 #### 第二步：推演练过的那一份
 

@@ -1,11 +1,11 @@
 # Wiki 文档排序元数据规范
 
-> 管理 `docs/` 子项在 wiki `/negentropy/` 一级目录下的**先后排序**，使其确定、可控、非随机。
+> 管理 `docs/` 子项在 wiki `/maxwell/` 一级目录下的**先后排序**，使其确定、可控、非随机。
 > 范式对齐 [Docusaurus](https://docusaurus.io/docs/sidebar/items#doc-frontmatter) 的事实标准（`sidebar_position` 加 `_category_.json`）。
 
 ## 1. 导航从哪来
 
-wiki 的 `/negentropy/` 目录由 `docs/` 合成（[`wiki_docs_ingest.py`](../../apps/wiki/exporter/wiki_docs_ingest.py) 的 `build_docs_pack`）：收 `docs/README.md`、`concepts/`、`reference/` 和 `research/`，不收 `.agents/`。收哪些目录由 [`wiki_docs_settings.py`](../../apps/wiki/exporter/wiki_docs_settings.py) 配置。
+wiki 的 `/maxwell/` 目录由 `docs/` 合成（[`wiki_docs_ingest.py`](../../apps/wiki/exporter/wiki_docs_ingest.py) 的 `build_docs_pack`）：收 `docs/README.md`、`concepts/`、`reference/` 和 `research/`，不收 `.agents/`。收哪些目录由 [`wiki_docs_settings.py`](../../apps/wiki/exporter/wiki_docs_settings.py) 配置。
 
 ## 2. 元数据 Schema（SSOT + 正交分解）
 

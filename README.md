@@ -8,8 +8,8 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 接着看哪一页：
 
-- 想细看全貌，从[说明总览](docs/concepts/readme.md)进，线上版在 [Maxwell Wiki](https://threefish-ai.github.io/negentropy/concepts/readme/)（网址里的 `negentropy` 是旧名，留着没改）。
-- 想自己装一个，先看[快速上手](docs/concepts/user-guide/quickstart.md)（[线上版](https://threefish-ai.github.io/negentropy/concepts/user-guide/quickstart/)），命令在[「搬到你的 Bot 上」](#搬到你的-bot-上)。
+- 想细看全貌，从[说明总览](docs/concepts/readme.md)进，线上版在 [Maxwell Wiki](https://threefish-ai.github.io/maxwell/concepts/readme/)。
+- 想自己装一个，先看[快速上手](docs/concepts/user-guide/quickstart.md)（[线上版](https://threefish-ai.github.io/maxwell/concepts/user-guide/quickstart/)），命令在[「搬到你的 Bot 上」](#搬到你的-bot-上)。
 - 想知道它靠什么不胡说、不乱来，直接看[靠程序把关的几样](#靠程序把关的几样)。
 
 ## 它是什么，现在在跑什么
@@ -41,7 +41,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 | 语料库：论文、博客、书 | `corpus/` | 26 份，约 143 MB；24 份有全文，其中 19 份带原件；另 2 份是出版社在卖的书，只放摘要 |
 | 精读，把一份材料给外行讲透 | `docs/research/`，从[研究索引](docs/research/readme.md)进 | 79 篇 |
 | 说明页：怎么用、怎么设计、怎么维护 | `docs/concepts/`，从[说明总览](docs/concepts/readme.md)进 | 23 篇 |
-| [Maxwell Wiki](https://threefish-ai.github.io/negentropy/) | 线上站点 | 231 个网址，连目录页和报错页都算。全部精读、说明页和两个程序的参考说明在上面，语料库的文章只上了挑出来的一部分 |
+| [Maxwell Wiki](https://threefish-ai.github.io/maxwell/) | 线上站点 | 231 个网址，连目录页和报错页都算。全部精读、说明页和两个程序的参考说明在上面，语料库的文章只上了挑出来的一部分 |
 | 科普视频的工程 | `data/videos/source/` | 30 集的取证、逐字稿、分镜和画面源码；成片和配音不进仓库，见 [data/videos/README.md](data/videos/README.md) |
 
 **还没做到的**：
