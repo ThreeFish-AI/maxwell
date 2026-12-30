@@ -121,8 +121,8 @@ def test_docs_image_with_spaces_and_chinese_ships_with_site(world: World) -> Non
 
     world.export()
 
-    match = re.search(r"!\[架构\]\((/assets/repo/[!-~]+)\)", world.markdown("negentropy", "research/010-a"))
-    assert match, world.markdown("negentropy", "research/010-a")
+    match = re.search(r"!\[架构\]\((/assets/repo/[!-~]+)\)", world.markdown("maxwell", "research/010-a"))
+    assert match, world.markdown("maxwell", "research/010-a")
     assert (world.out / unquote(match[1]).lstrip("/")).read_bytes() == b"diagram"
 
 
@@ -173,7 +173,7 @@ def test_reference_style_image_is_named(world: World, image: str) -> None:
     message = world.export_error()
 
     assert "改成行内写法 ![说明](地址)" in message
-    assert message.splitlines()[1:] == [f"wiki/paper/a → {image}", f"negentropy/research/010-a → {image}"]
+    assert message.splitlines()[1:] == [f"wiki/paper/a → {image}", f"maxwell/research/010-a → {image}"]
 
 
 def test_image_name_must_match_case(world: World) -> None:
@@ -226,7 +226,7 @@ def test_docs_image_cannot_reach_outside_repo(world: World, url: str) -> None:
     world.doc("research/010-a.md", f"# A\n\n![x]({url})\n")
     (world.root / "repo/docs/research/link.png").symlink_to(secret)
 
-    assert "negentropy/research/010-a → " in world.export_error()
+    assert "maxwell/research/010-a → " in world.export_error()
     assert not world.out.exists()
 
 
@@ -276,7 +276,7 @@ def test_pages_without_body_are_named(world: World) -> None:
     message = world.export_error()
 
     assert "wiki/paper/a" in message
-    assert "negentropy/research/010-a" in message
+    assert "maxwell/research/010-a" in message
     assert "wiki/paper/base" not in message
 
 
@@ -293,7 +293,7 @@ def test_same_path_in_both_sources_keeps_both_pages(world: World) -> None:
 
     world.export()
 
-    assert "来自 docs" in world.markdown("negentropy", "research/010-a")
+    assert "来自 docs" in world.markdown("maxwell", "research/010-a")
     assert "来自文章目录" in world.markdown("wiki", "research/010-a")
 
 

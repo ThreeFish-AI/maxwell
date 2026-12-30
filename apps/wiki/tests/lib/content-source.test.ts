@@ -28,7 +28,7 @@ describe("LocalContentClient（读取静态内容包 fixture）", () => {
     expect(total).toBe(2);
     const slugs = items.map((p: { slug: string }) => p.slug);
     expect(slugs).toContain("wiki");
-    expect(slugs).toContain("negentropy");
+    expect(slugs).toContain("maxwell");
     expect(items.every((p: { status: string }) => p.status === "published")).toBe(true);
   });
 
@@ -86,10 +86,10 @@ describe("LocalContentClient（读取静态内容包 fixture）", () => {
   });
 
   // 保留一级目录「Maxwell」（源自仓库 docs/）的内容包契约。
-  it("保留 docs 目录：'negentropy' 命中，DOCUMENT 携带非空 document_id 且正文可载", async () => {
-    const pub = await wikiApi.findPublicationBySlug("negentropy");
+  it("保留 docs 目录：'maxwell' 命中，DOCUMENT 携带非空 document_id 且正文可载", async () => {
+    const pub = await wikiApi.findPublicationBySlug("maxwell");
     expect(pub).not.toBeNull();
-    expect(pub.slug).toBe("negentropy");
+    expect(pub.slug).toBe("maxwell");
 
     const { nav_tree } = await wikiApi.getNavTree(pub.id);
     const topSlugs = nav_tree.items.map((i: { entry_slug: string }) => i.entry_slug);
@@ -112,7 +112,7 @@ describe("LocalContentClient（读取静态内容包 fixture）", () => {
   });
 
   it("getPublicationGraph 对保留 docs 目录降级为 no_kg（无 graph.json）", async () => {
-    const pub = await wikiApi.findPublicationBySlug("negentropy");
+    const pub = await wikiApi.findPublicationBySlug("maxwell");
     const graph = await wikiApi.getPublicationGraph(pub.id);
     expect(graph.status).toBe("no_kg");
     expect(graph.nodes.length).toBe(0);

@@ -20,7 +20,7 @@ const { buildReservedDocsTab } = await import("@/lib/wiki-api");
 describe("站名", () => {
   it("标签页标题用 Maxwell Wiki，没有旧站名", async () => {
     expect(metadata.title).toBe("Maxwell Wiki — 知识库发布站点");
-    for (const pubSlug of ["negentropy", "wiki"]) {
+    for (const pubSlug of ["maxwell", "wiki"]) {
       const entrySlug = pubSlug === "wiki" ? ["harness-engineering", "getting-started"] : ["concepts", "overview"];
       const page = await generateMetadata({ params: Promise.resolve({ pubSlug, entrySlug }) });
       expect(page.title).toBe(`${entrySlug.join("/")} — Maxwell Wiki`);

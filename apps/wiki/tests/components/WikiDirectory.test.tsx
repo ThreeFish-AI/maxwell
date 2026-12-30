@@ -52,14 +52,14 @@ describe("findDirectory", () => {
 
 describe("WikiDirectory", () => {
   it("列出下面每一页的标题和简介，链接指到各自的页面", () => {
-    render(<WikiDirectory pubSlug="negentropy" item={tree[0]} />);
+    render(<WikiDirectory pubSlug="maxwell" item={tree[0]} />);
 
     expect(screen.getByText("Maxwell 是什么、怎么用")).toBeDefined();
     const links = screen.getAllByRole("link");
     // 尾斜杠由 next.config 的 trailingSlash 在构建时补上，测试环境里 Link 不补。
     expect(links.map((a) => a.getAttribute("href")?.replace(/\/$/, ""))).toEqual([
-      "/negentropy/concepts/framework",
-      "/negentropy/concepts/user-guide",
+      "/maxwell/concepts/framework",
+      "/maxwell/concepts/user-guide",
     ]);
     expect(links[0].textContent).toBe("整体架构本体和会话怎么分");
     expect(links[1].textContent).toBe("用户指南");
