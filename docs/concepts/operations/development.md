@@ -12,7 +12,10 @@ sidebar_position: 1
 
 生效的是 Maxwell 家目录里的那一份。GitHub 仓库只存历史和备份，本机没有第二份工作目录。改规矩就改家目录，命令也从那里跑。
 
-网站程序和这些说明页走 PR 改，见 [长任务怎么跑](../subsystems/039-the-routine-system.md)。收 PDF 跑的是家目录 `apps/perceives/` 的代码，要的包装在家目录外：改了代码直接影响收录，改了 `uv.lock` 要按 README [「搬到你的 Bot 上」](../../../README.md#搬到你的-bot-上) 第 3 步重装。
+两类例外要注意：
+
+- **网站程序和这些说明页**：走 PR 改，见 [长任务怎么跑](../subsystems/039-the-routine-system.md)。
+- **收 PDF 的转换程序**：跑的是家目录 `apps/perceives/` 的代码，要的包装在家目录外。改了代码直接影响收录，改了 `uv.lock` 要按 README [「搬到你的 Bot 上」](../../../README.md#搬到你的-bot-上) 第 3 步重装。
 
 ## 目录各放什么
 
@@ -49,20 +52,29 @@ python3 skills/internalization/scripts/home.py snap --why '<改什么>'
 
 ## 推到 GitHub
 
-推的是脚本里写死的那几处：规矩、技能、脚本、点过头的语料，以及 `MEMORY.md`、`memory/`、`data/`、`docs/`、`apps/`。家目录里另建的顶层目录不推，也不提示。记忆会公开，不想公开的事别往 `MEMORY.md` 和 `memory/` 里写。
+### 推什么，不推什么
 
-不推的有这几类：密钥和凭据文件，扫描用的词表、笔记和名单，各处设置和隔离用例，索引和同步仓库这类能重建的，会话记录（`.jsonl`，手写的评测题和自己的账本除外）、运行状态和留底，压缩包，视频成片和配音，简报采集的原始数据，Orca 自动写的记忆流水，你扣下的，没点过头的语料。`corpus/` 只推 `skills/internalization/public-corpus.txt` 里列的。完整规则见 `repo.py --help` 开头那段。
+- **推**：脚本里写死的那几处：规矩、技能、脚本、点过头的语料，以及 `MEMORY.md`、`memory/`、`data/`、`docs/`、`apps/`。`corpus/` 只推 `skills/internalization/public-corpus.txt` 里列的。记忆会公开，不想公开的事别往 `MEMORY.md` 和 `memory/` 里写。
+- **不推**：家目录里另建的顶层目录（也不提示），密钥和凭据文件，扫描用的词表、笔记和名单，各处设置和隔离用例，索引和同步仓库这类能重建的，会话记录（`.jsonl`，手写的评测题和自己的账本除外）、运行状态和留底，压缩包，视频成片和配音，简报采集的原始数据，Orca 自动写的记忆流水，你扣下的，没点过头的语料。完整规则见 `repo.py --help` 开头那段。
+- **扣下清单**：写进 `data/private-hold.json`，格式是 `{"路径": "为什么扣下"}`，写目录就管它里面的全部；一个都不扣也要写 `{}`。改名或挪走以后名单要跟着改，不然会停下。
 
-要扣下的写进 `data/private-hold.json`，格式是 `{"路径": "为什么扣下"}`，写目录就管它里面的全部；一个都不扣也要写 `{}`。改名或挪走以后名单要跟着改，不然会停下。
+### 怎么推
 
 ```bash
 python3 skills/internalization/scripts/repo.py look
 python3 skills/internalization/scripts/repo.py push --why '<type(Topic): 中文摘要;>' --new <文件或目录>
 ```
 
-`data/`、`memory/`、`MEMORY.md` 里新增和改过的文件每次都要用 `--new` 点名，别处只有新文件要点名。这三处第一次推还要过一份清点名单 `data/drafts/maxwell/data-releasable.tsv`（每行 blob 号、Tab、路径），只认你认过的：名单外的、清点以后改过的，列出来停下。`look` 列改动、点出要点名的、扫一遍，不推。先把结果给你看，你点头才 `push` 到工作分支，之后开 PR；扫描没命中是前提，不代替点头。超过 200 页或 40 万字的语料目录要在脚本里登记，没登记不推。推之前它会把要推的树导出来、按 README 的命令跑一遍，跑不通不推。
+- **先看再推**：`look` 列改动、点出要点名的、扫一遍，不推。先把结果给你看，你点头才 `push` 到工作分支，之后开 PR；扫描没命中是前提，不代替点头。
+- **`--new` 点名**：`data/`、`memory/`、`MEMORY.md` 里新增和改过的文件每次都要用 `--new` 点名，别处只有新文件要点名。
+- **首次清点名单**：`data/`、`memory/`、`MEMORY.md` 第一次推还要过 `data/drafts/maxwell/data-releasable.tsv`（每行 blob 号、Tab、路径），只认你认过的：名单外的、清点以后改过的，列出来停下。
+- **大语料和导出试跑**：超过 200 页或 40 万字的语料目录要在脚本里登记，没登记不推。推之前 `repo.py` 会把要推的树导出来、按 README 的命令跑一遍，跑不通不推。
 
 ## 有人在 GitHub 上改过
+
+按发生的场景分两种处理：
+
+### `main` 上合进了新改动
 
 合进 `main` 的改动只能用 `repo.py pull` 拿回家。每次有东西合进 `main`，下次推之前先 pull 一次，自己的 PR 刚合掉也一样。先看会写什么、删什么，再拿：
 
@@ -71,9 +83,18 @@ python3 skills/internalization/scripts/repo.py pull --look
 python3 skills/internalization/scripts/repo.py pull
 ```
 
-两边都改过、改得不一样的，它一个都不写，把文件列出来。照它给的命令看 `main` 那一版，在家里那份上合好，再跑 `repo.py pull --mine <路径>`：点到名的留家里的，别的照写。整份要 `main` 那版的，存进家里那个文件就不用点名。
+两边都改过、改得不一样的，它一个都不写，把文件列出来：
 
-`repo.py saw <提交号>` 只认 GitHub 上的状态：PR 关了没合、分支没了、`main` 被倒回、别人往分支上推过。提交号用脚本停下时打出来的那个，`main` 上的改动它不收。分支上别人改过、家里又不一样的文件，跑 `saw` 时同样用 `--mine` 逐个点名。
+- 照它给的命令看 `main` 那一版，在家里那份上合好，再跑 `repo.py pull --mine <路径>`：点到名的留家里的，别的照写。
+- 整份要 `main` 那版的，存进家里那个文件就不用点名。
+
+### 分支或 PR 状态变了
+
+PR 关了没合、分支没了、`main` 被倒回、别人往分支上推过，用 `repo.py saw <提交号>` 认下状态：
+
+- `saw` 只认 GitHub 上的状态，`main` 上的改动它不收。
+- 提交号用脚本停下时打出来的那个。
+- 分支上别人改过、家里又不一样的文件，跑 `saw` 时同样用 `--mine` 逐个点名。
 
 ## 怎么知道成了
 
