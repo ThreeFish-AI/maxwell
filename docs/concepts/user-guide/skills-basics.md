@@ -19,7 +19,7 @@ sidebar_position: 4
 | `influence` | 喉舌 · 影响 | 做成品 | 查资料 → `perception`；出方案 → `contemplation`；每日简报 → `daily-brief` |
 | `daily-brief` | 听潮亭 · 简报 | 每日简报 | 深度调研报告 → `perception` 和 `influence`；改代码 → `action` |
 
-## 👁️ 慧眼 · 感知（perception）：查资料和核实
+## ![](../../../data/brand/faculties/perception.svg)&nbsp;慧眼 · 感知（perception）：查资料和核实
 
 - **你怎么说**：「查一下」「有没有依据」「我收过的资料里怎么说」「最近有哪些论文」。
 - **交什么**：一份答复，结论在前，每条关键事实点得回原文，没查到和没读到的点名。
@@ -28,7 +28,7 @@ sidebar_position: 4
 
 步骤见 [perception](../../../skills/perception/SKILL.md)，查哪里、怎么取见 [sources.md](../../../skills/perception/references/sources.md)。
 
-## 💎 本心 · 内化（internalization）：收录、精读、记住
+## ![](../../../data/brand/faculties/internalization.svg)&nbsp;本心 · 内化（internalization）：收录、精读、记住
 
 - **你怎么说**：「收一下这篇」「精读」「记住」「以后都这样」，或者直接纠正它。
 - **交什么**：用你平时的问法搜得到的材料，或一条写好并能查回来的记忆。
@@ -37,7 +37,7 @@ sidebar_position: 4
 
 步骤见 [internalization](../../../skills/internalization/SKILL.md)，实际用法见 [收资料、问资料、精读](knowledge-management.md) 和 [让它记住](memory-basics.md)。
 
-## 🧠 元神 · 坐照（contemplation）：选型、出方案、找根因
+## ![](../../../data/brand/faculties/contemplation.svg)&nbsp;元神 · 坐照（contemplation）：选型、出方案、找根因
 
 - **你怎么说**：「怎么选」「出个方案」「为什么会这样」「这个设计有什么问题」。三步以上、动手前要先定做法时也走它。诊股、复盘上次的建议、看持仓该不该加仓时，点名外部技能 `vibe-stock`。
 - **交什么**：能拍板的结论：推荐什么、代价是什么、出现什么情况该改主意。诊股的台账和报告留在家目录外（`~/.vibe-stock/`），不进仓库。
@@ -46,7 +46,7 @@ sidebar_position: 4
 
 步骤见 [contemplation](../../../skills/contemplation/SKILL.md)。
 
-## ✋ 妙手 · 知行（action）：改代码和长任务
+## ![](../../../data/brand/faculties/action.svg)&nbsp;妙手 · 知行（action）：改代码和长任务
 
 - **你怎么说**：「修一下」「实现」「跑到测试全过」「每周跑一次」，或方案已经点头要动手。
 - **交什么**：验收过、等你合并的 PR。
@@ -55,7 +55,7 @@ sidebar_position: 4
 
 主会话照 [lead.md](../../../skills/action/references/lead.md) 派活、审、问你合不合，worker 照 [SKILL.md](../../../skills/action/SKILL.md)；五类常见活见 [改代码和五类常见活](routine-presets.md)。
 
-## 🗣️ 喉舌 · 影响（influence）：做成品
+## ![](../../../data/brand/faculties/influence.svg)&nbsp;喉舌 · 影响（influence）：做成品
 
 - **你怎么说**：「写份报告」「画张图」「做成视频」「翻成中文」「发布」「帮我拟条消息」。
 - **交什么**：报告、图、视频、译文等成品；离开这台电脑的先过扫描。消息和帖子只出草稿，你自己发。
@@ -64,7 +64,7 @@ sidebar_position: 4
 
 步骤见 [influence](../../../skills/influence/SKILL.md)，用法见 [报告、配图、视频、翻译、发布](reports-and-publishing.md)。
 
-## 🌊 听潮亭 · 简报（daily-brief）：每日简报
+## ![](../../../data/brand/faculties/daily-brief.svg)&nbsp;听潮亭 · 简报（daily-brief）：每日简报
 
 - **你怎么说**：工作日早上定时触发，或者问「近 30 天大家怎么说 `<话题>`」。
 - **交什么**：最多 10 条、每条带一手链接的简报。

@@ -8,7 +8,7 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，�
 
 ## 一核五翼
 
-主会话是跟你说话的那个会话（🔮 本我 · 调度核心，负责分析、派活、审和问你合不合），worker 是为一件活单开的会话；五个系部各盯住一种 Agent 熵增，技能公用，一件活由一个 worker 拿一个主技能做到底。
+主会话是跟你说话的那个会话（<img src="data/brand/faculties/core.svg" width="18" height="18" align="absmiddle" alt=""> 本我 · 调度核心，负责分析、派活、审和问你合不合），worker 是为一件活单开的会话；五个系部各盯住一种 Agent 熵增，技能公用，一件活由一个 worker 拿一个主技能做到底。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/maxwell/maxwell--faculties-dark.png">
@@ -17,13 +17,13 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，�
 
 | 系部 | 对抗目标 | 技能 | 管什么、交什么 |
 |---|---|---|---|
-| 👁️ 慧眼 · 感知 | 信息过载 | [perception](skills/perception/SKILL.md) | 查资料、核说法、问语料库、找论文；交点得回原文的答复 |
-| 💎 本心 · 内化 | 遗忘 | [internalization](skills/internalization/SKILL.md) | 收 PDF 和网页、精读、记偏好；交搜得到的材料和记忆 |
-| 🧠 元神 · 坐照 | 肤浅 | [contemplation](skills/contemplation/SKILL.md) | 选型、出方案、找根因、挑毛病（诊股调外部技能 `vibe-stock`）；交能拍板的结论 |
-| ✋ 妙手 · 知行 | 虚谈 | [action](skills/action/SKILL.md) | 改代码、修缺陷、建定时、看进度；交验收过、等你合的 PR |
-| 🗣️ 喉舌 · 影响 | 晦涩 | [influence](skills/influence/SKILL.md) | 报告、配图、视频、翻译、发布；交过完公开扫描的成品 |
+| <img src="data/brand/faculties/perception.svg" width="18" height="18" align="absmiddle" alt=""> 慧眼 · 感知 | 信息过载 | [perception](skills/perception/SKILL.md) | 查资料、核说法、问语料库、找论文；交点得回原文的答复 |
+| <img src="data/brand/faculties/internalization.svg" width="18" height="18" align="absmiddle" alt=""> 本心 · 内化 | 遗忘 | [internalization](skills/internalization/SKILL.md) | 收 PDF 和网页、精读、记偏好；交搜得到的材料和记忆 |
+| <img src="data/brand/faculties/contemplation.svg" width="18" height="18" align="absmiddle" alt=""> 元神 · 坐照 | 肤浅 | [contemplation](skills/contemplation/SKILL.md) | 选型、出方案、找根因、挑毛病（诊股调外部技能 `vibe-stock`）；交能拍板的结论 |
+| <img src="data/brand/faculties/action.svg" width="18" height="18" align="absmiddle" alt=""> 妙手 · 知行 | 虚谈 | [action](skills/action/SKILL.md) | 改代码、修缺陷、建定时、看进度；交验收过、等你合的 PR |
+| <img src="data/brand/faculties/influence.svg" width="18" height="18" align="absmiddle" alt=""> 喉舌 · 影响 | 晦涩 | [influence](skills/influence/SKILL.md) | 报告、配图、视频、翻译、发布；交过完公开扫描的成品 |
 
-五翼外有两个角色：🌊 听潮亭 · 简报用 [daily-brief](skills/daily-brief/SKILL.md) 管简报和近 30 天讨论；🛡️ 护道人 · 评审每轮单开只读 worker，写的不评自己。详见[整体架构](docs/concepts/framework.md)与[技能速查](docs/concepts/user-guide/skills-basics.md)。
+五翼外有两个角色：<img src="data/brand/faculties/daily-brief.svg" width="18" height="18" align="absmiddle" alt=""> 听潮亭 · 简报用 [daily-brief](skills/daily-brief/SKILL.md) 管简报和近 30 天讨论；<img src="data/brand/faculties/reviewer.svg" width="18" height="18" align="absmiddle" alt=""> 护道人 · 评审每轮单开只读 worker，写的不评自己。详见[整体架构](docs/concepts/framework.md)与[技能速查](docs/concepts/user-guide/skills-basics.md)。
 
 ## 怎么运转
 
