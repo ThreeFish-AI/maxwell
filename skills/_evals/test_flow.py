@@ -257,7 +257,7 @@ class Asks(TestCase):
 
     def test_引错了不发_发了没记上账说清楚(self):
         for basis in ("65 条 | a.py:3", "改 | a.py:3", "165 条 | 我数过", "165 条"):
-            code, out, sent = self.ask("94", "--comment", "改了 165 条。", "--basis", basis); self.assertNotEqual(code, 0, basis); self.assertEqual(sent, [], basis); self.assertIn("没有发", out)
+            code, out, sent = self.ask("94", "--comment", "改了 165 条。", "--basis", basis); self.assertNotEqual(code, 0, basis); self.assertEqual(sent, [], basis); self.assertIn("没有发", out); self.assertIn("没依据：改了 165 条。", out)
         write(loop.ROOT, {"asks.jsonl": "坏的\n"}); self.addCleanup((loop.ROOT / "asks.jsonl").unlink); code, out, sent = self.ask("94", "--ask", "行吗？"); self.assertEqual((code, len(sent)), (0, 1), out); self.assertIn("别再发一遍", out)
 
     def test_清单18_话里的引号反引号原样传到(self):

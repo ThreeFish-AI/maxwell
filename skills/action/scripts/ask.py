@@ -63,14 +63,14 @@ def quoted(quote, text):
 def main(args):
     if not args or args[0] in ("-h", "--help"): print(__doc__); return 0
     passed, said, basis, fed = apart(args)
-    said = [s for kind, text in said for s in sentences(kind, text)]; proof = []
+    said = [s for kind, text in said for s in sentences(kind, text)]; proof, wrong = [], []
     for x in basis:
         quote, where = (" ".join(s.split()) for s in x.partition("|")[::2])
-        if not quote or not re.search(r"[A-Za-z]{2}|/", where): raise SystemExit(f"--basis 写成 '<话里的一段> | <命令、文件加行号，或链接>'：「{x}」。没有发。")
-        if not any(quoted(quote, s) for s in said): raise SystemExit(f"话里没有「{quote}」这一段，或者引得太短，依据对不上。没有发。")
-        proof.append((quote, where))
-    if bare := [s for s in said if claims(s) and not any(quoted(q, s) for q, _ in proof)]:
-        print("这几句没写依据，没有发。每句补一条 --basis '<这句里的一段> | <命令、文件加行号，或链接>'，拿不出依据的改掉：\n" + "\n".join("- " + s for s in bare)); return 1
+        if not quote or not re.search(r"[A-Za-z]{2}|/", where): wrong.append(f"写得不对：--basis '{x}'")
+        elif not any(quoted(quote, s) for s in said): wrong.append(f"话里没有「{quote}」这一段，或者引得太短，依据对不上")
+        else: proof.append((quote, where))
+    if wrong := wrong + ["没依据：" + s for s in said if claims(s) and not any(quoted(q, s) for q, _ in proof)]:
+        print("没有发。每句补一条 --basis '<这句里的一段> | <命令、文件加行号，或链接>'，拿不出依据的改掉那句：\n" + "\n".join("- " + x for x in wrong)); return 1
     try: code = subprocess.run([ORCA, "bot", "item", "set", *passed], input=fed).returncode
     except OSError as e: raise SystemExit(f"orca 没跑起来，没有发：{e}")
     if code: return code
