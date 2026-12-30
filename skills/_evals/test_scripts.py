@@ -831,8 +831,8 @@ class Home(unittest.TestCase):
         text = wrong(".codex/AGENTS.md", other / "AGENTS.md"); self.assertIn(f"链接指到的是 {other}/AGENTS.md：仓库没指错就更新清单里的 pinned，指错了就重新链接", text)
         self.assertTrue(home.external()[0], "都指对了就不报")
 
-    def test_本机克隆_干净_未提交_未推送(self):
-        self.assertIn(home.clone, home.CHECKS)
+    def cloned(self):
+        """临时的真实主目录里放一份刚拉下来的克隆，回它的位置。"""
         real, keep = self.d / "real-clone", home.real_home
         home.real_home = lambda: real
         self.addCleanup(setattr, home, "real_home", keep)
@@ -841,11 +841,23 @@ class Home(unittest.TestCase):
         sh(seed, "git", "init", "-q", "-b", "main"); sh(seed, "git", "add", "-A"); sh(seed, "git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qm", "init"); sh(seed, "git", "push", "-q", str(up), "main")
         at = real.joinpath(*home.CLONE_REL); at.parent.mkdir(parents=True)
         sh(self.d, "git", "clone", "-q", str(up), str(at))
+        return at
+
+    def test_本机克隆_干净_未提交_未推送(self):
+        self.assertIn(home.clone, home.CHECKS); at = self.cloned()
         self.assertTrue(home.clone()[0])
         (at / "a.txt").write_text("dirty")
         ok, text = home.clone(); self.assertFalse(ok); self.assertIn("未提交", text)
         sh(at, "git", "add", "-A"); sh(at, "git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qm", "ahead")
         ok, text = home.clone(); self.assertFalse(ok); self.assertIn("未推送", text)
+
+    def test_本机克隆_不在分支上的提交没推也报_推过的和stash不误报(self):
+        at = self.cloned(); who = ("-c", "user.name=a", "-c", "user.email=a@b.c"); clean = (True, "本机克隆干净，没有未提交的改动，也没有未推送的提交")
+        (at / "a.txt").write_text("2"); sh(at, "git", *who, "stash", "-q"); self.assertEqual(home.clone(), clean, "只多一份 stash")
+        sh(at, "git", "checkout", "-q", "--detach"); self.assertEqual(home.clone(), clean, "停在推过的提交上")
+        (at / "b.txt").write_text("1"); sh(at, "git", "add", "-A"); sh(at, "git", *who, "commit", "-qm", "没推"); self.assertEqual(home.clone(), (False, "本机克隆：1 笔提交未推送"))
+        sh(at, "git", "checkout", "-q", "main"); self.assertEqual(home.clone(), clean, "回到分支上")
+        sh(at, "git", "checkout", "-q", "--orphan", "fresh"); self.assertNotIn("查不了", home.clone()[1], "新分支一笔提交都没有，HEAD 认不出")
 
 
 class Repo(unittest.TestCase):

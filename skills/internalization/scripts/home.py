@@ -297,7 +297,7 @@ def clone():
         try: return subprocess.run(["git", *args], cwd=at, capture_output=True, text=True, timeout=10)
         except (OSError, subprocess.TimeoutExpired) as e: return subprocess.CompletedProcess(args, 127, "", str(e))
     st = git("--no-optional-locks", "status", "--porcelain")
-    lg = git("log", "--branches", "--not", "--remotes", "--oneline")
+    lg = git("log", "--ignore-missing", "HEAD", "--branches", "--not", "--remotes", "--oneline", "--")  # HEAD 不在分支上时，它上面的提交 --branches 看不到；一笔都没有的新分支，HEAD 认不出，跳过
     if st.returncode or lg.returncode:
         err = (st.stderr + lg.stderr).strip() or "git 命令没走通"
         return False, f"本机克隆查不了：{err[:120]}"
