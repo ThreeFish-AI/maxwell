@@ -239,6 +239,8 @@ class Cite(TestCase):
         bad = ("app.py:1", "app.py:3", "没有.py:2", "没有.pem:2", "app.py:9", "app.py:2-9", "app.py:0", "app.py:3-1", self.link("L1"), self.link("L9"), self.link("L2", "main"), self.link("L2", self.sha[:12]), self.link("L2", path="none.py"))
         code, out = self.cite(say(bad)); self.assertEqual(code, 1, out); self.assertIn(f"{len(bad)} 处不对", out); self.assertRegex(out, "没有.pem:2.*按约定不打开")
         for t in bad: self.assertRegex(out, rf"不对：.*{re.escape(t)}", t)
+        write(self.wt, {"sub/app.py": "别的\n"})
+        with contextlib.chdir(self.wt / "sub"): self.assertEqual(self.kb.lines("app.py"), ["别的"])  # 换个目录，同名的是另一个文件
         far, text = self.link("L2", "a" * 40), "甲\n第二行的原话\n".encode()  # 本机没有这个提交，上网取
         with unittest.mock.patch.object(self.kb.web, "get", lambda url, *a, **k: self.got.append(url) or text): code, out = self.cite(say([far]))
         self.assertEqual(code, 0, out); self.assertEqual(self.got[-1], f"https://raw.githubusercontent.com/o/r/{'a' * 40}/app.py")
@@ -266,14 +268,15 @@ class Asks(TestCase):
         return *self.cli("action/scripts/ask.py", *args, ORCA_CLI_COMMAND=str(orca)), [json.loads(x) for x in seen.read_text().splitlines()]
 
     def test_清单17_没依据不发_有依据只调一次(self):
-        base = ("94", "--status", "needs-you", "--comment", "PR #42 在 2026-12-30 开工，12-31 写好了。锁文件里 65 条漏洞，补丁都打上了。", "--ask", "现在合吗？", "--option", "先合 | 不影响线上", "--option", "先放着")
-        code, out, sent = self.ask(*base); self.assertNotEqual(code, 0); self.assertEqual(sent, []); self.assertIn("锁文件里 65 条漏洞", out); self.assertIn("不影响线上", out); self.assertNotIn("写好了", out); self.assertNotIn("现在合吗", out)
+        base = ("94", "--status", "needs-you", "--comment", "PR #42 在 2026-12-30 开工，12-31 写好了，见 a/b.py:42 和 c.sh:7-9。锁文件里 65 条漏洞，补丁都打上了。", "--ask", "现在合吗？会不会失败？", "--option", "先合 | 不影响线上", "--option", "先放着")
+        code, out, sent = self.ask(*base); self.assertNotEqual(code, 0); self.assertEqual(sent, []); self.assertIn("锁文件里 65 条漏洞", out); self.assertIn("不影响线上", out); self.assertNotIn("写好了", out); self.assertNotIn("？", out)
         one = ("--basis", "65 条漏洞 | osv_left.py 打出 0"); code, out, sent = self.ask(*base, *one); self.assertNotEqual(code, 0); self.assertEqual(sent, []); self.assertNotIn("锁文件里", out)
         code, out, sent = self.ask(*base, *one, "--basis=先合 | ci.yml:3", "--basis", "不影响线上 | ci.yml:9"); self.assertEqual(code, 0, out); self.assertEqual(sent, [["bot", "item", "set", *base]])
         kept = (loop.ROOT / "asks.jsonl").read_text()
         for x in ("osv_left.py 打出 0", "锁文件里 65 条漏洞"): self.assertIn(x, kept)
 
     def test_引错了不发_发了没记上账说清楚(self):
+        code, out, sent = self.ask("94", "--comment-file", "/没有"); self.assertNotEqual(code, 0); self.assertEqual(sent, []); self.assertIn("没有发", out)
         for basis in ("65 条 | a.py:3", "改 | a.py:3", "165 条 | 我数过", "165 条"):
             code, out, sent = self.ask("94", "--comment", "改了 165 条。", "--basis", basis); self.assertNotEqual(code, 0, basis); self.assertEqual(sent, [], basis); self.assertIn("没有发", out); self.assertIn("没依据：改了 165 条。", out)
         write(loop.ROOT, {"asks.jsonl": "坏的\n"}); self.addCleanup((loop.ROOT / "asks.jsonl").unlink); code, out, sent = self.ask("94", "--ask", "行吗？"); self.assertEqual((code, len(sent)), (0, 1), out); self.assertIn("别再发一遍", out)

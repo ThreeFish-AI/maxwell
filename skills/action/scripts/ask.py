@@ -15,13 +15,13 @@ ORCA = os.environ.get("ORCA_CLI_COMMAND") or "orca"
 SAID = ("--comment", "--ask", "--option")  # 主人看得到的字。各有一个 -file 写法，读文件或标准输入（-）
 UNIT = r"(?!\s*(?:[条个次处份件轮天分秒倍篇页人行题组项种步%％]|小时|美元|元|[KMG]?B\b|万|千|百))"
 # 这些里面的数字不是在报数：网址和路径，代码，日期和时间，编号，版本号，提交号，列表的序号
-NAMES = re.compile(rf"""(?x) https?://[^\s，。；、）)]+ | @?"[^"\n]*/[^"\n]*" | (?=[\w.~@-]*/)(?=[\w./~@-]*[A-Za-z])[A-Za-z0-9._~@/-]+ | `[^`\n]+`
+NAMES = re.compile(rf"""(?x) https?://[^\s，。；、）)]+ | [A-Za-z0-9_.~@/-]*\.[A-Za-z]\w*:\d+(?:-\d+)? | @?"[^"\n]*/[^"\n]*" | (?=[\w.~@-]*/)(?=[\w./~@-]*[A-Za-z])[A-Za-z0-9._~@/-]+ | `[^`\n]+`
     | \d{{4}}\s*[-/.年]\s*\d{{1,2}}(?:\s*[-/.月]\s*\d{{1,2}})?\s*[日号]? | (?<![\d.,])20[0-3]\d(?![\d.,]){UNIT} | (?<![\d.])(?:0[1-9]|1[0-2])[-/](?:0[1-9]|[12]\d|3[01])(?![\d-]){UNIT}
     | \d{{1,2}}\s*月(?:\s*\d{{1,2}}\s*[日号]?)? | \d{{1,2}}\s*[日号] | \d{{1,2}}[:：]\d{{2}}(?::\d{{2}})? | \d{{1,2}}\s*点(?=\s*(?:\d|半|钟|前|后|整|到|左右|[，。、；）)]|$))
     | \#\d+ | (?:(?<![A-Za-z])(?i:PR|Item|Issue)|事项)\s*\d+{UNIT} | 第\s*\d+(?:\s*[到、-]\s*\d+)*
     | \d+(?:\.\d+){{2,}} | \d+\.x | [A-Za-z][A-Za-z0-9_.-]*\d[\w.-]* | [A-Za-z]+\ \d+(?:\.\d+)+{UNIT} | (?<![0-9A-Za-z])(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{{7,40}}(?![0-9A-Za-z])
     | ^[\s*\#>-]*\d+[.、)）](?!\d) | [（(]\d+[)）]""")
-SURE = re.compile(r"\d|全部(?!通过」)|所有|没丢|没漏|一个不|从没|唯一|(?<!会)不会|(?<!额度)(?<!几点)(?<!不)清零|不剩|会失败|先合|不影响|没风险")
+SURE = re.compile(r"\d|全部(?!通过」)|所有|没丢|没漏|一个不|从没|唯一|(?<!会)不会|(?<!额度)(?<!几点)(?<!不)清零|不剩|(?<!不)会失败|先合|不影响|没风险")
 
 
 def apart(args):
@@ -37,8 +37,10 @@ def apart(args):
         if name == "--basis": basis.append(value)
         elif name == "--status": status = value
         else:
-            if name != kind and value == "-": fed = fed or sys.stdin.buffer.read(); value = fed.decode()
-            elif name != kind: value = pathlib.Path(value).read_text()
+            try:
+                if name != kind and value == "-": fed = fed or sys.stdin.buffer.read(); value = fed.decode()
+                elif name != kind: value = pathlib.Path(value).read_text()
+            except (OSError, ValueError) as e: raise SystemExit(f"{name} 读不出来：{e}。没有发。")
             said.append((kind, value))
     if status not in (None, "needs-you"): raise SystemExit(f"这里只发请主人拍板的，--status {status} 直接用 orca。没有发。")
     return passed + ["--status", "needs-you"] * (status is None), said, basis, fed

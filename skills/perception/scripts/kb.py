@@ -478,13 +478,12 @@ def located(tag):
 
 def lines(at, cache={}):
     """那个文件的一行行。GitHub 上的先看本机仓库有没有这个提交，没有再去网上取。没有的、按约定不打开的、取不到的抛 OSError。"""
+    names = [at, at := str(from_home(os.path.expanduser(at)).resolve())] if isinstance(at, str) else [at[2]]  # 换个目录，同名的是另一个文件
+    if any(map(locked, names)): raise OSError("按约定不打开")
     if at in cache: return cache[at]
-    if locked(at if isinstance(at, str) else at[2]): raise OSError("按约定不打开")
     if isinstance(at, str):
-        f = from_home(os.path.expanduser(at)).resolve()
-        if locked(str(f)): raise OSError("按约定不打开")
-        if not f.is_file(): raise OSError("没有这个文件")
-        text = f.read_text("utf-8", "replace")
+        if not os.path.isfile(at): raise OSError("没有这个文件")
+        text = pathlib.Path(at).read_text("utf-8", "replace")
     else:
         slug, ref, name = at
         if not re.fullmatch(r"[0-9a-fA-F]{40}", ref): raise OSError("没钉 40 位提交号，内容会变")
