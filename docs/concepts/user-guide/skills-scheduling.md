@@ -15,7 +15,7 @@ sidebar_position: 9
 | 定时 | 做什么 | 在哪跑 | 照哪份规矩 |
 |---|---|---|---|
 | 每日简报（工作日 09:00） | 采集、挑选、核对、登记，出当天的简报（每期存在 `data/brief/briefs/`） | 自己的一段固定对话 | [daily-brief](../../../skills/daily-brief/SKILL.md) |
-| 每周例行（周日 10:00） | 论文、记忆和规矩、公开仓库、安全告警、体检五件事 | 自己的一段固定对话 | [weekly.md](../../../skills/internalization/references/weekly.md) |
+| 每周例行（周日 10:00） | 论文、记忆和规矩、公开仓库、安全告警、体检、提效有没有用六件事 | 自己的一段固定对话 | [weekly.md](../../../skills/internalization/references/weekly.md) |
 | 任务巡检：收尾与推进（每 30 分钟） | 看停着的活，能收的收掉，没人接的接上 | 主聊天 | [patrol.md](../../../skills/action/references/patrol.md) |
 
 到 2026-12-29 为止，三条定时都出过东西：
