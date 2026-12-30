@@ -82,7 +82,7 @@ python3 skills/internalization/scripts/home.py restore <时间戳> <文件>
   8. 压缩包和旧备份；
   9. 家目录里另建的顶层目录和文件。
 
-恢复时按 README 的 [「搬到你的 Bot 上」](../../../README.md#搬到你的-bot-上) 走一遍，再放回自己备份的部分。第 1 步里「`MEMORY.md` 用 Orca 给你建的那份」是给照搬的人写的：换自己的电脑，仓库里的 `MEMORY.md` 和 `memory/` 要拷回来。
+恢复时按 [安装步骤](../user-guide/install.md) 走一遍，再放回自己备份的部分。第 1 步里「`MEMORY.md` 用 Orca 给你建的那份」是给照搬的人写的：换自己的电脑，仓库里的 `MEMORY.md` 和 `memory/` 要拷回来。
 
 这时同步脚本还没有记录，第一次推之前先拿一遍：
 

@@ -9,7 +9,7 @@
     "legend": {
       "mode": "hidden"
     },
-    "subtitle": "Orca 开会话、派活、定时、记事项；Claude Code 跑模型、加载技能、执行隔离",
+    "subtitle": "Orca 开会话、派活、定时、记事项；本地 Agent 跑模型、加载技能",
     "viewBox": [
       872,
       786
