@@ -706,7 +706,7 @@ export const Opening: React.FC<{
         >
           {prompt}
         </div>
-        <div style={{fontFamily: theme.mono, fontSize: 21, color: theme.model, marginTop: 24, opacity: assistantOpacity}}>assistant</div>
+        <div style={{fontFamily: theme.mono, fontSize: 21, color: theme.model, marginTop: 12, opacity: assistantOpacity}}>assistant</div>
       </Win>
       <div style={{position: 'absolute', left: OPEN.card.x, top: OPEN.card.y, width: 0, height: 0, ...cardIn}}>
         <CmdCard x={0} y={0} opacity={cardOpacity} glow={cardGlow} caret={caret} />

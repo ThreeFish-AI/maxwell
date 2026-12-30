@@ -27,6 +27,7 @@ import {
   Tag,
   Win,
 } from '../components/stage';
+import {ChapterRule} from '../components/ChapterRule';
 import {SubtitleRule} from '../components/SubtitleRule';
 import {theme} from '../design/theme';
 import {L, useL} from '../i18n';
@@ -79,7 +80,7 @@ const holdAt = (x: number, dir: number, reach: number): Pt => ({x: x + (70 + rea
 
 /** 被搬运的东西在这一帧的位置：框 → 手 → 跟着人形走 → 框。 */
 const carried = (f: number, tr: Trip, fx: number): Pt => {
-  const reach = tr.kind === 'cmd' ? 150 : 110;
+  const reach = tr.kind === 'cmd' ? 180 : 150;
   let p = lerp(tr.from, holdAt(tr.dir === 1 ? XL : XR, tr.dir, reach), e(f, tr.emit, Math.max(2, tr.go - tr.emit - 6)));
   if (f >= tr.go) {
     p = holdAt(fx, tr.dir, reach);
@@ -97,6 +98,7 @@ export const P1NoHands: React.FC<{scene: SceneRange}> = ({scene}) => {
   return (
     <AbsoluteFill>
       <SubtitleRule />
+      <ChapterRule scene={scene} />
       <Sequence {...w('p1-01', 'p1-03')} name="1-A">
         <Shot1A a={toShot(A, w('p1-01', 'p1-03').from)} />
       </Sequence>

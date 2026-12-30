@@ -3,6 +3,7 @@ import {AbsoluteFill, Sequence, useCurrentFrame} from 'remotion';
 import {toShot, useAnchors} from '../components/anchors';
 import type {Anchors} from '../components/anchors';
 import {along, alpha, CmdCard, e, FILES, Figure, lerp, OPEN, Opening, PROMPT, Tag} from '../components/stage';
+import {ChapterRule} from '../components/ChapterRule';
 import {SubtitleRule} from '../components/SubtitleRule';
 import {theme} from '../design/theme';
 import {useL} from '../i18n';
@@ -10,10 +11,11 @@ import {DUR, useDim, useDraw, useEnter, useImpulse, useProgress, usePushIn, useR
 import {beatWindow} from '../timing';
 import type {SceneRange} from '../types';
 
-const HAND_OFF = {x: 44, y: 26};
-const CARD_HAND = {x: OPEN.card.x + 170, y: OPEN.card.y + 26};
-const KEY_HAND = {x: 1750, y: 716};
-const RESULT_HAND = {x: 1500, y: 340};
+/** 手的四个落点：命令卡的右下角、终端左下方的起点、回车键的上沿（手指从上面按，胳膊从终端和键帽之间过去，不压键帽上的字）、终端里三行结果的下方。口播里这几个动作挨得很快（复制到回车不到 1.3 秒），所以只有两段：伸向命令卡，然后从回车键到结果。 */
+const CARD_HAND = {x: OPEN.card.x + 196, y: OPEN.card.y + 44};
+const KEY_STAGE = {x: 1355, y: 723};
+const KEY_HAND = {x: 1690, y: 636};
+const RESULT_HAND = {x: 1500, y: 470};
 /** 命令卡去程和结果回程的弧线（卡片中心走的路）。 */
 const FLY_OUT = 'M372 400Q850 150 1330 268';
 const FLY_BACK = 'M1430 340Q900 720 372 520';
@@ -24,6 +26,7 @@ export const P0EnterKey: React.FC<{scene: SceneRange}> = ({scene}) => {
   const A = useAnchors(scene);
   return (
     <AbsoluteFill>
+      <ChapterRule scene={scene} />
       <Sequence {...w('p0-01', 'p0-03')} name="0-A">
         <Shot0A a={toShot(A, w('p0-01', 'p0-03').from)} />
       </Sequence>
@@ -73,21 +76,18 @@ const Shot0A: React.FC<{a: Anchors}> = ({a}) => {
   const blink = (from: number) => frame >= tStop || Math.floor(Math.max(0, frame - from) / 15) % 2 === 0;
   const dots = frame >= tPrompt + 46 && frame < tGive - DUR.f6;
   const t2 = a.at('p0-02');
-  // 手伸出后一直跟着命令走，结果放回窗口、人形退到画边这两下才收回
-  const arm = e(frame, tCopy - 34, 10) * (1 - e(frame, tBackEnd + 10, 10)) * (1 - e(frame, t2, DUR.f5));
+  // 手只在这三下露出来：伸向命令卡、按回车、去接结果。命令卡和结果在路上飞的时候手是收着的，
+  // 胳膊不过聊天窗口和终端；两下之间手在看不见的时候挪到下一个起点
+  const hold = (from: number, to: number) => e(frame, from, 8) * (1 - e(frame, to, 8));
+  const arm = Math.max(hold(tCopy - 34, tCopy + 3), hold(tPaste - 6, tBack + 9)) * (1 - e(frame, t2, DUR.f5));
   const cardAway = frame >= tCopy + 4 && frame < tPaste + 2;
   const hand = (f: number) => {
     let p: {x: number; y: number} = OPEN.fig;
     p = lerp(p, CARD_HAND, e(f, tCopy - 34, 22));
-    if (f >= tCopy + 4) {
-      p = lerp(fp, HAND_OFF, 1);
-    }
-    p = lerp(p, KEY_HAND, e(f, tPaste + 4, Math.max(1, tEnter - tPaste - 8)));
-    p = lerp(p, RESULT_HAND, e(f, tEnter + 18, Math.max(1, tBack - tEnter - 18)));
-    if (f >= tBack + 6) {
-      p = lerp(bp, HAND_OFF, 1);
-    }
-    return lerp(p, OPEN.fig, e(f, tBackEnd + 10, 20));
+    p = lerp(p, KEY_STAGE, e(f, tCopy + 10, 2));
+    p = lerp(p, KEY_HAND, e(f, tPaste - 5, 10));
+    p = lerp(p, RESULT_HAND, e(f, tEnter + 8, Math.max(1, tBack - tEnter - 8)));
+    return p;
   };
 
   return (
@@ -181,7 +181,8 @@ const Shot0A: React.FC<{a: Anchors}> = ({a}) => {
         <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{position: 'absolute', left: 0, top: 0, overflow: 'visible'}}>
           <Figure x={OPEN.fig.x} y={OPEN.fig.y} hand={hand(frame)} arm={arm} />
         </svg>
-        <div style={{position: 'absolute', left: OPEN.fig.x, top: 588, opacity: e(frame, tCopy - 24, 10) * (1 - arm)}}>
+        {/* 「你」的名牌：结果贴回窗口以后才出 */}
+        <div style={{position: 'absolute', left: OPEN.fig.x, top: 588, opacity: e(frame, tBackEnd + 10, 10)}}>
           <Tag x={0} y={0} anchor="center" sans color={alpha(theme.text, 0.9)} size={30}>
             {t({zh: '你', en: 'you'})}
           </Tag>

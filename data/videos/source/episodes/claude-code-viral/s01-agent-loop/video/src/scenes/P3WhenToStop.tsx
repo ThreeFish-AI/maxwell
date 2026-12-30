@@ -18,6 +18,7 @@ import {
   Tag,
   type Box,
 } from '../components/stage';
+import {ChapterRule} from '../components/ChapterRule';
 import {SubtitleRule} from '../components/SubtitleRule';
 import {theme} from '../design/theme';
 import {L, useL} from '../i18n';
@@ -43,6 +44,7 @@ export const P3WhenToStop: React.FC<{scene: SceneRange}> = ({scene}) => {
   return (
     <AbsoluteFill>
       <SubtitleRule />
+      <ChapterRule scene={scene} />
       <Sequence {...w('p3-01', 'p3-04')} name="3-A">
         <Shot3A a={toShot(A, w('p3-01', 'p3-04').from)} />
       </Sequence>

@@ -27,6 +27,7 @@ import {
   type Box,
   type Msg,
 } from '../components/stage';
+import {ChapterRule} from '../components/ChapterRule';
 import {SubtitleRule} from '../components/SubtitleRule';
 import {theme} from '../design/theme';
 import {L, useL} from '../i18n';
@@ -41,6 +42,7 @@ export const P4Closing: React.FC<{scene: SceneRange}> = ({scene}) => {
   return (
     <AbsoluteFill>
       <SubtitleRule />
+      <ChapterRule scene={scene} />
       <Sequence {...w('p4-01', 'p4-02')} name="4-A">
         <Shot4A a={toShot(A, w('p4-01', 'p4-02').from)} />
       </Sequence>
@@ -150,7 +152,7 @@ const Shot4A: React.FC<{a: Anchors}> = ({a}) => {
 const GRAPH = {transform: 'scale(0.84)', transformOrigin: '640px 550px'};
 /** 保护环：贴着回路外框再往外一圈。 */
 const PROTECT: Box = {x: 64, y: 164, w: 1152, h: 772};
-const DIR: Box = {x: 1290, y: 664, w: 590, h: 196};
+const DIR: Box = {x: 1290, y: 680, w: 590, h: 196};
 
 const Shot4B: React.FC<{a: Anchors}> = ({a}) => {
   const frame = useCurrentFrame();
@@ -193,12 +195,12 @@ const Shot4B: React.FC<{a: Anchors}> = ({a}) => {
             <L zh="教学版" en="teaching version" />
           </Tag>
         </div>
-        <div style={{position: 'absolute', left: 1170, top: 744, opacity: tagTool.opacity}}>
+        <div style={{position: 'absolute', left: 122, top: 760, opacity: tagTool.opacity}}>
           <Tag x={0} y={0} framed sans size={26} color={theme.result}>
             <L zh="一个工具" en="one tool" />
           </Tag>
         </div>
-        <div style={{position: 'absolute', left: 1170, top: 804, opacity: tagNoPerm.opacity}}>
+        <div style={{position: 'absolute', left: 122, top: 820, opacity: tagNoPerm.opacity}}>
           <Tag x={0} y={0} framed sans size={26} color={theme.result}>
             <L zh="没有权限系统" en="no permission system" />
           </Tag>
@@ -214,7 +216,7 @@ const Shot4B: React.FC<{a: Anchors}> = ({a}) => {
           </Tag>
         </div>
       </div>
-      <div style={layer({opacity: review, transform: 'translate(1055px, 71px) scale(0.5)', transformOrigin: '0 0'})}>
+      <div style={layer({opacity: review, transform: 'translate(955px, 71px) scale(0.5)', transformOrigin: '0 0'})}>
         <ReviewCard glow={reviewGlow} />
       </div>
       <div style={layer(dir)}>
@@ -229,8 +231,8 @@ const Shot4B: React.FC<{a: Anchors}> = ({a}) => {
             <L zh="新建一个专门用来练手的目录" en="a fresh directory, just for practice" />
           </div>
         </Win>
-        <div style={{position: 'absolute', left: 18, top: -18}}>
-          <Tag x={0} y={0} framed sans size={26} color={theme.loop}>
+        <div style={{position: 'absolute', left: DIR.x + DIR.w - 18, top: DIR.y - 18}}>
+          <Tag x={0} y={0} anchor="right" framed sans size={26} color={theme.loop}>
             <L zh="临时目录" en="temporary directory" />
           </Tag>
         </div>

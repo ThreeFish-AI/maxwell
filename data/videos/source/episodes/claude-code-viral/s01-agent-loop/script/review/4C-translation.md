@@ -30,7 +30,7 @@
 
 | 中文叫法 | 英文译法 | 首现句 | 是否全片一致 | 备注 |
 |---|---|---|---|---|
-| 回车 / 按回车 | Enter / press Enter | p0-01 | 是（p0-01、p0-03、p4-01） | 英文标题用的也是 Pressing Enter，幕标题 The Enter Key 同词。v4 的 p0-01 里「回车」是听众自己按的那一下（you copy, paste, press Enter），是实指；p0-03、p4-01 的「按回车」才是附录 A 第 15 条的类比。 |
+| 回车 / 按回车 | Enter / press Enter | p0-01 | 是（p0-01、p0-03、p4-01） | 英文标题用的也是 Pressing Enter，幕标题 Enter Key 同词。v4 的 p0-01 里「回车」是听众自己按的那一下（you copy, paste, press Enter），是实指；p0-03、p4-01 的「按回车」才是附录 A 第 15 条的类比。 |
 | AI / AI 助手 | AI / an AI assistant | p0-01 | 是（英文 4 句：p0-01、p0-03、p1-01、p4-01） | 主稿 AI 是 3 句，英文多的一句是 p0-03：「它外面」的「它」点名成 the AI，所指接 p0-01 的 AI。 |
 | Agent | agent（小写） | p2-01 | 是（p2-01、p4-02） | 主稿写大写 Agent，英文按普通名词小写；要不要统一大小写由系列定。 |
 | 模型 | the model | p1-01 | 是（英文 18 句，主稿 17 句） | 首现和主稿同为 p1-01（v2 英文在 p0-03 早一句出现，v3 改回）。多的一句是 p3-09：「做完了」补出主语 the model is done。p2-07「替模型执行」是 for the model。 |

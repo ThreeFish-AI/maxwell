@@ -41,6 +41,7 @@ import {
   type Box,
   type Msg,
 } from '../components/stage';
+import {ChapterRule} from '../components/ChapterRule';
 import {SubtitleRule} from '../components/SubtitleRule';
 import {theme} from '../design/theme';
 import {L, useL} from '../i18n';
@@ -83,6 +84,7 @@ export const P2LoopSignals: React.FC<{scene: SceneRange}> = ({scene}) => {
   return (
     <AbsoluteFill>
       <SubtitleRule />
+      <ChapterRule scene={scene} />
       <Sequence {...w('p2-01', 'p2-02')} name="2-A">
         <Shot2A a={toShot(A, w('p2-01', 'p2-02').from)} />
       </Sequence>
@@ -283,7 +285,7 @@ const Shot2C: React.FC<{a: Anchors}> = ({a}) => {
         {none ? t({zh: '没有调用', en: 'no call'}) : yes ? t({zh: '有调用', en: 'call'}) : '?'}
       </Diamond>
       {back > 0 && back < 1 ? <Packet x={bp.x} y={bp.y} scale={0.8} /> : null}
-      {on && dp ? <Dot x={dp.x} y={dp.y} /> : null}
+      {on && dp && !(back > 0 && back < 1) ? <Dot x={dp.x} y={dp.y} /> : null}
       <div style={layer(cardA)}>
         <AnswerCard b={CARD1} kind="tool" blockGlow={blockGlow} />
       </div>
@@ -443,7 +445,7 @@ const Shot2E: React.FC<{a: Anchors}> = ({a}) => {
         {yes ? <L zh="有调用" en="call" /> : '?'}
       </Diamond>
       {back > 0 && back < 1 ? <Packet x={bp.x} y={bp.y} scale={0.8} /> : null}
-      {on && dp ? <Dot x={dp.x} y={dp.y} /> : null}
+      {on && dp && !(back > 0 && back < 1) ? <Dot x={dp.x} y={dp.y} /> : null}
       {/* 第一张回答卡：升起来，走完第一轮缩到画边右上留着 */}
       <div style={layer({transform: `translate(${160 * shrink}px, ${-100 * shrink}px) scale(${1 - 0.5 * shrink})`, transformOrigin: `${CARD1_C.x}px ${CARD1_C.y}px`})}>
         <div style={layer(cardA)}>
@@ -519,13 +521,14 @@ const Shot2F: React.FC<{a: Anchors}> = ({a}) => {
           <AnswerCard b={CARD1} kind="plain" typed={typed} opacity={0.45 + 0.55 * ((dim - 0.3) / 0.7)} marker={frame >= tNone ? 'end_turn' : null} markerGlow={noneGlow} />
         </div>
       </div>
-      <div style={{position: 'absolute', left: 1256, top: 154, opacity: cardB.opacity}}>
-        <Tag x={0} y={0} framed color={theme.model} sans size={24}>
-          <L zh="第二轮" en="turn 2" />
-        </Tag>
-      </div>
       <div style={{position: 'absolute', inset: 0, opacity: dim}}>
         <Signals styles={[{}, {}]} glows={[0, Math.max(sig2, noGlow)]} />
+        {/* 第二轮的名牌骑在第二张回答卡的上沿、「没有调用」信号牌的右边 */}
+        <div style={{position: 'absolute', left: CARD1.x + 140, top: CARD1.y - 20, opacity: cardB.opacity}}>
+          <Tag x={0} y={0} framed color={theme.model} sans size={24}>
+            <L zh="第二轮" en="turn 2" />
+          </Tag>
+        </div>
       </div>
     </AbsoluteFill>
   );

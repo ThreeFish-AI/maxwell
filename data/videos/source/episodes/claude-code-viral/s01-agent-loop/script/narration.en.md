@@ -2,7 +2,7 @@
 
 > Format: `- [sentence id] spoken text`, one sentence per line. Ids, order, and act membership match `narration.md` one to one; that file is the single source of truth. `>` lines are stage notes and are not voiced.
 
-## P0 The Enter Key
+## P0 Enter Key
 
 > Frame: close-up. A command scrolls into a chat window and the cursor stops at the end of the line. An Enter key sits under a terminal. A figure reaches out and carries the command into the terminal: copy, paste, press Enter, then the output goes back into the window, one round trip. At p0-03 a golden loop lights up from off-screen.
 
