@@ -26,7 +26,7 @@
 工作分支要包含契约记的基线提交。达标只认提交了的内容。验收命令里点名的文件总是护上，--open 写到这个文件本身才放开。
 验收命令里不写注释，要写就放进脚本。
 """
-import argparse, contextlib, datetime as dt, fcntl, fnmatch, functools, glob, hashlib, json, os, pathlib, posixpath, re, shlex, signal, subprocess, sys, tempfile
+import argparse, contextlib, datetime as dt, fcntl, fnmatch, glob, hashlib, json, os, pathlib, posixpath, re, shlex, signal, subprocess, sys, tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "influence/scripts"))
 sys.dont_write_bytecode = True
@@ -479,13 +479,18 @@ def fine(pattern):
 
 def meets(a, b):
     """两条通配会不会对上同一个文件。方括号里的当成随便一个字，拿不准算会。"""
-    @functools.cache
-    def go(x, y):
+    a, b = (re.sub(r"\[[^\]]+\]", "?", p.lower()) for p in (a, b)); seen = set()
+    todo = [(a, b), ("/" + a, b), (a, "/" + b)]  # 跟 match 一样，路径前面添一条斜杠对得上的也算
+    while todo:
+        x, y = todo.pop()
+        if (x, y) in seen: continue
+        seen.add((x, y))
         if y[:1] == "*": x, y = y, x
-        if x[:1] == "*": return go(x[1:], y) or bool(y) and go(x, y[1:])
-        return (x[0] == y[0] or "?" in x[0] + y[0]) and go(x[1:], y[1:]) if x and y else x == y
-    a, b = (re.sub(r"\[[^\]]+\]", "?", p.lower()) for p in (a, b))
-    return any(go(x, y) for x, y in ((a, b), ("/" + a, b), (a, "/" + b)))  # 跟 match 一样，路径前面添一条斜杠对得上的也算
+        if x[:1] == "*": todo += [(x[1:], y), *[(x, y[1:])] * bool(y)]
+        elif not (x and y):
+            if x == y: return True
+        elif x[0] == y[0] or "?" in x[0] + y[0]: todo.append((x[1:], y[1:]))
+    return False
 
 
 def theirs(path, tests, kept):
