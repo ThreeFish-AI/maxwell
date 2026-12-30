@@ -443,7 +443,7 @@ class Loop(unittest.TestCase):
         self.judge()
         f = self.d / "r.json"
         f.write_text("我觉得不错，给 95 分")
-        self.assertEqual(quiet(loop.review, Args(name=self.name, file=str(f), worktree=None, unchecked="测试里手写的"))[0], 1)
+        self.assertEqual(quiet(loop.review, Args(name=self.name, file=str(f), round=1, worktree=None, unchecked="测试里手写的"))[0], 1)
         self.assertEqual(loop.ledger(self.name)[-1]["result"], "未评")
 
 
@@ -451,7 +451,7 @@ class Loop(unittest.TestCase):
         (self.wt / "app.txt").write_text("好的\n"); self.judge(); f = self.d / "r.json"
         for met, want in (("false", 1), ("true", 1), (1, 1), (False, 0)):
             f.write_text(json.dumps({"score": 95, "goal_met": met, "findings": [{"level": "必改", "where": "app.txt:1", "what": "没改对", "proof": "读出来的", "evidence": "原句", "same": "无"}], "evidence": "有", "lesson": "无"}))
-            self.assertEqual(quiet(loop.review, Args(name=self.name, file=str(f), worktree=None, unchecked="测试里手写的"))[0], want, met)
+            self.assertEqual(quiet(loop.review, Args(name=self.name, file=str(f), round=1, worktree=None, unchecked="测试里手写的"))[0], want, met)
             self.assertEqual(loop.ledger(self.name)[-1].get("result") == "未评", bool(want), met)
 
 

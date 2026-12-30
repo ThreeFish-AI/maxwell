@@ -68,11 +68,12 @@ class Task(Plain):
         self.digest = out.split("契约指纹 ")[1][:12]
         return out
 
-    def judge(self, wt=None, digest=None, name=None):
-        return quiet(loop.judge, types.SimpleNamespace(name=name or self.name, worktree=str(wt or self.wt), digest=digest or self.digest, timeout=120))
+    def judge(self, wt=None, digest=None, name=None, timeout=120):
+        return quiet(loop.judge, types.SimpleNamespace(name=name or self.name, worktree=str(wt or self.wt), digest=self.digest if digest is None else digest, timeout=timeout))
 
-    def review(self, score=90, met=True, findings=(), **how):
-        f = self.d / "review.json"; f.write_text(json.dumps({"score": score, "goal_met": met, "findings": list(findings), "evidence": "有", "lesson": "无"}))
+    def review(self, score=90, met=True, findings=(), n=None, **how):
+        """记第 n 轮的评审，不写就是刚判过的那轮。"""
+        f = self.d / f"review-{sum(r['kind'] == 'judge' for r in self.rows()) if n is None else n}.json"; f.write_text(json.dumps({"score": score, "goal_met": met, "findings": list(findings), "evidence": "有", "lesson": "无"}))
         return quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(f), **(how or {"worktree": None, "unchecked": "测试里手写的"})))
 
     def found(self, level="必改"):
@@ -153,10 +154,10 @@ class Seal(TestCase):
         f.write_bytes(was); f.write_text("".join(was.decode().splitlines(True)[1:])); self.stops("旧行被删")
 
     def test_评审里带特殊换行符照样读得出(self):
-        self.new(); self.judge(); f = self.d / "review.json"
+        self.new(); self.judge(); self.judged("好的\n"); f = self.d / "review-1.json"
         f.write_text(json.dumps({"score": 90, "goal_met": True, "findings": [], "evidence": "原句\u2028下一段\u2029再下\x85完", "lesson": "无"}, ensure_ascii=False))
         quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(f), worktree=None, unchecked="测试里手写的"))
-        self.assertEqual(self.next()[0], 0); self.cost(); self.assertEqual([r["kind"] for r in self.rows()], ["baseline", "review", "cost"])
+        self.assertEqual(self.next()[0], 0); self.cost(); self.assertEqual([r["kind"] for r in self.rows()], ["baseline", "judge", "review", "cost"])
 
     def test_隔离记录也认得出(self):
         self.new(); self.fence(); f = loop.FENCES; was = f.read_bytes()
@@ -235,11 +236,11 @@ class Verdict(TestCase):
         self.judged("好的，改过\n"); self.assertIn("达标", self.next()[1])
 
     def test_模型不对_交的是旧文件_都记未评(self):
-        self.new(); logs = self.d / ".claude/projects" / re.sub(r"[^A-Za-z0-9]", "-", str(self.wt.resolve()))
+        self.new(); self.judge(); self.judged("好的\n"); logs = self.d / ".claude/projects" / re.sub(r"[^A-Za-z0-9]", "-", str(self.wt.resolve()))
         def talk(name, model, minutes):
             """一段评审会话，minutes 分钟以后开的（负的是以前）。"""
             at = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=minutes)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-            says = {"user": {"content": "照 reviewer.md 的评法评，写到 review.json"}, "assistant": {"model": model}}
+            says = {"user": {"content": "照 reviewer.md 的评法评，写到 review-1.json"}, "assistant": {"model": model}}
             write(logs, {f"{name}.jsonl": "".join(json.dumps({"type": k, "timestamp": at, "message": m}) + "\n" for k, m in says.items())})
         def told():
             """现在交一份，账本里怎么记的。"""
@@ -257,9 +258,9 @@ class Verdict(TestCase):
 
     def test_reviews把全部账本汇总(self):
         with unittest.mock.patch.object(loop, "ROOT", self.d / "loops"):  # 别的用例的账本不掺进来
-            self.new(); self.review(findings=[self.found("必改" if i % 2 else "可不改") for i in range(10)]); self.review()
-            self.mark("1 修了", "2 修了", "3 修了", "4 判错了：看漏了", "5 判错了：看漏了", "6 不重要：没人用", round=0)
-            loop.note(self.name, kind="review", round=0, result="已评", score=90, met=True)  # 老评审没有逐条意见，不算
+            self.new(); self.judge(); self.judged("好的\n"); self.review(findings=[self.found("必改" if i % 2 else "可不改") for i in range(10)]); self.review()
+            self.mark("1 修了", "2 修了", "3 修了", "4 判错了：看漏了", "5 判错了：看漏了", "6 不重要：没人用")
+            loop.note(self.name, kind="review", round=1, result="已评", score=90, met=True)  # 老评审没有逐条意见，不算
             shutil.copytree(loop.ROOT / self.name, loop.ROOT / "again")
             self.assertIn("评审 4 轮，意见 20 条：修了 6，判错了 4，不重要 2，没标 8（其中必改 4）", quiet(loop.tally, None)[1])
 
