@@ -355,7 +355,7 @@ export const Win: React.FC<{
       ))}
       <span style={{marginLeft: 12, fontFamily: theme.mono, fontSize: 22, color: theme.dim}}>{title}</span>
     </div>
-    <div style={{position: 'absolute', left: 0, right: 0, top: 56, bottom: 0, padding: pad, fontFamily: theme.mono, fontSize, lineHeight: 1.45}}>
+    <div style={{position: 'absolute', left: 0, right: 0, top: 56, bottom: 0, padding: pad, fontFamily: theme.mono, fontSize, lineHeight: 1.45, color: theme.text}}>
       {children}
     </div>
   </div>

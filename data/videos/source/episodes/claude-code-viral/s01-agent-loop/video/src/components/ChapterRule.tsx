@@ -35,7 +35,7 @@ export const ChapterRule: React.FC<{scene: SceneRange}> = ({scene}) => {
   const css = [
     `${FILL} { top: auto !important; bottom: 0 !important; height: ${h}px !important; }`,
     // 裁切层里的深色章节名：细线盖不到字的时候藏起来，免得露出字母的下伸部分
-    `${FILL} > div:last-child { color: ${h > LINE_H ? theme.bg : 'transparent'} !important; }`,
+    `${FILL} > div:last-child { top: auto !important; bottom: 0 !important; color: ${h > LINE_H ? theme.bg : 'transparent'} !important; }`,
   ].join('\n');
   return <style>{css}</style>;
 };

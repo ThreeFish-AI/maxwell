@@ -240,7 +240,7 @@ const Shot2C: React.FC<{a: Anchors}> = ({a}) => {
   const cardB = useEnter('rise', {at: tNoCall - 22, springPreset: 'settle', dist: 70});
   const leg4 = useProgress(tNoCall + 6, 22, 'decelerate');
   const noGlow = useImpulse({at: tNoCall + 16, dur: DUR.f6});
-  const leg5 = useProgress(tExit - 20, 24, 'decelerate');
+  const leg5 = useProgress(Math.max(tExit - 20, tNoCall + 19), 24, 'decelerate');
   const exitGlow = useImpulse({at: tExit, dur: DUR.f6});
 
   const {p: dp, on} = dotOn([

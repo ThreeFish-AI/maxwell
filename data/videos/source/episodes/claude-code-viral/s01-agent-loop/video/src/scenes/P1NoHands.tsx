@@ -185,7 +185,7 @@ const Shot1A: React.FC<{a: Anchors}> = ({a}) => {
           x={0}
           y={0}
           glow={cardGlow}
-          accent={cardIsText ? theme.panelBorder : theme.result}
+          accent={cardIsText ? theme.dim : theme.result}
           label={<L zh={cardIsText ? '只是文字' : '一条正确的命令'} en={cardIsText ? 'only text' : 'a correct command'} />}
         />
       </div>
