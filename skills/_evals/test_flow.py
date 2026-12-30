@@ -50,14 +50,43 @@ class Tests(TestCase):
     """一、验收由 worker 写成仓库里的测试。"""
     FILES = {**Task.FILES, ".gitignore": "deps/\n", "tests/old.sh": "true\n", "run.sh": "true\n", "gone.txt": "要删的\n", "old name.txt": "要改名的\n", "thing": "文件变目录\n", "web/a.txt": "子工程\n"}
 
+    def prove(self, limit=20, **more):
+        """只查清单、干净目录、旧代码那三样，契约里的几项临时换掉：(哪几样不对, 打出来的话)。"""
+        got, out = quiet(lambda: self.at(lambda wt, c, base, head: loop.proven(wt, {**c, **more}, base, head, self.d, limit))); return got or [], out
+
     def test_清单1_缺哪条点名_12不算1(self):
-        self.assertIn("3. 输入 3 | 结果 3", self.owned(3)); flaws = lambda: self.at(lambda wt, c, base, head: loop.proven(wt, c, base, head, self.d, 20))
+        self.assertIn("3. 输入 3 | 结果 3", self.owned(3)); flaws = lambda: self.prove()[0]
         self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\n# 清单 2\n" + FIXED}); self.judges(1, "清单第 3 条没有测试"); self.assertIn("清单第 3 条没有测试", self.next()[1])
         self.put({"tests/new.sh": "# 清单 12\n# 清单2\ntest_清单_3() { :; }\n" + FIXED}); self.assertRegex("".join(flaws()), "^清单第 1 条没有测试")
         self.put({"tests/new.sh": "# 清单 12，清单 1\n# 清单2\ntest_清单_3() { :; }\n" + FIXED}); self.assertEqual(flaws(), [])
 
     def test_清单2_新测试在旧代码上也绿(self):
         self.owned(); self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\ntrue\n"}); self.judges(1, "新测试在旧代码上也是绿的，没测到要改的东西"); self.assertFalse(self.rows()[-1].get("red"))
+
+    def test_清单2_旧代码上命令找不到_不算红过(self):
+        """红要由新测试自己报出来。入口、要调的命令旧代码里没有的，新测试一行没跑。"""
+        self.owned(check="bash tools/accept.sh"); (self.wt / "run.sh").chmod(0o755); self.put({"need.py": "print('{}')\n", "tools/accept.sh": "bash tests/new.sh\n", "tests/new.sh": "# 清单 1\ntrue\n"})
+        self.judges(1, "没跑起来", "退出码 127", "--tests", "red.log"); self.assertFalse(self.rows()[-1].get("red"))
+        write(self.d / "checks", {"x.py": f"import json, subprocess\njson.loads(subprocess.run([{sys.executable!r}, 'need.py'], capture_output=True, text=True).stdout)\n"}); far = f"{self.d}/checks/x.py"
+        for check, *said in (("./run.sh", "没跑起来", "退出码 126", "自己接住"), (f"{sys.executable} {far}", "没跑起来", "x.py", "JSONDecodeError")):  # 仓库外的脚本在旧代码上自己崩了，也没测着
+            with self.subTest(check):
+                got, _ = self.prove(check=check, outside={far: ""}); self.assertEqual(len(got), 1)
+                for x in said: self.assertIn(x, got[0])
+        got, out = self.prove(check="echo 前面的; ./run.sh || { echo 新命令没过; exit 1; }"); self.assertEqual(got, []); self.assertIn("新命令没过\n", out); self.assertIn("退出码 1", out)  # 自己接住的算，红在哪打到屏幕上
+
+    HAS = "[ -e need.txt ]"  # 改完才有的文件
+
+    def test_清单2_旧代码上到点被掐_不算红过(self):
+        self.owned(); self.put({"need.txt": "", "tests/new.sh": "# 清单 1\n"})
+        got, _ = self.prove(2, check=f"{self.HAS} || sleep 60"); self.assertEqual(len(got), 1); self.assertRegex(got[0], "没跑起来（超过 2 秒.*自己设时限")
+        self.assertEqual(self.prove(check=f"{self.HAS} || exit 124")[0], [])  # 测试自己设时限退出的，是它报的没过
+        got, _ = self.prove(2, check=self.HAS, setup="sleep 60"); self.assertEqual(len(got), 1); self.assertRegex(got[0], "干净目录跑不起来（超过 2 秒")
+
+    def test_清单2_旧代码上准备命令没跑成_不算红过(self):
+        self.owned(); self.put({"need.txt": "", "tests/new.sh": "# 清单 1\n"})
+        for more, said in ((self.HAS, "退出码 1"), (f"{self.HAS} || sleep 60", "超过 2 秒")):
+            got, _ = self.prove(2, check=self.HAS, setup=more); self.assertEqual(len(got), 1); self.assertRegex(got[0], f"没跑起来（准备命令{said}.*recheck --setup")
+        self.assertEqual(self.prove(check=f"[ ! -e ro ] || exit 0; mkdir ro; touch ro/x; chmod 555 ro; {self.HAS}")[0], [])  # 上一遍留下的只读目录清得掉，不混进这一遍
 
     def test_清单3_新绿旧红算过_不用另判基线(self):
         """这一条从命令行走，新加的参数都带上。"""
@@ -88,12 +117,12 @@ class Tests(TestCase):
         self.addCleanup(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT, signal.default_int_handler))  # 放后台跑的，shell 会让它忽略 Ctrl-C
         self.owned(); self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\n[ -e deps/here ] && exit 0\n" + hangs})  # 工作区里马上过，干净目录里睡着
         def one(cmd, limit):
-            with loop.clean(self.wt, "HEAD") as d: self.assertEqual(trees(), was + 1); return loop.attempt(cmd, d, limit)[0]
+            with loop.clean(self.wt, "HEAD") as d: self.assertEqual(trees(), was + 1); return loop.attempt(cmd, d, limit)[:2]
         def send(sig):
             while not (mark.exists() and mark.read_text().strip()): time.sleep(0.02)
             os.kill(os.getpid(), sig)
-        ways = {"正常": lambda: self.assertEqual(one("mkdir -p ro/in; touch ro/in/x; chmod 555 ro/in ro", 20), 0),  # 只读目录也要删得掉
-                "超时": lambda: self.assertEqual(one(hangs, 2), 124), signal.SIGTERM: lambda: one(hangs, 60), signal.SIGINT: self.judge}
+        ways = {"正常": lambda: self.assertEqual(one("mkdir -p ro/in; touch ro/in/x; chmod 555 ro/in ro", 20), (0, "退出码 0")),  # 只读目录也要删得掉
+                "超时": lambda: self.assertEqual(one(hangs, 2), (None, "超过 2 秒，停掉了")), signal.SIGTERM: lambda: one(hangs, 60), signal.SIGINT: self.judge}
         with unittest.mock.patch.object(tempfile, "tempdir", str(self.d / "tmp")), unittest.mock.patch.dict(os.environ, {"MARK": str(mark)}):
             for how, go in ways.items():
                 with self.subTest(how):
@@ -120,16 +149,47 @@ class Tests(TestCase):
             rows = [json.loads(x) for x in (d / "ledger.jsonl").read_bytes().split(b"\n")[:self.THEN[n][0]]]
             with self.subTest(n): self.assertEqual("：".join(loop.decide(json.loads((d / "contract.json").read_text()), rows, dt.datetime(2026, 12, 31))), self.THEN[n][1])
 
-    def test_写错的不立_放开的能写_别的照旧护(self):
+    def test_写错的不立(self):
         case = ["空的 | 报错"]
-        for more, said in (({"case": [" "]}, "--case"), ({"case": ["只有一半"]}, "--case"), ({"case": ["空的 | "]}, "--case"), ({"tests": ["tests/*"]}, "--case"), ({"case": case, "tests": ["/tmp/x"]}, "--tests"), ({"case": case, "tests": ["../x"]}, "--tests"), ({"case": case, "tests": ["."]}, "--tests"), ({"case": case, "setup": "true"}, "--tests")):
+        for more, said in (({"case": [" "]}, "--case"), ({"case": ["只有一半"]}, "--case"), ({"case": ["空的 | "]}, "--case"), ({"tests": ["tests/*"]}, "--case"), ({"case": case, "tests": ["/tmp/x"]}, "--tests"), ({"case": case, "tests": ["../x"]}, "--tests"), ({"case": case, "tests": ["."]}, "--tests"), ({"case": case, "setup": "true"}, "--tests"),
+                           ({"case": case, "tests": ["tests/*", "tests/conftest.py"]}, "recheck --allow")):
             self.stops(lambda: self.new(**more), said); self.assertFalse(loop.folder(self.name).exists(), more)
         self.assertTrue(loop.theirs("app/[id]/a.test.ts", ["app/[id]/a.test.ts"], []))  # 文件名里真有方括号的，原样写就认
-        name = self.name; self.name += "s"; self.owned(check="(cd web && bash tests/new.sh)", tests=["web/tests/new*"])  # 测试还没写，也算点了名，不用再给 web 表态
-        self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\n" + FIXED}); moved = lambda: self.at(lambda wt, c, base, _: loop.touched(wt, c, base, base))
-        for n, (tests, protect) in enumerate(((["tests/new*"], ["tests"]), (["tests/**"], ["tests/old.sh"]))):  # 护整个目录、只放开新的；放开整个目录、只护点名的那个
-            self.name = f"{name}{n}"; self.owned(tests=tests, protect=protect); self.stops(lambda: self.recheck(setup="echo 'x"), "引号"); self.assertEqual(moved(), [])
-            self.put(dict.fromkeys(bad := ["tests/newer/conftest.py", "tests/old.sh"], "exit 0\n")); self.assertEqual(moved(), bad); sh(self.wt, "git", "reset", "-q", "--hard", "HEAD~1")
+        self.owned(check="(cd web && bash tests/new.sh)", tests=["web/tests/new*"]); self.stops(lambda: self.recheck(setup="echo 'x"), "引号")  # 测试还没写，也算点了名，不用再给 web 表态
+
+
+class Walls(TestCase):
+    """--protect 护着的和 --tests 放开的撞上了，写得更细的算，打印的跟判的一样。"""
+    FILES = {**Task.FILES, "tests/old.sh": "true\n", "tests/golden/a.txt": "42\n", "tests/b.snap": "旧的\n", "tests/unit/c.snap": "旧的\n", "app/[id]/a.ts": "旧的\n"}
+
+    def walls(self, tests, protect):
+        """立一份契约，回打印的「不能改」里的每一项。"""
+        return self.owned(tests=tests, protect=protect).split("动了这一轮作废：")[1].split("\n")[0].split("、")
+
+    def test_护标准答案_别的归worker(self):
+        for n, protect in enumerate(("tests/golden", "tests/golden/*")):
+            with self.subTest(protect):
+                self.name += str(n); self.assertIn(protect, self.walls(["tests/**"], [protect]))
+                self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\n" + FIXED}); self.judges(0); self.put({"tests/golden/a.txt": "43\n"}); self.judges(3, "作废", "不能动的文件：tests/golden/a.txt。"); sh(self.wt, "git", "reset", "-q", "--hard", "main")
+
+    def test_写得更细的算(self):
+        """每行：放开的, 护着的, 动了作废的, 能动的, 打印的清单里那一项。"""
+        for n, (tests, protect, bad, free, said) in enumerate((
+                (["tests/new.sh"], ["tests/"], ["tests/golden/a.txt", "tests/newer.sh", "tests/old.sh"], ["tests/new.sh"], "tests/（归你写的 tests/new.sh 除外）"),
+                (["tests/new*"], ["tests"], ["tests/newer/conftest.py", "tests/old.sh"], ["tests/New.sh", "tests/newer/x.sh"], "tests（归你写的 tests/new* 除外）"),
+                (["tests/**"], ["tests/old.sh"], ["tests/old.sh"], ["tests/new.sh"], "tests/old.sh"),
+                (["tests/*", "tests/golden/new*"], ["Tests/Golden"], ["tests/golden/a.txt", "tests/golden/b.txt"], ["tests/golden/new.txt", "tests/new.sh"], "Tests/Golden（归你写的 tests/golden/new* 除外）"),
+                (["**/*.sh"], ["tests/golden"], ["tests/golden/new.sh"], ["tests/new.sh"], "tests/golden"),
+                (["tests/new.sh", "tests/*.txt"], ["tests/*.snap", "tests/golden"], ["tests/b.snap", "tests/golden/a.txt"], ["tests/new.sh", "tests/x.txt"], "tests/*.snap"),  # 碰不到一起的不拦
+                (["tests/b*"], ["tests/[ab].snap"], ["tests/b.snap"], ["tests/b.sh"], "tests/[ab].snap"),
+                (["app/*"], ["app/[id]"], ["app/[id]/a.ts", "app/[id]/b.ts"], ["app/b.ts", "app/i/c.ts"], "app/[id]"), (["app/[id]/b.ts"], ["app"], ["app/[id]/a.ts", "app/b.ts"], ["app/[id]/b.ts"], "app（归你写的 app/[id]/b.ts 除外）"))):  # 名字里真有方括号的
+            with self.subTest(tests=tests, protect=protect):
+                self.name += str(n); self.assertIn(said, self.walls(tests, protect)); self.put(dict.fromkeys(bad + free, "exit 0\n"))
+                self.assertEqual(self.at(lambda wt, c, base, _: loop.touched(wt, c, base, base)), bad); sh(self.wt, "git", "reset", "-q", "--hard", "main")
+
+    def test_分不出听谁的_不立(self):
+        for t, p in (("tests/*", "tests/*.snap"), ("tests/*", "tests/"), ("tests/*", "tests"), ("tests/old.sh", "tests/old.sh"), ("tests/*", "**/*.snap"), ("tests/unit/*", "tests/**/*.snap"), ("tests/unit", "tests/*.snap"), ("Tests/b*", "tests/[ab]*.snap"), ("app.?xt", "**/*.txt")):
+            with self.subTest(tests=t, protect=p): self.stops(lambda: self.owned(tests=[t], protect=[p]), "分不出听谁的", t, p); self.assertFalse(loop.folder(self.name).exists())
 
 
 class Rounds(TestCase):
@@ -268,9 +328,20 @@ class Cite(TestCase):
         self.assertEqual(code, 0, out); self.assertIn(self.link("L2"), out)
         (self.wt / ".temp/quotes.md").unlink(); code, out = self.cite(changed="main"); self.assertEqual(code, 1, out); self.assertNotIn("没有.py", out)  # 没写交活单，不拿家里留着的那份
 
+    def test_清单16_git没跑成就停_不当成没有新链接(self):
+        go = lambda base="main": self.stops(lambda: self.cite(changed=base, file=None), "没跑成", said); self.put({"docs/a.md": "旧的 [app.py:3]，新加的 [app.py:2]。\n"}); real = subprocess.run
+        for name in ("diff", "ls-files"):
+            said = f"fatal: {name} 坏了"
+            with self.subTest(name), unittest.mock.patch.object(subprocess, "run", lambda cmd, *a, **k: subprocess.CompletedProcess(cmd, 128, b"", said.encode()) if name in cmd else real(cmd, *a, **k)): go()
+        sh(self.repo, "git", "config", "uploadpack.allowFilter", "true"); part = self.d / "part"; sh(self.d, "git", "clone", "-q", "--filter=blob:none", "-b", "work", f"file://{self.repo}", str(part))
+        with contextlib.chdir(part), self.subTest("省略内容的克隆"): said = "promisor remote"; go("origin/main")
+        write(self.wt, {".gitattributes": "*.md filter=bad\n"}); sh(self.wt, "git", "config", "filter.bad.clean", "false"); sh(self.wt, "git", "config", "filter.bad.required", "true"); (self.wt / "docs/a.md").write_text("又改了 [app.py:2]。\n")
+        with self.subTest("过滤器坏了"): said = "clean filter 'bad' failed"; go()
+
 
 class Asks(TestCase):
     """七、请主人拍板，没写依据就发不出去。"""
+    script = mod("action/scripts/ask.py")
 
     def ask(self, *args):
         """回 (退出码, 打出来的话, orca 收到的每次调用)。"""
@@ -284,6 +355,22 @@ class Asks(TestCase):
         code, out, sent = self.ask(*base, *one, "--basis=先合 | ci.yml:3", "--basis", "不影响线上 | ci.yml:9"); self.assertEqual(code, 0, out); self.assertEqual(sent, [["bot", "item", "set", *base]])
         kept = (loop.ROOT / "asks.jsonl").read_text()
         for x in ("osv_left.py 打出 0", "锁文件里 65 条漏洞"): self.assertIn(x, kept)
+
+    # 编号、网址、代码后面紧跟着中文的，量出来的小数，光一个数字加括号或反引号的，都是在报数
+    COUNTS = """claude-opus-5评审全部通过没漏 | v2版本所有用户都不会受影响 | 见 https://x.com/a全部通过 | a/b.py:42全部过了 | docs/a.md没漏 | precision 0.95 | Recall 97.5，比上次高 | 改了 `12` 个文件 | 打出 `65 passed` | 跑完 `696 项` | 失败（5） | 失败 (5) | 发现bug3个 | PR3个都绿 | loop.py:5处没改
+        | 3次/day | 限速 5/min | 50ms/次 | 3.5GB/s | 跑出来是 "9/10 过了" | 10/12 通过 | 2048.5 MB | 2000 多条 | 2000 tests | 2026 年 5 个项目 | 2026年10/12 过了 | 12 月 5 个 PR | 7 个包 | PR 3 个都绿 | 30/44 过了 | 大约 10 美元 | 10-15 条 | 漏洞清零 | 一条不剩 | 不会断 | 全部通过了 | 先合 | 2,781 项 | 97% | 涨了 2 倍 | 3 点建议"""
+    NAMED = """PR #42 在 12-30 写好了。 | 事项 94 下午 3 点前定 | 用 Opus 5.6 来跑 | Claude Sonnet 5.6评的 | 固定在 Ubuntu 24.04 | 升到 0.6.28 吗 | - 0.6.28 的配置 | **1. 旧库备份**。 | 2. 自动检查 | （1）先备份，（2）再切换 | 第 3 步先做 | 第 3 到 5 步 | 2026-12-31 18:00 停 | 2026 年 12 月 31 日，2026/12/31，2026.12.31，2026-12 | 12 月 31 日 | 2000 年以前的 | `check.py 1 2 3` | 周额度清零后再做
+        | 看 docs/a/2026.md | 看 `040-routine.md` 和 01-a/b.md | 公司 2027 产品规划 | 会不会丢？ | 头 `27f9603` 合进去，CI 运行 52811474899 | 合并PR 42吗 | 「全部通过」那格 | Next.js 16.4.1→16.5.3 | 见 https://x.com/a/2026?b=3#L5，再说 | @"/a b/第 2 批 19 篇.md" | 在 "/Users/x/Application Support/3b7/a.md" | glm-5.4上 | loop.py:42-50、a/b.py:7"""
+
+    def test_清单17_哪些算报数(self):
+        for want, text in ((True, self.COUNTS), (False, self.NAMED)):
+            for x in map(str.strip, text.split("|")):
+                with self.subTest(x): self.assertEqual(bool(self.script.claims(x)), want)
+        code, out, sent = self.ask("94", "--comment", "claude-opus-5评审全部通过没漏，v2版本所有用户都不会受影响", "--ask", "合吗？", "--option", "合"); self.assertEqual((code, sent), (1, []), out)
+
+    def test_第一个参数不是事项号_不发(self):
+        for x in ("--comment", "#94", "94x", "0"):
+            code, out, sent = self.ask(x, *["改好了"] * (x == "--comment"), "--ask", "行吗？"); self.assertNotEqual(code, 0, x); self.assertEqual(sent, [], x); self.assertIn("没有发", out)
 
     def test_引错了不发_发了没记上账说清楚(self):
         code, out, sent = self.ask("94", "--comment-file", "/没有"); self.assertNotEqual(code, 0); self.assertEqual(sent, []); self.assertIn("没有发", out)
