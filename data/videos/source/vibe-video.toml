@@ -202,6 +202,45 @@ episodes = ["s01-agent-loop"]
 "video/package.json" = "0ff76f3f0f80" # structured 归一化口径
 "video/src/components/Subtitle.tsx" = "25cfbb0c5558"
 
+# 下面两代不是模板升级，是老集还在 ThreeFish-AI/negentropy 时整批改过骨架文件，改动随收集带了进来。
+[[skeleton.generation]]
+id = "issue-renumber"
+reason = "negentropy 全仓把 ISSUE-NNN 改写成 I-NNN（negentropy PR #1195，2026-10-19），老集里的骨架文件一起被改：tokens.ts 一处注释、motion.test.ts 一处断言文案，都是 ISSUE-170→I-170，代码没动，模板仍写 ISSUE-170。撤销条件=两个文件原样换成当前模板（不用重渲），换完从花名册删掉该集"
+episodes = [
+  "agent-skills",
+  "context-layer",
+  "dream-rsi",
+  "experience-era-agents",
+  "horizon-context",
+  "jev-decision-model",
+  "openviking",
+  "self-evolving-coding-agents",
+  "self-improving-agents",
+  "skills-supply-chain",
+]
+
+[skeleton.generation.legacy]
+"video/src/motion/tokens.ts" = "b354cc0dd57f"
+"video/scripts/motion.test.ts" = "cf25e3535840"
+
+[[skeleton.generation]]
+id = "pnpm-floors"
+reason = "依赖安全下限停在 2026-10-28 的三条：js-yaml，加上 negentropy 给老集补的 source-map-js 和 fast-uri（negentropy PR #1218）；注释里的 ISSUE-175 也被改成了 I-175。模板 12-26 起是六条（PR #130）：fast-uri 抬到 3.1.9，新增 cross-spawn、ws、zod。只管装依赖，不影响已发布的成片。撤销条件=补这轮安全升级时把各集的 pnpm-workspace.yaml 和 pnpm-lock.yaml 整批换掉（不用重渲，现成文件在 negentropy PR #1267，没带进本仓），换完删掉本代；或单集重渲时整组换成当前模板，从花名册删掉该集。agent-skills 另有自己的内容，见它那条 drift"
+episodes = [
+  "context-layer",
+  "dream-rsi",
+  "experience-era-agents",
+  "horizon-context",
+  "jev-decision-model",
+  "openviking",
+  "self-evolving-coding-agents",
+  "self-improving-agents",
+  "skills-supply-chain",
+]
+
+[skeleton.generation.legacy]
+"video/pnpm-workspace.yaml" = "0bee62b1eb25"
+
 [[skeleton.drift]]
 episode = "self-improving-agents"
 path = "video/src/components/cards.tsx"
@@ -389,8 +428,8 @@ reason = "停在 2026-09-22 分代之前的更早版本（该集晚于此文件�
 [[skeleton.drift]]
 episode = "agent-skills"
 path = "video/pnpm-workspace.yaml"
-fingerprint = "a414005bd403"
-reason = "remotion 全家桶追新 4.0.529→4.0.533（2026-10-06，210 换代重制建集时整组追新，npm view 4.0.533 为当日最新）时 pnpm 12.2 自动追加 minimumReleaseAgeExclude 清单（30 个 @remotion/* + remotion 本体共 31 行精确版本），其余段与模板逐字一致；撤销条件=模板吸收该机制或回退 4.0.529"
+fingerprint = "a05cbf380b60"
+reason = "remotion 全家桶追新 4.0.529→4.0.533（2026-10-06，210 换代重制建集时整组追新，npm view 4.0.533 为当日最新）时 pnpm 12.2 自动追加 minimumReleaseAgeExclude 清单（30 个 @remotion/* + remotion 本体共 31 行精确版本）；去掉这段与其他老集逐字节相同，依赖安全下限同样停在 2026-10-28 的三条（来由见 pnpm-floors）。撤销条件=重渲时连 package.json、pnpm-lock.yaml 整组换成当前模板（4.0.552，已比本集新，用不着这份清单）；不重渲、只补安全下限时清单留着，换完更新指纹"
 
 [[skeleton.drift]]
 episode = "agent-skills"
