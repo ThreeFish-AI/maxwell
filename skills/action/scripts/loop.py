@@ -9,7 +9,8 @@
                                                          验收脚本由我改过之后重记哈希；主人点头放宽的（受保护文件、不做什么、花费、轮次）改进契约。都换新指纹
   loop.py fence --worktree 路径 [--allow-claude]         把隔离设置和六个技能的链接放进去，派 worker 之前跑。活里要试跑 claude -p 的才加后面那个
   loop.py judge 任务名 --worktree 路径 --digest 指纹     核对隔离设置和受保护文件，再跑验收命令
-  loop.py review 任务名 --file 评审.json                 记下评审结果
+  loop.py review 任务名 --file 评审.json --worktree 路径 [--model claude-opus-5-6]
+                                                         记下评审结果，先到会话记录里核它用的模型。别的 Agent 评的、本机没有记录，--worktree 换成 --unchecked '哪个 Agent、为什么'
   loop.py mark 任务名 --round 第几轮 --note '1 修了' --note '2 判错了：理由' --note '3 不重要：理由'
                                                          记每条意见的结果。必改没标的一直挡着
   loop.py reviews                                        全部账本里逐条记了意见的评审，汇总成一行
@@ -868,7 +869,8 @@ def worded(f):
 
 
 def review(a):
-    rows = ledger(a.name)
+    if a.worktree is None and not (a.unchecked or "").strip(): raise SystemExit("--worktree 和 --unchecked 要给一个，--unchecked 写清是哪个 Agent 评的、为什么没核")
+    rows, name = ledger(a.name), pathlib.Path(a.file).name
     n = sum(r["kind"] == "judge" for r in rows)
     had = sum(r["round"] == n for _, r, *_ in opinions(rows))  # 同一轮评过不止一次的，序号接着往下编，mark 才分得清是哪条
     try:
@@ -880,13 +882,18 @@ def review(a):
         if not 0 <= row["score"] <= 100 or not row["evidence"]:
             raise ValueError("分数越界或没有证据")
         if not row["met"] and all(x["level"] != "必改" for x in row["findings"]): raise ValueError("说目标没达到，却一条必改都没有，自相矛盾")
+        if a.worktree is None: row |= {"model": "模型没核", "unchecked": a.unchecked}
+        else:
+            if (used := models(a.worktree, name)) is None: raise ValueError(f"没找到评审那段会话：第一条消息里既有 reviewer.md、又点名 {name} 的，一段都没有")
+            if used != {a.model}: raise ValueError(f"评审用的模型不对：要 {a.model}，实际是 {'、'.join(sorted(used)) or '一条回复都没有'}")
+            row["model"] = a.model
     except (ValueError, KeyError, TypeError, OSError) as e:
         why = f"缺字段 {e}" if isinstance(e, KeyError) else str(e)
         note(a.name, kind="review", round=n, result="未评", why=why[:120])
         print(f"记成「未评」，不算通过：{why}。换个新会话重评一次。")
         return 1
     note(a.name, kind="review", round=n, result="已评", **row)
-    print(f"第 {n} 轮评审：{row['score']} 分，目标{'达到' if row['met'] else '没达到'}")
+    print(f"第 {n} 轮评审：{row['score']} 分，目标{'达到' if row['met'] else '没达到'}" + (f"。模型没核：{a.unchecked}" if a.worktree is None else ""))
     for x in row["findings"]: print(worded(x))
     if any(x["level"] == "必改" for x in row["findings"]): print(f"必改每条都要标结果，没标的一直挡着：loop.py mark {a.name} --round {n} --note '<序号> 修了'，驳回的写 '<序号> 判错了：理由' 或 '<序号> 不重要：理由'")
 
@@ -913,11 +920,34 @@ def tally(a):
     print(f"评审 {sum('findings' in r for rows in books for r in rows)} 轮，意见 {len(got)} 条：" + "，".join(f"{k} {sum(x == k for _, x in got)}" for k in (*RESULTS, "没标")) + f"（其中必改 {sum(x == '没标' and f['level'] == '必改' for f, x in got)}）")
 
 
+def records(worktree):
+    """这个工作目录的 Claude Code 会话记录放在哪。"""
+    return pathlib.Path.home() / ".claude/projects" / re.sub(r"[^A-Za-z0-9]", "-", str(pathlib.Path(worktree).expanduser().resolve()))
+
+
+def turns(f, kind):
+    """会话记录里的用户消息（kind 是 user）或回复（assistant），读不懂的行跳过。"""
+    with f.open(errors="replace") as h:
+        for line in h:
+            try: r = json.loads(line)
+            except ValueError: continue
+            if isinstance(r, dict) and r.get("type") == kind and not r.get("isMeta") and isinstance(r.get("message"), dict): yield r
+
+
+def models(worktree, name):
+    """评审那段会话的每条回复用的模型。第一条用户消息里有 reviewer.md、又点名了文件 name 的才是，有几段取最新开的。没有这样的会话回 None。"""
+    named, found = re.compile(rf"(?<![A-Za-z0-9_.-]){re.escape(name)}(?![A-Za-z0-9_-]|\.[A-Za-z0-9])"), []
+    for f in records(worktree).glob("*.jsonl"):
+        first = next(turns(f, "user"), None); says = first["message"].get("content") if first else ""
+        text = says if isinstance(says, str) else "\n".join(str(x.get("text", "")) for x in says or [] if isinstance(x, dict))
+        if "reviewer.md" in text and named.search(text): found.append((first.get("timestamp", ""), f))
+    return {r["message"].get("model") or "没写模型" for r in turns(max(found)[1], "assistant")} - {"<synthetic>"} if found else None
+
+
 def spent(worktree, since):
     """按这个工作目录的 Claude Code 会话记录算钱。同一条消息只算一次。"""
-    base = pathlib.Path.home() / ".claude/projects" / re.sub(r"[^A-Za-z0-9]", "-", str(pathlib.Path(worktree).expanduser().resolve()))
     seen, unknown = {}, set()
-    for f in base.rglob("*.jsonl"):
+    for f in records(worktree).rglob("*.jsonl"):
         for line in f.open(errors="replace"):
             if '"usage"' not in line:
                 continue
@@ -1047,6 +1077,8 @@ def next_(a):
     if verdict == "达标": verdict, why = still(rows, why)
     print(f"{verdict}：{why}")
     if up := rated(c, next((r for r in reversed(rows) if r["kind"] == "judge"), {}))[1]: print(f"契约写的风险是{c['risk']}，改动碰到 {some(up)}，按高算")
+    for r in rows:
+        if r["kind"] == "review" and "unchecked" in r: print(f"第 {r['round']} 轮评审模型没核：{r['unchecked']}")
     stuck, waived = musts(rows)
     if verdict == "达标" and waived: print("这几条必改驳回了，原样转告主人：\n" + "\n".join("- " + x for x in waived))
     if verdict != "达标" and stuck: print("还挡着的必改：\n" + "\n".join("- " + x for x in stuck))
@@ -1065,7 +1097,7 @@ if __name__ == "__main__":
     q = s.add_parser("recheck"); q.add_argument("name"); q.add_argument("--why", required=True); q.add_argument("--allow", action="append", default=[]); q.add_argument("--out"); q.add_argument("--usd", type=float); q.add_argument("--rounds", type=int)
     q = s.add_parser("fence"); q.add_argument("--worktree", required=True); q.add_argument("--allow-claude", action="store_true")
     q = s.add_parser("judge"); q.add_argument("name"); q.add_argument("--worktree", required=True); q.add_argument("--digest", required=True); q.add_argument("--timeout", type=int, default=900)
-    q = s.add_parser("review"); q.add_argument("name"); q.add_argument("--file", required=True)
+    q = s.add_parser("review"); q.add_argument("name"); q.add_argument("--file", required=True); q.add_argument("--model", default="claude-opus-5-6"); g = q.add_mutually_exclusive_group(required=True); g.add_argument("--worktree"); g.add_argument("--unchecked")
     q = s.add_parser("mark"); q.add_argument("name"); q.add_argument("--round", type=int, required=True); q.add_argument("--note", action="append", required=True)
     s.add_parser("reviews")
     q = s.add_parser("cost"); q.add_argument("name"); g = q.add_mutually_exclusive_group(required=True); g.add_argument("--worktree"); g.add_argument("--usd", type=float)

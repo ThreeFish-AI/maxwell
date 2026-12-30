@@ -73,7 +73,7 @@ class Task(Plain):
 
     def review(self, score=90, met=True, findings=()):
         f = self.d / "review.json"; f.write_text(json.dumps({"score": score, "goal_met": met, "findings": list(findings), "evidence": "有", "lesson": "无"}))
-        return quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(f)))
+        return quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(f), worktree=None, unchecked="测试里手写的"))
 
     def next(self):
         return quiet(loop.next_, types.SimpleNamespace(name=self.name))
@@ -139,7 +139,7 @@ class Seal(TestCase):
     def test_评审里带特殊换行符照样读得出(self):
         self.new(); self.judge(); f = self.d / "review.json"
         f.write_text(json.dumps({"score": 90, "goal_met": True, "findings": [], "evidence": "原句\u2028下一段\u2029再下\x85完", "lesson": "无"}, ensure_ascii=False))
-        quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(f)))
+        quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(f), worktree=None, unchecked="测试里手写的"))
         self.assertEqual(self.next()[0], 0); self.cost(); self.assertEqual([r["kind"] for r in self.rows()], ["baseline", "review", "cost"])
 
     def test_隔离记录也认得出(self):
