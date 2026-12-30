@@ -75,6 +75,133 @@ episodes = [
 "video/src/Main.tsx" = "4cb4e9be10a7" # regioned 归一化口径
 "video/src/i18n.tsx" = "缺失"
 
+# ── 老集停在旧模板（2026-12-30 登记）──────────────────────────────────────
+# 老集保持发布态、不改源码（主人定），模板往前走，落下的登记在这里。一代只讲一个来由，
+# 各代的「集 × 文件」互不重叠，先后顺序不影响判定。单集重渲时整组换成当前模板，再把它
+# 从所在的每份花名册里删掉，名单空了就删整代。某一集自己改过的文件不进代，登记在下面的
+# [[skeleton.drift]]。文中的 PR 号没写仓名的都是 ThreeFish-AI/vibe-video 的。
+[[skeleton.generation]]
+id = "stage-renumber"
+reason = "流水线插入成文优化阶段，规格文档的编号顺移一位（PR #18，2026-09-26）：两个文件只有注释里的 references 编号变了（07→08、08→09），代码没动。撤销条件=两个文件原样换成当前模板（只差注释，不用重渲），换完从花名册删掉该集"
+episodes = [
+  "dream-rsi",
+  "experience-era-agents",
+  "openviking",
+  "self-evolving-coding-agents",
+  "self-improving-agents",
+]
+
+[skeleton.generation.legacy]
+"video/src/components/SceneFade.tsx" = "187ec403a533"
+"video/src/motion/window.ts" = "e6243bfbca6f"
+
+[[skeleton.generation]]
+id = "remotion-4.0.512"
+reason = "Remotion 停在 4.0.512。模板之后改过四次：全家桶钉到 4.0.529（PR #21，2026-09-27）；加 SVG 动效层 visual 和它要的 @remotion/paths（PR #34，10-05）；去掉 render、render:draft 两个脚本（PR #131，12-27）；升到 4.0.552（PR #134，12-30）。所以 package.json 是旧的，visual 三件还没有。撤销条件=重渲时把 package.json、pnpm-lock.yaml、pnpm-workspace.yaml 和 visual 三件一起换成当前模板，再跑 tsc --noEmit（visual 引用 @remotion/paths，只拷一半会红），换完从花名册删掉该集"
+episodes = [
+  "context-layer",
+  "dream-rsi",
+  "experience-era-agents",
+  "jev-decision-model",
+  "openviking",
+  "self-evolving-coding-agents",
+  "self-improving-agents",
+  "skills-supply-chain",
+]
+
+[skeleton.generation.legacy]
+"video/package.json" = "bdfb732bffc6" # structured 归一化口径
+"video/src/visual/index.ts" = "缺失"
+"video/src/components/VisualLayer.tsx" = "缺失"
+"video/tests/unit/visual.test.ts" = "缺失"
+
+[[skeleton.generation]]
+id = "visual-layer"
+reason = "horizon-context 2026-10-02 重制时，模板已是 Remotion 4.0.529，还没有 SVG 动效层 visual（PR #34，10-05 才加）；之后去掉两个渲染脚本（PR #131）、升到 4.0.552（PR #134）也没跟。撤销条件=与 remotion-4.0.512 相同：重渲时把 package.json、pnpm-lock.yaml、pnpm-workspace.yaml 和 visual 三件一起换成当前模板，再跑 tsc --noEmit，换完删掉本代"
+episodes = ["horizon-context"]
+
+[skeleton.generation.legacy]
+"video/package.json" = "23d01300dd37" # structured 归一化口径
+"video/src/visual/index.ts" = "缺失"
+"video/src/components/VisualLayer.tsx" = "缺失"
+"video/tests/unit/visual.test.ts" = "缺失"
+
+[[skeleton.generation]]
+id = "subtitle-nowrap"
+reason = "Subtitle.tsx 停在修折行之前：单行字幕写了 textWrap: undefined，React 会把上一行的 nowrap 一起清掉，字号按整行算满的句子会折成两行，模板改用 textWrapStyle（PR #134，2026-12-30）。i18n.tsx 只差头注里的编号 RSI-004→I-004（PR #58，10-16）。撤销条件=重渲时两个文件一起换成当前模板，换完从花名册删掉该集；skills-supply-chain 的 Subtitle.tsx 自己改过，以它那条 drift 为准"
+episodes = [
+  "agent-skills",
+  "context-layer",
+  "horizon-context",
+  "jev-decision-model",
+  "skills-supply-chain",
+]
+
+[skeleton.generation.legacy]
+"video/src/components/Subtitle.tsx" = "25cfbb0c5558"
+"video/src/i18n.tsx" = "c987c244f7ca"
+
+[[skeleton.generation]]
+id = "wrapper-docstring"
+reason = "三个包装脚本只差 docstring 里一处用词：模板把「失效形态」改成「问题形态」（提交 1b3506c，2026-10-22），代码没动。撤销条件=三个脚本原样换成当前模板（不用重渲），换完从花名册删掉该集"
+episodes = [
+  "agent-skills",
+  "context-layer",
+  "dream-rsi",
+  "experience-era-agents",
+  "horizon-context",
+  "jev-decision-model",
+  "openviking",
+  "self-evolving-coding-agents",
+  "self-improving-agents",
+  "skills-supply-chain",
+]
+
+[skeleton.generation.legacy]
+"scripts/build_narration.py" = "a9cdb3ae2930"
+"scripts/tts.py" = "ce5fd52b70c0"
+"scripts/qa_frames.py" = "c1d27f167ead"
+
+[[skeleton.generation]]
+id = "harness-2026-10-22"
+reason = "20 集都照 2026-10-22 的模板建（提交 1b3506c），之后模板改了这三个文件：pnpm-workspace.yaml 的依赖安全下限从一条加到六条（PR #130，12-26）；package.json 去掉 render、render:draft 两个脚本（PR #131，12-27），Remotion 从 4.0.529 升到 4.0.552（PR #134，12-30）；Subtitle.tsx 修单行字幕折行（PR #134，来由同 subtitle-nowrap）。撤销条件=重渲时三个文件连 pnpm-lock.yaml 一起换成当前模板，换完从花名册删掉该集；不重渲、只补依赖安全下限时，20 集的 pnpm-workspace.yaml 和锁文件整批换完，删掉下面 pnpm-workspace.yaml 那一行"
+episodes = [
+  "chapters-01-loop",
+  "chapters-02-tooluse",
+  "chapters-03-permission",
+  "chapters-04-hooks",
+  "chapters-05-todowrite",
+  "chapters-06-subagent",
+  "chapters-07-skillloading",
+  "chapters-08-contextcompact",
+  "chapters-09-memory",
+  "chapters-10-systemprompt",
+  "chapters-11-errorrecovery",
+  "chapters-12-tasksystem",
+  "chapters-13-backgroundtasks",
+  "chapters-14-cronscheduler",
+  "chapters-15-agentteams",
+  "chapters-16-teamprotocols",
+  "chapters-17-autonomousagents",
+  "chapters-18-worktreeisolation",
+  "chapters-19-mcpplugin",
+  "chapters-20-comprehensive",
+]
+
+[skeleton.generation.legacy]
+"video/pnpm-workspace.yaml" = "a20bff6e72b7"
+"video/package.json" = "1ce05dfc0b7e" # structured 归一化口径
+"video/src/components/Subtitle.tsx" = "25cfbb0c5558"
+
+[[skeleton.generation]]
+id = "remotion-4.0.529"
+reason = "s01-agent-loop 的画面工程 2026-12-30 凌晨入库，当天下午模板才升级（PR #134）：Remotion 从 4.0.529 升到 4.0.552，Subtitle.tsx 修单行字幕折行（来由同 subtitle-nowrap）。本集已交付 v2，折行由集内补丁 SubtitleRule.tsx 压住（docs/.agents/issue.md 的 I-295）。撤销条件=重渲时把 Subtitle.tsx、package.json、pnpm-lock.yaml 一起换成当前模板，删掉 SubtitleRule.tsx 和五个场景里的引用，再删掉本代"
+episodes = ["s01-agent-loop"]
+
+[skeleton.generation.legacy]
+"video/package.json" = "0ff76f3f0f80" # structured 归一化口径
+"video/src/components/Subtitle.tsx" = "25cfbb0c5558"
+
 [[skeleton.drift]]
 episode = "self-improving-agents"
 path = "video/src/components/cards.tsx"
