@@ -39,9 +39,8 @@ sidebar_position: 4
 - `preening-substrate` 的核验
 - `vibe-video` 的双重校验和成文评审
 - `review-once` 要派的子代理
-- `rsi` 要派的子代理
 
-PR 的评审照旧单开 worker。
+PR 的评审照旧单开 worker；`rsi` 不在这个例外里，改为 1 个执行 worker 加 1 个只读评审 worker 接管，非阻断同仓攒批 3 到 5 条。
 
 ## 一个 worker 从头做到尾
 
