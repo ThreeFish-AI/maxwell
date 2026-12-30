@@ -12,7 +12,7 @@
   loop.py review 任务名 --file 评审.json --worktree 路径 [--model claude-opus-5-6]
                                                          记下评审结果，先到会话记录里核它用的模型。别的 Agent 评的、本机没有记录，--worktree 换成 --unchecked '哪个 Agent、为什么'
   loop.py mark 任务名 --round 第几轮 --note '1 修了' --note '2 判错了：理由' --note '3 不重要：理由'
-                                                         记每条意见的结果。必改没标的一直挡着
+                                                         记每条意见的结果。必改没标的一直挡着；标「修了」的，内容改过、改完又判过一次通过才算
   loop.py reviews                                        全部账本里逐条记了意见的评审，汇总成一行
   loop.py cost 任务名 --worktree 路径 | --usd 3.2         记花费
   loop.py next 任务名                                    达标、继续还是停下
@@ -873,14 +873,18 @@ def opinions(rows):
 
 
 def musts(rows):
-    """(还挡着的必改, 驳回了的必改)，每条一句话。标「修了」的，那次评审之后又判过一次通过才算数。"""
+    """(还挡着的必改, 驳回了的必改)，每条一句话。标「修了」的，那次评审之后内容改过、改完又判过一次通过才算数。"""
+    which = {r["round"]: r.get("same_as", r["round"]) for r in rows if r["kind"] == "judge"}  # 每一轮判的是哪一份内容：只提交、只并基线、改了又改回来的，跟评过的那轮是同一份
     stuck, waived = [], []
     for i, r, f, m in opinions(rows):
         if f["level"] != "必改": continue
         at, what = f"第 {r['round']} 轮第 {f['n']} 条", f"{f['where']}，{f['what']}"
         if not m: stuck.append(f"{at}还没标结果：{what}")
         elif m["result"] != "修了": waived.append(f"{at}，{m['result']}：{m['why']}\n  原来的意见：{what}")
-        elif not any(x["kind"] == "judge" and x["result"] == "通过" for x in rows[i:]): stuck.append(f"{at}标了「修了」，之后还没判过一次通过：{what}")
+        else:
+            seen, later = which.get(r["round"]), [x for x in rows[i:] if x["kind"] == "judge"]
+            if later and which[later[-1]["round"]] == seen: stuck.append(f"{at}标了「修了」，内容跟评过的那份一样，先改了再判：{what}")
+            elif not any(x["result"] == "通过" and which[x["round"]] != seen for x in later): stuck.append(f"{at}标了「修了」，改完还没判过一次通过：{what}")
     return stuck, waived
 
 
@@ -1021,9 +1025,8 @@ def gate(c, rows, last, got):
     elif got and got["result"] == "已评" and "findings" not in got:
         return ("达标", f"评审 {got['score']} 分并确认目标达到。交给主人合并") if got["score"] >= PASS_SCORE and got["met"] else ("继续", "")
     elif not r or r["result"] == "未评": lack = "验收命令过了，还差评审：开新会话评一次"
-    elif risk == "中" and fixed(r) or r["met"] and (risk == "中" or not fixed(r)):
+    elif r["met"] or risk == "中" and fixed(r):
         return "达标", f"第 {r['round']} 轮评审 {r['score']} 分，" + ("目标达到" if r["met"] else "当时说目标没达到，必改修了、又判过") + "，没有还挡着的必改。交给主人合并"
-    elif r["met"]: lack = f"第 {r['round']} 轮的必改标了「修了」，改完的内容还没评过：再评一次"
     else: lack = f"第 {r['round']} 轮评审说目标没达到：另评一轮"
     if len(said) >= CAP and "findings" in said[-1] and (stuck or not said[-1]["met"]):
         return "停", f"评审满 {CAP} 轮还没过（评了 {len(said)} 次），" + (lack if stuck else f"第 {said[-1]['round']} 轮评审说目标没达到") + "。别接着改，先回头想做法对不对，再问主人"

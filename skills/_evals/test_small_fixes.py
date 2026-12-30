@@ -75,6 +75,22 @@ class Task(Plain):
         f = self.d / "review.json"; f.write_text(json.dumps({"score": score, "goal_met": met, "findings": list(findings), "evidence": "有", "lesson": "无"}))
         return quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(f), worktree=None, unchecked="测试里手写的"))
 
+    def found(self, level="必改"):
+        return {"level": level, "where": "app.txt:1", "what": "没改对", "proof": "读出来的", "evidence": "原句", "same": "无"}
+
+    def mark(self, *notes, round=1):
+        return quiet(loop.outcome, types.SimpleNamespace(name=self.name, round=round, note=list(notes)))
+
+    def judged(self, text):
+        """改成 text 提交，判一次要过。"""
+        (self.wt / "app.txt").write_text(text); sh(self.wt, "git", "commit", "-qam", "fix"); code, out = self.judge(); self.assertEqual(code, 0, out)
+
+    def blocked(self, *said):
+        """next 不说达标，也没停，话里有 said 这几句。"""
+        code, out = self.next(); self.assertEqual(code, 0, out); self.assertNotIn("达标", out)
+        for x in said: self.assertIn(x, out)
+        return out
+
     def next(self):
         return quiet(loop.next_, types.SimpleNamespace(name=self.name))
 
@@ -166,21 +182,7 @@ class Seal(TestCase):
 
 class Marks(TestCase):
     """评审提的必改，标了结果才不挡。"""
-
-    def found(self, level="必改"):
-        return {"level": level, "where": "app.txt:1", "what": "没改对", "proof": "读出来的", "evidence": "原句", "same": "无"}
-
-    def mark(self, *notes, round=1):
-        return quiet(loop.outcome, types.SimpleNamespace(name=self.name, round=round, note=list(notes)))
-
-    def judged(self, text):
-        """改成 text 提交，判一次要过。"""
-        (self.wt / "app.txt").write_text(text); sh(self.wt, "git", "commit", "-qam", "fix"); code, out = self.judge(); self.assertEqual(code, 0, out)
-
-    def blocked(self, *said):
-        code, out = self.next(); self.assertEqual(code, 0, out); self.assertNotIn("达标", out)
-        for x in said: self.assertIn(x, out)
-        return out
+    SAME = "第 1 轮第 1 条标了「修了」，内容跟评过的那份一样"
 
     def test_哪一轮的必改没标都一直挡着_后一轮评审干净也一样(self):
         self.new(); self.judge(); self.judged("好的\n"); self.review(findings=[self.found("可不改"), self.found()])
@@ -189,11 +191,24 @@ class Marks(TestCase):
         self.assertNotIn("第 1 轮第 1 条", self.blocked("第 1 轮第 2 条还没标结果"), "可不改的不用标")
         self.mark("2 修了"); self.assertIn("达标", self.next()[1])
 
-    def test_同一轮评两次序号接着编_标了修了的内容要再评(self):
+    def test_写中的_只提交_只并基线_改了又改回来_都不算修了(self):
+        self.new(risk="中"); self.judge(); (self.wt / "app.txt").write_text("好的\n"); self.assertEqual(self.judge()[0], 0)  # 没提交就判
+        self.review(score=40, met=False, findings=[self.found()]); self.mark("1 修了"); self.blocked("第 1 轮第 1 条标了「修了」，改完还没判过一次通过")
+        sh(self.wt, "git", "commit", "-qam", "fix"); self.assertEqual(self.judge()[0], 0); self.blocked(self.SAME)
+        self.merge_base_change({"other.txt": "基线的\n"}); self.assertEqual(self.judge()[0], 0); self.blocked(self.SAME)
+        self.judged("好的，改过\n"); self.assertIn("达标", self.next()[1])
+        self.judged("好的\n"); self.blocked(self.SAME)
+
+    def test_写高的_同一份评两次_后一次干净_没改也不算修了(self):
+        self.new(); self.judge(); self.judged("好的\n"); self.review(findings=[self.found()]); self.review()  # 第二次一条意见都没有
+        self.mark("1 修了"); self.assertEqual(self.judge()[0], 0); self.blocked(self.SAME)
+
+    def test_同一轮评两次序号接着编_标了修了的内容要改过再评(self):
         self.new(); self.judge(); self.judged("好的\n"); self.review(findings=[self.found()]); self.review(findings=[self.found()])
         self.mark("1 判错了：看漏了一行"); self.blocked("第 1 轮第 2 条还没标结果")
-        self.mark("2 修了"); self.blocked("第 1 轮第 2 条标了「修了」"); self.assertEqual(self.judge()[0], 0)  # 内容没变，只是又判了一次
-        self.blocked("还没评过"); self.review(); out = self.next()[1]; self.assertIn("达标", out); self.assertIn("判错了：看漏了一行", out)
+        self.mark("2 修了"); self.blocked("第 1 轮第 2 条标了「修了」"); self.assertEqual(self.judge()[0], 0)
+        self.blocked("第 1 轮第 2 条标了「修了」，内容跟评过的那份一样")  # 只是又判了一次
+        self.judged("好的，改过\n"); self.blocked("还差评审"); self.review(); out = self.next()[1]; self.assertIn("达标", out); self.assertIn("判错了：看漏了一行", out)
 
 
 class Fence(unittest.TestCase):
