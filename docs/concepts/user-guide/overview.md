@@ -10,7 +10,7 @@ sidebar_position: 1
 
 ## 它是什么
 
-Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，用 Claude Code 干活，把散的信息变成查得到的知识、讲得清的内容、验收过的代码。
+Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，用 Orca 里能调用的本地 Agent 干活，把散的信息变成查得到的知识、讲得清的内容、验收过的代码。
 
 它的行为写在下面几处，改它们就改了它：
 
