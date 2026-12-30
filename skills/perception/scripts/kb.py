@@ -8,7 +8,7 @@
   kb.py cite 草稿.md [--render]               核对草稿里的引用；--render 输出换好链接的成稿。当前目录没有这份草稿就从家目录算起
         认四种标记：[k123]、[网页链接]、[路径:行] 或 [路径:行-行]、[钉了 40 位提交号、带 #L行 的 GitHub 链接]。后两种的原话要在那几行里
   kb.py cite [.temp/quotes.md] --changed origin/main [--skip '通配' ...]
-                                             在仓库里跑：这次改动新加、改过的后两种，交活单里都要有一条带原话的，路径从仓库根算；--skip 按文件或链接放过整批搬来的
+                                             在仓库里跑：这次改动新加、改过的后两种，交活单里都要有一条带原话的，路径从仓库根算；--skip 按文件或链接放过整批搬来的，和按约定不打开、没法查的
 """
 import argparse, collections, datetime as dt, fnmatch, hashlib, html, json, math, os, pathlib, re, sqlite3, subprocess, sys, unicodedata, urllib.parse
 
@@ -507,17 +507,19 @@ def pinned(path):
 
 
 def fresh(base, draft):
-    """跟分叉点比，这次新加、改过的指到行的标记：[(文件, 标记)]，交活单 draft 自己和 .temp/ 里的不看。从别的文件挪过来的不算；[路径:行] 只在 .md 里找。"""
+    """跟分叉点比，这次新加、改过的指到行的标记：[(文件, 标记)]，按约定不打开的标记是空的。交活单 draft 自己和 .temp/ 里的不看。从别的文件挪过来的不算；[路径:行] 只在 .md 里找。"""
     top, start = git(".", "rev-parse", "--show-toplevel"), git(".", "merge-base", "--end-of-options", base, "HEAD")
     if not start: raise SystemExit(f"--changed 要在仓库里跑，基线写 origin/分支：没认出 {base}，或者跟它没有共同的提交")
     rows = [r.split("\t", 2) for r in git(top, "diff", "--no-ext-diff", "--no-renames", "--numstat", "-z", start, must=True).split("\0") if r]
-    names = {n for added, _, n in rows if added != "-"} | set(filter(None, git(top, "ls-files", "-z", "--others", "--exclude-standard", must=True).split("\0")))
+    names = {n for *_, n in rows} | set(filter(None, git(top, "ls-files", "-z", "--others", "--exclude-standard", must=True).split("\0")))
     def found(name, text): return set(re.findall(BLOB, text)) | (set(re.findall(rf"\[({PLACE})\]", text)) if name.lower().endswith(".md") else set())
-    was, now = {}, {}
-    for n in sorted(n for n in names if not locked(n) and not n.startswith(".temp/") and pathlib.Path(top, n).resolve() != draft.resolve()):
-        f = pathlib.Path(top, n); was[n] = found(n, git(top, "cat-file", "blob", f"{start}:{n}")); now[n] = found(n, f.read_text("utf-8", "replace")) if f.is_file() and not f.is_symlink() else set()
+    shut, was, now = [], {}, {}
+    for n in sorted(n for n in names if not n.startswith(".temp/") and pathlib.Path(top, n).resolve() != draft.resolve()):
+        f = pathlib.Path(top, n)
+        if locked(n): shut += [(n, "")] * f.is_file(); continue
+        was[n] = found(n, git(top, "cat-file", "blob", f"{start}:{n}")); now[n] = found(n, f.read_text("utf-8", "replace")) if f.is_file() and not f.is_symlink() else set()
     moved = {x for n in was for x in was[n] - now[n]}
-    return [(n, x) for n in now for x in sorted(now[n] - was[n] - moved)]
+    return shut + [(n, x) for n in now for x in sorted(now[n] - was[n] - moved)]
 
 
 def claims(text):
@@ -594,13 +596,14 @@ def cmd_cite(a):
             soft.append(f"这段有数字但没有引用：{para.strip()[:60]}")
     new = fresh(changed, draft) if changed else []
     for name, x in new:
-        if any(fnmatch.fnmatchcase(y, p) for y in (name, x) for p in skip): print(f"放过 {name}：{x}", file=sys.stderr)
+        if any(fnmatch.fnmatchcase(y, p) for y in (name, x) for p in skip): print(f"放过 {name}：{x or '没打开'}", file=sys.stderr)
+        elif not x: bad.append(f"{name} 按约定不打开，没查有没有新链接，确认没有的用 --skip 放过")
         elif x not in quoted: bad.append(f"{name} 新加的这条，交活单里没有带原话的：{x}")
     for b in bad:
         print("不对：" + b, file=sys.stderr)
     for s in soft:
         print("要看：" + s, file=sys.stderr)
-    print(f"{n} 处引用，{len(bad)} 处不对，{len(soft)} 处要人看" + (f"；这次新加的指到行的链接 {len(new)} 条" if changed else ""), file=sys.stderr)
+    print(f"{n} 处引用，{len(bad)} 处不对，{len(soft)} 处要人看" + (f"；这次新加的指到行的链接 {sum(bool(x) for _, x in new)} 条" if changed else ""), file=sys.stderr)
     if a.render and not bad:
         def link(m):
             if (spot := located(m.group(1))) and isinstance(spot[0], str):
