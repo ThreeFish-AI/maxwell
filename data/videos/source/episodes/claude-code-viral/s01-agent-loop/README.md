@@ -1,6 +1,6 @@
 # 《AI 会写代码，为什么还要你替它按回车？》科普视频工程
 
-> 交付状态：**成片已交付 v1**（2026-12-30）。取证、策划案、中英逐字稿、④⑤ 校验、配音、分镜、五幕场景、中英两版 1080p30 终渲成片和字幕都已落盘，内容门和成片体检零 FAIL。主人 2026-12-30 看过两版草渲说可以，点头记在 [approvals.json](./script/approvals.json) 和 `approvals.en.json`。成片实测中文 8064 帧 268.84 秒、英文 7624 帧 254.19 秒，2026-12-30 归档到 `~/Documents/video/claude-code-viral/`，文件名是「集标题 v1」，每版一部成片带 srt、vtt 两份字幕。集标题沿用策划案里暂定的 T1；封面没单独看过，候选表在[策划案](./script/planning.md)第 2 节。发布顺序登记在工作区根的 `series.json`，那是本机文件，不入库。
+> 交付状态：**成片已交付 v1**（2026-12-30）。取证、策划案、中英逐字稿、④⑤ 校验、配音、分镜、五幕场景、中英两版 1080p30 终渲成片和字幕都已落盘，内容门和成片体检零 FAIL。主人 2026-12-30 看过两版草渲说可以，看的是修画面瑕疵之前的那两版；点头记在修完重出的草渲上，见 [approvals.json](./script/approvals.json) 和 `approvals.en.json`。成片实测中文 8064 帧 268.84 秒、英文 7624 帧 254.19 秒，2026-12-30 归档到 `~/Documents/video/claude-code-viral/`，文件名是「集标题 v1」，每版一部成片带 srt、vtt 两份字幕。v1 有四处画面瑕疵没修：终端窗口里的命令和输出、P1 的「只是文字」标签都暗得看不清（[I-304](../../../../../../docs/.agents/issue.md#I-304)），顶栏在每一幕结尾有约 8 帧重影（[I-296](../../../../../../docs/.agents/issue.md#I-296)），英文 p2-09 的数据点抢在判断翻面之前走（[I-303](../../../../../../docs/.agents/issue.md#I-303)）。集标题沿用策划案里暂定的 T1；封面没单独看过，候选表在[策划案](./script/planning.md)第 2 节。发布顺序登记在工作区根的 `series.json`，那是本机文件，不入库。
 
 ## 这一集讲什么
 
@@ -52,8 +52,10 @@ cd - && uv run --no-project $T/scripts/pipeline.py --project $P render --lang zh
 uv run --no-project $T/scripts/pipeline.py --project $P render --lang en &&
   uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.en.mp4 --check --last-n 6 --lang en
 
-# ⑤ 草渲点头，然后终渲、字幕、交付（点头写主人原话；后三条连跑，前一条失败后面就不跑。英文版把 --lang 换成 en，点头另记一次）
-uv run --no-project $T/scripts/pipeline.py --project $P approve draft --lang zh --said '<主人原话>' &&
+# ⑤ 主人看过草渲以后记点头，中英各记一次。--said 写主人原话，照抄下面这个占位符会被拒收
+uv run --no-project $T/scripts/pipeline.py --project $P approve draft --lang zh --said '<用户原话>'
+
+# ⑥ 终渲、字幕、交付（连跑，前一条失败后面就不跑；英文版把 --lang 换成 en）
 uv run --no-project $T/scripts/pipeline.py --project $P render --final --lang zh &&
   uv run --no-project $T/scripts/pipeline.py --project $P captions --lang zh &&
   uv run --no-project $T/scripts/pipeline.py --project $P deliver --lang zh
@@ -69,7 +71,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P render --final --lang zh
 
 - 公共画面件在 [stage.tsx](./video/src/components/stage.tsx)，只收数值 prop，自己不动效；动效在各幕场景文件里用运动层的 hook 算好再传进去。分镜和场景互比认的是 `w('p2-03', 'p2-05')` 这种字面形态，分镜表里的句区间改了，场景里要跟着改。
 - **字幕单行靠集内补丁。** 冻结骨架的 `Subtitle.tsx` 给 `text-wrap` 赋空值时，会把单行档的 `white-space: nowrap` 一起抹掉（[踩坑记录 I-295](../../../../../../docs/.agents/issue.md#I-295)）。[SubtitleRule.tsx](./video/src/components/SubtitleRule.tsx) 往文档里注一条 CSS 把它钉回去，每个场景的根节点挂一次。上游修掉以后，删掉这个文件和五处引用。
-- **顶栏当前幕的进度是段底细线，也靠集内补丁。** 冻结骨架的 `ChapterProgress.tsx` 让亮填充从段左缘往右扫、扫过的字翻成深色，幕头那一小块白块正好压在章节名的首字上（[踩坑记录 I-296](../../../../../../docs/.agents/issue.md#I-296)）。[ChapterRule.tsx](./video/src/components/ChapterRule.tsx) 把当前幕的填充改成贴着段底的 3px 细线，幕尾 16 帧长回整块，接上骨架「播过的幕是整段亮块」的样子；五个场景的根节点各挂一次，传 `scene`。顶栏的章节名来自 [narration.en.md](./script/narration.en.md) 的幕标题行，`build` 每次重写 `chapters.json`，英文幕标题要放得进最窄的一格（P0，文字宽 117px，见 [I-297](../../../../../../docs/.agents/issue.md#I-297)）。
+- **顶栏当前幕的进度是段底细线，也靠集内补丁。** 冻结骨架的 `ChapterProgress.tsx` 让亮填充从段左缘往右扫、扫过的字翻成深色，幕头那一小块白块正好压在章节名的首字上（[踩坑记录 I-296](../../../../../../docs/.agents/issue.md#I-296)）。[ChapterRule.tsx](./video/src/components/ChapterRule.tsx) 把当前幕的填充改成贴着段底的 3px 细线，幕尾 16 帧长回整块，接上骨架「播过的幕是整段亮块」的样子；五个场景的根节点各挂一次，传 `scene`。长回整块时，裁切层里的深色章节名跟着层顶走，和原位的白字错开约 8 帧，把它也钉到底边就对齐，还没改。顶栏的章节名来自 [narration.en.md](./script/narration.en.md) 的幕标题行，`build` 每次重写 `chapters.json`，英文幕标题要放得进最窄的一格（P0，文字宽 117px，见 [I-297](../../../../../../docs/.agents/issue.md#I-297)）。
 - 草渲按 1080p 出（[pipeline.toml](./pipeline.toml) 的 `draft_scale = 1.0`）：草渲是审片版本，全尺寸才看得出字号和版式。
 
 ## 内容修改守则
