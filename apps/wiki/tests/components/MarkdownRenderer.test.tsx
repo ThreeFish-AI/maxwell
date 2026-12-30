@@ -1,7 +1,10 @@
 /// <reference lib="dom" />
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it, beforeEach, vi } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render, cleanup, fireEvent } from "@testing-library/react";
 import { MarkdownRenderer } from "@/components/markdown/MarkdownRenderer";
+import { extractHeadings } from "@/lib/markdown-headings";
 
 beforeEach(() => {
   cleanup();
@@ -77,6 +80,68 @@ describe("MarkdownRenderer", () => {
     // 小图不应有 width:100%，保持后端 max-width:100% 原样
     expect(style?.width).not.toBe("100%");
     expect(style?.maxWidth).toBe("100%");
+  });
+
+  // 行内小图：角色图标（data/brand/faculties/）和宽 ≤ 32px 的图跟着文字走，点了不放大。
+  describe("行内小图", () => {
+    const ICON = "/assets/repo/data/brand/faculties/perception.svg";
+    const show = (md: string) => {
+      const { container } = render(<MarkdownRenderer content={md} />);
+      return container.querySelector("img")!;
+    };
+    /** 点一下、按回车、按空格，哪几样弹出了放大层。 */
+    const opens = (img: Element) =>
+      (["click", "Enter", " "] as const).filter((act) => {
+        if (act === "click") fireEvent.click(img);
+        else fireEvent.keyDown(img, { key: act });
+        const open = document.querySelector('[role="dialog"]') !== null;
+        if (open) fireEvent.keyDown(document, { key: "Escape" });
+        return open;
+      });
+
+    it.each([
+      ["角色图标", `![](${ICON}) 慧眼 · 感知`],
+      ["宽 32 的图", '<img src="./images/dot.png" width="32" height="32">'],
+    ])("%s：不弹放大层、不进 Tab 序、不带放大光标和圆角", (_name, md) => {
+      const img = show(md);
+      expect(img.className).toBe("wiki-inline-icon");
+      expect(img.getAttribute("tabindex")).toBeNull();
+      expect(img.style.cursor).toBe("");
+      expect(img.style.borderRadius).toBe("");
+      expect(opens(img)).toEqual([]);
+    });
+
+    it.each([
+      ["没写宽度的图", "![图](./images/photo.png)"],
+      ["宽 33 的图", '<img src="./images/dot.png" width="33" height="33">'],
+      ["宽 30% 的图", '<img src="./images/photo.png" width="30%">'],
+    ])("%s：照旧能放大", (_name, md) => {
+      const img = show(md);
+      expect(img.style.cursor).toBe("zoom-in");
+      expect(opens(img)).toEqual(["click", "Enter", " "]);
+    });
+
+    it("样式压得过正文图片那条规则：不占上下边距，跟文字对齐", () => {
+      const sheet = document.createElement("style");
+      sheet.textContent = fs.readFileSync(path.resolve("src/styles/components/markdown.css"), "utf8");
+      document.head.append(sheet);
+      try {
+        const { display, marginTop, marginBottom, verticalAlign, cursor } = getComputedStyle(show(`![](${ICON}) 慧眼`));
+        expect({ display, marginTop, marginBottom, verticalAlign, cursor }).toEqual({
+          display: "inline-block", marginTop: "0px", marginBottom: "0px", verticalAlign: "-0.2em", cursor: "default",
+        });
+      } finally {
+        sheet.remove();
+      }
+    });
+
+    it("标题里图标和名字之间用 &nbsp;，右侧目录跳得到标题", () => {
+      const md = `## ![](${ICON})&nbsp;慧眼 · 感知（perception）：查资料和核实`;
+      const { container } = render(<MarkdownRenderer content={md} />);
+      const [heading] = extractHeadings(md);
+      expect(heading.text).toBe("慧眼 · 感知（perception）：查资料和核实");
+      expect(container.querySelector("h2")?.id).toBe(heading.slug);
+    });
   });
 
   // notranslate：块级豁免——代码块/公式等不参与浏览器翻译，正文其余仍可翻译。
