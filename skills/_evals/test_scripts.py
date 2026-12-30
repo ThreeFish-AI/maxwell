@@ -812,15 +812,27 @@ class Home(unittest.TestCase):
         (real / ".agents/docs/a.md").unlink(); (real / ".agents/docs/a.md").symlink_to(got["rules"][0] / "docs/b.md")
         ok, text = home.external()
         self.assertFalse(ok)
-        self.assertIn("one 链接指到了 two", text)
-        self.assertIn("规约文档 a.md 链接指到了 b.md", text)
+        two, docs = os.path.realpath(skills_repo / "skills/two"), pathlib.Path(os.path.realpath(got["rules"][0] / "docs"))
+        self.assertIn(f"one 链接指到了 {two}（它的 SKILL.md 里 name 是 two），应该指到 one 技能自己的目录", text)
+        self.assertIn(f"规约文档 a.md 链接指到了 {docs / 'b.md'}，应该指到 {docs / 'a.md'}，重新链接", text)
         (real / ".codex/AGENTS.md").unlink(); (real / ".codex/AGENTS.md").symlink_to(got["rules"][0] / "docs/a.md")
         ok, text = home.external()
         self.assertFalse(ok)
-        self.assertIn("agents.md 链接指到了 a.md", text)
+        self.assertIn(f"agents.md 链接指到了 {docs / 'a.md'}，应该指到 agents.md 仓库根目录的 AGENTS.md", text)
 
-    def test_本机克隆_干净_未提交_未推送(self):
-        self.assertIn(home.clone, home.CHECKS)
+    def test_外部技能_指到别处的同名文件_写清实际指到哪和该指到哪(self):
+        real, got, listed, put = self.outside(); put(); other = pathlib.Path(os.path.realpath(self.d)) / "clones/other"; rules = pathlib.Path(os.path.realpath(got["rules"][0]))
+        for n, body in {"AGENTS.md": "x", "docs/a.md": "旧的", "docs/b.md": "旧的", "skills/alpha/SKILL.md": "---\nname: beta\n---\n"}.items(): (other / n).parent.mkdir(parents=True, exist_ok=True); (other / n).write_text(body)
+        sh(other, "git", "init", "-q", "-b", "main"); sh(other, "git", "add", "-A"); sh(other, "git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qm", "x")
+        def wrong(rel, to):
+            link = real / rel; old = link.readlink(); link.unlink(); link.symlink_to(to); ok, text = home.external(); link.unlink(); link.symlink_to(old); self.assertFalse(ok, rel); return text
+        self.assertIn(f"规约文档 a.md 链接指到了 {other}/docs/a.md，应该指到 {rules}/docs/a.md，重新链接", wrong(".agents/docs/a.md", other / "docs/a.md"))
+        self.assertIn(f"alpha 链接指到了 {other}/skills/alpha（它的 SKILL.md 里 name 是 beta），应该指到 alpha 技能自己的目录", wrong(".claude/skills/alpha", other / "skills/alpha"))
+        text = wrong(".codex/AGENTS.md", other / "AGENTS.md"); self.assertIn(f"链接指到的是 {other}/AGENTS.md：仓库没指错就更新清单里的 pinned，指错了就重新链接", text)
+        self.assertTrue(home.external()[0], "都指对了就不报")
+
+    def cloned(self):
+        """临时的真实主目录里放一份刚拉下来的克隆，回它的位置。"""
         real, keep = self.d / "real-clone", home.real_home
         home.real_home = lambda: real
         self.addCleanup(setattr, home, "real_home", keep)
@@ -829,11 +841,23 @@ class Home(unittest.TestCase):
         sh(seed, "git", "init", "-q", "-b", "main"); sh(seed, "git", "add", "-A"); sh(seed, "git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qm", "init"); sh(seed, "git", "push", "-q", str(up), "main")
         at = real.joinpath(*home.CLONE_REL); at.parent.mkdir(parents=True)
         sh(self.d, "git", "clone", "-q", str(up), str(at))
+        return at
+
+    def test_本机克隆_干净_未提交_未推送(self):
+        self.assertIn(home.clone, home.CHECKS); at = self.cloned()
         self.assertTrue(home.clone()[0])
         (at / "a.txt").write_text("dirty")
         ok, text = home.clone(); self.assertFalse(ok); self.assertIn("未提交", text)
         sh(at, "git", "add", "-A"); sh(at, "git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qm", "ahead")
         ok, text = home.clone(); self.assertFalse(ok); self.assertIn("未推送", text)
+
+    def test_本机克隆_不在分支上的提交没推也报_推过的和stash不误报(self):
+        at = self.cloned(); who = ("-c", "user.name=a", "-c", "user.email=a@b.c"); clean = (True, "本机克隆干净，没有未提交的改动，也没有未推送的提交")
+        (at / "a.txt").write_text("2"); sh(at, "git", *who, "stash", "-q"); self.assertEqual(home.clone(), clean, "只多一份 stash")
+        sh(at, "git", "checkout", "-q", "--detach"); self.assertEqual(home.clone(), clean, "停在推过的提交上")
+        (at / "b.txt").write_text("1"); sh(at, "git", "add", "-A"); sh(at, "git", *who, "commit", "-qm", "没推"); self.assertEqual(home.clone(), (False, "本机克隆：1 笔提交未推送"))
+        sh(at, "git", "checkout", "-q", "main"); self.assertEqual(home.clone(), clean, "回到分支上")
+        sh(at, "git", "checkout", "-q", "--orphan", "fresh"); self.assertNotIn("查不了", home.clone()[1], "新分支一笔提交都没有，HEAD 认不出")
 
 
 class Repo(unittest.TestCase):
@@ -1587,6 +1611,96 @@ if __name__ == "__main__":
             put("各种藏法", b="++ 某公司\n", c="x\x0c某公司\n", d="x\u2028某公司\r某公司\n", e=b"x\0\n" + "某公\0司\n".encode()); self.assertEqual(look()[1:], ["b.md:1", "c.md:1", "d.md:1", "e.md:2"])
             sh(wt, "git", "checkout", "-q", "-b", "side", "HEAD~1"); put("旁边", f="旁边\n"); sh(wt, "git", "checkout", "-q", "-"); sh(wt, "git", *self.WHO, "merge", "-q", "--no-commit", "side"); put("合并时手改", f="旁边\n某公司\n"); self.assertEqual(look()[-1], "f.md:2")
             sh(wt, "git", "checkout", "-q", "--orphan", "root"); sh(wt, "git", "rm", "-qrf", "."); put("另起一根", g="某公司\n"); self.assertEqual(look(), ["g.md:1"])
+
+    PNG, AV = b"\x89PNG\r\n\x1a\n" + bytes(range(256)), b"\0\0\0\x18ftypmp42\0\0\0\0mp42isom" + bytes(range(200)) * 9
+
+    @staticmethod
+    def blob(raw): return hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
+
+    def seen(self, got):
+        """几段字扫出来的命中，去掉提交号和 blob 号，排好序。"""
+        import public_check as pc
+        return sorted({re.sub(r"@[0-9a-f]{9}|，请主人看|  blob [0-9a-f]{40}", "", h) for t in got for h in pc.scan(*t, self.RULES)})
+
+    def pushes(self, base, *steps, cleared=(), keys=()):
+        """现建一个仓库：base 是远端已有的（分支 base），steps 一笔一笔接着提交，内容写 None 的删掉。cleared 里的内容登记进放行名单，keys 原样写进名单。
+        回 (仓库, 推送前扫出来的, 直接给最后那些文件扫出来的)。"""
+        import public_check as pc
+        at = pathlib.Path(tempfile.mkdtemp(dir=HOME)) / "repo"; at.mkdir(); sh(at, "git", "init", "-q", "-b", "main")
+        for k in ("allowFilter", "allowAnySHA1InWant"): sh(at, "git", "config", f"uploadpack.{k}", "true")
+        for i, step in enumerate((base, *steps)):
+            for n, raw in step.items(): (at / n).unlink() if raw is None else (at / n).write_bytes(raw)
+            sh(at, "git", "add", "-A"); sh(at, "git", *self.WHO, "commit", "-qm", "x", "--allow-empty")
+            if not i: sh(at, "git", "branch", "base")
+        listed = at.parent / "cleared.json"; listed.write_text(json.dumps(dict.fromkeys([*map(self.blob, cleared), *keys], "看过")))
+        patch = unittest.mock.patch.object(pc, "CLEARED", listed); patch.start(); self.addCleanup(patch.stop)
+        return at, self.seen(pc.from_git(at, "base")), self.seen((pathlib.Path(n).name, t) for n, t in pc.files(x for x in at.iterdir() if x.is_file()))
+
+    def test_音视频登记过_远端已有_也照拦(self):
+        import public_check as pc
+        old, new = self.AV, self.AV + b"new"; named = lambda *names: [f"{n}  没扫  {pc.MEDIA}" for n in names]
+        _, pushed, given = self.pushes({"old.mp4": old}, {"copy.mp4": old, "clip.mp3": new, "clip.MP4": new}, cleared=[old, new])
+        self.assertEqual(pushed, named("clip.MP4", "clip.mp3", "copy.mp4")); self.assertEqual(given, named("clip.MP4", "clip.mp3", "copy.mp4", "old.mp4"))
+
+    def test_放行名单只认40位小写的blob号(self):
+        import public_check as pc
+        i, named = self.blob(self.PNG), [f"q.png  没扫  {pc.MEDIA}"]
+        self.assertEqual(self.pushes({}, {"q.png": self.PNG}, keys=[i.upper(), i[:39], i[:7], i + "0", f" {i}", "q.png"])[1:], (named, named)); self.assertEqual(pc.cleared_blobs(), set())
+        self.assertEqual(self.pushes({}, {"q.png": self.PNG}, keys=[i])[1:], ([], [])); self.assertEqual(pc.cleared_blobs(), {i})
+
+    def test_远端已有的图挪地方不拦_内容一变就拦(self):
+        import public_check as pc
+        self.assertEqual(self.pushes({"r.png": self.PNG}, {"r.png": None, "moved.png": self.PNG})[1], []); self.assertEqual((pc.pushed.remote, pc.pushed.cleared), (1, 0))
+        self.assertEqual(self.pushes({"r.png": self.PNG}, {"r.png": self.PNG + b"x"})[1], [f"r.png  没扫  {pc.MEDIA}"])
+
+    def test_登记过的假图当文字扫(self):
+        fake = "第一行\n某公司\n".encode()
+        for got in self.pushes({}, {"f.png": fake}, cleared=[fake])[1:]: self.assertEqual(got, ["f.png:2  词表里的词  （3 个字符，第 1 列，不显示）"])
+
+    def test_中间一笔带过没看过的图_后来删了换了也拦(self):
+        import public_check as pc
+        for last in (None, self.PNG): self.assertEqual(self.pushes({}, {"q.png": self.PNG + b"not seen"}, {"q.png": last}, cleared=[self.PNG])[1], [f"q.png  没扫  {pc.MEDIA}"])
+
+    def account_of(self, at):
+        """假账号 x 名下只有 at 这一个公开仓库 one，看到哪了都从头记起。对照的 key 不试：它是随机的，偶尔撞上占位词。"""
+        import public_check as pc
+        for k in ("SEEN", "HISTORY"): (at.parent / k).write_text("{}")
+        for k, v in {"SEEN": at.parent / "SEEN", "HISTORY": at.parent / "HISTORY", "control": lambda: None, "public_repos": lambda o: {"one": (f"file://{at}", False)}}.items(): patch = unittest.mock.patch.object(pc, k, v); patch.start(); self.addCleanup(patch.stop)
+
+    def test_本机放行名单只管本机推送_扫别人推的照样点名(self):
+        import public_check as pc
+        fake, hit = "某公司\n".encode(), "f.png:1  词表里的词  （3 个字符，第 1 列，不显示）"
+        at, *mine = self.pushes({}, {"p.png": self.PNG, "f.png": fake}, cleared=[self.PNG, fake]); self.assertEqual(mine, [[hit]] * 2, "本机推送放行真图")
+        self.account_of(at)
+        with contextlib.redirect_stdout(io.StringIO()):
+            for whole in (False, True): self.assertEqual(self.seen(pc.recent("x", whole)), [f"one/{hit}", f"one/p.png  没扫  {pc.MEDIA}"], "--history" if whole else "--recent")
+
+    def test_整段历史_放行名单一变就从头扫(self):
+        import public_check as pc
+        at, *_ = self.pushes({}, {"a.txt": b"x\n"}); self.account_of(at); one, two, three = ("0" * 39 + c for c in "123")
+        def scanned(*keys):
+            """换上这份名单跑一遍 --history，照命令行那样记下来。回这一遍扫了哪几个仓库。"""
+            pc.CLEARED.write_text(json.dumps(dict.fromkeys(keys, "看过")))
+            with contextlib.redirect_stdout(io.StringIO()): got = {n: tips for n, _, tips in pc.by_repo("x", True)}
+            pc.keep(pc.HISTORY, pc.recent.done | {f"x/{n}": {"tips": tips, "hits": 0, "rules": pc.recent.rules} for n, tips in got.items()}); return [*got]
+        self.assertEqual([scanned(one, two), scanned(two, one), scanned(two), scanned(two), scanned(three)], [["one"], [], ["one"], [], ["one"]], "头一遍、没动、撤一条、没动、换一条")
+
+    def test_认得的图片扩展名_真图登记了才放行_假的登记了也拦(self):
+        import public_check as pc, struct
+        box = lambda major, *more, rest=b"\0\0\0\x08meta": struct.pack(">I", 16 + 4 * len(more)) + b"ftyp" + major + b"\0" * 4 + b"".join(more) + rest
+        tif = lambda mark, e, at=8: mark + struct.pack(e + "I", at) + struct.pack(e + "HHHIHHI", 1, 256, 3, 1, 1, 0, 0)
+        bmp = lambda size=58: b"BM" + struct.pack("<IIIIiiHHIIiiII", size, 0, 54, 40, 1, 1, 1, 24, 0, 4, 0, 0, 0, 0) + b"\x1e\x9c\xc8\0"
+        ico = lambda at=22: struct.pack("<HHHBBBBHHII", 0, 1, 1, 1, 1, 0, 0, 1, 32, len(self.PNG), at) + self.PNG
+        icns = lambda more=0: b"icns" + struct.pack(">I", 16 + len(self.PNG) + more) + b"ic07" + struct.pack(">I", 8 + len(self.PNG)) + self.PNG
+        real = {"a.png": self.PNG, "a.jpg": b"\xff\xd8\xff\xe0" + self.PNG, "a.jpeg": b"\xff\xd8\xff\xe1" + self.PNG, "a.gif": b"GIF89a" + self.PNG, "a.webp": b"RIFF\x40\1\0\0WEBP" + self.PNG, "a.avif": box(b"avif", b"mif1", b"miaf"), "a.heic": box(b"heic", b"mif1"), "b.heic": box(b"mif1", b"mif1", b"heic"),
+                "a.bmp": bmp(), "a.tif": tif(b"II*\0", "<"), "a.tiff": tif(b"MM\0*", ">"), "a.ico": ico(), "a.icns": icns()}
+        word = "说明 某公司".encode()
+        fake = {f"text.{n.partition('.')[2]}": word for n in real} | {"video.heic": self.AV, "video.avif": self.AV.replace(b"mp42", b"isom"), "moving.avif": box(b"avis", b"avif", b"msf1"), "moving.heic": box(b"heic", b"mif1", rest=b"\0\0\0\x08meta\0\0\1\0mpvd" + self.AV), "text2.heic": b"\0\0\0\x10ftyp" + word,
+                "text2.bmp": b"BM " + word, "short.bmp": bmp(59) + word, "text2.icns": b"icns " + word, "short.icns": icns(1) + word, "text2.tif": b"II*\0" + word, "far.tiff": tif(b"MM\0*", ">", 99) + word, "text2.ico": b"\0\0\1\0\1\0" + word, "far.ico": ico(999) + word}
+        missing = [x for x in re.search(r"\(\?:(.+)\)\$$", pc.PICTURE.pattern)[1].split("|") if not any(re.fullmatch(x, n.partition(".")[2]) for n in real)]; self.assertEqual(missing, [], "PICTURE 添了扩展名，is_picture_bytes 要认得，这里也要添一份真图")
+        self.assertEqual([n for n, raw in real.items() if not pc.is_picture_bytes(raw)], []); self.assertEqual([n for n, raw in fake.items() if pc.is_picture_bytes(raw)], [])
+        for files, cleared, want in ((real, real, []), (real, {}, sorted(real)), (fake, fake, sorted(fake))):
+            for got in self.pushes({}, files, cleared=cleared.values())[1:]: self.assertEqual(sorted({re.split(":|  ", h)[0] for h in got}), want)
 
     def test_每周只报新推送的_分支tag和PR都看_新仓库从头看_fork只看多出来的_断了下次重看(self):
         import public_check as pc

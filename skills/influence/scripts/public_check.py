@@ -7,7 +7,7 @@
   public_check.py --recent ThreeFish-AI                     每周巡查：名下公开仓库从上次看到的地方起新推送的内容，分支、tag 和 PR 都算；上次以后改过的 Issue、PR 和留言也看，第一次看近 8 天
                                                            第一次跑只记下分支的位置，以前的提交没看，退出码非 0
   public_check.py --history ThreeFish-AI[/仓库]              整段历史：每个分支、tag 和 PR 的全部提交，fork 只看比上游多出来的。慢，扫完一个仓库打一个，扫到哪记着，停了再跑接着来；--again 从头扫一次。只看得到公开的仓库
-                                                           词表、自配写法、项目清单或这份脚本变了，记过的作废，自动从头扫；以前扫出过命中的仓库，重跑照样点名、退出码非 0
+                                                           词表、自配写法、项目清单、放行名单或这份脚本变了，记过的作废，自动从头扫；以前扫出过命中的仓库，重跑照样点名、退出码非 0
                                                            被 force-push 掉、不在任何分支、tag 和 PR 上的提交看不到，GitHub 上按提交号可能仍打得开
 
 --git、--recent 和 --history 一个提交一个提交地看，加了又删的也算。命中写成「文件@提交:行号」，后面跟 blob 号，用 git cat-file -p <blob 号> 看内容，不把别人起的文件名写进命令。Issue 和留言命中只给网址，内容不显示。
@@ -25,7 +25,7 @@ NOTES = HOME / "data/private-notes.md"  # 只在本机；里面列的公司项�
 SEEN = HOME / "data/index/public-refs.json"  # 每个公开仓库的分支、tag 和 PR 上次看到哪个提交
 TALK = HOME / "data/index/public-talk.json"  # 每个公开仓库的 Issue、PR 和留言看到什么时候
 HISTORY = HOME / "data/index/public-history.json"  # --history 扫到哪了：账号/仓库 → 当时的分支和 tag、累计命中数、用的规则指纹
-CLEARED = HOME / "data/private-cleared.json"  # 只在本机：协调者逐张看过的图片 {"blob 号": "是什么"}，只认内容哈希，音视频登记也不放行
+CLEARED = HOME / "data/private-cleared.json"  # 只在本机：协调者逐张看过的图片 {"blob 号": "是什么"}，只认内容哈希，音视频登记也不放行。只管本机推送（--git、直接给路径），--history 和 --recent 扫别人推的，登记过照样点名
 NAMED = "名字像密钥的值"
 SECRETS = {
     "Anthropic 或 OpenAI key": r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}",
@@ -65,7 +65,7 @@ BIG = 5_000_000
 SKIP = {".git", "node_modules", ".venv", "__pycache__", ".next"}  # 依赖、缓存和 git 自己的目录，不进去，只点名
 AUDIO_VIDEO = re.compile(r"(?i)\.(?:mp[34]|m4[av]|wav|webm|mov|avi|mkv|flac|ogg|oga|opus|aac|wma|wmv|aiff?)$")
 PICTURE = re.compile(r"(?i)\.(?:png|jpe?g|gif|webp|avif|heic|bmp|tiff?|ico|icns)$")
-HEADS = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")
+HEADS = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")  # PICTURE 里别的几种光看开头几个字节分不清，见 is_picture_bytes()
 BINARY = re.compile(r"(?i)\.(?:png|jpe?g|gif|webp|avif|heic|bmp|tiff?|ico|icns|woff2?|ttf|otf|eot|mp[34]|m4[av]|wav|mov|webm|avi|mkv|flac|ogg|oga|opus|aac|wma|wmv|aiff?|zip|gz|tgz|bz2|xz|7z|rar|wasm)$")
 UNREAD, MEDIA = "  没扫  ", "图片、音视频、字体或压缩包"
 USUAL = re.compile(r"[\t\n\r -~\u2010-\u2027\u3000-\u303f\u4e00-\u9fff\uff00-\uffef\ufeff]")  # 中英文正文里常见的字
@@ -194,9 +194,9 @@ def rules(named_too=True):
 
 
 def rulebook():
-    """这份脚本和现在用的全部规则（词表、自配写法、项目名都在里面）合成一个指纹，不带原文。哪个变了，--history 记过的都不算数。"""
+    """这份脚本、现在用的全部规则（词表、自配写法、项目名都在里面）和放行名单里的号合成一个指纹，不带原文。哪个变了，--history 记过的都不算数。"""
     used = [[kind, [x.pattern for x in rx] if isinstance(kind, Name) else rx.pattern] for kind, rx in rules()]
-    return hashlib.sha256(pathlib.Path(__file__).read_bytes() + json.dumps(used).encode()).hexdigest()
+    return hashlib.sha256(pathlib.Path(__file__).read_bytes() + json.dumps([used, sorted(cleared_blobs())]).encode()).hexdigest()
 
 
 def real(value):
@@ -313,8 +313,20 @@ def reads(raw):
 
 
 def is_picture_bytes(raw):
-    """按文件头认是不是常见图片；扩展名是图、内容不是图的不能放行，要当文字扫。"""
-    return raw.startswith(HEADS) or raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
+    """按文件头认是不是图片，PICTURE 收的扩展名都认得；扩展名是图、内容不是图的不能放行，要当文字扫。
+    BM、icns 开头的可能是一段字，heic、avif 跟视频一样是 ftyp 开头，所以文件头里写的长度、偏移和品牌也要对得上。"""
+    n, head = len(raw), raw[:4]
+    num = lambda at, size=4, order="little": int.from_bytes(raw[at:at + size], order)
+    if raw.startswith(HEADS) or head == b"RIFF" and raw[8:12] == b"WEBP": return True
+    if head[:2] == b"BM": return num(2) == n and num(14) in (12, 40, 52, 56, 64, 108, 124) and 14 + num(14) <= num(10) < n
+    if head in (b"II*\0", b"MM\0*"):  # tif：第一张目录要整个落在文件里
+        order = "little" if head[:1] == b"I" else "big"; at = num(4, 4, order); rows = num(at, 2, order); return at >= 8 and rows > 0 and at + 2 + 12 * rows <= n
+    if head == b"\0\0\1\0":  # ico：每张图的大小和位置都要落在文件里
+        end = 6 + 16 * num(4, 2); return end > 6 and all(num(i + 8) and end <= num(i + 12) <= n - num(i + 8) for i in range(6, end, 16))
+    if head == b"icns": return num(4, 4, "big") == n and 8 <= num(12, 4, "big") <= n - 8
+    if raw[4:8] == b"ftyp" and 16 <= (end := num(0, 4, "big")) <= n:  # heic、avif：只认静态图的品牌；动态照片里夹着的视频（moov、mpvd）登记的人看不见，不认
+        return raw[8:12] in (b"heic", b"heix", b"avif", b"mif1") and not {b"heic", b"heix", b"avif"}.isdisjoint(raw[i:i + 4] for i in (8, *range(16, end, 4))) and not re.search(rb"moov|mpvd", raw)
+    return False
 
 
 def cleared_blobs():
@@ -376,7 +388,7 @@ def from_git(repo, base):
 
 def pushed(repo, commits, others=False, known_blobs=frozenset()):
     """这些提交各自新增的行、文件名、提交说明和提交人，先旧后新。同一个提交里只是挪了地方的行不算新增。
-    others：里面有别人推进来的（查已经公开的仓库），PDF 不交给解析程序。
+    others：里面有别人推进来的（查已经公开的仓库），PDF 不交给解析程序，图片在本机名单里也照样点名。
     音视频一律不放行；图片只按内容哈希认本机 private-cleared.json 或 known_blobs（远端基线已有），任一笔没看过都拦。"""
     pushed.remote = pushed.cleared = 0
     if not commits: return
@@ -436,7 +448,8 @@ def pushed(repo, commits, others=False, known_blobs=frozenset()):
                         raw = raw_of(new)
                         if raw is not None and is_picture_bytes(raw):
                             if new in known_blobs: remote_pics.add((name, new))
-                            else: cleared_pics.add((name, new))
+                            elif not others: cleared_pics.add((name, new))
+                            elif name not in reported: reported.add(name); yield name, Unread(MEDIA)
                         elif raw is None:
                             if (name, new) not in reported: reported.add((name, new)); yield name, Unread("太大")
                         else:
@@ -558,7 +571,7 @@ def by_repo(owner, whole=False, again=False):
         if again: done = {k: v for k, v in done.items() if not mine(k)}; keep(HISTORY, done)
         recent.rules = rulebook()  # 扫之前记下：中途改了规则，下次照样从头扫
         stale = {k for k, v in done.items() if v.get("rules") != recent.rules}
-        if n := sum(map(mine, stale)): print(f"扫描规则换过了（词表、自配写法、项目清单或这份脚本），扫过的 {n} 个仓库从头扫")
+        if n := sum(map(mine, stale)): print(f"扫描规则换过了（词表、自配写法、项目清单、放行名单或这份脚本），扫过的 {n} 个仓库从头扫")
         done = {k: v for k, v in done.items() if k not in stale}
         old, recent.done = {k.split("/", 1)[1]: v["tips"] for k, v in done.items() if k.startswith(f"{owner}/")}, done
     was = old or {}

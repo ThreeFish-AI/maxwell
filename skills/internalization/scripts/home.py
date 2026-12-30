@@ -260,10 +260,10 @@ def external():
             skill_md = target / "SKILL.md" if target.is_dir() else None
             fm = frontmatter_name(skill_md) if skill_md and skill_md.is_file() else ""
             if not target.is_dir() or target.name != item["name"] or (fm and fm != item["name"]):
-                bad.append(f"{item['name']} 链接指到了 {target.name}，应该指到 {item['name']}，重新链接"); return None
+                bad.append(f"{item['name']} 链接指到了 {target}{f'（它的 SKILL.md 里 name 是 {fm}）' if fm and fm != item['name'] else ''}，应该指到 {item['name']} 技能自己的目录（目录名和 SKILL.md 里的 name 都是 {item['name']}），重新链接"); return None
         elif target.is_dir() or target.name != "AGENTS.md":
-            bad.append(f"{item['name']} 链接指到了 {target.name}，应该指到 AGENTS.md，重新链接"); return None
-        if now != item.get("pinned"): bad.append(f"{item['name']} 清单钉的是 {item.get('pinned')}，克隆现在是 {now}，更新清单里的 pinned")
+            bad.append(f"{item['name']} 链接指到了 {target}，应该指到 {item['name']} 仓库根目录的 AGENTS.md，重新链接"); return None
+        if now != item.get("pinned"): bad.append(f"{item['name']} 清单钉的是 {item.get('pinned')}，克隆现在是 {now}，链接指到的是 {target}：仓库没指错就更新清单里的 pinned，指错了就重新链接")
         return at
     skills = [x for x in listed["skills"] if isinstance(x, dict) and x.get("name")]
     for item in skills: check(item, home / ".claude/skills" / item["name"], is_skill=True)
@@ -276,8 +276,7 @@ def external():
     if repo and not docs: bad.append("agents.md 的仓库里找不到 docs/ 下的 .md，告诉主人")
     for doc in docs:
         at, why = pointed(home / ".agents/docs" / doc.name)
-        if not why and at != pathlib.Path(os.path.realpath(doc)):
-            why = f"链接指到了 {at.name}，应该指到 {doc.name}，重新链接"
+        if not why and at != (right := pathlib.Path(os.path.realpath(doc))): why = f"链接指到了 {at}，应该指到 {right}，重新链接"
         if not why:
             try: at.open("rb").close()
             except OSError: why = "读不通，看链接指到的那份文件"
@@ -298,7 +297,7 @@ def clone():
         try: return subprocess.run(["git", *args], cwd=at, capture_output=True, text=True, timeout=10)
         except (OSError, subprocess.TimeoutExpired) as e: return subprocess.CompletedProcess(args, 127, "", str(e))
     st = git("--no-optional-locks", "status", "--porcelain")
-    lg = git("log", "--branches", "--not", "--remotes", "--oneline")
+    lg = git("log", "--ignore-missing", "HEAD", "--branches", "--not", "--remotes", "--oneline", "--")  # HEAD 不在分支上时，它上面的提交 --branches 看不到；一笔都没有的新分支，HEAD 认不出，跳过
     if st.returncode or lg.returncode:
         err = (st.stderr + lg.stderr).strip() or "git 命令没走通"
         return False, f"本机克隆查不了：{err[:120]}"

@@ -18,6 +18,6 @@ description: 改代码、修缺陷、实现功能、跑到通过为止、建定�
 - 推送前扫两遍，有命中就停下来告诉我，不推：`python3 -B "${CLAUDE_SKILL_DIR}/../influence/scripts/public_check.py" --git "$PWD" --base origin/<基线>`；PR 的标题和正文存成文件，用同一个脚本直接扫那个文件。说有改动没提交，就提交了再扫。
 - 用 `pr-feature` 照那一份开 PR，说明合进 <基线>（它默认是 feature/1.x.x），跟到检查全绿、没有冲突。不合并，不 rebase，不 force-push。我审出的问题会发给你，改完推到同一个分支。
 - 用 `commit` 技能提交可以，它第 4 步直接推送：推之前先照扫的那条用 `public_check.py` 扫两遍，有命中就不推。
-- 外部技能（清单在 [references/external-skills.json](references/external-skills.json)）有毛病：写进报告交主会话，自己不改、不另写一份。走 `rsi` 送回原仓库分两档：阻断主活的缺陷立刻单独修；非阻断改进同仓攒批 3 到 5 条合一个 PR。派活走 Orca 宿主适配：由 1 个执行 worker 加 1 个只读评审 worker 接管，不在 worker 会话内套娃派 Steward、Verifier、Context-Reviewer（口径见 `ThreeFish-AI/rsi` 的 `references/protocol.md` §4）。`commit`、`pr-feature` 没登记在 `rsi` 的注册表，走普通 PR。
+- 外部技能（清单在 [references/external-skills.json](references/external-skills.json)）有毛病：写进报告交主会话，自己不改、不另写一份。死链、错字、误提交的文件这类小改动，两个文件以内、不改技能规约的，走普通 PR：不写 G0 到 G4 回执，不另开评审，主会话看 diff，合并照旧先问主人。改技能规约本身才走 `rsi`，送回原仓库分两档：阻断主活的缺陷立刻单独修；非阻断改进同仓攒批 3 到 5 条合一个 PR。派活走 Orca 宿主适配：由 1 个执行 worker 加 1 个只读评审 worker 接管，不在 worker 会话内套娃派 Steward、Verifier、Context-Reviewer（口径见 `ThreeFish-AI/rsi` 的 `references/protocol.md` §4）。`commit`、`pr-feature` 没登记在 `rsi` 的注册表，走普通 PR。
 - 踩到新坑，合并之前、同一个 PR 里登记 `docs/.agents/issue.md`。
 - 改了页面的，起本地服务，用隔离的 Playwright 打开改过的页面：宽屏、窄屏、深色、浅色各看一遍，控制台没有新报错，截图路径写进报告。要登录的页面用仓库自带的开发登录，不代主人过 Google 登录。
