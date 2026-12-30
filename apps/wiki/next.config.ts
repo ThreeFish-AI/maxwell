@@ -61,6 +61,12 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   generateBuildId: stableBuildId,
+  // 关掉 next 默认替 AI 助手做的两件事：agentRules 会让 next dev 往本目录写 AGENTS.md；
+  // agentUpgrade 也写，还会在装着的版本有安全公告时，让 AI 助手环境里的 dev 和 build 隔次退出 1。
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
 };
 
 export default nextConfig;
