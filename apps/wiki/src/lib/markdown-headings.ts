@@ -6,7 +6,9 @@
  * 关键要求：
  *   - 与 `rehype-slug` 注入的 `id` 严格一致 —— 二者均基于 `github-slugger`，
  *     且必须按出现顺序对所有 heading 调用一次 `slug(text)`，重复文本才能
- *     被同样地追加 `-1 / -2`。因此**先 slug 后过滤**，不能跳过 H1。
+ *     被同样地追加 `-1 / -2`。因此**先 slug 后过滤**，不能跳过 H1 和只有图的标题。
+ *   - 喂给 `slug` 的字也要一样：图的替代文字和 `<img>` 这类 HTML 标签不算字，
+ *     首尾空格不去（`## ![](x) 用法` 的 id 是 `-用法`）。去空格只管目录上显示的字。
  *   - 仅保留 H2/H3/H4：H1 由正文 `<header>` 单独承载，H5/H6 视觉权重过低；
  *     该取舍由 `TocHeading.depth` 类型与下方深度过滤共同锁定，不暴露开关。
  */
@@ -32,11 +34,11 @@ export function extractHeadings(md: string): TocHeading[] {
   const out: TocHeading[] = [];
 
   visit(tree, "heading", (node) => {
-    const text = mdastToString(node).trim();
-    if (!text) return;
+    const raw = mdastToString(node, { includeImageAlt: false, includeHtml: false });
     // 必须按文档顺序对每个 heading 都 slug 一次，才能与 rehype-slug 的去重计数一致。
-    const slug = slugger.slug(text);
-    if (node.depth < 2 || node.depth > 4) return;
+    const slug = slugger.slug(raw);
+    const text = raw.trim();
+    if (!text || node.depth < 2 || node.depth > 4) return;
     out.push({ depth: node.depth as 2 | 3 | 4, slug, text });
   });
 
