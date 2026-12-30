@@ -33,22 +33,28 @@ python3 skills/action/scripts/patrol.py gate
 
 后面这些由它照规矩建（完整规则见 [action 的「建定时」](../../../skills/action/references/lead.md#建定时)）：
 
-1. **查触发方式并试跑**：先看这个 Bot 有哪些触发方式，建好之后手动跑一次，看到真结果才算建成。
+1. **查触发方式**：先看这个 Bot 有哪些触发方式：
 
    ```bash
    orca automations trigger-options --bot <名字>
-   orca automations run <id>
    ```
 
-2. **挂到固定对话**：反复跑的定时固定在一段自己的对话里，过程和结果都留在那段，不每次新开，也不往主聊天里发。只有巡检接着主聊天跑，用 `--runs-in chat`。不指的话定时每次另开会话，所以要先开一段、查到它的 id，建定时（或改已有的）时带上 `--runs-in chat:<对话 id>`：
+2. **挂到固定对话**：反复跑的定时固定在一段自己的对话里，过程和结果都留在那段，不每次新开，也不往主聊天里发。只有巡检接着主聊天跑，用 `--runs-in chat`。不指的话定时每次另开会话，所以要先开一段、查到它的 id：
 
    ```bash
    orca orchestration send --to bot:<名字> --chat new --type handoff --subject '<定时的名字>' --body-file <文件>
    orca bot chats
    ```
 
+   建定时（或改已有的）时带上 `--runs-in chat:<对话 id>`。
+
 3. **加前置检查，防止对话被删后静默跳过**：前置检查里放一句 `orca bot chats open <对话 id> --bot <名字> || true`，对话被关掉时能自己打开。末尾的 `|| true` 别省，不然那段对话被删了，定时会整个跳过，不报错。
 4. **写全提示词**：写清读哪个技能、交什么、失败怎么办、没事就只回 `NO_REPLY`。固定对话的提示词再加两句：前几次的内容只当历史，这次的现查；最终回复之前把这段对话压缩一次，下次不用花钱重读。
+5. **建好后试跑**：手动跑一次，看到真结果才算建成：
+
+   ```bash
+   orca automations run <id>
+   ```
 
 ## 停一条
 
