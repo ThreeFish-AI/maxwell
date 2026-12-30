@@ -39,7 +39,7 @@ class WikiDocsSyncSettings(BaseSettings):
         description="按文件名后缀排除（如 locale 变体 *.zh.md），避免重复 slug 与多语噪声。",
     )
     reserved_slug: str = Field(
-        default="negentropy",
+        default="maxwell",
         description="保留 Publication 的 slug（站内一级目录路由前缀 /<slug>/...）。",
     )
     reserved_name: str = Field(

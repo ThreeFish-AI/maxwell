@@ -265,15 +265,15 @@ def template(tmp_path_factory: pytest.TempPathFactory, tools: Path) -> Path:
     git(w.repo, "remote", "add", "origin", w.root / "origin.git")
     git(w.repo, "push", "-q", "origin", "master")
 
-    # 线上现状：比这次要发的多一页 negentropy/old，清单里确认过它可以消失。
-    for page in ("", "negentropy/readme/", "negentropy/old/", "wiki/paper/loop/", "wiki/paper/harness/"):
+    # 线上现状：比这次要发的多一页 maxwell/old，清单里确认过它可以消失。
+    for page in ("", "maxwell/readme/", "maxwell/old/", "wiki/paper/loop/", "wiki/paper/harness/"):
         w.write(f"site/{page}index.html", "旧")
     w.write("site/CNAME", "wiki.example.com\n")
     git(w.root, "init", "-q", "-b", "master", "site")
     git(w.root / "site", "add", "-A")
     git(w.root / "site", "commit", "-q", "-m", "旧站")
     git(w.root, "clone", "-q", "--bare", "site", w.pages)
-    w.write("removed-ok.txt", "negentropy/old\n")
+    w.write("removed-ok.txt", "maxwell/old\n")
 
     # 本机的全局 gitignore 挡着 .svg：站点里的图不能因此漏推。
     w.write("ignored-everywhere", "*.svg\n")
@@ -331,8 +331,8 @@ def test_stops_on_missing_article(world: World) -> None:
 
 def test_stops_when_removed_pages_differ_from_list(world: World) -> None:
     """数量对得上、网址对不上：两边各多一个，都要写出来。"""
-    world.write("removed-ok.txt", "negentropy/xx\n")
-    world.assert_stops("negentropy/old", "negentropy/xx", built=True)
+    world.write("removed-ok.txt", "maxwell/xx\n")
+    world.assert_stops("maxwell/old", "maxwell/xx", built=True)
 
 
 # ---------------------------------------------------------------------------
@@ -431,7 +431,7 @@ def test_source_links_are_pinned_to_last_docs_commit(world: World) -> None:
     result = world.publish()
 
     assert result.returncode == 0, result.stdout
-    page = (world.out / "negentropy/research/020-b/index.html").read_text(encoding="utf-8")
+    page = (world.out / "maxwell/research/020-b/index.html").read_text(encoding="utf-8")
     assert f"/blob/{pinned}/apps/wiki/scripts/sync-wiki-content.sh" in page
 
 
@@ -512,7 +512,7 @@ def test_documented_steps_push_the_rehearsed_site_not_the_preview(
     rehearsed = tree(world.out)
     world.write("repo/docs/research/draft.md", "# 演练之后写的\n")
     assert world.run("apps/wiki/scripts/build-wiki-local.sh").returncode == 0
-    assert "negentropy/research/draft/index.html" in tree(world.out)
+    assert "maxwell/research/draft/index.html" in tree(world.out)
     follow(push)
 
     assert world.live_site() == rehearsed | {".nojekyll": b"", "CNAME": b"wiki.example.com\n"}
@@ -722,12 +722,12 @@ def test_docs_always_come_from_this_checkout(world: World) -> None:
     result = world.publish(NE_KNOWLEDGE_WIKI_DOCS_SYNC__DOCS_ROOT=elsewhere)
 
     assert result.returncode == 0, result.stdout
-    assert "negentropy/research/010-a/index.html" in tree(world.out)
+    assert "maxwell/research/010-a/index.html" in tree(world.out)
 
 
 def test_site_is_built_from_the_content_that_was_checked(world: World) -> None:
     """终端里设过 ``WIKI_CONTENT_DIR``、``NODE_ENV`` 也不管用：前者会构建另一份内容，后者会让构建不写 out/。"""
-    pages = {"wiki": ["paper/loop", "paper/harness", "paper/draft"], "negentropy": ["readme"]}
+    pages = {"wiki": ["paper/loop", "paper/harness", "paper/draft"], "maxwell": ["readme"]}
     index = {"pubs": {pub: {"entry_slug_to_id": dict.fromkeys(slugs, "x")} for pub, slugs in pages.items()}}
     world.write("elsewhere/index.json", json.dumps(index))
     world.write("elsewhere/assets/a.png", "x")

@@ -20,7 +20,7 @@
 #   WIKI_PAGES_OUT_DIR 一份构建好的站点。推送时必填：跳过生成和构建，直接推这一份。
 #                      演练过的那一份在 .temp/wiki-pages-rehearsed；不能给 out/，本地预览也写那里。
 #   WIKI_PAGES_REMOVED_OK
-#                      可选；确认过可以从线上消失的网址清单，一行一个（如 negentropy/foo）。
+#                      可选；确认过可以从线上消失的网址清单，一行一个（如 maxwell/foo）。
 #                      默认一个都不许消失；跟实际消失的要逐条对上，多一条少一条都停。
 #   WIKI_PAGES_REPO    目标仓库（默认 ThreeFish-AI/threefish-ai.github.io）。可为
 #                      git@github.com:owner/repo.git（SSH）或 https://github.com/owner/repo.git。

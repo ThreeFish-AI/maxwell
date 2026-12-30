@@ -20,7 +20,7 @@ Maxwell Wiki 是**对外发布窗口**，把整理好的文章和本仓库的 `d
 | 来源 | 线上位置 | 在哪里改 |
 | --- | --- | --- |
 | 文章目录（`WIKI_LIBRARY_DIR` 指向的目录，不在本仓库里） | `/<slug>/…`，`slug` 写在目录的 `_publication_.json` 里 | 直接改目录里的 `.md` 和 `assets/` |
-| 本仓库的 `docs/` | `/negentropy/…` | 照常改，提交并推送 |
+| 本仓库的 `docs/` | `/maxwell/…` | 照常改，提交并推送 |
 
 ![Wiki 发布用户流程：在文章目录或 docs/ 里改内容，在本地 :3092 边写边看；docs/ 提交并推送后演练一次，核对新增和会消失的网址，不对就回去改，该删的存成清单、带上再演练一次；都对得上就推演练过的那一份，旧站自动备份，threefish-ai.github.io 数十秒后更新；发错了就把备份分支推回去。](../../../assets/architecture/wiki/publishing--user-flow-dark.png)
 

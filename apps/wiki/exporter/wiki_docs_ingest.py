@@ -1,6 +1,6 @@
 """仓库 ``docs/`` → wiki 保留 Publication「Maxwell」合成器。
 
-把仓库 ``docs/`` 公开子集（``README.md`` + ``include_dirs``）合成一个 slug=``negentropy`` 的
+把仓库 ``docs/`` 公开子集（``README.md`` + ``include_dirs``）合成一个 slug=``maxwell`` 的
 **保留 Publication**，由 ``export_wiki_files.py`` 跟文章目录的 publication 写进同一个内容包。
 
 设计要点：
@@ -406,7 +406,7 @@ class _Node:
 
 
 def build_docs_pack(cfg: WikiDocsSyncSettings) -> DocsPackFragment | None:
-    """遍历 docs/ 子集 → 合成 ``negentropy`` 保留 Publication 片段；禁用/缺失返回 None。"""
+    """遍历 docs/ 子集 → 合成 ``maxwell`` 保留 Publication 片段；禁用/缺失返回 None。"""
     if not cfg.enabled:
         return None
     docs_root = resolve_docs_root(cfg)

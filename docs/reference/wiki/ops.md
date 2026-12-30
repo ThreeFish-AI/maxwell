@@ -28,7 +28,7 @@ Wiki 站点的程序在 `apps/wiki/`（Next.js 16 / React 19），是**纯静态
 | `/<pubSlug>/<entrySlug>/` | `src/app/[pubSlug]/[...entrySlug]/page.tsx` | 文章页；`entrySlug` 可以有多级 |
 | `/<pubSlug>/graph/` | `src/app/[pubSlug]/graph/page.tsx` | [知识图谱页](./design/knowledge-graph.md) |
 
-`docs/` 那一组固定在 `/negentropy/` 下；文章目录的前缀写在它的 `_publication_.json` 里。所有页面在构建期生成，内容包里没有的网址由静态托管返回 404。
+`docs/` 那一组固定在 `/maxwell/` 下；文章目录的前缀写在它的 `_publication_.json` 里。所有页面在构建期生成，内容包里没有的网址由静态托管返回 404。
 
 ---
 

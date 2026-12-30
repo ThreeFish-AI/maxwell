@@ -175,7 +175,7 @@ def test_title_extraction_and_publication_fields(docs_tree: Path):
     assert frag is not None
     readme_id = frag.entries_index["slug_to_id"]["readme"]
     assert frag.entry_payloads[readme_id]["entry_title"] == "根手册"
-    assert frag.publication["slug"] == "negentropy"
+    assert frag.publication["slug"] == "maxwell"
     assert frag.publication["status"] == "published"
     assert frag.publication["entries_count"] == len(frag.entry_payloads)
 
@@ -194,10 +194,10 @@ def test_rewrite_links_table():
         # 外链 / 纯锚点：原样
         "[x](https://example.com)": "https://example.com",
         "[x](#section)": "#section",
-        # 站内 .md（同级）→ /negentropy/<slug>，锚点保留
-        "[f](./framework.md#11-x)": "/negentropy/concepts/framework#11-x",
+        # 站内 .md（同级）→ /maxwell/<slug>，锚点保留
+        "[f](./framework.md#11-x)": "/maxwell/concepts/framework#11-x",
         # 过度 ../ 的站内 .md → 钳制后仍命中站内
-        "[f](../../../concepts/framework.md)": "/negentropy/concepts/framework",
+        "[f](../../../concepts/framework.md)": "/maxwell/concepts/framework",
         # 过度 ../ 的源码路径 → 钳制为仓库根 → GitHub blob
         "[src](../../../../apps/x/src/x.py)": (
             "https://github.com/ThreeFish-AI/maxwell/blob/master/apps/x/src/x.py"

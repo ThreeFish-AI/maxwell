@@ -64,11 +64,11 @@ export function graphHref(pubSlug: string): string {
 //
 // 单一事实源：slug / 首页 / 标签文案集中于此，供 Header 左侧保留标签与首页卡片
 // 共享，避免散落的字符串字面量漂移。与导出器的 ``WikiDocsSyncSettings.reserved_slug``
-// 保持一致（默认 "negentropy"）。
+// 保持一致（默认 "maxwell"）。
 // ---------------------------------------------------------------------------
 
 /** 保留 docs 一级目录的 publication slug（与导出器的 reserved_slug 一致）。 */
-export const RESERVED_DOCS_SLUG = "negentropy";
+export const RESERVED_DOCS_SLUG = "maxwell";
 
 /** 保留 docs 一级目录首页 entry slug（docs/README.md → "readme"）。 */
 export const RESERVED_DOCS_INDEX_SLUG = "readme";
@@ -90,7 +90,7 @@ export function isReservedDocsSlug(slug: string | null | undefined): boolean {
 /**
  * WikiHeader 左侧「Maxwell」保留标签的渲染输入。
  *
- * 始终为**纯链接**（无下拉）：点击直达保留 docs 首页（`/negentropy/readme`），
+ * 始终为**纯链接**（无下拉）：点击直达保留 docs 首页（`/maxwell/readme`），
  * 其二级目录由进入后的左栏完整文档树承载，而非顶栏下拉。
  */
 export interface ReservedDocsTab {
@@ -136,7 +136,7 @@ export interface HeaderTopNavItem {
 /**
  * 全站稳定的顶栏导航模型（单一事实源）。
  *
- * - `reservedExists`：保留 pub（slug=`negentropy`）是否存在 → 决定是否渲染左侧纯链接标签；
+ * - `reservedExists`：保留 pub（slug=`maxwell`）是否存在 → 决定是否渲染左侧纯链接标签；
  * - `topNav`：其余（非保留）pub 的 nav-tree 第一层 → 右区一级 tabs（每项带自身 pubSlug）；
  * - `graphPubSlug`：首个非保留 pub 的 slug（其知识图谱可作为全站顶栏「Knowledge Graph」
  *   入口；保留 pub 由 docs/ 合成、无 KG）。

@@ -6,7 +6,7 @@ import { ensureTrailingSlash, entryHref, graphHref, pubHref } from "@/lib/wiki-a
 // 全站内链须经 helper 带尾斜杠，方能在 nginx / static-web-server / Pages 下稳定命中。
 describe("ensureTrailingSlash", () => {
   it("站内绝对路径补尾斜杠；已带斜杠幂等", () => {
-    expect(ensureTrailingSlash("/negentropy/readme")).toBe("/negentropy/readme/");
+    expect(ensureTrailingSlash("/maxwell/readme")).toBe("/maxwell/readme/");
     expect(ensureTrailingSlash("/foo/bar")).toBe("/foo/bar/");
     expect(ensureTrailingSlash("/foo/")).toBe("/foo/");
   });
@@ -42,7 +42,7 @@ describe("ensureTrailingSlash", () => {
 
 describe("链接构建器（entryHref / pubHref / graphHref）", () => {
   it("产出规范尾斜杠路径", () => {
-    expect(entryHref("negentropy", "readme")).toBe("/negentropy/readme/");
+    expect(entryHref("maxwell", "readme")).toBe("/maxwell/readme/");
     expect(entryHref("wiki", "harness-engineering/getting-started")).toBe(
       "/wiki/harness-engineering/getting-started/",
     );
