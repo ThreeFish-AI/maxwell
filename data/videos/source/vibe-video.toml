@@ -75,6 +75,172 @@ episodes = [
 "video/src/Main.tsx" = "4cb4e9be10a7" # regioned 归一化口径
 "video/src/i18n.tsx" = "缺失"
 
+# ── 老集停在旧模板（2026-12-30 登记）──────────────────────────────────────
+# 老集保持发布态、不改源码（主人定），模板往前走，落下的登记在这里。一代只讲一个来由，
+# 各代的「集 × 文件」互不重叠，先后顺序不影响判定。单集重渲时整组换成当前模板，再把它
+# 从所在的每份花名册里删掉，名单空了就删整代。某一集自己改过的文件不进代，登记在下面的
+# [[skeleton.drift]]。文中的 PR 号没写仓名的都是 ThreeFish-AI/vibe-video 的。
+[[skeleton.generation]]
+id = "stage-renumber"
+reason = "流水线插入成文优化阶段，规格文档的编号顺移一位（PR #18，2026-09-26）：两个文件只有注释里的 references 编号变了（07→08、08→09），代码没动。撤销条件=两个文件原样换成当前模板（只差注释，不用重渲），换完从花名册删掉该集"
+episodes = [
+  "dream-rsi",
+  "experience-era-agents",
+  "openviking",
+  "self-evolving-coding-agents",
+  "self-improving-agents",
+]
+
+[skeleton.generation.legacy]
+"video/src/components/SceneFade.tsx" = "187ec403a533"
+"video/src/motion/window.ts" = "e6243bfbca6f"
+
+[[skeleton.generation]]
+id = "remotion-4.0.512"
+reason = "Remotion 停在 4.0.512。模板之后改过四次：全家桶钉到 4.0.529（PR #21，2026-09-27）；加 SVG 动效层 visual 和它要的 @remotion/paths（PR #34，10-05）；去掉 render、render:draft 两个脚本（PR #131，12-27）；升到 4.0.552（PR #134，12-30）。所以 package.json 是旧的，visual 三件还没有。撤销条件=重渲时把 package.json、pnpm-lock.yaml、pnpm-workspace.yaml 和 visual 三件一起换成当前模板，再跑 tsc --noEmit（visual 引用 @remotion/paths，只拷一半会红），换完从花名册删掉该集"
+episodes = [
+  "context-layer",
+  "dream-rsi",
+  "experience-era-agents",
+  "jev-decision-model",
+  "openviking",
+  "self-evolving-coding-agents",
+  "self-improving-agents",
+  "skills-supply-chain",
+]
+
+[skeleton.generation.legacy]
+"video/package.json" = "bdfb732bffc6" # structured 归一化口径
+"video/src/visual/index.ts" = "缺失"
+"video/src/components/VisualLayer.tsx" = "缺失"
+"video/tests/unit/visual.test.ts" = "缺失"
+
+[[skeleton.generation]]
+id = "visual-layer"
+reason = "horizon-context 2026-10-02 重制时，模板已是 Remotion 4.0.529，还没有 SVG 动效层 visual（PR #34，10-05 才加）；之后去掉两个渲染脚本（PR #131）、升到 4.0.552（PR #134）也没跟。撤销条件=与 remotion-4.0.512 相同：重渲时把 package.json、pnpm-lock.yaml、pnpm-workspace.yaml 和 visual 三件一起换成当前模板，再跑 tsc --noEmit，换完删掉本代"
+episodes = ["horizon-context"]
+
+[skeleton.generation.legacy]
+"video/package.json" = "23d01300dd37" # structured 归一化口径
+"video/src/visual/index.ts" = "缺失"
+"video/src/components/VisualLayer.tsx" = "缺失"
+"video/tests/unit/visual.test.ts" = "缺失"
+
+[[skeleton.generation]]
+id = "subtitle-nowrap"
+reason = "Subtitle.tsx 停在修折行之前：单行字幕写了 textWrap: undefined，React 会把上一行的 nowrap 一起清掉，字号按整行算满的句子会折成两行，模板改用 textWrapStyle（PR #134，2026-12-30）。i18n.tsx 只差头注里的编号 RSI-004→I-004（PR #58，10-16）。撤销条件=重渲时两个文件一起换成当前模板，换完从花名册删掉该集；skills-supply-chain 的 Subtitle.tsx 自己改过，以它那条 drift 为准"
+episodes = [
+  "agent-skills",
+  "context-layer",
+  "horizon-context",
+  "jev-decision-model",
+  "skills-supply-chain",
+]
+
+[skeleton.generation.legacy]
+"video/src/components/Subtitle.tsx" = "25cfbb0c5558"
+"video/src/i18n.tsx" = "c987c244f7ca"
+
+[[skeleton.generation]]
+id = "wrapper-docstring"
+reason = "三个包装脚本只差 docstring 里一处用词：模板把「失效形态」改成「问题形态」（提交 1b3506c，2026-10-22），代码没动。撤销条件=三个脚本原样换成当前模板（不用重渲），换完从花名册删掉该集"
+episodes = [
+  "agent-skills",
+  "context-layer",
+  "dream-rsi",
+  "experience-era-agents",
+  "horizon-context",
+  "jev-decision-model",
+  "openviking",
+  "self-evolving-coding-agents",
+  "self-improving-agents",
+  "skills-supply-chain",
+]
+
+[skeleton.generation.legacy]
+"scripts/build_narration.py" = "a9cdb3ae2930"
+"scripts/tts.py" = "ce5fd52b70c0"
+"scripts/qa_frames.py" = "c1d27f167ead"
+
+[[skeleton.generation]]
+id = "harness-2026-10-22"
+reason = "20 集都照 2026-10-22 的模板建（提交 1b3506c），之后模板改了这三个文件：pnpm-workspace.yaml 的依赖安全下限从一条加到六条（PR #130，12-26）；package.json 去掉 render、render:draft 两个脚本（PR #131，12-27），Remotion 从 4.0.529 升到 4.0.552（PR #134，12-30）；Subtitle.tsx 修单行字幕折行（PR #134，来由同 subtitle-nowrap）。撤销条件=重渲时三个文件连 pnpm-lock.yaml 一起换成当前模板，换完从花名册删掉该集；不重渲、只补依赖安全下限时，20 集的 pnpm-workspace.yaml 和锁文件整批换完，删掉下面 pnpm-workspace.yaml 那一行"
+episodes = [
+  "chapters-01-loop",
+  "chapters-02-tooluse",
+  "chapters-03-permission",
+  "chapters-04-hooks",
+  "chapters-05-todowrite",
+  "chapters-06-subagent",
+  "chapters-07-skillloading",
+  "chapters-08-contextcompact",
+  "chapters-09-memory",
+  "chapters-10-systemprompt",
+  "chapters-11-errorrecovery",
+  "chapters-12-tasksystem",
+  "chapters-13-backgroundtasks",
+  "chapters-14-cronscheduler",
+  "chapters-15-agentteams",
+  "chapters-16-teamprotocols",
+  "chapters-17-autonomousagents",
+  "chapters-18-worktreeisolation",
+  "chapters-19-mcpplugin",
+  "chapters-20-comprehensive",
+]
+
+[skeleton.generation.legacy]
+"video/pnpm-workspace.yaml" = "a20bff6e72b7"
+"video/package.json" = "1ce05dfc0b7e" # structured 归一化口径
+"video/src/components/Subtitle.tsx" = "25cfbb0c5558"
+
+[[skeleton.generation]]
+id = "remotion-4.0.529"
+reason = "s01-agent-loop 的画面工程 2026-12-30 凌晨入库，当天下午模板才升级（PR #134）：Remotion 从 4.0.529 升到 4.0.552，Subtitle.tsx 修单行字幕折行（来由同 subtitle-nowrap）。本集已交付 v2，折行由集内补丁 SubtitleRule.tsx 压住（docs/.agents/issue.md 的 I-295）。撤销条件=重渲时把 Subtitle.tsx、package.json、pnpm-lock.yaml 一起换成当前模板，删掉 SubtitleRule.tsx 和五个场景里的引用，再删掉本代"
+episodes = ["s01-agent-loop"]
+
+[skeleton.generation.legacy]
+"video/package.json" = "0ff76f3f0f80" # structured 归一化口径
+"video/src/components/Subtitle.tsx" = "25cfbb0c5558"
+
+# 下面两代不是模板升级，是老集还在 ThreeFish-AI/negentropy 时整批改过骨架文件，改动随收集带了进来。
+[[skeleton.generation]]
+id = "issue-renumber"
+reason = "negentropy 全仓把 ISSUE-NNN 改写成 I-NNN（negentropy PR #1195，2026-10-19），老集里的骨架文件一起被改：tokens.ts 一处注释、motion.test.ts 一处断言文案，都是 ISSUE-170→I-170，代码没动，模板仍写 ISSUE-170。撤销条件=两个文件原样换成当前模板（不用重渲），换完从花名册删掉该集"
+episodes = [
+  "agent-skills",
+  "context-layer",
+  "dream-rsi",
+  "experience-era-agents",
+  "horizon-context",
+  "jev-decision-model",
+  "openviking",
+  "self-evolving-coding-agents",
+  "self-improving-agents",
+  "skills-supply-chain",
+]
+
+[skeleton.generation.legacy]
+"video/src/motion/tokens.ts" = "b354cc0dd57f"
+"video/scripts/motion.test.ts" = "cf25e3535840"
+
+[[skeleton.generation]]
+id = "pnpm-floors"
+reason = "依赖安全下限停在 2026-10-28 的三条：js-yaml，加上 negentropy 给老集补的 source-map-js 和 fast-uri（negentropy PR #1218）；注释里的 ISSUE-175 也被改成了 I-175。模板 12-26 起是六条（PR #130）：fast-uri 抬到 3.1.9，新增 cross-spawn、ws、zod。只管装依赖，不影响已发布的成片。撤销条件=补这轮安全升级时把各集的 pnpm-workspace.yaml 和 pnpm-lock.yaml 整批换掉（不用重渲，现成文件在 negentropy PR #1267，没带进本仓），换完删掉本代；或单集重渲时整组换成当前模板，从花名册删掉该集。agent-skills 另有自己的内容，见它那条 drift"
+episodes = [
+  "context-layer",
+  "dream-rsi",
+  "experience-era-agents",
+  "horizon-context",
+  "jev-decision-model",
+  "openviking",
+  "self-evolving-coding-agents",
+  "self-improving-agents",
+  "skills-supply-chain",
+]
+
+[skeleton.generation.legacy]
+"video/pnpm-workspace.yaml" = "0bee62b1eb25"
+
 [[skeleton.drift]]
 episode = "self-improving-agents"
 path = "video/src/components/cards.tsx"
@@ -262,14 +428,39 @@ reason = "停在 2026-09-22 分代之前的更早版本（该集晚于此文件�
 [[skeleton.drift]]
 episode = "agent-skills"
 path = "video/pnpm-workspace.yaml"
-fingerprint = "a414005bd403"
-reason = "remotion 全家桶追新 4.0.529→4.0.533（2026-10-06，210 换代重制建集时整组追新，npm view 4.0.533 为当日最新）时 pnpm 12.2 自动追加 minimumReleaseAgeExclude 清单（30 个 @remotion/* + remotion 本体共 31 行精确版本），其余段与模板逐字一致；撤销条件=模板吸收该机制或回退 4.0.529"
+fingerprint = "a05cbf380b60"
+reason = "remotion 全家桶追新 4.0.529→4.0.533（2026-10-06，210 换代重制建集时整组追新，npm view 4.0.533 为当日最新）时 pnpm 12.2 自动追加 minimumReleaseAgeExclude 清单（30 个 @remotion/* + remotion 本体共 31 行精确版本）；去掉这段与其他老集逐字节相同，依赖安全下限同样停在 2026-10-28 的三条（来由见 pnpm-floors）。撤销条件=重渲时连 package.json、pnpm-lock.yaml 整组换成当前模板（4.0.552，已比本集新，用不着这份清单）；不重渲、只补安全下限时清单留着，换完更新指纹"
 
 [[skeleton.drift]]
 episode = "agent-skills"
 path = "video/package.json"
 fingerprint = "2ca436199aee"
-reason = "remotion 全家桶 4.0.529→4.0.533（2026-10-06 同 major 整组追新，npm view 4.0.533 为当日最新）；verify_skeleton 当期未点名本文件，此条为版本基线留痕。structured 档：指纹口径=结构化归一 md5[:12]（2026-10-02 评审修正，原登记值非本文件任何口径的指纹）"
+reason = "remotion 全家桶 4.0.529→4.0.533（2026-10-06 同 major 整组追新，npm view 4.0.533 为当日最新）；verify_skeleton 当期未点名本文件，此条为版本基线留痕。structured 档：指纹口径=结构化归一 md5[:12]（2026-10-02 评审修正，原登记值非本文件任何口径的指纹）。撤销条件=重渲时连 pnpm-lock.yaml、pnpm-workspace.yaml 整组换成当前模板（4.0.552，已比本集新）"
+
+# ── 单集自己改过的骨架文件（2026-12-30 登记）────────────────────────────────
+[[skeleton.drift]]
+episode = "skills-supply-chain"
+path = "video/src/components/Subtitle.tsx"
+fingerprint = "cacbf2ea5af1"
+reason = "中文长句也走两行：模板中文恒单行，句子越长字越小，本集最长一句 81 字（p1-10c），所以字号低于 30 时改用英文那套两行几何（字号 30、行高 1.3、底边距 35）。底子是模板修折行之前的版本，那处毛病也在（来由见 subtitle-nowrap）。撤销条件=模板支持中文两行，或把超长句拆到一行放得下；重渲时换成当前模板再删本条"
+
+[[skeleton.drift]]
+episode = "skills-supply-chain"
+path = "video/src/Main.tsx"
+fingerprint = "eaf8b1782473"
+reason = "场景登记写成对象简写（P0, 到 P6, 七行），骨架门归一化时只剥「P0: 组件名,」这种写法，剩下的七行就算进了指纹；剥掉它们与模板指纹相同，画面逻辑没有差别。撤销条件=重渲时改写成 P0: P0, 的形式，或骨架门认得简写"
+
+[[skeleton.drift]]
+episode = "horizon-context"
+path = "video/src/components/ChapterProgress.tsx"
+fingerprint = "405b2ef1df5d"
+reason = "章节名按段宽自动降字号（18 往下、最低 14，2026-10-02 重制时加）：P0「三个症状一个病根」8 个字按 18 号要 152px，那一段只放得下 148px，照模板固定 18 号会截成省略号。撤销条件=模板支持按段宽降字号，或把这一幕的标题改短；重渲时换成当前模板再删本条"
+
+[[skeleton.drift]]
+episode = "context-layer"
+path = "video/src/Main.tsx"
+fingerprint = "d8a8d3baa42b"
+reason = "只差一行注释：本集末幕是 P8，「尾幕渐黑由 P8 从末 beat 推导」按本集写，模板写的是 P6，代码一致。撤销条件=模板注释不再写死幕号；重渲时换成当前模板再删本条"
 
 # ── claude-code-chapters ep3–ep20 文案轮署源豁免（2026-10-31 批量登记，首尾署源制同 ep1/ep2）──
 # p0-01 = 片头署源角标 beat（视觉层）；p5-XX = 片尾课程名署源句。scene_stems 制作期场景落地后补登记。
