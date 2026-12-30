@@ -1,0 +1,37 @@
+[
+ {
+  "scene": "P0",
+  "title": "回车键",
+  "i18n": {
+   "en": "Enter Key"
+  }
+ },
+ {
+  "scene": "P1",
+  "title": "模型没有手",
+  "i18n": {
+   "en": "The Model Has No Hands"
+  }
+ },
+ {
+  "scene": "P2",
+  "title": "循环与信号",
+  "i18n": {
+   "en": "The Loop and Its Signals"
+  }
+ },
+ {
+  "scene": "P3",
+  "title": "什么时候该停",
+  "i18n": {
+   "en": "When to Stop"
+  }
+ },
+ {
+  "scene": "P4",
+  "title": "收束",
+  "i18n": {
+   "en": "Closing"
+  }
+ }
+]

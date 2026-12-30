@@ -68,3 +68,11 @@
 | 1   | [《目录常驻，正文按需：Agent Skills 开放标准》](./episodes/agent-infra/agent-skills/README.md) | Agent Skills：目录常驻、正文按需的领域知识打包开放标准 | 目录金/路由靛/治理紫 | 精读（C 型）@ 本分支（原 210 已并入 230）+ agentskills/agentskills @ `69ef37e9`，2026-09-26 | **成片交付 v1**（12:55 · edge 草声 · 双图 10 章 12 cue · 锚定 8.5% · lab2 五实验复算 · 归档 ~/Documents/video）｜旁白/屏上字已改（I-234）、成片待重制 |
 | 2   | [《只填格的判读员：Jev 决策模型》](./episodes/agent-infra/jev-decision-model/README.md) | Jev：小判断的交付方式怎么变 | 格黄/柱青/闸品 | 200 精读 + 原型 + laya 复刻 @ `40bf690` + TypeSafe 官方/adapter/kev/laya/nibzard 钉提交，2026-09-26 | **v1 终渲待审**（14.2 分 · story 配音 · archify 13 图 54 章 · 归档 ~/Documents/video）｜旁白/屏上字已改（I-234）、成片待重制 |
 | 3   | [《没有海关的港口：Skills 的签名、分发与版本战争》](./episodes/agent-infra/skills-supply-chain/README.md) | Agent Skills：签名/分发/版本三战场 | 关税橙/检疫绿 | 220/221 供应链精读 @ `9284cce2c` + agentskills @ `69ef37e9` + MCP SEP-2640 @ `b0b3272f`，2026-09-27 | **成片交付 v1**（13:57 · 20 图 79 cue · 锚定 78.2% · 归档 ~/Documents/video） |
+
+## Claude Code 爆款科普（文档/代码型选题 · 每集独立成片）
+
+同信源（Learn Claude Code，MIT）的短视频系列（2026-12-30 建档）：每集只讲一个机制，3 到 5 分钟，中英双语，配音用 edge 预置音色。各集独立成片，口播互不引用，不带系列片头，首句冷开场。信源沿用精读冻结件（C 型 gl-notes）和各集自己的信源台账；对 Claude Code 源码的说法都带归属句，行数、star 这类活数据不进口播。
+
+| # | 作品 | 一句话主题 | 视觉契约（主色） | 信源 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [《AI 会写代码，为什么还要你替它按回车？》](./episodes/claude-code-viral/s01-agent-loop/README.md) | 模型没有手，一个循环加两个信号替它动手 | 琥珀金 / 紫蓝 / 青碧 | s01 钉 main `7226f555` + 站点轨 `67a9126c` + 线上 zh、en 两页；C 型=现行 171 冻结 | **成片已交付 v2**（2026-12-30：修掉 v1 四处画面瑕疵（终端字色、P1 标签色、顶栏幕尾重影、英文 p2-09 数据点抢跑），配音未动；v2 终渲实测中文 268.84 秒 md5 `de2c975bf54fec59c2d0bfe7006c70f9`、英文 254.19 秒 md5 `4037edc6b3831f9f16d0e7c1ec9c7b79`，成片体检六组 FAIL 0 · WARN 0；中英字幕各 srt、vtt 共 57 条；归档 ~/Documents/video/claude-code-viral/，v1 留作历史（中文 md5 `c74532e5802f1c9451fc00ce88fe3b61`、英文 md5 `48b0aeffc5bbed52f859af894b6c83d9`）；沿用暂定 T1，本次不补封面） |
