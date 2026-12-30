@@ -1588,6 +1588,55 @@ if __name__ == "__main__":
             sh(wt, "git", "checkout", "-q", "-b", "side", "HEAD~1"); put("旁边", f="旁边\n"); sh(wt, "git", "checkout", "-q", "-"); sh(wt, "git", *self.WHO, "merge", "-q", "--no-commit", "side"); put("合并时手改", f="旁边\n某公司\n"); self.assertEqual(look()[-1], "f.md:2")
             sh(wt, "git", "checkout", "-q", "--orphan", "root"); sh(wt, "git", "rm", "-qrf", "."); put("另起一根", g="某公司\n"); self.assertEqual(look(), ["g.md:1"])
 
+    PNG, AV = b"\x89PNG\r\n\x1a\n" + bytes(range(256)), b"\0\0\0\x18ftypmp42\0\0\0\0mp42isom" + bytes(range(200)) * 9
+
+    @staticmethod
+    def blob(raw): return hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
+
+    def seen(self, got):
+        """几段字扫出来的命中，去掉提交号和 blob 号，排好序。"""
+        import public_check as pc
+        return sorted({re.sub(r"@[0-9a-f]{9}|，请主人看|  blob [0-9a-f]{40}", "", h) for t in got for h in pc.scan(*t, self.RULES)})
+
+    def pushes(self, base, *steps, cleared=(), keys=()):
+        """现建一个仓库：base 是远端已有的（分支 base），steps 一笔一笔接着提交，内容写 None 的删掉。cleared 里的内容登记进放行名单，keys 原样写进名单。
+        回 (仓库, 推送前扫出来的, 直接给最后那些文件扫出来的)。"""
+        import public_check as pc
+        at = pathlib.Path(tempfile.mkdtemp(dir=HOME)) / "repo"; at.mkdir(); sh(at, "git", "init", "-q", "-b", "main")
+        for k in ("allowFilter", "allowAnySHA1InWant"): sh(at, "git", "config", f"uploadpack.{k}", "true")
+        for i, step in enumerate((base, *steps)):
+            for n, raw in step.items(): (at / n).unlink() if raw is None else (at / n).write_bytes(raw)
+            sh(at, "git", "add", "-A"); sh(at, "git", *self.WHO, "commit", "-qm", "x", "--allow-empty")
+            if not i: sh(at, "git", "branch", "base")
+        listed = at.parent / "cleared.json"; listed.write_text(json.dumps(dict.fromkeys([*map(self.blob, cleared), *keys], "看过")))
+        patch = unittest.mock.patch.object(pc, "CLEARED", listed); patch.start(); self.addCleanup(patch.stop)
+        return at, self.seen(pc.from_git(at, "base")), self.seen((pathlib.Path(n).name, t) for n, t in pc.files(x for x in at.iterdir() if x.is_file()))
+
+    def test_音视频登记过_远端已有_也照拦(self):
+        import public_check as pc
+        old, new = self.AV, self.AV + b"new"; named = lambda *names: [f"{n}  没扫  {pc.MEDIA}" for n in names]
+        _, pushed, given = self.pushes({"old.mp4": old}, {"copy.mp4": old, "clip.mp3": new, "clip.MP4": new}, cleared=[old, new])
+        self.assertEqual(pushed, named("clip.MP4", "clip.mp3", "copy.mp4")); self.assertEqual(given, named("clip.MP4", "clip.mp3", "copy.mp4", "old.mp4"))
+
+    def test_放行名单只认40位小写的blob号(self):
+        import public_check as pc
+        i, named = self.blob(self.PNG), [f"q.png  没扫  {pc.MEDIA}"]
+        self.assertEqual(self.pushes({}, {"q.png": self.PNG}, keys=[i.upper(), i[:39], i[:7], i + "0", f" {i}", "q.png"])[1:], (named, named)); self.assertEqual(pc.cleared_blobs(), set())
+        self.assertEqual(self.pushes({}, {"q.png": self.PNG}, keys=[i])[1:], ([], [])); self.assertEqual(pc.cleared_blobs(), {i})
+
+    def test_远端已有的图挪地方不拦_内容一变就拦(self):
+        import public_check as pc
+        self.assertEqual(self.pushes({"r.png": self.PNG}, {"r.png": None, "moved.png": self.PNG})[1], []); self.assertEqual((pc.pushed.remote, pc.pushed.cleared), (1, 0))
+        self.assertEqual(self.pushes({"r.png": self.PNG}, {"r.png": self.PNG + b"x"})[1], [f"r.png  没扫  {pc.MEDIA}"])
+
+    def test_登记过的假图当文字扫(self):
+        fake = "第一行\n某公司\n".encode()
+        for got in self.pushes({}, {"f.png": fake}, cleared=[fake])[1:]: self.assertEqual(got, ["f.png:2  词表里的词  （3 个字符，第 1 列，不显示）"])
+
+    def test_中间一笔带过没看过的图_后来删了换了也拦(self):
+        import public_check as pc
+        for last in (None, self.PNG): self.assertEqual(self.pushes({}, {"q.png": self.PNG + b"not seen"}, {"q.png": last}, cleared=[self.PNG])[1], [f"q.png  没扫  {pc.MEDIA}"])
+
     def test_每周只报新推送的_分支tag和PR都看_新仓库从头看_fork只看多出来的_断了下次重看(self):
         import public_check as pc
         (pathlib.Path(HOME) / "data/index").mkdir(parents=True, exist_ok=True); (pathlib.Path(HOME) / "data/private-terms.txt").write_text("某公司\n")
