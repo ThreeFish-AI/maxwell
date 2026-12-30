@@ -1,4 +1,4 @@
-"""脚本测试全跑一遍：python3 -I skills/_evals/run.py。一个用例一个进程，有几个核就几个一起跑，只打印没过的。"""
+"""脚本测试全跑一遍：python3 -I skills/_evals/run.py。一个用例一个进程，本机有几个核就几个一起跑，CI 上开到核数的两倍，只打印没过的。"""
 import ast, concurrent.futures, os, pathlib, re, subprocess, sys, time
 
 # 跳过的项数；带 --max-skips N 时，多过 N 的算没过
@@ -41,7 +41,8 @@ if "--max-skips" in sys.argv:
     lost = missed(jobs); print(f"对数：源码里没收进来的用例 {len(lost)} 个", flush=True)
     if lost: sys.exit("\n".join(["这些不会跑，算没过：", *lost]))
 t, total, bad = time.time(), 0, 0
-with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 4) as ex:
+# 用例大半时间在等自己起的子进程，并发比核多才喂得饱：CI 的 macOS 机器 3 个核、上面给的是 cpu_count=6，6 个并发时「脚本测试」一步 485 秒，12 个 348 秒。再多不见效（四倍 359 秒），还会把量时间的几条用例挤红，别往上加
+with concurrent.futures.ThreadPoolExecutor((os.cpu_count() or 4) * (2 if os.environ.get("GITHUB_ACTIONS") == "true" else 1)) as ex:
     for (f, c), r in ex.map(run, jobs):
         n = re.search(r"Ran (\d+) test", r.stderr); total += int(n[1]) if n else 0
         if k := re.search(r"(?m)^(?:OK|FAILED) \([^)]*skipped=(\d+)", r.stderr):  # 只有跳过了才重跑一遍带名字的
