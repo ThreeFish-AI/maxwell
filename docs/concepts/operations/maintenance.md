@@ -27,7 +27,8 @@ python3 skills/internalization/scripts/home.py doctor
 | `gh` 登录、周额度 | 没登录，或周额度用到 95% |
 | 定时 | 停了，或过点没跑 |
 | 临时目录和留底 | 有留下超过一小时的大临时目录，或最近一份留底超过 8 天 |
-| 外部技能 | 九个技能和 `agents.md` 的链接缺了、断了，清单钉的版本跟克隆对不上，或规约文档的链接读不通 |
+| 外部技能 | 九个技能、`agents.md` 和规约文档的链接缺了、断了或指错了地方，清单钉的版本跟克隆对不上，或规约文档读不通 |
+| 本机克隆 | `~/Documents/projects/aurelius/maxwell` 不在，或里面还有没提交的改动、没推到 GitHub 的提交（detached HEAD 上的也算） |
 
 「要看」的每条会写怎么办。
 
