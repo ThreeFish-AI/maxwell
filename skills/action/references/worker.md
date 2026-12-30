@@ -105,7 +105,7 @@ orca orchestration worker-stop --dispatch <id>
 level 只写 必改、可不改、原来就有；proof 只写 跑出来的、读出来的；where 写 文件:行号；same 写全仓搜过的同类位置，没有就写无；没有意见，findings 写 []；goal_met 是 false 的至少要有一条必改。
 ```
 
-交上来后 `loop.py review <任务> --file <路径>/.temp/review-<轮次>.json --worktree <路径>`。它先到这个工作目录的会话记录里核评审用的模型，默认要 `claude-opus-5-6`；混了别的、找不到那段会话、JSON 少了字段，都记「未评」，换个新会话重评。别的 Agent 评的本机没有记录，`--worktree` 换成 `--unchecked '<哪个 Agent、为什么>'`，账本和 `next` 会标明「模型没核」。意见带着序号进账本，不用另存 JSON。
+交上来后 `loop.py review <任务> --file <路径>/.temp/review-<轮次>.json --worktree <路径>`。它先到这个工作目录的会话记录里核评审用的模型，默认要 `claude-opus-5-6`；混了别的、找不到那段会话、JSON 少了字段，都记「未评」，换个新会话重评；JSON 比那段会话还旧的也记「未评」，那是上一次留下的，等新的交了再记。别的 Agent 评的本机没有记录，`--worktree` 换成 `--unchecked '<哪个 Agent、为什么>'`，账本和 `next` 会标明「模型没核」。意见带着序号进账本，不用另存 JSON。
 
 记完我先筛再打回：只把必改发给 worker，可不改的由我定，原来就有的不塞进这一件。每条的结果用 `loop.py mark <任务> --round <第几轮> --note '1 修了' --note '2 判错了：<理由>' --note '3 不重要：<理由>'` 记，后两种不写理由不收。每一轮的必改都要标，没标的一直挡着，后一轮评审干净也一样；标「修了」的，内容改过、改完又 `judge` 通过一次才算数，只提交、只并基线不算改。分数只看趋势，不当门槛。想知道评审准不准，跑 `loop.py reviews`。
 

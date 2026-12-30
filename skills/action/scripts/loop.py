@@ -894,7 +894,7 @@ def worded(f):
 
 def review(a):
     if a.worktree is None and not (a.unchecked or "").strip(): raise SystemExit("--worktree 和 --unchecked 要给一个，--unchecked 写清是哪个 Agent 评的、为什么没核")
-    rows, name = ledger(a.name), pathlib.Path(a.file).name
+    rows, name, how = ledger(a.name), pathlib.Path(a.file).name, "换个新会话重评一次"
     n = sum(r["kind"] == "judge" for r in rows)
     had = sum(r["round"] == n for _, r, *_ in opinions(rows))  # 同一轮评过不止一次的，序号接着往下编，mark 才分得清是哪条
     try:
@@ -908,13 +908,17 @@ def review(a):
         if not row["met"] and all(x["level"] != "必改" for x in row["findings"]): raise ValueError("说目标没达到，却一条必改都没有，自相矛盾")
         if a.worktree is None: row |= {"model": "模型没核", "unchecked": a.unchecked}
         else:
-            if (used := models(a.worktree, name)) is None: raise ValueError(f"没找到评审那段会话：第一条消息里既有 reviewer.md、又点名 {name} 的，一段都没有")
+            if (talk := models(a.worktree, name)) is None: raise ValueError(f"没找到评审那段会话：第一条消息里既有 reviewer.md、又点名 {name} 的，一段都没有")
+            used, began = talk; wrote = pathlib.Path(a.file).stat().st_mtime
+            if wrote < began - 2:  # 换了新会话重评、新的还没交。有的文件系统修改时间只精确到一两秒，差这么点不算旧
+                clock = lambda t: dt.datetime.fromtimestamp(t).strftime("%m-%d %H:%M:%S"); how = "等它交了新的再记"
+                raise ValueError(f"这份 JSON 是旧文件，{clock(wrote)} 写的，评审那段会话 {clock(began)} 才开始")
             if used != {a.model}: raise ValueError(f"评审用的模型不对：要 {a.model}，实际是 {'、'.join(sorted(used)) or '一条回复都没有'}")
             row["model"] = a.model
     except (ValueError, KeyError, TypeError, OSError) as e:
         why = f"缺字段 {e}" if isinstance(e, KeyError) else str(e)
         note(a.name, kind="review", round=n, result="未评", why=why[:120])
-        print(f"记成「未评」，不算通过：{why}。换个新会话重评一次。")
+        print(f"记成「未评」，不算通过：{why}。{how}。")
         return 1
     note(a.name, kind="review", round=n, result="已评", **row)
     print(f"第 {n} 轮评审：{row['score']} 分，目标{'达到' if row['met'] else '没达到'}" + (f"。模型没核：{a.unchecked}" if a.worktree is None else ""))
@@ -959,13 +963,15 @@ def turns(f, kind):
 
 
 def models(worktree, name):
-    """评审那段会话的每条回复用的模型。第一条用户消息里有 reviewer.md、又点名了文件 name 的才是，有几段取最新开的。没有这样的会话回 None。"""
+    """评审那段会话：(每条回复用的模型, 开始的时刻)。第一条用户消息里有 reviewer.md、又点名了文件 name 的才是，有几段取最新开的。没有这样的会话回 None。"""
     named, found = re.compile(rf"(?<![A-Za-z0-9_.-]){re.escape(name)}(?![A-Za-z0-9_-]|\.[A-Za-z0-9])"), []
     for f in records(worktree).glob("*.jsonl"):
         first = next(turns(f, "user"), None); says = first["message"].get("content") if first else ""
         text = says if isinstance(says, str) else "\n".join(str(x.get("text", "")) for x in says or [] if isinstance(x, dict))
         if "reviewer.md" in text and named.search(text): found.append((first.get("timestamp", ""), f))
-    return {r["message"].get("model") or "没写模型" for r in turns(max(found)[1], "assistant")} - {"<synthetic>"} if found else None
+    if not found: return None
+    at, f = max(found)
+    return {r["message"].get("model") or "没写模型" for r in turns(f, "assistant")} - {"<synthetic>"}, dt.datetime.fromisoformat(at).timestamp()
 
 
 def spent(worktree, since):

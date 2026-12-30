@@ -71,9 +71,9 @@ class Task(Plain):
     def judge(self, wt=None, digest=None, name=None):
         return quiet(loop.judge, types.SimpleNamespace(name=name or self.name, worktree=str(wt or self.wt), digest=digest or self.digest, timeout=120))
 
-    def review(self, score=90, met=True, findings=()):
+    def review(self, score=90, met=True, findings=(), **how):
         f = self.d / "review.json"; f.write_text(json.dumps({"score": score, "goal_met": met, "findings": list(findings), "evidence": "有", "lesson": "无"}))
-        return quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(f), worktree=None, unchecked="测试里手写的"))
+        return quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(f), **(how or {"worktree": None, "unchecked": "测试里手写的"})))
 
     def found(self, level="必改"):
         return {"level": level, "where": "app.txt:1", "what": "没改对", "proof": "读出来的", "evidence": "原句", "same": "无"}
@@ -209,6 +209,25 @@ class Marks(TestCase):
         self.mark("2 修了"); self.blocked("第 1 轮第 2 条标了「修了」"); self.assertEqual(self.judge()[0], 0)
         self.blocked("第 1 轮第 2 条标了「修了」，内容跟评过的那份一样")  # 只是又判了一次
         self.judged("好的，改过\n"); self.blocked("还差评审"); self.review(); out = self.next()[1]; self.assertIn("达标", out); self.assertIn("判错了：看漏了一行", out)
+
+
+class Verdict(TestCase):
+    """评审这一关的别的几样：次数、风险、模型、since.patch、汇总。"""
+
+    def test_模型不对_交的是旧文件_都记未评(self):
+        self.new(); logs = self.d / ".claude/projects" / re.sub(r"[^A-Za-z0-9]", "-", str(self.wt.resolve()))
+        def talk(name, model, minutes):
+            """一段评审会话，minutes 分钟以后开的（负的是以前）。"""
+            at = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=minutes)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+            says = {"user": {"content": "照 reviewer.md 的评法评，写到 review.json"}, "assistant": {"model": model}}
+            write(logs, {f"{name}.jsonl": "".join(json.dumps({"type": k, "timestamp": at, "message": m}) + "\n" for k, m in says.items())})
+        def told():
+            """现在交一份，账本里怎么记的。"""
+            self.review(worktree=str(self.wt), unchecked=None, model="claude-opus-5-6"); r = self.rows()[-1]; return r["result"], r.get("why", "")
+        with unittest.mock.patch.dict(os.environ, {"HOME": str(self.d)}):
+            talk("a", "glm-5.4", -20); got, why = told(); self.assertEqual(got, "未评"); self.assertIn("glm-5.4", why)
+            talk("b", "claude-opus-5-6", -10); self.assertEqual(told()[0], "已评")
+            talk("c", "claude-opus-5-6", 10); got, why = told(); self.assertEqual(got, "未评"); self.assertIn("旧文件", why)  # 又换了新会话，它还没交
 
 
 class Fence(unittest.TestCase):
