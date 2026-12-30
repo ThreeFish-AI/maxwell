@@ -55,7 +55,7 @@ orca orchestration send --to dispatch:<id> --subject '<标题>' --body-file <文
 这一件你是 Maxwell 的 <角色：照上表填，例如 ✋ 妙手 · 知行>。
 主技能：<名字>。开工先用 Skill 工具加载它，照它做；缺别的技能再加载。加载不了的按路径读 <我的家目录>/skills/<名字>/SKILL.md。要开 PR 的，主技能不是 action 也照 action 做。
 技能里派活、单开 worker、审、问主人那几步归主会话，你不做，要问的写进报告。技能里的 data/…、corpus/… 都在家目录 <我的家目录>；在别的仓库里干活时，草稿放工作目录的 .temp/。
-改技能、规矩和脚本，写仓库里的 skills/…。工作区里 .claude/skills/ 是链到 Bot 家目录的，只拿来读，往里写就改到了家里正在用的规矩。
+改技能、规矩和脚本，写仓库里的 skills/…。工作区里 .claude/skills/ 是链到 Bot 家目录的，fence 放的拦截规则拦不住经这条软链的写入（Shell 写入照样改得到家目录）：它只拿来读，改东西一律写仓库里的 skills/…，往里写就改到了家里正在用的规矩。
 仓库 ThreeFish-AI/<名字>，你在 worktree <路径>，分支从 origin/<基线> 切出。
 背景：<两三句，为什么要改；相关文件和行号，钉提交号>。
 踩坑记录里跟这次有关的：<I-NNN，一句话>。
