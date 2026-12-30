@@ -347,7 +347,6 @@ class Cite(TestCase):
 
 class Asks(TestCase):
     """七、请主人拍板，没写依据就发不出去。"""
-    script = mod("action/scripts/ask.py")
 
     def ask(self, *args):
         """回 (退出码, 打出来的话, orca 收到的每次调用)。"""
@@ -369,9 +368,10 @@ class Asks(TestCase):
         | 看 docs/a/2026.md，2026/12/a.md，v0.6 | 看 `040-routine.md` 和 01-a/b.md | 公司 2027 产品规划 | 会不会丢？ | 头 `27f9603` 合进去，CI 运行 52811474899 | 合并PR 42吗 | 「全部通过」那格 | Next.js 16.4.1→16.5.3 | 见 https://x.com/a/2026?b=3#L5，再说 | @"/a b/第 2 批 19 篇.md" | 在 "/Users/x/Application Support/3b7/a.md" | glm-5.4上 | loop.py:42-50、a/b.py:7"""
 
     def test_清单17_哪些算报数(self):
+        claims = mod("action/scripts/ask.py").claims  # 在用例里加载：旧代码没有这个脚本，写在外面整份测试都起不来
         for want, text in ((True, self.COUNTS), (False, self.NAMED)):
             for x in map(str.strip, text.split("|")):
-                with self.subTest(x): self.assertEqual(bool(self.script.claims(x)), want)
+                with self.subTest(x): self.assertEqual(bool(claims(x)), want)
         code, out, sent = self.ask("94", "--comment", "claude-opus-5评审全部通过没漏，v2版本所有用户都不会受影响", "--ask", "合吗？", "--option", "合"); self.assertEqual((code, sent), (1, []), out)
 
     def test_第一个参数不是事项号_不发(self):
