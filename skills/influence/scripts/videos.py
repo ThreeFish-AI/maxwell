@@ -14,7 +14,7 @@ OUT = HOME / "data/videos"
 FILMS = pathlib.Path(os.environ.get("VIBE_VIDEO_DELIVER_ROOT") or "~/Documents/video").expanduser()
 TAKES = pathlib.Path(os.environ.get("VIBE_VIDEO_TTS_STORE") or "~/Library/Application Support/vibe-video/tts-store").expanduser()
 RENAMED = {"horizon-context": "拆解 Horizon Context：含义怎么治理、答案怎么可信"}  # 改过标题的集，成片还叫旧名字
-SERIES = ("agent-infra", "claude-code-chapters", "claude-code-explained", "context-layer", "self-evolution", "统一开场.mp4")
+SERIES = ("agent-infra", "claude-code-chapters", "claude-code-explained", "claude-code-viral", "context-layer", "self-evolution", "统一开场.mp4")
 
 
 def episodes():
