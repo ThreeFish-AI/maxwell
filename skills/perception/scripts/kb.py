@@ -13,9 +13,8 @@
 import argparse, collections, datetime as dt, fnmatch, hashlib, html, json, math, os, pathlib, re, sqlite3, subprocess, sys, unicodedata, urllib.parse
 
 sys.dont_write_bytecode = True
-sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(pathlib.Path(__file__).resolve().parents[2] / "influence/scripts")]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import web
-from public_check import LOCKED
 
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])  # Bot 的家目录，按脚本自己的位置算，目录改名不受影响
 CORPUS, DATA = HOME / "corpus", HOME / "data"
@@ -463,6 +462,13 @@ def git(where, *args):
     return "" if r.returncode else r.stdout.decode("utf-8", "replace").removesuffix("\n")
 
 
+def locked(name):
+    """按约定不打开的：.env、密钥这些，名单认 public_check.py 那一份。用到才引，建索引和查资料不靠它。"""
+    if (there := str(pathlib.Path(__file__).resolve().parents[2] / "influence/scripts")) not in sys.path: sys.path.append(there)
+    from public_check import LOCKED
+    return LOCKED.search(name)
+
+
 def located(tag):
     """指到行的标记拆成 (文件, 第几行, 到第几行)：文件是本机路径，或者 (仓库, 提交, 路径)。别的标记回 None。"""
     if m := re.fullmatch(r"https?://(?:www\.)?github\.com/([^/]+/[^/]+)/blob/([^/]+)/([^?#]+)(?:\?[^#]*)?#L(\d+)(?:C\d+)?(?:-L?(\d+)(?:C\d+)?)?", tag):
@@ -473,10 +479,10 @@ def located(tag):
 def lines(at, cache={}):
     """那个文件的一行行。GitHub 上的先看本机仓库有没有这个提交，没有再去网上取。没有的、按约定不打开的、取不到的抛 OSError。"""
     if at in cache: return cache[at]
-    if LOCKED.search(at if isinstance(at, str) else at[2]): raise OSError("按约定不打开")
+    if locked(at if isinstance(at, str) else at[2]): raise OSError("按约定不打开")
     if isinstance(at, str):
         f = from_home(os.path.expanduser(at)).resolve()
-        if LOCKED.search(str(f)): raise OSError("按约定不打开")
+        if locked(str(f)): raise OSError("按约定不打开")
         if not f.is_file(): raise OSError("没有这个文件")
         text = f.read_text("utf-8", "replace")
     else:
@@ -508,7 +514,7 @@ def fresh(base, draft):
     names = {n for added, _, n in rows if added != "-"} | set(filter(None, git(top, "ls-files", "-z", "--others", "--exclude-standard").split("\0")))
     def found(name, text): return set(re.findall(BLOB, text)) | (set(re.findall(rf"\[({PLACE})\]", text)) if name.lower().endswith(".md") else set())
     was, now = {}, {}
-    for n in sorted(n for n in names if not LOCKED.search(n) and not n.startswith(".temp/") and pathlib.Path(top, n).resolve() != draft.resolve()):
+    for n in sorted(n for n in names if not locked(n) and not n.startswith(".temp/") and pathlib.Path(top, n).resolve() != draft.resolve()):
         f = pathlib.Path(top, n); was[n] = found(n, git(top, "cat-file", "blob", f"{start}:{n}")); now[n] = found(n, f.read_text("utf-8", "replace")) if f.is_file() and not f.is_symlink() else set()
     moved = {x for n in was for x in was[n] - now[n]}
     return [(n, x) for n in now for x in sorted(now[n] - was[n] - moved)]
