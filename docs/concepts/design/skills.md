@@ -10,17 +10,17 @@ sidebar_position: 1
 
 ## 一个技能长什么样
 
-一个技能一个文件夹：
+本地技能一个文件夹，现有的六个见 [skills](../../../skills/) 目录：
 
 - `SKILL.md`：开头写名字和描述，正文写步骤。
 - `references/`：细则和模板，用到才读。
 - `scripts/`：能让程序判的部分。
 
-现在的六个见 [skills](../../../skills/) 目录。外部技能单独安装，不拷进仓库：作者自己的九个技能和全局规约 `agents.md` 钉在哪一版，见 [external-skills.json](../../../skills/action/references/external-skills.json)；别人的（如 `archify`、`humanizer`）看各自的仓库。它们等于给 Bot 的指令，升级前先看改了什么。
+外部技能单独安装，不拷进仓库。**安全提醒**：外部技能等于给 Bot 的指令，升级前先看改了什么。作者自己的九个技能和全局规约 `agents.md` 钉在哪一版，见 [external-skills.json](../../../skills/action/references/external-skills.json)；别人的（如 `archify`、`humanizer`）看各自的仓库。
 
 ## 路由表和触发
 
-`SOUL.md` 里有一张路由表：你说的事对应加载哪个技能。技能描述可能被截掉，以这张表为准。描述里写两件事：什么时候用、什么时候不用（指到另一个技能），这样相邻技能不抢活。
+`SOUL.md` 里有一张路由表：你说的事对应加载哪个技能。技能描述可能被截掉，以这张表为准。描述里写两件事：什么时候用、什么时候不用（指到另一个技能），这样相邻技能不抢活。比如 [perception](../../../skills/perception/SKILL.md) 的描述写明「查资料、核实说法、问语料库、找论文」时用，「不用于每日简报和近 30 天讨论（`daily-brief`），也不用于收录或通读一份材料（`internalization`）」。
 
 改了描述或路由表，跑触发测试：
 
@@ -42,6 +42,8 @@ python3 skills/_evals/run_triggers.py --only <题号>
 
 ## 怎么量一个技能有没有用
 
+对比测试会开新会话、不问就执行，还会用额度。跑之前先按 [权限和隔离](../user-guide/admin.md) 配好隔离设置，任务别碰信不过的网页。改了脚本先跑不花钱的脚本测试 `python3 -I skills/_evals/run.py`。
+
 同一个任务，带技能跑一遍、不带技能跑一遍，对比：
 
 ```bash
@@ -50,6 +52,4 @@ python3 skills/_evals/run_task.py <任务名> --say '<你会怎么说>' --base
 python3 skills/_evals/judge.py <任务名> --ask '<当时让做的事>'
 ```
 
-`judge.py` 找没参与的评审盲评，甲乙对调评两次；分数差在 5 分以内当作打平，再自己核一遍两边的关键数字。带技能的没有比不带的好，就删掉这个技能或那一步。
-
-这几个测试会开新会话、不问就执行，跑之前先按 [权限和隔离](../user-guide/admin.md) 配好隔离设置，任务别碰信不过的网页。它们会用额度；脚本测试 `python3 -I skills/_evals/run.py` 不花钱，改了脚本先跑它。见 [测试说明](../../../skills/_evals/README.md)。
+`judge.py` 找没参与的评审盲评，甲乙对调评两次；分数差在 5 分以内当作打平，再自己核一遍两边的关键数字。带技能的没有比不带的好，就删掉这个技能或那一步。见 [测试说明](../../../skills/_evals/README.md)。
