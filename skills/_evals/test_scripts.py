@@ -280,7 +280,7 @@ class Loop(unittest.TestCase):
         sh(self.repo, "git", "add", "."); sh(self.repo, "git", "commit", "-qm", "base")
         sh(self.repo, "git", "worktree", "add", "-q", "-b", "work", str(self.wt))
         self.name = "t" + self.d.name[-6:].replace("_", "x")
-        code, out = quiet(loop.new, Args(name=self.name, repo=str(self.repo), base="main", goal="改好", out="别的", check="bash scripts/check.sh", protect=[], rounds=10, usd=40.0, until=None))
+        code, out = quiet(loop.new, Args(name=self.name, repo=str(self.repo), base="main", goal="改好", out="别的", check="bash scripts/check.sh", protect=[], rounds=10, usd=40.0, until=None, risk="高"))
         self.digest = out.split("契约指纹 ")[1][:12]
 
     def judge(self, digest=None):
@@ -362,7 +362,7 @@ class Loop(unittest.TestCase):
 
     def test_验收不拉主人的浏览器(self):
         name = self.name + "b"
-        _, out = quiet(loop.new, Args(name=name, repo=str(self.repo), base="main", goal="g", out="o", check="echo 浏览器$SE_FORCE_BROWSER_DOWNLOAD; exit 1", protect=[], rounds=1, usd=1.0, until=None))
+        _, out = quiet(loop.new, Args(name=name, repo=str(self.repo), base="main", goal="g", out="o", check="echo 浏览器$SE_FORCE_BROWSER_DOWNLOAD; exit 1", protect=[], rounds=1, usd=1.0, until=None, risk="高"))
         self.assertIn("浏览器true", quiet(loop.judge, Args(name=name, worktree=str(self.wt), digest=out.split("契约指纹 ")[1][:12], timeout=60))[1])
 
     def test_改验收脚本作废(self):
@@ -386,7 +386,7 @@ class Loop(unittest.TestCase):
     def test_验收时偷改也作废(self):
         (self.wt / "app.txt").write_text("好的\n")
         shutil.rmtree(loop.folder(self.name))
-        _, out = quiet(loop.new, Args(name=self.name, repo=str(self.repo), base="main", goal="x", out="x", check="echo exit 0 > scripts/check.sh; true", protect=["scripts/check.sh"], rounds=10, usd=40.0, until=None))
+        _, out = quiet(loop.new, Args(name=self.name, repo=str(self.repo), base="main", goal="x", out="x", check="echo exit 0 > scripts/check.sh; true", protect=["scripts/check.sh"], rounds=10, usd=40.0, until=None, risk="高"))
         self.assertEqual(self.judge(out.split("契约指纹 ")[1][:12])[0], 3)
 
     def test_仓库外的验收脚本改了也作废(self):
@@ -394,7 +394,7 @@ class Loop(unittest.TestCase):
         far.parent.mkdir()
         far.write_text("grep -q 好的 app.txt\n")
         shutil.rmtree(loop.folder(self.name))
-        _, out = quiet(loop.new, Args(name=self.name, repo=str(self.repo), base="main", goal="x", out="x", check=f"bash {far}", protect=[], rounds=10, usd=40.0, until=None))
+        _, out = quiet(loop.new, Args(name=self.name, repo=str(self.repo), base="main", goal="x", out="x", check=f"bash {far}", protect=[], rounds=10, usd=40.0, until=None, risk="高"))
         digest = out.split("契约指纹 ")[1][:12]
         self.assertEqual(self.judge(digest)[0], 1)
         far.write_text("exit 0\n")
@@ -420,7 +420,7 @@ class Loop(unittest.TestCase):
 
     def test_验收目录里新添的文件也受保护(self):
         far = pathlib.Path(HOME) / "data/checks" / self.name; far.mkdir(parents=True); (far / "run.sh").write_text("grep -q 好的 app.txt\n"); (self.wt / "app.txt").write_text("好的\n")
-        shutil.rmtree(loop.folder(self.name)); quiet(loop.new, Args(name=self.name, repo=str(self.repo), base="main", goal="x", out="x", check=f"bash {far}/run.sh", protect=[], rounds=10, usd=40.0, until=None))
+        shutil.rmtree(loop.folder(self.name)); quiet(loop.new, Args(name=self.name, repo=str(self.repo), base="main", goal="x", out="x", check=f"bash {far}/run.sh", protect=[], rounds=10, usd=40.0, until=None, risk="高"))
         (far / "more.py").write_text("1\n"); _, out = quiet(loop.recheck, Args(name=self.name, why="多查一样", allow=[], out=None, usd=None, rounds=None)); fresh = out.split("→ ")[1][:12]
         self.assertEqual(self.judge(fresh)[0], 0); (far / "more.py").write_text("2\n"); self.assertEqual(self.judge(fresh)[0], 3)
 
@@ -432,7 +432,7 @@ class Loop(unittest.TestCase):
 
     def test_没改就通过要停(self):
         shutil.rmtree(loop.folder(self.name))
-        _, out = quiet(loop.new, Args(name=self.name, repo=str(self.repo), base="main", goal="x", out="x", check="true", protect=[], rounds=10, usd=40.0, until=None))
+        _, out = quiet(loop.new, Args(name=self.name, repo=str(self.repo), base="main", goal="x", out="x", check="true", protect=[], rounds=10, usd=40.0, until=None, risk="高"))
         self.judge(out.split("契约指纹 ")[1][:12])
         self.assertEqual(loop.decide(self.C, loop.ledger(self.name), dt.datetime(2026, 12, 26))[0], "停")
 
@@ -443,20 +443,20 @@ class Loop(unittest.TestCase):
         self.judge()
         f = self.d / "r.json"
         f.write_text("我觉得不错，给 95 分")
-        self.assertEqual(quiet(loop.review, Args(name=self.name, file=str(f)))[0], 1)
+        self.assertEqual(quiet(loop.review, Args(name=self.name, file=str(f), worktree=None, unchecked="测试里手写的"))[0], 1)
         self.assertEqual(loop.ledger(self.name)[-1]["result"], "未评")
 
 
     def test_goal_met只认true和false(self):
         (self.wt / "app.txt").write_text("好的\n"); self.judge(); f = self.d / "r.json"
         for met, want in (("false", 1), ("true", 1), (1, 1), (False, 0)):
-            f.write_text(json.dumps({"score": 95, "goal_met": met, "evidence": "有", "lesson": "无"}))
-            self.assertEqual(quiet(loop.review, Args(name=self.name, file=str(f)))[0], want, met)
+            f.write_text(json.dumps({"score": 95, "goal_met": met, "findings": [{"level": "必改", "where": "app.txt:1", "what": "没改对", "proof": "读出来的", "evidence": "原句", "same": "无"}], "evidence": "有", "lesson": "无"}))
+            self.assertEqual(quiet(loop.review, Args(name=self.name, file=str(f), worktree=None, unchecked="测试里手写的"))[0], want, met)
             self.assertEqual(loop.ledger(self.name)[-1].get("result") == "未评", bool(want), met)
 
 
     def test_任务书里写不开PR或不推送的不立(self):
-        args = dict(name=self.name + "g", repo=str(self.repo), base="main", goal="改好", out="别的", check="bash scripts/check.sh", protect=[], rounds=10, usd=40.0, until=None)
+        args = dict(name=self.name + "g", repo=str(self.repo), base="main", goal="改好", out="别的", check="bash scripts/check.sh", protect=[], rounds=10, usd=40.0, until=None, risk="高")
         for k, v in (("goal", "改好，不开 PR"), ("out", "不推送"), ("out", "不开pr")):
             with self.assertRaisesRegex(SystemExit, "PR 就开到哪个仓库"): quiet(loop.new, Args(**{**args, k: v}))
         self.assertFalse(loop.folder(args["name"]).exists())

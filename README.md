@@ -34,7 +34,7 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，�
   <img src="docs/assets/architecture/maxwell/maxwell--framework-light.png" alt="Maxwell 整体架构图：你与仓库、各类会话化身、家目录本体和 GitHub 备份之间的流转">
 </picture>
 
-一步能完的主会话直接答，其余派 worker 在独立工作区做到底：验收先红后绿，评审过线，你认可合并才算完。
+一步能完的主会话直接答，其余派 worker 在独立工作区做到底：验收先红后绿，评审提的必改清完，你认可合并才算完。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/maxwell/maxwell--task-loop-dark.png">

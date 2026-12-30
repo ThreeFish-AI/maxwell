@@ -11,8 +11,9 @@
 #   命令里点名的文件照护，开它所在的目录也一样；要放开就把文件本身写进 --open
 #   命令里不写注释；清单现算的（$( )、xargs、find -exec 这些）要 --protect 写全再加 --open .
 #   立完对着打印的清单核一眼，认不出的用 --protect 补
+#   --risk 定要不要评审：低（错字、链接、清单）不评，中（一般代码和文档）评一轮，高改完的内容都要评过。不写按高
 python3 "${CLAUDE_SKILL_DIR}/scripts/loop.py" new search-esc-clears \
-  --repo <本机克隆的路径> --base origin/<基线> \
+  --repo <本机克隆的路径> --base origin/<基线> --risk 中 \
   --goal '在搜索框里按 Esc 会清空输入' --out '不改搜索结果，不动别的快捷键' \
   --check '(cd <工程目录> && pnpm exec vitest run tests/unit/…)' --protect '<工程目录>/tests/…'
 
@@ -86,23 +87,27 @@ orca orchestration send --to dispatch:<id> --subject '到点了' --body '现在�
 orca orchestration worker-stop --dispatch <id>
 ```
 
-**代码评审**：每轮新开一个 worker，进同一个 worktree，只读，限时 15 分钟、到点没交就催，再不交就停；把 JSON 写到 worktree 的 `.temp/review-<轮次>.json`，由我存进账本。花费 `cost --worktree` 数得到，不用再补记。说明只给这些：
+**代码评审**：每轮新开一个 worker，进同一个 worktree，只读，限时 15 分钟、到点没交就催，再不交就停；把 JSON 写到 worktree 的 `.temp/review-<轮次>.json`，由我存进账本。花费 `cost --worktree` 数得到，不用再补记。第一句里的 `reviewer.md` 和 JSON 的文件名别删，`loop.py review` 靠它们认出是哪段会话。说明只给这些：
 
 ```text
-照 <我的家目录>/.claude/agents/reviewer.md 的评法评。只读：除了下面那个 JSON 文件，什么都不写、不改、不提交。限时 15 分钟。
+照 <我的家目录>/.claude/agents/reviewer.md 的评法评，这是第 <轮次> 轮。只读：除了下面那个 JSON 文件，什么都不写、不改、不提交。限时 15 分钟。
 目标：<契约里的目标>
 不做：<契约里的不做什么>
 已报主人、这一轮不修的：<我核实过的源码缺陷，没有就写无>
-改动：<round-NN/diff.patch 的绝对路径>
+改动：<第一轮给 round-NN/diff.patch 的绝对路径；第二轮起给 round-NN/since.patch，judge 说算不出来、或者内容没变要另评的，还给 diff.patch>
+上一轮的意见和结果：<第二轮起才有：loop.py mark 打出来的那几行，原样贴>
 验收输出：<round-NN/check.log 的绝对路径>
 要看上下文就读 worktree <路径>。
 
 判断目标有没有真的达到。留意：只把症状盖住、把测试改松、写死返回值、顺手改了无关的东西。
-把结果写到 <路径>/.temp/review-<轮次>.json，只放这一个 JSON：
-{"score": 0 到 100, "goal_met": true 或 false, "evidence": "文件和行号，或日志原句", "cause": "没达到的根因", "lesson": "下一轮要带上的一句话"}
+把结果写到 <路径>/.temp/review-<轮次>.json，只放一个 JSON，字段照下面这份，一个不能少，内容换成你的：
+{"goal_met": false, "score": 70, "findings": [{"level": "必改", "where": "src/search.ts:42", "what": "输入法还在选字时按 Esc，用户没打完的字也被清掉", "proof": "跑出来的", "evidence": "pnpm exec vitest run tests/unit/search.test.ts 打出 expected '你好' to be ''", "same": "src/filter.ts:18"}, {"level": "原来就有", "where": "src/search.ts:7", "what": "搜索词里带 % 时，用户搜不到结果", "proof": "读出来的", "evidence": "const q = decodeURIComponent(raw)", "same": "无"}], "evidence": "check.log 第 12 行 3 passed；选字时按 Esc 这一种没测到", "lesson": "动键盘事件，先想输入法"}
+level 只写 必改、可不改、原来就有；proof 只写 跑出来的、读出来的；where 写 文件:行号；same 写全仓搜过的同类位置，没有就写无；没有意见，findings 写 []；goal_met 是 false 的至少要有一条必改。
 ```
 
-交上来后 `loop.py review <任务> --file <路径>/.temp/review-<轮次>.json`。记完马上把这个 JSON 拷成 `data/loops/<任务>/round-0<轮次>/review.json`：账本不记逐条意见，worker 收工又会删 `.temp`。85 分以上、`goal_met` 为真、验收命令通过，三样齐了、改动也都提交了，才达标。
+交上来后 `loop.py review <任务> --file <路径>/.temp/review-<轮次>.json --worktree <路径>`。它先到这个工作目录的会话记录里核评审用的模型，默认要 `claude-opus-5-6`；混了别的、找不到那段会话、JSON 少了字段，都记「未评」，换个新会话重评；JSON 比那段会话还旧的也记「未评」，那是上一次留下的，等新的交了再记。别的 Agent 评的本机没有记录，`--worktree` 换成 `--unchecked '<哪个 Agent、为什么>'`，账本和 `next` 会标明「模型没核」。意见带着序号进账本，不用另存 JSON。
+
+记完我先筛再打回：只把必改发给 worker，可不改的由我定，原来就有的不塞进这一件。每条的结果用 `loop.py mark <任务> --round <第几轮> --note '1 修了' --note '2 判错了：<理由>' --note '3 不重要：<理由>'` 记，后两种不写理由不收。每一轮的必改都要标，没标的一直挡着，后一轮评审干净也一样；标「修了」的，内容改过、改完又 `judge` 通过一次才算数，只提交、只并基线不算改。分数只看趋势，不当门槛。想知道评审准不准，跑 `loop.py reviews`。
 
 **评方案和文章**：说明给题目、约束和全文，不说我偏向哪个、担心哪里，照 reviewer.md 评，同样只读、限时 15 分钟。
 
@@ -111,7 +116,7 @@ orca orchestration worker-stop --dispatch <id>
 ## 出岔子
 
 - `worker-start` 带着 `failedStage` 失败：别重跑，看 `orca skills get orchestration --reference recovery-and-cleanup`。
-- 额度用完时，本机代理会把请求切给别家模型，谁都看不出来，12-27 凌晨三个 worker 混了两个。看 `cost --worktree` 有没有报「没有价格」的模型。评审混了重派；写代码的混了，看写没写进 diff。
+- 额度用完时，本机代理会把请求切给别家模型，谁都看不出来，12-27 凌晨三个 worker 混了两个。看 `cost --worktree` 有没有报「没有价格」的模型。评审混了，`loop.py review` 会记成「未评」，重派；写代码的混了，看写没写进 diff。
 - 5 小时额度快见底：叫 worker 把做到哪、下一步做什么写进 worktree 的 `.temp/resume.md` 再停，额度清零后照着接着做，不从头来。
 - worker 没报告就停了：先 `orca orchestration worker-show`，确认真的停了再决定续还是换。
 - worker 说验收命令本身错了：我来核实，不让它改。真错了我改，再 `loop.py recheck <任务> --why '<哪里错了>'` 换新指纹，在没改过的代码上重判一次红，轮次和花费接着算；放宽了哪条，告诉主人。目标或范围变了才重立契约、重新判基线。
