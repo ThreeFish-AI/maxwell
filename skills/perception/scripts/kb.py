@@ -456,9 +456,10 @@ def page(url, cache={}):
     return cache[url]
 
 
-def git(where, *args):
-    """跑一条 git，去掉末尾换行；没跑成回空串。"""
+def git(where, *args, must=False):
+    """跑一条 git，去掉末尾换行；没跑成回空串，must 的停下来，打出 git 的报错。"""
     r = subprocess.run(["git", "-C", str(where), *args], capture_output=True, env={**os.environ, "GIT_NO_LAZY_FETCH": "1"})
+    if r.returncode and must: raise SystemExit(f"git {args[0]} 没跑成，没有核：{r.stderr.decode('utf-8', 'replace').strip()}")
     return "" if r.returncode else r.stdout.decode("utf-8", "replace").removesuffix("\n")
 
 
@@ -509,8 +510,8 @@ def fresh(base, draft):
     """跟分叉点比，这次新加、改过的指到行的标记：[(文件, 标记)]，交活单 draft 自己和 .temp/ 里的不看。从别的文件挪过来的不算；[路径:行] 只在 .md 里找。"""
     top, start = git(".", "rev-parse", "--show-toplevel"), git(".", "merge-base", "--end-of-options", base, "HEAD")
     if not start: raise SystemExit(f"--changed 要在仓库里跑，基线写 origin/分支：没认出 {base}，或者跟它没有共同的提交")
-    rows = [r.split("\t", 2) for r in git(top, "diff", "--no-ext-diff", "--no-renames", "--numstat", "-z", start).split("\0") if r]
-    names = {n for added, _, n in rows if added != "-"} | set(filter(None, git(top, "ls-files", "-z", "--others", "--exclude-standard").split("\0")))
+    rows = [r.split("\t", 2) for r in git(top, "diff", "--no-ext-diff", "--no-renames", "--numstat", "-z", start, must=True).split("\0") if r]
+    names = {n for added, _, n in rows if added != "-"} | set(filter(None, git(top, "ls-files", "-z", "--others", "--exclude-standard", must=True).split("\0")))
     def found(name, text): return set(re.findall(BLOB, text)) | (set(re.findall(rf"\[({PLACE})\]", text)) if name.lower().endswith(".md") else set())
     was, now = {}, {}
     for n in sorted(n for n in names if not locked(n) and not n.startswith(".temp/") and pathlib.Path(top, n).resolve() != draft.resolve()):
