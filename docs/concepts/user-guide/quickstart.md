@@ -11,7 +11,7 @@ sidebar_position: 2
 ## 先准备什么
 
 - **一台 Mac**。它只在 macOS 27、Python 3.15 上跑过；简报、发布 Wiki 和收视频的脚本用了 `sandbox-exec` 和 APFS 克隆，换系统要改代码。
-- **Orca 和 Claude Code**。Bot、会话、定时和事项归 Orca，模型由 Claude Code 跑。
+- **Orca 和本地 Agent**。Bot、会话、定时和事项归 Orca，活交给 Orca 里能调用的本地 Agent 跑；装法按 Claude Code 写，换别的 Agent 要自己补几样（见 README）。
 - **GitHub 账号**。用 `gh` 登录，开 PR 和查公开仓库都要用。
 - **一批命令行工具**。Python 3.14 以上、`uv`、`git`、`pnpm`、Node、poppler 等，完整清单和版本以 README 为准。
 
