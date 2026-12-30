@@ -60,9 +60,9 @@ class Task(Plain):
     def identify(self, repo):
         sh(repo, "git", "config", "user.email", "t@example.com"); sh(repo, "git", "config", "user.name", "t")
 
-    def new(self, check="bash scripts/check.sh", name=None, base=None, protect=(), opened=None, **more):
+    def new(self, check="bash scripts/check.sh", name=None, base=None, protect=(), opened=None, risk="高", **more):
         a = types.SimpleNamespace(name=name or self.name, repo=str(self.repo), base=base or ("origin/main" if self.REMOTE else "main"),
-                                  goal="改好", out="别的", check=check, protect=list(protect), rounds=10, usd=40.0, until=None, **more)
+                                  goal="改好", out="别的", check=check, protect=list(protect), rounds=10, usd=40.0, until=None, risk=risk, **more)
         if opened is not None: a.open = list(opened)
         code, out = quiet(loop.new, a)
         self.digest = out.split("契约指纹 ")[1][:12]

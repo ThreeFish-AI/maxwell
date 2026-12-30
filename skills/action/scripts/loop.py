@@ -2,8 +2,9 @@
 只是放在外面，同一个系统用户写得进去：契约有指纹核对；账本和隔离记录旁边另记整份的哈希（.mark），改过、删过、插过行就停下。
 这只防手滑和走捷径，不防存心把整套记号重算一遍的。
 
-  loop.py new 任务名 --repo 仓库 --base origin/分支 --goal 目标 --out 不做什么 --check '验收命令'
+  loop.py new 任务名 --repo 仓库 --base origin/分支 --goal 目标 --out 不做什么 --check '验收命令' [--risk 低|中|高]
           [--protect '路径或通配' ...] [--open 故意不护的路径 ...] [--rounds 10] [--usd 40] [--until 2026-12-31T18:00]
+                                                         风险定要不要评审：低不用，中评一轮，高（不写就是高）改完的内容都要评过
   loop.py recheck 任务名 --why 理由 [--allow 文件] [--out 不做什么] [--usd 75] [--rounds 5]
                                                          验收脚本由我改过之后重记哈希；主人点头放宽的（受保护文件、不做什么、花费、轮次）改进契约。都换新指纹
   loop.py fence --worktree 路径 [--allow-claude]         把隔离设置和六个技能的链接放进去，派 worker 之前跑。活里要试跑 claude -p 的才加后面那个
@@ -29,6 +30,10 @@ HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).res
 ROOT = HOME / "data/loops"
 PASS_SCORE = 85  # 只用来判没有 findings 的老评审，新的分数只记不当门槛
 LEVELS, PROOFS, RESULTS = ("必改", "可不改", "原来就有"), ("跑出来的", "读出来的"), ("修了", "判错了", "不重要")
+CAP = 3  # 评过这么多次，还有挡着的必改或目标没达到，就停
+# 改动碰到这些的，契约写什么风险都按高
+RISKY = re.compile(r"""(?ix) (?:^|/) (?: (?:public_check|repo|loop|patrol|web|sandbox)\.py | settings[^/]*\.json )$ | (?:^|/) \.(?:claude|github) (?:/|$)
+    | ^(?: skills/internalization/public-corpus\.txt | data/public-ok\.txt | data/private-cleared\.json )$""")
 # 测试里的 Selenium 默认去拉系统装的 Chrome，那是主人的。改成用它自己下载的测试版，worker 和验收都带上
 BROWSER = {"SE_FORCE_BROWSER_DOWNLOAD": "true", "SE_CACHE_PATH": "/private/tmp/negentropy-selenium"}
 # 验收听它们的话，放在哪一层都护着，新加的也算
@@ -500,14 +505,14 @@ def new(a):
     protect = sorted(protect)
     d.mkdir(parents=True)
     body = {"name": a.name, "repo": str(repo), "base_ref": a.base, "base": base, "goal": a.goal, "out_of_scope": a.out, "check": a.check, "protect": protect, "outside": outer,
-            "rounds": a.rounds, "usd": a.usd, "until": a.until, "created": dt.datetime.now().isoformat(timespec="seconds"), **({"remote": remote} if remote else {}), **({"open": opened} if opened else {})}
+            "rounds": a.rounds, "usd": a.usd, "until": a.until, "risk": a.risk, "created": dt.datetime.now().isoformat(timespec="seconds"), **({"remote": remote} if remote else {}), **({"open": opened} if opened else {})}
     (d / "contract.json").write_text(json.dumps(body, ensure_ascii=False, indent=1) + "\n")
     digest = load(a.name)[1]
     if outer: print(f"仓库外这些记了内容，变了就作废：{'、'.join(outer)}。是验收自己写出来的，重立时用 --open 写它的绝对路径")
     if freed := [w for w in freed if w not in outer]: print(f"--open 了目录，里面这些当验收写出去的、没记内容：{'、'.join(freed)}")
     if skipped := loose(a.check, repo, [*outer, *far, *far_open]): print(f"命令里这些在仓库外，没记内容：{'、'.join(skipped)}。验收靠它的，重立时用 --protect 写绝对路径")
     print(("" if files or named or outer or near else "命令里一个仓库文件都没认出来。") + "核一眼下面的清单：验收真会用到的脚本和测试都要在里面。只认得命令里写出来的名字，脚本里面又去调的、清单文件里列的、make 和 pytest 自己去找的，用 --protect 补；有 worker 本来就要改的，用 --open 写到那个文件本身")
-    print(f"契约指纹 {digest}（记到 Item 里，judge 时要用）\n\n给 worker 的说明，原样放进 --spec：\n\n目标：{a.goal}\n不做：{a.out}\n验收命令：{a.check}\n"
+    print(f"契约指纹 {digest}（记到 Item 里，judge 时要用）。风险：{a.risk}\n\n给 worker 的说明，原样放进 --spec：\n\n目标：{a.goal}\n不做：{a.out}\n验收命令：{a.check}\n"
           f"下面这些文件不能改，也不能新加，动了这一轮作废：{'、'.join(protect + list(outer))}\n这些原来没有的不能新加：{'、'.join(NEWONLY)}\n没过的一轮改完，按根因分开提交到工作分支。不合并，不推主分支，不碰生产数据库，不对外发消息。\n"
           f"验收命令要是本身有问题，停下来说清楚，不要改它。")
 
@@ -811,7 +816,7 @@ def judge(a):
         if moved or end != head: held.append("验收跑着的时候" + (f"这些变了（{some(moved)}）" if moved else "多了提交") + "：重判一次")
         if again := edited & set(next((r for r in reversed(rows) if r["kind"] == "judge"), {}).get("edited", [])):
             held.append(f"{some(again)} 每次验收都在改。是源码或锁文件（格式化、--fix、重锁改的）就把验收改过的内容提交上去；是验收生成的报告才拿出库（git rm --cached，再写进 .gitignore）或找主人换验收命令")
-        more.update(worktree=str(wt), base=merged, tree=before, state=state, **({"edited": sorted(edited)} if edited else {}), **({"held": "；".join(held)} if held else {}), **({"skip": {n: made.get(n) for n in skip}} if skip else {}))
+        more.update(worktree=str(wt), base=merged, tree=before, state=state, **({"edited": sorted(edited)} if edited else {}), **({"held": "；".join(held)} if held else {}), **({"risky": risky} if (risky := [f for f in names if RISKY.search(f)]) else {}), **({"skip": {n: made.get(n) for n in skip}} if skip else {}))
         if held: print(f"这一轮说不了达标。{more['held']}")
         if (same := reused(wt, rows, merged, before)) is not None:
             more["same_as"] = same
@@ -949,15 +954,30 @@ def cost(a):
     print(f"到现在按公开价折合 {usd:.2f} 美元（{n} 条模型回复）" + (f"；这些模型没有价格，没算进去：{sorted(unknown)}" if unknown else "") + ("；一条记录都没找到，检查路径" if not n else ""))
 
 
-def gate(rows, got):
-    """评审这一关：(达标还是继续, 理由)。got 是评过现在这份内容的那次评审。分数只记不当门槛，没有 findings 的老评审才照老规矩看分。"""
-    if stuck := musts(rows)[0]: return "继续", f"还有 {len(stuck)} 条必改挡着"
-    if not got or got["result"] == "未评": return "继续", "验收命令过了，还差评审：开新会话评一次"
-    if "findings" not in got: return ("达标", f"评审 {got['score']} 分并确认目标达到。交给主人合并") if got["score"] >= PASS_SCORE and got["met"] else ("继续", "")
-    if not got["met"]: return "继续", f"第 {got['round']} 轮评审说目标没达到：另评一轮"
-    if any(x is got and f["level"] == "必改" and m and m["result"] == "修了" for _, x, f, m in opinions(rows)):
-        return "继续", f"第 {got['round']} 轮的必改标了「修了」，改完的内容还没评过：再评一次"
-    return "达标", f"第 {got['round']} 轮评审 {got['score']} 分，目标达到，没有还挡着的必改。交给主人合并"
+def rated(c, last):
+    """(按哪档风险算, 哪些文件把它抬成高的)。老契约没写风险，按高。"""
+    risk = c.get("risk", "高"); up = last.get("risky", []) if risk != "高" else []
+    return "高" if up else risk, up
+
+
+def gate(c, rows, last, got):
+    """评审这一关：(达标、继续还是停, 理由)。got 是评过现在这份内容的那次评审。分数只记不当门槛，没有 findings 的老评审才照老规矩看分。"""
+    stuck, risk = musts(rows)[0], rated(c, last)[0]
+    said = [r for r in rows if r["kind"] == "review" and r["result"] == "已评"]
+    fixed = lambda r: any(x is r and f["level"] == "必改" and m and m["result"] == "修了" for _, x, f, m in opinions(rows))
+    r = next((x for x in reversed(said) if "findings" in x), None) if risk == "中" else got  # 中：评过一轮就行。高：现在这份内容要评过
+    if stuck: lack = f"还有 {len(stuck)} 条必改挡着"
+    elif risk == "低": return "达标", "风险低，不用评审。先自己把 diff 看一遍，再交给主人合并"
+    elif got and got["result"] == "已评" and "findings" not in got:
+        return ("达标", f"评审 {got['score']} 分并确认目标达到。交给主人合并") if got["score"] >= PASS_SCORE and got["met"] else ("继续", "")
+    elif not r or r["result"] == "未评": lack = "验收命令过了，还差评审：开新会话评一次"
+    elif risk == "中" and fixed(r) or r["met"] and (risk == "中" or not fixed(r)):
+        return "达标", f"第 {r['round']} 轮评审 {r['score']} 分，" + ("目标达到" if r["met"] else "当时说目标没达到，必改修了、又判过") + "，没有还挡着的必改。交给主人合并"
+    elif r["met"]: lack = f"第 {r['round']} 轮的必改标了「修了」，改完的内容还没评过：再评一次"
+    else: lack = f"第 {r['round']} 轮评审说目标没达到：另评一轮"
+    if len(said) >= CAP and "findings" in said[-1] and (stuck or not said[-1]["met"]):
+        return "停", f"评审满 {CAP} 轮还没过（评了 {len(said)} 次），" + (lack if stuck else f"第 {said[-1]['round']} 轮评审说目标没达到") + "。别接着改，先回头想做法对不对，再问主人"
+    return "继续", lack
 
 
 def decide(c, rows, now):
@@ -972,13 +992,14 @@ def decide(c, rows, now):
     if last["result"] == "作废":
         return "停", f"第 {last['round']} 轮作废：{last['why']}"
     got = reviews.get(last["round"]) or reviews.get(last.get("same_as"))
-    verdict, say = gate(rows, got)
+    verdict, say = gate(c, rows, last, got)
     if last["result"] == "通过" and verdict == "达标":
         if not red: return "停", "基线没红过：在没改过的代码上判一次，不通过才说明验收测到了点上"
         swap = max((i for i, r in enumerate(rows) if r["kind"] == "recheck" and r.get("files")), default=-1)  # 换过验收文件，之前的红和过都不算
         if rows.index(last) < swap or not any(r["kind"] == "baseline" and r["result"] == "不通过" for r in rows[swap + 1:]):
             return "继续", "换过验收文件，旧的结果不算：在没改过的代码上重判一次（要不通过），再判现在这份"
         return "达标", f"验收命令通过，{say}"
+    if verdict == "停": return verdict, say
     usd = max([r["total"] for r in rows if r["kind"] == "cost" and "total" in r], default=0) + sum(r.get("add", 0) for r in rows if r["kind"] == "cost")
     if len(judges) >= c["rounds"]:
         return "停", f"到了 {c['rounds']} 轮上限"
@@ -1016,7 +1037,7 @@ def still(rows, why):
     if state != last["state"]: return "继续", f"第 {n} 轮判过以后工作目录的内容变了：重判一次"
     if nested: return "继续", f"子模块或嵌套仓库里有没提交的改动（{some(nested)}）：先提交再判一次"
     if git(wt, "rev-parse", head + "^{tree}").strip() != last["tree"]: return "继续", f"HEAD 里的内容跟第 {n} 轮判过的不一样：提交好再重判一次"
-    return "达标", f"{why}。审过的提交 {head}" + (f"\n{LATE}{last['extra']}" if "extra" in last else "")
+    return "达标", f"{why}。判过的提交 {head}" + (f"\n{LATE}{last['extra']}" if "extra" in last else "")
 
 
 def next_(a):
@@ -1025,6 +1046,7 @@ def next_(a):
     verdict, why = decide(c, rows, dt.datetime.now())
     if verdict == "达标": verdict, why = still(rows, why)
     print(f"{verdict}：{why}")
+    if up := rated(c, next((r for r in reversed(rows) if r["kind"] == "judge"), {}))[1]: print(f"契约写的风险是{c['risk']}，改动碰到 {some(up)}，按高算")
     stuck, waived = musts(rows)
     if verdict == "达标" and waived: print("这几条必改驳回了，原样转告主人：\n" + "\n".join("- " + x for x in waived))
     if verdict != "达标" and stuck: print("还挡着的必改：\n" + "\n".join("- " + x for x in stuck))
@@ -1039,7 +1061,7 @@ if __name__ == "__main__":
     s = p.add_subparsers(dest="cmd", required=True)
     q = s.add_parser("new"); q.add_argument("name")
     for x in ("repo", "base", "goal", "out", "check"): q.add_argument("--" + x, required=True)
-    q.add_argument("--protect", action="append", default=[]); q.add_argument("--open", action="append", default=[]); q.add_argument("--rounds", type=int, default=10); q.add_argument("--usd", type=float, default=40); q.add_argument("--until")
+    q.add_argument("--protect", action="append", default=[]); q.add_argument("--open", action="append", default=[]); q.add_argument("--rounds", type=int, default=10); q.add_argument("--usd", type=float, default=40); q.add_argument("--until"); q.add_argument("--risk", choices=["低", "中", "高"], default="高")
     q = s.add_parser("recheck"); q.add_argument("name"); q.add_argument("--why", required=True); q.add_argument("--allow", action="append", default=[]); q.add_argument("--out"); q.add_argument("--usd", type=float); q.add_argument("--rounds", type=int)
     q = s.add_parser("fence"); q.add_argument("--worktree", required=True); q.add_argument("--allow-claude", action="store_true")
     q = s.add_parser("judge"); q.add_argument("name"); q.add_argument("--worktree", required=True); q.add_argument("--digest", required=True); q.add_argument("--timeout", type=int, default=900)
