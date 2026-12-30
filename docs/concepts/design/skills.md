@@ -52,4 +52,4 @@ python3 skills/_evals/run_task.py <任务名> --say '<你会怎么说>' --base
 python3 skills/_evals/judge.py <任务名> --ask '<当时让做的事>'
 ```
 
-`judge.py` 找没参与的评审盲评，甲乙对调评两次；分数差在 5 分以内当作打平，再自己核一遍两边的关键数字。带技能的没有比不带的好，就删掉这个技能或那一步。见 [测试说明](../../../skills/_evals/README.md)。六个技能里，`perception`、`contemplation`、`influence` 已做过对照并有带上更好的记录，`internalization`、`daily-brief`、`action` 三个还没做过「带技能」和「不带技能」的对照，比不用技能强在哪目前没有数据（逐项记录见 [迁移方案](../../../data/plan/replace-negentropy.md)）。
+`judge.py` 找没参与的评审盲评，甲乙对调评两次；分数差在 5 分以内当作打平，再自己核一遍两边的关键数字。带技能的没有比不带的好，就删掉这个技能或那一步。见 [测试说明](../../../skills/_evals/README.md)。六个技能里，`perception`、`contemplation`、`influence` 各有一项带上更好；找根因和挑毛病四道题打平，语料库问答不带也全对；`internalization`、`daily-brief`、`action` 三个还没做过「带技能」和「不带技能」的对照，比不用技能强在哪目前没有数据（逐项记录见 [迁移方案](../../../data/plan/replace-negentropy.md)）。

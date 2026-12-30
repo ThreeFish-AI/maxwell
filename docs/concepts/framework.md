@@ -81,7 +81,7 @@ Maxwell 替你把散的信息变成查得到的知识、讲得清的内容、验
 
 ## 从一核五翼到现在
 
-前身是 negentropy 里的「一核五翼」：一个主 Agent 带五个专职 Agent，靠 `transfer_to_agent` 交接。现在只沿用名字和分工，取消专职 Agent，改成公用技能和临时配的角色，由一个 worker 做到底。
+前身是 negentropy 里的「一核五翼」：一个主 Agent 带五个专职 Agent，靠 `transfer_to_agent` 交接。现在只沿用名字和分工，取消专职 Agent，改成公用技能和临时配的角色，由一个 worker 做到底。精读、语料库、视频工程和两个程序都是从那边搬过来的。
 
 | 前身 | 现在 |
 |---|---|

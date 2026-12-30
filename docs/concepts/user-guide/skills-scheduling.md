@@ -18,7 +18,13 @@ sidebar_position: 9
 | 每周例行（周日 10:00） | 论文、记忆和规矩、公开仓库、安全告警、体检五件事 | 自己的一段固定对话 | [weekly.md](../../../skills/internalization/references/weekly.md) |
 | 任务巡检：收尾与推进（每 30 分钟） | 看停着的活，能收的收掉，没人接的接上 | 主聊天 | [patrol.md](../../../skills/action/references/patrol.md) |
 
-每周例行的结果存进家目录的 `data/reports/weekly/`（不进仓库，往期在 Orca「每周例行」那段对话里看）：
+到 2026-12-29 为止，三条定时都出过东西：
+
+- 每日简报出了 3 期，仓库里存着 2 期（[data/brief/briefs/](../../../data/brief/briefs/)）。
+- 每周例行出了 2 份周报，仓库里没有存，文件在家目录的 `data/reports/weekly/`，往期在 Orca「每周例行」那段对话里看。
+- 巡检清掉的工作区记在家目录的 `data/ledger/patrol.jsonl` 里，到 12-29 一共 26 条。
+
+每周例行的结果存进周报后，按下面边界处理：
 
 - 记忆和规矩那一项它自己改，最多动三处，改了哪一处写一句；你定过的、会放宽权限、多花钱或多公开东西的，只提不改。
 - 别的几项只报告，要动手的等你点头。

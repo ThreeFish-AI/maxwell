@@ -2,13 +2,13 @@
 
 # Maxwell
 
-Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，把散的信息变成查得到的知识、讲得清的内容和验收过的代码：工作日早上出简报，把论文和网页收成能核对引文的语料库，改代码验通过再开 PR 等你合并。它自 2026 年 12 月起真正在用，活交给本地 Agent 做，只管个人开源和知识这一条线。文里「主人」指使用者，「我」指 Bot。
+Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，把散的信息变成查得到的知识、讲得清的内容和验收过的代码：工作日早上出简报，把论文和网页收成能核对引文的语料库，改代码验通过再开 PR 等你合并。它自 2026 年 12 月起真正在用，活交给本地 Agent 做，只管个人开源和知识这一条线。
 
 入口：[Maxwell Wiki（线上版）](https://threefish-ai.github.io/maxwell/) · [说明总览](docs/concepts/readme.md) · [快速上手](docs/concepts/user-guide/quickstart.md) · [完整安装步骤](docs/concepts/user-guide/install.md)
 
 ## 一核五翼
 
-🔮 本我 · 调度核心是主会话，负责分析、派活、审和问你合不合；五个系部各盯住一种 Agent 熵增，技能公用，一件活由一个 worker 拿一个主技能做到底。
+主会话是跟你说话的那个会话（🔮 本我 · 调度核心，负责分析、派活、审和问你合不合），worker 是为一件活单开的会话；五个系部各盯住一种 Agent 熵增，技能公用，一件活由一个 worker 拿一个主技能做到底。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/maxwell/maxwell--faculties-dark.png">
@@ -46,7 +46,7 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，�
 - 改完了没有：[loop.py](skills/action/scripts/loop.py) 验同一命令先红后绿，动受保护文件即作废。
 - 引文和 PDF：[kb.py](skills/perception/scripts/kb.py) 的 `cite` 按编号核原文，[pdfcheck.py](skills/internalization/scripts/pdfcheck.py) 逐页比对补缺。
 - 公开和简报：[public_check.py](skills/influence/scripts/public_check.py) 推前逐提交扫密钥和词表，`brief.py done` 查条数、字数和一手链接。
-- 沙箱和隔离：[brief.py](skills/daily-brief/scripts/brief.py) 沙箱跑采集，[web.py](skills/perception/scripts/web.py) 逐跳只放公网，[home.py](skills/internalization/scripts/home.py) `doctor` 核隔离。
+- 沙箱和隔离：[brief.py](skills/daily-brief/scripts/brief.py) 沙箱跑采集，[web.py](skills/perception/scripts/web.py) 取网页只连公网，跳转的每一跳都查，[home.py](skills/internalization/scripts/home.py) `doctor` 核隔离。
 
 边界见[长任务怎么跑](docs/concepts/subsystems/039-the-routine-system.md)、[把关和公开](docs/concepts/design/qa-delivery-pipeline.md)与[权限和隔离](docs/concepts/user-guide/admin.md)。
 
@@ -60,11 +60,11 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，�
 | 每周例行 | 周日 10:00 | 固定对话 | 近 7 天 AI Agent 论文（最多 3 篇）、记忆规矩整理、公开仓扫描、安全告警与体检（[规则](skills/internalization/references/weekly.md)） |
 | 任务巡检：收尾与推进 | 每 30 分钟 | 主聊天 | 清已合工作区、催停住的活、列要你拍板的项，无新情况不出声（[规则](skills/action/references/patrol.md)） |
 
-增减定时和巡检表见[定时和巡检](docs/concepts/user-guide/skills-scheduling.md)，现阶段边界见[认识 Maxwell](docs/concepts/user-guide/overview.md)。
+增减定时和巡检表见[定时和巡检](docs/concepts/user-guide/skills-scheduling.md)；还没做到的（含 `internalization`、`daily-brief`、`action` 三个技能还没做过对照）见[认识 Maxwell](docs/concepts/user-guide/overview.md)。
 
 ## 收录的原文
 
-`corpus/` 存论文、博客和书，共 26 份、约 143 MB：24 份有全文（其中 19 份带原件；无原件的是 `attention-is-all-you-need-zh`、`dynamic-workflows-claude-code`、`effective-harnesses-long-running-agents`、`harness-design-long-running-apps`、`running-an-ai-native-engineering-org`），另 2 份在售书（`langchao-zhidian-4e`、`agentic-design-patterns`）只放摘要。
+`corpus/` 存论文、博客和书，共 26 份、约 143 MB：24 份有全文（其中 19 份带原件；无原件的是 `attention-is-all-you-need-zh`、`dynamic-workflows-claude-code`、`effective-harnesses-long-running-agents`、`harness-design-long-running-apps`、`running-an-ai-native-engineering-org`），另 2 份在售书（`langchao-zhidian-4e`《浪潮之巅》第四版、`agentic-design-patterns`）只放摘要。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/maxwell/maxwell--knowledge-flow-dark.png">
@@ -101,9 +101,9 @@ grep -rn '词' corpus --include=doc.md
 | [SOUL.md](SOUL.md) | 身份、路由表、三档权限 |
 | [skills/](skills/) | 六个公用技能与评测 [skills/_evals/](skills/_evals/README.md) |
 | [.claude/agents/](.claude/agents/) | `scout`（查资料）和 `reviewer`（评审）角色卡 |
-| [corpus/](corpus/) | 收录的原文，见上一节 |
-| [docs/](docs/README.md) | 79 篇精读（`research/`）、24 篇说明页（`concepts/`）、两个程序文档（`reference/`）与图（`assets/`）；线上 [Wiki](https://threefish-ai.github.io/maxwell/) 含 171 个网址 |
+| [corpus/](corpus/) | 见[收录的原文](#收录的原文) |
+| [docs/](docs/README.md) | 79 篇精读（`research/`）、24 篇说明页（`concepts/`）、两个程序文档（`reference/`）与图（`assets/`）；线上 [Wiki](https://threefish-ai.github.io/maxwell/) 含 171 个网址（连目录页和报错页都算） |
 | [apps/](apps/) | 转换程序 `perceives/` 与 Wiki 网站程序 `wiki/` |
 | [data/](data/) | 索引、简报、草稿、报告、账本与 31 集视频工程（成片不进仓，见 [data/videos/README.md](data/videos/README.md)） |
 
-除视频外，家目录靠 [repo.py](skills/internalization/scripts/repo.py) 同步到本仓，只留本机的文件见[日常维护](docs/concepts/operations/maintenance.md)。前身是 [negentropy](https://github.com/ThreeFish-AI/negentropy) 里带常驻后端的一核五翼，这里沿用名字和分工，改成六个公用技能加文件目录。本仓代码与说明用 [MIT](LICENSE) 许可，语料库原文版权归各自作者与出版方。
+除视频成片和配音外，家目录靠 [repo.py](skills/internalization/scripts/repo.py) 同步到本仓，只留本机的文件见[日常维护](docs/concepts/operations/maintenance.md)。前身是 [negentropy](https://github.com/ThreeFish-AI/negentropy) 里带常驻后端的一核五翼，精读、语料库、视频工程和两个程序都从那边搬来，这里沿用名字和分工，改成六个公用技能加文件目录。本仓自写的代码与说明采用 [MIT](LICENSE) 许可。
