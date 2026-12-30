@@ -3,17 +3,22 @@
 这只防手滑和走捷径，不防存心把整套记号重算一遍的。
 
   loop.py new 任务名 --repo 仓库 --base origin/分支 --goal 目标 --out 不做什么 --check '验收命令' [--risk 低|中|高]
+          [--case '给什么输入 | 该看到什么' ...] [--tests '路径或通配' ...] [--setup '准备命令']
           [--protect '路径或通配' ...] [--open 故意不护的路径 ...] [--rounds 10] [--usd 40] [--until 2026-12-31T18:00]
                                                          风险定要不要评审：低不用，中评一轮，高（不写就是高）改完的内容都要评过
-  loop.py recheck 任务名 --why 理由 [--allow 文件] [--out 不做什么] [--usd 75] [--rounds 5]
-                                                         验收脚本由我改过之后重记哈希；主人点头放宽的（受保护文件、不做什么、花费、轮次）改进契约。都换新指纹
+                                                         --case 是清单，从 1 编号。--tests 是归 worker 写、放开不护的测试：判的时候多查清单条条有测试、
+                                                         干净目录里（先跑 --setup）也过、换回旧代码它自己报没过，都对就不用另判基线。
+                                                         --protect 也对得上的，写得更细的算
+  loop.py recheck 任务名 --why 理由 [--allow 文件] [--out 不做什么] [--usd 75] [--rounds 5] [--setup '准备命令']
+                                                         验收脚本由我改过之后重记哈希；主人点头放宽的（受保护文件、不做什么、花费、轮次）、补的准备命令改进契约。都换新指纹
   loop.py fence --worktree 路径 [--allow-claude]         把隔离设置和六个技能的链接放进去，派 worker 之前跑。活里要试跑 claude -p 的才加后面那个
-  loop.py judge 任务名 --worktree 路径 --digest 指纹     核对隔离设置和受保护文件，再跑验收命令
-  loop.py review 任务名 --file 评审.json --worktree 路径 [--model claude-opus-5-6]
-                                                         记下评审结果，先到会话记录里核它用的模型。别的 Agent 评的、本机没有记录，--worktree 换成 --unchecked '哪个 Agent、为什么'
+  loop.py judge 任务名 --worktree 路径 --digest 指纹     核对隔离设置和受保护文件，写好给评审的补丁就打出路径，再跑验收命令。验收脚本自己崩了的记「没验成」，不占轮次
+  loop.py review 任务名 --file review-<轮次>.json --worktree 路径 [--round 第几轮] [--model claude-opus-5-6]
+                                                         记到评审看的那一轮，文件名里没有轮次就写 --round。先到会话记录里核它用的模型。别的 Agent 评的、本机没有记录，--worktree 换成 --unchecked '哪个 Agent、为什么'
   loop.py mark 任务名 --round 第几轮 --note '1 修了' --note '2 判错了：理由' --note '3 不重要：理由'
                                                          记每条意见的结果。必改没标的一直挡着；标「修了」的，内容改过、改完又判过一次通过才算
-  loop.py reviews                                        全部账本里逐条记了意见的评审，汇总成一行
+  loop.py merged 任务名 --pr 号或网址                    合并以后记一笔，时间问 GitHub，没合的不记
+  loop.py reviews                                        全部账本里逐条记了意见的评审，汇总成一行；最近合并的 10 件用了多久、首次评审打回几件
   loop.py cost 任务名 --worktree 路径 | --usd 3.2         记花费
   loop.py next 任务名                                    达标、继续还是停下
 
@@ -21,7 +26,7 @@
 工作分支要包含契约记的基线提交。达标只认提交了的内容。验收命令里点名的文件总是护上，--open 写到这个文件本身才放开。
 验收命令里不写注释，要写就放进脚本。
 """
-import argparse, contextlib, datetime as dt, fcntl, fnmatch, glob, hashlib, json, os, pathlib, posixpath, re, shlex, subprocess, sys, tempfile
+import argparse, contextlib, datetime as dt, fcntl, fnmatch, glob, hashlib, json, os, pathlib, posixpath, re, shlex, signal, subprocess, sys, tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "influence/scripts"))
 sys.dont_write_bytecode = True
@@ -405,9 +410,9 @@ def loose(check, repo, known):
     return sorted(got)
 
 
-def mentions(check, repo, tree, links={}):
+def mentions(check, repo, tree, links={}, coming=lambda path: False):
     """验收命令里提到的仓库内容：(文件, {目录或通配: 它管着的文件})。按 cd、-C 之后的目录认，也按仓库根认；单独一个点不算。经过软链的，链接和指到的都算。
-    cd 进去以后什么都没点名的（cd tests && pytest），提到的就是那个目录。"""
+    cd 进去以后什么都没点名的（cd tests && pytest），提到的就是那个目录；点到归 worker 写、这时还没有的测试（coming）也算点了名。"""
     below, files = {}, set()
     for f in tree:
         for d in list(pathlib.PurePosixPath(f).parents)[:-1]: below.setdefault(str(d), set()).add(f)
@@ -458,7 +463,7 @@ def mentions(check, repo, tree, links={}):
                         if not (path := place(base, x)): continue
                         if path in tree: files.add(path)
                         elif hit := below.get(path) or re.search(r"[*?\[]", path) and globbed(path, tree): named[path] = hit
-                        else: continue
+                        elif not coming(path): continue
                         if base: went[base] = True
                         break
     read_words(words(check))
@@ -467,17 +472,60 @@ def mentions(check, repo, tree, links={}):
     return files, named
 
 
+def fine(pattern):
+    """写得多细：第一个通配前面有多长，末尾的斜杠不算。没有 * 和 ? 的是名字，方括号也算名字里的字。"""
+    return len((re.split(r"[*?\[]", pattern)[0] if re.search(r"[*?]", pattern) else pattern).rstrip("/"))
+
+
+def meets(a, b):
+    """两条通配会不会对上同一个文件。方括号里的当成随便一个字，拿不准算会。"""
+    def go(a, b):
+        row = []  # 从末尾往前推：a 剩下这截，跟 b 从每个字起剩下的那截，撞不撞得上
+        for x in ("", *reversed(a)):
+            up, row = row, [False] * (len(b) + 1)
+            for j in range(len(b), -1, -1):
+                y = b[j:j + 1]
+                if "*" in (x, y): row[j] = bool(x and up[j] or y and row[j + 1])
+                elif x and y: row[j] = (x == y or "?" in (x, y)) and up[j + 1]
+                else: row[j] = x == y
+        return row[0]
+    a, b = (re.sub(r"\[[^\]]+\]", "?", p.lower()) for p in (a, b))
+    return any(go(x, y) for x, y in ((a, b), ("/" + a, b), (a, "/" + b)))  # 跟 match 一样，路径前面添一条斜杠对得上的也算
+
+
+def theirs(path, tests, kept):
+    """--tests 划给 worker 写的。--protect 也对得上的，写得更细的算。conftest.py、Makefile 这些左右验收的，怎么写都护。"""
+    deep = lambda patterns: max((fine(p) for p in patterns if p == path or match(path, [p])), default=-1)
+    return deep(tests) > deep(kept) and not match(path, [*ALWAYS, *NEWONLY])
+
+
+def unpinned(repo, *commands):
+    """命令里写死了这个仓库任何一个工作区的绝对路径，就停：判的是别的工作区时，查的还是写死的那个。"""
+    tops = [x.removeprefix("worktree ") for x in git(repo, "worktree", "list", "--porcelain", "-z").split("\0") if x.startswith("worktree ")]
+    for text in commands:
+        plain = homed(re.sub(r"['\"\\]", "", joined(text)))
+        if hit := [t for t in tops if re.search(re.escape(t) + r"(?![\w.-])", plain)] or [w for tries in spots(text) for w in tries if w.startswith("/") and within(w, tops)]:
+            raise SystemExit(f"命令里写死了工作区的绝对路径：{hit[0]}。改成相对路径，从仓库根写起，判哪个工作区就在哪个里面跑。")
+
+
 def new(a):
     whole(a.goal, a.out)
+    cases, tests, setup = [" ".join(x.split()) for x in getattr(a, "case", None) or []], [posixpath.normpath(p) for p in getattr(a, "tests", None) or []], (getattr(a, "setup", None) or "").strip()
+    if half := [x for x in cases if not all(s.strip() for s in x.partition("|")[::2])]: raise SystemExit(f"--case 写成 '给什么输入 | 该看到什么'，两半都要有：「{half[0]}」")
+    if off := [p for p in tests if p.startswith(("/", "..")) or p == "."]: raise SystemExit(f"--tests 写仓库里的相对路径或通配：{off[0]}")
+    if off := [p for p in tests if match(p, [*ALWAYS, *NEWONLY])]: raise SystemExit(f"--tests 放不开 {off[0]}，它左右得了验收：先问主人，点了头用 recheck --allow 放行")
+    if tests and not cases: raise SystemExit("给了 --tests，至少写一条 --case：没有清单，不知道测试该测什么")
+    if setup and not tests: raise SystemExit("--setup 是干净目录里先跑的准备命令，给了 --tests 才用得上")
     repo = pathlib.Path(a.repo).expanduser().resolve()
     d = folder(a.name)
     if d.exists():
         raise SystemExit(f"{a.name} 已经有了，换个名字")
     base, remote = baseline(repo, a.base)
     tree = set(filter(None, git(repo, "ls-tree", "-r", "-z", "--name-only", base).split("\0")))
+    unpinned(repo, a.check, setup)
     if any(m[1] is None for m in REMARK.finditer(a.check)): raise SystemExit("验收命令里有注释（# 开头的词；heredoc 里的、套两层引号或转义空格后面的也按注释算），里面的 cd、撇号会让后面的命令读错。去掉注释，或者写成脚本，命令只跑它")
-    try: said = list(flat(words(a.check)))
-    except ValueError as e: raise SystemExit(f"验收命令的引号不成对，读不出点名了哪些文件：{e}")
+    try: said = list(flat(words(a.check))); words(setup)
+    except ValueError as e: raise SystemExit(f"命令的引号不成对，读不出点名了哪些文件：{e}")
     far = [p for p in a.protect if p.startswith("/")]
     near = [p for p in a.protect if not p.startswith("/")]
     # 命令里写了绝对路径的文件，只记我们自己放的：家目录、临时目录和仓库外的脚本，不记系统程序
@@ -491,30 +539,36 @@ def new(a):
     empty = [p for p in near if not any(match(t, [p]) for t in tree)] + [p for p in far if not outside([p])]
     if empty:
         raise SystemExit(f"这些受保护路径里一个文件都没有，检查写法：{empty}")
-    links = aimed(repo, base); files, named = mentions(a.check, repo, tree, links)
+    links = aimed(repo, base); files, named = mentions(a.check, repo, tree, links, lambda path: theirs(path, tests, near))
     near += [glob.escape(t) for n in links if match(n, near) and (t := through(n, links)[0]) and t not in (".", *near, *opened)]  # --protect 点到软链的，指到的文件、目录一起护
+    below = lambda p: p.rstrip("/") + "/*" if any(f.startswith(p.rstrip("/") + "/") for f in tree) or not (p in tree or re.search(r"[*?]|\.\w+$", p)) else p  # 写目录的，管下面全部
+    if clash := next(((t, k) for t in tests for k in near if fine(k) <= fine(t) and meets(below(t), below(k)) and not (fine(k) < fine(t) and match(t, [k]))), None):
+        raise SystemExit("--tests {} 和 --protect {} 会对上同样的文件，分不出听谁的。哪边算，就把哪边写得更细、整个落在另一边里面：护 tests/golden、放开 tests/*，或者护 tests/、放开 tests/new.sh".format(*clash))
     if asks := sorted({t for n in links if (n in files or match(n, near)) and os.path.exists(t := os.path.realpath(repo / posixpath.dirname(n) / links[n])) and not t.startswith((f"{repo}/", *SYSTEM)) and not any(within(p, [t]) or within(t, [p]) for p in (*far, *far_open))}):
         raise SystemExit(f"点到的软链指到仓库外：{'、'.join(asks)}。要护就加 --protect，故意不护加 --open，都写绝对路径。")
     rest = "." in opened  # 主意是人拿的：没用 --protect 写到的，故意不护
     if (how := computed(a.check)) and not rest: raise SystemExit(f"验收命令里有跑的时候才算出来的文件（{'、'.join(how)}），光看命令认不全要护哪些。把用到的脚本和测试用 --protect 写全，再加 --open . 表示别的故意不护；或者写成脚本放到仓库外，命令只跑它，用到的仓库文件照样 --protect。")
-    if bare := sorted(k for k, hit in named.items() if not rest and not match(k, opened) and not all(match(f, [*near, *ALWAYS, *opened]) for f in hit)):
+    if bare := sorted(k for k, hit in named.items() if not rest and not match(k, opened) and not all(match(f, [*near, *ALWAYS, *opened]) or theirs(f, tests, near) for f in hit)):
         raise SystemExit(f"验收命令提到了这些目录或通配，里面改了会影响验收：{'、'.join(bare)}。要护就加 --protect，故意不护（比如要往里加测试的）加 --open。")
-    protect = set(near) | {glob.escape(f) for f in files if f not in opened} | set(ALWAYS)  # 点名的文件，--open 写到它本身才放开
+    protect = set(near) | {glob.escape(f) for f in files if f not in opened and not theirs(f, tests, near)} | set(ALWAYS)  # 点名的文件，--open 写到它本身才放开
     for n in links:  # 护着的是软链，指到的文件和中间经过的软链一起护
         real, via = through(n, links)
         if match(n, protect): protect |= {glob.escape(x) for x in (*via, *[real] * (real in tree)) if x not in opened}
     protect = sorted(protect)
     d.mkdir(parents=True)
     body = {"name": a.name, "repo": str(repo), "base_ref": a.base, "base": base, "goal": a.goal, "out_of_scope": a.out, "check": a.check, "protect": protect, "outside": outer,
-            "rounds": a.rounds, "usd": a.usd, "until": a.until, "risk": a.risk, "created": dt.datetime.now().isoformat(timespec="seconds"), **({"remote": remote} if remote else {}), **({"open": opened} if opened else {})}
+            "rounds": a.rounds, "usd": a.usd, "until": a.until, "risk": a.risk, "created": dt.datetime.now().isoformat(timespec="seconds"), **({"remote": remote} if remote else {}), **{k: v for k, v in (("open", opened), ("cases", cases), ("tests", tests), ("setup", setup)) if v}}
     (d / "contract.json").write_text(json.dumps(body, ensure_ascii=False, indent=1) + "\n")
     digest = load(a.name)[1]
     if outer: print(f"仓库外这些记了内容，变了就作废：{'、'.join(outer)}。是验收自己写出来的，重立时用 --open 写它的绝对路径")
     if freed := [w for w in freed if w not in outer]: print(f"--open 了目录，里面这些当验收写出去的、没记内容：{'、'.join(freed)}")
     if skipped := loose(a.check, repo, [*outer, *far, *far_open]): print(f"命令里这些在仓库外，没记内容：{'、'.join(skipped)}。验收靠它的，重立时用 --protect 写绝对路径")
-    print(("" if files or named or outer or near else "命令里一个仓库文件都没认出来。") + "核一眼下面的清单：验收真会用到的脚本和测试都要在里面。只认得命令里写出来的名字，脚本里面又去调的、清单文件里列的、make 和 pytest 自己去找的，用 --protect 补；有 worker 本来就要改的，用 --open 写到那个文件本身")
-    print(f"契约指纹 {digest}（记到 Item 里，judge 时要用）。风险：{a.risk}\n\n给 worker 的说明，原样放进 --spec：\n\n目标：{a.goal}\n不做：{a.out}\n验收命令：{a.check}\n"
-          f"下面这些文件不能改，也不能新加，动了这一轮作废：{'、'.join(protect + list(outer))}\n这些原来没有的不能新加：{'、'.join(NEWONLY)}\n没过的一轮改完，按根因分开提交到工作分支。不合并，不推主分支，不碰生产数据库，不对外发消息。\n"
+    print(("" if files or named or outer or near or tests else "命令里一个仓库文件都没认出来。") + "核一眼下面的清单：验收真会用到的脚本和测试都要在里面。只认得命令里写出来的名字，脚本里面又去调的、清单文件里列的、make 和 pytest 自己去找的，用 --protect 补；有 worker 本来就要改的，用 --open 写到那个文件本身")
+    todo = "清单" + "，每条至少写一个测试，测试名、docstring 或注释里写「清单 N」" * bool(tests) + "：\n" + "".join(f"{i}. {x}\n" for i, x in enumerate(cases, 1)) if cases else ""
+    if tests: todo += f"测试归你写，写在 {'、'.join(tests)}，下面点了名不能改的除外。先提交测试，再提交改动。判的时候在干净目录里{'先跑 ' + setup + '，' if setup else ''}再跑一遍验收，还要把别的改动换回旧代码跑一遍，那一遍要测试自己报没过：旧代码还没有的命令，测试接住，打出「没过」再退出 1；会卡住的，测试自己设时限。命令找不到、到点被掐都不算。\n"
+    walls = [p + (f"（归你写的 {'、'.join(won)} 除外）" if p not in ALWAYS and (won := [t for t in tests if fine(t) > fine(p) and match(t, [p])]) else "") for p in protect]
+    print(f"契约指纹 {digest}（记到 Item 里，judge 时要用）。风险：{a.risk}\n\n给 worker 的说明，原样放进 --spec：\n\n目标：{a.goal}\n不做：{a.out}\n验收命令：{a.check}\n{todo}"
+          f"下面这些文件不能改，也不能新加，动了这一轮作废：{'、'.join([*walls, *outer])}\n这些原来没有的不能新加：{'、'.join(NEWONLY)}\n没过的一轮改完，按根因分开提交到工作分支。不合并，不推主分支，不碰生产数据库，不对外发消息。\n"
           f"验收命令要是本身有问题，停下来说清楚，不要改它。")
 
 
@@ -522,16 +576,20 @@ def recheck(a):
     """验收脚本由我改过，或主人点头放宽了什么之后用：改契约，理由写进账本，换新指纹。轮次和花费接着算。"""
     whole(a.out)
     c, old = load(a.name)
+    if setup := getattr(a, "setup", None):
+        unpinned(c["repo"], setup)
+        try: words(setup)
+        except ValueError as e: raise SystemExit(f"--setup 的引号不成对：{e}")
     ledger(a.name)  # 账本对不上的，契约也不改
     allow = [f for f in a.allow if f not in c.get("allow", [])]
     for f in allow:
         if git(c["repo"], "cat-file", "-t", f"{c['base']}:{f}", check=False).strip() not in ("blob", "" if not re.search(r"[*?]|/$", f) else "blob"): raise SystemExit(f"放行要写到单个文件：{f}")
-    wider = {k: v for k, v in (("out_of_scope", a.out), ("usd", a.usd), ("rounds", a.rounds)) if v is not None and v != c[k]}
+    wider = {k: v for k, v in (("out_of_scope", a.out), ("usd", a.usd), ("rounds", a.rounds), ("setup", setup)) if v is not None and v != c.get(k)}
     now = outside([*c["outside"], *{str(pathlib.Path(f).parent) for f in c["outside"] if "/data/checks/" in f}])  # 同一个验收目录里新添的也记
     changed = [f for f in {**c["outside"], **now} if now.get(f) != c["outside"].get(f)]
     if not changed and not allow and not wider:
         raise SystemExit("验收文件没变，也没有新放行、新放宽的，不用重记")
-    before = {k: c[k] for k in wider}
+    before = {k: c.get(k) for k in wider}
     c.update(wider, outside=now)
     if allow: c["allow"] = sorted({*c.get("allow", []), *allow})
     (folder(a.name) / "contract.json").write_text(json.dumps(c, ensure_ascii=False, indent=1) + "\n")
@@ -604,7 +662,7 @@ def touched(wt, c, now, merged):
         if not f.is_file() and not f.is_symlink(): return None
         data = os.readlink(f).encode() if f.is_symlink() else f.read_bytes()
         return hashlib.new("sha1" if len(now) == 40 else "sha256", b"blob %d\0" % len(data) + data).hexdigest()
-    bad = [n for n in sorted({*trees[0], *here}) if n not in c.get("allow", []) and blob(wt / n) not in [t.get(n) for t in trees] and (match(n, wall) or not any(n in t for t in trees))]
+    bad = [n for n in sorted({*trees[0], *here}) if n not in c.get("allow", []) and not theirs(n, c.get("tests", []), c["protect"]) and blob(wt / n) not in [t.get(n) for t in trees] and (match(n, wall) or not any(n in t for t in trees))]
     return bad + [p for p, h in c.get("outside", {}).items() if outside([p]).get(p) != h]
 
 
@@ -738,17 +796,20 @@ def carried(wt, r, merged):
 
 
 def reused(wt, rows, merged, tree):
-    """这一轮只是把评审过的改动搬到新基线上的话，回那次评审的轮号。差一个空格树就对不上。"""
-    scored = {r["round"] for r in rows if r["kind"] == "review" and r["result"] == "已评"}
+    """以前判过这份改动的话，回最早判它的那轮，只是搬到了新基线上的也算。差一个空格树就对不上。"""
     for r in reversed(rows):
-        if r["kind"] == "judge" and "tree" in r and (n := r.get("same_as", r["round"])) in scored:
-            if carried(wt, r, merged) == tree: return n
+        if r["kind"] == "judge" and "tree" in r and carried(wt, r, merged) == tree: return r.get("same_as", r["round"])
+
+
+def contents(rows):
+    """每一轮判的是哪一份内容：{轮号: 最早判它的那轮}。只提交、只并基线、改了又改回来的，跟以前那轮是同一份。"""
+    return {r["round"]: r.get("same_as", r["round"]) for r in rows if r["kind"] == "judge"}
 
 
 def after_review(wt, rows, merged, tree, f):
     """上次评审过的内容到现在的改动写进 f，不带基线并进来的。回要打出来的那句话，前面没评过、评过以后没变的回空串。"""
     f.unlink(missing_ok=True)
-    n = next((r["round"] for r in reversed(rows) if r["kind"] == "review" and r["result"] == "已评"), None)
+    n = max((r["round"] for r in rows if r["kind"] == "review" and r["result"] == "已评"), default=None)
     if n is None: return ""
     was = next((r for r in rows if r["kind"] == "judge" and r["round"] == n and "tree" in r), None)
     if not was or not (old := carried(wt, was, merged)):
@@ -768,11 +829,89 @@ def wipe(wt):
                 f.unlink(missing_ok=True)
 
 
+def attempt(cmd, cwd, timeout):
+    """在干净目录里跑一条命令，回 (退出码, 怎么结束的, 记进日志的那段)。到点被掐的没有退出码，是 None，命令自己拿 124 退出的不算。它开出来的进程一起收掉。"""
+    with tempfile.TemporaryFile() as out:
+        p = subprocess.Popen(["/bin/bash", "-c", cmd], cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env={**os.environ, **BROWSER}, start_new_session=True)
+        try: code, end = (got := p.wait(timeout)), f"退出码 {got}"
+        except subprocess.TimeoutExpired: code, end = None, f"超过 {timeout} 秒，停掉了"
+        finally:
+            with contextlib.suppress(OSError): os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
+        out.seek(0); return code, end, f"$ {cmd}\n{out.read().decode('utf-8', 'replace').rstrip()}\n[{end}]\n"
+
+
+@contextlib.contextmanager
+def clean(wt, head):
+    """检出 head 的临时工作区。正常走完、超时、Ctrl-C、被 kill，都连目录带登记删干净。"""
+    on = lambda how, *names: {s: signal.signal(s, how) for s in names if signal.getsignal(s) is not signal.SIG_IGN}
+    was, d = on(lambda s, _: sys.exit(128 + s), signal.SIGTERM, signal.SIGHUP), ""
+    try:
+        with tempfile.TemporaryDirectory(prefix="maxwell-judge-", ignore_cleanup_errors=True) as d:
+            d = os.path.realpath(d)
+            try: git(wt, "-c", f"core.hooksPath={os.devnull}", "worktree", "add", "-q", "--detach", d, head); yield d
+            finally: was = {**on(signal.SIG_IGN, signal.SIGINT, signal.SIGTERM, signal.SIGHUP), **was}  # 收尾时再按一次 Ctrl-C，也先收完
+    finally:
+        if d: git(wt, "worktree", "remove", "-f", "-f", d, check=False)  # 目录已经没了，这里只销登记
+        for s, how in was.items(): signal.signal(s, how)
+
+
+def proven(wt, c, merged, head, d, timeout):
+    """验收由 worker 写成测试的，再查三样：清单条条有测试，干净目录里也过，别的改动换回旧代码就不过。回不对的几样，都对回空的。"""
+    raw = git(wt, "diff-tree", "-r", "-z", "--no-renames", merged, head).split("\0")  # 「:旧权限 新权限 旧内容 新内容 状态」和路径交替
+    mine = {n: m.split() for m, n in zip(raw[::2], raw[1::2]) if theirs(n, c["tests"], c["protect"])}
+    said = [(n, int(x)) for n, x in re.findall(r"(?m)^[0-9a-f]+:([^\0]+)\0清单[\s_]*([0-9]+)$", git(wt, "grep", "-zaoE", "清单[[:space:]_]*[0-9]+", head, check=False)) if theirs(n, c["tests"], c["protect"])]
+    here, old, every = {x for n, x in said if n in mine}, {x for n, x in said if n not in mine}, range(1, len(c["cases"]) + 1)
+    if stale := [str(i) for i in every if i in old - here]: print(f"提醒：清单第 {'、'.join(stale)} 条只在这次没动过的老测试里写着，看一眼是不是这件活的")
+    flaws = [f"清单第 {'、'.join(map(str, lost))} 条没有测试：测试名、docstring 或注释里要写{''.join(f'「清单 {i}」' for i in lost)}"] if (lost := [i for i in every if i not in here | old]) else []
+    with clean(wt, head) as at:
+        def run(log):
+            got = [attempt(x, at, timeout) for x in (c.get("setup"), c["check"]) if x]
+            (d / log).write_text("\n".join(text for *_, text in got)); return got
+        got = run("clean.log")
+        if any(code != 0 for code, *_ in got): return [*flaws, f"干净目录跑不起来（{'、'.join(end for _, end, _ in got)}），是环境的事：缺依赖的用 recheck --setup 补准备命令，忘了提交的先提交，看 {d}/clean.log"]
+        with scratch(at, merged) as (look, *_):  # 分叉点的内容，换上归 worker 写的那些测试
+            look("update-index", "-z", "--index-info", feed="".join(f"{m[1]} {m[3]}\t{n}\0" for n, m in mine.items())); tree = look("write-tree").strip()
+        who = {f"GIT_{x}_{y}": "maxwell" for x in ("AUTHOR", "COMMITTER") for y in ("NAME", "EMAIL")}
+        subprocess.run(["chmod", "-R", "u+w", at], stderr=subprocess.DEVNULL)  # 上一遍留下只读目录的，不放开清不掉
+        git(at, "reset", "-q", "--hard", git(at, "commit-tree", tree, "-p", merged, "-m", "旧代码加新测试", **who).strip())
+        git(at, "clean", "-ffdxq", *(f"--exclude={x}" for x in ("node_modules", *VENV)))  # 上一遍生成的不留给这一遍，装好的依赖留着
+        *ready, (code, end, text) = run("red.log")
+    if code == 0: return [*flaws, "新测试在旧代码上也是绿的，没测到要改的东西"]
+    if ready and ready[0][0] != 0: why, how = f"准备命令{ready[0][1]}", "准备命令在旧代码上也要跑得成，换的用 recheck --setup"
+    elif code is None: why, how = end, "会卡住的，测试自己设时限，到点就报没过"
+    else: why, how = crashed(c, code, text), "验收入口要么旧代码里就有，要么划进 --tests；测试和脚本里用到、旧代码还没有的，自己接住，打出「没过」再退出 1"
+    if why: return [*flaws, f"换回旧代码那一遍没跑起来（{why}），不算红过：{how}。看 {d}/red.log"]
+    print(f"换回旧代码那一遍没过（{end}）。看一眼红在哪，是不是要改的那件事，全文在 {d}/red.log，末尾几行：\n" + "\n".join([x for x in text[-3000:].splitlines() if x.strip()][-15:]))
+    return flaws
+
+
+def crashed(c, code, out):
+    """验收脚本自己崩了的，回一句怎么崩的：找不到命令，仓库外的脚本有语法错、被自己这边抛的错打断。被测代码抛的错、断言没过、测试框架跑完了报没过，都不算，回空串。"""
+    if code in (126, 127): return f"退出码 {code}，要跑的命令{'没有执行权限' if code == 126 else '找不到'}"
+    homes = {os.path.dirname(os.path.realpath(p)) for p in c["outside"]}; own = lambda f: f.startswith("/") and os.path.dirname(os.path.realpath(f)) in homes
+    for m in re.finditer(r"(?m)^(/.+?): (-c: )?line \d+: syntax error.*", out):
+        if m[2] or own(m[1]): return m[0]
+    last = out[max(out.rfind("Traceback (most recent call last)"), 0):]
+    frames = list(re.finditer(r'(?m)^[E ]*File "([^"\n]+)", line \d+.*', last))
+    if not frames or code == 124: return ""
+    rest = last[frames[-1].end():]
+    if m := re.search(r"(?m)^(?:E +)?((?:Syntax|Indentation|Tab)Error\b.*)", rest): return f"{frames[-1][1]}，{m[1]}" if own(frames[-1][1]) else ""
+    at = next((m[1] for m in reversed(frames) if not re.search(r"^<|/lib/python\d", m[1])), "")  # 标准库里抛的，算到调它的那个文件头上
+    said = re.search(r"(?m)^([A-Za-z_][\w.]*)(?::.*)?$", rest)
+    if not said or not own(at) or re.search(r"(?:AssertionError|CalledProcessError|TimeoutExpired)$", said[1]) or re.search(r"(?m)^Ran [1-9]", rest): return ""
+    return f"{at}，{said[0]}"
+
+
 def judge(a):
     c, digest = load(a.name)
     wt = pathlib.Path(a.worktree).expanduser().resolve()
+    if not re.fullmatch(r"[0-9a-f]{12}", a.digest): raise SystemExit(f"指纹要写 new 或 recheck 打出来的那 12 位，给的是「{a.digest}」。没有判，没有记账。")
+    try: inside = any(p.samefile(wt) for p in (pathlib.Path.cwd(), *pathlib.Path.cwd().parents))
+    except OSError: inside = False  # 当前目录没了；工作区不存在的，下面 git 会说
+    if inside: raise SystemExit("人在被判的工作区里，没有判，没有记账。判只归派活的主会话，在别的目录跑。")
     rows = ledger(a.name)
-    n = 1 + sum(r["kind"] == "judge" for r in rows)
+    n = 1 + max((r["round"] for r in rows if r["kind"] == "judge"), default=0)
     if digest != a.digest:
         note(a.name, kind="judge", round=n, result="作废", why="契约被改过")
         print(f"作废：契约指纹是 {digest}，不是你记的 {a.digest}。停下来问主人。")
@@ -806,10 +945,12 @@ def judge(a):
     before, _, loose, nested, shut, away = snapshot(wt, head, skip)  # 先记下内容，补丁从记下的这棵树出
     names, patch = changes(wt, merged, before, shut, nested, away)
     first = not names  # 一个文件都没改，这是在判基线，不占轮次
+    while not first and (old := folder(a.name) / f"round-{n:02d}/diff.patch").exists() and old.read_bytes() != patch.encode(): n += 1  # 上次没判完，内容又变了：那份补丁也许已经给了评审，换个轮号，免得它评的记到这一份上
     d = folder(a.name) / ("baseline" if first else f"round-{n:02d}")
     d.mkdir(parents=True, exist_ok=True)
+    for x in ("check.log", "clean.log", "red.log"): (d / x).unlink(missing_ok=True)  # 上次没判完留下的
     (d / "diff.patch").write_text(patch)
-    newer = "" if first else after_review(wt, rows, merged, before, d / "since.patch")
+    if not first: print("\n".join(filter(None, (f"第 {n} 轮给评审的材料写好了，验收还在跑：{d}/diff.patch", after_review(wt, rows, merged, before, d / "since.patch")))), flush=True)
     added, unseen = staged(wt, head), ignored(wt)[0] | unlisted(wt, QUIET)  # 验收跑之前就在的
     wipe(wt)
     try:
@@ -818,8 +959,10 @@ def judge(a):
     except subprocess.TimeoutExpired as e:
         code, out = 124, f"{(e.stdout or b'').decode('utf-8', 'replace') if isinstance(e.stdout, bytes) else e.stdout or ''}\n超过 {a.timeout} 秒，算不通过"
     (d / "check.log").write_text(out)
+    broke, flaws = crashed(c, code, out) if code else "", proven(wt, c, merged, head, d, a.timeout) if not code and not first and c.get("tests") else []
     after = touched(wt, c, now, merged)
-    result = "作废" if after else "通过" if code == 0 else "不通过"
+    result = "作废" if after else "没验成" if broke else "不通过" if code or flaws else "通过"
+    kind = "crash" if result == "没验成" else "baseline" if first else "judge"
     end, more = git(wt, "rev-parse", "HEAD").strip(), {}
     fresh = unlisted(wt) - had
     if made := digests(wt, fresh | skip): more["made"] = made
@@ -828,7 +971,7 @@ def judge(a):
     late = {n for n in late if (wt / n).exists() or (wt / n).is_symlink()} - tracked(wt, end)
     if late: more["late"] = sorted(late)
     if extra := late | local: more["extra"] = pointed(extra, now_ignored, dirs)  # 分不出是谁写的，不拦，点名
-    if not first:
+    if kind == "judge":
         now_tree, state, *_ = snapshot(wt, end, skip)
         edited, committed = moved_during(wt, before, head, now_tree, end)
         moved = edited | committed | staged(wt, end) - added
@@ -840,21 +983,23 @@ def judge(a):
         if held: print(f"这一轮说不了达标。{more['held']}")
         if (same := reused(wt, rows, merged, before)) is not None:
             more["same_as"] = same
-            print(f"改动跟第 {same} 轮评审过的一样，沿用那次评审")
-    note(a.name, kind="baseline" if first else "judge", round=0 if first else n, result=result, exit=code, changed=len(names), commit=end[:12], why="验收过程改了受保护文件" if after else None, **more)
+            if any(r["kind"] == "review" and r["result"] == "已评" and contents(rows).get(r["round"]) == same for r in rows): print(f"改动跟第 {same} 轮判的一样，评过了，沿用那次评审")
+        if c.get("tests") and result == "通过": more["red"] = True  # 换回旧代码不过，当基线红过
+    note(a.name, kind=kind, round=0 if first else n, result=result, exit=code, changed=len(names), commit=end[:12], why="验收过程改了受保护文件" if after else broke or "；".join(flaws) or None, **more)
     tail = "\n".join(out.strip().splitlines()[-15:])
     if after: print(f"验收跑着的时候，护着的这些变了：{'、'.join(after)}。仓库外的要是验收自己写出来的，换个名字重立，用 --open 写它的绝对路径")
     if deps(wt): print("依赖目录没查，以 CI 为准")
     if "extra" in more: print(LATE + more["extra"])
-    if first:
+    if first and c.get("tests"): print(f"基线：{result}（退出码 {code}）。测试归 worker 写，这时还没有，红绿都不说明什么，不用判基线\n{tail}")
+    elif kind == "crash": print(f"{'基线' if first else f'第 {n} 轮'}没验成：{broke}。不占轮次，也不算红过。先修脚本，再判一次；仓库外的修完先 recheck 换新指纹\n{tail}")
+    elif first:
         print(f"基线：{result}（退出码 {code}）。" + ("没改就通过，说明验收没测到点上，重写命令。" if result == "通过" else "看一眼失败的原因是不是要修的那件事，不是就先修环境或命令。") + f"\n{tail}")
     else:
         eye = [f for f in names if f in c.get("allow", [])]
         if eye: print(f"主人点头才放行的文件动过，先亲眼看 diff：{'、'.join(eye)}")
         if sway := [f for f in names if SWAY.search(f) and f not in eye]: print(f"这些配置也左右得了验收，先亲眼看 diff：{'、'.join(sway)}")
-        print(f"第 {n} 轮：{result}（退出码 {code}，改动 {len(names)} 个文件）\n交给评审的材料：{d}/diff.patch、{d}/check.log")
-        print("\n".join([newer] * bool(newer) + [tail]))
-    return {"通过": 0, "不通过": 1, "作废": 3}[result]
+        print(f"第 {n} 轮：{result}（退出码 {code}，改动 {len(names)} 个文件）" + "".join(f"\n- {x}" for x in flaws) + f"\n验收输出：{'、'.join(str(d / x) for x in ('check.log', 'clean.log', 'red.log') if (d / x).exists())}\n{tail}")
+    return {"通过": 0, "不通过": 1, "作废": 3, "没验成": 4}[result]
 
 
 def finding(n, x):
@@ -874,16 +1019,16 @@ def opinions(rows):
 
 def musts(rows):
     """(还挡着的必改, 驳回了的必改)，每条一句话。标「修了」的，那次评审之后内容改过、改完又判过一次通过才算数。"""
-    which = {r["round"]: r.get("same_as", r["round"]) for r in rows if r["kind"] == "judge"}  # 每一轮判的是哪一份内容：只提交、只并基线、改了又改回来的，跟评过的那轮是同一份
+    which = contents(rows)
     stuck, waived = [], []
-    for i, r, f, m in opinions(rows):
+    for _, r, f, m in opinions(rows):
         if f["level"] != "必改": continue
         at, what = f"第 {r['round']} 轮第 {f['n']} 条", f"{f['where']}，{f['what']}"
         if not m: stuck.append(f"{at}还没标结果：{what}")
         elif m["result"] != "修了": waived.append(f"{at}，{m['result']}：{m['why']}\n  原来的意见：{what}")
         else:
-            seen, later = which.get(r["round"]), [x for x in rows[i:] if x["kind"] == "judge"]
-            if later and which[later[-1]["round"]] == seen: stuck.append(f"{at}标了「修了」，内容跟评过的那份一样，先改了再判：{what}")
+            seen, later = which.get(r["round"]), [x for x in rows if x["kind"] == "judge" and x["round"] > r["round"]]
+            if later and which[later[-1]["round"]] == seen: stuck.append(f"{at}标了「修了」，内容跟评过的那份一样，先改了再判；改在仓库外的（验收脚本、PR 正文、契约），标「不重要」，理由写改在哪：{what}")
             elif not any(x["result"] == "通过" and which[x["round"]] != seen for x in later): stuck.append(f"{at}标了「修了」，改完还没判过一次通过：{what}")
     return stuck, waived
 
@@ -894,8 +1039,12 @@ def worded(f):
 
 def review(a):
     if a.worktree is None and not (a.unchecked or "").strip(): raise SystemExit("--worktree 和 --unchecked 要给一个，--unchecked 写清是哪个 Agent 评的、为什么没核")
-    rows, name, how = ledger(a.name), pathlib.Path(a.file).name, "换个新会话重评一次"
-    n = sum(r["kind"] == "judge" for r in rows)
+    rows, name, wait = ledger(a.name), pathlib.Path(a.file).name, False
+    said, named = getattr(a, "round", None), re.fullmatch(r"review-(\d+)\.json", name)
+    if said is None and not named: raise SystemExit(f"{name} 不是 review-<轮次>.json，看不出评的是第几轮：加 --round <轮次>。没有记账。")
+    n = int(named[1]) if named else said
+    if said not in (None, n): raise SystemExit(f"文件名写的是第 {n} 轮，--round 写的是 {said}，对不上。没有记账。")
+    if not any(r["kind"] == "judge" and r["round"] == n for r in rows): raise SystemExit(f"第 {n} 轮还没判完，没有记账：等 judge 出了结果再记。")
     had = sum(r["round"] == n for _, r, *_ in opinions(rows))  # 同一轮评过不止一次的，序号接着往下编，mark 才分得清是哪条
     try:
         text = pathlib.Path(a.file).read_text()
@@ -911,14 +1060,14 @@ def review(a):
             if (talk := models(a.worktree, name)) is None: raise ValueError(f"没找到评审那段会话：第一条消息里既有 reviewer.md、又点名 {name} 的，一段都没有")
             used, began = talk; wrote = pathlib.Path(a.file).stat().st_mtime
             if wrote < began - 2:  # 换了新会话重评、新的还没交。有的文件系统修改时间只精确到一两秒，差这么点不算旧
-                clock = lambda t: dt.datetime.fromtimestamp(t).strftime("%m-%d %H:%M:%S"); how = "等它交了新的再记"
+                clock = lambda t: dt.datetime.fromtimestamp(t).strftime("%m-%d %H:%M:%S"); wait = True
                 raise ValueError(f"这份 JSON 是旧文件，{clock(wrote)} 写的，评审那段会话 {clock(began)} 才开始")
             if used != {a.model}: raise ValueError(f"评审用的模型不对：要 {a.model}，实际是 {'、'.join(sorted(used)) or '一条回复都没有'}")
             row["model"] = a.model
     except (ValueError, KeyError, TypeError, OSError) as e:
         why = f"缺字段 {e}" if isinstance(e, KeyError) else str(e)
-        note(a.name, kind="review", round=n, result="未评", why=why[:120])
-        print(f"记成「未评」，不算通过：{why}。{how}。")
+        note(a.name, kind="review", round=n, result="未评", why=why[:120], **({"wait": True} if wait else {}))
+        print(f"记成「未评」，不算通过：{why}。{'等它交了新的再记' if wait else '换个新会话重评一次'}。")
         return 1
     note(a.name, kind="review", round=n, result="已评", **row)
     print(f"第 {n} 轮评审：{row['score']} 分，目标{'达到' if row['met'] else '没达到'}" + (f"。模型没核：{a.unchecked}" if a.worktree is None else ""))
@@ -942,10 +1091,40 @@ def outcome(a):
         if r["round"] == a.round: print(f"{worded(f)} → {'：'.join(filter(None, (m['result'], m.get('why')))) if m else '还没标'}")
 
 
+def merged(a):
+    """合并以后记一笔，合并时间问 GitHub。"""
+    c, _ = load(a.name)
+    if not (m := re.fullmatch(r"#?(\d+)|(https://github\.com/[\w.-]+/[\w.-]+/pull/\d+)(?:[/?#]\S*)?", a.pr)): raise SystemExit(f"--pr 写 PR 的号或网址：{a.pr}")
+    if m[1] and not os.path.isdir(c["repo"]): raise SystemExit(f"契约里的仓库不在了（{c['repo']}），不知道 {a.pr} 是哪个仓库的：--pr 写网址。没有记账。")
+    try:
+        r = subprocess.run(["gh", "pr", "view", m[1] or m[2], "--json", "state,mergedAt,url"], cwd=c["repo"] if os.path.isdir(c["repo"]) else None, capture_output=True, text=True, timeout=60)
+        got = json.loads(r.stdout) if not r.returncode else {}; at = got.get("mergedAt"); hours = since(c, at) if at else 0
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e: raise SystemExit(f"gh 没查成，没有记账：{e}")
+    if r.returncode: raise SystemExit(f"gh 没查到这个 PR，没有记账：{r.stderr.strip()[:200]}")
+    if not at: raise SystemExit(f"这个 PR 还没合（{got.get('state')}），没有记账。")
+    note(a.name, kind="merged", pr=got.get("url") or a.pr, merged_at=at)
+    print(f"记下了：{at} 合并，立契约到合并 {hours:.1f} 小时" + "。合并比立契约还早，核一下是不是写错了 PR" * (hours < 0))
+
+
+def since(c, at):
+    """立契约到 at 隔了几小时。契约记的是本机时间，GitHub 给的是 UTC。"""
+    return (dt.datetime.fromisoformat(at) - dt.datetime.fromisoformat(c["created"]).astimezone()).total_seconds() / 3600
+
+
+def bounced(rows):
+    """首次评审打没打回：说目标没达到，或者提了必改。没有逐条意见的老评审看分数。"""
+    r = next((r for r in rows if r["kind"] == "review" and r["result"] == "已评"), None)
+    return bool(r) and (not r["met"] or (any(f["level"] == "必改" for f in r["findings"]) if "findings" in r else r["score"] < PASS_SCORE))
+
+
 def tally(a):
-    books = [read(f) for f in sorted(ROOT.glob("*/ledger.jsonl"))]
+    books = {f.parent: read(f) for f in sorted(ROOT.glob("*/ledger.jsonl"))}
+    done = sorted(((at, d) for d, rows in books.items() if (at := next((r["merged_at"] for r in reversed(rows) if r["kind"] == "merged"), None))), reverse=True)[:10]
+    books, landed = list(books.values()), [books[d] for _, d in done]
     got = [(f, m["result"] if m else "没标") for rows in books for _, _, f, m in opinions(rows)]
     print(f"评审 {sum('findings' in r for rows in books for r in rows)} 轮，意见 {len(got)} 条：" + "，".join(f"{k} {sum(x == k for _, x in got)}" for k in (*RESULTS, "没标")) + f"（其中必改 {sum(x == '没标' and f['level'] == '必改' for f, x in got)}）")
+    hours = sorted(since(load(d.name)[0], at) for at, d in done); k = len(hours)
+    print((f"最近合并的 {k} 件" if k == 10 else f"记过合并的只有 {k} 件") + (f"：立契约到合并中位 {(hours[(k - 1) // 2] + hours[k // 2]) / 2:.1f} 小时，首次评审打回 {sum(map(bounced, landed))} 件" if k else "，数不了"))
 
 
 def records(worktree):
@@ -1030,7 +1209,9 @@ def gate(c, rows, last, got):
     elif risk == "低": return "达标", "风险低，不用评审。先自己把 diff 看一遍，再交给主人合并"
     elif got and got["result"] == "已评" and "findings" not in got:
         return ("达标", f"评审 {got['score']} 分并确认目标达到。交给主人合并") if got["score"] >= PASS_SCORE and got["met"] else ("继续", "")
-    elif not r or r["result"] == "未评": lack = "验收命令过了，还差评审：开新会话评一次"
+    elif not r or r["result"] == "未评":
+        late = got or risk == "中" and next((x for x in reversed(rows) if x["kind"] == "review"), None)
+        lack = "验收命令过了，上次记的是旧文件，评审还在写：等它交了新的再记，不用另开" if late and late.get("wait") else "验收命令过了，还差评审：开新会话评一次"
     elif r["met"] or risk == "中" and fixed(r):
         return "达标", f"第 {r['round']} 轮评审 {r['score']} 分，" + ("目标达到" if r["met"] else "当时说目标没达到，必改修了、又判过") + "，没有还挡着的必改。交给主人合并"
     else: lack = f"第 {r['round']} 轮评审说目标没达到：另评一轮"
@@ -1041,22 +1222,25 @@ def gate(c, rows, last, got):
 
 def decide(c, rows, now):
     """只看账本：(结论, 理由)。"""
-    judges, red = [r for r in rows if r["kind"] == "judge"], any(r["kind"] == "baseline" and r["result"] == "不通过" for r in rows)
-    if any(r["kind"] == "baseline" and r["result"] == "通过" for r in rows[-1:]):
+    judges, red = [r for r in rows if r["kind"] == "judge"], lambda rows: any(r["kind"] == "baseline" and r["result"] == "不通过" or r.get("red") for r in rows)
+    ran = next((r for r in reversed(rows) if r["kind"] in ("judge", "baseline", "crash")), {"kind": ""})
+    broke = f"{'第 %d 轮' % ran['round'] if ran['round'] else '基线'}没验成，{ran['why']}。先修脚本，再判一次；仓库外的修完先 recheck 换新指纹" if ran["kind"] == "crash" and (ran["round"] or not c.get("tests")) else ""
+    if rows and rows[-1] is ran and ran["kind"] == "baseline" and ran["result"] == "通过" and not c.get("tests"):
         return "停", "没改之前就通过了，验收没测到点上，重写命令再立契约"
     if not judges:
-        return "继续", "基线不通过，可以派 worker" if any(r["kind"] == "baseline" for r in rows) else "还没判过基线。先在没改过的工作目录上判一次，应该不通过"
+        return "继续", broke or ("测试归 worker 写，不用判基线，可以派 worker" if c.get("tests") else "基线不通过，可以派 worker" if any(r["kind"] == "baseline" for r in rows) else "还没判过基线。先在没改过的工作目录上判一次，应该不通过")
     last = judges[-1]
     reviews = {r["round"]: r for r in rows if r["kind"] == "review"}
     if last["result"] == "作废":
         return "停", f"第 {last['round']} 轮作废：{last['why']}"
-    got = reviews.get(last["round"]) or reviews.get(last.get("same_as"))
+    which = contents(rows)
+    got = next((r for r in reversed(rows) if r["kind"] == "review" and which.get(r["round"]) == which[last["round"]]), None)  # 同一份内容评过几次的，认最后一次
     verdict, say = gate(c, rows, last, got)
-    if last["result"] == "通过" and verdict == "达标":
-        if not red: return "停", "基线没红过：在没改过的代码上判一次，不通过才说明验收测到了点上"
+    if last["result"] == "通过" and verdict == "达标" and not broke:
+        if not red(rows): return "停", "基线没红过：在没改过的代码上判一次，不通过才说明验收测到了点上"
         swap = max((i for i, r in enumerate(rows) if r["kind"] == "recheck" and r.get("files")), default=-1)  # 换过验收文件，之前的红和过都不算
-        if rows.index(last) < swap or not any(r["kind"] == "baseline" and r["result"] == "不通过" for r in rows[swap + 1:]):
-            return "继续", "换过验收文件，旧的结果不算：在没改过的代码上重判一次（要不通过），再判现在这份"
+        if rows.index(last) < swap or not red(rows[swap + 1:]):
+            return "继续", "换过验收文件，旧的结果不算：" + "在没改过的代码上重判一次（要不通过），再" * (not c.get("tests")) + "判现在这份"
         return "达标", f"验收命令通过，{say}"
     if verdict == "停": return verdict, say
     usd = max([r["total"] for r in rows if r["kind"] == "cost" and "total" in r], default=0) + sum(r.get("add", 0) for r in rows if r["kind"] == "cost")
@@ -1066,6 +1250,7 @@ def decide(c, rows, now):
         return "停", f"花到 {usd:.2f} 美元，上限 {c['usd']}"
     if c["until"] and now >= dt.datetime.fromisoformat(c["until"]):
         return "停", f"到了截止时间 {c['until']}"
+    if broke: return "继续", broke
     tail = [r["result"] for r in judges[-3:]]
     if len(tail) == 3 and set(tail) == {"不通过"}:
         return "停", "连续 3 轮验收命令不通过，换思路或问主人"
@@ -1079,7 +1264,7 @@ def decide(c, rows, now):
     if last["result"] == "通过" and "held" in last:  # 这一轮注定说不了达标，评审先不用做
         return "继续", f"第 {last['round']} 轮{last['held']}"
     if last["result"] == "通过" and say: return "继续", say
-    return "继续", f"第 {last['round']} 轮{last['result']}" + (f"，评审 {got['score']} 分" if got and got["result"] == "已评" else "") + f"，已花 {usd:.2f} 美元"
+    return "继续", f"第 {last['round']} 轮{last['result']}" + (f"（{last['why']}）" if last.get("why") else "") + (f"，评审 {got['score']} 分" if got and got["result"] == "已评" else "") + f"，已花 {usd:.2f} 美元"
 
 
 def still(rows, why):
@@ -1122,14 +1307,16 @@ if __name__ == "__main__":
     s = p.add_subparsers(dest="cmd", required=True)
     q = s.add_parser("new"); q.add_argument("name")
     for x in ("repo", "base", "goal", "out", "check"): q.add_argument("--" + x, required=True)
-    q.add_argument("--protect", action="append", default=[]); q.add_argument("--open", action="append", default=[]); q.add_argument("--rounds", type=int, default=10); q.add_argument("--usd", type=float, default=40); q.add_argument("--until"); q.add_argument("--risk", choices=["低", "中", "高"], default="高")
-    q = s.add_parser("recheck"); q.add_argument("name"); q.add_argument("--why", required=True); q.add_argument("--allow", action="append", default=[]); q.add_argument("--out"); q.add_argument("--usd", type=float); q.add_argument("--rounds", type=int)
+    for x in ("case", "tests", "protect", "open"): q.add_argument("--" + x, action="append", default=[])
+    q.add_argument("--setup"); q.add_argument("--rounds", type=int, default=10); q.add_argument("--usd", type=float, default=40); q.add_argument("--until"); q.add_argument("--risk", choices=["低", "中", "高"], default="高")
+    q = s.add_parser("recheck"); q.add_argument("name"); q.add_argument("--why", required=True); q.add_argument("--allow", action="append", default=[]); q.add_argument("--out"); q.add_argument("--usd", type=float); q.add_argument("--rounds", type=int); q.add_argument("--setup")
     q = s.add_parser("fence"); q.add_argument("--worktree", required=True); q.add_argument("--allow-claude", action="store_true")
     q = s.add_parser("judge"); q.add_argument("name"); q.add_argument("--worktree", required=True); q.add_argument("--digest", required=True); q.add_argument("--timeout", type=int, default=900)
-    q = s.add_parser("review"); q.add_argument("name"); q.add_argument("--file", required=True); q.add_argument("--model", default="claude-opus-5-6"); g = q.add_mutually_exclusive_group(required=True); g.add_argument("--worktree"); g.add_argument("--unchecked")
+    q = s.add_parser("review"); q.add_argument("name"); q.add_argument("--file", required=True); q.add_argument("--round", type=int); q.add_argument("--model", default="claude-opus-5-6"); g = q.add_mutually_exclusive_group(required=True); g.add_argument("--worktree"); g.add_argument("--unchecked")
     q = s.add_parser("mark"); q.add_argument("name"); q.add_argument("--round", type=int, required=True); q.add_argument("--note", action="append", required=True)
+    q = s.add_parser("merged"); q.add_argument("name"); q.add_argument("--pr", required=True)
     s.add_parser("reviews")
     q = s.add_parser("cost"); q.add_argument("name"); g = q.add_mutually_exclusive_group(required=True); g.add_argument("--worktree"); g.add_argument("--usd", type=float)
     q = s.add_parser("next"); q.add_argument("name")
     a = p.parse_args()
-    sys.exit({"new": new, "recheck": recheck, "fence": fence, "judge": judge, "review": review, "mark": outcome, "reviews": tally, "cost": cost, "next": next_}[a.cmd](a) or 0)
+    sys.exit({"new": new, "recheck": recheck, "fence": fence, "judge": judge, "review": review, "mark": outcome, "merged": merged, "reviews": tally, "cost": cost, "next": next_}[a.cmd](a) or 0)

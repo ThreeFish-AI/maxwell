@@ -1,6 +1,6 @@
 # 每周例行
 
-每周一份，存 `data/reports/weekly/<日期>.md`；最终回复就是发给主人的那条消息。五件事互不依赖，哪件没做成就写明，其余照做。
+每周一份，存 `data/reports/weekly/<日期>.md`；最终回复就是发给主人的那条消息。六件事互不依赖，哪件没做成就写明，其余照做。
 
 命令里的 `${CLAUDE_SKILL_DIR}` 指本技能的目录（`references/` 的上一层）：这份是按路径读的，变量不会自动换，照抄前换成真实路径。
 
@@ -9,5 +9,6 @@
 3. **公开仓库**：`python3 "${CLAUDE_SKILL_DIR}/../influence/scripts/public_check.py" --recent ThreeFish-AI`，一分钟左右，攒得多时要四五分钟，放后台跑。看分支、tag 和 PR 里的提交，还有上次以后改过的 Issue、PR 的标题正文、留言和行内评论（第一次看近 8 天）。评审总评、提交评论、发布说明、Discussion 和贴的图不看，PDF 不打开只点名。命中和点名没扫的里，别人起的 Issue、留言和 PR 只把网址或位置列给主人，不打开。自己推的命中了才打开看（`git cat-file -p <blob 号>`，不把文件名写进命令），真是公司信息或密钥才报：哪个仓库、哪个文件或网址、是什么、怎么撤，密钥的值不写。没有就不提。第一次跑只记位置，以前的没看，照它说的先跑 `--history`。
 4. **安全告警**：`python3 "${CLAUDE_SKILL_DIR}/../action/scripts/alerts_left.py" --week`，名下每个公开、不是 fork 的仓库都看，不到一分钟。跟上一份周报比，只说新冒出来的严重和高危：影响哪个程序、升到哪版。升不升由主人定，点头后照 action 的「依赖和安全升级」做。
 5. **体检**：`python3 "${CLAUDE_SKILL_DIR}/scripts/home.py" doctor`，再 `home.py snap --why 每周例行` 留一份底。只报「要看」的，每条写该怎么办；全好就不提。
+6. **提效有没有用**：照 `data/drafts/faculty-review/` 里 `plan.md` 和 `speedup.md` 的「怎么算有用」逐行数，合并用时和首次评审打回数看 `python3 "${CLAUDE_SKILL_DIR}/../action/scripts/loop.py" reviews`。攒够数的给主人看，没到线的说该退哪条；没攒够的只写还差几件。
 
-消息的顺序：要主人马上处理的泄露和严重告警，论文，记忆，体检。四百字左右。
+消息的顺序：要主人马上处理的泄露和严重告警，论文，提效，记忆，体检。四百字左右。

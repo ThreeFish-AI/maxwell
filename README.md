@@ -57,7 +57,7 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，�
 | 定时 | 时间 | 在哪跑 | 交什么 |
 |---|---|---|---|
 | 每日简报 | 工作日 09:00 | 固定对话 | AI 新闻和 GitHub 新上榜，最多 10 条带一手链接；周一加近 30 天讨论（[规则](skills/daily-brief/SKILL.md)） |
-| 每周例行 | 周日 10:00 | 固定对话 | 近 7 天 AI Agent 论文（最多 3 篇）、记忆规矩整理、公开仓扫描、安全告警与体检（[规则](skills/internalization/references/weekly.md)） |
+| 每周例行 | 周日 10:00 | 固定对话 | 近 7 天 AI Agent 论文（最多 3 篇）、记忆规矩整理、公开仓扫描、安全告警、体检、提效有没有用（[规则](skills/internalization/references/weekly.md)） |
 | 任务巡检：收尾与推进 | 每 30 分钟 | 主聊天 | 清已合工作区、催停住的活、列要你拍板的项，无新情况不出声（[规则](skills/action/references/patrol.md)） |
 
 增减定时和巡检表见[定时和巡检](docs/concepts/user-guide/skills-scheduling.md)；还没做到的（含 `internalization`、`daily-brief`、`action` 三个技能还没做过对照）见[认识 Maxwell](docs/concepts/user-guide/overview.md)。
