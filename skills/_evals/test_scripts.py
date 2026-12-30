@@ -1643,6 +1643,14 @@ if __name__ == "__main__":
         for k in ("SEEN", "HISTORY"): (at.parent / k).write_text("{}")
         for k, v in {"SEEN": at.parent / "SEEN", "HISTORY": at.parent / "HISTORY", "control": lambda: None, "public_repos": lambda o: {"one": (f"file://{at}", False)}}.items(): patch = unittest.mock.patch.object(pc, k, v); patch.start(); self.addCleanup(patch.stop)
 
+    def test_本机放行名单只管本机推送_扫别人推的照样点名(self):
+        import public_check as pc
+        fake, hit = "某公司\n".encode(), "f.png:1  词表里的词  （3 个字符，第 1 列，不显示）"
+        at, *mine = self.pushes({}, {"p.png": self.PNG, "f.png": fake}, cleared=[self.PNG, fake]); self.assertEqual(mine, [[hit]] * 2, "本机推送放行真图")
+        self.account_of(at)
+        with contextlib.redirect_stdout(io.StringIO()):
+            for whole in (False, True): self.assertEqual(self.seen(pc.recent("x", whole)), [f"one/{hit}", f"one/p.png  没扫  {pc.MEDIA}"], "--history" if whole else "--recent")
+
     def test_整段历史_放行名单一变就从头扫(self):
         import public_check as pc
         at, *_ = self.pushes({}, {"a.txt": b"x\n"}); self.account_of(at); one, two, three = ("0" * 39 + c for c in "123")

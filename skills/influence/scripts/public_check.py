@@ -25,7 +25,7 @@ NOTES = HOME / "data/private-notes.md"  # 只在本机；里面列的公司项�
 SEEN = HOME / "data/index/public-refs.json"  # 每个公开仓库的分支、tag 和 PR 上次看到哪个提交
 TALK = HOME / "data/index/public-talk.json"  # 每个公开仓库的 Issue、PR 和留言看到什么时候
 HISTORY = HOME / "data/index/public-history.json"  # --history 扫到哪了：账号/仓库 → 当时的分支和 tag、累计命中数、用的规则指纹
-CLEARED = HOME / "data/private-cleared.json"  # 只在本机：协调者逐张看过的图片 {"blob 号": "是什么"}，只认内容哈希，音视频登记也不放行
+CLEARED = HOME / "data/private-cleared.json"  # 只在本机：协调者逐张看过的图片 {"blob 号": "是什么"}，只认内容哈希，音视频登记也不放行。只管本机推送（--git、直接给路径），--history 和 --recent 扫别人推的，登记过照样点名
 NAMED = "名字像密钥的值"
 SECRETS = {
     "Anthropic 或 OpenAI key": r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}",
@@ -376,7 +376,7 @@ def from_git(repo, base):
 
 def pushed(repo, commits, others=False, known_blobs=frozenset()):
     """这些提交各自新增的行、文件名、提交说明和提交人，先旧后新。同一个提交里只是挪了地方的行不算新增。
-    others：里面有别人推进来的（查已经公开的仓库），PDF 不交给解析程序。
+    others：里面有别人推进来的（查已经公开的仓库），PDF 不交给解析程序，图片在本机名单里也照样点名。
     音视频一律不放行；图片只按内容哈希认本机 private-cleared.json 或 known_blobs（远端基线已有），任一笔没看过都拦。"""
     pushed.remote = pushed.cleared = 0
     if not commits: return
@@ -436,7 +436,8 @@ def pushed(repo, commits, others=False, known_blobs=frozenset()):
                         raw = raw_of(new)
                         if raw is not None and is_picture_bytes(raw):
                             if new in known_blobs: remote_pics.add((name, new))
-                            else: cleared_pics.add((name, new))
+                            elif not others: cleared_pics.add((name, new))
+                            elif name not in reported: reported.add(name); yield name, Unread(MEDIA)
                         elif raw is None:
                             if (name, new) not in reported: reported.add((name, new)); yield name, Unread("太大")
                         else:
