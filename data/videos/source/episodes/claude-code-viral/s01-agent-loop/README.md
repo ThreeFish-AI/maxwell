@@ -1,6 +1,6 @@
 # 《AI 会写代码，为什么还要你替它按回车？》科普视频工程
 
-> 交付状态：**制作层完成，草渲待审**（2026-12-30）。取证、策划案、中英逐字稿、④⑤ 校验、配音、分镜、五幕场景和中英两版 1080p 草渲都已落盘，内容门和草渲体检零 FAIL。草渲是给主人审片的版本，还没终渲、没出字幕、没交付。标题和封面是从候选里自动选定的，待人工复核，候选表在[策划案](./script/planning.md)第 2 节。发布顺序登记在工作区根的 `series.json`，那是本机文件，不入库。
+> 交付状态：**成片已交付 v1**（2026-12-30）。取证、策划案、中英逐字稿、④⑤ 校验、配音、分镜、五幕场景、中英两版 1080p30 终渲成片和字幕都已落盘，内容门和成片体检零 FAIL。主人 2026-12-30 看过两版草渲说可以，点头记在 [approvals.json](./script/approvals.json) 和 `approvals.en.json`。成片实测中文 8064 帧 268.84 秒、英文 7624 帧 254.19 秒，2026-12-30 归档到 `~/Documents/video/claude-code-viral/`，文件名是「集标题 v1」，每版一部成片带 srt、vtt 两份字幕。集标题沿用策划案里暂定的 T1；封面没单独看过，候选表在[策划案](./script/planning.md)第 2 节。发布顺序登记在工作区根的 `series.json`，那是本机文件，不入库。
 
 ## 这一集讲什么
 
@@ -19,7 +19,7 @@
 | [script/review/](./script/review/README.md) | ④ 的三份核验表，⑤ 的六轮评审记录和改动表 |
 | [script/storyboard.md](./script/storyboard.md) | Stage ⑥ 分镜表，18 镜；前四列给实现和机器门看，第五列 Visual Lock 只写在要人工验收的两镜上 |
 | [script/voice-onsets.py](./script/voice-onsets.py) | 量配音落点，生成 [voice.ts](./video/src/design/voice.ts) |
-| [script/approvals.json](./script/approvals.json) | 主人点头的记录，`approve script` 写入 |
+| [script/approvals.json](./script/approvals.json) | 主人点头的记录，`approve script`、`approve draft` 写入；英文版在 `approvals.en.json` |
 | `script/narration*.json`、`video/src/chapters.json`、`video/src/series-layers.json` | `build` 的派生物，不手改 |
 | `scripts/*.py` | 薄包装，转到 vibe-video 的 `scripts/` |
 | [video/](./video/package.json) | Remotion 独立 pnpm 工程；五幕场景在 `video/src/scenes/`，概念色在 [theme.ts](./video/src/design/theme.ts) |
@@ -52,7 +52,8 @@ cd - && uv run --no-project $T/scripts/pipeline.py --project $P render --lang zh
 uv run --no-project $T/scripts/pipeline.py --project $P render --lang en &&
   uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.en.mp4 --check --last-n 6 --lang en
 
-# ⑤ 终渲、字幕、交付（主人看过草渲之后才跑；三条连跑，前一条失败后面就不跑）
+# ⑤ 草渲点头，然后终渲、字幕、交付（点头写主人原话；后三条连跑，前一条失败后面就不跑。英文版把 --lang 换成 en，点头另记一次）
+uv run --no-project $T/scripts/pipeline.py --project $P approve draft --lang zh --said '<主人原话>' &&
 uv run --no-project $T/scripts/pipeline.py --project $P render --final --lang zh &&
   uv run --no-project $T/scripts/pipeline.py --project $P captions --lang zh &&
   uv run --no-project $T/scripts/pipeline.py --project $P deliver --lang zh
