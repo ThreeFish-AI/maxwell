@@ -65,7 +65,7 @@ BIG = 5_000_000
 SKIP = {".git", "node_modules", ".venv", "__pycache__", ".next"}  # 依赖、缓存和 git 自己的目录，不进去，只点名
 AUDIO_VIDEO = re.compile(r"(?i)\.(?:mp[34]|m4[av]|wav|webm|mov|avi|mkv|flac|ogg|oga|opus|aac|wma|wmv|aiff?)$")
 PICTURE = re.compile(r"(?i)\.(?:png|jpe?g|gif|webp|avif|heic|bmp|tiff?|ico|icns)$")
-HEADS = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")
+HEADS = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")  # PICTURE 里别的几种光看开头几个字节分不清，见 is_picture_bytes()
 BINARY = re.compile(r"(?i)\.(?:png|jpe?g|gif|webp|avif|heic|bmp|tiff?|ico|icns|woff2?|ttf|otf|eot|mp[34]|m4[av]|wav|mov|webm|avi|mkv|flac|ogg|oga|opus|aac|wma|wmv|aiff?|zip|gz|tgz|bz2|xz|7z|rar|wasm)$")
 UNREAD, MEDIA = "  没扫  ", "图片、音视频、字体或压缩包"
 USUAL = re.compile(r"[\t\n\r -~\u2010-\u2027\u3000-\u303f\u4e00-\u9fff\uff00-\uffef\ufeff]")  # 中英文正文里常见的字
@@ -313,8 +313,20 @@ def reads(raw):
 
 
 def is_picture_bytes(raw):
-    """按文件头认是不是常见图片；扩展名是图、内容不是图的不能放行，要当文字扫。"""
-    return raw.startswith(HEADS) or raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
+    """按文件头认是不是图片，PICTURE 收的扩展名都认得；扩展名是图、内容不是图的不能放行，要当文字扫。
+    BM、icns 开头的可能是一段字，heic、avif 跟视频一样是 ftyp 开头，所以文件头里写的长度、偏移和品牌也要对得上。"""
+    n, head = len(raw), raw[:4]
+    num = lambda at, size=4, order="little": int.from_bytes(raw[at:at + size], order)
+    if raw.startswith(HEADS) or head == b"RIFF" and raw[8:12] == b"WEBP": return True
+    if head[:2] == b"BM": return num(2) == n and num(14) in (12, 40, 52, 56, 64, 108, 124) and 14 + num(14) <= num(10) < n
+    if head in (b"II*\0", b"MM\0*"):  # tif：第一张目录要整个落在文件里
+        order = "little" if head[:1] == b"I" else "big"; at = num(4, 4, order); rows = num(at, 2, order); return at >= 8 and rows > 0 and at + 2 + 12 * rows <= n
+    if head == b"\0\0\1\0":  # ico：每张图的大小和位置都要落在文件里
+        end = 6 + 16 * num(4, 2); return end > 6 and all(num(i + 8) and end <= num(i + 12) <= n - num(i + 8) for i in range(6, end, 16))
+    if head == b"icns": return num(4, 4, "big") == n and 8 <= num(12, 4, "big") <= n - 8
+    if raw[4:8] == b"ftyp" and 16 <= (end := num(0, 4, "big")) <= n:  # heic、avif：只认静态图的品牌；动态照片里夹着的视频（moov、mpvd）登记的人看不见，不认
+        return raw[8:12] in (b"heic", b"heix", b"avif", b"mif1") and not {b"heic", b"heix", b"avif"}.isdisjoint(raw[i:i + 4] for i in (8, *range(16, end, 4))) and not re.search(rb"moov|mpvd", raw)
+    return False
 
 
 def cleared_blobs():

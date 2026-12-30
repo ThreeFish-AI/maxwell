@@ -1661,6 +1661,23 @@ if __name__ == "__main__":
             pc.keep(pc.HISTORY, pc.recent.done | {f"x/{n}": {"tips": tips, "hits": 0, "rules": pc.recent.rules} for n, tips in got.items()}); return [*got]
         self.assertEqual([scanned(one, two), scanned(two, one), scanned(two), scanned(two), scanned(three)], [["one"], [], ["one"], [], ["one"]], "头一遍、没动、撤一条、没动、换一条")
 
+    def test_认得的图片扩展名_真图登记了才放行_假的登记了也拦(self):
+        import public_check as pc, struct
+        box = lambda major, *more, rest=b"\0\0\0\x08meta": struct.pack(">I", 16 + 4 * len(more)) + b"ftyp" + major + b"\0" * 4 + b"".join(more) + rest
+        tif = lambda mark, e, at=8: mark + struct.pack(e + "I", at) + struct.pack(e + "HHHIHHI", 1, 256, 3, 1, 1, 0, 0)
+        bmp = lambda size=58: b"BM" + struct.pack("<IIIIiiHHIIiiII", size, 0, 54, 40, 1, 1, 1, 24, 0, 4, 0, 0, 0, 0) + b"\x1e\x9c\xc8\0"
+        ico = lambda at=22: struct.pack("<HHHBBBBHHII", 0, 1, 1, 1, 1, 0, 0, 1, 32, len(self.PNG), at) + self.PNG
+        icns = lambda more=0: b"icns" + struct.pack(">I", 16 + len(self.PNG) + more) + b"ic07" + struct.pack(">I", 8 + len(self.PNG)) + self.PNG
+        real = {"a.png": self.PNG, "a.jpg": b"\xff\xd8\xff\xe0" + self.PNG, "a.jpeg": b"\xff\xd8\xff\xe1" + self.PNG, "a.gif": b"GIF89a" + self.PNG, "a.webp": b"RIFF\x40\1\0\0WEBP" + self.PNG, "a.avif": box(b"avif", b"mif1", b"miaf"), "a.heic": box(b"heic", b"mif1"), "b.heic": box(b"mif1", b"mif1", b"heic"),
+                "a.bmp": bmp(), "a.tif": tif(b"II*\0", "<"), "a.tiff": tif(b"MM\0*", ">"), "a.ico": ico(), "a.icns": icns()}
+        word = "说明 某公司".encode()
+        fake = {f"text.{n.partition('.')[2]}": word for n in real} | {"video.heic": self.AV, "video.avif": self.AV.replace(b"mp42", b"isom"), "moving.avif": box(b"avis", b"avif", b"msf1"), "moving.heic": box(b"heic", b"mif1", rest=b"\0\0\0\x08meta\0\0\1\0mpvd" + self.AV), "text2.heic": b"\0\0\0\x10ftyp" + word,
+                "text2.bmp": b"BM " + word, "short.bmp": bmp(59) + word, "text2.icns": b"icns " + word, "short.icns": icns(1) + word, "text2.tif": b"II*\0" + word, "far.tiff": tif(b"MM\0*", ">", 99) + word, "text2.ico": b"\0\0\1\0\1\0" + word, "far.ico": ico(999) + word}
+        missing = [x for x in re.search(r"\(\?:(.+)\)\$$", pc.PICTURE.pattern)[1].split("|") if not any(re.fullmatch(x, n.partition(".")[2]) for n in real)]; self.assertEqual(missing, [], "PICTURE 添了扩展名，is_picture_bytes 要认得，这里也要添一份真图")
+        self.assertEqual([n for n, raw in real.items() if not pc.is_picture_bytes(raw)], []); self.assertEqual([n for n, raw in fake.items() if pc.is_picture_bytes(raw)], [])
+        for files, cleared, want in ((real, real, []), (real, {}, sorted(real)), (fake, fake, sorted(fake))):
+            for got in self.pushes({}, files, cleared=cleared.values())[1:]: self.assertEqual(sorted({re.split(":|  ", h)[0] for h in got}), want)
+
     def test_每周只报新推送的_分支tag和PR都看_新仓库从头看_fork只看多出来的_断了下次重看(self):
         import public_check as pc
         (pathlib.Path(HOME) / "data/index").mkdir(parents=True, exist_ok=True); (pathlib.Path(HOME) / "data/private-terms.txt").write_text("某公司\n")
