@@ -27,12 +27,18 @@ sidebar_position: 2
 
 ## 从原件到入库
 
-脚本是 [intake.py](../../../skills/internalization/scripts/intake.py)。`pdf`、`web`、`redo` 只写进暂存区、打印核对结果，`add` 才搬进语料库。
+脚本是 [intake.py](../../../skills/internalization/scripts/intake.py)。`pdf`、`web`、`redo` 只写进暂存区、打印核对结果，`add` 才搬进语料库。四步按实际执行顺序走：
 
-- **转换**。PDF 跑的是家目录 `apps/perceives/` 的代码（[说明](../../reference/perceives/readme.md)），每 40 页一段；要的包装在家目录外。改了代码直接影响收录，改了 `uv.lock` 要按 README [「搬到你的 Bot 上」](../../../README.md#搬到你的-bot-上) 第 3 步重装。网页用正文抽取工具，图片按内容认。
-- **逐页核对**。[pdfcheck.py](../../../skills/internalization/scripts/pdfcheck.py) 拿 PDF 自带的文字跟转出来的比：缺页缺段用原文补在文末，丢的图表存成整页图片，对不上的页点名让人看。
-- **过闸**。空页、扫描版、单词粘成一串、有页补不上、整页没转出来超过一成、网页正文留下不到七成，任何一条就停，要你点头并写明原因才放行。
-- **查重**。同一份原件或同一个网址收过就不再收。
+1. **转换**。PDF 跑的是家目录 `apps/perceives/` 的代码（[说明](../../reference/perceives/readme.md)），每 40 页一段；要的包装在家目录外。改了代码直接影响收录，改了 `uv.lock` 要按 README [「搬到你的 Bot 上」](../../../README.md#搬到你的-bot-上) 第 3 步重装。网页用正文抽取工具，图片按内容认。
+2. **逐页核对**。[pdfcheck.py](../../../skills/internalization/scripts/pdfcheck.py) 拿 PDF 自带的文字跟转出来的比：缺页缺段用原文补在文末，丢的图表存成整页图片，对不上的页点名让人看。
+3. **查重**。`add` 先查重：同一份原件或同一个网址收过就不再收。
+4. **过闸**。`add` 接着核对转换结果，下面 6 条触发任何一条就停，要你点头并写明原因才放行：
+   - 空页；
+   - 扫描版（没有文字层，正文几乎是空的）；
+   - 单词粘成一串；
+   - 有页补不上；
+   - 整页没转出来超过一成；
+   - 网页正文留下不到七成。
 
 ## 索引和检索
 
@@ -43,7 +49,7 @@ python3 skills/perception/scripts/kb.py index
 python3 skills/perception/scripts/kb.py search "<中文词 中文词>" "<english terms>"
 ```
 
-两组词的结果交替合并。范围是收录的原文、自己写的精读和踩坑记录，`--src corpus`、`--src research`、`--src issue` 分开看。最好的一段覆盖太少时提示「命中偏弱」，它只提示、不下结论：实测里没答案的题大多落在线下，有答案的题也有一部分落在线下。
+两组词的结果交替合并。范围是收录的原文、自己写的精读和踩坑记录，`--src corpus`、`--src research`、`--src issue` 分开看。最好的一段覆盖太少时提示「命中偏弱」，它只提示、不下结论：40 题实测里，它会漏掉少数无答案题（10 题有 9 题落在线下），也会误报部分有答案题（30 题有 7 题落在线下）。
 
 ## 引用核对
 
@@ -64,6 +70,8 @@ python3 skills/perception/scripts/kb.py cite <草稿.md> --render
 
 ## 检索题怎么量
 
-评测脚本是 `python3 skills/_evals/run_search.py`。题目由没看过检索代码的会话出，检索词由只看到问题的会话写，有答案和没答案的题混在一起。2026-12-27 那次的结果记在 [测试说明](../../../skills/_evals/README.md)：有答案的 30 题全部排进前三，第 1 名 17 题；没答案的 10 题有 9 题提示查不到。
+评测脚本是 `python3 skills/_evals/run_search.py`。题目由没看过检索代码的会话出，检索词由只看到问题的会话写，有答案和没答案的题混在一起。
+
+当前基线（2026-12-27 跑出的那次，记在 [测试说明](../../../skills/_evals/README.md)）：有答案的 30 题全部排进前三，第 1 名 17 题；没答案的 10 题有 9 题提示查不到。
 
 这些题的答案在作者的语料库里，你要量自己的库，得照同样的分工出一套自己的题。
