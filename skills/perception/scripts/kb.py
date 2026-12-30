@@ -8,7 +8,7 @@
   kb.py cite 草稿.md [--render]               核对草稿里的引用；--render 输出换好链接的成稿。当前目录没有这份草稿就从家目录算起
         认四种标记：[k123]、[网页链接]、[路径:行] 或 [路径:行-行]、[钉了 40 位提交号、带 #L行 的 GitHub 链接]。后两种的原话要在那几行里
   kb.py cite [.temp/quotes.md] --changed origin/main [--skip '通配' ...]
-                                             在仓库里跑：这次改动新加、改过的后两种，交活单里都要有一条带原话的；--skip 按文件或链接放过整批搬来的
+                                             在仓库里跑：这次改动新加、改过的后两种，交活单里都要有一条带原话的，路径从仓库根算；--skip 按文件或链接放过整批搬来的
 """
 import argparse, collections, datetime as dt, fnmatch, hashlib, html, json, math, os, pathlib, re, sqlite3, subprocess, sys, unicodedata, urllib.parse
 
@@ -537,7 +537,8 @@ def from_home(path):
 def cmd_cite(a):
     changed, skip = getattr(a, "changed", None), getattr(a, "skip", None) or []
     if not a.file and not changed: raise SystemExit("写上要核的草稿")
-    draft = from_home(a.file or ".temp/quotes.md"); text = "" if changed and not draft.exists() else draft.read_text()  # 没有新链接的，不用写交活单
+    top = changed and git(".", "rev-parse", "--show-toplevel"); here = lambda p: os.path.join(top, os.path.expanduser(p)) if top else p  # 比改动的只认这个仓库里的，不去家目录找同名的
+    draft = pathlib.Path(a.file or here(".temp/quotes.md")) if changed else from_home(a.file); text = "" if changed and not draft.exists() else draft.read_text()  # 没有新链接的，不用写交活单
     con, bad, soft, n = db() if re.search(r"\[k\d+\]", text) else None, [], [], 0
     gone, told, quoted = lost(con) if con else set(), set(), set()
     for tag, claim in claims(text):
@@ -545,7 +546,7 @@ def cmd_cite(a):
         if spot := located(tag):
             at, start, end = spot; least = 1
             if re.search(r"「[^」]+」|“[^”]+”", claim): quoted.add(tag)
-            try: got = lines(at)
+            try: got = lines(here(at) if isinstance(at, str) else at)
             except OSError as e:
                 bad.append(f"[{tag}] {str(e)[:80]}：{claim[:50]}")
                 continue
@@ -603,7 +604,7 @@ def cmd_cite(a):
         def link(m):
             if (spot := located(m.group(1))) and isinstance(spot[0], str):
                 path, start, end = spot; name = f"{path} 第 {start}{f' 到 {end}' if end > start else ''} 行"
-                return f"（[{name}]({url}#L{start}{f'-L{end}' if end > start else ''})）" if (url := pinned(path)) else f"（{name}）"
+                return f"（[{name}]({url}#L{start}{f'-L{end}' if end > start else ''})）" if (url := pinned(here(path))) else f"（{name}）"
             if not m.group(1).startswith("k") or spot:
                 return f"（[原文]({m.group(1)})）"
             r = con.execute("select * from chunk where id = ?", (int(m.group(1)[1:]),)).fetchone()

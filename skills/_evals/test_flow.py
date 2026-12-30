@@ -259,6 +259,15 @@ class Cite(TestCase):
         have = f"甲「第二行的原话」[{a}]。\n乙「第一行的原话」[app.py:1]。\n"; code, out = self.cite(have + f"丙没带原话 [{b}]。\n", changed="main", skip=["docs/moved/*"]); self.assertEqual(code, 1, out); self.assertIn(b, out); self.assertNotIn(a, out)
         code, out = self.cite(have + f"丙「第三行的原话」[{b}]。\n", changed="main", skip=["docs/moved/*"]); self.assertEqual(code, 0, out); self.assertRegex(out, rf"放过.*{re.escape(moved)}")
 
+    def test_清单16_只认这个仓库里的_不去家目录找(self):
+        home = self.d / "home"; write(home, {"搬走了.py": "只有家里有的话\n", ".temp/quotes.md": "旧的「没有的话」[没有.py:1]。\n"}); self.enterContext(unittest.mock.patch.object(self.kb, "HOME", home))
+        self.put({"docs/b.md": "见 [搬走了.py:1]。\n"}); code, out = self.cite("甲「只有家里有的话」[搬走了.py:1]。\n", changed="main"); self.assertEqual(code, 1, out); self.assertIn("没有这个文件", out)
+        self.put({"docs/b.md": "见 [app.py:2]。\n"}); write(self.wt, {".temp/quotes.md": "甲「第二行的原话」[app.py:2]。\n"})
+        sh(self.repo, "git", "update-ref", "refs/remotes/origin/main", self.sha)
+        with contextlib.chdir(self.wt / "docs"): code, out = self.cite(changed="main", file=None, render=True)  # 在子目录里跑，交活单和路径都从仓库根算
+        self.assertEqual(code, 0, out); self.assertIn(self.link("L2"), out)
+        (self.wt / ".temp/quotes.md").unlink(); code, out = self.cite(changed="main"); self.assertEqual(code, 1, out); self.assertNotIn("没有.py", out)  # 没写交活单，不拿家里留着的那份
+
 
 class Asks(TestCase):
     """七、请主人拍板，没写依据就发不出去。"""
