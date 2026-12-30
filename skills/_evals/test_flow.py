@@ -255,6 +255,11 @@ class Asks(TestCase):
         kept = (loop.ROOT / "asks.jsonl").read_text()
         for x in ("osv_left.py 打出 0", "锁文件里 65 条漏洞"): self.assertIn(x, kept)
 
+    def test_引错了不发_发了没记上账说清楚(self):
+        for basis in ("65 条 | a.py:3", "改 | a.py:3", "165 条 | 我数过", "165 条"):
+            code, out, sent = self.ask("94", "--comment", "改了 165 条。", "--basis", basis); self.assertNotEqual(code, 0, basis); self.assertEqual(sent, [], basis); self.assertIn("没有发", out)
+        write(loop.ROOT, {"asks.jsonl": "坏的\n"}); self.addCleanup((loop.ROOT / "asks.jsonl").unlink); code, out, sent = self.ask("94", "--ask", "行吗？"); self.assertEqual((code, len(sent)), (0, 1), out); self.assertIn("别再发一遍", out)
+
     def test_清单18_话里的引号反引号原样传到(self):
         base = ("94", "--status", "needs-you", "--comment", "它说 'x' 和 \"y\"\n`touch 坏了` $(touch 坏了) ; touch 坏了 \\ *", "--ask", "'行'`吗`$(touch 坏了)？", "--option", "行 | $HOME")
         code, out, sent = self.ask(*base); self.assertEqual(code, 0, out); self.assertEqual(sent, [["bot", "item", "set", *base]]); self.assertFalse(list(self.d.rglob("坏了")))
