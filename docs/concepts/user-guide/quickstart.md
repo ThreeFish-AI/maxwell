@@ -13,7 +13,7 @@ sidebar_position: 2
 - **一台 Mac**。它只在 macOS 27、Python 3.15 上跑过；简报、发布 Wiki 和收视频的脚本用了 `sandbox-exec` 和 APFS 克隆，换系统要改代码。
 - **Orca 和本地 Agent**。Bot、会话、定时和事项归 Orca，活交给 Orca 里能调用的本地 Agent 跑；装法按 Claude Code 写，换别的 Agent 要自己补几样（见 README）。
 - **GitHub 账号**。用 `gh` 登录，开 PR 和查公开仓库都要用。
-- **一批命令行工具**。Python 最低 3.12（用到了 3.12 才有的 `itertools.batched`，作者只用 3.15 跑过，别的版本没试过，macOS 命令行工具自带的 3.9 不够用），还有 `uv`、`git`、`pnpm`、Node、poppler 等，完整清单和版本以 README 为准。
+- **一批命令行工具**。Python 最低 3.12，还有 `uv`、`git`、`pnpm`、Node、poppler 等，其余版本说明和完整清单以 README 为准。
 
 ## 安装步骤（命令在 README）
 
