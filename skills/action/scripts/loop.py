@@ -409,9 +409,9 @@ def loose(check, repo, known):
     return sorted(got)
 
 
-def mentions(check, repo, tree, links={}):
+def mentions(check, repo, tree, links={}, coming=lambda path: False):
     """验收命令里提到的仓库内容：(文件, {目录或通配: 它管着的文件})。按 cd、-C 之后的目录认，也按仓库根认；单独一个点不算。经过软链的，链接和指到的都算。
-    cd 进去以后什么都没点名的（cd tests && pytest），提到的就是那个目录。"""
+    cd 进去以后什么都没点名的（cd tests && pytest），提到的就是那个目录；点到归 worker 写、这时还没有的测试（coming）也算点了名。"""
     below, files = {}, set()
     for f in tree:
         for d in list(pathlib.PurePosixPath(f).parents)[:-1]: below.setdefault(str(d), set()).add(f)
@@ -462,7 +462,7 @@ def mentions(check, repo, tree, links={}):
                         if not (path := place(base, x)): continue
                         if path in tree: files.add(path)
                         elif hit := below.get(path) or re.search(r"[*?\[]", path) and globbed(path, tree): named[path] = hit
-                        else: continue
+                        elif not coming(path): continue
                         if base: went[base] = True
                         break
     read_words(words(check))
@@ -515,7 +515,7 @@ def new(a):
     empty = [p for p in near if not any(match(t, [p]) for t in tree)] + [p for p in far if not outside([p])]
     if empty:
         raise SystemExit(f"这些受保护路径里一个文件都没有，检查写法：{empty}")
-    links = aimed(repo, base); files, named = mentions(a.check, repo, tree, links)
+    links = aimed(repo, base); files, named = mentions(a.check, repo, tree, links, lambda path: theirs(path, tests, near))
     near += [glob.escape(t) for n in links if match(n, near) and (t := through(n, links)[0]) and t not in (".", *near, *opened)]  # --protect 点到软链的，指到的文件、目录一起护
     if asks := sorted({t for n in links if (n in files or match(n, near)) and os.path.exists(t := os.path.realpath(repo / posixpath.dirname(n) / links[n])) and not t.startswith((f"{repo}/", *SYSTEM)) and not any(within(p, [t]) or within(t, [p]) for p in (*far, *far_open))}):
         raise SystemExit(f"点到的软链指到仓库外：{'、'.join(asks)}。要护就加 --protect，故意不护加 --open，都写绝对路径。")

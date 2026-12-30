@@ -48,7 +48,7 @@ TestCase = Flow  # run.py 照「class X(TestCase)」这一行找测试组
 
 class Tests(TestCase):
     """一、验收由 worker 写成仓库里的测试。"""
-    FILES = {**Task.FILES, ".gitignore": "deps/\n", "tests/old.sh": "true\n", "run.sh": "true\n", "gone.txt": "要删的\n", "old name.txt": "要改名的\n", "thing": "文件变目录\n"}
+    FILES = {**Task.FILES, ".gitignore": "deps/\n", "tests/old.sh": "true\n", "run.sh": "true\n", "gone.txt": "要删的\n", "old name.txt": "要改名的\n", "thing": "文件变目录\n", "web/a.txt": "子工程\n"}
 
     def test_清单1_缺哪条点名_12不算1(self):
         self.assertIn("3. 输入 3 | 结果 3", self.owned(3)); flaws = lambda: self.at(lambda wt, c, base, head: loop.proven(wt, c, base, head, self.d, 20))
@@ -125,7 +125,8 @@ class Tests(TestCase):
         for more, said in (({"case": [" "]}, "--case"), ({"case": ["只有一半"]}, "--case"), ({"case": ["空的 | "]}, "--case"), ({"tests": ["tests/*"]}, "--case"), ({"case": case, "tests": ["/tmp/x"]}, "--tests"), ({"case": case, "tests": ["../x"]}, "--tests"), ({"case": case, "tests": ["."]}, "--tests"), ({"case": case, "setup": "true"}, "--tests")):
             self.stops(lambda: self.new(**more), said); self.assertFalse(loop.folder(self.name).exists(), more)
         self.assertTrue(loop.theirs("app/[id]/a.test.ts", ["app/[id]/a.test.ts"], []))  # 文件名里真有方括号的，原样写就认
-        self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\n" + FIXED}); name = self.name; moved = lambda: self.at(lambda wt, c, base, _: loop.touched(wt, c, base, base))
+        name = self.name; self.name += "s"; self.owned(check="(cd web && bash tests/new.sh)", tests=["web/tests/new*"])  # 测试还没写，也算点了名，不用再给 web 表态
+        self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\n" + FIXED}); moved = lambda: self.at(lambda wt, c, base, _: loop.touched(wt, c, base, base))
         for n, (tests, protect) in enumerate(((["tests/new*"], ["tests"]), (["tests/**"], ["tests/old.sh"]))):  # 护整个目录、只放开新的；放开整个目录、只护点名的那个
             self.name = f"{name}{n}"; self.owned(tests=tests, protect=protect); self.stops(lambda: self.recheck(setup="echo 'x"), "引号"); self.assertEqual(moved(), [])
             self.put(dict.fromkeys(bad := ["tests/newer/conftest.py", "tests/old.sh"], "exit 0\n")); self.assertEqual(moved(), bad); sh(self.wt, "git", "reset", "-q", "--hard", "HEAD~1")

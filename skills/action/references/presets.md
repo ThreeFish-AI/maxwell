@@ -115,7 +115,7 @@ exit $bad
 
 - **目标**：`<文档>` 没有断链，写到的命令、路径、数字跟现在的代码对得上。
 - **不做**：不改代码，不删事实凑字数。
-- **验收**：`lychee --offline --include-fragments --no-progress <文档或目录> && bash <测试目录>/claims.sh`，`--tests` 写到 `claims.sh` 本身。
+- **验收**：`lychee --offline --include-fragments --no-progress <文档或目录> && bash <测试目录>/claims.sh`，`--tests` 写到 `claims.sh` 本身，`<文档或目录>` 归 worker 改，写 `--open`。
 - **保护**：源码目录。
 
 `claims.sh` 由干活的 worker 自己写：从文档里挑能判真假的说法，一条一行检查，比如「这个命令的 `--help` 跑得通」「这个配置项还在默认值里」。护道人拿着文档挑 5 条能判真假的说法核一遍。
