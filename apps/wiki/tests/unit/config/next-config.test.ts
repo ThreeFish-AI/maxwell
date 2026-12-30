@@ -41,4 +41,9 @@ describe("next.config（生产静态导出 / dev 非导出）", () => {
   it("不再配置 rewrites（纯静态，无运行时 API 代理）", () => {
     expect(nextConfig.rewrites).toBeUndefined();
   });
+
+  it("关掉 agentRules 和 agentUpgrade，next dev 不写 AGENTS.md，AI 助手环境里的构建不会隔次退出 1", () => {
+    expect(nextConfig.agentRules).toBe(false);
+    expect(nextConfig.experimental?.agentUpgrade).toBe(false);
+  });
 });
