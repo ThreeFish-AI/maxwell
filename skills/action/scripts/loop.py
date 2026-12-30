@@ -731,12 +731,30 @@ def moved_during(wt, was, head, tree, end):
     return {n for _, n in zip(got[::2], got[1::2]) if n in kept}, set(since) - {""}
 
 
+def carried(wt, r, merged):
+    """第 r 轮判过的改动搬到现在的基线上是哪棵树，用 git 自己的三方合并。撞了、搬不过去的回 None。"""
+    got = git(wt, "merge-tree", "--write-tree", "--merge-base=" + r["base"], merged, r["tree"], check=False).split()
+    return got[0] if len(got) == 1 else None
+
+
 def reused(wt, rows, merged, tree):
-    """这一轮只是把评审过的改动搬到新基线上的话，回那次评审的轮号。搬用 git 自己的三方合并，差一个空格树就对不上。"""
+    """这一轮只是把评审过的改动搬到新基线上的话，回那次评审的轮号。差一个空格树就对不上。"""
     scored = {r["round"] for r in rows if r["kind"] == "review" and r["result"] == "已评"}
     for r in reversed(rows):
         if r["kind"] == "judge" and "tree" in r and (n := r.get("same_as", r["round"])) in scored:
-            if git(wt, "merge-tree", "--write-tree", "--merge-base=" + r["base"], merged, r["tree"], check=False).split() == [tree]: return n
+            if carried(wt, r, merged) == tree: return n
+
+
+def after_review(wt, rows, merged, tree, f):
+    """上次评审过的内容到现在的改动写进 f，不带基线并进来的。回要打出来的那句话，前面没评过、评过以后没变的回空串。"""
+    f.unlink(missing_ok=True)
+    n = next((r["round"] for r in reversed(rows) if r["kind"] == "review" and r["result"] == "已评"), None)
+    if n is None: return ""
+    was = next((r for r in rows if r["kind"] == "judge" and r["round"] == n and "tree" in r), None)
+    if not was or not (old := carried(wt, was, merged)):
+        return f"since.patch 算不出来，没写：{'评过的地方基线也改了，搬不到现在的基线上' if was else f'第 {n} 轮没记下评的是哪份内容'}。这一轮给评审整份 diff.patch"
+    if not (patch := changes(wt, old, tree)[1]): return ""
+    f.write_text(patch); return f"第 {n} 轮评审以后的改动单放一份：{f}"
 
 
 def wipe(wt):
@@ -791,6 +809,7 @@ def judge(a):
     d = folder(a.name) / ("baseline" if first else f"round-{n:02d}")
     d.mkdir(parents=True, exist_ok=True)
     (d / "diff.patch").write_text(patch)
+    newer = "" if first else after_review(wt, rows, merged, before, d / "since.patch")
     added, unseen = staged(wt, head), ignored(wt)[0] | unlisted(wt, QUIET)  # 验收跑之前就在的
     wipe(wt)
     try:
@@ -833,7 +852,8 @@ def judge(a):
         eye = [f for f in names if f in c.get("allow", [])]
         if eye: print(f"主人点头才放行的文件动过，先亲眼看 diff：{'、'.join(eye)}")
         if sway := [f for f in names if SWAY.search(f) and f not in eye]: print(f"这些配置也左右得了验收，先亲眼看 diff：{'、'.join(sway)}")
-        print(f"第 {n} 轮：{result}（退出码 {code}，改动 {len(names)} 个文件）\n交给评审的材料：{d}/diff.patch、{d}/check.log\n{tail}")
+        print(f"第 {n} 轮：{result}（退出码 {code}，改动 {len(names)} 个文件）\n交给评审的材料：{d}/diff.patch、{d}/check.log")
+        print("\n".join([newer] * bool(newer) + [tail]))
     return {"通过": 0, "不通过": 1, "作废": 3}[result]
 
 
