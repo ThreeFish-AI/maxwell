@@ -154,7 +154,7 @@ class Tests(TestCase):
         for more, said in (({"case": [" "]}, "--case"), ({"case": ["只有一半"]}, "--case"), ({"case": ["空的 | "]}, "--case"), ({"tests": ["tests/*"]}, "--case"), ({"case": case, "tests": ["/tmp/x"]}, "--tests"), ({"case": case, "tests": ["../x"]}, "--tests"), ({"case": case, "tests": ["."]}, "--tests"), ({"case": case, "setup": "true"}, "--tests"),
                            ({"case": case, "tests": ["tests/*", "tests/conftest.py"]}, "recheck --allow")):
             self.stops(lambda: self.new(**more), said); self.assertFalse(loop.folder(self.name).exists(), more)
-        self.assertTrue(loop.theirs("app/[id]/a.test.ts", ["app/[id]/a.test.ts"], []))  # 文件名里真有方括号的，原样写就认
+        self.assertTrue(loop.theirs("app/[id]/a.test.ts", ["app/[id]/a.test.ts"], [])); self.assertTrue(loop.meets("ab/" * 600, "ab/*" + "ab/" * 599))  # 文件名里真有方括号的，原样写就认；路径再长也算得完
         self.owned(check="(cd web && bash tests/new.sh)", tests=["web/tests/new*"]); self.stops(lambda: self.recheck(setup="echo 'x"), "引号")  # 测试还没写，也算点了名，不用再给 web 表态
 
 
@@ -338,6 +338,11 @@ class Cite(TestCase):
         write(self.wt, {".gitattributes": "*.md filter=bad\n"}); sh(self.wt, "git", "config", "filter.bad.clean", "false"); sh(self.wt, "git", "config", "filter.bad.required", "true"); (self.wt / "docs/a.md").write_text("又改了 [app.py:2]。\n")
         with self.subTest("过滤器坏了"): said = "clean filter 'bad' failed"; go()
 
+    def test_清单16_没看过的文件不当成没有新链接(self):
+        write(self.wt, {".gitattributes": "docs/* -diff\n", "docs/a.md": "旧的 [app.py:3]，新加的 [app.py:2]。\n", "docs/credentials.md": "[app.py:1]\n"})
+        code, out = self.cite(changed="main", file=None); self.assertEqual(code, 1, out); self.assertRegex(out, "docs/a.md .*app.py:2"); self.assertRegex(out, "docs/credentials.md 按约定不打开，没查.*--skip"); self.assertNotIn("app.py:1", out); self.assertIn("指到行的链接 1 条", out)
+        code, out = self.cite("见「第二行的原话」[app.py:2]。\n", changed="main", skip=["docs/credentials.md"]); self.assertEqual(code, 0, out); self.assertRegex(out, "放过 docs/credentials.md")
+
 
 class Asks(TestCase):
     """七、请主人拍板，没写依据就发不出去。"""
@@ -357,10 +362,10 @@ class Asks(TestCase):
         for x in ("osv_left.py 打出 0", "锁文件里 65 条漏洞"): self.assertIn(x, kept)
 
     # 编号、网址、代码后面紧跟着中文的，量出来的小数，光一个数字加括号或反引号的，都是在报数
-    COUNTS = """claude-opus-5评审全部通过没漏 | v2版本所有用户都不会受影响 | 见 https://x.com/a全部通过 | a/b.py:42全部过了 | docs/a.md没漏 | precision 0.95 | Recall 97.5，比上次高 | 改了 `12` 个文件 | 打出 `65 passed` | 跑完 `696 项` | 失败（5） | 失败 (5) | 发现bug3个 | PR3个都绿 | loop.py:5处没改
+    COUNTS = """claude-opus-5评审全部通过没漏 | v2版本所有用户都不会受影响 | 见 https://x.com/a全部通过 | a/b.py:42全部过了 | docs/a.md没漏 | precision 0.95 | Recall 97.5，比上次高 | 改了 `12` 个文件 | 打出 `65 passed` | 跑完 `696 项` | 失败（5） | 失败 (5) | 发现bug3个 | 验收3/3PASS | precision0.95 | PR3个都绿 | loop.py:5处没改
         | 3次/day | 限速 5/min | 50ms/次 | 3.5GB/s | 跑出来是 "9/10 过了" | 10/12 通过 | 2048.5 MB | 2000 多条 | 2000 tests | 2026 年 5 个项目 | 2026年10/12 过了 | 12 月 5 个 PR | 7 个包 | PR 3 个都绿 | 30/44 过了 | 大约 10 美元 | 10-15 条 | 漏洞清零 | 一条不剩 | 不会断 | 全部通过了 | 先合 | 2,781 项 | 97% | 涨了 2 倍 | 3 点建议"""
     NAMED = """PR #42 在 12-30 写好了。 | 事项 94 下午 3 点前定 | 用 Opus 5.6 来跑 | Claude Sonnet 5.6评的 | 固定在 Ubuntu 24.04 | 升到 0.6.28 吗 | - 0.6.28 的配置 | **1. 旧库备份**。 | 2. 自动检查 | （1）先备份，（2）再切换 | 第 3 步先做 | 第 3 到 5 步 | 2026-12-31 18:00 停 | 2026 年 12 月 31 日，2026/12/31，2026.12.31，2026-12 | 12 月 31 日 | 2000 年以前的 | `check.py 1 2 3` | 周额度清零后再做
-        | 看 docs/a/2026.md | 看 `040-routine.md` 和 01-a/b.md | 公司 2027 产品规划 | 会不会丢？ | 头 `27f9603` 合进去，CI 运行 52811474899 | 合并PR 42吗 | 「全部通过」那格 | Next.js 16.4.1→16.5.3 | 见 https://x.com/a/2026?b=3#L5，再说 | @"/a b/第 2 批 19 篇.md" | 在 "/Users/x/Application Support/3b7/a.md" | glm-5.4上 | loop.py:42-50、a/b.py:7"""
+        | 看 docs/a/2026.md，2026/12/a.md，v0.6 | 看 `040-routine.md` 和 01-a/b.md | 公司 2027 产品规划 | 会不会丢？ | 头 `27f9603` 合进去，CI 运行 52811474899 | 合并PR 42吗 | 「全部通过」那格 | Next.js 16.4.1→16.5.3 | 见 https://x.com/a/2026?b=3#L5，再说 | @"/a b/第 2 批 19 篇.md" | 在 "/Users/x/Application Support/3b7/a.md" | glm-5.4上 | loop.py:42-50、a/b.py:7"""
 
     def test_清单17_哪些算报数(self):
         for want, text in ((True, self.COUNTS), (False, self.NAMED)):
