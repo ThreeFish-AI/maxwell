@@ -75,7 +75,7 @@ python3 skills/perception/scripts/kb.py cite <草稿.md> --render
 python3 skills/perception/scripts/kb.py cite --changed origin/<基线>
 ```
 
-这次改动新加、改过的指到行的链接，交活单 `.temp/quotes.md` 里都要有一条带原话的，缺的列出来，算「不对」。整批搬来的用 `--skip '<通配>'` 放过，放过哪些会打出来。对不上就改链接，不改正文去迁就。
+这次改动新加、改过的指到行的链接，交活单 `.temp/quotes.md` 里都要有一条带原话的，缺的列出来，算「不对」。名字像密钥、按约定不打开的文件没法查，也算「不对」。整批搬来的、确认过没有的用 `--skip '<通配>'` 放过，放过哪些会打出来。对不上就改链接，不改正文去迁就。
 
 ## 检索题怎么量
 
