@@ -1637,6 +1637,22 @@ if __name__ == "__main__":
         import public_check as pc
         for last in (None, self.PNG): self.assertEqual(self.pushes({}, {"q.png": self.PNG + b"not seen"}, {"q.png": last}, cleared=[self.PNG])[1], [f"q.png  没扫  {pc.MEDIA}"])
 
+    def account_of(self, at):
+        """假账号 x 名下只有 at 这一个公开仓库 one，看到哪了都从头记起。对照的 key 不试：它是随机的，偶尔撞上占位词。"""
+        import public_check as pc
+        for k in ("SEEN", "HISTORY"): (at.parent / k).write_text("{}")
+        for k, v in {"SEEN": at.parent / "SEEN", "HISTORY": at.parent / "HISTORY", "control": lambda: None, "public_repos": lambda o: {"one": (f"file://{at}", False)}}.items(): patch = unittest.mock.patch.object(pc, k, v); patch.start(); self.addCleanup(patch.stop)
+
+    def test_整段历史_放行名单一变就从头扫(self):
+        import public_check as pc
+        at, *_ = self.pushes({}, {"a.txt": b"x\n"}); self.account_of(at); one, two, three = ("0" * 39 + c for c in "123")
+        def scanned(*keys):
+            """换上这份名单跑一遍 --history，照命令行那样记下来。回这一遍扫了哪几个仓库。"""
+            pc.CLEARED.write_text(json.dumps(dict.fromkeys(keys, "看过")))
+            with contextlib.redirect_stdout(io.StringIO()): got = {n: tips for n, _, tips in pc.by_repo("x", True)}
+            pc.keep(pc.HISTORY, pc.recent.done | {f"x/{n}": {"tips": tips, "hits": 0, "rules": pc.recent.rules} for n, tips in got.items()}); return [*got]
+        self.assertEqual([scanned(one, two), scanned(two, one), scanned(two), scanned(two), scanned(three)], [["one"], [], ["one"], [], ["one"]], "头一遍、没动、撤一条、没动、换一条")
+
     def test_每周只报新推送的_分支tag和PR都看_新仓库从头看_fork只看多出来的_断了下次重看(self):
         import public_check as pc
         (pathlib.Path(HOME) / "data/index").mkdir(parents=True, exist_ok=True); (pathlib.Path(HOME) / "data/private-terms.txt").write_text("某公司\n")

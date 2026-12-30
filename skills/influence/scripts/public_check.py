@@ -7,7 +7,7 @@
   public_check.py --recent ThreeFish-AI                     每周巡查：名下公开仓库从上次看到的地方起新推送的内容，分支、tag 和 PR 都算；上次以后改过的 Issue、PR 和留言也看，第一次看近 8 天
                                                            第一次跑只记下分支的位置，以前的提交没看，退出码非 0
   public_check.py --history ThreeFish-AI[/仓库]              整段历史：每个分支、tag 和 PR 的全部提交，fork 只看比上游多出来的。慢，扫完一个仓库打一个，扫到哪记着，停了再跑接着来；--again 从头扫一次。只看得到公开的仓库
-                                                           词表、自配写法、项目清单或这份脚本变了，记过的作废，自动从头扫；以前扫出过命中的仓库，重跑照样点名、退出码非 0
+                                                           词表、自配写法、项目清单、放行名单或这份脚本变了，记过的作废，自动从头扫；以前扫出过命中的仓库，重跑照样点名、退出码非 0
                                                            被 force-push 掉、不在任何分支、tag 和 PR 上的提交看不到，GitHub 上按提交号可能仍打得开
 
 --git、--recent 和 --history 一个提交一个提交地看，加了又删的也算。命中写成「文件@提交:行号」，后面跟 blob 号，用 git cat-file -p <blob 号> 看内容，不把别人起的文件名写进命令。Issue 和留言命中只给网址，内容不显示。
@@ -194,9 +194,9 @@ def rules(named_too=True):
 
 
 def rulebook():
-    """这份脚本和现在用的全部规则（词表、自配写法、项目名都在里面）合成一个指纹，不带原文。哪个变了，--history 记过的都不算数。"""
+    """这份脚本、现在用的全部规则（词表、自配写法、项目名都在里面）和放行名单里的号合成一个指纹，不带原文。哪个变了，--history 记过的都不算数。"""
     used = [[kind, [x.pattern for x in rx] if isinstance(kind, Name) else rx.pattern] for kind, rx in rules()]
-    return hashlib.sha256(pathlib.Path(__file__).read_bytes() + json.dumps(used).encode()).hexdigest()
+    return hashlib.sha256(pathlib.Path(__file__).read_bytes() + json.dumps([used, sorted(cleared_blobs())]).encode()).hexdigest()
 
 
 def real(value):
@@ -558,7 +558,7 @@ def by_repo(owner, whole=False, again=False):
         if again: done = {k: v for k, v in done.items() if not mine(k)}; keep(HISTORY, done)
         recent.rules = rulebook()  # 扫之前记下：中途改了规则，下次照样从头扫
         stale = {k for k, v in done.items() if v.get("rules") != recent.rules}
-        if n := sum(map(mine, stale)): print(f"扫描规则换过了（词表、自配写法、项目清单或这份脚本），扫过的 {n} 个仓库从头扫")
+        if n := sum(map(mine, stale)): print(f"扫描规则换过了（词表、自配写法、项目清单、放行名单或这份脚本），扫过的 {n} 个仓库从头扫")
         done = {k: v for k, v in done.items() if k not in stale}
         old, recent.done = {k.split("/", 1)[1]: v["tips"] for k, v in done.items() if k.startswith(f"{owner}/")}, done
     was = old or {}
