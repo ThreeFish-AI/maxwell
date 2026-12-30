@@ -1089,7 +1089,7 @@ def tally(a):
     books, landed = list(books.values()), [books[d] for _, d in done]
     got = [(f, m["result"] if m else "没标") for rows in books for _, _, f, m in opinions(rows)]
     print(f"评审 {sum('findings' in r for rows in books for r in rows)} 轮，意见 {len(got)} 条：" + "，".join(f"{k} {sum(x == k for _, x in got)}" for k in (*RESULTS, "没标")) + f"（其中必改 {sum(x == '没标' and f['level'] == '必改' for f, x in got)}）")
-    hours = sorted(since(json.loads((d / "contract.json").read_text()), at) for at, d in done); k = len(hours)
+    hours = sorted(since(load(d.name)[0], at) for at, d in done); k = len(hours)
     print((f"最近合并的 {k} 件" if k == 10 else f"记过合并的只有 {k} 件") + (f"：立契约到合并中位 {(hours[(k - 1) // 2] + hours[k // 2]) / 2:.1f} 小时，首次评审打回 {sum(map(bounced, landed))} 件" if k else "，数不了"))
 
 
