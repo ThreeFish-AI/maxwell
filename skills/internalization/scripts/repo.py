@@ -12,7 +12,7 @@
 
 推哪些：PUBLIC 里的除了排除的都推。三层有一层挡住就不推：
   1. 写死的目录和文件名（NEVER，外加 home.SKIP 的密钥类文件名），软链；在售的书只带 ONLY 里那两样。
-     data/brief/sandbox/（采集工具的原始数据）不推。.jsonl 是会话记录，不推；评测题（TESTSETS）和自己的账本（LEDGERS）除外
+     data/brief/sandbox/（采集工具的原始数据）不推。.jsonl 是会话记录，不推；评测题（TESTSETS）和自己的账本（LEDGERS）除外。音视频一律不推，pull 也不删家里已有的。
   2. data/private-hold.json（只在本机）：{"路径": "为什么扣下"}，目录管它里面的全部。理由从不打印。文件不在就停，一个都不扣也要写 {}；名单里有家里找不到的路径也停。
      扣下过的内容记在 data/private-held.json：改名或复制出来、一字不差、main 上又没公开着的照样停。要放行：名单里拿掉，原文件留在原处
   3. .gitignore 忽略、又没推过没拿过的
@@ -24,7 +24,7 @@ data/、memory/、MEMORY.md 另过一道清点名单 LIST（每行「blob 号<Ta
 
 扫描：上次推上去的提交里原样的文件不再扫；扫描规则、词表、在售书的原文、放行名单或这份脚本一变就全部重扫。命中的照旧拦下。跟 main 上公开着的一字不差的文件里的命中收不回，只逐行打出来，不挡推送。
 看不了的（图、PDF 里的图、5 MB 以上等）点名拦下，只有三种放行：语料库里按文件头认得出的图片，和抽出了字、没有附件、链接以外的批注、表单和追加保存旧版本的 PDF
-（用 PDFKit 和 poppler 查，查不成算没过；书签和链接批注里的字照扫）；main 上已经公开着的原样文件；data/private-cleared.json 里记了的（{"blob 号": "是什么"}，内容一变 blob 号就变，得重看）。
+（用 PDFKit 和 poppler 查，查不成算没过；书签和链接批注里的字照扫）；main 上已经公开着的原样文件；data/private-cleared.json 里记了的（{"blob 号": "是什么"}，内容一变 blob 号就变，得重看；音视频登记也不放行）。
 这份放行名单只有主人看过、点过头才能往里加。放行的只是看不了的部分，抽得出字的照扫；扩展名是图、内容不是图的当文字扫。
 在售的书另加一道：本机有它们的 source.txt、doc.md 时，要推的文本跟书里连着 WINDOW 个字（只数字母、数字和汉字）以上一样的有 TIMES 处就停，一段抄得越长算的处数越多。两份 summary.md 除外。
 看过没问题的命中记在 data/public-ok.txt：只有主人看过、点过头的行才能记进去。照抄打出来的整行，只认「自己配的写法」，文件一变就对不上了，放行时一行一行打出来。
@@ -48,7 +48,7 @@ from stat import S_ISREG  # stat 这个名字让下面按改动数报数的那�
 
 NAME = "ThreeFish-AI/maxwell"
 URL = f"https://github.com/{NAME}.git"
-PUBLIC = [".gitignore", "LICENSE", "README.md", "SOUL.md", "MEMORY.md", "skills", ".claude/agents", "corpus", "data", "memory", "docs", "apps"]
+PUBLIC = [".gitignore", "LICENSE", "README.md", "SOUL.md", "MEMORY.md", "skills", ".claude/agents", "corpus", "data", "memory", "docs", "apps", "tests"]
 NEEDED = [".gitignore", "LICENSE", "README.md", "SOUL.md", "MEMORY.md", "skills", ".claude/agents", "corpus", "data/brand/icon-7c.svg"]  # 少一样就停
 NEVER = re.compile(r"""(?ix)
       ^data/ (private- | public-ok\.txt$ | settings-must\.json$)
@@ -58,6 +58,7 @@ NEVER = re.compile(r"""(?ix)
     | ^data/drafts/maxwell/data-releasable\.tsv$                                             # 清点名单自己
     | ^data/archive/backup-
     | \. (zip|tar|tgz|gz|bz2|tbz2?|xz|txz|zst|lz4|lzma|7z|rar|jar|whl|dmg|iso|jsonl) (/|$)    # 压缩包和会话原始记录（jsonl）
+    | \. (mp[34]|m4[av]|wav|webm|mov|avi|mkv|flac|ogg|oga|opus|aac|wma|wmv|aiff?) $            # 音视频不进仓库
     | ^ (?!docs/) (.*/)? \.agents (/|$)                                                   # docs/ 下的 .agents/ 是仓库自己的文档目录，放行
     | (^|/) (\.claude/settings[^/]*\.json | \.git | AGENTS\.md | CLAUDE\.md | bot\.json | __pycache__ | \.DS_Store | node_modules | \.next | \.venv) (/|$)
 """)
@@ -618,7 +619,7 @@ def scan(new, why, kept=frozenset(), public={}):
         where, corpus, start = public_check.At(name), name.startswith("corpus/"), len(todo); where.blob = i
         published = public.get(name, ("", ""))[1] == i  # main 上本来就公开着的原样文件
         if published: stuck.add((name, i))
-        seen_ok = i in cleared or published
+        seen_ok = (i in cleared or published) and not public_check.AUDIO_VIDEO.search(name)
         for at, text in public_check.entry(where, 0 if corpus or seen_ok else size if size is not None else len(blob(i)), lambda: blob(i)):
             unread = isinstance(text, public_check.Unread)
             if (corpus or seen_ok) and unread and text == public_check.MEDIA and PICTURE.search(at):

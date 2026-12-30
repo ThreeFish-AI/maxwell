@@ -10,6 +10,7 @@
 !/data/
 !/docs/
 !/apps/
+!/tests/
 !/corpus/
 !/.claude/
 /.claude/*
@@ -37,6 +38,25 @@
 /corpus/agentic-design-patterns/*
 !/corpus/agentic-design-patterns/meta.json
 !/corpus/agentic-design-patterns/summary.md
+# 音视频不进仓库
+*.mp3
+*.mp4
+*.m4a
+*.m4v
+*.wav
+*.webm
+*.mov
+*.avi
+*.mkv
+*.flac
+*.ogg
+*.oga
+*.opus
+*.aac
+*.wma
+*.wmv
+*.aif
+*.aiff
 # 压缩包、会话记录（手写的评测题和自己的账本除外）
 *.zip
 *.tar
