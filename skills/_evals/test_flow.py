@@ -338,10 +338,11 @@ class Cite(TestCase):
         write(self.wt, {".gitattributes": "*.md filter=bad\n"}); sh(self.wt, "git", "config", "filter.bad.clean", "false"); sh(self.wt, "git", "config", "filter.bad.required", "true"); (self.wt / "docs/a.md").write_text("又改了 [app.py:2]。\n")
         with self.subTest("过滤器坏了"): said = "clean filter 'bad' failed"; go()
 
+    @unittest.mock.patch.object(sys.modules["public_check"], "LOCKED", re.compile(r"\.skip$"))  # 拿 .skip 当按约定不打开的，不真写一个像密钥的文件
     def test_清单16_没看过的文件不当成没有新链接(self):
-        write(self.wt, {".gitattributes": "docs/* -diff\n", "docs/a.md": "旧的 [app.py:3]，新加的 [app.py:2]。\n", "docs/credentials.md": "[app.py:1]\n"})
-        code, out = self.cite(changed="main", file=None); self.assertEqual(code, 1, out); self.assertRegex(out, "docs/a.md .*app.py:2"); self.assertRegex(out, "docs/credentials.md 按约定不打开，没查.*--skip"); self.assertNotIn("app.py:1", out); self.assertIn("指到行的链接 1 条", out)
-        code, out = self.cite("见「第二行的原话」[app.py:2]。\n", changed="main", skip=["docs/credentials.md"]); self.assertEqual(code, 0, out); self.assertRegex(out, "放过 docs/credentials.md")
+        write(self.wt, {".gitattributes": "docs/* -diff\n", "docs/a.md": "旧的 [app.py:3]，新加的 [app.py:2]。\n", "docs/b.skip": "[app.py:1]\n"})
+        code, out = self.cite(changed="main", file=None); self.assertEqual(code, 1, out); self.assertRegex(out, "docs/a.md .*app.py:2"); self.assertRegex(out, "docs/b.skip 按约定不打开，没查.*--skip"); self.assertNotIn("app.py:1", out); self.assertIn("指到行的链接 1 条", out)
+        code, out = self.cite("见「第二行的原话」[app.py:2]。\n", changed="main", skip=["docs/b.skip"]); self.assertEqual(code, 0, out); self.assertRegex(out, "放过 docs/b.skip")
 
 
 class Asks(TestCase):
