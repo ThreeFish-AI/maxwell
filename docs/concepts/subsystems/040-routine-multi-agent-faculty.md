@@ -15,7 +15,7 @@ sidebar_position: 4
 | 主会话（🔮 本我 · 调度核心） | 分析、派活、审，问你合不合 | 你的需求和全部上下文 | 照 `SOUL.md` 的路由表加载技能；派活、审、问你合不合照 [action 的 lead.md](../../../skills/action/references/lead.md) 里「派 worker」「审 PR」「请主人定」三节 |
 | 干活的 worker | 查原因、落地、验过、开好 PR | 目标、不做什么、验收命令、不能动的文件、主技能 | 一个主技能，对照见 [角色对照](../framework.md#角色对照)，缺什么再读别的 |
 | 评审 worker（🛡️ 护道人 · 评审） | 只读，看这一轮改动，限时 15 分钟 | 目标、改动补丁、验收输出 | 不拿主技能，照角色卡 [reviewer.md](../../../.claude/agents/reviewer.md) |
-| 查资料的 worker（👁️ 慧眼 · 感知的化身） | 只读，一个子问题一个，交一份一两千 token 的摘要 | 单个子问题 | 不拿主技能，照角色卡 [scout.md](../../../.claude/agents/scout.md) |
+| 查资料的 worker（👁️ 慧眼 · 感知派出去的化身） | 只读，一个子问题一个，交一份一两千 token 的摘要 | 单个子问题 | 工具只有 `WebSearch`、`WebFetch`，照角色卡 [scout.md](../../../.claude/agents/scout.md) |
 
 五个系部不是常驻的 Agent：干活的 worker 按任务说明拿其中一个主技能，做完会话就散。系部和技能的对照见 [角色对照](../framework.md#角色对照)。
 
