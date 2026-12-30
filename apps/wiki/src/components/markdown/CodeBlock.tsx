@@ -15,7 +15,8 @@ export function CodeBlock({ children, className, codeText }: CodeBlockProps) {
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const preRef = useRef<HTMLPreElement>(null);
 
-  const language = className?.replace("language-", "") ?? "";
+  // rehype-highlight 会在前面加一个 hljs（"hljs language-bash"），只取 language- 后面的词。
+  const language = /(?:^|\s)language-(\S+)/.exec(className ?? "")?.[1];
 
   const handleCopy = useCallback(() => {
     const text = codeText ?? preRef.current?.textContent ?? "";
