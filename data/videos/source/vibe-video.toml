@@ -435,7 +435,32 @@ reason = "remotion 全家桶追新 4.0.529→4.0.533（2026-10-06，210 换代�
 episode = "agent-skills"
 path = "video/package.json"
 fingerprint = "2ca436199aee"
-reason = "remotion 全家桶 4.0.529→4.0.533（2026-10-06 同 major 整组追新，npm view 4.0.533 为当日最新）；verify_skeleton 当期未点名本文件，此条为版本基线留痕。structured 档：指纹口径=结构化归一 md5[:12]（2026-10-02 评审修正，原登记值非本文件任何口径的指纹）"
+reason = "remotion 全家桶 4.0.529→4.0.533（2026-10-06 同 major 整组追新，npm view 4.0.533 为当日最新）；verify_skeleton 当期未点名本文件，此条为版本基线留痕。structured 档：指纹口径=结构化归一 md5[:12]（2026-10-02 评审修正，原登记值非本文件任何口径的指纹）。撤销条件=重渲时连 pnpm-lock.yaml、pnpm-workspace.yaml 整组换成当前模板（4.0.552，已比本集新）"
+
+# ── 单集自己改过的骨架文件（2026-12-30 登记）────────────────────────────────
+[[skeleton.drift]]
+episode = "skills-supply-chain"
+path = "video/src/components/Subtitle.tsx"
+fingerprint = "cacbf2ea5af1"
+reason = "中文长句也走两行：模板中文恒单行，句子越长字越小，本集最长一句 81 字（p1-10c），所以字号低于 30 时改用英文那套两行几何（字号 30、行高 1.3、底边距 35）。底子是模板修折行之前的版本，那处毛病也在（来由见 subtitle-nowrap）。撤销条件=模板支持中文两行，或把超长句拆到一行放得下；重渲时换成当前模板再删本条"
+
+[[skeleton.drift]]
+episode = "skills-supply-chain"
+path = "video/src/Main.tsx"
+fingerprint = "eaf8b1782473"
+reason = "场景登记写成对象简写（P0, 到 P6, 七行），骨架门归一化时只剥「P0: 组件名,」这种写法，剩下的七行就算进了指纹；剥掉它们与模板指纹相同，画面逻辑没有差别。撤销条件=重渲时改写成 P0: P0, 的形式，或骨架门认得简写"
+
+[[skeleton.drift]]
+episode = "horizon-context"
+path = "video/src/components/ChapterProgress.tsx"
+fingerprint = "405b2ef1df5d"
+reason = "章节名按段宽自动降字号（18 往下、最低 14，2026-10-02 重制时加）：P0「三个症状一个病根」8 个字按 18 号要 152px，那一段只放得下 148px，照模板固定 18 号会截成省略号。撤销条件=模板支持按段宽降字号，或把这一幕的标题改短；重渲时换成当前模板再删本条"
+
+[[skeleton.drift]]
+episode = "context-layer"
+path = "video/src/Main.tsx"
+fingerprint = "d8a8d3baa42b"
+reason = "只差一行注释：本集末幕是 P8，「尾幕渐黑由 P8 从末 beat 推导」按本集写，模板写的是 P6，代码一致。撤销条件=模板注释不再写死幕号；重渲时换成当前模板再删本条"
 
 # ── claude-code-chapters ep3–ep20 文案轮署源豁免（2026-10-31 批量登记，首尾署源制同 ep1/ep2）──
 # p0-01 = 片头署源角标 beat（视觉层）；p5-XX = 片尾课程名署源句。scene_stems 制作期场景落地后补登记。
