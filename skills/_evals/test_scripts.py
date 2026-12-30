@@ -812,12 +812,24 @@ class Home(unittest.TestCase):
         (real / ".agents/docs/a.md").unlink(); (real / ".agents/docs/a.md").symlink_to(got["rules"][0] / "docs/b.md")
         ok, text = home.external()
         self.assertFalse(ok)
-        self.assertIn("one 链接指到了 two", text)
-        self.assertIn("规约文档 a.md 链接指到了 b.md", text)
+        two, docs = os.path.realpath(skills_repo / "skills/two"), pathlib.Path(os.path.realpath(got["rules"][0] / "docs"))
+        self.assertIn(f"one 链接指到了 {two}（它的 SKILL.md 里 name 是 two），应该指到 one 技能自己的目录", text)
+        self.assertIn(f"规约文档 a.md 链接指到了 {docs / 'b.md'}，应该指到 {docs / 'a.md'}，重新链接", text)
         (real / ".codex/AGENTS.md").unlink(); (real / ".codex/AGENTS.md").symlink_to(got["rules"][0] / "docs/a.md")
         ok, text = home.external()
         self.assertFalse(ok)
-        self.assertIn("agents.md 链接指到了 a.md", text)
+        self.assertIn(f"agents.md 链接指到了 {docs / 'a.md'}，应该指到 agents.md 仓库根目录的 AGENTS.md", text)
+
+    def test_外部技能_指到别处的同名文件_写清实际指到哪和该指到哪(self):
+        real, got, listed, put = self.outside(); put(); other = pathlib.Path(os.path.realpath(self.d)) / "clones/other"; rules = pathlib.Path(os.path.realpath(got["rules"][0]))
+        for n, body in {"AGENTS.md": "x", "docs/a.md": "旧的", "docs/b.md": "旧的", "skills/alpha/SKILL.md": "---\nname: beta\n---\n"}.items(): (other / n).parent.mkdir(parents=True, exist_ok=True); (other / n).write_text(body)
+        sh(other, "git", "init", "-q", "-b", "main"); sh(other, "git", "add", "-A"); sh(other, "git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qm", "x")
+        def wrong(rel, to):
+            link = real / rel; old = link.readlink(); link.unlink(); link.symlink_to(to); ok, text = home.external(); link.unlink(); link.symlink_to(old); self.assertFalse(ok, rel); return text
+        self.assertIn(f"规约文档 a.md 链接指到了 {other}/docs/a.md，应该指到 {rules}/docs/a.md，重新链接", wrong(".agents/docs/a.md", other / "docs/a.md"))
+        self.assertIn(f"alpha 链接指到了 {other}/skills/alpha（它的 SKILL.md 里 name 是 beta），应该指到 alpha 技能自己的目录", wrong(".claude/skills/alpha", other / "skills/alpha"))
+        text = wrong(".codex/AGENTS.md", other / "AGENTS.md"); self.assertIn(f"链接指到的是 {other}/AGENTS.md：仓库没指错就更新清单里的 pinned，指错了就重新链接", text)
+        self.assertTrue(home.external()[0], "都指对了就不报")
 
     def test_本机克隆_干净_未提交_未推送(self):
         self.assertIn(home.clone, home.CHECKS)
