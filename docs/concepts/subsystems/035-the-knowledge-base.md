@@ -49,7 +49,7 @@ python3 skills/perception/scripts/kb.py index
 python3 skills/perception/scripts/kb.py search "<中文词 中文词>" "<english terms>"
 ```
 
-两组词的结果交替合并。范围是收录的原文、自己写的精读和踩坑记录，`--src corpus`、`--src research`、`--src issue` 分开看。最好的一段覆盖太少时提示「命中偏弱」，它只提示、不下结论：40 题实测里，它会漏掉少数无答案题（10 题有 9 题落在线下），也会误报部分有答案题（30 题有 7 题落在线下）。
+两组词的结果交替合并。范围是收录的原文、自己写的精读和踩坑记录，`--src corpus`、`--src research`、`--src issue` 分开看。最好的一段覆盖太少时提示「命中偏弱」，它只提示、不下结论：40 题实测里，它会漏掉少数无答案题（10 题有 9 题低于阈值线、触发提示），也会误报部分有答案题（30 题有 7 题低于阈值线、触发提示）。
 
 ## 引用核对
 
