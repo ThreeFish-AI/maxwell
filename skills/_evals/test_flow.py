@@ -70,11 +70,11 @@ class Tests(TestCase):
 
     def test_清单4_新加的删掉的改名的都还原(self):
         self.owned(); sh(self.wt, "git", "rm", "-q", "gone.txt", "thing"); sh(self.wt, "git", "mv", "old name.txt", "新名字.txt"); (self.wt / "run.sh").chmod(0o755)
-        self.put({"app.txt": "好的\n", "added.txt": "新加的\n", "thing/inner.txt": "目录里的\n", "tests/new.sh": "# 清单 1\nfind . -type f ! -name .git | sort\n[ ! -x run.sh ] || echo 能执行\n" + FIXED}); self.judges(0)
+        self.put({"app.txt": "好的\n", "added.txt": "新加的\n", "thing/inner.txt": "目录里的\n", "tests/new.sh": "# 清单 1\nfind . -type f ! -name .git | sort\n[ ! -x run.sh ] || echo 能执行\ntouch made.txt\n" + FIXED}); self.judges(0)
         clean, red = ((loop.folder(self.name) / f"round-01/{x}.log").read_text() for x in ("clean", "red"))
         for here, gone, x in ((red, clean, ("gone.txt", "old name.txt", "./thing\n")), (clean, red, ("added.txt", "新名字.txt", "thing/inner.txt", "\n能执行\n"))):
             for y in x: self.assertIn(y, here); self.assertNotIn(y, gone)
-        for x in (clean, red): self.assertIn("tests/new.sh", x); self.assertIn("tests/old.sh", x)
+        for x in (clean, red): self.assertIn("tests/new.sh", x); self.assertIn("tests/old.sh", x); self.assertNotIn("made.txt", x)  # 上一遍跑出来的，不带进这一遍
 
     def test_清单5_干净目录缺依赖_说的是环境(self):
         write(self.wt, {"deps/lib.sh": "true\n"})  # 忽略名单里的，提交不了
@@ -84,7 +84,7 @@ class Tests(TestCase):
 
     def test_清单6_怎么结束都收拾干净(self):
         """Ctrl-C 走整套 judge，别的直接用那个临时工作区。"""
-        write(self.wt, {"deps/here": ""}); (self.d / "tmp").mkdir(); mark = self.d / "mark"; trees = lambda: sh(self.repo, "git", "worktree", "list").count("\n"); was = trees(); hangs = 'echo $$ > "$MARK"; sleep 60\n'
+        write(self.wt, {"deps/here": ""}); (self.d / "tmp").mkdir(); mark = self.d / "mark"; trees = lambda: sh(self.repo, "git", "worktree", "list").count("\n"); was = trees(); hangs = 'sleep 60 & echo $! > "$MARK"; wait\n'
         self.addCleanup(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT, signal.default_int_handler))  # 放后台跑的，shell 会让它忽略 Ctrl-C
         self.owned(); self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\n[ -e deps/here ] && exit 0\n" + hangs})  # 工作区里马上过，干净目录里睡着
         def one(cmd, limit):
@@ -136,7 +136,7 @@ class Rounds(TestCase):
     FILES = {**Task.FILES, "scripts/check.sh": 'for i in $(seq 160); do [ -e "${GO:-/}" ] && break; sleep 0.05; done\n' + FIXED}
 
     def test_清单8_验收还在跑_补丁写好了_路径打出来了(self):
-        self.new(); self.judged("好的，评过的\n"); self.review(); (self.wt / "app.txt").write_text("好的，又改了\n"); go = self.d / "go"
+        self.new(); self.judged("好的，评过的\n"); self.review(); (self.wt / "app.txt").write_text("好的，又改了\n"); go = self.d / "go"; write(loop.folder(self.name), {"round-02/check.log": "上次没判完留下的\n"})
         p = subprocess.Popen([sys.executable, "-B", str(SKILLS / "action/scripts/loop.py"), "judge", self.name, "--worktree", str(self.wt), "--digest", self.digest], cwd=self.d, env={**os.environ, "GO": str(go)}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         said = p.stdout.readline()
         while "since.patch" not in said and (x := p.stdout.readline()): said += x
@@ -148,9 +148,11 @@ class Rounds(TestCase):
         self.new(); self.judged("好的\n"); self.judged("好的，又改了\n"); self.review(n=1); self.assertEqual(self.rows()[-1]["round"], 1); self.blocked("还差评审")
         f = self.d / "review-1.json"; say = lambda file, n: lambda: quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(file), round=n, worktree=None, unchecked="手写的"))
         self.stops(say(f.rename(self.d / "r.json"), None), "--round"); self.stops(say(f, 2), "--round"); say(self.d / "r.json", 2)(); self.assertEqual(self.rows()[-1]["round"], 2); self.assertIn("基线没红过", self.next()[1])  # 评审这关过了
+        self.review(n=1); self.assertEqual(self.at(lambda wt, c, base, head: loop.after_review(wt, self.rows(), base, sh(wt, "git", "rev-parse", "HEAD^{tree}"), self.d / "x.patch")), "")  # 又补记早的那轮，补丁照旧从第 2 轮起算
 
     def test_清单10_那一轮还没判完就记_不收(self):
-        self.new(); self.judge(); self.stops(lambda: self.review(n=1), "第 1 轮还没判完"); self.judged("好的\n"); self.stops(lambda: self.review(n=2), "第 2 轮还没判完"); self.stops(lambda: self.review(n=0), "第 0 轮还没判完")
+        self.new(); self.judge(); self.stops(lambda: self.review(n=1), "第 1 轮还没判完"); write(loop.folder(self.name), {"round-01/diff.patch": "判到一半断了，那时候的改动\n"}); self.judged("好的\n"); self.assertEqual(self.rows()[-1]["round"], 2)
+        for n in (0, 1, 3): self.stops(lambda: self.review(n=n), f"第 {n} 轮还没判完")
 
     def test_清单21_同一份评过几次认最后一次(self):
         self.new(); self.judged("好的\n"); self.review(); self.assertIn("基线没红过", self.next()[1])  # 评审这关过了
@@ -205,6 +207,7 @@ class Guards(TestCase):
         self.new(check=self.outside("a.sh", "exit 127\n"))
         crash = lambda: (self.judges(4, "没验成"), self.assertIn("先修脚本", self.next()[1]), self.assertEqual(self.rows()[-1]["kind"], "crash")); crash(); self.put({"app.txt": "好的\n"}); crash()  # 没改过代码的、改过的，都一样
         self.outside("a.sh", FIXED); self.recheck(); self.judges(0, "第 1 轮"); self.review(); self.assertIn("基线没红过", self.next()[1])  # 不占轮次，不算红过
+        rows = self.rows(); done = [{"kind": "baseline", "round": 0, "result": "不通过"}, *rows[-2:]]; self.assertEqual([loop.decide(loop.load(self.name)[0], x, dt.datetime.now())[0] for x in (done, [*done, rows[1]])], ["达标", "继续"])  # 达标以后又没验成的，先修脚本
 
     def test_清单14_被测的代码报错和断言没过_是不通过(self):
         run = "import subprocess, sys\n"; self.new(check=self.outside("x.sh", f"{sys.executable} app.py x\n")); self.assertNotIn("没验成", self.judges(1)); self.assertEqual(self.rows()[-1]["result"], "不通过")
@@ -215,7 +218,7 @@ class Guards(TestCase):
 
 class Cite(TestCase):
     """五、说法和链接带原话。"""
-    FILES = {"app.py": "第一行的原话\n第二行的原话\n第三行的原话\n", "docs/a.md": "旧的\n"}
+    FILES = {"app.py": "第一行的原话\n第二行的原话\n第三行的原话\n", "docs/a.md": "旧的 [app.py:3]。\n"}
     kb = mod("perception/scripts/kb.py")
 
     def setUp(self):
@@ -233,8 +236,8 @@ class Cite(TestCase):
     def test_清单15_原话在那几行才算(self):
         say = lambda tags: "".join(f"- 它写着「第二行的原话」[{t}]。\n" for t in tags)
         code, out = self.cite(say(("app.py:2", "app.py:1-3", self.link("L2"), self.link("L1-L3")))); self.assertEqual(code, 0, out); self.assertEqual(self.got, [])  # 本机仓库里有的，不上网
-        bad = ("app.py:1", "app.py:3", "没有.py:2", "app.py:9", "app.py:2-9", "app.py:0", "app.py:3-1", self.link("L1"), self.link("L9"), self.link("L2", "main"), self.link("L2", self.sha[:12]), self.link("L2", path="none.py"))
-        code, out = self.cite(say(bad)); self.assertEqual(code, 1, out); self.assertIn(f"{len(bad)} 处不对", out)
+        bad = ("app.py:1", "app.py:3", "没有.py:2", "没有.pem:2", "app.py:9", "app.py:2-9", "app.py:0", "app.py:3-1", self.link("L1"), self.link("L9"), self.link("L2", "main"), self.link("L2", self.sha[:12]), self.link("L2", path="none.py"))
+        code, out = self.cite(say(bad)); self.assertEqual(code, 1, out); self.assertIn(f"{len(bad)} 处不对", out); self.assertRegex(out, "没有.pem:2.*按约定不打开")
         for t in bad: self.assertRegex(out, rf"不对：.*{re.escape(t)}", t)
         far, text = self.link("L2", "a" * 40), "甲\n第二行的原话\n".encode()  # 本机没有这个提交，上网取
         with unittest.mock.patch.object(self.kb.web, "get", lambda url, *a, **k: self.got.append(url) or text): code, out = self.cite(say([far]))
@@ -246,9 +249,10 @@ class Cite(TestCase):
 
     def test_清单16_新链接要带原话(self):
         self.assertEqual(self.cite(changed="main", file=None)[0], 0)  # 没有新链接
-        a, b, moved = self.link("L2"), self.link("L3"), self.link("L1"); self.put({"docs/a.md": f"旧的\n说法[见]({a})，另一句 [app.py:1]。\n", "docs/b.md": f"[见]({b})\n", "docs/moved/c.md": f"[见]({moved})\n"})
+        a, b, moved = self.link("L2"), self.link("L3"), self.link("L1"); self.put({"docs/a.md": f"旧的\n说法[见]({a})，另一句 [app.py:1]。\n", "docs/b.md": f"[见]({b})，挪过来的 [app.py:3]。\n", "docs/moved/c.md": f"[见]({moved})\n"})
         code, out = self.cite(changed="main", file=None); self.assertEqual(code, 1, out)
         for x in (a, b, moved, "app.py:1"): self.assertIn(x, out)
+        self.assertNotIn("app.py:3", out)  # 从别的文件挪过来的不算新的
         have = f"甲「第二行的原话」[{a}]。\n乙「第一行的原话」[app.py:1]。\n"; code, out = self.cite(have + f"丙没带原话 [{b}]。\n", changed="main", skip=["docs/moved/*"]); self.assertEqual(code, 1, out); self.assertIn(b, out); self.assertNotIn(a, out)
         code, out = self.cite(have + f"丙「第三行的原话」[{b}]。\n", changed="main", skip=["docs/moved/*"]); self.assertEqual(code, 0, out); self.assertRegex(out, rf"放过.*{re.escape(moved)}")
 
@@ -262,8 +266,8 @@ class Asks(TestCase):
         return *self.cli("action/scripts/ask.py", *args, ORCA_CLI_COMMAND=str(orca)), [json.loads(x) for x in seen.read_text().splitlines()]
 
     def test_清单17_没依据不发_有依据只调一次(self):
-        base = ("94", "--status", "needs-you", "--comment", "PR #42 在 12-30 写好了。锁文件里 65 条漏洞，补丁都打上了。", "--ask", "现在合吗？", "--option", "先合 | 不影响线上", "--option", "先放着")
-        code, out, sent = self.ask(*base); self.assertNotEqual(code, 0); self.assertEqual(sent, []); self.assertIn("锁文件里 65 条漏洞", out); self.assertIn("不影响线上", out); self.assertNotIn("12-30", out); self.assertNotIn("现在合吗", out)
+        base = ("94", "--status", "needs-you", "--comment", "PR #42 在 2026-12-30 开工，12-31 写好了。锁文件里 65 条漏洞，补丁都打上了。", "--ask", "现在合吗？", "--option", "先合 | 不影响线上", "--option", "先放着")
+        code, out, sent = self.ask(*base); self.assertNotEqual(code, 0); self.assertEqual(sent, []); self.assertIn("锁文件里 65 条漏洞", out); self.assertIn("不影响线上", out); self.assertNotIn("写好了", out); self.assertNotIn("现在合吗", out)
         one = ("--basis", "65 条漏洞 | osv_left.py 打出 0"); code, out, sent = self.ask(*base, *one); self.assertNotEqual(code, 0); self.assertEqual(sent, []); self.assertNotIn("锁文件里", out)
         code, out, sent = self.ask(*base, *one, "--basis=先合 | ci.yml:3", "--basis", "不影响线上 | ci.yml:9"); self.assertEqual(code, 0, out); self.assertEqual(sent, [["bot", "item", "set", *base]])
         kept = (loop.ROOT / "asks.jsonl").read_text()
