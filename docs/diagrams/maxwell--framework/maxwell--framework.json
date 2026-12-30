@@ -21,7 +21,7 @@
       "type": "external",
       "label": "要改的仓库",
       "pos": [
-        139,
+        147,
         26
       ],
       "size": [
@@ -36,7 +36,7 @@
       "type": "external",
       "label": "你",
       "pos": [
-        412,
+        416,
         26
       ],
       "size": [
@@ -50,84 +50,84 @@
     {
       "id": "r_perception",
       "type": "backend",
-      "label": "👁️ 慧眼 · 感知",
+      "label": "慧眼 · 感知",
       "pos": [
         36,
         204
       ],
       "size": [
-        116,
+        124,
         38
       ],
       "sublabel": "perception",
-      "icon": "none"
+      "icon": "eye"
     },
     {
       "id": "r_internalization",
       "type": "backend",
-      "label": "💎 本心 · 内化",
+      "label": "本心 · 内化",
       "pos": [
         36,
         250
       ],
       "size": [
-        116,
+        124,
         38
       ],
       "sublabel": "internalization",
-      "icon": "none"
+      "icon": "bookmark"
     },
     {
       "id": "r_contemplation",
       "type": "backend",
-      "label": "🧠 元神 · 坐照",
+      "label": "元神 · 坐照",
       "pos": [
         36,
         296
       ],
       "size": [
-        116,
+        124,
         38
       ],
       "sublabel": "contemplation",
-      "icon": "none"
+      "icon": "star"
     },
     {
       "id": "r_action",
       "type": "backend",
-      "label": "✋ 妙手 · 知行",
+      "label": "妙手 · 知行",
       "pos": [
         36,
         342
       ],
       "size": [
-        116,
+        124,
         38
       ],
       "sublabel": "action",
-      "icon": "none"
+      "icon": "tool"
     },
     {
       "id": "r_influence",
       "type": "backend",
-      "label": "🗣️ 喉舌 · 影响",
+      "label": "喉舌 · 影响",
       "pos": [
         36,
         388
       ],
       "size": [
-        116,
+        124,
         38
       ],
       "sublabel": "influence",
-      "icon": "none"
+      "icon": "globe"
     },
     {
       "id": "worker",
       "type": "backend",
       "label": "干活的 worker",
       "pos": [
-        176,
+        184,
         172
       ],
       "size": [
@@ -139,9 +139,9 @@
     {
       "id": "main",
       "type": "backend",
-      "label": "🔮 本我 · 调度核心",
+      "label": "本我 · 调度核心",
       "pos": [
-        412,
+        416,
         172
       ],
       "size": [
@@ -150,28 +150,28 @@
       ],
       "sublabel": "主会话，跟你说话的窗口",
       "tag": "分析、派活、审、问你",
-      "icon": "none"
+      "icon": "ai"
     },
     {
       "id": "timed",
       "type": "backend",
       "label": "定时的固定对话",
       "pos": [
-        516,
+        520,
         370
       ],
       "size": [
         180,
         56
       ],
-      "sublabel": "🌊 听潮亭 · 简报（daily-brief）",
+      "sublabel": "听潮亭 · 简报（daily-brief）",
       "tag": "每周例行",
-      "icon": "none"
+      "icon": "bell"
     },
     {
       "id": "reviewer",
       "type": "backend",
-      "label": "🛡️ 护道人 · 评审",
+      "label": "护道人 · 评审",
       "pos": [
         696,
         172
@@ -182,7 +182,7 @@
       ],
       "sublabel": "worker：每轮新开，只读",
       "tag": "reviewer 角色卡",
-      "icon": "none"
+      "icon": "security"
     },
     {
       "id": "home",

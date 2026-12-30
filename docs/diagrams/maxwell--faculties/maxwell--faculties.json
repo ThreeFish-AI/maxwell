@@ -19,7 +19,7 @@
     {
       "id": "core",
       "type": "backend",
-      "label": "🔮 Maxwell",
+      "label": "Maxwell",
       "sublabel": "本我 · 调度核心（主会话）",
       "tag": "正交分解",
       "pos": [
@@ -30,12 +30,12 @@
         196,
         80
       ],
-      "icon": "none"
+      "icon": "ai"
     },
     {
       "id": "perception",
       "type": "backend",
-      "label": "👁️ 慧眼 · 感知",
+      "label": "慧眼 · 感知",
       "sublabel": "perception",
       "pos": [
         34,
@@ -45,12 +45,12 @@
         152,
         80
       ],
-      "icon": "none"
+      "icon": "eye"
     },
     {
       "id": "internalization",
       "type": "backend",
-      "label": "💎 本心 · 内化",
+      "label": "本心 · 内化",
       "sublabel": "internalization",
       "pos": [
         204,
@@ -60,12 +60,12 @@
         152,
         80
       ],
-      "icon": "none"
+      "icon": "bookmark"
     },
     {
       "id": "contemplation",
       "type": "backend",
-      "label": "🧠 元神 · 坐照",
+      "label": "元神 · 坐照",
       "sublabel": "contemplation",
       "pos": [
         374,
@@ -75,12 +75,12 @@
         152,
         80
       ],
-      "icon": "none"
+      "icon": "star"
     },
     {
       "id": "action",
       "type": "backend",
-      "label": "✋ 妙手 · 知行",
+      "label": "妙手 · 知行",
       "sublabel": "action",
       "pos": [
         544,
@@ -90,12 +90,12 @@
         152,
         80
       ],
-      "icon": "none"
+      "icon": "tool"
     },
     {
       "id": "influence",
       "type": "backend",
-      "label": "🗣️ 喉舌 · 影响",
+      "label": "喉舌 · 影响",
       "sublabel": "influence",
       "pos": [
         714,
@@ -105,7 +105,7 @@
         152,
         80
       ],
-      "icon": "none"
+      "icon": "globe"
     },
     {
       "id": "overload",

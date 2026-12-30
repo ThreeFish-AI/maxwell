@@ -32,12 +32,12 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 | 谁上场 | 技能 | 你大概会怎么说 | 交什么 |
 |---|---|---|---|
-| 👁️ 慧眼 · 感知 | `perception` | 查一下、核实一下、我收过的资料怎么说 | 每条关键事实都点得回原文的答复 |
-| 💎 本心 · 内化 | `internalization` | 收一下这篇、精读、记住 | 用平时的问法搜得到的材料和记忆 |
-| 🧠 元神 · 坐照 | `contemplation` | 怎么选、出个方案、为什么会这样 | 能直接拍板的结论 |
-| ✋ 妙手 · 知行 | `action` | 修一下、实现、每周跑一次 | 验收过、等你合并的 PR |
-| 🗣️ 喉舌 · 影响 | `influence` | 写份报告、画张图、翻成中文、发布 | 成品，公开前扫过密钥和自定义的词 |
-| 🌊 听潮亭 · 简报 | `daily-brief` | 今天有什么新闻、近 30 天大家怎么说 | 最多 10 条、每条带一手链接的简报 |
+| ![](../../../data/brand/faculties/perception.svg) 慧眼 · 感知 | `perception` | 查一下、核实一下、我收过的资料怎么说 | 每条关键事实都点得回原文的答复 |
+| ![](../../../data/brand/faculties/internalization.svg) 本心 · 内化 | `internalization` | 收一下这篇、精读、记住 | 用平时的问法搜得到的材料和记忆 |
+| ![](../../../data/brand/faculties/contemplation.svg) 元神 · 坐照 | `contemplation` | 怎么选、出个方案、为什么会这样 | 能直接拍板的结论 |
+| ![](../../../data/brand/faculties/action.svg) 妙手 · 知行 | `action` | 修一下、实现、每周跑一次 | 验收过、等你合并的 PR |
+| ![](../../../data/brand/faculties/influence.svg) 喉舌 · 影响 | `influence` | 写份报告、画张图、翻成中文、发布 | 成品，公开前扫过密钥和自定义的词 |
+| ![](../../../data/brand/faculties/daily-brief.svg) 听潮亭 · 简报 | `daily-brief` | 今天有什么新闻、近 30 天大家怎么说 | 最多 10 条、每条带一手链接的简报 |
 
 也可以直接按名字叫它，比如「让慧眼查一下」「叫妙手修一下」。这些名字沿用前身的一核五翼：本我是跟你说话的主会话，五个系部各拿一个技能；名字只是比喻，不涉及宗教，分工对照见 [整体架构](../framework.md#角色对照)。每个技能什么时候用、什么时候不用，见 [六个技能速查](skills-basics.md)。
 

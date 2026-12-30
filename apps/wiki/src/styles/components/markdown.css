@@ -88,6 +88,19 @@
   margin: 0.75rem 0;
   cursor: zoom-in; /* 暗示可单击放大；具体交互由 ZoomableImage 承载 */
 }
+/* 行内小图（角色图标、宽 ≤ 32px 的图）：跟着文字走，不放大。哪些算小图由 ZoomableImage 判。 */
+.wiki-markdown-body img.wiki-inline-icon {
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+  border-radius: 0;
+  vertical-align: -0.2em;
+  cursor: default;
+}
+/* 没写宽的（角色图标）：正文和表格里 18px，标题里跟着字号放大，不然比字小一截还往下掉。 */
+.wiki-markdown-body img.wiki-inline-icon:not([width]) {
+  width: max(18px, 1.125em);
+  height: max(18px, 1.125em);
+}
 
 /* 引用块 */
 .wiki-markdown-body blockquote {
