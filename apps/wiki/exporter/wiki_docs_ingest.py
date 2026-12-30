@@ -7,7 +7,7 @@
   - **只读不写**：遍历 ``docs/`` 读文本、返回内存片段（``DocsPackFragment``），落盘由导出脚本做。
   - **确定性 UUIDv5**：同路径恒得同 id ⇒ 站内 URL 稳定。
   - **链接重写尽力而为**：相对 ``.md`` → 站内 slug；源码/仓库路径 → GitHub blob；
-    图片 → GitHub raw（导出脚本再改指站内打包的图）；外链与纯锚点保留；单链失败仅 WARN，不抛错。
+    图片 → GitHub raw（导出脚本再改指站内打包的图）；外链、纯锚点和代码里的保留；单链失败仅 WARN，不抛错。
 """
 
 from __future__ import annotations
@@ -46,6 +46,14 @@ _INLINE_LINK_RE = re.compile(
 )
 # 引用式定义：``[id]: url``（行首）。
 _REF_DEF_RE = re.compile(r"(?m)^(?P<indent>[ ]{0,3})\[(?P<id>[^\]]+)\]:\s*(?P<url><[^>]+>|\S+)")
+
+# 代码块（没写结尾的算到文末）和行内代码。里面的 [x](y)、![alt](src) 是讲语法的例子，不是链接，也不会显示成图：
+# 这里改写地址、``export_wiki_files.py`` 查缺图，都跳过它们。行内代码可以折行，但不会跨过空行、列表项、标题和表格行。
+_CODE_RE = re.compile(
+    r"^(?:[ \t>]|[-*+][ \t]|\d+[.)][ \t])*(?P<fence>`{3,}(?![^\n]*`)|~{3,})[^\n]*\n(?:.*?^[ \t>]*(?P=fence)[`~]*[ \t]*$|.*\Z)"
+    r"|(?<![\\`])(?P<tick>`+)(?!`)(?:[^\n]|\n(?![ \t>]*(?:\n|[-*+#|~]|`{3}|\d+[.)])))*?(?<!`)(?P=tick)(?!`)",
+    re.MULTILINE | re.DOTALL,
+)
 
 # 首个 ATX H1（代码围栏之前）。
 _H1_RE = re.compile(r"(?m)^#[ \t]+(?P<title>.+?)[ \t]*#*[ \t]*$")
@@ -303,34 +311,27 @@ def rewrite_doc_links(
     included_slugs: set[str],
     cfg: WikiDocsSyncSettings,
 ) -> str:
-    """重写一篇文档内的相对链接 / 图片（行内 + 引用式定义）。"""
-    if not markdown:
-        return markdown
+    """重写一篇文档内的相对链接 / 图片（行内 + 引用式定义），代码里的不动。"""
 
-    def _inline(m: re.Match[str]) -> str:
-        new_url = _rewrite_target(
-            m.group("url"),
-            is_image=bool(m.group("bang")),
-            current_rel_path=current_rel_path,
-            included_slugs=included_slugs,
-            cfg=cfg,
-        )
-        title = m.group("title") or ""
-        return f"{m.group('bang')}[{m.group('text')}]({new_url}{title})"
+    def _rewrite(pattern: re.Pattern[str], text: str) -> str:
+        # 代码换成一样长的空字符再找链接，找到的位置照样对得上原文；只换地址那一段，链接文字里的代码原样留着。
+        masked = _CODE_RE.sub(lambda code: "\0" * len(code[0]), text)
+        parts, end = [], 0
+        for m in pattern.finditer(masked):
+            if "\0" in m["url"]:
+                continue
+            new_url = _rewrite_target(
+                m["url"],
+                is_image=m[0].startswith("!"),
+                current_rel_path=current_rel_path,
+                included_slugs=included_slugs,
+                cfg=cfg,
+            )
+            parts += [text[end : m.start("url")], new_url]
+            end = m.end("url")
+        return "".join(parts) + text[end:]
 
-    def _refdef(m: re.Match[str]) -> str:
-        new_url = _rewrite_target(
-            m.group("url"),
-            is_image=False,
-            current_rel_path=current_rel_path,
-            included_slugs=included_slugs,
-            cfg=cfg,
-        )
-        return f"{m.group('indent')}[{m.group('id')}]: {new_url}"
-
-    out = _INLINE_LINK_RE.sub(_inline, markdown)
-    out = _REF_DEF_RE.sub(_refdef, out)
-    return out
+    return _rewrite(_REF_DEF_RE, _rewrite(_INLINE_LINK_RE, markdown))
 
 
 # ---------------------------------------------------------------------------

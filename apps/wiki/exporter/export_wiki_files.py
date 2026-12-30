@@ -30,12 +30,6 @@ from wiki_docs_settings import WikiDocsSyncSettings
 
 DocsPackFragment = ingest.DocsPackFragment
 
-# 代码块（没写结尾的算到文末）和行内代码。里面的 ![alt](src) 是讲语法的例子，不会显示成图。
-_CODE_RE = re.compile(
-    r"^(?:[ \t>]|[-*+][ \t]|\d+[.)][ \t])*(?P<fence>`{3,}|~{3,})[^\n]*\n(?:.*?^[ \t>]*(?P=fence)[`~]*[ \t]*$|.*\Z)"
-    r"|(?<!`)(?P<tick>`+)(?!`)[^\n]*?(?<!`)(?P=tick)(?!`)",
-    re.MULTILINE | re.DOTALL,
-)
 # 要检查的地址：markdown 图、HTML 图，还有指向 /assets/ 的普通链接（点开看大图）。
 _IMAGE_RES = (
     re.compile(r"!\[(?:[^\[\]]|\[[^\[\]]*\])*\]\(\s*(<[^>]+>|[^)\s]+)"),
@@ -271,7 +265,7 @@ def _broken_images(pack: DocsPackFragment, images: dict[str, Path]) -> list[str]
     )
     broken = []
     for payload in pack.entry_payloads.values():
-        text = _CODE_RE.sub("", payload["markdown_content"])
+        text = ingest._CODE_RE.sub("", payload["markdown_content"])
         for url in dict.fromkeys(found.strip("<>") for pattern in _IMAGE_RES for found in pattern.findall(text)):
             external = ingest._is_external(url) and not own_repo.match(url)
             if not external and unquote(url) not in images:
@@ -286,7 +280,7 @@ def _reference_images(pack: DocsPackFragment) -> list[str]:
     """
     found = []
     for payload in pack.entry_payloads.values():
-        text = _CODE_RE.sub("", payload["markdown_content"])
+        text = ingest._CODE_RE.sub("", payload["markdown_content"])
         defined = {match["id"].casefold() for match in ingest._REF_DEF_RE.finditer(text)}
         for image in _REFERENCE_IMAGE_RE.finditer(text):
             if image["ref"] is not None or image["alt"].casefold() in defined:
