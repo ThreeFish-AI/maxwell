@@ -17,8 +17,13 @@ interface ZoomableImageProps {
   style?: CSSProperties;
 }
 
+/** 角色图标所在目录；导出器打包后，地址是 `/assets/repo/data/brand/faculties/<name>.svg`。 */
+const INLINE_ICON_DIR = "/data/brand/faculties/";
+const INLINE_ICON_MAX_WIDTH = 32;
+
 /**
- * 正文图片包装：单击在整页 Lightbox 中最大化查看。
+ * 正文图片包装：单击在整页 Lightbox 中最大化查看；行内小图（角色图标，或标了宽度且不超过
+ * 32px 的图）跟着文字走，渲染成普通 `<img>`，点了不放大。
  *
  * 由 MarkdownRenderer 的 components.img 指向 —— 服务端组件引用 client 组件，
  * 与 CodeBlock / MermaidDiagram 同构（Server→Client 边界合规）。不接收 react-markdown
@@ -26,7 +31,7 @@ interface ZoomableImageProps {
  *
  * 透传正文里 `<img>` 的 width / height / style，
  * 大图（width ≥ 400px，PDF figure region 渲染产物）使用 width:100% 填满容器，与
- * PDF 原版 figure 占满正文栏全宽的视觉等价；小图（inline icon 等）保持 max-width:100%
+ * PDF 原版 figure 占满正文栏全宽的视觉等价；小图保持 max-width:100%
  * 不主动撑开。该逻辑自 MarkdownRenderer 迁入，保持单一事实源。
  */
 export function ZoomableImage({ src, alt, title, width, height, style }: ZoomableImageProps) {
@@ -44,6 +49,25 @@ export function ZoomableImage({ src, alt, title, width, height, style }: Zoomabl
   // 空 src 降级：渲染裸 img，不绑点击、不进 Lightbox
   if (!src) {
     return <img alt={alt ?? ""} style={mergedStyle} />;
+  }
+
+  // 行内小图：不绑点击和键盘、不进 Tab 序，样式在 markdown.css 的 .wiki-inline-icon。
+  // width="30%" 这类百分比不是像素宽，不算小图。
+  const isSmall = pxWidth > 0 && pxWidth <= INLINE_ICON_MAX_WIDTH && !String(width).includes("%");
+  if (isSmall || src.includes(INLINE_ICON_DIR)) {
+    return (
+      <img
+        src={src}
+        alt={alt ?? ""}
+        title={title}
+        width={width}
+        height={height}
+        loading="lazy"
+        decoding="async"
+        className="wiki-inline-icon"
+        style={style}
+      />
+    );
   }
 
   // 图片可能被 <a> 包裹（markdown `[![](x)](y)`），preventDefault 阻止默认导航转而打开预览

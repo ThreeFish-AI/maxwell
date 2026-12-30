@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "docs/diagrams/maxwell--faculties/maxwell--faculties.json",
-    "sha256": "fa26978587bfa5a2ec24169d2f08b4697234ccc104901d55cf3c3cbc0f0bfe0a",
-    "bytes": 5978
+    "sha256": "4f9566fe6b66bb84648a796123332d932bd950c1dba4468f5827336280bcce33",
+    "bytes": 5945
   },
   "artifact": {
     "path": "docs/assets/architecture/maxwell/maxwell--faculties.html",
-    "sha256": "296007aa1e920980a7fb0c3c84ab14cceab59bd9a75ea39715b25c91299feee2",
-    "bytes": 1211967
+    "sha256": "c86494ec965657e80991cafa6215289f7c1c3f06c34a1e35a3535cd8838195b7",
+    "bytes": 1213847
   },
   "gates": {
     "validate": "pass",
@@ -28,7 +28,7 @@
     "truncated": false
   },
   "visualReview": "not-requested",
-  "durationMs": 2252,
+  "durationMs": 2424,
   "browserCheck": {
     "requested": true,
     "ran": true
