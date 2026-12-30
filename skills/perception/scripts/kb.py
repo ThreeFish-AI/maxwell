@@ -6,12 +6,16 @@
         [-k 5] [--src corpus|research|issue] [--doc 文件夹名或编号]
   kb.py show 123 [--around 1]                看某一段全文，前后各带几段
   kb.py cite 草稿.md [--render]               核对草稿里的引用；--render 输出换好链接的成稿。当前目录没有这份草稿就从家目录算起
+        认四种标记：[k123]、[网页链接]、[路径:行] 或 [路径:行-行]、[钉了 40 位提交号、带 #L行 的 GitHub 链接]。后两种的原话要在那几行里
+  kb.py cite [.temp/quotes.md] --changed origin/main [--skip '通配' ...]
+                                             在仓库里跑：这次改动新加、改过的后两种，交活单里都要有一条带原话的；--skip 按文件或链接放过整批搬来的
 """
-import argparse, collections, datetime as dt, hashlib, html, json, math, os, pathlib, re, sqlite3, subprocess, sys, unicodedata
+import argparse, collections, datetime as dt, fnmatch, hashlib, html, json, math, os, pathlib, re, sqlite3, subprocess, sys, unicodedata, urllib.parse
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(pathlib.Path(__file__).resolve().parents[2] / "influence/scripts")]
 import web
+from public_check import LOCKED
 
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])  # Bot 的家目录，按脚本自己的位置算，目录改名不受影响
 CORPUS, DATA = HOME / "corpus", HOME / "data"
@@ -379,7 +383,9 @@ def cmd_status(a):
 
 # ---------- 引用核对 ----------
 
-TAG = re.compile(r"\[(k\d+|https?://[^\]\s]+)\]")
+PLACE = r"(?!https?:)(?=[A-Za-z_]|[^\]\n]*[./])[^\[\]\n:「」]+:\d+(?:-\d+)?(?=\](?!\())"  # 路径:行、路径:行-行；[12:30] 这种不算
+BLOB = r"https?://(?:www\.)?github\.com/[\w.-]+/[\w.-]+/blob/(?:[^\s()\[\]<>{}\"'`|\\^]|\([^\s()]*\))+?#L\d+(?:C\d+)?(?:-L?\d+(?:C\d+)?)?"  # GitHub 上指到行的链接
+TAG = re.compile(rf"\[(k\d+|https?://[^\]\s]+|{PLACE})\]")
 NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 
@@ -451,6 +457,63 @@ def page(url, cache={}):
     return cache[url]
 
 
+def git(where, *args):
+    """跑一条 git，去掉末尾换行；没跑成回空串。"""
+    r = subprocess.run(["git", "-C", str(where), *args], capture_output=True, env={**os.environ, "GIT_NO_LAZY_FETCH": "1"})
+    return "" if r.returncode else r.stdout.decode("utf-8", "replace").removesuffix("\n")
+
+
+def located(tag):
+    """指到行的标记拆成 (文件, 第几行, 到第几行)：文件是本机路径，或者 (仓库, 提交, 路径)。别的标记回 None。"""
+    if m := re.fullmatch(r"https?://(?:www\.)?github\.com/([^/]+/[^/]+)/blob/([^/]+)/([^?#]+)(?:\?[^#]*)?#L(\d+)(?:C\d+)?(?:-L?(\d+)(?:C\d+)?)?", tag):
+        return (m[1], m[2], urllib.parse.unquote(m[3])), int(m[4]), int(m[5] or m[4])
+    if m := re.fullmatch(r"([^:]+):(\d+)(?:-(\d+))?", tag): return m[1], int(m[2]), int(m[3] or m[2])
+
+
+def lines(at, cache={}):
+    """那个文件的一行行。GitHub 上的先看本机仓库有没有这个提交，没有再去网上取。没有的、按约定不打开的、取不到的抛 OSError。"""
+    if at in cache: return cache[at]
+    if LOCKED.search(at if isinstance(at, str) else at[2]): raise OSError("按约定不打开")
+    if isinstance(at, str):
+        f = from_home(os.path.expanduser(at)).resolve()
+        if LOCKED.search(str(f)): raise OSError("按约定不打开")
+        if not f.is_file(): raise OSError("没有这个文件")
+        text = f.read_text("utf-8", "replace")
+    else:
+        slug, ref, name = at
+        if not re.fullmatch(r"[0-9a-fA-F]{40}", ref): raise OSError("没钉 40 位提交号，内容会变")
+        if where := next((w for w in (".", REPO) if git(w, "rev-parse", "-q", "--verify", ref + "^{commit}")), None):
+            if not (blob := git(where, "rev-parse", "-q", "--verify", f"{ref}:{name}")): raise OSError("那个提交里没有这个文件")
+        text = where and git(where, "cat-file", "blob", blob) or web.get(f"https://raw.githubusercontent.com/{slug}/{ref}/{urllib.parse.quote(name)}", 25).decode("utf-8", "replace")
+    cache[at] = text.removesuffix("\n").split("\n") if text else []
+    return cache[at]
+
+
+def pinned(path):
+    """进了仓库的本机文件在 GitHub 上的固定链接：钉到推上去过、内容跟现在一样的最近一个提交。没进仓库、还没推的回空串。"""
+    f = from_home(os.path.expanduser(path)).resolve(); top = git(f.parent, "rev-parse", "--show-toplevel")
+    where, root, refs = (top, pathlib.Path(top), "--remotes=origin") if top else (REPO, HOME.resolve(), "refs/sync/base")
+    slug = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?/?$", git(where, "remote", "get-url", "origin"))
+    if not slug or not f.is_relative_to(root): return ""
+    name, blob = f.relative_to(root).as_posix(), git(where, "hash-object", "--", str(f))
+    sha = next((c for c in git(where, "rev-list", "-100", refs, "--", name).split() if git(where, "rev-parse", "-q", "--verify", f"{c}:{name}") == blob), "")
+    return sha and f"https://github.com/{slug[1]}/blob/{sha}/{urllib.parse.quote(name)}" + "?plain=1" * name.endswith(".md")
+
+
+def fresh(base, draft):
+    """跟分叉点比，这次新加、改过的指到行的标记：[(文件, 标记)]，交活单 draft 自己和 .temp/ 里的不看。从别的文件挪过来的不算；[路径:行] 只在 .md 里找。"""
+    top, start = git(".", "rev-parse", "--show-toplevel"), git(".", "merge-base", "--end-of-options", base, "HEAD")
+    if not start: raise SystemExit(f"--changed 要在仓库里跑，基线写 origin/分支：没认出 {base}，或者跟它没有共同的提交")
+    rows = [r.split("\t", 2) for r in git(top, "diff", "--no-ext-diff", "--no-renames", "--numstat", "-z", start).split("\0") if r]
+    names = {n for added, _, n in rows if added != "-"} | set(filter(None, git(top, "ls-files", "-z", "--others", "--exclude-standard").split("\0")))
+    def found(name, text): return set(re.findall(BLOB, text)) | (set(re.findall(rf"\[({PLACE})\]", text)) if name.lower().endswith(".md") else set())
+    was, now = {}, {}
+    for n in sorted(n for n in names if not LOCKED.search(n) and not n.startswith(".temp/") and pathlib.Path(top, n).resolve() != draft.resolve()):
+        f = pathlib.Path(top, n); was[n] = found(n, git(top, "cat-file", "blob", f"{start}:{n}")); now[n] = found(n, f.read_text("utf-8", "replace")) if f.is_file() and not f.is_symlink() else set()
+    moved = {x for n in was for x in was[n] - now[n]}
+    return [(n, x) for n in now for x in sorted(now[n] - was[n] - moved)]
+
+
 def claims(text):
     """每个引用标记管它前面那一句，往前到上一个句号或换行为止。引文整段算，里面的句号不断句，不然切掉半截就没得比了。"""
     fill = lambda m: "字" * len(m[0])  # 换成一样长的字，位置不变
@@ -467,12 +530,28 @@ def from_home(path):
 
 
 def cmd_cite(a):
-    text = from_home(a.file).read_text()
-    con, bad, soft, n = db(), [], [], 0
-    gone, told = lost(con), set()
+    changed, skip = getattr(a, "changed", None), getattr(a, "skip", None) or []
+    if not a.file and not changed: raise SystemExit("写上要核的草稿")
+    draft = from_home(a.file or ".temp/quotes.md"); text = "" if changed and not draft.exists() else draft.read_text()  # 没有新链接的，不用写交活单
+    con, bad, soft, n = db() if re.search(r"\[k\d+\]", text) else None, [], [], 0
+    gone, told, quoted = lost(con) if con else set(), set(), set()
     for tag, claim in claims(text):
-        n += 1
-        if tag.startswith("k"):
+        n += 1; least = 4  # 三个字以内的多半是强调，不当引文
+        if spot := located(tag):
+            at, start, end = spot; least = 1
+            if re.search(r"「[^」]+」|“[^”]+”", claim): quoted.add(tag)
+            try: got = lines(at)
+            except OSError as e:
+                bad.append(f"[{tag}] {str(e)[:80]}：{claim[:50]}")
+                continue
+            if not 1 <= start <= end <= len(got):
+                bad.append(f"[{tag}] 行号不对，这个文件一共 {len(got)} 行：{claim[:50]}")
+                continue
+            if not isinstance(at, str) and git(".", "rev-parse", "-q", "--verify", at[1] + "^{commit}") and not git(".", "for-each-ref", "--contains", at[1], "refs/remotes"):
+                note = f"提交 {at[1][:9]} 只在本机，还没推上去，钉它的链接现在打不开"
+                if note not in told: told.add(note); soft.append(note)
+            flat, fold, where, pages = loose("\n".join(got[start - 1:end])), loose, f"[{tag}]", ()
+        elif tag.startswith("k"):
             r = con.execute("select * from chunk where id = ?", (int(tag[1:]),)).fetchone()
             if not r:
                 bad.append(f"[{tag}] 编号不存在：{claim[:50]}")
@@ -491,7 +570,7 @@ def cmd_cite(a):
                 soft.append(f"{tag} {got}")
                 continue
             flat, fold, pages = got
-        for q in re.findall(r"「([^」]{4,})」|“([^”]{4,})”", claim):
+        for q in re.findall(rf"「([^」]{{{least},}})」|“([^”]{{{least},}})”", claim):
             q = q[0] or q[1]
             if fold(q) and fold(q) not in flat and (gap := across(pages, fold(q))) is not None:
                 soft.append(f"{where} 这句跨了页，中间去掉了：{' / '.join(gap) or '没有整行'}。翻 PDF 核对，去掉的可能是正文：「{q[:60]}」")
@@ -506,14 +585,21 @@ def cmd_cite(a):
     for para in re.split(r"\n\s*\n", text):
         if NUM.search(re.sub(r"^\s*\d+[.、]\s*", "", para)) and not TAG.search(para) and not para.lstrip().startswith(("#", "```", "|--")):
             soft.append(f"这段有数字但没有引用：{para.strip()[:60]}")
+    new = fresh(changed, draft) if changed else []
+    for name, x in new:
+        if any(fnmatch.fnmatchcase(y, p) for y in (name, x) for p in skip): print(f"放过 {name}：{x}", file=sys.stderr)
+        elif x not in quoted: bad.append(f"{name} 新加的这条，交活单里没有带原话的：{x}")
     for b in bad:
         print("不对：" + b, file=sys.stderr)
     for s in soft:
         print("要看：" + s, file=sys.stderr)
-    print(f"{n} 处引用，{len(bad)} 处不对，{len(soft)} 处要人看", file=sys.stderr)
+    print(f"{n} 处引用，{len(bad)} 处不对，{len(soft)} 处要人看" + (f"；这次新加的指到行的链接 {len(new)} 条" if changed else ""), file=sys.stderr)
     if a.render and not bad:
         def link(m):
-            if not m.group(1).startswith("k"):
+            if (spot := located(m.group(1))) and isinstance(spot[0], str):
+                path, start, end = spot; name = f"{path} 第 {start}{f' 到 {end}' if end > start else ''} 行"
+                return f"（[{name}]({url}#L{start}{f'-L{end}' if end > start else ''})）" if (url := pinned(path)) else f"（{name}）"
+            if not m.group(1).startswith("k") or spot:
                 return f"（[原文]({m.group(1)})）"
             r = con.execute("select * from chunk where id = ?", (int(m.group(1)[1:]),)).fetchone()
             if gone is None and r["src"] != "corpus": return f"（《{r['title'][:60]}》）"  # 没法比就当打不开
@@ -535,6 +621,6 @@ if __name__ == "__main__":
     q = s.add_parser("search"); q.add_argument("words", nargs="+"); q.add_argument("-k", type=int, default=5)
     q.add_argument("--src", choices=["corpus", "research", "issue"]); q.add_argument("--doc")
     q = s.add_parser("show"); q.add_argument("id"); q.add_argument("--around", type=int, default=0)
-    q = s.add_parser("cite"); q.add_argument("file"); q.add_argument("--render", action="store_true")
+    q = s.add_parser("cite"); q.add_argument("file", nargs="?"); q.add_argument("--render", action="store_true"); q.add_argument("--changed"); q.add_argument("--skip", action="append", default=[])
     a = p.parse_args()
     sys.exit({"index": lambda a: index(), "status": cmd_status, "search": cmd_search, "show": cmd_show, "cite": cmd_cite}[a.cmd](a) or 0)
