@@ -473,7 +473,7 @@ def mentions(check, repo, tree, links={}):
 
 def theirs(path, tests, kept):
     """--tests 划给 worker 写的。--protect 写到了那个文件的，conftest.py、Makefile 这些左右验收的，通配对上了也照旧护。"""
-    return match(path, tests) and path not in kept and not match(path, [*ALWAYS, *NEWONLY])
+    return (path in tests or match(path, tests)) and path not in kept and not match(path, [*ALWAYS, *NEWONLY])
 
 
 def unpinned(repo, *commands):
@@ -548,7 +548,10 @@ def recheck(a):
     """验收脚本由我改过，或主人点头放宽了什么之后用：改契约，理由写进账本，换新指纹。轮次和花费接着算。"""
     whole(a.out)
     c, old = load(a.name)
-    if setup := getattr(a, "setup", None): unpinned(c["repo"], setup)
+    if setup := getattr(a, "setup", None):
+        unpinned(c["repo"], setup)
+        try: words(setup)
+        except ValueError as e: raise SystemExit(f"--setup 的引号不成对：{e}")
     ledger(a.name)  # 账本对不上的，契约也不改
     allow = [f for f in a.allow if f not in c.get("allow", [])]
     for f in allow:
@@ -1061,11 +1064,10 @@ def merged(a):
     if m[1] and not os.path.isdir(c["repo"]): raise SystemExit(f"契约里的仓库不在了（{c['repo']}），不知道 {a.pr} 是哪个仓库的：--pr 写网址。没有记账。")
     try:
         r = subprocess.run(["gh", "pr", "view", m[1] or m[2], "--json", "state,mergedAt,url"], cwd=c["repo"] if os.path.isdir(c["repo"]) else None, capture_output=True, text=True, timeout=60)
-        got = json.loads(r.stdout) if not r.returncode else {}
+        got = json.loads(r.stdout) if not r.returncode else {}; at = got.get("mergedAt"); hours = since(c, at) if at else 0
     except (OSError, ValueError, subprocess.TimeoutExpired) as e: raise SystemExit(f"gh 没查成，没有记账：{e}")
     if r.returncode: raise SystemExit(f"gh 没查到这个 PR，没有记账：{r.stderr.strip()[:200]}")
-    if not (at := got.get("mergedAt")): raise SystemExit(f"这个 PR 还没合（{got.get('state')}），没有记账。")
-    hours = since(c, at)
+    if not at: raise SystemExit(f"这个 PR 还没合（{got.get('state')}），没有记账。")
     note(a.name, kind="merged", pr=got.get("url") or a.pr, merged_at=at)
     print(f"记下了：{at} 合并，立契约到合并 {hours:.1f} 小时" + "。合并比立契约还早，核一下是不是写错了 PR" * (hours < 0))
 

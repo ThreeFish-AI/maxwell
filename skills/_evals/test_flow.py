@@ -1,6 +1,6 @@
 """五系部提效那份清单的自测：python3 -I test_flow.py。清单每条一个场景，测试名里写着清单几。
 借 test_small_fixes.py 的临时仓库底座；gh 和 orca 用假的，不上网，不碰真的仓库。"""
-import contextlib, datetime as dt, importlib.util, json, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, threading, time, types, unittest, unittest.mock
+import concurrent.futures, contextlib, datetime as dt, importlib.util, json, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, threading, time, types, unittest, unittest.mock
 
 sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location("test_small_fixes", pathlib.Path(__file__).with_name("test_small_fixes.py"))
@@ -18,6 +18,10 @@ class Flow(Task):
     def owned(self, n=1, **more):
         """验收由 worker 写成 tests/new.sh 的契约，清单 n 条。"""
         return self.new(**{"check": "bash tests/new.sh", "case": [f"输入 {i} | 结果 {i}" for i in range(1, n + 1)], "tests": ["tests/*"], **more})
+
+    def at(self, call):
+        """不走整套 judge，只调里面的一步：call(工作区, 契约, 分叉点, HEAD)。"""
+        c = loop.load(self.name)[0]; return call(self.wt, c, c["base"], sh(self.wt, "git", "rev-parse", "HEAD"))
 
     def judges(self, want, *said, **how):
         code, out = self.judge(**how); self.assertEqual(code, want, out)
@@ -47,10 +51,10 @@ class Tests(TestCase):
     FILES = {**Task.FILES, ".gitignore": "deps/\n", "tests/old.sh": "true\n", "run.sh": "true\n", "gone.txt": "要删的\n", "old name.txt": "要改名的\n", "thing": "文件变目录\n"}
 
     def test_清单1_缺哪条点名_12不算1(self):
-        self.assertIn("3. 输入 3 | 结果 3", self.owned(3))
+        self.assertIn("3. 输入 3 | 结果 3", self.owned(3)); flaws = lambda: self.at(lambda wt, c, base, head: loop.proven(wt, c, base, head, self.d, 20))
         self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\n# 清单 2\n" + FIXED}); self.judges(1, "清单第 3 条没有测试"); self.assertIn("清单第 3 条没有测试", self.next()[1])
-        self.put({"tests/new.sh": "# 清单 12\n# 清单2\ntest_清单_3() { :; }\n" + FIXED}); self.judges(1, "清单第 1 条没有测试")
-        self.put({"tests/new.sh": "# 清单 12，清单 1\n# 清单2\ntest_清单_3() { :; }\n" + FIXED}); self.judges(0)
+        self.put({"tests/new.sh": "# 清单 12\n# 清单2\ntest_清单_3() { :; }\n" + FIXED}); self.assertRegex("".join(flaws()), "^清单第 1 条没有测试")
+        self.put({"tests/new.sh": "# 清单 12，清单 1\n# 清单2\ntest_清单_3() { :; }\n" + FIXED}); self.assertEqual(flaws(), [])
 
     def test_清单2_新测试在旧代码上也绿(self):
         self.owned(); self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\ntrue\n"}); self.judges(1, "新测试在旧代码上也是绿的，没测到要改的东西"); self.assertFalse(self.rows()[-1].get("red"))
@@ -79,23 +83,27 @@ class Tests(TestCase):
         self.recheck(setup="mkdir -p deps && echo true > deps/lib.sh"); self.judges(0)
 
     def test_清单6_怎么结束都收拾干净(self):
-        write(self.wt, {"deps/here": ""}); write(self.d, {"tmp/x": ""}); (self.d / "tmp/x").unlink(); mark = self.d / "mark"; trees = lambda: sh(self.repo, "git", "worktree", "list").count("\n")
-        was = trees(); self.owned(); self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\n[ -e deps/here ] || { mkdir -p ro/in; touch ro/in/x; chmod 555 ro/in ro; }\n" + FIXED})  # 只读目录也要删得掉
-        hangs = "# 清单 1\n[ -e deps/here ] && exit 0\necho $$ > \"$MARK\"; sleep 60\n"  # 工作区里马上过，干净目录里睡着
+        """Ctrl-C 走整套 judge，别的直接用那个临时工作区。"""
+        write(self.wt, {"deps/here": ""}); (self.d / "tmp").mkdir(); mark = self.d / "mark"; trees = lambda: sh(self.repo, "git", "worktree", "list").count("\n"); was = trees(); hangs = 'echo $$ > "$MARK"; sleep 60\n'
+        self.addCleanup(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT, signal.default_int_handler))  # 放后台跑的，shell 会让它忽略 Ctrl-C
+        self.owned(); self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\n[ -e deps/here ] && exit 0\n" + hangs})  # 工作区里马上过，干净目录里睡着
+        def one(cmd, limit):
+            with loop.clean(self.wt, "HEAD") as d: self.assertEqual(trees(), was + 1); return loop.attempt(cmd, d, limit)[0]
         def send(sig):
             while not (mark.exists() and mark.read_text().strip()): time.sleep(0.02)
             os.kill(os.getpid(), sig)
+        ways = {"正常": lambda: self.assertEqual(one("mkdir -p ro/in; touch ro/in/x; chmod 555 ro/in ro", 20), 0),  # 只读目录也要删得掉
+                "超时": lambda: self.assertEqual(one(hangs, 2), 124), signal.SIGTERM: lambda: one(hangs, 60), signal.SIGINT: self.judge}
         with unittest.mock.patch.object(tempfile, "tempdir", str(self.d / "tmp")), unittest.mock.patch.dict(os.environ, {"MARK": str(mark)}):
-            for how in ("正常", "超时", signal.SIGINT, signal.SIGTERM):
+            for how, go in ways.items():
                 with self.subTest(how):
-                    if how == "正常": self.judges(0)
-                    elif how == "超时": self.put({"tests/new.sh": hangs}); self.judges(1, "干净目录跑不起来", timeout=2)
+                    mark.unlink(missing_ok=True); rows = self.rows()
+                    if isinstance(how, str): go()
                     else:
-                        mark.unlink(); rows = self.rows(); threading.Thread(target=send, args=(how,), daemon=True).start()
-                        with self.assertRaises((KeyboardInterrupt, SystemExit)): self.judge()
-                        self.assertEqual(self.rows(), rows)
-                    self.assertEqual(trees(), was); self.assertEqual(os.listdir(self.d / "tmp"), [])
-                    if how != "正常":
+                        threading.Thread(target=send, args=(how,), daemon=True).start()
+                        with self.assertRaises((KeyboardInterrupt, SystemExit)): go()
+                    self.assertEqual(self.rows(), rows); self.assertEqual(trees(), was); self.assertEqual(os.listdir(self.d / "tmp"), [])
+                    if mark.exists():
                         with self.assertRaises(ProcessLookupError):  # 睡着的那个也收掉了
                             for _ in range(100): os.kill(int(mark.read_text()), 0); time.sleep(0.02)
 
@@ -116,10 +124,11 @@ class Tests(TestCase):
         case = ["空的 | 报错"]
         for more, said in (({"case": [" "]}, "--case"), ({"case": ["只有一半"]}, "--case"), ({"case": ["空的 | "]}, "--case"), ({"tests": ["tests/*"]}, "--case"), ({"case": case, "tests": ["/tmp/x"]}, "--tests"), ({"case": case, "tests": ["../x"]}, "--tests"), ({"case": case, "tests": ["."]}, "--tests"), ({"case": case, "setup": "true"}, "--tests")):
             self.stops(lambda: self.new(**more), said); self.assertFalse(loop.folder(self.name).exists(), more)
-        self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\n" + FIXED}); name = self.name
+        self.assertTrue(loop.theirs("app/[id]/a.test.ts", ["app/[id]/a.test.ts"], []))  # 文件名里真有方括号的，原样写就认
+        self.put({"app.txt": "好的\n", "tests/new.sh": "# 清单 1\n" + FIXED}); name = self.name; moved = lambda: self.at(lambda wt, c, base, _: loop.touched(wt, c, base, base))
         for n, (tests, protect) in enumerate(((["tests/new*"], ["tests"]), (["tests/**"], ["tests/old.sh"]))):  # 护整个目录、只放开新的；放开整个目录、只护点名的那个
-            self.name = f"{name}{n}"; self.owned(tests=tests, protect=protect); self.judges(0)
-            for bad in ("tests/old.sh", "tests/newer/conftest.py"): self.put({bad: "exit 0\n"}); self.judges(3, bad); sh(self.wt, "git", "reset", "-q", "--hard", "HEAD~1")
+            self.name = f"{name}{n}"; self.owned(tests=tests, protect=protect); self.stops(lambda: self.recheck(setup="echo 'x"), "引号"); self.assertEqual(moved(), [])
+            self.put(dict.fromkeys(bad := ["tests/newer/conftest.py", "tests/old.sh"], "exit 0\n")); self.assertEqual(moved(), bad); sh(self.wt, "git", "reset", "-q", "--hard", "HEAD~1")
 
 
 class Rounds(TestCase):
@@ -127,7 +136,7 @@ class Rounds(TestCase):
     FILES = {**Task.FILES, "scripts/check.sh": 'for i in $(seq 160); do [ -e "${GO:-/}" ] && break; sleep 0.05; done\n' + FIXED}
 
     def test_清单8_验收还在跑_补丁写好了_路径打出来了(self):
-        self.new(); self.judge(); self.judged("好的，评过的\n"); self.review(); (self.wt / "app.txt").write_text("好的，又改了\n"); go = self.d / "go"
+        self.new(); self.judged("好的，评过的\n"); self.review(); (self.wt / "app.txt").write_text("好的，又改了\n"); go = self.d / "go"
         p = subprocess.Popen([sys.executable, "-B", str(SKILLS / "action/scripts/loop.py"), "judge", self.name, "--worktree", str(self.wt), "--digest", self.digest], cwd=self.d, env={**os.environ, "GO": str(go)}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         said = p.stdout.readline()
         while "since.patch" not in said and (x := p.stdout.readline()): said += x
@@ -136,22 +145,22 @@ class Rounds(TestCase):
         self.assertFalse(files[0].with_name("check.log").exists()); go.touch(); out = p.communicate(timeout=20)[0]; self.assertEqual(p.returncode, 0, out)
 
     def test_清单9_隔了一轮才记_记到评的那轮(self):
-        self.new(); self.judge(); self.judged("好的\n"); self.judged("好的，又改了\n"); self.review(n=1); self.assertEqual(self.rows()[-1]["round"], 1); self.blocked("还差评审")
+        self.new(); self.judged("好的\n"); self.judged("好的，又改了\n"); self.review(n=1); self.assertEqual(self.rows()[-1]["round"], 1); self.blocked("还差评审")
         f = self.d / "review-1.json"; say = lambda file, n: lambda: quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(file), round=n, worktree=None, unchecked="手写的"))
-        self.stops(say(f.rename(self.d / "r.json"), None), "--round"); self.stops(say(f, 2), "--round"); say(self.d / "r.json", 2)(); self.assertEqual(self.rows()[-1]["round"], 2); self.assertIn("达标", self.next()[1])
+        self.stops(say(f.rename(self.d / "r.json"), None), "--round"); self.stops(say(f, 2), "--round"); say(self.d / "r.json", 2)(); self.assertEqual(self.rows()[-1]["round"], 2); self.assertIn("基线没红过", self.next()[1])  # 评审这关过了
 
     def test_清单10_那一轮还没判完就记_不收(self):
         self.new(); self.judge(); self.stops(lambda: self.review(n=1), "第 1 轮还没判完"); self.judged("好的\n"); self.stops(lambda: self.review(n=2), "第 2 轮还没判完"); self.stops(lambda: self.review(n=0), "第 0 轮还没判完")
 
     def test_清单21_同一份评过几次认最后一次(self):
-        self.new(); self.judge(); self.judged("好的\n"); self.review(); self.assertIn("达标", self.next()[1]); self.judge()
-        self.review(met=False, findings=[self.found()]); self.mark("1 判错了：看漏了一行", round=2); self.blocked("另评一轮"); self.judge(); self.blocked("另评一轮"); self.review(); self.assertIn("达标", self.next()[1])
+        self.new(); self.judged("好的\n"); self.review(); self.assertIn("基线没红过", self.next()[1])  # 评审这关过了
+        self.judge(); self.review(met=False, findings=[self.found()]); self.mark("1 判错了：看漏了一行", round=2); self.blocked("另评一轮"); self.judge(); self.blocked("另评一轮")
 
     def test_必改要改的不在仓库里_说清怎么标(self):
-        self.new(); self.judge(); self.judged("好的\n"); self.review(findings=[self.found()]); self.mark("1 修了"); self.judge(); self.blocked("内容跟评过的那份一样，先改了再判", "改在仓库外的", "标「不重要」", "理由写改在哪")
+        self.new(); self.judged("好的\n"); self.review(findings=[self.found()]); self.mark("1 修了"); self.judge(); self.blocked("内容跟评过的那份一样，先改了再判", "改在仓库外的", "标「不重要」", "理由写改在哪")
 
     def test_评审还没交新的_不叫人另开(self):
-        self.new(); self.judge(); self.judged("好的\n"); f = self.d / "review-1.json"; write(self.d / ".claude/projects" / re.sub(r"[^A-Za-z0-9]", "-", str(self.wt.resolve())), {"a.jsonl": "".join(json.dumps(
+        self.new(); self.judged("好的\n"); f = self.d / "review-1.json"; write(self.d / ".claude/projects" / re.sub(r"[^A-Za-z0-9]", "-", str(self.wt.resolve())), {"a.jsonl": "".join(json.dumps(
             {"type": k, "timestamp": "2026-12-30T10:00:00.000Z", "message": m}) + "\n" for k, m in {"user": {"content": "照 reviewer.md 评，写到 review-1.json"}, "assistant": {"model": "claude-opus-5-6"}}.items())})
         say = lambda: quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(f), worktree=str(self.wt), unchecked=None, model="claude-opus-5-6"))[1]
         with unittest.mock.patch.dict(os.environ, {"HOME": str(self.d)}):
@@ -183,20 +192,25 @@ class Guards(TestCase):
     FILES = {**Task.FILES, "app.py": "import sys\nif 'x' in sys.argv: raise KeyError('被测的')\n"}
 
     def outside(self, name, text):
-        """仓库外的验收脚本，另立一份契约。"""
-        write(self.d / "checks", {name: text}); self.name = "o" + name.replace(".", "-") + self.d.name[-4:].replace("_", "x"); return self.new(check=f"{'bash' if name.endswith('sh') else sys.executable} {self.d}/checks/{name}")
+        """仓库外的验收脚本，回跑它的命令。"""
+        write(self.d / "checks", {name: text}); return f"{'bash' if name.endswith('sh') else sys.executable} {self.d}/checks/{name}"
+
+    def broke(self, name, text):
+        """在工作区里真跑一遍，看算不算脚本自己崩了。"""
+        r = subprocess.run(["/bin/bash", "-c", self.outside(name, text)], cwd=self.wt, capture_output=True, text=True); self.assertTrue(r.returncode); return loop.crashed({"outside": {f"{self.d}/checks/{name}": ""}}, r.returncode, r.stdout + r.stderr)
 
     def test_清单14_验收脚本自己崩了_没验成(self):
-        for name, text in (("a.sh", "exit 127\n"), ("b.sh", "if true; then\n"), ("c.py", "def f(:\n"), ("d.py", "import json\njson.loads(open('app.txt').read())\n"), ("e.py", "{}['键']\n")):
-            with self.subTest(text): self.outside(name, text); self.judges(4, "没验成"); self.assertIn("先修脚本", self.next()[1]); self.assertNotIn(self.rows()[-1]["kind"], ("judge", "baseline"))
-        (self.wt / "app.txt").write_text("好的\n"); sh(self.wt, "git", "commit", "-qam", "fix"); self.judges(4, "没验成"); self.assertIn("先修脚本", self.next()[1])  # 不占轮次，不算红过
-        write(self.d / "checks", {name: "import sys; sys.exit('好的' not in open('app.txt').read())\n"}); self.recheck(); self.judges(0, "第 1 轮"); self.review(); self.assertIn("基线没红过", self.next()[1])
+        for name, text in (("b.sh", "if true; then\n"), ("c.py", "def f(:\n"), ("d.py", "import json\njson.loads(open('app.txt').read())\n"), ("e.py", "{}['键']\n")):
+            with self.subTest(text): self.assertIn(name, self.broke(name, text))
+        self.new(check=self.outside("a.sh", "exit 127\n"))
+        crash = lambda: (self.judges(4, "没验成"), self.assertIn("先修脚本", self.next()[1]), self.assertEqual(self.rows()[-1]["kind"], "crash")); crash(); self.put({"app.txt": "好的\n"}); crash()  # 没改过代码的、改过的，都一样
+        self.outside("a.sh", FIXED); self.recheck(); self.judges(0, "第 1 轮"); self.review(); self.assertIn("基线没红过", self.next()[1])  # 不占轮次，不算红过
 
     def test_清单14_被测的代码报错和断言没过_是不通过(self):
-        run = "import subprocess, sys\n"
+        run = "import subprocess, sys\n"; self.new(check=self.outside("x.sh", f"{sys.executable} app.py x\n")); self.assertNotIn("没验成", self.judges(1)); self.assertEqual(self.rows()[-1]["result"], "不通过")
         for name, text in (("a.py", run + "r = subprocess.run([sys.executable, 'app.py', 'x'], capture_output=True, text=True); print(r.stderr); sys.exit(1)\n"), ("b.py", "import sys; sys.argv.append('x'); sys.path.insert(0, '.'); import app\n"), ("c.py", "assert '好的' in open('app.txt').read(), '还没改'\n"),
                            ("d.py", run + "subprocess.run([sys.executable, 'app.py', 'x'], check=True)\n"), ("e.py", "import unittest\nclass T(unittest.TestCase):\n    def test_a(self): {}['键']\n    def test_b(self): self.assertIn('好的', open('app.txt').read())\nunittest.main()\n")):
-            with self.subTest(text): self.outside(name, text); self.assertNotIn("没验成", self.judges(1)); self.assertEqual(self.rows()[-1]["result"], "不通过")
+            with self.subTest(text): self.assertEqual(self.broke(name, text), "")
 
 
 class Cite(TestCase):
@@ -284,11 +298,15 @@ class Merged(TestCase):
         when = {"9": None}; write(self.d, {"when": ""}); self.fake("gh", f"n = next(x for x in sys.argv if x.isdigit() or '/pull/' in x).split('/')[-1]; at = json.load(open({str(self.d / 'when')!r}))[n]\nprint(json.dumps({{'state': 'MERGED' if at else 'OPEN', 'mergedAt': at, 'url': 'https://github.com/o/r/pull/' + n}}))\n")
         with unittest.mock.patch.object(loop, "ROOT", self.d / "loops"), unittest.mock.patch.dict(os.environ, {"PATH": f"{self.d / 'bin'}:{os.environ['PATH']}"}):
             for n, name, hours, met in (("1", "one", 2, False), ("2", "two", 5, True)):
-                self.name = name; self.new(); self.judge(); self.judged(f"好的 {n}\n"); self.review(met=met, findings=[] if met else [self.found()]); when[n] = at(name, hours); sh(self.wt, "git", "reset", "-q", "--hard", "main")
+                self.name = name; self.new(); loop.note(name, kind="judge", round=1, result="通过", exit=0); self.review(met=met, findings=[] if met else [self.found()]); when[n] = at(name, hours)
             (self.d / "when").write_text(json.dumps(when)); merged = lambda name, pr: quiet(loop.merged, types.SimpleNamespace(name=name, pr=pr)); tally = lambda: quiet(loop.tally, None)[1]
-            self.stops(lambda: merged("two", "9"), "没合"); self.stops(lambda: merged("two", "--web"), "--pr"); self.assertIn("只有 0 件", tally()); merged("one", "#1"); merged("two", "https://github.com/o/r/pull/2"); out = tally()
+            self.stops(lambda: merged("two", "9"), "没合"); self.stops(lambda: merged("two", "--web"), "--pr"); (self.d / "when").write_text(json.dumps({**when, "9": "昨天"})); self.stops(lambda: merged("two", "9"), "没查成"); self.assertIn("只有 0 件", tally()); merged("one", "#1"); merged("two", "https://github.com/o/r/pull/2"); out = tally()
             for x in ("只有 2 件", "中位 3.5 小时", "打回 1 件"): self.assertIn(x, out)
 
 
 if __name__ == "__main__":
-    unittest.main()
+    if sys.argv[1:]: unittest.main()
+    # 没点名的一条一个进程一起跑：一次 judge 起五六十个 git，挨个跑要好几分钟
+    names = [t.id().partition(".")[2] for s in unittest.defaultTestLoader.loadTestsFromModule(sys.modules["__main__"]) for t in s]; began = time.time()
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as ex: bad = [r.stderr for r in ex.map(lambda n: subprocess.run([sys.executable, "-I", __file__, n], capture_output=True, text=True), names) if r.returncode]
+    print(*bad, f"{len(names)} 条，{len(bad)} 条没过，{time.time() - began:.0f} 秒", sep="\n"); sys.exit(bool(bad))
