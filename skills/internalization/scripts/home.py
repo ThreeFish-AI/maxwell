@@ -10,7 +10,7 @@ import argparse, datetime as dt, difflib, hashlib, io, json, os, pathlib, pwd, r
 HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])
 SNAPS = HOME / "data/archive/snapshots"
 KEEP = 30
-WATCH = ["SOUL.md", "MEMORY.md", "memory", "skills", ".claude/settings.json", ".claude/agents", "data/brief/config", "data/wiki", "data/checks", "data/ledger", "data/private-terms.txt", "data/private-patterns.txt", "data/settings-must.json", "data/index/public-refs.json"]
+WATCH = ["SOUL.md", "MEMORY.md", "memory", "skills", ".claude/settings.json", ".claude/agents", "data/brief/config", "data/private-reports", "data/wiki", "data/checks", "data/ledger", "data/private-terms.txt", "data/private-patterns.txt", "data/settings-must.json", "data/index/public-refs.json"]
 SKIP = re.compile(r"(^|/)(__pycache__|pending|\.DS_Store|\.env[^/]*|credentials[^/]*|secrets\.[^/]*|[^/]*\.(pem|key|p12|pfx|pyc))(/|$)"
                   r"|(^|/)(\.venv|node_modules)(/|$)|^skills/(.*/)?(\.temp|\.pytest_cache|\.ruff_cache|\.vs[^/]*|\.archify|\.playwright-mcp)(/|$)|^skills/arsenal/(.*/)?out(/|$)")  # 这一行是装进来的和技能跑过留下的。repo.py 推哪些也看 SKIP
 BULKY = re.compile(r"(?i)^skills/arsenal/(.*\.(png|jpe?g|gif|webp|mp[34]|m4[av]|wav|webm|mov|avi|mkv|flac|ogg|opus|aac|aiff?)$|[^/]+/(docs/(diagrams|assets|prototypes)|assets/architecture)/.*\.(html|svg)$)")  # 法器的图、图页和音视频：留底不带，仓库里有；文字都带
