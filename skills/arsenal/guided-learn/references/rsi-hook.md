@@ -27,5 +27,5 @@
 ## 4. 交付后派发
 
 - **派发**：Phase 5 交付后调用统一 rsi skill 派发 Steward 与 Verifier；skill 未安装或其路由表仍标 pending 时，直接按 [protocol.md](https://github.com/ThreeFish-AI/rsi/blob/main/references/protocol.md) 文本派发，不因此中断。backlog 为空时不派发。
-- **提 PR**：门禁全绿、「RSI 改进报告」每批经用户确认一次后，方可推工作分支并向维护仓库 [ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell) 建 PR，只动其中的 `skills/arsenal/guided-learn/`；适配契约里还写着老仓库地址时，以这一条为准。推送前在 maxwell 根目录跑两遍 `python3 -B skills/influence/scripts/public_check.py --git "$PWD" --base origin/main`，有命中不推。这次确认是对外发布授权，不属铁律 4 的代管范围，不阻塞交付。
+- **提 PR**：门禁全绿、「RSI 改进报告」每批经用户确认一次后，方可推工作分支并向维护仓库 [ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell) 建 PR，只动其中的 `skills/arsenal/guided-learn/`；适配契约里还写着老仓库地址时，以这一条为准。推送前在 maxwell 根目录跑两遍 `MAXWELL_HOME=~/.orca/bots/attention python3 -B ~/.orca/bots/attention/skills/influence/scripts/public_check.py --git "$PWD" --base origin/main`，退出码不是 0 就不推；别跑克隆里那份，词表不进仓库，它一跑就停。没有 Maxwell 家目录 `~/.orca/bots/attention` 的不用跑，开了 PR 看「公开扫描」那一格，是同一份脚本。这次确认是对外发布授权，不属铁律 4 的代管范围，不阻塞交付。
 - **硬禁令**：永不推 main，不 merge、不 force-push、不改 PR base、不代为 approve；全集见统一协议 §7。
