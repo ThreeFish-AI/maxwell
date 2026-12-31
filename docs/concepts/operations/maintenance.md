@@ -43,7 +43,7 @@ python3 skills/internalization/scripts/home.py diff <时间戳>
 python3 skills/internalization/scripts/home.py restore <时间戳> <文件>
 ```
 
-留底收规矩、技能、记忆、设置和账本，跳过缓存、看起来是密钥的文件，和法器的图、图页（要的话去仓库里取），留最近 30 份。`restore` 动手前会把现在的也存一份。`MEMORY.md` 里要去掉的行得用 `orca bot memory forget`。
+留底收规矩、技能、记忆、设置、账本、日报和周报，跳过缓存、看起来是密钥的文件，和法器的图、图页（要的话去仓库里取），留最近 30 份。`restore` 动手前会把现在的也存一份。`MEMORY.md` 里要去掉的行得用 `orca bot memory forget`。
 
 ## 花费和额度
 
@@ -80,8 +80,9 @@ python3 skills/internalization/scripts/home.py restore <时间戳> <文件>
   5. 会话记录和留底；
   6. 视频成片和配音；
   7. Orca 自动写的记忆流水；
-  8. 压缩包和旧备份；
-  9. 家目录里另建的顶层目录和文件。
+  8. 日报、周报和它们的账本（`data/private-reports/`）；
+  9. 压缩包和旧备份；
+  10. 家目录里另建的顶层目录和文件。
 
 恢复时按 [安装步骤](../user-guide/install.md) 走一遍，再放回自己备份的部分。第 1 步里「`MEMORY.md` 用 Orca 给你建的那份」是给照搬的人写的：换自己的电脑，仓库里的 `MEMORY.md` 和 `memory/` 要拷回来。
 

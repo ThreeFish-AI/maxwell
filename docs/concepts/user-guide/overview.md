@@ -22,7 +22,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 
 ## 它管什么，不管什么
 
-按现在的规矩，它只管一条个人的开源和知识主线：个人 GitHub 账号下的公开仓库、精读、科普视频、技能仓库，还有每日简报。别的事它会说一声，不自己做；照搬时把 `SOUL.md` 里的账号和主线换成你自己的。
+按现在的规矩，它只管一条个人的开源和知识主线：个人 GitHub 账号下的公开仓库、精读、科普视频、技能仓库，还有每日简报和它自己的日报、周报。别的事它会说一声，不自己做；照搬时把 `SOUL.md` 里的账号和主线换成你自己的。
 
 下面这些线它不越过：不直推主分支，不做 force-push 和 rebase，不绕过网站限制，不碰公司仓库、Slack、日历和公司数据；Notion 你点名才碰。完整分档见 [权限和隔离](admin.md)。
 
@@ -37,7 +37,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 | ![](../../../data/brand/faculties/contemplation.svg) 元神 · 坐照 | `contemplation` | 怎么选、出个方案、为什么会这样 | 能直接拍板的结论 |
 | ![](../../../data/brand/faculties/action.svg) 妙手 · 知行 | `action` | 修一下、实现、每周跑一次 | 验收过、等你合并的 PR |
 | ![](../../../data/brand/faculties/influence.svg) 喉舌 · 影响 | `influence` | 写份报告、画张图、翻成中文、发布 | 成品，公开前扫过密钥和自定义的词 |
-| ![](../../../data/brand/faculties/daily-brief.svg) 听潮亭 · 简报 | `daily-brief` | 今天有什么新闻、近 30 天大家怎么说 | 最多 10 条、每条带一手链接的简报 |
+| ![](../../../data/brand/faculties/daily-brief.svg) 听潮亭 · 简报 | `daily-brief` | 今天有什么新闻、近 30 天大家怎么说、这周做了什么、出一份月报 | 最多 10 条、每条带一手链接的简报；每条结果带凭据和数字的日报、周报 |
 
 也可以直接按名字叫它，比如「让慧眼查一下」「叫妙手修一下」。这些名字沿用前身的一核五翼：本我是跟你说话的主会话，五个系部各拿一个技能；名字只是比喻，不涉及宗教，分工对照见 [整体架构](../framework.md#角色对照)。每个技能什么时候用、什么时候不用，见 [六个技能速查](skills-basics.md)。
 

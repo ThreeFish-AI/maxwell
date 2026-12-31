@@ -62,7 +62,7 @@ description: 收录 PDF 和网页进语料库、精读一份材料、记住偏�
 
 ## 整理
 
-每周例行把论文、记忆、公开仓库、安全告警、体检、提效有没有用六件一起做，照 [references/weekly.md](references/weekly.md)。只整理记忆就做下面这步。
+每周例行把论文、记忆、公开仓库、安全告警、体检、提效有没有用六件一起做，最后出一份周报，照 [references/weekly.md](references/weekly.md)。只整理记忆就做下面这步。
 
 先跑 `python3 "${CLAUDE_SKILL_DIR}/scripts/home.py" doctor`，「要看」的先处理。
 

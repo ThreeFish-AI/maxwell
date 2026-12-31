@@ -59,7 +59,7 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，�
   </tbody>
 </table>
 
-五翼外有两个角色：<img src="data/brand/faculties/daily-brief.svg" width="18" height="18" align="absmiddle" alt=""> 听潮亭 · 简报用 [daily-brief](skills/daily-brief/SKILL.md) 管简报和近 30 天讨论；<img src="data/brand/faculties/reviewer.svg" width="18" height="18" align="absmiddle" alt=""> 护道人 · 评审每轮单开只读 worker，写的不评自己。详见[整体架构](docs/concepts/framework.md)与[技能速查](docs/concepts/user-guide/skills-basics.md)。
+五翼外有两个角色：<img src="data/brand/faculties/daily-brief.svg" width="18" height="18" align="absmiddle" alt=""> 听潮亭 · 简报用 [daily-brief](skills/daily-brief/SKILL.md) 管每日简报、它自己的日报和周报、近 30 天讨论；<img src="data/brand/faculties/reviewer.svg" width="18" height="18" align="absmiddle" alt=""> 护道人 · 评审每轮单开只读 worker，写的不评自己。详见[整体架构](docs/concepts/framework.md)与[技能速查](docs/concepts/user-guide/skills-basics.md)。
 
 ## 怎么运转
 
@@ -81,7 +81,7 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，�
 
 - 改完了没有：[loop.py](skills/action/scripts/loop.py) 验同一命令先红后绿，动受保护文件即作废。
 - 引文和 PDF：[kb.py](skills/perception/scripts/kb.py) 的 `cite` 按编号核原文，[pdfcheck.py](skills/internalization/scripts/pdfcheck.py) 逐页比对补缺。
-- 公开和简报：[public_check.py](skills/influence/scripts/public_check.py) 推前逐提交扫密钥和词表，`brief.py done` 查条数、字数和一手链接。
+- 公开、简报和日报：[public_check.py](skills/influence/scripts/public_check.py) 推前逐提交扫密钥和词表，`brief.py done` 查条数、字数和一手链接，[report.py](skills/daily-brief/scripts/report.py) `save` 查每条结果有没有凭据和数字、上次的计划交代全没有。
 - 沙箱和隔离：[brief.py](skills/daily-brief/scripts/brief.py) 沙箱跑采集，[web.py](skills/perception/scripts/web.py) 取网页只连公网，跳转的每一跳都查，[home.py](skills/internalization/scripts/home.py) `doctor` 核隔离。
 
 边界见[长任务怎么跑](docs/concepts/subsystems/039-the-routine-system.md)、[把关和公开](docs/concepts/design/qa-delivery-pipeline.md)与[权限和隔离](docs/concepts/user-guide/admin.md)。
@@ -92,11 +92,11 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，�
 
 | 定时 | 时间 | 在哪跑 | 交什么 |
 |---|---|---|---|
-| 每日简报 | 工作日 09:00 | 固定对话 | AI 新闻和 GitHub 新上榜，最多 10 条带一手链接；周一加近 30 天讨论（[规则](skills/daily-brief/SKILL.md)） |
-| 每周例行 | 周日 10:00 | 固定对话 | 近 7 天 AI Agent 论文（最多 3 篇）、记忆规矩整理、公开仓扫描、安全告警、体检、提效有没有用（[规则](skills/internalization/references/weekly.md)） |
+| 每日简报 | 工作日 09:00 | 固定对话 | 一份日报：它做了什么、上次说的兑现没有、接下来做什么、要你定什么，再加外面的消息（AI 新闻和 GitHub 新上榜，最多 10 条带一手链接；周一加近 30 天讨论）（[规则](skills/daily-brief/SKILL.md)） |
+| 每周例行 | 周日 10:00 | 固定对话 | 六件例行检查：近 7 天 AI Agent 论文（最多 3 篇）、记忆规矩整理、公开仓扫描、安全告警、体检、提效有没有用；查出来的和这一周做了什么收成一份周报（[规则](skills/internalization/references/weekly.md)） |
 | 任务巡检：收尾与推进 | 每 30 分钟 | 主聊天 | 清已合工作区、催停住的活、列要你拍板的项，无新情况不出声（[规则](skills/action/references/patrol.md)） |
 
-增减定时和巡检表见[定时和巡检](docs/concepts/user-guide/skills-scheduling.md)；还没做到的（含 `internalization`、`daily-brief`、`action` 三个技能还没做过对照）见[认识 Maxwell](docs/concepts/user-guide/overview.md)。
+日报和周报只留本机，简报和例行记录会公开；月报、季报、年报要的时候说一声，见[日报、周报和找论文](docs/concepts/user-guide/papers-curation.md)。增减定时和巡检表见[定时和巡检](docs/concepts/user-guide/skills-scheduling.md)；还没做到的（含 `internalization`、`daily-brief`、`action` 三个技能还没做过对照）见[认识 Maxwell](docs/concepts/user-guide/overview.md)。
 
 ## 收录的原文
 
@@ -124,7 +124,7 @@ grep -rn '词' corpus --include=doc.md
 
 1. 在 Orca 新建 Bot，拷入本仓内容，装齐依赖（Python 3.12 以上、`uv`、`git`、`gh`、`pnpm`、Node 22 以上、`lychee`、poppler）并 `gh auth login`。
 2. 装转换环境（`intake.py tools --install`）和外部技能软链（见 [external-skills.json](skills/action/references/external-skills.json)），`skills/arsenal/` 下的也各链一条到 `~/.claude/skills/`。
-3. 换掉 `SOUL.md`、脚本和 [horizon.json](data/brief/config/horizon.json) 里写死的账号、仓库与新闻源。
+3. 换掉 `SOUL.md`、脚本、[horizon.json](data/brief/config/horizon.json) 和 [projects.json](data/brief/config/projects.json) 里写死的账号、仓库、新闻源与项目名。
 4. 配扫描词表（`data/private-terms.txt` 等）和隔离设置（`.claude/settings.json` 与 `data/settings-must.json`）。
 5. 装简报工具、建索引、跑 `skills/_evals/run.py`，建三条定时并跑 `home.py doctor` 自检。
 

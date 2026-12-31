@@ -14,17 +14,19 @@ sidebar_position: 9
 
 | 定时 | 做什么 | 在哪跑 | 照哪份规矩 |
 |---|---|---|---|
-| 每日简报（工作日 09:00） | 采集、挑选、核对、登记，出当天的简报（每期存在 `data/brief/briefs/`） | 自己的一段固定对话 | [daily-brief](../../../skills/daily-brief/SKILL.md) |
-| 每周例行（周日 10:00） | 论文、记忆和规矩、公开仓库、安全告警、体检、提效有没有用六件事 | 自己的一段固定对话 | [weekly.md](../../../skills/internalization/references/weekly.md) |
+| 每日简报（工作日 09:00） | 采集、挑选、核对、登记当天的简报（每期存在 `data/brief/briefs/`），再写它做了什么、接下来做什么，合成一份日报（只留本机，在 `data/private-reports/daily/`） | 自己的一段固定对话 | [daily-brief](../../../skills/daily-brief/SKILL.md) |
+| 每周例行（周日 10:00） | 论文、记忆和规矩、公开仓库、安全告警、体检、提效有没有用六件事，记录存在 `data/reports/weekly/`；再收成一份周报（只留本机，在 `data/private-reports/weekly/`） | 自己的一段固定对话 | [weekly.md](../../../skills/internalization/references/weekly.md) |
 | 任务巡检：收尾与推进（每 30 分钟） | 看停着的活，能收的收掉，没人接的接上 | 主聊天 | [patrol.md](../../../skills/action/references/patrol.md) |
 
 到 2026-12-29 为止，三条定时都出过东西：
 
 - 每日简报出了 3 期，仓库里存着 2 期（[data/brief/briefs/](../../../data/brief/briefs/)）。
-- 每周例行出了 2 份周报，仓库里没有存，文件在家目录的 `data/reports/weekly/`，往期在 Orca「每周例行」那段对话里看。
+- 每周例行出了 2 份记录，仓库里没有存，文件在家目录的 `data/reports/weekly/`，往期在 Orca「每周例行」那段对话里看。
 - 巡检清掉的工作区记在家目录的 `data/ledger/patrol.jsonl` 里，到 12-29 一共 26 条。
 
-每周例行的结果存进周报后，按下面边界处理：
+日报和周报的聊天里只有结论、关键结果、要你定的和项目表，全文在下面那张网页里，怎么看见[日报、周报和找论文](papers-curation.md)。那天没有新记录，日报也照出；同一天、同一周的出过了就不再发。
+
+每周例行查出来的，按下面边界处理：
 
 - 记忆和规矩那一项它自己改，最多动三处，改了哪一处写一句；你定过的、会放宽权限、多花钱或多公开东西的，只提不改。
 - 别的几项只报告，要动手的等你点头。
