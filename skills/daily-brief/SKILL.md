@@ -21,7 +21,7 @@ python3 -I "${CLAUDE_SKILL_DIR}/scripts/report.py"
 先出外面的消息，再写我做了什么、接下来做什么，合成一份发。
 
 1. **简报**：`BRIEF status`。今天没出过，照下面「出一份简报」做到 `done` 显示「可以发了」；出过就跳过。做不出来不卡住日报，接着往下，它会写明没读到什么。
-2. **日报**：`REPORT begin daily`。说「今天的日报出过了」就停下，最终回复只写 `NO_REPLY`。不然读完材料，照 [references/report.md](references/report.md) 填草稿，再 `REPORT save daily`，说不能存就照它说的改到过。登记过的简报它自己读进来，不用抄。
+2. **日报**：`REPORT begin daily`。说「今天的日报出过了」就停下，最终回复只写 `NO_REPLY`。不然读完材料，照 [references/report.md](references/report.md) 填草稿，再 `REPORT save daily <草稿>`，说不能存就照它说的改到过。草稿是哪一份，`begin` 打印在材料开头。登记过的简报它自己读进来，不用抄。
 3. **发**：最终回复只放 `save` 打印的那段，原样，前后不加话。整份简报不贴进聊天，在网页的「外面的消息」里。
 
 周报跟每周例行一起出，照 `internalization` 的 [weekly.md](../internalization/references/weekly.md)。
@@ -29,8 +29,8 @@ python3 -I "${CLAUDE_SKILL_DIR}/scripts/report.py"
 ## 主人问「做了什么」「接下来做什么」
 
 - 先看最近一份：`REPORT last daily`，问这周就 `last weekly`。够答就照它答。
-- 要算到此刻的：`REPORT begin daily`，今天那份出过了，它会说加哪个 `--from` 接着算；问这周就 `begin weekly --from <上周日 10:00> --to <现在>`，时间写成 `2026-12-27T10:00`。只收材料，读完直接答，不 `save` 就不算出过。
-- 「出一份月报」：`REPORT begin monthly`，填好再 `save monthly`，算上一个过完的整月。季报 `quarterly`、年报 `yearly` 一样；要指定一段，`--from`、`--to` 两个都写。
+- 要算到此刻的：`REPORT begin daily`，今天那份出过了，它会说加哪个 `--from` 接着算；问这周就 `begin weekly --from <上周日 10:00> --to <现在>`，时间写成 `2026-12-27T10:00`。只收材料，读完直接答，不 `save` 就不算出过。每次 `begin` 各有一份草稿，定时那份填到一半也不会被盖掉。
+- 「出一份月报」：`REPORT begin monthly`，填好再 `save monthly <草稿>`，算上一个过完的整月。季报 `quarterly`、年报 `yearly` 一样；要指定一段，`--from`、`--to` 两个都写。
 
 日报、周报只留本机（`data/private-reports/`），里面的话不抄进简报、PR 和别的公开的地方。
 
