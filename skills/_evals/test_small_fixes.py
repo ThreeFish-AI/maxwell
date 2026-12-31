@@ -767,6 +767,12 @@ class Runner(unittest.TestCase):
             code, out = ran(more); self.assertEqual(code, 1, out); self.assertIn(said, out)
 
 
+    def test_清单8_法器跑没跑整套_过了也打出来(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=HOME)); shutil.copy(SKILLS / "_evals/run.py", d)
+        (d / "test_x.py").write_text("import sys, unittest\nclass A(unittest.TestCase):\n    def test_a(self): print('法器 x 没跑整套', file=sys.stderr); print('别的话', file=sys.stderr)\n    def test_b(self): print('法器 y 跑了整套', file=sys.stderr); self.fail('法器 y 没过')\nunittest.main()\n")
+        r = subprocess.run([sys.executable, "-I", str(d / "run.py")], capture_output=True, text=True); self.assertEqual(r.returncode, 1); self.assertTrue(r.stdout.startswith("法器 x 没跑整套\n法器 y 跑了整套\n没过  test_x.py A.test_b\n"), r.stdout); self.assertNotIn("别的话", r.stdout); self.assertIn("AssertionError: 法器 y 没过", r.stdout)
+
+
 class Behind(TestCase):
     """基线提交不在工作分支里：提示要走得通。"""
     REMOTE = True

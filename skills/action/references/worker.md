@@ -34,7 +34,7 @@ orca orchestration worker-start --environment local --worktree path:<路径> --a
 orca orchestration send --to dispatch:<id> --subject '<标题>' --body-file <文件>
 ```
 
-`orca repo list` 查仓库 id。基线每个仓库不一样，别照抄：maxwell、vibe-video、guided-learn 是 `main`，coding-proxy 是 `feature/1.x.x`，skills 是 `master`。验收命令要跑很久，`judge` 加 `--timeout <秒>`，默认 900。PR 合进基线、东西都存好了，用 [patrol.md](patrol.md) 里的 `clean` 清掉 worktree，不用再问。
+`orca repo list` 查仓库 id。基线每个仓库不一样，别照抄：maxwell 是 `main`，coding-proxy 是 `feature/1.x.x`，skills 是 `master`。验收命令要跑很久，`judge` 加 `--timeout <秒>`，默认 900。PR 合进基线、东西都存好了，用 [patrol.md](patrol.md) 里的 `clean` 清掉 worktree，不用再问。
 
 验收脚本单写的（哪两种见 [lead.md](lead.md) 第 1 步）：放在 `data/checks/<任务>/`，写好先自己试跑，命令里用绝对路径。契约记下它的哈希，谁改了都会判作废。
 

@@ -10,13 +10,15 @@ sidebar_position: 1
 
 ## 一个技能长什么样
 
-本地技能一个文件夹，现有的六个见 [skills](../../../skills/) 目录：
+本地技能一个文件夹，六个公用的见 [skills](../../../skills/) 目录：
 
 - `SKILL.md`：开头写名字和描述，正文写步骤。
 - `references/`：细则和模板，用到才读。
 - `scripts/`：能让程序判的部分。
 
-外部技能单独安装，不拷进仓库。**安全提醒**：外部技能等于给 Bot 的指令，升级前先看改了什么。作者自己的九个技能和全局规约 `agents.md` 钉在哪一版，见 [external-skills.json](../../../skills/action/references/external-skills.json)；别人的（如 `archify`、`humanizer`）看各自的仓库。
+[skills/arsenal](../../../skills/arsenal/) 下另有四个，叫法器：[`vibe-video`](../../../skills/arsenal/vibe-video/README.md) 做科普视频，[`vibe-tts`](../../../skills/arsenal/vibe-tts/README.md) 配音，[`guided-learn`](../../../skills/arsenal/guided-learn/README.md) 精读，[`vibe-stock`](../../../skills/arsenal/vibe-stock/README.md) 诊股。它们也在这个仓库里改，但不装 Maxwell 的人能单独装，所以各带自己的说明、测试和知识索引。Claude Code 只在 `.claude/skills/<名字>/` 这一层找技能，多一层 `arsenal/` 就找不到（2.1.358 实测），所以法器靠 `~/.claude/skills/<名字>` 的链接加载；缺了、断了、指错了，[自检](../operations/maintenance.md#自检)会点名。
+
+外部技能单独安装，不拷进仓库。**安全提醒**：外部技能等于给 Bot 的指令，升级前先看改了什么。作者自己的五个技能和全局规约 `agents.md` 钉在哪一版，见 [external-skills.json](../../../skills/action/references/external-skills.json)；别人的（如 `archify`、`humanizer`）看各自的仓库。
 
 ## 路由表和触发
 

@@ -11,7 +11,7 @@
                               分支上别人改过、家里又不一样的文件要逐个点名。main 上的改动它不收，只有 pull 收
 
 推哪些：PUBLIC 里的除了排除的都推。三层有一层挡住就不推：
-  1. 写死的目录和文件名（NEVER，外加 home.SKIP 的密钥类文件名），软链；在售的书只带 ONLY 里那两样。
+  1. 写死的目录和文件名（NEVER，外加 home.SKIP 的密钥类文件名和技能跑过留下的），软链；在售的书只带 ONLY 里那两样。
      data/brief/sandbox/（采集工具的原始数据）不推。.jsonl 是会话记录，不推；评测题（TESTSETS）和自己的账本（LEDGERS）除外。音视频一律不推，pull 也不删家里已有的。
   2. data/private-hold.json（只在本机）：{"路径": "为什么扣下"}，目录管它里面的全部。理由从不打印。文件不在就停，一个都不扣也要写 {}；名单里有家里找不到的路径也停。
      扣下过的内容记在 data/private-held.json：改名或复制出来、一字不差、main 上又没公开着的照样停。要放行：名单里拿掉，原文件留在原处
@@ -59,7 +59,7 @@ NEVER = re.compile(r"""(?ix)
     | ^data/archive/backup-
     | \. (zip|tar|tgz|gz|bz2|tbz2?|xz|txz|zst|lz4|lzma|7z|rar|jar|whl|dmg|iso|jsonl) (/|$)    # 压缩包和会话原始记录（jsonl）
     | \. (mp[34]|m4[av]|wav|webm|mov|avi|mkv|flac|ogg|oga|opus|aac|wma|wmv|aiff?) $            # 音视频不进仓库
-    | ^ (?!docs/) (.*/)? \.agents (/|$)                                                   # docs/ 下的 .agents/ 是仓库自己的文档目录，放行
+    | ^ (?! docs/ | skills/arsenal/[^/]+/docs/) (.*/)? \.agents (/|$)                     # docs/ 下的 .agents/ 是仓库自己的文档目录，放行；法器各有一份，也放行
     | (^|/) (\.claude/settings[^/]*\.json | \.git | AGENTS\.md | CLAUDE\.md | bot\.json | __pycache__ | \.DS_Store | node_modules | \.next | \.venv) (/|$)
 """)
 TESTSETS = {"skills/_evals/queries.jsonl", "skills/_evals/questions.jsonl", "skills/_evals/triggers.jsonl"}  # 手写的评测题，不是会话记录

@@ -15,7 +15,7 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
 它的行为写在下面几处，改它们就改了它：
 
 - [SOUL.md](../../../SOUL.md)：身份、什么话走哪个技能、哪些事能直接做、哪些要先问。
-- [skills](../../../skills/)：六个公用技能，每个一份 `SKILL.md`，细则在 `references/`，脚本在 `scripts/`。
+- [skills](../../../skills/)：六个公用技能，每个一份 `SKILL.md`，细则在 `references/`，脚本在 `scripts/`。`arsenal/` 下另有四个能单独装的，叫法器，见 [技能怎么写](../design/skills.md#一个技能长什么样)。
 - `MEMORY.md` 和 `memory/`：偏好、事实和决定。
 
 这几份分别放在哪、谁管什么，见 [整体架构](../framework.md)。

@@ -23,6 +23,7 @@ sidebar_position: 1
 |---|---|
 | `SOUL.md` | 身份、路由表、权限 |
 | `skills/` | 六个公用技能和评测，各会话用的都是这一份 |
+| `skills/arsenal/` | 法器：四个能单独装的技能，各带自己的说明、测试和知识索引，靠主目录里的链接加载，见 [技能怎么写](../design/skills.md#一个技能长什么样) |
 | `corpus/` | 收录的原文 |
 | `data/` | 索引、简报、草稿、报告、账本和存档 |
 | `MEMORY.md`、`memory/` | 记忆和专题笔记 |
@@ -43,6 +44,7 @@ python3 skills/internalization/scripts/home.py snap --why '<改什么>'
 | 改了什么 | 跑什么 | 花费 |
 |---|---|---|
 | 任何脚本 | `python3 -I skills/_evals/run.py` | 不花钱 |
+| `skills/arsenal/` 下的 | 同上。改到哪个，它自己的测试整套跑；没改到的只查说明书、链接和脚本能不能启动 | 不花钱，改到 `vibe-video` 要多等几分钟 |
 | `kb.py` 或索引 | `python3 skills/_evals/run_search.py` | 不花钱 |
 | 隔离设置 | `python3 skills/_evals/run_isolation.py` | 用一点额度 |
 | 技能描述、`SOUL.md` 路由表 | `python3 skills/_evals/run_triggers.py` | 用额度 |

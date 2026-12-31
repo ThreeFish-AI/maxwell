@@ -1,0 +1,785 @@
+"""build_narration 解析/校验分支（经 subprocess 走真实 CLI 入口）。"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from helpers import zh_digest as _zh_digest
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "build_narration.py"
+
+
+def run_build(root: Path, *extra: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), "--project", str(root), *extra],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def make_project(tmp_path: Path, md: str) -> Path:
+    root = tmp_path / "ep"
+    (root / "script").mkdir(parents=True)
+    (root / "script" / "narration.md").write_text(md, encoding="utf-8")
+    return root
+
+
+def test_happy_path_and_golden_json(tmp_path):
+    root = make_project(
+        tmp_path,
+        "## P0 开场\n\n- [p0-01] 甲句。\n> 备注不入稿\n- [p0-02] 乙句。\n\n## 不相关标题\n",
+    )
+    r = run_build(root)
+    assert r.returncode == 0, r.stderr
+    data = json.loads((root / "script" / "narration.json").read_text(encoding="utf-8"))
+    assert data == [
+        {"id": "p0-01", "scene": "P0", "text": "甲句。", "beatStart": True},
+        {"id": "p0-02", "scene": "P0", "text": "乙句。"},  # 备注→句子不断 beat
+    ]
+    assert "不相关标题" not in json.dumps(data, ensure_ascii=False)
+
+
+def test_beat_start_marks_blank_line_beats(tmp_path):
+    """beatStart（I-015）：幕首句与幕内空行后的首句落 True、`>` 备注行不断 beat、
+    幕切换天然开 beat——beat 边界是 --term-density 逐 beat 统计的输入。"""
+    root = make_project(
+        tmp_path,
+        "## P0\n"
+        "- [p0-01] 首句开 beat。\n"
+        "- [p0-02] 同 beat 第二句。\n"
+        "\n"
+        "> 角标：Foo\n"
+        "- [p0-03] 空行后的首句开新 beat。\n"
+        "\n"
+        "\n"
+        "- [p0-04] 连续空行仍是一个 beat 边界。\n"
+        "## P1\n"
+        "- [p1-01] 换幕开新 beat。\n",
+    )
+    r = run_build(root)
+    assert r.returncode == 0, r.stderr
+    data = json.loads((root / "script" / "narration.json").read_text(encoding="utf-8"))
+    flags = {i["id"]: i.get("beatStart", False) for i in data}
+    assert flags == {
+        "p0-01": True,
+        "p0-02": False,
+        "p0-03": True,  # 空行断 beat（备注行插在中间不断）
+        "p0-04": True,
+        "p1-01": True,
+    }
+
+
+def test_missing_file_actionable_exit(tmp_path):
+    root = tmp_path / "empty"
+    (root / "script").mkdir(parents=True)
+    r = run_build(root)
+    assert r.returncode != 0
+    assert "narration.md 不存在" in r.stderr or "narration.md 不存在" in r.stdout
+
+
+def test_duplicate_id(tmp_path):
+    root = make_project(tmp_path, "## P0\n- [p0-01] 甲。\n- [p0-01] 乙。\n")
+    r = run_build(root)
+    assert r.returncode != 0
+    assert "重复句 id" in (r.stderr + r.stdout)
+
+
+def test_scene_prefix_mismatch_names_scene(tmp_path):
+    root = make_project(tmp_path, "## P1\n- [p1-01] 对。\n- [p0-09] 错。\n")
+    r = run_build(root)
+    assert r.returncode != 0
+    assert "p0-09" in (r.stderr + r.stdout) and "P1" in (r.stderr + r.stdout)
+
+
+def test_sentence_before_any_scene_heading(tmp_path):
+    root = make_project(tmp_path, "- [p0-01] 无幕句。\n\n## P0\n- [p0-02] 有幕句。\n")
+    r = run_build(root)
+    assert r.returncode != 0
+    assert "## Pn" in (r.stderr + r.stdout)  # 报真正原因而非「与所在幕  不一致」
+
+
+def test_series_layer_published_requires_ready_and_online_marker(tmp_path):
+    influence = tmp_path / "influence"
+    root = influence / "episodes" / "episode-one"
+    (root / "script").mkdir(parents=True)
+    (root / "script" / "narration.md").write_text(
+        "## P0\n- [p0-01] 测试。\n", encoding="utf-8"
+    )
+    (influence / "series.json").write_text(
+        json.dumps(
+            {
+                "seriesList": [
+                    {
+                        "id": "series-one",
+                        "episodes": [
+                            {
+                                "path": "episodes/episode-one",
+                                "cardSub": "第一层 · 循环",
+                                "title": "未上线",
+                                "status": "ready",
+                                "voice": "配音已完成",
+                            },
+                            {
+                                "path": "episodes/episode-two",
+                                "cardSub": "第二层 · 循环",
+                                "title": "已上线",
+                                "status": "ready",
+                                "voice": "已上线 · 定稿",
+                            },
+                        ],
+                    }
+                ]
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    r = run_build(root)
+
+    assert r.returncode == 0, r.stderr
+    layers = json.loads(
+        (root / "video" / "src" / "series-layers.json").read_text(encoding="utf-8")
+    )["layers"]
+    assert [layer["published"] for layer in layers] == [False, True]
+
+
+def test_series_layers_nested_episode_via_sentinel(tmp_path):
+    """一级系列子文件夹（I-081）：series.json 锚定走哨兵搜索、本集归属按登记
+    `path` 解析比对——嵌套集 build 照常落盘 series-layers.json。旧口径
+    `root.parent.parent` 锚与 `episodes/{root.name}` 字面比对对其双双落空、
+    静默跳过（P6 身份卡/下期卡数据面陈旧）。"""
+    ws = tmp_path / "ws"
+    root = ws / "episodes" / "demo-group" / "episode-one"
+    (root / "script").mkdir(parents=True)
+    (root / "script" / "narration.md").write_text(
+        "## P0\n- [p0-01] 测试。\n", encoding="utf-8"
+    )
+    (ws / ".vibe-video-root").write_text("# 哨兵\n", encoding="utf-8")
+    (ws / "series.json").write_text(
+        json.dumps(
+            {
+                "seriesList": [
+                    {
+                        "id": "series-one",
+                        "episodes": [
+                            {
+                                "path": "episodes/demo-group/episode-one",
+                                "cardSub": "第一层 · 循环",
+                                "title": "本集",
+                            },
+                            {
+                                "path": "episodes/demo-group/episode-two",
+                                "cardSub": "第二层 · 循环",
+                                "title": "下集",
+                            },
+                        ],
+                    }
+                ]
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    r = run_build(root)
+
+    assert r.returncode == 0, r.stderr
+    data = json.loads(
+        (root / "video" / "src" / "series-layers.json").read_text(encoding="utf-8")
+    )
+    assert data["seriesId"] == "series-one"
+    assert [layer["layer"] for layer in data["layers"]] == ["第一层", "第二层"]
+    assert data["activeIndex"] == 1 and data["next"] == "下集"
+
+
+def _series_site(tmp_path: Path, series_list: list[dict]) -> Path:
+    """哨兵工作区 + series.json + 本集（episodes/ep-a）→ 本集根。"""
+    ws = tmp_path / "ws"
+    root = ws / "episodes" / "ep-a"
+    (root / "script").mkdir(parents=True)
+    (root / "script" / "narration.md").write_text(
+        "## P0\n- [p0-01] 测试。\n", encoding="utf-8"
+    )
+    (ws / ".vibe-video-root").write_text("# 哨兵\n", encoding="utf-8")
+    (ws / "series.json").write_text(
+        json.dumps({"seriesList": series_list}, ensure_ascii=False), encoding="utf-8"
+    )
+    return root
+
+
+_EP_A = {
+    "slug": "ep-a",
+    "path": "episodes/ep-a",
+    "title": "本集",
+    "cardSub": "甲层 · 循环",
+}
+
+
+def test_series_layers_missing_card_sub_fails_with_fix_hint(tmp_path):
+    """缺 cardSub 改前以 KeyError traceback 中断 build；改后点名同系列全部缺项、给补法，
+    不写 series-layers.json（空层名会在身份装置上渲染成空白）。"""
+    eps = [
+        _EP_A,
+        {"slug": "ep-b", "path": "episodes/ep-b", "title": "下集"},
+        {
+            "slug": "ep-c",
+            "path": "episodes/ep-c",
+            "title": "末集",
+            "cardSub": " · 只有副题",
+        },
+        {"path": "episodes/ep-d", "cardSub": "丁层"},
+    ]
+    root = _series_site(tmp_path, [{"id": "s1", "episodes": eps}])
+    r = run_build(root)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "Traceback" not in r.stderr and "KeyError" not in r.stderr, r.stderr
+    assert "系列 's1'" in r.stderr
+    assert "ep-b 缺 cardSub" in r.stderr
+    assert "ep-c 缺 cardSub" in r.stderr  # 层名段为空同样算缺
+    assert "episodes/ep-d 缺 title" in r.stderr  # 无 slug 退回 path 点名
+    assert "ep-a 缺" not in r.stderr
+    assert '"cardSub": "<层名> · <副题>"' in r.stderr
+    assert "新集脚手架清单" in r.stderr
+    assert not (root / "video" / "src" / "series-layers.json").exists()
+
+
+def test_series_layers_ignore_gaps_in_other_series(tmp_path):
+    """层表只取本集所属系列：别的系列缺 cardSub 不拦本集 build。"""
+    other = {
+        "id": "s0",
+        "episodes": [{"slug": "x", "path": "episodes/x", "title": "X"}],
+    }
+    root = _series_site(tmp_path, [other, {"id": "s1", "episodes": [_EP_A]}])
+    r = run_build(root)
+    assert r.returncode == 0, r.stderr
+    data = json.loads(
+        (root / "video" / "src" / "series-layers.json").read_text(encoding="utf-8")
+    )
+    assert [layer["layer"] for layer in data["layers"]] == ["甲层"]
+
+
+def test_chapters_json_emitted_from_scene_titles(tmp_path):
+    """`## Pn 标题` 的标题文字此前被 SCENE_RE 丢弃；现须落盘 chapters.json（顶部
+    进度条数据面），按 narration.md 出现序；重跑 build 字节不变（纯派生幂等）。"""
+    root = make_project(
+        tmp_path, "## P0 冷开场\n- [p0-01] 甲。\n\n## P1 展开\n- [p1-01] 乙。\n"
+    )
+    r = run_build(root)
+    assert r.returncode == 0, r.stderr
+    path = root / "video" / "src" / "chapters.json"
+    assert json.loads(path.read_text(encoding="utf-8")) == [
+        {"scene": "P0", "title": "冷开场"},
+        {"scene": "P1", "title": "展开"},
+    ]
+    first = path.read_text(encoding="utf-8")
+    assert run_build(root).returncode == 0
+    assert path.read_text(encoding="utf-8") == first
+
+
+def test_chapters_title_fallback_and_separator_forms(tmp_path):
+    """无标题幕写空串（组件回退只显 PART n）；全角冒号分隔合法；非 Pn 标题不入。"""
+    root = make_project(
+        tmp_path,
+        "## P0\n- [p0-01] 甲。\n\n## P1：冒号标题\n- [p1-01] 乙。\n\n## 不相关标题\n",
+    )
+    r = run_build(root)
+    assert r.returncode == 0, r.stderr
+    assert json.loads(
+        (root / "video" / "src" / "chapters.json").read_text(encoding="utf-8")
+    ) == [
+        {"scene": "P0", "title": ""},
+        {"scene": "P1", "title": "冒号标题"},
+    ]
+
+
+# ---------------- 双语构建：--lang en / 硬对齐门 / 基线锁 / chapters i18n ----------------
+
+ZH_MD = "## P0 开场\n- [p0-01] 第一句。\n- [p0-02] 第二句。\n"
+EN_MD_OK = "## P0 Opening\n- [p0-01] First sentence.\n- [p0-02] Second sentence.\n"
+TOML_BI = (
+    '[episode]\nslug = "ep-bi"\n[narration]\ntarget_minutes = [1.0, 2.0]\n'
+    'langs = ["zh", "en"]\n'
+)
+
+
+def make_bi_project(
+    tmp_path: Path, zh_md: str, en_md: str | None, toml: str | None = None
+) -> Path:
+    root = tmp_path / "ep-bi"
+    (root / "script").mkdir(parents=True)
+    (root / "script" / "narration.md").write_text(zh_md, encoding="utf-8")
+    if en_md is not None:
+        (root / "script" / "narration.en.md").write_text(en_md, encoding="utf-8")
+    if toml is not None:
+        (root / "pipeline.toml").write_text(toml, encoding="utf-8")
+    return root
+
+
+def test_en_build_happy_path_json_and_lock(tmp_path):
+    root = make_bi_project(tmp_path, ZH_MD, EN_MD_OK)
+    r = run_build(root, "--lang", "en")
+    assert r.returncode == 0, r.stderr
+    data = json.loads(
+        (root / "script" / "narration.en.json").read_text(encoding="utf-8")
+    )
+    assert data == [
+        {"id": "p0-01", "scene": "P0", "text": "First sentence.", "beatStart": True},
+        {"id": "p0-02", "scene": "P0", "text": "Second sentence."},
+    ]
+    # 各语言各槽位：en build 不改写主稿产物
+    assert not (root / "script" / "narration.json").exists()
+    # 基线锁内容黄金：{句id: {zh: 主稿句 digest, en: 译句 digest}}（pron 剥离口径）
+    want = {
+        "p0-01": {"zh": _zh_digest("第一句。"), "en": _zh_digest("First sentence.")},
+        "p0-02": {"zh": _zh_digest("第二句。"), "en": _zh_digest("Second sentence.")},
+    }
+    lock_raw = (root / "script" / "narration.en.lock.json").read_text(encoding="utf-8")
+    assert json.loads(lock_raw) == want
+    assert lock_raw == json.dumps(want, ensure_ascii=False, indent=1) + "\n"
+    # 词数口径的时长估算（words_per_min 默认 150，缺 toml 经 config.default 兜底）
+    assert "总词数" in r.stdout and "词/分" in r.stdout
+
+
+@pytest.mark.parametrize(
+    ("en_md", "frag"),
+    [
+        ("## P0 Opening\n- [p0-01] Only first.\n", "缺句"),
+        (
+            "## P0 Opening\n- [p0-01] A.\n- [p0-02] B.\n- [p0-03] C.\n",
+            "多句",
+        ),
+        ("## P0 Opening\n- [p0-02] B.\n- [p0-01] A.\n", "句序"),
+        (
+            "## P0 Opening\n- [p0-01] A.\n- [p0-02] B.\n\n## P9 Tail\n",
+            "幕集合",
+        ),
+    ],
+)
+def test_en_alignment_mismatches_fail(tmp_path, en_md, frag):
+    """硬对齐门四类失配各自点名（缺句 / 多句 / 乱序 / 换幕），FAIL 大声退出。"""
+    root = make_bi_project(tmp_path, ZH_MD, en_md)
+    r = run_build(root, "--lang", "en")
+    assert r.returncode != 0
+    out = r.stderr + r.stdout
+    assert "对齐" in out and frag in out, out
+    # 对齐失败不产出译稿 json 与锁
+    assert not (root / "script" / "narration.en.json").exists()
+    assert not (root / "script" / "narration.en.lock.json").exists()
+
+
+def test_en_build_requires_zh_master(tmp_path):
+    """主稿缺失 / 主稿自身带结构病：译稿构建以主稿为基准，先修主稿。"""
+    root = tmp_path / "ep-bi"
+    (root / "script").mkdir(parents=True)
+    (root / "script" / "narration.en.md").write_text(EN_MD_OK, encoding="utf-8")
+    r = run_build(root, "--lang", "en")
+    assert r.returncode != 0
+    assert "主稿" in (r.stderr + r.stdout)
+
+    root2 = make_bi_project(tmp_path / "case2", ZH_MD, EN_MD_OK)
+    (root2 / "script" / "narration.md").write_text(
+        "## P0\n- [p0-01] 甲。\n- [p0-01] 乙。\n", encoding="utf-8"
+    )
+    r2 = run_build(root2, "--lang", "en")
+    assert r2.returncode != 0
+    assert "主稿" in (r2.stderr + r2.stdout) and "重复句 id" in (r2.stderr + r2.stdout)
+
+
+ZH_MD_EDITED = "## P0 开场\n- [p0-01] 第一句改。\n- [p0-02] 第二句。\n"
+CHECK = Path(__file__).resolve().parents[1] / "scripts" / "check_script.py"
+
+
+def _lock(root: Path) -> dict:
+    return json.loads(
+        (root / "script" / "narration.en.lock.json").read_text(encoding="utf-8")
+    )
+
+
+def test_lock_keeps_zh_baseline_until_retranslated(tmp_path):
+    """fuzzy 语义：主稿改稿后重建 en、译句未动 ⇒ 锁保留旧主稿 digest（失鲜持续
+    可测）并点名待复核；译句改写（重译）后自动刷新。缺省 build 先 zh 后 en，
+    若重建即刷新，check 之前失鲜信号就被抹掉。"""
+    root = make_bi_project(tmp_path, ZH_MD, EN_MD_OK)
+    assert run_build(root, "--lang", "en").returncode == 0
+    lock1 = _lock(root)
+    (root / "script" / "narration.md").write_text(ZH_MD_EDITED, encoding="utf-8")
+
+    r = run_build(root, "--lang", "en")
+    assert r.returncode == 0, r.stderr
+    assert _lock(root) == lock1  # 译句未动：主稿基线不前移
+    assert "待复核 1 句" in r.stderr and "p0-01" in r.stderr and "--accept" in r.stderr
+
+    (root / "script" / "narration.en.md").write_text(
+        EN_MD_OK.replace("First sentence.", "First sentence, revised."),
+        encoding="utf-8",
+    )
+    r = run_build(root, "--lang", "en")
+    assert r.returncode == 0, r.stderr
+    lock3 = _lock(root)
+    assert lock3["p0-01"] == {
+        "zh": _zh_digest("第一句改。"),
+        "en": _zh_digest("First sentence, revised."),
+    }
+    assert lock3["p0-02"] == lock1["p0-02"]
+    assert "待复核" not in r.stderr
+
+
+def test_lock_accept_confirms_without_retranslation(tmp_path):
+    """--accept <ids> / all：确认译文无需改动，按当前主稿刷新基线；未知 id 与主稿
+    构建带 --accept 大声失败（parse 了却不生效的 flag 等于静默缩小操作面）。"""
+    root = make_bi_project(tmp_path, ZH_MD, EN_MD_OK)
+    assert run_build(root, "--lang", "en").returncode == 0
+    (root / "script" / "narration.md").write_text(ZH_MD_EDITED, encoding="utf-8")
+
+    bad = run_build(root, "--lang", "en", "--accept", "p9-99")
+    assert bad.returncode != 0 and "p9-99" in (bad.stderr + bad.stdout)
+    zh_bad = run_build(root, "--accept", "all")
+    assert zh_bad.returncode != 0 and "--accept" in zh_bad.stderr
+
+    r = run_build(root, "--lang", "en", "--accept", "p0-01")
+    assert r.returncode == 0, r.stderr
+    assert _lock(root)["p0-01"]["zh"] == _zh_digest("第一句改。")
+    assert "待复核" not in r.stderr
+
+
+def test_lock_corrupt_requires_explicit_accept_all(tmp_path):
+    """坏锁不静默重置为「全部已复核」：无 --accept all 即大声退出且不写任何产物。"""
+    root = make_bi_project(tmp_path, ZH_MD, EN_MD_OK)
+    lock_path = root / "script" / "narration.en.lock.json"
+    lock_path.write_text('{"p0-01": "legacy-flat"}\n', encoding="utf-8")
+
+    r = run_build(root, "--lang", "en")
+    assert r.returncode != 0 and "--accept all" in (r.stderr + r.stdout)
+    assert not (root / "script" / "narration.en.json").exists()
+
+    assert run_build(root, "--lang", "en", "--accept", "all").returncode == 0
+    assert _lock(root)["p0-01"]["zh"] == _zh_digest("第一句。")
+
+
+def test_stale_translation_survives_default_build_order(tmp_path):
+    """端到端回归：文档流程「改主稿 → build（先 zh 后 en）→ check --lang en」必须
+    FAIL 点名失配句——此前重建即刷新锁，check 永远放行旧译文。"""
+    root = make_bi_project(tmp_path, ZH_MD, EN_MD_OK, TOML_BI)
+    for lang in ("zh", "en"):
+        assert run_build(root, "--lang", lang).returncode == 0
+    (root / "script" / "narration.md").write_text(ZH_MD_EDITED, encoding="utf-8")
+    for lang in ("zh", "en"):
+        assert run_build(root, "--lang", lang).returncode == 0
+
+    r = subprocess.run(
+        [sys.executable, str(CHECK), "--project", str(root)]
+        + ["--pre-tts", "--lang", "en"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "基线锁失配" in r.stdout and "p0-01" in r.stdout
+
+
+def test_chapters_i18n_emitted_when_declared_and_present(tmp_path):
+    """声明 en 且 narration.en.md 在：条目附 i18n（en 幕标题）；zh / en 两种
+    build 产出同一 chapters.json（确定性）。"""
+    root = make_bi_project(tmp_path, ZH_MD, EN_MD_OK, TOML_BI)
+    r = run_build(root)
+    assert r.returncode == 0, r.stderr
+    path = root / "video" / "src" / "chapters.json"
+    assert json.loads(path.read_text(encoding="utf-8")) == [
+        {"scene": "P0", "title": "开场", "i18n": {"en": "Opening"}}
+    ]
+    first = path.read_text(encoding="utf-8")
+    assert run_build(root, "--lang", "en").returncode == 0
+    assert path.read_text(encoding="utf-8") == first
+
+
+def test_chapters_zh_only_stay_byte_identical(tmp_path):
+    """langs 未声明 en：即使 narration.en.md 碰巧存在也不带 i18n（语言激活的
+    唯一来源是声明，不看文件存在与否），输出与改造前字节一致。"""
+    root = make_bi_project(tmp_path, ZH_MD, EN_MD_OK)  # 无 pipeline.toml
+    r = run_build(root)
+    assert r.returncode == 0, r.stderr
+    assert (root / "video" / "src" / "chapters.json").read_text(encoding="utf-8") == (
+        json.dumps([{"scene": "P0", "title": "开场"}], ensure_ascii=False, indent=1)
+        + "\n"
+    )
+
+
+def test_chapters_i18n_degrades_when_en_md_missing(tmp_path):
+    """声明 en 但文件缺失：WARN 降级、不带 i18n——zh build 永不为 en 文件失败。"""
+    root = make_bi_project(tmp_path, ZH_MD, None, TOML_BI)
+    r = run_build(root)
+    assert r.returncode == 0, r.stderr
+    assert "WARN" in r.stderr and "narration.en.md" in r.stderr
+    assert json.loads(
+        (root / "video" / "src" / "chapters.json").read_text(encoding="utf-8")
+    ) == [{"scene": "P0", "title": "开场"}]
+
+
+def test_chapters_i18n_degrades_when_en_md_broken(tmp_path):
+    """en 文件解析失败（重复句 id）：zh build 降级 WARN；en build 自己硬失败。"""
+    broken = "## P0 Opening\n- [p0-01] Fine.\n- [p0-01] Dup.\n"
+    root = make_bi_project(tmp_path, ZH_MD, broken, TOML_BI)
+    r = run_build(root)
+    assert r.returncode == 0, r.stderr
+    assert "WARN" in r.stderr and "narration.en.md" in r.stderr
+    assert json.loads(
+        (root / "video" / "src" / "chapters.json").read_text(encoding="utf-8")
+    ) == [{"scene": "P0", "title": "开场"}]
+    r2 = run_build(root, "--lang", "en")
+    assert r2.returncode != 0
+    assert "重复句 id" in (r2.stderr + r2.stdout)
+
+
+def test_series_layers_i18n_passthrough(tmp_path):
+    """series.json 集条目 / next 的可选 i18n 透传为 titleI18n / nextI18n；
+    无 i18n 的条目不加键（zh-only 字节不变由既有 series-layers 用例守）。"""
+    influence = tmp_path / "influence"
+    root = influence / "episodes" / "episode-one"
+    (root / "script").mkdir(parents=True)
+    (root / "script" / "narration.md").write_text(
+        "## P0\n- [p0-01] 测试。\n", encoding="utf-8"
+    )
+    (influence / "series.json").write_text(
+        json.dumps(
+            {
+                "seriesList": [
+                    {
+                        "id": "series-one",
+                        "episodes": [
+                            {
+                                "path": "episodes/episode-one",
+                                "cardSub": "第一层 · 循环",
+                                "title": "循环",
+                                "i18n": {"en": "The Loop"},
+                                "status": "ready",
+                                "voice": "配音已完成",
+                            },
+                            {
+                                "path": "episodes/episode-two",
+                                "cardSub": "第二层 · 视野",
+                                "title": "视野",
+                                "status": "ready",
+                                "voice": "已上线 · 定稿",
+                            },
+                        ],
+                    }
+                ]
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    r = run_build(root)
+    assert r.returncode == 0, r.stderr
+    payload = json.loads(
+        (root / "video" / "src" / "series-layers.json").read_text(encoding="utf-8")
+    )
+    assert payload["layers"][0]["titleI18n"] == {"en": "The Loop"}  # 有则透传
+    assert "titleI18n" not in payload["layers"][1]  # 无则不加键
+    assert "nextI18n" not in payload  # next 无 i18n 同样不加键
+
+
+# ---------------- 未识别的非空行硬失败（I-118）----------------
+#
+# 此前 parse_md 的循环只有幕标题、空行、句行三条分支，其余非空行直接落空：写法
+# 差一点就整句消失、build 仍退出 0，被丢的句不进配音与字幕，事后只能靠听发现。
+# 现在未识别的非空行一律记结构错（三类文案），标题行与 `>` 备注仍识别后跳过。
+
+#: 八种近失句行写法（像句行却不合 LINE_RE）。
+NEAR_MISS_LINES = [
+    ("star", "* [p0-02] 第二句。"),
+    ("nospace", "- [p0-02]第二句。"),
+    ("upper", "- [P0-02] 第二句。"),
+    ("empty", "- [p0-02]"),
+    ("nomarker", "[p0-02] 第二句。"),
+    ("indent", "  - [p0-02] 第二句。"),
+    ("underscore", "- [p0_02] 第二句。"),
+    ("fullwidth", "- 【p0-02】 第二句。"),
+]
+
+
+@pytest.mark.parametrize(
+    "near", [near for _, near in NEAR_MISS_LINES], ids=[n for n, _ in NEAR_MISS_LINES]
+)
+def test_near_miss_sentence_line_fails_naming_lineno(tmp_path, near):
+    """近失句行硬失败：rc 非零、文案点名 `narration.md:3` 与「不合文法」、不落
+    narration.json——此前八种写法全部 rc=0，句 p0-02 静默消失。全角方括号的
+    `- 【p0-02】 第二句。` 也是近失句行：方括号半角、全角都认，不落续行类或
+    未识别类。"""
+    root = make_project(
+        tmp_path, f"## P0\n- [p0-01] 第一句。\n{near}\n- [p0-03] 第三句。\n"
+    )
+    r = run_build(root)
+    assert r.returncode != 0
+    out = r.stderr + r.stdout
+    assert "narration.md:3" in out and "不合文法" in out, out
+    assert not (root / "script" / "narration.json").exists()
+
+
+def test_html_wrapped_sentence_fails(tmp_path):
+    """HTML 注释包住整句：行内出现句 id 形态即判近失句行——注释能整句吞掉一行
+    句行，正是要堵的静默丢句；rc 非零、点名行号。"""
+    root = make_project(
+        tmp_path, "## P0\n- [p0-01] 第一句。\n<!-- - [p0-02] 第二句。 -->\n"
+    )
+    r = run_build(root)
+    assert r.returncode != 0
+    out = r.stderr + r.stdout
+    assert "narration.md:3" in out and "不会被读入" in out, out
+    assert not (root / "script" / "narration.json").exists()
+
+
+def test_folded_continuation_line_fails_naming_lineno(tmp_path):
+    """长句折行、续行不带前缀：点名续行所在的 `narration.md:4` 与「续行」——此前
+    只丢后半句，narration.json 里留一句以逗号收尾的残句。"""
+    root = make_project(
+        tmp_path,
+        "## P0\n- [p0-01] 第一句。\n- [p0-02] 这是一个比较长的句子，模型把后半句折到了下一行，\n"
+        "模型把这一行直接写成了续行。\n- [p0-03] 第三句。\n",
+    )
+    r = run_build(root)
+    assert r.returncode != 0
+    out = r.stderr + r.stdout
+    assert "narration.md:4" in out and "续行" in out, out
+    assert not (root / "script" / "narration.json").exists()
+
+
+@pytest.mark.parametrize(
+    "stray",
+    [
+        "这是没有前缀的一行。",
+        "<!-- 草稿备注 -->",
+        "#没有空格的井号行",
+        "  > 行首缩进的备注",
+    ],
+    ids=["prose", "html_comment", "hash_no_space", "indented_note"],
+)
+def test_unrecognized_nonempty_line_fails(tmp_path, stray):
+    """其余未识别的非空行同样硬失败并点名行号：裸散文、不含句 id 的 HTML 注释、
+    `#` 后无空格（不是 ATX 标题）、行首缩进的备注（备注须顶格）。插在备注行之后，
+    排除「紧跟句行的续行」分支。"""
+    root = make_project(tmp_path, f"## P0\n> 画面：备注\n{stray}\n- [p0-01] 第一句。\n")
+    r = run_build(root)
+    assert r.returncode != 0
+    out = r.stderr + r.stdout
+    assert "narration.md:3" in out and "无法识别的非空行" in out, out
+
+
+@pytest.mark.parametrize(
+    "first",
+    ["#没有空格的井号行", "\ufeff# 逐字稿：片名", "这是没有前缀的一行。"],
+    ids=["hash_no_space", "bom_heading", "prose"],
+)
+def test_unrecognized_first_line_fails_as_unrecognized(tmp_path, first):
+    """第 1 行就是未识别的非空行时报「无法识别的非空行」，不报「续行」：首行之前
+    没有句行可续（`last_line_no` 的哨兵值 0 曾与「上一条句行在第 0 行」相撞，任何
+    未识别的首行都误落续行类）。`#` 后无空格、BOM 开头的标题（BOM 挡住列 0 的
+    `#`，不是 ATX 标题）、裸散文各一例，都点名 `narration.md:1`，不落 narration.json。"""
+    root = make_project(tmp_path, f"{first}\n## P0 开场\n- [p0-01] 第一句。\n")
+    r = run_build(root)
+    assert r.returncode != 0
+    out = r.stderr + r.stdout
+    assert "narration.md:1" in out and "无法识别的非空行" in out, out
+    assert "续行" not in out, out
+    assert not (root / "script" / "narration.json").exists()
+
+
+def test_headings_and_notes_skipped_without_breaking_beats(tmp_path):
+    """识别后跳过的行照旧跳过：首行片名（一级标题）、含句行字面的格式约定备注、
+    单独一个 `>`、`###` 小标题、`####` 四级标题、非 Pn 的二级标题都不报错、不入
+    chapters.json，且都不碰 beat（断 beat 只认空行）。ATX 标题一至六级都认。"""
+    md = (
+        "# 逐字稿：片名（v1）\n"
+        "\n"
+        "> **格式约定**：`- [句id] 口播文本`——每行一句。\n"
+        "\n"
+        "## P0 开场\n"
+        "\n"
+        "> 画面：备注\n"
+        "- [p0-01] 甲句。\n"
+        ">\n"
+        "> 角标：Foo\n"
+        "- [p0-02] 乙句。\n"
+        "### 小标题\n"
+        "#### 四级标题\n"
+        "- [p0-03] 丙句。\n"
+        "\n"
+        "## 不相关标题\n"
+    )
+    root = make_project(tmp_path, md)
+    r = run_build(root)
+    assert r.returncode == 0, r.stderr
+    assert "WARN" not in r.stderr
+    data = json.loads((root / "script" / "narration.json").read_text(encoding="utf-8"))
+    assert data == [
+        {"id": "p0-01", "scene": "P0", "text": "甲句。", "beatStart": True},
+        {"id": "p0-02", "scene": "P0", "text": "乙句。"},  # 备注与单独 `>` 不断 beat
+        {"id": "p0-03", "scene": "P0", "text": "丙句。"},  # `###` 小标题不碰 beat_break
+    ]
+    chapters = (root / "video" / "src" / "chapters.json").read_text(encoding="utf-8")
+    assert (
+        "不相关标题" not in chapters
+        and "小标题" not in chapters
+        and "四级标题" not in chapters
+    )
+
+
+def test_compliant_sentence_variants_stay_accepted(tmp_path):
+    """合规句行的既有写法一个不拦：`]` 后制表符、句内含 `[p1-03]` 字面、字母后缀
+    id 加句尾空白、口播文本以 `#` 开头（LINE_RE 先于标题判定）。"""
+    md = (
+        "## P0\n"
+        "- [p0-01]\t这里提到 [p1-03] 的内容。\n"
+        "- [p0-37b] 带字母后缀的句 id。  \n"
+        "- [p0-03] # 以井号开头的口播文本仍是句行\n"
+    )
+    root = make_project(tmp_path, md)
+    r = run_build(root)
+    assert r.returncode == 0, r.stderr
+    data = json.loads((root / "script" / "narration.json").read_text(encoding="utf-8"))
+    assert [(i["id"], i["text"]) for i in data] == [
+        ("p0-01", "这里提到 [p1-03] 的内容。"),
+        ("p0-37b", "带字母后缀的句 id。"),
+        ("p0-03", "# 以井号开头的口播文本仍是句行"),
+    ]
+
+
+def test_en_near_miss_fails_in_en_build_and_degrades_zh_chapters(tmp_path):
+    """译稿近失行：`--lang en` 硬失败并点名 `narration.en.md:2`（此前被硬对齐门
+    间接拦下，文案是「缺句」，作者却在文件里找得到那句）；zh build 照常 rc=0，
+    WARN 降级、chapters.json 暂不带 i18n（与 collect_scene_i18n 既有契约一致）。"""
+    root = make_bi_project(
+        tmp_path, ZH_MD, "## P0 Opening\n* [p0-02] Second sentence.\n", TOML_BI
+    )
+    r = run_build(root, "--lang", "en")
+    assert r.returncode != 0
+    out = r.stderr + r.stdout
+    assert "narration.en.md:2" in out and "不合文法" in out, out
+    assert not (root / "script" / "narration.en.json").exists()
+    assert not (root / "script" / "narration.en.lock.json").exists()
+
+    r2 = run_build(root)
+    assert r2.returncode == 0, r2.stderr
+    assert "WARN" in r2.stderr and "narration.en.md" in r2.stderr
+    assert json.loads(
+        (root / "video" / "src" / "chapters.json").read_text(encoding="utf-8")
+    ) == [{"scene": "P0", "title": "开场"}]
+
+
+def test_en_build_reports_master_near_miss(tmp_path):
+    """主稿含近失行时 en 构建点名真正的原因：`主稿`、`narration.md:2`、「不合文法」
+    ——此前报的是误导性的「多句（译稿有而主稿无）」。"""
+    root = make_bi_project(
+        tmp_path, "## P0 开场\n- [P0-01] 第一句。\n- [p0-02] 第二句。\n", EN_MD_OK
+    )
+    r = run_build(root, "--lang", "en")
+    assert r.returncode != 0
+    out = r.stderr + r.stdout
+    assert "主稿" in out and "narration.md:2" in out and "不合文法" in out, out

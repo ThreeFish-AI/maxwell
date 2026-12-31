@@ -49,6 +49,7 @@ with concurrent.futures.ThreadPoolExecutor((os.cpu_count() or 4) * (2 if os.envi
             skips += int(k[1]); v = subprocess.run([sys.executable, "-I", str(f), c, "-v"], capture_output=True, text=True, timeout=600).stderr
             print(f"跳过  {f.name} {c}\n" + "\n".join(re.findall(r"(?m)^(?:test\S* \(.*\)\n)?.*\.\.\. skipped .*$", v)))
             if skips > most: bad += 1; print(f"累计跳过 {skips} 项，多过允许的 {most} 项")
+        print("".join(re.findall(r"(?m)^法器 .*\n", r.stderr)), end="")  # 哪个法器跑了整套、哪个没跑，test_arsenal.py 写在这里
         if r.returncode or not n: bad += 1; print(f"没过  {f.name} {c}\n{r.stderr[-1500:]}")
 print(f"{total} 项，{bad} 项没过，{time.time() - t:.0f} 秒")
 sys.exit(bool(bad))

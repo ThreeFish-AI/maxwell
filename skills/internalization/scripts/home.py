@@ -11,21 +11,31 @@ HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).res
 SNAPS = HOME / "data/archive/snapshots"
 KEEP = 30
 WATCH = ["SOUL.md", "MEMORY.md", "memory", "skills", ".claude/settings.json", ".claude/agents", "data/brief/config", "data/wiki", "data/checks", "data/ledger", "data/private-terms.txt", "data/private-patterns.txt", "data/settings-must.json", "data/index/public-refs.json"]
-SKIP = re.compile(r"(^|/)(__pycache__|pending|\.DS_Store|\.env[^/]*|credentials[^/]*|secrets\.[^/]*|[^/]*\.(pem|key|p12|pfx|pyc))(/|$)")
+SKIP = re.compile(r"(^|/)(__pycache__|pending|\.DS_Store|\.env[^/]*|credentials[^/]*|secrets\.[^/]*|[^/]*\.(pem|key|p12|pfx|pyc))(/|$)"
+                  r"|(^|/)(\.venv|node_modules)(/|$)|^skills/(.*/)?(\.temp|\.pytest_cache|\.ruff_cache|\.vs[^/]*|\.archify|\.playwright-mcp)(/|$)|^skills/arsenal/(.*/)?out(/|$)")  # 这一行是装进来的和技能跑过留下的。repo.py 推哪些也看 SKIP
+BULKY = re.compile(r"(?i)^skills/arsenal/(.*\.(png|jpe?g|gif|webp|mp[34]|m4[av]|wav|webm|mov|avi|mkv|flac|ogg|opus|aac|aiff?)$|[^/]+/(docs/(diagrams|assets|prototypes)|assets/architecture)/.*\.(html|svg)$)")  # 法器的图、图页和音视频：留底不带，仓库里有；文字都带
 ORCA = os.environ.get("ORCA_CLI_COMMAND") or "orca"
 MANIFEST = pathlib.Path(__file__).resolve().parents[3] / "skills/action/references/external-skills.json"  # 不取 MAXWELL_HOME：在工作区里跑，读的就是工作区那份
 
 
 # ---------- 留底 ----------
 
+def walk(top):
+    """top 底下的文件。SKIP 里的目录整个不进去：一个 node_modules 就有上万份。"""
+    for root, dirs, names in os.walk(top):
+        at = pathlib.Path(root).relative_to(HOME).as_posix()
+        dirs[:] = [d for d in dirs if not SKIP.search(f"{at}/{d}")]
+        yield from (pathlib.Path(root, n) for n in names if not SKIP.search(f"{at}/{n}"))
+
+
 def files(names=WATCH):
     """要留底的文件：相对路径 → 内容。"""
     got = {}
     for name in names:
         p = HOME / name
-        for f in sorted(p.rglob("*")) if p.is_dir() else [p]:
+        for f in sorted(walk(p)) if p.is_dir() else [p]:
             rel = f.relative_to(HOME).as_posix()
-            if f.is_file() and not f.is_symlink() and not SKIP.search(rel):
+            if f.is_file() and not f.is_symlink() and not SKIP.search(rel) and not BULKY.search(rel):
                 got[rel] = f.read_bytes()
     return got
 
@@ -136,7 +146,7 @@ def memory():
 
 def scripts():
     bad = []
-    for f in sorted((HOME / "skills").rglob("*.py")):
+    for f in sorted(x for x in walk(HOME / "skills") if x.suffix == ".py"):
         try: compile(f.read_text(), str(f), "exec")
         except SyntaxError as e: bad.append(f"{f.relative_to(HOME)}:{e.lineno}")
     return not bad, "脚本都读得通" if not bad else "脚本有语法错：" + "、".join(bad)
@@ -226,6 +236,17 @@ def real_home():
     return pathlib.Path(pwd.getpwuid(os.getuid()).pw_dir)
 
 
+def frontmatter_name(skill_md):
+    """SKILL.md 开头写的 name。读不了、没写的回空串。"""
+    try: lines = skill_md.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError: return ""
+    if not lines or lines[0].strip() != "---": return ""
+    for line in lines[1:]:
+        if line.strip() == "---": break
+        if m := re.match(r"^name:\s*(.+?)\s*$", line): return m[1].strip("\"'")
+    return ""
+
+
 def external():
     """外部技能和全局规约只链接、不拷贝，有几个、钉在哪一版都以清单为准：链接都在、指得到对的那一份，清单钉的版本跟克隆此刻的 HEAD 对得上，规约文档都有链接、读得通。不联网。"""
     def git(at, *args):
@@ -236,14 +257,6 @@ def external():
         if not link.is_symlink(): return None, "没有链接，重新链接" if not link.exists() else "是拷进来的，不是链接，换成链接"
         at = pathlib.Path(os.path.realpath(link))
         return (at, "") if at.exists() else (None, "链接断了，重新链接")
-    def frontmatter_name(skill_md):
-        try: lines = skill_md.read_text(encoding="utf-8", errors="replace").splitlines()
-        except OSError: return ""
-        if not lines or lines[0].strip() != "---": return ""
-        for line in lines[1:]:
-            if line.strip() == "---": break
-            if m := re.match(r"^name:\s*(.+?)\s*$", line): return m[1].strip("\"'")
-        return ""
     home, bad = real_home(), []
     try: listed = json.loads(MANIFEST.read_text())
     except (OSError, ValueError): return False, f"外部技能的清单 {MANIFEST.name} 读不了，它在 skills/action/references/ 里，告诉主人"
@@ -285,6 +298,33 @@ def external():
     return False, f"外部技能 {len(bad)} 处要看：" + "；".join(bad)
 
 
+PLACES = (".claude/skills", ".agents/skills", ".gemini/skills", ".gemini/config/skills")  # 各家 Agent 找技能的地方：头一处必查，后三处有那个目录才查
+
+
+def arsenal():
+    """法器（skills/arsenal/ 下自己维护的技能）靠主目录里的链接加载：SKILL.md 里的 name 跟目录名一样，每一处的链接都指到家里这一份。有哪几个从目录现数，不另记名单；家里那份没了的数不到，再从链接反过来看。不联网。"""
+    user, bad = real_home(), []
+    found = sorted(f.parent for f in (HOME / "skills/arsenal").glob("*/SKILL.md"))
+    if not found: return False, "法器一个都没有：skills/arsenal/ 下找不到 SKILL.md，看是不是没从 GitHub 拿全"
+    for at in found:
+        if (name := frontmatter_name(at / "SKILL.md")) != at.name: bad.append(f"{at.name} 的 SKILL.md 里 name 是 {name or '空的'}，要跟目录名一样")
+        for place in PLACES:
+            if place != PLACES[0] and not (user / place).is_dir(): continue
+            link = user / place / at.name
+            if not link.is_symlink(): now = "放的是拷贝，不是链接" if link.exists() else "没有链接"
+            elif not link.exists(): now = f"链接断了，指着 {os.path.realpath(link)}"
+            elif not os.path.samefile(link, at): now = f"链接指到了 {os.path.realpath(link)}"
+            else: continue
+            bad.append(f"{at.name} 在主目录的 {place} {now}，该指到 {at}")
+    here, known = pathlib.Path(os.path.realpath(HOME / "skills/arsenal")), {at.name for at in found}
+    for place in PLACES:
+        for link in sorted((user / place).iterdir()) if (user / place).is_dir() else ():
+            to = pathlib.Path(os.path.realpath(link))
+            if not link.is_symlink() or link.name in known or here not in to.parents or os.path.isfile(to / "SKILL.md"): continue
+            bad.append(f"{link.name} 在主目录的 {place} 指着 {to}，那里读不到 SKILL.md，看是不是没从 GitHub 拿全，或者法器撤了、链接没删")
+    return not bad, f"法器 {len(found)} 个都链着，指的是家里这一份" if not bad else f"法器 {len(bad)} 处要看：" + "；".join(bad)
+
+
 CLONE_REL = ("Documents", "projects", "aurelius", "maxwell")
 
 
@@ -309,7 +349,7 @@ def clone():
     return False, "本机克隆：" + "，".join(parts)
 
 
-CHECKS = [disk, index, memory, scripts, fence, tools, brief, github, quota, jobs, leftovers, backup, external, clone]
+CHECKS = [disk, index, memory, scripts, fence, tools, brief, github, quota, jobs, leftovers, backup, external, arsenal, clone]
 
 
 def doctor():
