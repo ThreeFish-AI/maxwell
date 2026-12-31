@@ -446,7 +446,7 @@ def shape(x, kind, old=False):
     for p in x["projects"]:
         if any(not isinstance(g, dict) or not g.get("name") or not isinstance(g.get("ok"), bool) for g in p.get("gates") or []): bad.append(f"项目「{p.get('name')}」的 gates：每一关要有 name 和 ok（true 或 false）")
         if any(not isinstance(d, str) for d in p.get("done") or []): bad.append(f"项目「{p.get('name')}」的 done：每条一段字")
-    return bad + [f"faster 第 {i} 条：要是一段字" for i, s in enumerate(x.get("faster", []), 1) if not isinstance(s, str)] + [f"results「{cut(r.get('what'), 24)}」的 metric：要有 name 和 to，from、to、target 是数字，单位写在 unit" for r in x["results"] if (m := r.get("metric")) and not (m.get("name") and all(isinstance(m.get(k) or "", str) for k in ("name", "unit")) and number(m.get("to")) and all(m.get(k) is None or number(m[k]) for k in ("from", "target")))]
+    return bad + [f"{k} 第 {i} 条：要是一段字" for k in ("missing", "faster") for i, s in enumerate(x.get(k, []), 1) if not isinstance(s, str)] + [f"results「{cut(r.get('what'), 24)}」的 metric：要有 name 和 to，from、to、target 是数字，单位写在 unit" for r in x["results"] if (m := r.get("metric")) and not (m.get("name") and all(isinstance(m.get(k) or "", str) for k in ("name", "unit")) and number(m.get("to")) and all(m.get(k) is None or number(m[k]) for k in ("from", "target")))]
 
 
 def proven(s): return bool(re.search(r"\]\(https?://", s)) or any(inside(f) for f in re.findall(r"`([\w./-]+/[\w./-]+)`", s))
