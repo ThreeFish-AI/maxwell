@@ -43,6 +43,8 @@
 
 ```bash
 # 命令与 pyproject.toml 顶部注释（折行快照）由 test_machine_checks_pinned 锚定一致；依赖漂移在 pytest 收集阶段即大声报错
+# 测旁边那份 vibe-tts；不设就去主目录找装好的，没装的话一条都跑不起来
+export VIBE_TTS_HOME="$PWD/../vibe-tts"
 uv run --no-project --with pytest --with numpy --with pillow --with mutagen --with soundfile python -m pytest tests -q
 ```
 
@@ -55,8 +57,8 @@ uv run --no-project --with pytest --with numpy --with pillow --with mutagen --wi
 ## 六、PR 规范
 
 - 去处：[ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell) 的 PR，改动只落在 `skills/arsenal/vibe-video/`；统一仓库的适配档案写着别处时以这条为准。
-- 分支 `ThreeFish-AI/rsi-<NNN>-<topic>`；base = `main`（本仓惯例，无长期 feature 基线分支）；RSI 编号入 PR 标题。
-- 推送前在 maxwell 的根目录，用它自己的 `public_check.py`（在 `skills/influence/` 的脚本目录里）带 `--git "$PWD" --base origin/main` 扫两遍，PR 检查跑的是同一份；有命中先改掉再推。
+- 分支 `rsi/vibe-video-<NNN>-<topic>`；base = `main`（本仓惯例，无长期 feature 基线分支）；RSI 编号入 PR 标题。
+- 推送前在 maxwell 根目录跑两遍公开扫描，退出码不是 0 就不推。命令照抄[适配档案](https://github.com/ThreeFish-AI/rsi/blob/main/repos/vibe-video.md) `machine_checks` 的最后一条，跑的是 Maxwell 家目录 `~/.orca/bots/attention` 里的 `public_check.py`；别跑克隆里那份，词表不进仓库，它一跑就停。没有家目录的不用跑，开了 PR 看「公开扫描」那一格，是同一份脚本。
 - 门禁全过 → 按统一协议 §7 **一次确认后创建 PR** 并回报链接；PR 标题中文 conventional（`fix|docs|feat(rsi): …`），描述必含 **G0–G4 核验回执表**（[统一协议 §5](https://github.com/ThreeFish-AI/rsi/blob/main/references/protocol.md#5-核验门禁) 格式：每门 ✅/❌ + 一句话证据）。
 - CHANGELOG `[Unreleased]` 登记；ledger 条目回填 PR 与 commit 链接。通用确认与提交流程（一次授权、Draft 规则、硬禁令）见[统一协议 §7](https://github.com/ThreeFish-AI/rsi/blob/main/references/protocol.md#7-确认与提交)。
 
