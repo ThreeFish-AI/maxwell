@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { render, cleanup, fireEvent } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { WikiArticleMeta } from "@/components/WikiArticleMeta";
 import { MarkdownRenderer } from "@/components/markdown/MarkdownRenderer";
 import { extractHeadings } from "@/lib/markdown-headings";
 
@@ -226,6 +227,49 @@ describe("MarkdownRenderer", () => {
       const html = renderToStaticMarkup(<MarkdownRenderer content={"```mermaid\ngraph TD\n```"} />);
       expect(html).toContain("wiki-mermaid");
       expect(html).not.toContain("wiki-code-lang");
+    });
+  });
+
+  // 手机不晃：太长的公式在自己那一块里左右滑，整串的邮箱能折行，都不把整页撑宽。
+  describe("手机不晃", () => {
+    /** jsdom 不看屏幕多宽，`@media (max-width…)` 里的规则一律当没有：拿出来单放一份，就是手机上的样子。 */
+    beforeEach(() => {
+      const add = (css: string) => {
+        const sheet = document.createElement("style");
+        sheet.textContent = css;
+        return document.head.appendChild(sheet);
+      };
+      const files = ["node_modules/katex/dist/katex.min.css", "src/styles/components/markdown.css", "src/styles/components/doc.css"];
+      const all = add(files.map((file) => fs.readFileSync(path.resolve(file), "utf8")).join("\n"));
+      const narrow = Array.from(all.sheet!.cssRules).filter((rule): rule is CSSMediaRule =>
+        /max-width:\s*768px/.test((rule as Partial<CSSMediaRule>).media?.mediaText ?? ""));
+      const phone = add(narrow.flatMap((rule) => Array.from(rule.cssRules, (inner) => inner.cssText)).join("\n"));
+      return () => [all, phone].forEach((sheet) => sheet.remove());
+    });
+
+    it("夹在句子里的公式，每个不能折行的整块各自能滑，字不变", () => {
+      const { container } = render(<MarkdownRenderer content="取 $a+b=c$ 为准" />);
+      const blocks = Array.from(container.querySelectorAll(".katex-base"));
+      expect(blocks.map((block) => block.textContent)).toEqual(["a+", "b=", "c"]);
+      for (const block of blocks) {
+        const box = block.parentElement!;
+        const { overflowX, maxWidth, display } = getComputedStyle(box);
+        expect([box.className, box.childNodes.length]).toEqual(["wiki-math-scroll", 1]);
+        // inline-flex 换成 inline-block，公式会往上跳。
+        expect({ overflowX, maxWidth, display }).toEqual({ overflowX: "auto", maxWidth: "calc(100% + 0.5em)", display: "inline-flex" });
+      }
+    });
+
+    it("独占一行的公式整个一起滑，编号跟在公式后面，不压在上面", () => {
+      const { container } = render(<MarkdownRenderer content={"$$\na+b=c \\tag{1}\n$$"} />);
+      expect(getComputedStyle(container.querySelector(".katex-display > .katex")!).overflowX).toBe("auto");
+      expect(getComputedStyle(container.querySelector(".katex-tag")!).position).toBe("static");
+      expect(container.querySelector(".wiki-math-scroll")).toBeNull();
+    });
+
+    it("作者栏里整串的邮箱能折行", () => {
+      const { container } = render(<WikiArticleMeta authorName="{zhang,li,wang}@example.com" />);
+      expect(getComputedStyle(container.firstElementChild!).getPropertyValue("overflow-wrap")).toBe("anywhere");
     });
   });
 
