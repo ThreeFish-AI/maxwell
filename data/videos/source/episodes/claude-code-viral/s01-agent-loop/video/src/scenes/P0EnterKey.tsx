@@ -1,193 +1,82 @@
-import React from 'react';
-import {AbsoluteFill, Sequence, useCurrentFrame} from 'remotion';
-import {toShot, useAnchors} from '../components/anchors';
-import type {Anchors} from '../components/anchors';
-import {along, alpha, CmdCard, e, FILES, Figure, lerp, OPEN, Opening, PROMPT, Tag} from '../components/stage';
-import {ChapterRule} from '../components/ChapterRule';
-import {SubtitleRule} from '../components/SubtitleRule';
-import {theme} from '../design/theme';
-import {useL} from '../i18n';
-import {DUR, useDim, useDraw, useEnter, useImpulse, useProgress, usePushIn, useReveal, useStagger} from '../motion';
-import {beatWindow} from '../timing';
-import type {SceneRange} from '../types';
+import {add3, blink, Bubble, cam, Chat, Cord, glide, Laptop, mix, mix3, out, pointer, press, proj, put, soft, spaced, stage, travel, typed, unproj} from '../look';
+import type {Act, Build} from '../look';
+import {carry, FULL} from './carry';
+import {ASK, CALL, CHAT, CMD, OUT, PRINTED, YOU} from './common';
 
-/** 手的四个落点：命令卡的右下角、终端左下方的起点、回车键的上沿（手指从上面按，胳膊从终端和键帽之间过去，不压键帽上的字）、终端里三行结果的下方。口播里这几个动作挨得很快（复制到回车不到 1.3 秒），所以只有两段：伸向命令卡，然后从回车键到结果。 */
-const CARD_HAND = {x: OPEN.card.x + 196, y: OPEN.card.y + 44};
-const KEY_STAGE = {x: 1355, y: 723};
-const KEY_HAND = {x: 1690, y: 636};
-const RESULT_HAND = {x: 1500, y: 470};
-/** 命令卡去程和结果回程的弧线（卡片中心走的路）。 */
-const FLY_OUT = 'M372 400Q850 150 1330 268';
-const FLY_BACK = 'M1430 340Q900 720 372 520';
-
-/** P0 回车键（特写）：聊天窗口里给出一条命令，人形伸手把它搬进终端、按下回车、把结果搬回来；p0-03 金色回路从画外亮起。 */
-export const P0EnterKey: React.FC<{scene: SceneRange}> = ({scene}) => {
-  const w = (fromId: string, toId?: string) => beatWindow(scene.sentences, scene.from, fromId, toId);
-  const A = useAnchors(scene);
-  return (
-    <AbsoluteFill>
-      <ChapterRule scene={scene} />
-      <Sequence {...w('p0-01', 'p0-03')} name="0-A">
-        <Shot0A a={toShot(A, w('p0-01', 'p0-03').from)} />
-      </Sequence>
-    </AbsoluteFill>
+/** 你搬一个来回：复制、粘贴、回车、贴回去，念到哪个词做到哪一步。 */
+const once: Build = (c) => {
+  const [copy, paste, enter, back, home] = spaced(
+    [c.word('p0-01', {zh: '复制', en: 'copy'}) - (c.lang === 'en' ? 8 : 0), c.word('p0-01', {zh: '粘贴', en: 'paste'}), c.word('p0-01', {zh: '回车', en: 'press Enter'}) + 3, c.word('p0-01', {zh: '再把结果', en: 'then paste'}), c.word('p0-01', {zh: '贴回去', en: 'the output back'})],
+    [15, 13, 14, 17],
   );
+  return {...carry(c, {ask: ASK, trips: [{cmd: CMD, res: OUT, a: 10, copy, paste, enter, back, home}], come: [26, [1120, -230]], view: (t) => travel(t, 0, FULL)}), chapter: () => 1};
 };
 
-const Shot0A: React.FC<{a: Anchors}> = ({a}) => {
-  const frame = useCurrentFrame();
-  const t = useL();
-  // ── 落点 ──
-  const tPrompt = 12;
-  const tGive = a.word('p0-01', {zh: '它给命令', en: 'it hands you'});
-  const tCopy = a.word('p0-01', {zh: '你复制', en: 'you copy'});
-  const tPaste = a.word('p0-01', {zh: '粘贴', en: 'paste'});
-  const tEnter = a.word('p0-01', {zh: '回车', en: 'press Enter'});
-  const tBack = a.word('p0-01', {zh: '再把结果', en: 'then paste'});
-  const tBackEnd = a.word('p0-01', {zh: '贴回去', en: 'output back'});
-  const tAsk = a.word('p0-02', {zh: '你让它', en: 'You ask it'});
-  const tReply = a.word('p0-02', {zh: '它回你一条命令', en: 'it hands you a command'});
-  const tStop = a.word('p0-02', {zh: '然后停了', en: 'and stops'});
-  const t3 = a.at('p0-03');
-  const tLines = a.word('p0-03', {zh: '三十来行', en: 'thirty-odd lines'});
-
-  // ── 动效 ──
-  const groupIn = useEnter('rise', {dur: DUR.f5, dist: 44});
-  const typed = useReveal(PROMPT, {at: tPrompt, cps: 45});
-  const cardIn = useEnter('rise', {at: tGive - DUR.f6, springPreset: 'snap', dist: 46});
-  const giveGlow = useImpulse({at: tGive, dur: DUR.f6});
-  const fly = useProgress(tCopy + 4, tPaste - tCopy - 2);
-  const keyGlow = useImpulse({at: tEnter, dur: DUR.f6});
-  const files = useStagger(FILES.length, {at: tEnter + 8, dur: DUR.f3, stride: 7});
-  const back = useProgress(tBack + 6, tBackEnd - tBack - 6);
-  const askGlow = useImpulse({at: tAsk, dur: DUR.f6});
-  const replyGlow = useImpulse({at: tReply, dur: DUR.f6});
-  const zoom = usePushIn(a.at('p0-02'), {scale: 0.08, dur: 36});
-  const dimSide = useDim({at: a.at('p0-02'), to: 0.26, dur: DUR.f6});
-  const ring = useDraw(t3, 54);
-  const keyGlow3 = useImpulse({at: t3, dur: DUR.f6});
-  const tagIn = useEnter('pop', {at: tLines, springPreset: 'snap'});
-  const stopIn = useEnter('fade', {at: tStop, dur: DUR.f4});
-
-  // ── 派生 ──
-  const fp = along(FLY_OUT, fly);
-  const bp = along(FLY_BACK, back);
-  const press = e(frame, tEnter, 4) * (1 - e(frame, tEnter + 7, 9));
-  const blink = (from: number) => frame >= tStop || Math.floor(Math.max(0, frame - from) / 15) % 2 === 0;
-  const dots = frame >= tPrompt + 46 && frame < tGive - DUR.f6;
-  const t2 = a.at('p0-02');
-  // 手只在这三下露出来：伸向命令卡、按回车、去接结果。命令卡和结果在路上飞的时候手是收着的，
-  // 胳膊不过聊天窗口和终端；两下之间手在看不见的时候挪到下一个起点
-  const hold = (from: number, to: number) => e(frame, from, 8) * (1 - e(frame, to, 8));
-  const arm = Math.max(hold(tCopy - 34, tCopy + 3), hold(tPaste - 6, tBack + 9)) * (1 - e(frame, t2, DUR.f5));
-  const cardAway = frame >= tCopy + 4 && frame < tPaste + 2;
-  const hand = (f: number) => {
-    let p: {x: number; y: number} = OPEN.fig;
-    p = lerp(p, CARD_HAND, e(f, tCopy - 34, 22));
-    p = lerp(p, KEY_STAGE, e(f, tCopy + 10, 2));
-    p = lerp(p, KEY_HAND, e(f, tPaste - 5, 10));
-    p = lerp(p, RESULT_HAND, e(f, tEnter + 8, Math.max(1, tBack - tEnter - 8)));
-    return p;
+/** 推近聊天窗口：你问一句，它回一条命令，光标停在那。 */
+const stuck: Build = (c) => {
+  const A = c.at('p0-02');
+  const [ask, ans, stop] = [c.word('p0-02', {zh: '列出目录', en: 'list the Python'}), c.word('p0-02', {zh: '它回你', en: 'it hands you'}), c.word('p0-02', {zh: '然后停', en: 'and stops'})];
+  const scene = stage();
+  const panel = new Chat(c.t(CHAT));
+  put(panel.g, [-12.8, 0, 1.4]);
+  const [U, C] = [new Bubble(ASK), new Bubble(CALL)];
+  const [sU, sC] = panel.slots([U, C]);
+  const me = pointer(c.t(YOU));
+  scene.add(panel.g, U.g, C.g, me);
+  const eye = cam({p: [-12.8, 8.4, 1.9], k: 48, uv: [960, 500]});
+  const grab = [C.w / 2 - 1 + 1.9, -0.35 - 1.5, 0] as const;
+  return {
+    scene,
+    chapter: () => 1,
+    shape: (f) => C.type(typed(f, CMD.length, ans + 6, 26), f < ans + 34 || blink(f - Math.round(ans))),
+    pose: (t) => {
+      const v = travel(t, A, eye, [], 0.0002);
+      [[U, sU, ask - 4], [C, sC, ans - 2]].forEach((x) => {
+        const [b, s, a] = x as [Bubble, typeof sU, number];
+        const u = out(t, a, 14);
+        b.g.visible = t >= a;
+        put(b.g, mix3(add3(s, 0, -0.5, 3.4), s, u)).scale.setScalar(mix(0.72, 1, u));
+      });
+      const tip = glide(t, [[stop + 4, [2080, 560]], [stop + 40, proj(v, add3(sC, ...grab))]]);
+      me.visible = t > stop + 4;
+      put(me, unproj(v, tip, 8)).scale.setScalar(0.8);
+      return v;
+    },
   };
+};
 
-  return (
-    <AbsoluteFill style={{transform: zoom, transformOrigin: '460px 430px'}}>
-      <SubtitleRule />
-      <div style={{position: 'absolute', inset: 0, ...groupIn}}>
-        <Opening
-          prompt={typed}
-          bubbleGlow={askGlow}
-          assistantOpacity={e(frame, tGive - DUR.f6, DUR.f4)}
-          cardOpacity={cardAway ? 0.35 : 1}
-          cardGlow={Math.max(giveGlow, replyGlow)}
-          caret={blink(tGive + 10)}
-          cardIn={cardIn}
-          termOpacity={dimSide * e(frame, 4, DUR.f3)}
-          termLine0={e(frame, tPaste + 2, DUR.f2)}
-          files={files}
-          termCaret={blink(tEnter + 40)}
-          resultOpacity={e(frame, tBackEnd + 2, DUR.f3)}
-          keyOpacity={e(frame, 8, DUR.f3)}
-          keyPress={press}
-          keyGlow={Math.max(keyGlow, keyGlow3)}
-          ringOpacity={e(frame, t3, DUR.f2)}
-          ringDraw={ring}
-          tagOpacity={tagIn.opacity}
-        />
-        {/* 模型「正在输入」的三点：命令到之前一直跳，开场头一秒就有动的东西 */}
-        {dots ? (
-          <div style={{position: 'absolute', left: 158, top: 384, display: 'flex', gap: 10}}>
-            {[0, 1, 2].map((i) => (
-              <span
-                key={i}
-                style={{
-                  width: 14,
-                  height: 14,
-                  borderRadius: '50%',
-                  background: theme.model,
-                  opacity: Math.floor(frame / 6) % 3 === i ? 1 : 0.25,
-                }}
-              />
-            ))}
-          </div>
-        ) : null}
-        {/* 「然后停了」：光标定住，旁边落一枚 stopped */}
-        <div style={{position: 'absolute', left: 640, top: 384, ...stopIn}}>
-          <Tag x={0} y={0} color={theme.dim} size={22}>
-            stopped
-          </Tag>
-        </div>
-        {/* 命令卡的去程 */}
-        {fly > 0 && fly < 1 ? (
-          <div
-            style={{
-              position: 'absolute',
-              left: fp.x,
-              top: fp.y,
-              transform: `translate(-50%, -50%) scale(${1 - fly * 0.2})`,
-              opacity: Math.min(1, fly * 12, (1 - fly) * 12),
-            }}
-          >
-            <CmdCard x={0} y={0} prompt={false} />
-          </div>
-        ) : null}
-        {/* 三行结果的回程 */}
-        {back > 0 && back < 1 ? (
-          <div
-            style={{
-              position: 'absolute',
-              left: bp.x,
-              top: bp.y,
-              transform: 'translate(-50%, -50%)',
-              opacity: Math.min(1, back * 12, (1 - back) * 12),
-              background: theme.panel,
-              border: `2px solid ${theme.result}`,
-              borderRadius: 12,
-              padding: '8px 16px',
-              fontFamily: theme.mono,
-              fontSize: 22,
-              lineHeight: 1.4,
-              color: theme.result,
-            }}
-          >
-            {FILES.map((f) => (
-              <div key={f}>{f}</div>
-            ))}
-          </div>
-        ) : null}
-      </div>
-      {/* 人形：站在两扇窗口中间，手跟着命令走 */}
-      <div style={{position: 'absolute', inset: 0, opacity: dimSide}}>
-        <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{position: 'absolute', left: 0, top: 0, overflow: 'visible'}}>
-          <Figure x={OPEN.fig.x} y={OPEN.fig.y} hand={hand(frame)} arm={arm} />
-        </svg>
-        {/* 「你」的名牌：结果贴回窗口以后才出 */}
-        <div style={{position: 'absolute', left: OPEN.fig.x, top: 588, opacity: e(frame, tBackEnd + 10, 10)}}>
-          <Tag x={0} y={0} anchor="center" sans color={alpha(theme.text, 0.9)} size={30}>
-            {t({zh: '你', en: 'you'})}
-          </Tag>
-        </div>
-      </div>
-    </AbsoluteFill>
-  );
+/** 回车键自己按了下去；镜头让开，键后面连着一根线，线皮上印的是代码。 */
+const self: Build = (c) => {
+  const A = c.at('p0-03');
+  const [hit, show] = [c.word('p0-03', {zh: '回车', en: 'Enter'}) + 2, c.word('p0-03', {zh: '是它外面', en: 'is thirty-odd'})];
+  const scene = stage();
+  const lap = new Laptop(1.08);
+  put(lap.g, [15.5, 0, 1.6]);
+  const cord = new Cord(0.52, PRINTED, [false, true]);
+  cord.shape([[-15, 0.52, 7.4], [-8, 0.52, 6], [-2.6, 0.52, 8], [2.6, 0.52, 7], [5.2, 0.66, 4.6], [6, 0.72, 3.5], [7.25, 0.72, 3.3]]);
+  scene.add(lap.g, cord.g);
+  const near = cam({p: lap.enter(), k: 210, uv: [1250, 334], e: 0.8, d: 62, ap: 0.42});
+  const wide = cam({p: [8, 0, 5], k: 49, uv: [960, 806], e: 0.5, d: 80});
+  return {
+    scene,
+    shape: (f) => {
+      const n = f < hit + 3 ? 0 : 1 + Math.min(2, Math.floor((f - hit - 3) / 5));
+      lap.show([`$ ${CMD}`, ...OUT.lines!.slice(0, n)], !n && blink(f) ? [2 + CMD.length, 0] : undefined);
+    },
+    pose: (t) => {
+      lap.press(press(t, hit));
+      cord.flow(t * 0.11, 1);
+      return travel(t, A, near, [[show - 8, show + 62, wide]], 0.0003);
+    },
+  };
+};
+
+/** 0-A：口播 p0-01 到 p0-03。 */
+export const P0EnterKey: Act = ({w, at}) => {
+  const [a, b] = w('p0-01', 'p0-03');
+  return [
+    [[a, at('p0-02')], once],
+    [[at('p0-02'), at('p0-03')], stuck],
+    [[at('p0-03'), b], self],
+  ];
 };

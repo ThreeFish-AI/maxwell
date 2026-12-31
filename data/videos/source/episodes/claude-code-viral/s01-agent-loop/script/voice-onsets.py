@@ -1,6 +1,6 @@
 """量配音落点，生成 video/src/design/voice.ts：每句的 [起句静音秒, 发声秒]。
 
-场景里的词级落点（useAnchors 的 land 和 word）查的是这份表。换配音（pipeline.py tts）之后跑一次，
+场景里的词级落点（look/clock.ts 的 word）查的是这份表。换配音（pipeline.py tts）之后跑一次，
 用法（在工作区内，$P 是本集目录）：
 
     uv run --no-project python $P/script/voice-onsets.py
@@ -78,7 +78,7 @@ def main() -> None:
         f" * 量法：对 public/audio 里逐句 mp3 跑 ffmpeg silencedetect（{NOISE_DB}dB，静音段 ≥{int(MIN_SILENCE_SEC * 1000)}ms），",
         " * 起句静音 = 片头第一段静音，发声秒 = 片长 − 起句静音 − 片尾静音。",
         f" * {dt.date.today().isoformat()} 量的两版：zh {stat(zh)}；en {stat(en)}。",
-        " * 按片长比例估的话，句末的词会落晚 0.6 到 0.9 秒（差在片尾静音），所以词级落点一律走 useAnchors 的 land。",
+        " * 按片长比例估的话，句末的词会落晚 0.6 到 0.9 秒（差在片尾静音），所以词级落点一律走 look/clock.ts 的 word。",
         " * 换配音后重量一次（命令见集内 README 的「词级落点」）。",
         " */",
         "export const VOICE: Record<'zh' | 'en', Record<string, [number, number]>> = {",

@@ -1,0 +1,29 @@
+{
+  "look": "claude-code-viral",
+  "pinned": null,
+  "files": {
+    "script/voice-onsets.py": "183b8ad769930024",
+    "video/package.json": "d3b7a943da5a687b",
+    "video/pnpm-lock.yaml": "f1846c99f0d9d2cd",
+    "video/remotion.config.ts": "cca0a9df43d4abf8",
+    "video/scripts/look-probe.mjs": "791770691841ebba",
+    "video/src/Main.tsx": "c1bd553c84ffee80",
+    "video/src/look/Film.tsx": "2ecb723020521dd3",
+    "video/src/look/assets.d.ts": "fe369d99b931b068",
+    "video/src/look/camera.ts": "db9ac7d2e545132e",
+    "video/src/look/cast.ts": "8e617f31174ff955",
+    "video/src/look/claude-mark.svg": "7e78883e38ac9a21",
+    "video/src/look/clock.ts": "ef2a944e8d311f69",
+    "video/src/look/fonts.ts": "20b4911adecb2193",
+    "video/src/look/index.ts": "ba6f3c90d74b80df",
+    "video/src/look/kit.ts": "ea1e0ce4be3db513",
+    "video/src/look/look.json": "ff34193896aa47fc",
+    "video/src/look/move.ts": "d7f9069859ee164a",
+    "video/src/look/overlay.tsx": "d4ef050dd3f30a7d",
+    "video/src/look/probe.ts": "5cd038a7c16288b9",
+    "video/src/look/props.ts": "711cecdb3a144f02",
+    "video/src/look/studio.ts": "25cab293e2eca358",
+    "video/src/look/subtitle.ts": "bf0ad9fcd06f22da",
+    "video/src/look/tokens.ts": "c529204a193eabcc"
+  }
+}

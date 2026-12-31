@@ -1,535 +1,237 @@
-import React from 'react';
-import {AbsoluteFill, Sequence, useCurrentFrame} from 'remotion';
-import {toShot, useAnchors} from '../components/anchors';
-import type {Anchors} from '../components/anchors';
-import {
-  along,
-  AnswerCard,
-  Arrow,
-  Canvas,
-  CARD1,
-  CARD1_C,
-  CMD,
-  CodePanel,
-  Conv,
-  Diamond,
-  diaDown,
-  diaRight,
-  diaTop,
-  Dot,
-  dotOn,
-  e,
-  Edge,
-  EDGE,
-  Exec,
-  Exit,
-  FILES,
-  HANDOFF,
-  layer,
-  LOOP,
-  lx,
-  MSG,
-  Model,
-  Node,
-  Packet,
-  Plaque,
-  rrect,
-  SIG,
-  Signals,
-  Tag,
-  Win,
-  type Box,
-  type Msg,
-} from '../components/stage';
-import {ChapterRule} from '../components/ChapterRule';
-import {SubtitleRule} from '../components/SubtitleRule';
-import {theme} from '../design/theme';
-import {L, useL} from '../i18n';
-import {
-  DUR,
-  useBreathe,
-  useDim,
-  useDraw,
-  useEnter,
-  useFlowDash,
-  useImpulse,
-  useProgress,
-  usePushIn,
-  useSpring,
-  useStagger,
-} from '../motion';
-import {beatWindow} from '../timing';
-import type {SceneRange} from '../types';
+import {above, add3, bar, Bubble, Cord, paper, plug, put, socket, soft, stage, tag, text, travel} from '../look';
+import type {Act, Build, Clock, Msg, P3, Pair} from '../look';
+import {ASK, CALL, DONE, HAS, NONE, OUT} from './common';
+import {agent, EYE, mate, nods, ring} from './ring';
+import type {Plan, Say} from './ring';
 
-/** 循环括号、模型括号和代码卡的位置（只在 P2 用）。 */
-const LOOP_BR = {x: 290, y: 700, w: 900, h: 190};
-const MODEL_BR = {x: 740, y: 180, w: 440, h: 250};
-const CODE_BOX: Box = {x: 1250, y: 170, w: 630, h: 368};
-/** 教学循环的节选：每一行都是归档源码 code.py L85 起的原行（整体左移 4 格），省略处用「…」占位。 */
-const CODE = [
-  'while True:',
-  '    response = client.messages.create(',
-  '        …',
-  '    )',
-  '    …',
-  '    if response.stop_reason != "tool_use":',
-  '        return',
-  '    …',
+const TOOL: Pair = {zh: '工具调用', en: 'Tool call'};
+const done = (c: Clock): Msg => ({from: 'claude', lines: [c.t(DONE)], code: false});
+/** 插头上方立小牌子的地方。 */
+const LEFT: P3 = [-2.6, 3.7, 6.3];
+const under = (b: Bubble) => (at: P3[], i: number): P3 => add3(at[i] ?? [0, 0, 0], -b.w / 2 + 0.15, -b.h / 2 - 2.05, 0.1);
+
+/** 1-C 到 2-D 前半：插头一咬合，命令自己过去、结果自己回来，接成一圈，这就是 Agent；再清空窗口，从你的第一句话讲起。 */
+export const first: Build = (c) => {
+  const [A, B, C, D, E, F, G, H, J, K] = ['p1-09', 'p1-10', 'p2-01', 'p2-03', 'p2-04', 'p2-05', 'p2-07', 'p2-08', 'p2-10', 'p2-12'].map(c.at);
+  const said = c.word('p2-04', {zh: '你和模型', en: 'you and the model'});
+  const only = c.word('p1-09', {zh: '只会输出', en: 'only outputs'});
+  const hit = c.word('p1-10', {zh: '程序', en: 'program'});
+  const name = c.word('p2-01', {zh: 'Agent', en: 'agent'});
+  const [loop, two] = [c.word('p2-02', {zh: '一个循环', en: 'one loop'}), c.word('p2-02', {zh: '两个信号', en: 'two signals'})];
+  const drop = Math.max(c.word('p2-03', {zh: '进了对话', en: 'goes into'}), D + 54);
+  const ask = c.word('p2-05', {zh: '带着', en: 'takes'});
+  const [call, please] = [c.word('p2-06', {zh: '工具调用', en: 'a tool call'}), c.word('p2-06', {zh: '请帮我', en: 'please run'})];
+  const [sees, runs, back] = [c.word('p2-07', {zh: '看到调用', en: 'sees a call'}), c.word('p2-07', {zh: '就替模型', en: 'it runs'}), c.word('p2-07', {zh: '再把结果', en: 'puts the result'})];
+  const again = c.word('p2-08', {zh: '带着', en: 'asks again'});
+  const [reply, none, exit] = [c.word('p2-09', {zh: '回答里', en: 'the reply'}), c.word('p2-09', {zh: '没有调用', en: 'no call'}), c.word('p2-09', {zh: '退出', en: 'exits'})];
+  const [yes, no] = [c.word('p2-10', {zh: '有调用', en: 'A call'}), c.word('p2-10', {zh: '没调用', en: 'No call'})];
+  const both = c.word('p2-11', {zh: '两个信号', en: 'two signals'});
+  const [cmd, see, judge] = [c.word('p2-12', {zh: '跑命令', en: 'running commands'}), c.word('p2-12', {zh: '看结果', en: 'watching results'}), c.word('p2-12', {zh: '判断', en: 'Deciding'})];
+  const wipe = D - 14;
+  const [Q, C2] = [new Bubble(ASK), new Bubble(CALL)];
+  const says: Plan['talk'] = [
+    {from: 0, says: [{b: new Bubble(ASK), how: 'here', a: 0}, {b: new Bubble(CALL), how: 'mouth', a: only - 6}, {b: new Bubble(OUT), how: 'screen', a: hit + 50}]},
+    {from: wipe, says: [{b: Q, how: 'hand', a: drop}, {b: C2, how: 'mouth', a: call - 34}, {b: new Bubble(OUT), how: 'screen', a: back - 8}, {b: new Bubble(done(c)), how: 'mouth', a: reply - 10}]},
+  ];
+  /** 整圈亮着的几段：接成环以后、说「有调用就转」的时候。 */
+  const spin = (t: number, a: number, b: number) => soft(t, a, 14) * (1 - soft(t, b, 14));
+  return ring(c, {
+    talk: says,
+    view: (t) =>
+      travel(
+        t,
+        A,
+        EYE.pair,
+        [
+          [B - 8, hit - 4, EYE.join],
+          [hit + 12, hit + 74, EYE.wide],
+          [C - 22, C + 30, EYE.rise],
+          [D - 26, D + 20, EYE.chat],
+          [E - 30, E + 16, EYE.talk], // 赶在这句字幕出来之前推完，不然线从字幕上压过去
+          [F - 16, F + 30, EYE.pair],
+          [please - 20, please + 30, EYE.near],
+          [G - 20, G + 26, EYE.wide],
+          [H - 10, H + 36, EYE.near],
+          [J - 24, J + 18, EYE.plug],
+          [K - 16, K + 30, EYE.desk],
+          [judge - 28, judge + 14, EYE.tile],
+        ],
+        0.00014,
+      ),
+    joint: (t) => mate(t, hit),
+    grown: (t) => [soft(t, hit + 30, 22), soft(t, hit + 70, 24)],
+    live: (t) => spin(t, hit + 82, wipe) + spin(t, yes - 6, no - 6) + spin(t, cmd - 8, judge - 6),
+    runs: [{type: hit + 29, hit: hit + 34, files: hit + 38}, {type: runs + 4, hit: runs + 24, files: runs + 28}, {type: cmd - 14, hit: cmd + 6, files: see - 2}],
+    go: [
+      ['out', hit + 3, 14, 200], ['run', hit + 17, 12, 200], ['back', hit + 30, 30, 200], ['ask', hit + 70, 30, 200],
+      ['out', loop - 4, 16], ['run', loop + 10, 16], ['back', loop + 24, 16], ['ask', loop + 38, 18],
+      ['ask', ask - 6, 40],
+      ['out', sees - 14, 18], ['run', runs - 6, 16], ['back', back - 6, 30],
+      ['ask', again - 4, 36],
+      ['out', none - 12, 20],
+    ],
+    halt: exit,
+    bump: [[Q, said]],
+    nod: (t) => nods(t, only - 6, ask + 32, call - 36, again + 30, reply - 12, judge + 2),
+    tags: [
+      {o: tag(c.t(HAS), 1.3), p: [-7.2, 3.9, 6.3], a: two - 4, b: wipe - 6},
+      {o: tag(c.t(NONE), 1.3), p: [1.6, 3.9, 6.3], a: two + 10, b: wipe - 3},
+      {o: tag(c.t(TOOL)), p: (at) => under(C2)(at, 1), a: call, b: G - 10},
+      {o: tag(c.t(HAS), 1.2), p: LEFT, a: sees + 2, b: back - 4},
+      {o: tag(c.t(NONE), 1.2), p: LEFT, a: none + 6, b: J - 14},
+      {o: tag(c.t(HAS), 1.2), p: [-6.6, 3.7, 6.3], a: yes, b: K - 12},
+      {o: tag(c.t(NONE), 1.2), p: [1.2, 3.7, 6.3], a: no, b: K - 9},
+    ],
+    chapter: (t) => soft(t, hit + 60, 12) * (1 - soft(t, D - 26, 12)),
+    named: (t) => {
+      const wide = soft(t, hit + 66, 12) * (1 - soft(t, D - 28, 12)) + soft(t, G + 14, 12) * (1 - soft(t, H - 12, 10));
+      return {model: wide, program: wide + soft(t, B + 18, 12) * (1 - soft(t, hit + 6, 10)), computer: wide};
+    },
+    card: (t) => agent(t, name, loop - 14),
+  });
+};
+/** 图纸上的循环：agent_loop 的原句，省掉的地方写省略号，右边是一句人话。 */
+const LOOP: [code: string, say?: Pair][] = [
+  ['while True:', {zh: '一直转', en: 'keep going'}],
+  ['    response = client.messages.create('],
+  ['    …'],
+  ['    if not tool_calls:', {zh: '没有调用', en: 'no call'}],
+  ['        return', {zh: '就停', en: 'then stop'}],
+  ['    …'],
+  ['        output = run_bash(block.input["command"])', {zh: '替它执行', en: 'run it'}],
+  ['    …'],
+  ['    messages.append({"role": "user", "content": results})', {zh: '塞回对话', en: 'put it back'}],
 ];
-
-/** P2 循环与信号：环展开成回路图（全景），下钻到对话（近景），回全景把图搭完并走一遍，菱形近景讲两个信号，再全景走两轮，最后推到菱形上。 */
-export const P2LoopSignals: React.FC<{scene: SceneRange}> = ({scene}) => {
-  const w = (fromId: string, toId?: string) => beatWindow(scene.sentences, scene.from, fromId, toId);
-  const A = useAnchors(scene);
-  return (
-    <AbsoluteFill>
-      <SubtitleRule />
-      <ChapterRule scene={scene} />
-      <Sequence {...w('p2-01', 'p2-02')} name="2-A">
-        <Shot2A a={toShot(A, w('p2-01', 'p2-02').from)} />
-      </Sequence>
-      <Sequence {...w('p2-03', 'p2-05')} name="2-B">
-        <Shot2B a={toShot(A, w('p2-03', 'p2-05').from)} />
-      </Sequence>
-      <Sequence {...w('p2-06', 'p2-09')} name="2-C">
-        <Shot2C a={toShot(A, w('p2-06', 'p2-09').from)} />
-      </Sequence>
-      <Sequence {...w('p2-10', 'p2-13')} name="2-D">
-        <Shot2D a={toShot(A, w('p2-10', 'p2-13').from)} />
-      </Sequence>
-      <Sequence {...w('p2-14', 'p2-19')} name="2-E">
-        <Shot2E a={toShot(A, w('p2-14', 'p2-19').from)} />
-      </Sequence>
-      <Sequence {...w('p2-20', 'p2-23')} name="2-F">
-        <Shot2F a={toShot(A, w('p2-20', 'p2-23').from)} />
-      </Sequence>
-    </AbsoluteFill>
-  );
+/** 圆角方框上的一圈点，从下边中间往右走；两头各留 gap 长给插头插座。 */
+const frame = (w: number, h: number, r: number, y: number, gap: number, n = 90): P3[] => {
+  const [a, b, q] = [w / 2, h / 2, (Math.PI / 2) * r];
+  const arc = (x: number, z: number, from: number) => (d: number): [number, number] => [x + r * Math.cos(from - d / r), z + r * Math.sin(from - d / r)];
+  const seg: [number, (d: number) => [number, number]][] = [
+    [a - r, (d) => [d, b]],
+    [q, arc(a - r, b - r, Math.PI / 2)],
+    [h - 2 * r, (d) => [a, b - r - d]],
+    [q, arc(a - r, r - b, 0)],
+    [w - 2 * r, (d) => [a - r - d, -b]],
+    [q, arc(r - a, r - b, -Math.PI / 2)],
+    [h - 2 * r, (d) => [-a, r - b + d]],
+    [q, arc(r - a, b - r, Math.PI)],
+    [a - r, (d) => [r - a + d, b]],
+  ];
+  const all = seg.reduce((s, x) => s + x[0], 0);
+  return Array.from({length: n + 1}, (_, i) => {
+    let d = gap + ((all - gap * 2) * i) / n;
+    const at = seg.find(([l]) => d <= l + 1e-6 || ((d -= l), false)) ?? seg[seg.length - 1];
+    const [x, z] = at[1](d);
+    return [x, y, z];
+  });
 };
-
-const Shot2A: React.FC<{a: Anchors}> = ({a}) => {
-  const tAgent = a.word('p2-01', {zh: '这就是', en: 'That is what'});
-  const tLoop = a.word('p2-02', {zh: '一个循环', en: 'one loop'});
-  const tSig = a.word('p2-02', {zh: '加两个信号', en: 'plus two signals'});
-  const tTwo = a.word('p2-02', {zh: '两个信号', en: 'two signals'});
-
-  // 环从 P1 的位置展开成回路图的外框，模型框滑到顶上，终端退场
-  const morph = useProgress(0, 34, 'decelerate');
-  const termOut = useProgress(0, 18);
-  const convIn = useEnter('rise', {at: 14, springPreset: 'settle', dist: 40});
-  const line = useDraw(26, DUR.f5);
-  const agentTag = useEnter('pop', {at: tAgent, springPreset: 'snap'});
-  const loopGlow = useImpulse({at: tLoop, dur: DUR.f6});
-  const sigIn = useStagger(2, {at: tSig - 10, dur: DUR.f4, stride: 8});
-  const sigFall = useEnter('fall', {at: tSig - 10, springPreset: 'settle', dist: 60});
-  const sigFall2 = useEnter('fall', {at: tSig - 2, springPreset: 'settle', dist: 60});
-  const sigGlow = useImpulse({at: tTwo, dur: DUR.f6});
-  const whileIn = useEnter('fade', {at: tSig, dur: DUR.f4});
-
-  const ring = {
-    x: lx(HANDOFF.ring.x, LOOP.frame.x, morph),
-    y: lx(HANDOFF.ring.y, LOOP.frame.y, morph),
-    w: lx(HANDOFF.ring.w, LOOP.frame.w, morph),
-    h: lx(HANDOFF.ring.h, LOOP.frame.h, morph),
+/** 2-D 后半：那三十来行写的就是这个循环。一张图纸，线绕着它走一圈。 */
+const drawing: Build = (c) => {
+  const A = c.at('p2-13');
+  const scene = stage();
+  const [W, H] = [36.4, 15.4];
+  const page = paper(W, H, (q) => {
+    for (let x = 1; x < W; x++) {
+      bar(q, x - 0.012, 0, 0.024, H, 'grid');
+    }
+    for (let y = 1; y < H; y++) {
+      bar(q, 0, y - 0.012, W, 0.024, 'grid');
+    }
+    LOOP.forEach(([code, say], i) => {
+      const y = 1.95 + i * 1.48;
+      if (!i) {
+        bar(q, 1.15, y - 0.86, 5.95, 1.2, 'mark');
+      }
+      text(q, code, 1.4, y, 0.83, {font: 'code', color: code.trim() === '…' ? 'soft' : 'ink'});
+      if (say) {
+        text(q, c.t(say), W - 1.3, y, 1.02, {align: 'right'});
+      }
+    });
+  });
+  const h = 20.6;
+  const cord = new Cord(0.5, '', [false, false], 1.25, 900);
+  cord.shape([[3.7, 1.2, h / 2], [4.4, 1.05, h / 2], ...frame(42.4, h, 4.2, 0.55, 5.2), [-4.4, 1.05, h / 2], [-3.7, 1.2, h / 2]]);
+  scene.add(page, put(plug(0.84), [-0.04, 1.2, h / 2]), put(socket(0.84), [0, 1.2, h / 2]), cord.g);
+  return {
+    scene,
+    reach: 34,
+    pose: (t) => {
+      cord.flow(t * 0.2, 1);
+      return travel(t, A, above({p: [0, 0, 0], k: 35.4, uv: [960, 446]}), [], 0.0002);
+    },
   };
-  const mb = {
-    x: lx(HANDOFF.model.x, LOOP.model.x, morph),
-    y: lx(HANDOFF.model.y, LOOP.model.y, morph),
-    w: lx(HANDOFF.model.w, LOOP.model.w, morph),
-    h: lx(HANDOFF.model.h, LOOP.model.h, morph),
-  };
-  return (
-    <AbsoluteFill>
-      <div style={layer({opacity: 1 - termOut})}>
-        <Win b={HANDOFF.term} title="terminal" fontSize={26}>
-          <div>
-            <span style={{color: theme.result}}>$ </span>
-            {CMD}
-          </div>
-          {FILES.map((f) => (
-            <div key={f}>{f}</div>
-          ))}
-        </Win>
-      </div>
-      <Canvas>
-        <Edge d={rrect(ring, 80)} glow={loopGlow} width={8} />
-        <Edge d={EDGE.convModel} draw={line} />
-        <Arrow x={776} y={315} rot={0} opacity={line.strokeDashoffset < 0.05 ? 1 : 0} />
-      </Canvas>
-      <div style={{position: 'absolute', left: mb.x, top: mb.y, width: mb.w, height: mb.h}}>
-        <Node b={{x: 0, y: 0, w: mb.w, h: mb.h}} accent={theme.model} tag="LLM">
-          <L zh="模型" en="Model" />
-        </Node>
-      </div>
-      <Conv rows={[]} label={1} enter={convIn} />
-      <div style={layer(agentTag)}>
-        <Tag x={1180} y={176} anchor="right" framed color={theme.loop} sans size={30}>
-          Agent
-        </Tag>
-      </div>
-      <div style={layer(whileIn)}>
-        <Tag x={1166} y={858} anchor="right" size={24}>
-          while True
-        </Tag>
-      </div>
-      <Signals
-        styles={[
-          {opacity: sigIn[0], transform: sigFall.transform},
-          {opacity: sigIn[1], transform: sigFall2.transform},
-        ]}
-        glows={[sigGlow * 0.5, sigGlow]}
-      />
-    </AbsoluteFill>
-  );
 };
 
-const Shot2B: React.FC<{a: Anchors}> = ({a}) => {
-  const tIn = a.word('p2-03', {zh: '进了对话', en: 'goes into the conversation'});
-  const tAll = a.word('p2-04', {zh: '全部内容', en: 'everything'});
-  const tTake = a.word('p2-05', {zh: '带着这段对话', en: 'takes that conversation'});
-  const tAsk = a.word('p2-05', {zh: '去问模型', en: 'to the model'});
-
-  const rowIn = useEnter('fall', {at: tIn - 16, springPreset: 'settle', dist: 90});
-  const row2 = useEnter('fade', {at: tAll - 10, dur: DUR.f5});
-  const convGlow = useImpulse({at: tTake, dur: DUR.f6});
-  const go = useProgress(tAsk - 24, 44, 'decelerate');
-  const dp = along(EDGE.convModel, go);
-  return (
-    <AbsoluteFill>
-      {/* 下钻到对话：把回路图左上角放大 1.6 倍挪到画面中间 */}
-      <div style={{position: 'absolute', inset: 0, transform: 'translate(120px, -110px) scale(1.6)', transformOrigin: '0 0'}}>
-        <Model />
-        <Canvas>
-          <Edge d={EDGE.convModel} />
-          <Arrow x={776} y={315} rot={0} />
-        </Canvas>
-        <Conv rows={[MSG.user, MSG.cmd]} ops={[1, row2.opacity]} glow={convGlow} rowEnter={[{index: 0, style: rowIn}]} />
-        {go > 0 && go < 1 ? <Dot x={dp.x} y={dp.y} /> : null}
-      </div>
-    </AbsoluteFill>
-  );
+/** 2-E、2-F：拿一句话走两轮。第一轮有调用，接着转；第二轮只有文字，停。 */
+const second: Build = (c) => {
+  const [A, F, G, H, I] = ['p2-14', 'p2-20', 'p2-21', 'p2-22', 'p2-23'].map(c.at);
+  const [drop, ask] = [c.word('p2-15', {zh: '进了对话', en: 'goes into'}), c.word('p2-15', {zh: '带着它', en: 'takes it'})];
+  const [call, cmd] = [c.word('p2-16', {zh: '工具调用', en: 'a tool call'}), c.word('p2-16', {zh: '找文件', en: 'file-finding'})];
+  const [sig, has, on] = [c.word('p2-17', {zh: '查信号', en: 'checks the signal'}), c.word('p2-17', {zh: '有调用', en: 'there is a call'}), c.word('p2-17', {zh: '接着转', en: 'goes on'})];
+  const [run, find] = [c.word('p2-18', {zh: '执行', en: 'command'}), c.word('p2-18', {zh: '三个文件', en: 'three files'})];
+  const [back, again] = [c.word('p2-19', {zh: '塞回对话', en: 'back into'}), c.word('p2-19', {zh: '再问一遍', en: 'asks again'})];
+  const only = c.word('p2-20', {zh: '只有文字', en: 'plain text'});
+  const [look, none, exit] = [c.word('p2-21', {zh: '查信号', en: 'checks the signal'}), c.word('p2-21', {zh: '没有调用', en: 'no call'}), c.word('p2-21', {zh: '退出', en: 'exits'})];
+  const [one, loop] = [c.word('p2-22', {zh: '一句话', en: 'just one'}), c.word('p2-22', {zh: '来回都是', en: 'the loop runs'})];
+  const how = c.word('p2-23', {zh: '怎么看出', en: 'tell whether'});
+  const [U, C, R] = [new Bubble(ASK), new Bubble(CALL), new Bubble(OUT)];
+  const says: Say[] = [{b: U, how: 'hand', a: drop - 2}, {b: C, how: 'mouth', a: call - 36}, {b: R, how: 'screen', a: back - 34}, {b: new Bubble(done(c)), how: 'mouth', a: only - 26}];
+  return ring(c, {
+    talk: [{from: 0, says}],
+    view: (t) =>
+      travel(
+        t,
+        A,
+        EYE.rise,
+        [
+          [A + 4, A + 50, EYE.chat],
+          [ask - 18, ask + 32, EYE.pair],
+          [cmd - 26, cmd + 24, EYE.near],
+          [sig - 26, sig + 18, EYE.plug],
+          [on - 2, on + 50, EYE.desk],
+          [back - 38, back + 18, EYE.wide],
+          [F - 10, F + 36, EYE.pair],
+          [G - 22, G + 20, EYE.plug],
+          [H - 14, H + 36, EYE.wide],
+          [I - 14, I + 32, EYE.plug],
+        ],
+        0.00014,
+      ),
+    runs: [{type: c.at('p2-18') + 6, hit: run + 2, files: find - 14}],
+    live: (t) => 1 - soft(t, A + 6, 14) + soft(t, loop - 10, 14) * (1 - soft(t, I - 6, 14)),
+    go: [
+      ['ask', ask - 6, 40], ['out', sig - 2, has - sig + 1], ['run', on - 1, 32], ['back', back - 30, 28], ['ask', again - 2, 32],
+      ['out', look - 2, none - look + 1],
+      ['out', loop - 6, 14], ['run', loop + 8, 14], ['back', loop + 22, 14], ['ask', loop + 36, 16],
+      ['out', how - 22, 20],
+    ],
+    halt: exit,
+    back: one - 22,
+    bump: [[U, one + 2], [C, loop + 4], [R, loop + 18]],
+    nod: (t) => nods(t, ask + 30, call - 38, again + 28, only - 28, loop + 50),
+    tags: [
+      {o: tag(c.t(TOOL)), p: (at) => under(C)(at, 1), a: call, b: sig - 8},
+      {o: tag(c.t(HAS), 1.2), p: LEFT, a: has, b: on + 26},
+      {o: tag(c.t(NONE), 1.2), p: LEFT, a: none, b: H - 10},
+      {o: tag('?', 1.7), p: [-1.6, 3.7, 6.3], a: how - 2, b: Infinity},
+    ],
+    chapter: (t) => soft(t, back + 14, 12) * (1 - soft(t, F - 10, 12)) + soft(t, H + 30, 12) * (1 - soft(t, I - 14, 10)),
+    named: (t) => {
+      const wide = soft(t, back + 14, 12) * (1 - soft(t, F - 12, 10)) + soft(t, H + 30, 12) * (1 - soft(t, I - 14, 10));
+      return {model: wide, program: wide, computer: wide};
+    },
+  });
 };
 
-const Shot2C: React.FC<{a: Anchors}> = ({a}) => {
-  const frame = useCurrentFrame();
-  const t = useL();
-  const tCall = a.word('p2-06', {zh: '带着工具调用', en: 'carries a tool call'});
-  const tPlease = a.word('p2-06', {zh: '请帮我运行', en: 'please run'});
-  const tSee = a.word('p2-07', {zh: '看到调用', en: 'sees a call'});
-  const tRun = a.word('p2-07', {zh: '替模型执行', en: 'runs the command'});
-  const tBack = a.word('p2-07', {zh: '塞回对话', en: 'puts the result back'});
-  const tAgain = a.word('p2-08', {zh: '再问一遍', en: 'asks again'});
-  const tNoCall = a.word('p2-09', {zh: '没有调用', en: 'no call'});
-  const tExit = a.word('p2-09', {zh: '退出', en: 'exits'});
-
-  const cardA = useEnter('rise', {at: tCall - 12, springPreset: 'settle', dist: 70});
-  const modelGlow = useImpulse({at: tCall, dur: DUR.f6});
-  const blockGlow = useImpulse({at: tPlease, dur: DUR.f6});
-  // 图接着长：菱形上面那段、菱形、往下那段、执行框、往右那段、出口
-  const grow = useStagger(6, {at: tPlease - 8, dur: DUR.f4, stride: 6});
-  const leg1 = useProgress(tSee - 14, 22, 'decelerate');
-  const yesGlow = useImpulse({at: tSee + 4, dur: DUR.f6});
-  const leg2 = useProgress(tRun - 14, 22, 'decelerate');
-  const execGlow = useImpulse({at: tRun + 6, dur: DUR.f6});
-  const files = useStagger(FILES.length, {at: tRun + 10, dur: DUR.f3, stride: 6});
-  const back = useProgress(tBack - 24, 34, 'decelerate');
-  const dash = useFlowDash({dash: 12, gap: 14, period: 36});
-  const rowIn = useEnter('slideL', {at: tBack + 8, dur: DUR.f4, dist: 40});
-  const longerGlow = useImpulse({at: tAgain, dur: DUR.f6});
-  const leg3 = useProgress(tAgain + 6, 40, 'decelerate');
-  const cardB = useEnter('rise', {at: tNoCall - 22, springPreset: 'settle', dist: 70});
-  const leg4 = useProgress(tNoCall + 6, 22, 'decelerate');
-  const noGlow = useImpulse({at: tNoCall + 16, dur: DUR.f6});
-  const leg5 = useProgress(Math.max(tExit - 20, tNoCall + 19), 24, 'decelerate');
-  const exitGlow = useImpulse({at: tExit, dur: DUR.f6});
-
-  const {p: dp, on} = dotOn([
-    [leg1, EDGE.modelDia],
-    [leg2, EDGE.diaExec],
-    [back, EDGE.execConv],
-    [leg3, EDGE.convModel],
-    [leg4, EDGE.modelDia],
-    [leg5, EDGE.diaExit],
-  ]);
-  const yes = frame >= tSee + 4;
-  const none = frame >= tNoCall + 16;
-  const diaColor = none ? theme.ok : yes ? theme.result : theme.loop;
-  const bp = along(EDGE.execConv, back);
-  return (
-    <AbsoluteFill>
-      <Canvas>
-        <Edge d={rrect(LOOP.frame, 60)} width={8} opacity={0.9} />
-        <Edge d={EDGE.convModel} />
-        <Arrow x={776} y={315} rot={0} />
-        <Edge d={EDGE.modelDia} opacity={grow[0]} />
-        <Arrow x={960} y={518} rot={90} opacity={grow[0]} />
-        <Edge d={EDGE.diaExec} opacity={grow[2]} color={yes ? theme.result : theme.loop} glow={execGlow * 0.6} />
-        <Arrow x={960} y={736} rot={90} opacity={grow[2]} color={yes ? theme.result : theme.loop} />
-        <Edge
-          d={EDGE.execConv}
-          opacity={grow[2] * 0.9}
-          color={theme.result}
-          dash="12 14"
-          dashOffset={back > 0 && back < 1 ? dash.strokeDashoffset : 0}
-          glow={back > 0 && back < 1 ? 0.5 : 0}
-        />
-        <Arrow x={330} y={514} rot={-90} opacity={grow[2]} color={theme.result} />
-        <Edge d={EDGE.diaExit} opacity={grow[4]} color={none ? theme.ok : theme.loop} glow={exitGlow * 0.6} />
-        <Arrow x={1436} y={600} rot={0} opacity={grow[4]} color={none ? theme.ok : theme.loop} />
-      </Canvas>
-      <Exec opacity={grow[3]} glow={execGlow} files={files} />
-      <Exit opacity={grow[5]} glow={exitGlow} />
-      <Conv rows={[MSG.user, MSG.cmd, MSG.result]} ops={[1, 1, rowIn.opacity]} glow={longerGlow} rowEnter={[{index: 2, style: rowIn}]} />
-      <Model glow={modelGlow} />
-      <Diamond stroke={diaColor} opacity={grow[1]} glow={Math.max(yesGlow, noGlow)}>
-        {none ? t({zh: '没有调用', en: 'no call'}) : yes ? t({zh: '有调用', en: 'call'}) : '?'}
-      </Diamond>
-      {back > 0 && back < 1 ? <Packet x={bp.x} y={bp.y} scale={0.8} /> : null}
-      {on && dp && !(back > 0 && back < 1) ? <Dot x={dp.x} y={dp.y} /> : null}
-      <div style={layer(cardA)}>
-        <AnswerCard b={CARD1} kind="tool" blockGlow={blockGlow} />
-      </div>
-      <div style={layer(cardB)}>
-        <AnswerCard b={CARD1} kind="plain" marker="end_turn" />
-      </div>
-      <div style={layer({opacity: e(frame, tPlease, DUR.f4) * (1 - cardB.opacity)})}>
-        <Tag x={1276} y={432} framed color={theme.result} sans size={26}>
-          <L zh="帮我运行" en="run it for me" />
-        </Tag>
-      </div>
-      <Signals styles={[{}, {}]} glows={[yesGlow, noGlow]} />
-    </AbsoluteFill>
-  );
-};
-
-const Shot2D: React.FC<{a: Anchors}> = ({a}) => {
-  const frame = useCurrentFrame();
-  const t = useL();
-  const tYes = a.word('p2-10', {zh: '有调用', en: 'A call keeps'});
-  const tNo = a.word('p2-10', {zh: '没调用', en: 'No call means'});
-  const tSig = a.at('p2-11');
-  const tLoopOnly = a.at('p2-12');
-  const tDecide = a.word('p2-12', {zh: '判断还是模型的', en: 'Deciding still'});
-  const tLines = a.word('p2-13', {zh: '三十来行', en: 'thirty-odd lines'});
-
-  const zoom = useSpring('settle', {at: 4, dur: 30});
-  const dim = useDim({at: 4, to: 0.6, dur: DUR.f5});
-  const yesGlow = useImpulse({at: tYes, dur: DUR.f6});
-  const noGlow = useImpulse({at: tNo, dur: DUR.f6});
-  const breathe = useBreathe({period: 60, amp: 0.5, base: 0.5});
-  const loopBr = useDraw(tLoopOnly + 6, 30);
-  const modelBr = useDraw(tDecide - 6, 24);
-  const loopTag = useEnter('fade', {at: tLoopOnly + 22, dur: DUR.f4});
-  const modelTag = useEnter('fade', {at: tDecide + 8, dur: DUR.f4});
-  const codeIn = useEnter('slideR', {at: tLines - 12, dist: 140});
-  const codeLines = useStagger(CODE.length, {dur: DUR.f2, fit: {total: Math.max(12, a.at('p2-14') - tLines - 10)}});
-
-  const s = 1 + 0.45 * zoom;
-  const none = frame >= tNo;
-  const sigWin = e(frame, tSig - 4, 8) * (1 - e(frame, tLoopOnly - 6, 8));
-  return (
-    <AbsoluteFill>
-      <Canvas>
-        <Edge d={rrect(LOOP.frame, 60)} width={8} opacity={0.5} />
-        <Edge d={EDGE.convModel} opacity={dim} />
-        <Edge d={diaTop(s)} opacity={dim} />
-        <Edge d={diaDown(s)} color={theme.result} glow={yesGlow} />
-        <Arrow x={960} y={736} rot={90} color={theme.result} />
-        <Edge d={EDGE.execConv} color={theme.result} dash="12 14" opacity={dim} />
-        <Edge d={diaRight(s)} color={theme.ok} glow={noGlow} />
-        <Arrow x={1436} y={600} rot={0} color={theme.ok} />
-        <Edge d={rrect(LOOP_BR, 24)} draw={loopBr} width={5} />
-        <Edge d={rrect(MODEL_BR, 24)} draw={modelBr} width={5} color={theme.model} />
-      </Canvas>
-      <Conv rows={[MSG.user, MSG.cmd, MSG.result]} opacity={dim} />
-      <Model opacity={dim} />
-      <Exec opacity={dim} files={[1, 1, 1]} />
-      <Exit opacity={dim} />
-      <Diamond stroke={none ? theme.ok : theme.result} scale={s} glow={Math.max(yesGlow, noGlow)} fontSize={30}>
-        {none ? t({zh: '没有调用', en: 'no call'}) : t({zh: '有调用', en: 'call'})}
-      </Diamond>
-      <Signals styles={[{}, {}]} glows={[breathe * sigWin, breathe * sigWin]} />
-      <div style={layer(loopTag)}>
-        <Tag x={306} y={672} framed color={theme.loop} sans size={26}>
-          <L zh="循环：跑命令、看结果" en="loop: runs · watches" />
-        </Tag>
-      </div>
-      <div style={layer(modelTag)}>
-        <Tag x={960} y={146} anchor="center" framed color={theme.model} sans size={26}>
-          <L zh="模型：判断" en="model: decides" />
-        </Tag>
-      </div>
-      <div style={layer(codeIn)}>
-        <CodePanel
-          b={CODE_BOX}
-          lines={CODE}
-          shown={codeLines}
-          hot={0}
-          title={<L zh="code.py L85–L113 · 约 30 行" en="code.py L85–L113 · ~30 lines" />}
-        />
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-const Shot2E: React.FC<{a: Anchors}> = ({a}) => {
-  const frame = useCurrentFrame();
-  const tWalk = a.at('p2-14');
-  const tIn = a.word('p2-15', {zh: '进了对话', en: 'goes into the conversation'});
-  const tAsk = a.word('p2-15', {zh: '去问模型', en: 'to the model'});
-  const tHas = a.word('p2-16', {zh: '带着一条工具调用', en: 'carries a tool call'});
-  const tCmd = a.word('p2-16', {zh: '找文件的命令', en: 'file-finding command'});
-  const tCheck = a.word('p2-17', {zh: '查信号', en: 'checks the signal'});
-  const tGo = a.word('p2-17', {zh: '接着转', en: 'goes on'});
-  const tFind = a.word('p2-18', {zh: '找出三个文件', en: 'finds three files'});
-  const tPut = a.word('p2-19', {zh: '塞回对话', en: 'puts the three'});
-  const tReAsk = a.word('p2-19', {zh: '再问一遍', en: 'asks again'});
-
-  const rowIn = useEnter('fall', {at: tIn - 16, springPreset: 'settle', dist: 90});
-  const walkGlow = useImpulse({at: tWalk, dur: DUR.f6});
-  const leg1 = useProgress(tAsk - 20, 40, 'decelerate');
-  const cardA = useEnter('rise', {at: tHas - 10, springPreset: 'settle', dist: 70});
-  const blockGlow = useImpulse({at: tHas, dur: DUR.f6});
-  const cmdGlow = useImpulse({at: tCmd, dur: DUR.f6});
-  const sig1 = useImpulse({at: tCheck, dur: DUR.f6});
-  const leg2 = useProgress(tCheck - 12, 22, 'decelerate');
-  const leg3 = useProgress(tCheck + 12, Math.max(14, tGo - tCheck - 6), 'decelerate');
-  const yesGlow = useImpulse({at: tCheck + 10, dur: DUR.f6});
-  const execGlow = useImpulse({at: tGo + 6, dur: DUR.f6});
-  const files = useStagger(FILES.length, {at: tFind, dur: DUR.f3, stride: 6});
-  const back = useProgress(tPut - 26, 34, 'decelerate');
-  const dash = useFlowDash({dash: 12, gap: 14, period: 36});
-  const row2 = useEnter('slideL', {at: tCmd + 14, dur: DUR.f4, dist: 40});
-  const row3 = useEnter('slideL', {at: tPut + 8, dur: DUR.f4, dist: 40});
-  const leg4 = useProgress(tReAsk - 6, 44, 'decelerate');
-  const shrink = useProgress(tReAsk - 30, 36, 'decelerate');
-
-  const {p: dp, on} = dotOn([
-    [leg1, EDGE.convModel],
-    [leg2, EDGE.modelDia],
-    [leg3, EDGE.diaExec],
-    [back, EDGE.execConv],
-    [leg4, EDGE.convModel],
-  ]);
-  const yes = frame >= tCheck + 10;
-  const bp = along(EDGE.execConv, back);
-  return (
-    <AbsoluteFill>
-      <Canvas>
-        <Edge d={rrect(LOOP.frame, 60)} width={8} opacity={0.9} />
-        <Edge d={EDGE.convModel} />
-        <Arrow x={776} y={315} rot={0} />
-        <Edge d={EDGE.modelDia} />
-        <Arrow x={960} y={518} rot={90} />
-        <Edge d={EDGE.diaExec} color={yes ? theme.result : theme.loop} glow={execGlow * 0.6} />
-        <Arrow x={960} y={736} rot={90} color={yes ? theme.result : theme.loop} />
-        <Edge d={EDGE.execConv} color={theme.result} dash="12 14" dashOffset={back > 0 && back < 1 ? dash.strokeDashoffset : 0} glow={back > 0 && back < 1 ? 0.5 : 0} />
-        <Arrow x={330} y={514} rot={-90} color={theme.result} />
-        <Edge d={EDGE.diaExit} />
-        <Arrow x={1436} y={600} rot={0} />
-      </Canvas>
-      <Exec glow={execGlow} files={files} />
-      <Exit />
-      <Conv
-        rows={[MSG.user, MSG.cmd, MSG.result]}
-        ops={[1, row2.opacity, row3.opacity]}
-        glow={walkGlow}
-        rowEnter={[
-          {index: 0, style: rowIn},
-          {index: 1, style: row2},
-          {index: 2, style: row3},
-        ]}
-      />
-      <Model glow={Math.max(blockGlow, cmdGlow)} />
-      <Diamond stroke={yes ? theme.result : theme.loop} glow={yesGlow}>
-        {yes ? <L zh="有调用" en="call" /> : '?'}
-      </Diamond>
-      {back > 0 && back < 1 ? <Packet x={bp.x} y={bp.y} scale={0.8} /> : null}
-      {on && dp && !(back > 0 && back < 1) ? <Dot x={dp.x} y={dp.y} /> : null}
-      {/* 第一张回答卡：升起来，走完第一轮缩到画边右上留着 */}
-      <div style={layer({transform: `translate(${160 * shrink}px, ${-100 * shrink}px) scale(${1 - 0.5 * shrink})`, transformOrigin: `${CARD1_C.x}px ${CARD1_C.y}px`})}>
-        <div style={layer(cardA)}>
-          <AnswerCard b={CARD1} kind="tool" blockGlow={Math.max(blockGlow, cmdGlow)} marker="tool_use" markerOpacity={shrink} />
-        </div>
-      </div>
-      <Signals styles={[{}, {}]} glows={[Math.max(sig1, yesGlow), 0]} />
-    </AbsoluteFill>
-  );
-};
-
-const Shot2F: React.FC<{a: Anchors}> = ({a}) => {
-  const frame = useCurrentFrame();
-  const t = useL();
-  const tPlain = a.word('p2-20', {zh: '只有文字', en: 'plain text'});
-  const tNone = a.word('p2-20', {zh: '没有调用', en: 'no call'});
-  const tCheck = a.word('p2-21', {zh: '查信号', en: 'checks the signal'});
-  const tNo = a.word('p2-21', {zh: '没有调用', en: 'no call'});
-  const tExit = a.word('p2-21', {zh: '退出', en: 'exits'});
-  const tOne = a.word('p2-22', {zh: '你只说一句话', en: 'just one sentence'});
-  const tHow = a.at('p2-23');
-
-  const cardB = useEnter('rise', {at: a.at('p2-20') + 6, springPreset: 'settle', dist: 70});
-  const cardAOut = e(frame, a.at('p2-20') + 4, 12);
-  const typed = useProgress(tPlain - 34, 36);
-  const noneGlow = useImpulse({at: tNone, dur: DUR.f6});
-  const row4 = useEnter('slideL', {at: a.at('p2-21') - 10, dur: DUR.f4, dist: 40});
-  const sig2 = useImpulse({at: tCheck, dur: DUR.f6});
-  const leg1 = useProgress(tCheck - 10, 24, 'decelerate');
-  const noGlow = useImpulse({at: tNo, dur: DUR.f6});
-  const leg2 = useProgress(tExit - 22, 24, 'decelerate');
-  const exitGlow = useImpulse({at: tExit, dur: DUR.f6});
-  const row1Glow = useImpulse({at: tOne, dur: DUR.f6});
-  const ringGlow = useImpulse({at: tOne + 10, dur: 60});
-  const lap = useProgress(tOne + 10, 66);
-  const zoom = usePushIn(tHow + 4, {scale: 0.5, dur: 40});
-  const dim = useDim({at: tHow + 4, to: 0.3, dur: 30});
-
-  const {p: dp, on} = dotOn([
-    [leg1, EDGE.modelDia],
-    [leg2, EDGE.diaExit],
-  ]);
-  const none = frame >= tNo;
-  const rp = along(rrect(LOOP.frame, 60), lap);
-  const plain: Msg = {role: 'assistant', text: t({zh: '找到 3 个 Python 文件', en: 'Found 3 Python files'}), color: theme.model};
-  return (
-    <AbsoluteFill>
-      <div style={layer({transform: zoom, transformOrigin: '960px 600px'})}>
-        <Canvas>
-          <Edge d={rrect(LOOP.frame, 60)} width={8} glow={ringGlow} />
-          <Edge d={EDGE.convModel} opacity={dim} />
-          <Arrow x={776} y={315} rot={0} opacity={dim} />
-          <Edge d={EDGE.modelDia} opacity={dim} />
-          <Edge d={EDGE.diaExec} opacity={dim} />
-          <Edge d={EDGE.execConv} color={theme.result} dash="12 14" opacity={dim} />
-          <Edge d={EDGE.diaExit} color={theme.ok} glow={exitGlow * 0.6} />
-          <Arrow x={1436} y={600} rot={0} color={theme.ok} />
-        </Canvas>
-        <Exec opacity={dim} files={[1, 1, 1]} />
-        <Exit glow={exitGlow} opacity={0.5 + 0.5 * e(frame, tExit - 8, 10)} />
-        <Conv rows={[MSG.user, MSG.cmd, MSG.result, plain]} glows={[row1Glow, 0, 0, 0]} rowEnter={[{index: 3, style: row4}]} opacity={1 - (1 - dim) * 0.6} />
-        <Model opacity={dim} />
-        <Diamond stroke={none ? theme.ok : theme.loop} glow={Math.max(noGlow, row1Glow * 0.4)} opacity={1}>
-          {frame >= tHow + 20 ? '?' : none ? t({zh: '没有调用', en: 'no call'}) : '?'}
-        </Diamond>
-        {on && dp ? <Dot x={dp.x} y={dp.y} /> : null}
-        {lap > 0 && lap < 1 ? <Dot x={rp.x} y={rp.y} /> : null}
-        {/* 第一轮的回答卡退到角上留个念想，第二轮的回答卡一进来就让位 */}
-        <div style={layer({transform: 'translate(160px, -100px) scale(0.5)', transformOrigin: `${CARD1_C.x}px ${CARD1_C.y}px`, opacity: 1 - cardAOut})}>
-          <AnswerCard b={CARD1} kind="tool" marker="tool_use" />
-        </div>
-        <div style={layer(cardB)}>
-          <AnswerCard b={CARD1} kind="plain" typed={typed} opacity={0.45 + 0.55 * ((dim - 0.3) / 0.7)} marker={frame >= tNone ? 'end_turn' : null} markerGlow={noneGlow} />
-        </div>
-      </div>
-      <div style={{position: 'absolute', inset: 0, opacity: dim}}>
-        <Signals styles={[{}, {}]} glows={[0, Math.max(sig2, noGlow)]} />
-        {/* 第二轮的名牌骑在第二张回答卡的上沿、「没有调用」信号牌的右边 */}
-        <div style={{position: 'absolute', left: CARD1.x + 140, top: CARD1.y - 20, opacity: cardB.opacity}}>
-          <Tag x={0} y={0} framed color={theme.model} sans size={24}>
-            <L zh="第二轮" en="turn 2" />
-          </Tag>
-        </div>
-      </div>
-    </AbsoluteFill>
-  );
+/** 2-A 到 2-D 前半和 1-C 是同一镜；2-D 后半是图纸；2-E、2-F 是另一镜。 */
+export const P2LoopSignals: Act = ({w, at}) => {
+  const [a, b, c, d] = [w('p2-01', 'p2-02'), w('p2-03', 'p2-05'), w('p2-06', 'p2-09'), w('p2-10', 'p2-13')];
+  const [e, f] = [w('p2-14', 'p2-19'), w('p2-20', 'p2-23')];
+  return [
+    ...[a, b, c].map((x): [typeof x, Build] => [x, first]),
+    [[d[0], at('p2-13')], first],
+    [[at('p2-13'), d[1]], drawing],
+    [e, second],
+    [f, second],
+  ];
 };

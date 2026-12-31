@@ -1,6 +1,6 @@
 # 《AI 会写代码，为什么还要你替它按回车？》科普视频工程
 
-> 交付状态：**成片已交付 v2**（2026-12-30）。取证、策划案、中英逐字稿、④⑤ 校验、配音、分镜、五幕场景、中英两版 1080p30 终渲成片 v2 和字幕都已落盘，内容门和成片体检六组零 FAIL。主人 2026-12-30 在事项 143 拍板修完 v1 的四处画面瑕疵并直接重渲交付 v2，点头记录见 [approvals.json](./script/approvals.json) 和 `approvals.en.json`；四处修复（提交 `7a47d84`，共 4 个文件各 1 行）涵盖终端字色、P1 标签色（[I-304](../../../../../../docs/.agents/issue.md#I-304)）、顶栏幕尾重影（[I-296](../../../../../../docs/.agents/issue.md#I-296)）和英文 p2-09 数据点抢跑（[I-303](../../../../../../docs/.agents/issue.md#I-303)），均已抽帧目检通过。成片实测中文 8064 帧 268.84 秒（md5 `de2c975bf54fec59c2d0bfe7006c70f9`）、英文 7624 帧 254.19 秒（md5 `4037edc6b3831f9f16d0e7c1ec9c7b79`），2026-12-30 归档到 `~/Documents/video/claude-code-viral/`，文件名是「集标题 v2」，每版一部成片带 srt、vtt 两份字幕；v1（中文 md5 `c74532e5802f1c9451fc00ce88fe3b61`，英文 md5 `48b0aeffc5bbed52f859af894b6c83d9`）仍留在目录内作历史留档。配音未动（232 个文件，摘要 `09df256cf0db4df261c034e15454b3604711a2ccd30960249b5a3ad404225c77`）。集标题沿用策划案里暂定的 T1；这次不补封面，候选表在[策划案](./script/planning.md)第 2 节。发布顺序登记在工作区根的 `series.json`，那是本机文件，不入库。
+> 交付状态：**v3 中英草渲已出，等主人看**（2027-01-01）；片库里现在放的是 v2。v3 只换画面，照[系列共用的画风](../../../series-assets/claude-code-viral/README.md)整套重做；口播、字幕文字、配音、总帧数跟 v2 一样，由 [test_s01.py](../../../series-assets/claude-code-viral/tests/test_s01.py) 盯着。声音沿用 v2 那条音轨，只把它晚了的 42.7 毫秒挪回来（[I-320](../../../../../../docs/.agents/issue.md#I-320)）。中文 8064 帧 4 分 29 秒，英文 7624 帧 4 分 14 秒。草渲跟终渲同一套画质，主人点头后直接当终渲交付。v2 成片在 `~/Documents/video/claude-code-viral/`（中文 md5 `de2c975bf54fec59c2d0bfe7006c70f9`，英文 md5 `4037edc6b3831f9f16d0e7c1ec9c7b79`）。集标题沿用策划案里暂定的 T1，不补封面，候选表在[策划案](./script/planning.md)第 2 节。发布顺序登记在工作区根的 [series.json](../../../series.json)。
 
 ## 这一集讲什么
 
@@ -17,13 +17,14 @@
 | [script/narration.md](./script/narration.md) | Stage ③ 逐字稿，**★单一事实源** |
 | [script/narration.en.md](./script/narration.en.md) | 英文译稿，句 id 一对一对齐 |
 | [script/review/](./script/review/README.md) | ④ 的三份核验表，⑤ 的六轮评审记录和改动表 |
-| [script/storyboard.md](./script/storyboard.md) | Stage ⑥ 分镜表，18 镜；前四列给实现和机器门看，第五列 Visual Lock 只写在要人工验收的两镜上 |
+| [script/storyboard.md](./script/storyboard.md) | Stage ⑥ 分镜表，18 镜；画面看这张表，逐字稿里「> 画面」那几段是 v2 的 |
 | [script/voice-onsets.py](./script/voice-onsets.py) | 量配音落点，生成 [voice.ts](./video/src/design/voice.ts) |
 | [script/approvals.json](./script/approvals.json) | 主人点头的记录，`approve script`、`approve draft` 写入；英文版在 `approvals.en.json` |
 | `script/narration*.json`、`video/src/chapters.json`、`video/src/series-layers.json` | `build` 的派生物，不手改 |
 | `scripts/*.py` | 薄包装，转到 vibe-video 的 `scripts/` |
-| [video/](./video/package.json) | Remotion 独立 pnpm 工程；五幕场景在 `video/src/scenes/`，概念色在 [theme.ts](./video/src/design/theme.ts) |
-| [video/src/components/stage.tsx](./video/src/components/stage.tsx) | 本集的公共画面件：回路图、窗口、卡片、标签；同目录的 `anchors.ts` 管落点换算，`SubtitleRule.tsx` 是字幕补丁，`ChapterRule.tsx` 是顶栏补丁 |
+| [video/](./video/package.json) | Remotion 独立 pnpm 工程，画面用 three.js 画；五幕场景在 [video/src/scenes/](./video/src/scenes/index.ts)，只有这个目录是这一集自己写的 |
+| [video/src/look/](./video/src/look/index.ts) | 画风：灯光、镜头、角色、道具、字幕。全系列共用，正本在 [series-assets/claude-code-viral/](../../../series-assets/claude-code-viral/README.md)，这里是拷过来的，别直接改 |
+| [look.lock.json](./look.lock.json) | 锁单：这一集用的是哪一份画风，每个文件的指纹；`look.py` 写，别手改 |
 | [pipeline.toml](./pipeline.toml) | 本集可执行参数的唯一来源（字段表见 [vibe-video 的 references/PIPELINE.md](https://github.com/ThreeFish-AI/vibe-video/blob/main/references/PIPELINE.md)） |
 | `out/`、`video/public/audio/` | 渲染产物和配音，不入库（规则在集目录的 `.gitignore`） |
 
@@ -45,12 +46,16 @@ uv run --no-project $T/scripts/pipeline.py --project $P tts --lang zh
 uv run --no-project $T/scripts/pipeline.py --project $P tts --lang en
 uv run --no-project python $P/script/voice-onsets.py
 
-# ④ 场景：类型检查和测试，再出中英两版草渲并体检
+# ④ 场景：画风没被改过、类型检查、测试，再出中英两版草渲并体检。A 是系列共用那份画风的目录
+A=$W/series-assets/claude-code-viral
+python3 $A/look.py check
 cd $P/video && pnpm install && ./node_modules/.bin/tsc --noEmit && pnpm test:visual && node --test scripts/motion.test.ts
 cd - && uv run --no-project $T/scripts/pipeline.py --project $P render --lang zh &&
-  uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.mp4 --check --last-n 6 --lang zh
+  uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.mp4 --check --last-n 6 --lang zh &&
+  uv run --no-project --with numpy --with pillow --with av python $A/frames.py $P zh $P/out/draft.mp4
 uv run --no-project $T/scripts/pipeline.py --project $P render --lang en &&
-  uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.en.mp4 --check --last-n 6 --lang en
+  uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.en.mp4 --check --last-n 6 --lang en &&
+  uv run --no-project --with numpy --with pillow --with av python $A/frames.py $P en $P/out/draft.en.mp4
 
 # ⑤ 主人看过草渲以后记点头，中英各记一次。--said 写主人原话，照抄下面这个占位符会被拒收
 uv run --no-project $T/scripts/pipeline.py --project $P approve draft --lang zh --said '<用户原话>'
@@ -65,14 +70,28 @@ uv run --no-project $T/scripts/pipeline.py --project $P render --final --lang zh
 
 ## 词级落点
 
-场景里的动效按口播落点。`useAnchors` 给三个函数：`at` 取句首，`land` 取句内某个比例，`word` 按当前语言的原文找到某个词开口的那一帧。比例换算查的是 [voice.ts](./video/src/design/voice.ts)，里面是每句的起句静音秒和发声秒，由 [voice-onsets.py](./script/voice-onsets.py) 对逐句 mp3 量出来。换配音以后重跑这个脚本，不然落点还按旧配音算。
+场景里的动作按口播落点，一处帧号都不写死。镜头表收到的 `c` 给三个函数（[clock.ts](./video/src/look/clock.ts)）：`c.at('p0-02')` 取这一句的第一帧，`c.w('p1-04', 'p1-08')` 取一段的起止帧，`c.word('p0-01', {zh: '复制', en: 'copy'})` 按当前语言的原文找到这个词开口的那一帧，词找不到就报错。换算查的是 [voice.ts](./video/src/design/voice.ts)，里面是每句的起句静音秒和发声秒，由 [voice-onsets.py](./script/voice-onsets.py) 对逐句 mp3 量出来。换配音以后重跑这个脚本，不然落点还按旧配音算。
 
 ## 实现要点
 
-- 公共画面件在 [stage.tsx](./video/src/components/stage.tsx)，只收数值 prop，自己不动效；动效在各幕场景文件里用运动层的 hook 算好再传进去。分镜和场景互比认的是 `w('p2-03', 'p2-05')` 这种字面形态，分镜表里的句区间改了，场景里要跟着改。
-- **字幕单行靠集内补丁。** 冻结骨架的 `Subtitle.tsx` 给 `text-wrap` 赋空值时，会把单行档的 `white-space: nowrap` 一起抹掉（[踩坑记录 I-295](../../../../../../docs/.agents/issue.md#I-295)）。[SubtitleRule.tsx](./video/src/components/SubtitleRule.tsx) 往文档里注一条 CSS 把它钉回去，每个场景的根节点挂一次。上游修掉以后，删掉这个文件和五处引用。
-- **顶栏当前幕的进度是段底细线，也靠集内补丁。** 冻结骨架的 `ChapterProgress.tsx` 让亮填充从段左缘往右扫、扫过的字翻成深色，幕头那一小块白块正好压在章节名的首字上（[踩坑记录 I-296](../../../../../../docs/.agents/issue.md#I-296)）。[ChapterRule.tsx](./video/src/components/ChapterRule.tsx) 把当前幕的填充改成贴着段底的 3px 细线，幕尾 16 帧长回整块，接上骨架「播过的幕是整段亮块」的样子；五个场景的根节点各挂一次，传 `scene`。v2 已给裁切层里的深色章节名补上 `top: auto !important; bottom: 0 !important;`，幕尾长回整块时两层字基线对齐，不再重影。顶栏的章节名来自 [narration.en.md](./script/narration.en.md) 的幕标题行，`build` 每次重写 `chapters.json`，英文幕标题要放得进最窄的一格（P0，文字宽 117px，见 [I-297](../../../../../../docs/.agents/issue.md#I-297)）。
-- 草渲按 1080p 出（[pipeline.toml](./pipeline.toml) 的 `draft_scale = 1.0`）：草渲是审片版本，全尺寸才看得出字号和版式。
+- **五幕是一张镜头表。** 每幕导出一个 `Act`，一行是「哪几句，用哪套布景」。相邻两行用同一套布景就是一镜到底，换一套就是硬切。分镜和场景互比认的是 `w('p2-03', 'p2-05')` 这种字面形态，分镜表里的句区间改了，场景里要跟着改。
+- **同一帧怎么渲都一样。** 位置全写成时刻的函数，不留上一帧的状态，所以能只重渲改过的那几段，再跟没动的段拼起来。
+- **深底那套组件还在，但没用。** `components/`、`motion/`、`design/theme.ts` 是冻结骨架带来的，`verify_skeleton.py` 逐字节盯着，v3 的画面一行都没引它们。
+- **`remotion.config.ts` 写明了 bt709。** 不写明的话，多数播放器会按高清默认的矩阵去解一条按标清编出来的流，Claude 图标的橙 `#d97757` 会显示成 `#e27f54` 上下。
+- 草渲跟终渲同一套画质（[pipeline.toml](./pipeline.toml) 的 `draft_scale = 1.0`、`draft_jpeg_quality = 90`）：草渲是给主人审片的，全尺寸才看得出字号和版式。
+
+## 已知会过时
+
+57 句在 2026-12-31 逐句对过课程仓库 `448c75b`，今天没有对不上的。有六句靠的是网站上还没换掉的旧页面，课程作者一重新发布网站，它们就松了。口播不改，照现在的录音；真要重录时从这张表下手。
+
+| 句 | 现在怎么说 | 仓库里的新稿怎么说 |
+|---|---|---|
+| p3-01 | 那三十来行代码，其实有两个版本 | 网站新稿跟仓库是同一份代码，只剩一个版本 |
+| p3-02 | 网站上那版看收尾标记 | 也改成看内容：有 `tool_use` block 就执行，没有就退出，全文不再提 `stop_reason` |
+| p3-12 | 网站那份代码不是流式的，收尾标记不会晚到 | 不看收尾标记了，晚不晚到都不影响，这一句落空 |
+| p3-07 | 有人核查过真实产品 Claude Code 的代码 | 「深入 CC 源码」那段附录整段删掉了，中英日三份 README 都没有 |
+| p3-08 | 流式的时候，收尾标记可能比工具调用晚到 | 同上，出处只剩线上网页和我们钉住的旧提交 |
+| p4-04 | 真实产品里这个循环多出来的部分，全是保护机制 | 同上 |
 
 ## 内容修改守则
 

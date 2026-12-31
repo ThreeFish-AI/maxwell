@@ -1,0 +1,48 @@
+/** 时间一律从句子编号取，场景里不写死帧号；全片用同一条时间轴，帧号从片头算起。 */
+import {VOICE} from '../design/voice';
+import type {Lang} from '../i18n';
+import {FPS} from '../timing';
+import type {TimedSentence} from '../types';
+import type {Pair} from './tokens';
+
+export type Clock = {
+  lang: Lang;
+  total: number;
+  /** 这一句的第一帧。 */
+  at: (id: string) => number;
+  /** 从 a 句到 b 句的起止帧；镜头表里的句区间跟它一一对应。 */
+  w: (a: string, b?: string) => [number, number];
+  /** 某个词开口的那一帧。中英各写各的词，找不到就报错。 */
+  word: (id: string, w: Pair) => number;
+  /** 按当前语言取字。 */
+  t: (p: Pair) => string;
+};
+/** 句子里第 i 个字开口的那一帧。量过配音就按量的算，没量过按片长估。 */
+export const spoken = (s: TimedSentence, lang: Lang, i: number) => {
+  const [lead, len] = VOICE[lang][s.id] ?? [0, s.durationSec];
+  return s.from + (lead + (i / s.text.length) * len) * FPS;
+};
+export const makeClock = (timed: TimedSentence[], total: number, lang: Lang): Clock => {
+  const find = (id: string) => {
+    const s = timed.find((x) => x.id === id);
+    if (!s) {
+      throw new Error(`没有句子 ${id}`);
+    }
+    return s;
+  };
+  return {
+    lang,
+    total,
+    at: (id) => find(id).from,
+    w: (a, b = a) => [find(a).from, find(b).from + find(b).durationInFrames],
+    word: (id, w) => {
+      const s = find(id);
+      const i = s.text.indexOf(w[lang]);
+      if (i < 0) {
+        throw new Error(`${id} 里没有「${w[lang]}」`);
+      }
+      return spoken(s, lang, i);
+    },
+    t: (p) => p[lang],
+  };
+};

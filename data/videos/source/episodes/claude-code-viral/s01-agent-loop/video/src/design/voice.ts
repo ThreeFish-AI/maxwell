@@ -3,7 +3,7 @@
  * 量法：对 public/audio 里逐句 mp3 跑 ffmpeg silencedetect（-38dB，静音段 ≥60ms），
  * 起句静音 = 片头第一段静音，发声秒 = 片长 − 起句静音 − 片尾静音。
  * 2026-12-30 量的两版：zh 起句静音中位 0.20 秒、片尾静音中位 0.88 秒；en 起句静音中位 0.23 秒、片尾静音中位 0.33 秒。
- * 按片长比例估的话，句末的词会落晚 0.6 到 0.9 秒（差在片尾静音），所以词级落点一律走 useAnchors 的 land。
+ * 按片长比例估的话，句末的词会落晚 0.6 到 0.9 秒（差在片尾静音），所以词级落点一律走 look/clock.ts 的 word。
  * 换配音后重量一次（命令见集内 README 的「词级落点」）。
  */
 export const VOICE: Record<'zh' | 'en', Record<string, [number, number]>> = {
