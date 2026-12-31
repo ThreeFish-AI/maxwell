@@ -193,15 +193,6 @@ episodes = [
 "video/package.json" = "1ce05dfc0b7e" # structured 归一化口径
 "video/src/components/Subtitle.tsx" = "25cfbb0c5558"
 
-[[skeleton.generation]]
-id = "remotion-4.0.529"
-reason = "s01-agent-loop 的画面工程 2026-12-30 凌晨入库，当天下午模板才升级（PR #134）：Remotion 从 4.0.529 升到 4.0.552，Subtitle.tsx 修单行字幕折行（来由同 subtitle-nowrap）。本集已交付 v2，折行由集内补丁 SubtitleRule.tsx 压住（docs/.agents/issue.md 的 I-295）。撤销条件=重渲时把 Subtitle.tsx、package.json、pnpm-lock.yaml 一起换成当前模板，删掉 SubtitleRule.tsx 和五个场景里的引用，再删掉本代"
-episodes = ["s01-agent-loop"]
-
-[skeleton.generation.legacy]
-"video/package.json" = "0ff76f3f0f80" # structured 归一化口径
-"video/src/components/Subtitle.tsx" = "25cfbb0c5558"
-
 # 下面两代不是模板升级，是老集还在 ThreeFish-AI/negentropy 时整批改过骨架文件，改动随收集带了进来。
 [[skeleton.generation]]
 id = "issue-renumber"
