@@ -145,7 +145,7 @@ def fill(x, **more):
     x["headline"] = "做完两件事，搬家还差一轮评审。"; x["results"] = [result()]
     for p in x["projects"]: p.update(state="on", say="照常。")
     for b in x["back"]: b.update(mark="yes")
-    x["plan"] = [plan("问你合不合")]
+    x["plan"] = [plan(f"算到 {dt.datetime.fromtimestamp(x['to'] / 1000, TZ):%m-%d %H:%M} 那份立的")]  # 每份立的不一样，做到了的才不会又留在下一份里
     if x["kind"] == "weekly": x["retro"] = [RETRO]
     return {**x, **more}
 
@@ -197,6 +197,7 @@ class Case(unittest.TestCase):
         """回（退出码，打印的全部）。会卡住的到点就算没过。"""
         e = {k: v for k, v in os.environ.items() if k != "ORCA_CHAT_SCRATCH_DIR"}
         e |= {"MAXWELL_HOME": str(self.h), "HOME": str(self.d / "user"), "ORCA_CLI_COMMAND": str(self.bin / "orca"), "PATH": f"{self.bin}:{e.get('PATH', '/usr/bin:/bin')}", "TZ": "Asia/Shanghai", "GIT_CONFIG_GLOBAL": "/dev/null", **env}
+        os.utime(self.h / "MEMORY.md", (T(now) / 1000,) * 2)  # 复盘要认文件什么时候改的：当成刚改过，跟这台机器今天几号无关
         r = subprocess.run([sys.executable, "-I", "-B", "-c", CHILD, str(T(now) / 1000), str(script), *args], capture_output=True, text=True, timeout=300, env=e, cwd=self.d)
         self.assertNotIn("Traceback", r.stderr, "不许拿一串报错收场"); return r.returncode, r.stdout + r.stderr
 
@@ -264,8 +265,7 @@ class Numbers(Case):
 class Checks(Case):
     def before(self):
         """12-30 那份立了 4 条计划，回 12-31 的草稿。"""
-        self.report("daily", "12-30 09:20", plan=[plan("合搬家的 PR", "2026-12-30"), plan("修那条检查", "2026-12-30"), plan("看新配音", "2026-12-31"), plan("出第一份周报", "2027-01-05")]); shutil.move(self.h / "data/private-reports/daily/2026-12-30.json", self.d)
-        shutil.copy(self.d / "2026-12-30.json", self.h / "data/private-reports/daily"); return self.begin("daily", NOW)[1]
+        self.report("daily", "12-30 09:20", plan=[plan("合搬家的 PR", "2026-12-30"), plan("修那条检查", "2026-12-30"), plan("看新配音", "2026-12-31"), plan("出第一份周报", "2027-01-05")]); return self.begin("daily", NOW)[1]
 
     def again(self, x, *says):
         code, out = self.save("daily", NOW, x); self.assertEqual(code, 1, out); [self.assertIn(s, out) for s in says]; self.assertEqual(len(self.files("daily")), 1, "没过也存了"); return out
@@ -295,7 +295,7 @@ class Checks(Case):
 
     def test_清单3_草稿写坏了说清是哪里(self):
         _, x = self.begin("daily", NOW); good = fill(x)
-        for bad, says in (({**good, "results": "一句话"}, "results"), ({**good, "plan": ["一句话"]}, "plan"), ({**good, "papers": []}, "papers"), ({**good, "kind": "weekly"}, "周报"), ({**good, "headline": None}, "headline"), ({**good, "results": [result(metric="3 处")]}, "metric"), ({**good, "projects": [{"name": "甲", "state": "on", "say": "好", "done": "一条", "gates": ["评审"]}]}, "甲")): self.stopped(self.save("daily", NOW, bad), says)
+        for bad, says in (({**good, "results": "一句话"}, "results"), ({**good, "plan": ["一句话"]}, "plan"), ({**good, "papers": []}, "papers"), ({**good, "kind": "weekly"}, "周报"), ({**good, "headline": None}, "headline"), ({**good, "results": [result(metric="3 处")]}, "metric"), ({**good, "results": [result(metric={"name": "甲", "to": float("nan")})]}, "metric"), ({**good, "results": [result(metric={"name": 5, "to": 1})]}, "metric"), ({**good, "projects": [{"name": "甲", "state": "on", "say": "好", "done": "一条"}]}, "projects 第 1 条的 done"), ({**good, "projects": [{"name": "甲", "state": "on", "say": "好", "gates": ["评审"]}]}, "甲")): self.stopped(self.save("daily", NOW, bad), says)
         self.put("data/private-reports/draft-daily.json", '{"kind": '); self.stopped(self.cli(NOW, "save", "daily"), "draft-daily.json")
 
 
@@ -354,6 +354,13 @@ class Outside(Case):
         for s in ("近 30 天大家在讨论什么", "AI 和 Agent", "戊话题吵翻了", "300 多条评论", "一般时事", "己事件过去一个月", "丁来源（超时）", "甲工具今天停更"): self.assertIn(s, page["外面的消息"])
         self.assertIn("https://example.com/e", page.links); self.assertNotIn("戊话题", out)
 
+    def test_清单5_隔天再存昨天那份_还认昨天的简报(self):
+        self.brief(); _, x = self.begin("daily", NOW); self.ok(self.save("daily", NOW, fill(x))); self.brief(BRIEF.replace("甲工具", "庚工具"), "2027-01-01 09:10"); out = self.ok(self.save("daily", "2027-01-01 09:20", fill(x, headline="改了一句。")))
+        self.assertIn("甲工具今天停更", out); self.assertNotIn("庚工具", self.page("daily").source); self.assertEqual(len(self.files("daily")), 1)
+
+    def test_清单5_网址里带括号的也点得开(self):
+        self.brief(BRIEF.replace("(https://example.com/a)", "(https://zh.wikipedia.org/wiki/甲_(乙))")); *_, page = self.report("daily", NOW); self.assertIn("https://zh.wikipedia.org/wiki/甲_(乙)", page.links); self.assertIn("https://example.com/a2", page.links)
+
     def test_清单5_认不出格式的行也原样留着(self):
         self.brief(BRIEF + "\n一行没按格式写的话。\n\n4. 没加粗标题的一条。[原文](https://example.com/z)\n"); *_, page = self.report("daily", NOW); [self.assertIn(s, page["外面的消息"]) for s in ("一行没按格式写的话", "没加粗标题的一条")]; self.assertIn("https://example.com/z", page.links)
 
@@ -380,7 +387,7 @@ class Blind(Case):
 
     def test_清单6_账本坏了_说清是哪份_从头补一遍(self):
         self.report("daily", "12-30 09:20"); self.put("data/private-reports/ledger.json", '{"items": '); code, out = self.cli("12-30 09:20", "save", "daily"); self.assertEqual(code, 1); self.assertIn("ledger.json", out)
-        text, x = self.begin("daily", NOW); self.assertIn("ledger.json", text); self.ok(self.save("daily", NOW, fill(x))); self.assertEqual(self.newest("daily")["numbers"]["now"], DAY)
+        text, x = self.begin("daily", NOW); self.assertIn("ledger.json", text); self.ok(self.save("daily", NOW, fill(x))); now = self.newest("daily")["numbers"]["now"]; self.assertEqual({k: now[k] for k in DAY}, DAY)
 
     def test_清单6_任务账本坏了_返工和花费写没读到_别的照出(self):
         self.put("data/loops/good/ledger.jsonl", '{"at": "2026-12-30T10:00:00", "kind": "cost", "add": 3}\n'); self.put("data/loops/broken/ledger.jsonl", '{"at": "2026-12-30T10:00:00", "kind": "cost", "add": 5}\n'); self.put("data/loops/broken/ledger.jsonl.mark", "0" * 64)
@@ -392,6 +399,14 @@ class Blind(Case):
     def test_清单6_名单读不到_不当成没有PR(self):
         (self.h / "data/brief/config/projects.json").write_text("{"); x, out, page = self.report("daily", NOW); self.seen(out, page, "projects.json"); self.assertEqual((x["numbers"]["now"]["merged"], x["numbers"]["now"]["done"]), ("没读到", 2))
         (self.h / "data/brief/config/projects.json").unlink(); _, y = self.begin("daily", NOW, "--from", "2026-12-30T09:20"); self.assertIn("projects.json", json.dumps(y["missing"]))
+        for odd in ([], {"owners": "o"}, {"owners": ["o"], "words": ["搬家"]}, {"owners": ["o"], "repos": 3}): self.put("data/brief/config/projects.json", odd); _, y = self.begin("daily", NOW, "--from", "2026-12-30T09:20"); self.assertIn("projects.json", json.dumps(y["missing"]), odd)
+
+    def test_清单6_每一份本机的文件坏成别的样子_都说得清_不崩(self):
+        self.report("daily", "12-30 09:20"); self.put("data/private-reports/ledger.json", []); self.put("data/brief/state/last_done.json", ["乱的"]); (self.h / "skills").mkdir(exist_ok=True); (self.h / "skills/gone").symlink_to(self.d / "没有这个"); (self.h / "MEMORY.md").write_bytes(b"- 2026-12-31 \xff\xfe\n")
+        text, x = self.begin("daily", NOW); self.assertIn("ledger.json", text); out = self.ok(self.save("daily", NOW, fill(x))); self.assertIn("last_done.json", out); now = self.newest("daily")["numbers"]["now"]; self.assertEqual({k: now[k] for k in DAY}, DAY)
+
+    def test_清单6_账本没补成就不动原来那份(self):
+        self.report("daily", NOW); old = (self.h / "data/private-reports/ledger.json").read_bytes(); self.world(world(down={"orca": "没开"})); code, out = self.cli(NOW, "ledger"); self.assertEqual(code, 1); self.assertIn("没开", out); self.assertEqual((self.h / "data/private-reports/ledger.json").read_bytes(), old)
 
 
 # ---------- 周报 ----------
@@ -465,7 +480,7 @@ class Long(Case):
     def test_清单8_季报年报接着合_指定一段也行(self):
         self.report("daily", NOW, results=self.metric(6, 4)); self.report("monthly", "2027-01-01 09:20", results=self.metric(6, 3))
         for kind, name in (("quarterly", "2026-Q4"), ("yearly", "2026")):
-            _, x = self.begin(kind, "2027-01-01 09:30"); self.assertEqual((x["results"][0]["metric"]["from"], x["results"][0]["metric"]["to"]), (6, 3), "日报被月报盖住了，不再单独取"); self.ok(self.save(kind, "2027-01-01 09:30", fill(x))); self.assertEqual(self.files(kind)[0].stem, name)
+            _, x = self.begin(kind, "2027-01-01 09:30"); self.assertEqual((x["results"][0]["metric"]["from"], x["results"][0]["metric"]["to"]), (6, 3), "日报被月报盖住了，不再单独取"); self.ok(self.save(kind, "2027-01-01 09:30", fill(x, results=x["results"]))); self.assertEqual(self.files(kind)[0].stem, name)
         x, *_ = self.report("monthly", NOW, "--from", "2026-12-01", "--to", "2027-01-01"); self.assertEqual(x["to"], T(NOW), "还没过完的只算到现在"); self.assertEqual(x["numbers"]["now"]["done"], 3)
 
 
@@ -473,7 +488,7 @@ class Long(Case):
 
 class Local(Case):
     def test_清单9_不进公开仓库_留底里有(self):
-        self.brief(); base = {".gitignore": (ROOT / ".gitignore").read_text(), "LICENSE": "MIT", "README.md": "说明", "skills/a/SKILL.md": "丙", ".claude/agents/r.md": "丁", "data/brand/icon-7c.svg": "<svg/>", "corpus/x/doc.md": "x", "skills/internalization/public-corpus.txt": "x\n", "data/private-hold.json": "{}"}
+        self.brief(); base = {".gitignore": (ROOT / ".gitignore").read_text(), "LICENSE": "MIT", "README.md": "说明", "skills/a/SKILL.md": "丙", ".claude/agents/r.md": "丁", "data/brand/icon-7c.svg": "<svg/>", "corpus/x/doc.md": "x", "skills/internalization/public-corpus.txt": "x\n", "data/private-hold.json": "{}", "data/private-terms.txt": "编的公司\n", "data/private-notes.md": "公开词：编的项目（公开说法）、另一个编的。\n"}
         for name, body in base.items(): self.put(name, body)
         up, git = self.d / "up.git", lambda *a: subprocess.run(["git", "-C", str(self.h), "-c", "user.name=t", "-c", "user.email=t@x.y", *a], check=True, capture_output=True, text=True, env={**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null"}).stdout
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(up)], check=True); git("init", "-q", "-b", "main"); git("add", "-A"); git("commit", "-qm", "x"); git("push", "-q", str(up), "main")
@@ -487,13 +502,13 @@ class Local(Case):
 # ---------- 外来的字 ----------
 
 class Hostile(Case):
-    BAD = "<script>alert(1)</script><img src=x onerror=alert(2)>[点我](javascript:alert(3))"
+    BAD, IMG = "<script>alert(1)</script>[点我](javascript:alert(3))", "<img src=x onerror=alert(2)>"
 
     def test_清单10_标题评论简报里的标签和脚本链接_原样显示(self):
-        w = world(); w["items"][4]["title"] = w["events"]["13"][0]["data"]["text"] = w["prs"][0]["title"] = self.BAD; self.world(w); self.brief(BRIEF.replace("甲工具今天停更", f"甲{self.BAD}").replace("作者没说原因", self.BAD).replace("(https://example.com/a)", "(javascript:alert(4))").replace("（12-30）。参数", f"（{self.BAD}）。参数"))
-        self.put("data/brief/config/projects.json", {"owners": ["o"], "repos": {"o/maxwell": f"M{self.BAD}"}, "words": []}); b = self.BAD
-        _, x = self.begin("daily", NOW); x = fill(x, headline=b, results=[result(b, project=b, why=b, metric={"name": b, "unit": b, "from": 1, "to": 2, "target": 3}), result(b, metric=None, no_number=b)], ask=[{"what": b, "advice": b}], plan=[plan(b, project=b, done_when=b, when=b)], stuck=[{"what": b, "who": b, "since": "2026-12-31", "push": b}])
-        for p in x["projects"]: p |= {"say": "好" + b[:40], "done": [b + "[凭据](https://example.com/p)"], "gates": [{"name": b, "ok": True}, {"name": b, "ok": False}], "next": {"date": "2027-01-05", "what": b, "sure": 50, "lack": b, "when": b}}
+        w = world(); w["items"][4]["title"] = w["events"]["13"][0]["data"]["text"] = w["prs"][0]["title"] = self.BAD + self.IMG; self.world(w); self.brief(BRIEF.replace("甲工具今天停更", f"甲{self.BAD}").replace("作者没说原因", self.BAD + self.IMG).replace("(https://example.com/a)", "(javascript:alert(4))").replace("（12-30）。参数", f"（{self.BAD}）。参数"))
+        self.put("data/brief/config/projects.json", {"owners": ["o"], "repos": {"o/maxwell": f"M{self.BAD}"}, "words": []}); b, g = self.BAD, self.IMG
+        _, x = self.begin("daily", NOW); x = fill(x, headline=b, results=[result(b, project=g, why=b + g, metric={"name": g, "unit": g, "from": 1, "to": 2, "target": 3}), result(g, metric=None, no_number=b)], ask=[{"what": b, "advice": g}], plan=[plan(b, project=b, done_when=b, when=b)], stuck=[{"what": b, "who": b, "since": "2026-12-31", "push": b}])
+        for p in x["projects"]: p |= {"say": "好" + b, "done": [b + "[凭据](https://example.com/p)"], "gates": [{"name": b, "ok": True}, {"name": g, "ok": False}], "next": {"date": "2027-01-05", "what": g, "sure": 50, "lack": b, "when": g}}
         self.ok(self.save("daily", NOW, x)); page = self.page("daily"); self.assertEqual((page.scripts, page.on), (1, []), "只有自己那一段脚本"); self.assertEqual([u for u in page.links if not u.startswith("https://")], [])
         for name in ("总览", "项目", "计划", "外面的消息"): self.assertIn("<script>alert(1)</script>", page[name]); self.assertIn("[点我](javascript:alert(3))", page[name])
 
@@ -523,6 +538,8 @@ class Shown(Case):
 
     def test_数据改过以后重排_只排自己的(self):
         self.report("daily", NOW); f = self.files("daily")[0]; x = json.loads(f.read_text()); f.write_text(json.dumps({**x, "headline": "改过的一句。"})); self.ok(self.cli(NOW, "draw", str(f))); self.assertIn("改过的一句。", self.page("daily").source); self.assertIn("改过的一句。", self.ok(self.cli(NOW, "last", "daily")))
+        page = self.page("daily").source; f.write_text(json.dumps({k: v for k, v in x.items() if k != "series"})); code, out = self.cli(NOW, "draw", str(f)); self.assertEqual(code, 1); self.assertIn("series", out); self.assertEqual(self.page("daily").source, page, "排不出来，原来的网页不动")
+        code, out = self.cli(NOW, "draw", str(self.h / "data/private-reports/ledger.json")); self.assertEqual(code, 1); self.assertIn("不是存好的报告", out)
         away = self.d / "away.json"; away.write_text(json.dumps(x)); code, out = self.cli(NOW, "draw", str(away)); self.assertEqual(code, 1, out); self.assertFalse(away.with_suffix(".html").exists())
 
     def test_账本从头补一遍_数字不变(self):
