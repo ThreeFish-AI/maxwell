@@ -4,6 +4,12 @@
 
 > 版本序列说明（2026-10-30 起）：项目未到稳定发布，版本号统一回归 **0.0.x** patch 序列；存量 0.1.0–0.2.1 六版已按发布顺序一一重编号为 0.0.1–0.0.6，合并时又把并行合入的 0.2.2/0.2.3 两版重编号为 0.0.7/0.0.8（仅改 header，条目正文维持原样），此后默认只升 0.0.x patch，minor（0.1.0）预留给语义级变更。
 
+## [0.0.32] - 2026-12-31
+
+### Changed
+
+- **源码搬进 [ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-stock) 的 `skills/arsenal/vibe-stock/`（零代码、零判据变更）**：提交历史一起带过来，老仓库停在 0.0.31。安装命令换成只取这个目录；根下的 `AGENTS.md` 改名 [CONTRIBUTING.md](CONTRIBUTING.md)，指过去的地方跟着改，其中「文档微修可直推 main」收紧成一律走 PR；[RSI.md](RSI.md) 写明 PR 去处；[SKILL.md](SKILL.md) 多一节「在 Maxwell 派的 worker 里跑」。从老仓库换过来的，照 [README](README.md#快速开始) 重新取一份、链接指过去，`~/.vibe-stock/` 不用动；装过 launchd 任务的要重装，已装的 plist 里写死了老目录。
+
 ## [0.0.31] - 2026-11-08
 
 ### Changed

@@ -19,7 +19,7 @@
 
 ## 二、登记（ledger 是回路的入口）
 
-发现即登记 [docs/.agents/issue.md](docs/.agents/issue.md)（`$T` 非 git 仓时不落本地，登记改走第八节 GitHub Issue 草稿路径）；通用入账流程（入账硬条件、脱敏边界、条目状态机）见[统一协议 §3 旁路捕获](https://github.com/ThreeFish-AI/rsi/blob/main/references/protocol.md#3-旁路捕获)。仓内 ledger 纪律：
+发现即登记 [docs/.agents/issue.md](docs/.agents/issue.md)（`$T` 非 git 仓时不落本地，登记改走第八节 GitHub Issue 草稿路径；Maxwell 家目录里的那一份例外，照常登记，见第八节）；通用入账流程（入账硬条件、脱敏边界、条目状态机）见[统一协议 §3 旁路捕获](https://github.com/ThreeFish-AI/rsi/blob/main/references/protocol.md#3-旁路捕获)。仓内 ledger 纪律：
 
 - 编号 `I-001` 起三位递增；**刻意不用 `ISSUE-` 前缀**（上游 negentropy 的 ISSUE-xxx 已占用本仓正文外链，复用必混淆；引用上游教训一律写全 URL）。
 - 台账为「头部索引表 + 主体详情」双层：新条目**同时**追加索引行（表末）与详情块（文件末），均按 ID 升序，索引行标题与详情块标题逐字一致；详情块以 `<a id="<ID>"></a>` 建锚、标题形如 `## <ID>：<标题>`；索引行五列——ID、标题、完成状态（✅ 已完成｜🔄 进行中｜⏸ 暂不处理，登记未处理默认 ⏸）、完成时间（`YYYY-MM-DD`，未完成置 `—`）、`[详情](#<ID>)` 锚点，PR 回填处理结果时同步状态与完成时间。
@@ -32,14 +32,14 @@
 通用派发与编排（Steward / Verifier / Context-Reviewer 三角色、隔离 clone、noreply 提交身份、限流背压）见[统一协议 §4 派发与编排](https://github.com/ThreeFish-AI/rsi/blob/main/references/protocol.md#4-派发与编排)；仓内附加纪律：
 
 - 主代理只做三件事：**登记 ledger → 另起子代理 → 不顺手改**（制作过程中 `$T` 机制文件对主代理只读，例外仅两处**仅追加**的登记面：本 ledger、[建模手册](references/MODELING-PLAYBOOK.md)「候选区」——机制热修与手册条目增删改都走子代理，不在制片上下文里顺手落笔）。
-- 子代理只在隔离 clone 上工作（统一协议 §4；本仓实操 `<项目根>/.temp/rsi/<repo-key>/repo/<slug>`，不占用户当前检出）；`$W`/`$P`/`$V` 一律只读——复现可读，绝不写；禁止 push 默认分支、禁止 Rebase，commit 遵循仓库既有中文 conventional 风格。
+- 子代理只在隔离 clone 上工作（统一协议 §4；本仓实操 `<项目根>/.temp/rsi/<repo-key>/repo/<slug>`，不占用户当前检出），克隆的是 [ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell)，改动只落在 `skills/arsenal/vibe-video/`；`$W`/`$P`/`$V` 一律只读——复现可读，绝不写；禁止 push 默认分支、禁止 Rebase，commit 遵循仓库既有中文 conventional 风格。
 - 输入契约仓内脱敏加强：用户内容**脱敏摘录**不整搬——**声音样本是生物特征**，样本路径与音频一律不进材料。
 - 输入契约附改动面白名单：主代理派发时初步圈定允许触碰的文件，子代理可申请扩圈，但须在 PR 描述里说明理由——改动面裁量权锚在持制片上下文的主代理侧，不随 fresh context 子代理自定。
 - 分级线（仿 Stage ④「互不污染视角」）：触碰第九节不变量清单、或横跨 ≥3 文件的改动：**实施与核验须两个独立子代理**（核验方只拿 diff + ledger 条目，不拿实施方的推理过程）；一行 typo / 死链级修复：允许单代理自查过门。
 
 ## 四、门禁（统一 G0–G4）
 
-判据、回执格式与反刷分规则以[统一协议 §5 核验门禁](https://github.com/ThreeFish-AI/rsi/blob/main/references/protocol.md#5-核验门禁)为准（G0 预检去重 / G1 属实与正确性 / G2 方案比选与收益 / G3 非回归与不变量勾验 / G4 安全隐私）；旧 G1–G4 的逐门映射见[附录A](https://github.com/ThreeFish-AI/rsi/blob/main/references/protocol.md#附录a-vibe-video-旧门禁映射)。仓内附加执法资产：改动 SKILL.md 描述或路由时按 [evals/](evals/README.md) 做新旧对拍（统一协议无此仓内资产，触发条件住本节）。评估类条目（外部能力/方法论评估，[I-060](docs/.agents/issue.md) 与 [PR #50](https://github.com/ThreeFish-AI/vibe-video/pull/50) 先例）另设 G3 自查项：Skill 工程文件（SKILL.md、RSI.md、references/、scripts/、assets/）只承载已落地的现行规格；评估产出的「待信号 / 暂缓」项一律登记在 [ledger](docs/.agents/issue.md) 对应条目（每项写明触发条件与预期落位文件），不在 Skill 工程文件里铺指针，触发条件成立时再走 RSI 立项落规格。仓内机器执法命令（统一适配档案 `machine_checks` 引用同一份；与 pyproject.toml 顶部注释由 `test_machine_checks_pinned` 锚定一致）：
+判据、回执格式与反刷分规则以[统一协议 §5 核验门禁](https://github.com/ThreeFish-AI/rsi/blob/main/references/protocol.md#5-核验门禁)为准（G0 预检去重 / G1 属实与正确性 / G2 方案比选与收益 / G3 非回归与不变量勾验 / G4 安全隐私）；旧 G1–G4 的逐门映射见[附录A](https://github.com/ThreeFish-AI/rsi/blob/main/references/protocol.md#附录a-vibe-video-旧门禁映射)。仓内附加执法资产：改动 SKILL.md 描述或路由时按 [evals/](evals/README.md) 做新旧对拍（统一协议无此仓内资产，触发条件住本节）。评估类条目（外部能力/方法论评估，[I-060](docs/.agents/issue.md) 与 [PR #50](https://github.com/ThreeFish-AI/vibe-video/pull/50) 先例）另设 G3 自查项：Skill 工程文件（SKILL.md、RSI.md、references/、scripts/、assets/）只承载已落地的现行规格；评估产出的「待信号 / 暂缓」项一律登记在 [ledger](docs/.agents/issue.md) 对应条目（每项写明触发条件与预期落位文件），不在 Skill 工程文件里铺指针，触发条件成立时再走 RSI 立项落规格。仓内机器执法命令，在 `skills/arsenal/vibe-video/` 里跑（统一适配档案 `machine_checks` 引用同一份；与 pyproject.toml 顶部注释由 `test_machine_checks_pinned` 锚定一致）：
 
 ```bash
 # 命令与 pyproject.toml 顶部注释（折行快照）由 test_machine_checks_pinned 锚定一致；依赖漂移在 pytest 收集阶段即大声报错
@@ -54,7 +54,9 @@ uv run --no-project --with pytest --with numpy --with pillow --with mutagen --wi
 
 ## 六、PR 规范
 
+- 去处：[ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell) 的 PR，改动只落在 `skills/arsenal/vibe-video/`；统一仓库的适配档案写着别处时以这条为准。
 - 分支 `ThreeFish-AI/rsi-<NNN>-<topic>`；base = `main`（本仓惯例，无长期 feature 基线分支）；RSI 编号入 PR 标题。
+- 推送前在 maxwell 的根目录，用它自己的 `public_check.py`（在 `skills/influence/` 的脚本目录里）带 `--git "$PWD" --base origin/main` 扫两遍，PR 检查跑的是同一份；有命中先改掉再推。
 - 门禁全过 → 按统一协议 §7 **一次确认后创建 PR** 并回报链接；PR 标题中文 conventional（`fix|docs|feat(rsi): …`），描述必含 **G0–G4 核验回执表**（[统一协议 §5](https://github.com/ThreeFish-AI/rsi/blob/main/references/protocol.md#5-核验门禁) 格式：每门 ✅/❌ + 一句话证据）。
 - CHANGELOG `[Unreleased]` 登记；ledger 条目回填 PR 与 commit 链接。通用确认与提交流程（一次授权、Draft 规则、硬禁令）见[统一协议 §7](https://github.com/ThreeFish-AI/rsi/blob/main/references/protocol.md#7-确认与提交)。
 
@@ -64,7 +66,9 @@ uv run --no-project --with pytest --with numpy --with pillow --with mutagen --wi
 
 ## 八、降级路径（`$T` 非 git 仓库）
 
-拷贝式安装（无 `.git`）时**大声退出**（对齐仓内哨兵文化），绝不直接改无版本控制的副本——出路：GitHub 开 Issue（附 ledger 条目草稿），或 clone 正式仓迁移条目后走标准回路；通用降级矩阵（无网络 / 无 gh / 无子代理 / 背压）见[统一协议 §10](https://github.com/ThreeFish-AI/rsi/blob/main/references/protocol.md#10-降级矩阵)。
+拷贝式安装（无 `.git`）时**大声退出**（对齐仓内哨兵文化），绝不直接改无版本控制的副本——出路：在 [ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell/issues) 开 Issue（附 ledger 条目草稿），或 clone 它迁移条目后走标准回路；通用降级矩阵（无网络 / 无 gh / 无子代理 / 背压）见[统一协议 §10](https://github.com/ThreeFish-AI/rsi/blob/main/references/protocol.md#10-降级矩阵)。
+
+Maxwell 的家目录也没有 `.git`，但不算拷贝式安装：那里的改动由 Maxwell 的同步脚本推上 GitHub。`$T` 的真实路径是 `<家目录>/skills/arsenal/vibe-video`、`<家目录>` 下有 `SOUL.md` 的就是它。ledger 照第二节写在原处；修复照样在隔离 clone 里做、走 PR。
 
 ## 九、不变量保护清单（统一 G3 勾验面）
 
@@ -85,7 +89,7 @@ uv run --no-project --with pytest --with numpy --with pillow --with mutagen --wi
 13. 声音样本生物特征纪律：不入库只存指纹；RSI 材料与示例不得引导样本路径进仓。
 14. 许可与依赖纪律：pyproject 刻意无 `[project]`（依赖走 `--with`）；不引入未审计第三方依赖或新许可冲突（执法：[test_subproject_hygiene.py](tests/test_subproject_hygiene.py) 的 `test_pyproject_is_not_a_package`）。
 15. 建模手册有界：预算与条目规则唯一实现于 [check_playbook.py](scripts/check_playbook.py)；超限只许按第十节压缩阶梯逐级压缩，禁整文件重写与「搬进规格正文腾预算」（执法：[test_modeling_playbook](tests/test_modeling_playbook.py)）。
-16. TTS 机制 SSOT 在 [vibe-tts 仓](https://github.com/ThreeFish-AI/vibe-tts)：风格预设、摘要、HTTP 客户端、版本库原语与服务端只住 vibe-tts，本仓 `tts.py` 按 [PIPELINE.md「环境变量」节](references/PIPELINE.md)的定位顺序（`VIBE_TTS_HOME` 优先）定位后 import 并再导出，不得再内联或另拷副本；vibe-tts 缺位即大声退出，禁静默降级（执法：[test_vibe_tts_delegation](tests/test_vibe_tts_delegation.py) 的 `__module__`/AST 双面扫描；缓存摘要黄金哈希测试只住 vibe-tts 仓的 `tests/test_digest.py`，本仓经委托继承）。
+16. TTS 机制 SSOT 在 [vibe-tts](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-tts)：风格预设、摘要、HTTP 客户端、版本库原语与服务端只住 vibe-tts，本仓 `tts.py` 按 [PIPELINE.md「环境变量」节](references/PIPELINE.md)的定位顺序（`VIBE_TTS_HOME` 优先）定位后 import 并再导出，不得再内联或另拷副本；vibe-tts 缺位即大声退出，禁静默降级（执法：[test_vibe_tts_delegation](tests/test_vibe_tts_delegation.py) 的 `__module__`/AST 双面扫描；缓存摘要黄金哈希测试只住 vibe-tts 仓的 `tests/test_digest.py`，本仓经委托继承）。
 
 ## 十、建模经验分支（有界经验库的策展协议）
 
@@ -95,7 +99,7 @@ uv run --no-project --with pytest --with numpy --with pillow --with mutagen --wi
 
 - **Generator = 制片主 Agent**：②⑥ 设计前读手册；分镜采用条目时标注〔M-xxx〕；收到显式信号当场往候选区追加一行 `- 〔±号来源〕<集目录名>#<镜号>：…`（`〔+用户〕` 认可 / `〔-用户〕` 否决 / `〔+主〕` 主 Agent 自评认可；主 Agent 不单独否决），不改条目。
 - **Reflector + Curator = 策展子代理**（fresh context）：默认在 ⑩ 交付后、候选区非空时启动一次（攒批），同一时刻至多一个策展 PR 在途；逐条给出处置 ADD / EDIT / VOTE±1 / MERGE / DISCARD，提交态候选区恒为空。删并既有条目 ≥3 条或触发压缩时，另起独立核验子代理（同第三节分级）。
-- **交接**（每条信号只计一次）：候选行是 `$T` 主检出的未提交追加，建自 HEAD 的 worktree 看不到——主代理须把候选行**原文**随输入契约交给策展子代理；PR 合入前这些行留在主检出作在途记录（PR 被丢弃则顺延进下一批）；合入后 pull `$T` 前撤掉已交出的行（期间无新追加即 `git -C $T checkout -- references/MODELING-PLAYBOOK.md`；有则先摘出新行、同法还原、pull 后原样追加回）。否则 pull 被本地改动拦住，或同一 VOTE 在下一批重复计入。
+- **交接**（每条信号只计一次）：候选行是 `$T` 主检出的未提交追加，建自 HEAD 的 worktree 看不到——主代理须把候选行**原文**随输入契约交给策展子代理；PR 合入前这些行留在主检出作在途记录（PR 被丢弃则顺延进下一批）；合入后 pull `$T` 前撤掉已交出的行（期间无新追加即 `git -C $T checkout -- references/MODELING-PLAYBOOK.md`；有则先摘出新行、同法还原、pull 后原样追加回）。否则 pull 被本地改动拦住，或同一 VOTE 在下一批重复计入。Maxwell 家目录里的 `$T` 没有 git：候选行赶在下次同步之前交给策展子代理（带着候选行推上去，`test_modeling_playbook` 会红），撤已交出的行改成手工删。
 - 信号强度：用户显式认可/否决为强信号；主 Agent 自评为弱信号，只能新增 w=1 的试行条目，不能单独推动晋升（存储的错误经验会被后续照抄放大）。
 
 **权重生命周期**：新条目 w=2（用户认可）或 w=1（仅主 Agent）；复用后被认可 +1、被否决或返工 −1；w≤0 必须移出。**晋升定式**须 w ≥ `PROMOTE_W`、证覆盖 ≥ `PROMOTE_EPISODES` 集（门执法），且含 ≥1 次用户信号（门不可见，由核验子代理对照条目去向表核对）。

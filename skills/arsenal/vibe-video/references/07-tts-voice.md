@@ -90,7 +90,7 @@ IndexTTS 服务端（端口取自 `tts.server`，默认 8766，下文命令以�
 
 先完成者**不得**关闭他人正用的实例（以第 1 步判据为准）；适当重启本身即运维收益——清空累积态、归还显存。完整部署/启停命令见 [VOICE-CLONING.md §二](VOICE-CLONING.md)。
 
-> **机制住 vibe-tts**：服务脚本、风格预设、digest 与客户端原语都在 [vibe-tts 仓](https://github.com/ThreeFish-AI/vibe-tts)，本仓 `tts.py` 按 [PIPELINE.md「环境变量」节](PIPELINE.md)的定位顺序定位并委托。`vibe_tts.py server start|stop` 读 vibe-tts 侧环境变量 `VIBE_TTS_INDEX_TTS_ROOT` / `VIBE_TTS_INDEXTTS_SERVER`（与本仓 `VIBE_VIDEO_INDEX_TTS_ROOT` / `INDEXTTS_SERVER` 同义、各读各的，见 vibe-tts 仓 `references/ENV.md`），且 `start` **不接受 `--use-qwen-emo`**——需要 QwenEmotion 情感档的服务仍按 [VOICE-CLONING.md §二](VOICE-CLONING.md)的手工命令带 flag 拉起；8766 端口上的服务实例两边共用，判据以第 1 步为准。
+> **机制住 vibe-tts**：服务脚本、风格预设、digest 与客户端原语都在 [vibe-tts 仓](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-tts)，本仓 `tts.py` 按 [PIPELINE.md「环境变量」节](PIPELINE.md)的定位顺序定位并委托。`vibe_tts.py server start|stop` 读 vibe-tts 侧环境变量 `VIBE_TTS_INDEX_TTS_ROOT` / `VIBE_TTS_INDEXTTS_SERVER`（与本仓 `VIBE_VIDEO_INDEX_TTS_ROOT` / `INDEXTTS_SERVER` 同义、各读各的，见 vibe-tts 仓 `references/ENV.md`），且 `start` **不接受 `--use-qwen-emo`**——需要 QwenEmotion 情感档的服务仍按 [VOICE-CLONING.md §二](VOICE-CLONING.md)的手工命令带 flag 拉起；8766 端口上的服务实例两边共用，判据以第 1 步为准。
 
 ## 完成门（交给 Stage ⑨ 前）
 

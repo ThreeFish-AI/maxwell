@@ -58,7 +58,7 @@ uv run hf download IndexTeam/IndexTTS-2.5 --local-dir checkpoints
 
 ### 2.3 启动推理服务
 
-服务脚本住 [vibe-tts 仓](https://github.com/ThreeFish-AI/vibe-tts)（TTS 机制 SSOT），下文 `$VIBE_TTS` = vibe-tts skill 根（定位顺序 `VIBE_TTS_HOME` → `~/.claude/skills/vibe-tts`，完整表见 [PIPELINE.md「环境变量」节](PIPELINE.md)）。需要 QwenEmotion（`--emo-text`）的服务仍用下方手工命令（`vibe_tts.py server start` 不接受 `--use-qwen-emo`，且它读 vibe-tts 侧 `VIBE_TTS_INDEX_TTS_ROOT` / `VIBE_TTS_INDEXTTS_SERVER`，与本仓 `VIBE_VIDEO_INDEX_TTS_ROOT` / `INDEXTTS_SERVER` 各读各的，见 vibe-tts 仓 `references/ENV.md`）；无需情感档时 `$VIBE_TTS/scripts/vibe_tts.py server start` 可一键拉起。
+服务脚本住 [vibe-tts 仓](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-tts)（TTS 机制 SSOT），下文 `$VIBE_TTS` = vibe-tts skill 根（定位顺序 `VIBE_TTS_HOME` → `~/.claude/skills/vibe-tts`，完整表见 [PIPELINE.md「环境变量」节](PIPELINE.md)）。需要 QwenEmotion（`--emo-text`）的服务仍用下方手工命令（`vibe_tts.py server start` 不接受 `--use-qwen-emo`，且它读 vibe-tts 侧 `VIBE_TTS_INDEX_TTS_ROOT` / `VIBE_TTS_INDEXTTS_SERVER`，与本仓 `VIBE_VIDEO_INDEX_TTS_ROOT` / `INDEXTTS_SERVER` 各读各的，见 vibe-tts 仓 `references/ENV.md`）；无需情感档时 `$VIBE_TTS/scripts/vibe_tts.py server start` 可一键拉起。
 
 在 index-tts 根目录（`~/tools/index-tts` 为默认位置，工具侧可经 `VIBE_VIDEO_INDEX_TTS_ROOT` 覆盖）：
 

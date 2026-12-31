@@ -20,7 +20,7 @@
 本文档、各篇阶段规格与各分集 README 中的**命令**统一用下面四个变量书写，使命令与两个位置事实解耦——skill 装在哪、工作区放在哪（换安装位置 / 搬工作区 / 多工作区并存零改动）；**散文里的链接保持 skill 内部的真实相对路径**：跨树引用（工作区里的文件）做不成相对链接，一律以变量写成纯文本，链接变量化则会造出任何机器都解不开的死链：
 
 ```bash
-T=~/.claude/skills/vibe-video   # skill 根（机制的家 = 本仓；env VIBE_VIDEO_HOME 或任意 clone + 软链皆可）
+T=~/.claude/skills/vibe-video   # skill 根（机制的家 = 本仓；env VIBE_VIDEO_HOME 或任意位置 + 软链皆可）
 W=<内容工作区根>              # 含 .vibe-video-root 哨兵的目录（env VIBE_VIDEO_WORKSPACE 显式指派）
 P=$W/episodes/<slug>          # 目标分集工程（各集 README 里换成本集 slug；既有集目录可带 -video 后缀）
 V=$W/voices                   # 音色样本目录（整目录 gitignored，生物特征）
@@ -37,7 +37,7 @@ V=$W/voices                   # 音色样本目录（整目录 gitignored，生�
 | `VIBE_VIDEO_HOME` | skill 根（包装器解析首位；其后依次 `~/.claude/skills/vibe-video` → `~/.agents/skills/vibe-video`，未命中即大声退出） | 无（靠软链命中） |
 | `VIBE_VIDEO_WORKSPACE` | 工作区根显式指派（目录须含哨兵，防拼错静默锚错；工作区级包装器会用自身位置硬性覆写它） | 自 CWD 向上搜索哨兵 |
 | `VIBE_VIDEO_TTS_STORE` | TTS 音频版本库根 | `~/Library/Application Support/vibe-video/tts-store` |
-| `VIBE_VIDEO_INDEX_TTS_ROOT` | IndexTTS 服务仓（`tts_resume` 冷重启与 `tts_bench` 的运行环境；服务脚本本身住 [vibe-tts](https://github.com/ThreeFish-AI/vibe-tts)，其 `VIBE_TTS_INDEX_TTS_ROOT` 同义、各读各的） | `~/tools/index-tts` |
+| `VIBE_VIDEO_INDEX_TTS_ROOT` | IndexTTS 服务仓（`tts_resume` 冷重启与 `tts_bench` 的运行环境；服务脚本本身住 [vibe-tts](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-tts)，其 `VIBE_TTS_INDEX_TTS_ROOT` 同义、各读各的） | `~/tools/index-tts` |
 | `VIBE_TTS_HOME` | vibe-tts skill 根（TTS 机制原语的 SSOT；`tts.py` 定位顺序 `VIBE_TTS_HOME` → `~/.claude/skills/vibe-tts` → `~/.agents/skills/vibe-tts`，缺位即大声退出，不降级到内联副本） | 无（靠软链命中） |
 | `INDEXTTS_SERVER` | IndexTTS 服务地址，覆盖 `pipeline.toml` 的 `tts.server`（见下方字段表） | 无（回落 `tts.server` 缺省 `http://127.0.0.1:8766`） |
 | `VIBE_VIDEO_DELIVER_ROOT` | 交付归档根路径：`deliver` 往这里归档（`--root` 一次性优先于此），`status` 到这里查归档到第几版 | 无（未配置时 deliver 大声退出并列两渠道，`status` 的归档行写「查不到」） |
@@ -131,7 +131,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P     {status|doctor|build
 | ---- | ---- | -------------- |
 | [scripts/build_narration.py](../scripts/build_narration.py) | narration.md → narration.json + chapters.json（章节条标签）+ 时长估算 | `uv run --no-project scripts/build_narration.py` |
 | [scripts/tts.py](../scripts/tts.py) | 逐句配音合成 + 时长 manifest（幂等，双引擎：edge 草声默认 / indextts 终声克隆；终声档默认 story 段落演绎，`--steady` 混合档让关键句单独升束宽，`--plan` 预演排期仅克隆档；indextts 实跑须 `--final-voice` 具名授权——I-040 人为触发，缺即硬失败） | `uv run --no-project --with edge-tts --with mutagen scripts/tts.py`（克隆模式免 edge-tts，见 [VOICE-CLONING.md](./VOICE-CLONING.md)） |
-| vibe-tts 仓的 `vibe_tts_server.py`（[vibe-tts 仓](https://github.com/ThreeFish-AI/vibe-tts)） | IndexTTS 推理服务（声音克隆后端，**运行于 index-tts 环境**，**机制住 vibe-tts 仓**；本仓 `tts.py` 按上方环境变量表 `VIBE_TTS_HOME` 行的定位顺序定位并委托，服务端只住 vibe-tts） | 在 `~/tools/index-tts` 内启动，命令由 `tts.py` 不可达时自动打印，见 [VOICE-CLONING.md §二](./VOICE-CLONING.md) |
+| vibe-tts 仓的 `vibe_tts_server.py`（[vibe-tts 仓](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-tts)） | IndexTTS 推理服务（声音克隆后端，**运行于 index-tts 环境**，**机制住 vibe-tts 仓**；本仓 `tts.py` 按上方环境变量表 `VIBE_TTS_HOME` 行的定位顺序定位并委托，服务端只住 vibe-tts） | 在 `~/tools/index-tts` 内启动，命令由 `tts.py` 不可达时自动打印，见 [VOICE-CLONING.md §二](./VOICE-CLONING.md) |
 | [scripts/tts_sample.py](../scripts/tts_sample.py) | 单句声音小样试听（直调 IndexTTS 服务合成一句话 + 全风格 A/B，定稿风格前的必经关口） | 无工程薄包装，从 $T 调用：`uv run --no-project --with mutagen $T/scripts/tts_sample.py --ref <样本.wav> --all-styles --play`，见 [VOICE-CLONING.md §5.1](./VOICE-CLONING.md) |
 | [scripts/prepare_ref.py](../scripts/prepare_ref.py) | 参考音色样本裁剪/规范化（长录音 → **10–14s** 干净 WAV；硬上限 15s——上游超出即静默前截） | 无工程薄包装（与具体工程无关），从 $T 调用：`uv run --no-project --with soundfile --with numpy $T/scripts/prepare_ref.py <源音频>` |
 | [scripts/prospect_ref.py](../scripts/prospect_ref.py) | 参考样本选段勘探（按 F0/起伏/音节率/限带质心筛「更亮更轻快」的候选起点）+ `--accept` **保真度验收**（削波/底噪/动态/有效带宽/超 15s，与风格分正交；损伤事后无法弥补故只否决不加权） | 无工程薄包装，从 $T 调用：`uv run --no-project --with soundfile --with numpy $T/scripts/prospect_ref.py <源音频…>`，见 [VOICE-CLONING.md §3.2](./VOICE-CLONING.md) |

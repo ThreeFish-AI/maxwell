@@ -1164,7 +1164,8 @@ def prepare_context(args, rt):
     markers, reals = installed_copies(name, source_real)
     head = ''
     try:
-        head = subprocess.run(['git', '-C', str(src), 'rev-parse', 'HEAD'], capture_output=True, text=True,
+        # 最后一次动过候选目录的提交，不是整个仓库的 HEAD
+        head = subprocess.run(['git', '-C', str(src), 'log', '-1', '--format=%H', '--', '.'], capture_output=True, text=True,
                               timeout=15, stdin=subprocess.DEVNULL).stdout.strip()
     except Exception:
         head = ''

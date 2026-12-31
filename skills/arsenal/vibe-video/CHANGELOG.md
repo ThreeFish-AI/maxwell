@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-31
+
+### Changed
+
+- **源码搬进 [ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-video) 的 `skills/arsenal/vibe-video/`**，提交历史一起带过来，历史里的图没带，留在老仓库。安装命令换成只取这个目录，跟 vibe-tts 一起装；找不到 vibe-tts 时打印的安装命令也换成新位置；毛病和经验以后走 maxwell 的 PR（[RSI.md](RSI.md)）；[SKILL.md](SKILL.md) 多一节「在 Maxwell 派的 worker 里跑」；装在没有 `.git` 的地方，自带测试也能跑。自适配：老的装法照 [README](README.md#安装) 重新取一份、链接指过去就行，工作区和分集不用动；两套骨架和工作区脚本一个字没改，所以里面找不到 vibe-tts 时的提示仍写老仓库地址，下次骨架升代时一起换。
+
 ### Added
 
 - **骨架门和系列门能只查一集**（I-161，PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)）：[verify_skeleton.py](scripts/verify_skeleton.py) 和 [check_series.py](scripts/check_series.py) 都加 `--project <分集工程根>`，别的集的漂移和旧账、工作区根文档、没登记的目录都不报。拿什么比没有收窄：他集标题、系列配色、下集标题仍取自整份 `series.json`，骨架门只查一集时一律拿模板比。没登记的集会列出能点的集、报错退出。此前前者报不认识的参数，后者一声不吭照查全部。不带参数时照旧全查，输出只有一处变了：三集以上撞同一个颜色时，原来只写前两集，现在全列出来。背景见 [台账](docs/.agents/issue.md)。

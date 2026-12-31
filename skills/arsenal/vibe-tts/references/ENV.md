@@ -32,13 +32,14 @@
 
 ## 三、挂载位置
 
+取源码的命令见 [README「安装」](../README.md#安装)。链接指到 vibe-tts 这个目录（有 `SKILL.md` 的那一层），不是 maxwell 的根目录：
+
 ```bash
-git clone https://github.com/ThreeFish-AI/vibe-tts ~/Documents/projects/aurelius/vibe-tts
-ln -sfn ~/Documents/projects/aurelius/vibe-tts ~/.claude/skills/vibe-tts      # Claude Code
-ln -sfn ~/Documents/projects/aurelius/vibe-tts ~/.agents/skills/vibe-tts      # 其他宿主 / Codex 路由
+ln -sfn ~/projects/maxwell/skills/arsenal/vibe-tts ~/.claude/skills/vibe-tts      # Claude Code
+ln -sfn ~/projects/maxwell/skills/arsenal/vibe-tts ~/.agents/skills/vibe-tts      # 其他宿主 / Codex 路由
 ```
 
-务必用 `ln -sfn`：目标已是指向目录的软链时，不带 `-n` 的 `ln` 会顺着链接在仓库内创建嵌套软链（自指无限嵌套），本仓 `.gitignore` 里的 `/vibe-tts` 就是这个守卫。挂载后需重启会话才能发现新 skill。
+务必用 `ln -sfn`：目标已是指向目录的软链时，不带 `-n` 的 `ln` 会顺着链接在目录里创建嵌套软链（自指无限嵌套），本目录 `.gitignore` 里的 `/vibe-tts` 就是这个守卫。挂载后需重启会话才能发现新 skill。
 
 验证：`python3 ~/.claude/skills/vibe-tts/scripts/vibe_tts.py styles` 能列出风格表。
 

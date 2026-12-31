@@ -4,6 +4,8 @@
 
 **核心创新**：成稿交给内置的**外行读者代理（Learner Subagent）**验收——它只拿文档、按外行的认知状态作答，接受读懂 / 看会 / 听知 / 学通四测，答卷交给另一个只拿题面、答案键与作答原文的 **grading 代理**判分；答不上就归因到文档、就地修改，再以同构变式复测，绝不靠旁路给代理补课过关。讲透所需的前置、依赖与现状由 Agent 自主补读；信源冻结后，文稿再交只拿信源快照的 **Checker** 逐条源稿对账，防止通俗化走样。读懂项的材料事实题在起草前就由只拿信源快照的**命题代理**出好，题目不跟着成稿的覆盖走。全流程的确认、答复与验收默认由子 Agent 代管，中途不阻塞你；拿到完整交付后可按需追问与费曼自我考核。
 
+源码在 [ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell) 的 [`skills/arsenal/guided-learn/`](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/guided-learn)，Issue 和 PR 都提到那边；文档里说的「本仓」「仓库根」指这个目录，评测脚本也在这个目录里跑。
+
 **核心哲学**：**熵减（Entropy Reduction）**——以因果链路对抗信息碎片化，以外行代理验收对抗自以为讲清，以确定性实验对抗纸面空谈，以源稿对账对抗简化失真，以成文精修对抗拼装碎片。
 
 ---
@@ -20,15 +22,22 @@
 
 > 第三行为 [agentskills.io 客户端实现指南](https://agentskills.io/client-implementation/adding-skills-support)推荐的跨客户端约定目录，是否扫描以各宿主文档为准（Claude Code 不扫描该目录）。
 
-```bash
-# 方式一：克隆即装（外部用户）——SKILL_DIR 取上表对应目录
-SKILL_DIR=~/.claude/skills   # Antigravity IDE 改为 ~/.gemini/config/skills
-git clone https://github.com/ThreeFish-AI/guided-learn.git $SKILL_DIR/guided-learn
+整个 maxwell 有 500 MB 以上，下面只取 guided-learn 这一个目录，装给 Claude Code，整段照抄：
 
-# 方式二：symlink（本机维护模式——改仓库即改 Skill，多宿主共享单一事实源）
-git clone https://github.com/ThreeFish-AI/guided-learn.git ~/{projects-dir}/guided-learn
-ln -s ~/{projects-dir}/guided-learn ~/.claude/skills/guided-learn           # Claude Code
-ln -s ~/{projects-dir}/guided-learn ~/.gemini/config/skills/guided-learn    # Antigravity IDE
+```bash
+git clone --depth 1 --filter=blob:none --sparse https://github.com/ThreeFish-AI/maxwell.git ~/projects/maxwell
+git -C ~/projects/maxwell sparse-checkout add skills/arsenal/guided-learn
+mkdir -p ~/.claude/skills
+ln -sfn ~/projects/maxwell/skills/arsenal/guided-learn ~/.claude/skills/guided-learn
+```
+
+照这个办法装过 `skills/arsenal/` 下别的技能的（`~/projects/maxwell` 已经在了），跳过第一条。更新用 `git -C ~/projects/maxwell pull`。
+
+别的宿主把同一个目录再链到上表对应的位置，几个宿主共用一份。Antigravity IDE 是：
+
+```bash
+mkdir -p ~/.gemini/config/skills
+ln -sfn ~/projects/maxwell/skills/arsenal/guided-learn ~/.gemini/config/skills/guided-learn
 ```
 
 > Claude Code 会监听 `~/.claude/skills/` 与项目 `.claude/skills/`，安装、修改或删除技能后在当前会话内即被发现（新技能没出现时运行 `/reload-skills`）；其他宿主的发现时机以各自文档为准。Antigravity 向后兼容旧路径 `~/.gemini/antigravity/skills/` 与 `.agent/skills/`。
@@ -43,7 +52,7 @@ ln -s ~/{projects-dir}/guided-learn ~/.gemini/config/skills/guided-learn    # An
 
 默认只交付精读笔记一份；《机制映射报告》须你明确提出（如「映射到我的代码库」）才会产出。验收默认由外行读者代理代管；想本人受考，直接说「考我」：成稿通过保真核对后，Agent 停下来把读懂与学通两类题交给你读文档作答，答不上就修文档、换同构变式复测，标准不放松，看会与听知仍由代理完成。也可点名测项或门禁（如「每节结束抽查我」）；中途放弃作答即交还代理，规则以 [SKILL.md 边界与触发契约](SKILL.md#边界与触发契约) 为准。
 
-**RSI 自我改进**：使用中由你或 Agent 发现的本 Skill 错误与改进项会被旁路记录、不打断学习；交付后由独立子 Agent 调研、改进与核验，门禁全绿后再按批向你确认一次（对外发布授权，不属学习门禁），方以 PR 回馈本仓库。协议 SSOT（流程、G0–G4 门禁、状态机、降级与授权开关）：统一 RSI 仓库 [ThreeFish-AI/rsi](https://github.com/ThreeFish-AI/rsi)，本仓适配契约见 [repos/guided-learn.md](https://github.com/ThreeFish-AI/rsi/blob/main/repos/guided-learn.md)，触发白名单、ledger 与派发做法见 [references/rsi-hook.md](references/rsi-hook.md)。
+**RSI 自我改进**：使用中由你或 Agent 发现的本 Skill 错误与改进项会被旁路记录、不打断学习；交付后由独立子 Agent 调研、改进与核验，门禁全绿后再按批向你确认一次（对外发布授权，不属学习门禁），方以 PR 交到 ThreeFish-AI/maxwell。协议 SSOT（流程、G0–G4 门禁、状态机、降级与授权开关）：统一 RSI 仓库 [ThreeFish-AI/rsi](https://github.com/ThreeFish-AI/rsi)，本仓适配契约见 [repos/guided-learn.md](https://github.com/ThreeFish-AI/rsi/blob/main/repos/guided-learn.md)，触发白名单、ledger 与派发做法见 [references/rsi-hook.md](references/rsi-hook.md)。
 
 ---
 

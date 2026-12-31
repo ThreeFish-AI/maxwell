@@ -799,9 +799,9 @@ def extract_one(spec: dict, src: Path, fence: dict) -> dict:
 
 
 def git_head(repo: Path) -> str:
-    """只读取短提交号；取不到记 unknown。"""
+    """只读取最后一次动过本目录的短提交号；取不到记 unknown。"""
     try:
-        r = subprocess.run(["/usr/bin/git", "-C", str(repo), "rev-parse", "--short", "HEAD"], capture_output=True,
+        r = subprocess.run(["/usr/bin/git", "-C", str(repo), "log", "-1", "--format=%h", "--", "."], capture_output=True,
                            text=True, timeout=20)
         return r.stdout.strip() or "unknown"
     except (OSError, subprocess.SubprocessError) as exc:

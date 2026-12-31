@@ -4,7 +4,7 @@ description: 把一段文字配成 .mp3 配音：输入要配音的内容和配�
 license: MIT
 compatibility: edge 引擎仅需 uv 与联网；index-tts 引擎需 macOS（MPS）、本地 ~/tools/index-tts checkout（IndexTTS-2.5 权重，约 10 GiB 常驻内存）、本人声音样本 wav，以及用户显式授权；宿主须能执行 Bash。
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   author: "ThreeFish-AI"
   source: "extracted from ThreeFish-AI/vibe-video TTS stage"
 allowed-tools: Read Write Edit Glob Grep Bash
@@ -97,4 +97,12 @@ index-tts 用的是**本人声音克隆**（生物特征资产），默认不启
 
 ## 自改进回路（RSI）
 
-使用本 skill 时发现自身缺陷（门禁判不了、文档自相矛盾、死链、宿主能力不符且无降级路径）或可沉淀的经验：只捕获、不打断当前任务，记到 `.temp/rsi/vibe-tts/backlog.md`，事后由 rsi skill 统一处理。细则见 [rsi-hook](references/rsi-hook.md)。
+使用本 skill 时发现自身缺陷（门禁判不了、文档自相矛盾、死链、宿主能力不符且无降级路径）或可沉淀的经验：只捕获、不打断当前任务，记到 `.temp/rsi/vibe-tts/backlog.md`，事后由 rsi skill 统一处理，改动以 PR 交到 ThreeFish-AI/maxwell。细则见 [rsi-hook](references/rsi-hook.md)。
+
+## 在 Maxwell 派的 worker 里跑
+
+任务说明写着「你是 Maxwell 的…」才看这一节，用户自己敲 `/vibe-tts` 不算。
+
+- 要问的写进报告，由主会话去问。任务说明里没有用户点名要克隆声音的原话，就只用 edge，不补 `--final-voice`。
+- 本 skill 的毛病和经验写进报告交主会话，不记 `.temp/rsi/`，自己不改。
+- 配音和声音样本不进任何仓库；要推送的东西先用 Maxwell 的 `public_check.py` 扫两遍。

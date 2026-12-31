@@ -1,5 +1,5 @@
-# 与兄弟仓（vibe-video）同纪律：默认 ruff 配置（无 [tool.ruff]，行长 88），auto-fix 后
-# 提交会被中断——审阅修复内容后 git add -p 重提即可。
+# 与 vibe-video 同纪律：默认 ruff 配置（无 [tool.ruff]，行长 88）。改完自己跑一遍，命令见
+# README「开发」，不装成 Git hook（那是整个 maxwell 共用的）。`files` 从 maxwell 仓库根算起。
 # ruff 钉版 v0.14.5：与 vibe-video 保持同版本，升版须先以 `ruff==<new>` 全量 lint 验证
 # 零误报再动 rev。
 repos:
@@ -9,7 +9,7 @@ repos:
       - id: ruff
         name: ruff lint (vibe-tts)
         args: [--fix]
-        files: ^(scripts|tests)/
+        files: ^skills/arsenal/vibe-tts/(scripts|tests)/
       - id: ruff-format
         name: ruff format (vibe-tts)
-        files: ^(scripts|tests)/
+        files: ^skills/arsenal/vibe-tts/(scripts|tests)/

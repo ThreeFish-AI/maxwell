@@ -2,7 +2,8 @@
 <!-- vibe-stock 走势参考收盘批量 LaunchAgent 模板（references/09-outlook.md
      分期表 P2；形态复制 monitor 模板、绝不触碰其属性钉）。安装：
      1) 替换三类占位：__UV_PATH__ = `command -v uv` 绝对路径（launchd 不继承
-        shell PATH）；__SK_PATH__ = 本仓 clone 绝对路径；__HOME__ = 家目录；
+        shell PATH）；__SK_PATH__ = vibe-stock 目录（有 SKILL.md 的
+        那一层）绝对路径；__HOME__ = 家目录；
      2) mkdir -p __HOME__/.vibe-stock/outlook/logs（launchd 不建日志父目录）；
      3) 复制到 ~/Library/LaunchAgents/ 后 launchctl bootstrap gui/$(id -u) <路径>。
      语义：周一至周五 17:35 单槽跑 outlook_daily 每日批量（幂等：当日已卡

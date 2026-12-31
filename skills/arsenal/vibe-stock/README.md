@@ -2,6 +2,8 @@
 
 诊股 Skill：给一只 A 股 / 港股，产出带证据状态、分歧摘要与单向风险裁决的专业决策报告。机制蓝本取自开源项目 [daily_stock_analysis](https://github.com/ZhuLinsen/daily_stock_analysis)（MIT，下称 DSA）并经精读提炼。
 
+源码在 [ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell) 的 [`skills/arsenal/vibe-stock/`](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-stock)，Issue 和 PR 都提到那边；文档里说的「本仓」指这个目录。要改它，先读 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
 ## 它从 DSA 学到了什么
 
 | DSA 机制 | vibe-stock 落地 |
@@ -28,11 +30,20 @@
 
 ## 快速开始
 
-```bash
-# 安装（Claude Code）：软链本仓到 skills 目录
-ln -s <clone 路径> ~/.claude/skills/vibe-stock
+安装（Claude Code）：整个 maxwell 有 500 MB 以上，下面只取 vibe-stock 这一个目录，整段照抄：
 
-# CLI 直用（不依赖宿主）：
+```bash
+git clone --depth 1 --filter=blob:none --sparse https://github.com/ThreeFish-AI/maxwell.git ~/projects/maxwell
+git -C ~/projects/maxwell sparse-checkout add skills/arsenal/vibe-stock
+mkdir -p ~/.claude/skills
+ln -sfn ~/projects/maxwell/skills/arsenal/vibe-stock ~/.claude/skills/vibe-stock
+```
+
+照这个办法装过 `skills/arsenal/` 下别的技能的（`~/projects/maxwell` 已经在了），跳过第一条。更新用 `git -C ~/projects/maxwell pull`。从老仓库换过来的：装过盯盘、走势卡、后验这几个 launchd 任务的要照 [batch/monitor/README](batch/monitor/README.md) 和各自模板的注释重装，已装的那份里写死了老目录。
+
+CLI 直用（不依赖宿主），在 vibe-stock 目录里跑：
+
+```bash
 uv run --no-project --with 'akshare==1.20.*' --with efinance --with yfinance \
   scripts/diagnose.py prepare --stock 600519 --workdir .vs
 # 中段：按 SKILL.md 工作流产意见（opinions.json / risk.json）

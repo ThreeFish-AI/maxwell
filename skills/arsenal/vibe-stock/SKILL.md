@@ -4,7 +4,7 @@ description: 给一只 A 股或港股做全面诊股并产出专业决策报告�
 license: MIT
 compatibility: 联网模式需 uv 与 PyPI 可达（akshare/efinance/yfinance 经 uv run --with 临时依赖，绝不装全局）；快照模式零依赖零网络；宿主须能执行 Bash。
 metadata:
-  version: "0.0.31"
+  version: "0.0.32"
   author: "ThreeFish-AI"
   source: "机制蓝本 ZhuLinsen/daily_stock_analysis（MIT）+ negentropy 178 精读"
 allowed-tools: Read Write Edit Glob Grep Bash WebSearch WebFetch
@@ -94,3 +94,11 @@ uv run --no-project $T/scripts/diagnose.py report --stock 600519 --workdir .vs
 ## 后验与自校准
 
 隔若干交易日后（default 轨 T+1/3/5/10、position 轨 T+20/60/120）：`uv run --no-project --with 'akshare==1.20.*' --with yfinance --with efinance $T/scripts/postmortem.py --stock <code>`——一次全量评估两轨：记对错、归因各自台账（ledger.json / ledger.position.json）、绩效因子与画像升降档（≥60% 升 / ≤40% 降 / <10 样本只观察），下次聚合各自吃到战绩权重；position 轨仅 T+60 记分（判定带 σ_d×√h，规约见 references/05「期限轨」）。
+
+## 在 Maxwell 派的 worker 里跑
+
+任务说明写着「你是 Maxwell 的…」才看这一节，用户自己敲 `/vibe-stock` 不算。
+
+- 要问的写进报告，由主会话去问。
+- 台账、报告、战术预案和持仓照旧留在 `~/.vibe-stock/`，不搬进 Maxwell 的家目录，也不进任何仓库；要推送的东西先用 Maxwell 的 `public_check.py` 扫两遍。
+- 本 Skill 的毛病和经验写进报告交主会话，不记 `.temp/rsi/`，自己不改。

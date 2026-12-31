@@ -1061,7 +1061,8 @@ def run_lint(repo, checks, do_links=False, links_cache=None, strict=False, with_
     head = None
     if with_git:
         try:
-            head = subprocess.run(['git', '-C', repo, 'rev-parse', '--short', 'HEAD'], capture_output=True,
+            # 最后一次动过这个目录的提交：它住在 maxwell 里，仓库的 HEAD 多半跟它无关
+            head = subprocess.run(['git', '-C', repo, 'log', '-1', '--format=%h', '--', '.'], capture_output=True,
                                   text=True, timeout=10).stdout.strip() or None
         except (subprocess.SubprocessError, OSError):
             head = None

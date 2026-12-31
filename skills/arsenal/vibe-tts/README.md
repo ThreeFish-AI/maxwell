@@ -2,6 +2,8 @@
 
 把一段文字配成 `.mp3`：给文本和风格，选引擎，产出落到环境变量指定的统一目录。
 
+源码在 [ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell) 的 [`skills/arsenal/vibe-tts/`](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-tts)，Issue 和 PR 都提到那边；文档里说的「本仓」「全仓」指这个目录。老仓库 [ThreeFish-AI/vibe-tts](https://github.com/ThreeFish-AI/vibe-tts) 停在 0.1.0。
+
 - **edge**：微软预置音色，联网免密钥，几秒出声。
 - **index-tts 2.5**：本地 IndexTTS-2.5 声音克隆，用你自己的声音、`story` 等段落演绎风格朗读。
 
@@ -35,13 +37,18 @@ stdout 最后一行是回执 JSON：
 
 前置：[uv](https://docs.astral.sh/uv/)；index-tts 引擎另需 macOS、本地 `~/tools/index-tts`（IndexTTS-2.5 权重，约 10 GiB 常驻内存）与你自己的声音样本。
 
+整个 maxwell 有 500 MB 以上，下面只取 vibe-tts 这一个目录，整段照抄：
+
 ```bash
-git clone https://github.com/ThreeFish-AI/vibe-tts ~/Documents/projects/aurelius/vibe-tts
-ln -sfn ~/Documents/projects/aurelius/vibe-tts ~/.claude/skills/vibe-tts     # Claude Code
-ln -sfn ~/Documents/projects/aurelius/vibe-tts ~/.agents/skills/vibe-tts     # 其他宿主
+git clone --depth 1 --filter=blob:none --sparse https://github.com/ThreeFish-AI/maxwell.git ~/projects/maxwell
+git -C ~/projects/maxwell sparse-checkout add skills/arsenal/vibe-tts
+mkdir -p ~/.claude/skills
+ln -sfn ~/projects/maxwell/skills/arsenal/vibe-tts ~/.claude/skills/vibe-tts
 ```
 
-务必用 `ln -sfn`：不带 `-n` 时，目标已是目录软链会在仓内造出自指嵌套。装好后重启会话才能发现新 skill。
+照这个办法装过 `skills/arsenal/` 下别的技能的（`~/projects/maxwell` 已经在了），跳过第一条。别的宿主把同一个目录再链到 `~/.agents/skills/vibe-tts`。更新用 `git -C ~/projects/maxwell pull`。
+
+务必用 `ln -sfn`：不带 `-n` 时，目标已是目录软链会在目录里造出自指嵌套。装好后重启会话才能发现新 skill。
 
 验证：`python3 ~/.claude/skills/vibe-tts/scripts/vibe_tts.py styles` 能列出风格表。
 
@@ -76,14 +83,16 @@ index-tts 用的是**本人声音克隆**，这是生物特征资产：
 ```bash
 uv run --no-project --with pytest --with numpy --with mutagen --with soundfile \
   --with fastapi --with httpx --with pydantic --with uvicorn python -m pytest tests -q
-uv run pre-commit install    # ruff lint + format（钉版 v0.14.5）
+uvx pre-commit run --all-files --config .pre-commit-config.yaml    # ruff lint + format（钉版 v0.14.5），只查这个目录
 ```
+
+都在 `skills/arsenal/vibe-tts/` 里跑。不要 `pre-commit install`：Git hook 是整个 maxwell 共用的，装上会管到别人的提交。
 
 本仓刻意不是 Python 包（无 `[project]`），脚本一律 `uv run --no-project` 并在调用点 `--with` 注入依赖。
 
 ## 相邻 Skill
 
-- [vibe-video](https://github.com/ThreeFish-AI/vibe-video)：整集科普视频流水线，其配音阶段委托本仓的机制原语。
+- [vibe-video](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-video)：整集科普视频流水线，其配音阶段委托本仓的机制原语。
 - [rsi](https://github.com/ThreeFish-AI/rsi)：使用中发现的缺陷与经验，经此回路沉淀。
 
 ## 许可与合规

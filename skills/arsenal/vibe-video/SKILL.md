@@ -4,7 +4,7 @@ description: 把论文、技术文档、代码仓库、课程站点或 guided-le
 license: MIT
 compatibility: 渲染与抽帧 QA 仅支持 macOS（场景字体依赖系统 CJK 字体栈）；需要 uv、pnpm 与 Node.js（版本要求见 README 前置依赖）；全程（含终渲与交付）edge-tts 草声默认（需联网），IndexTTS-2.5 本人声音克隆仅本人显式点名启用（实跑带 --final-voice 具名授权，需本地服务）；宿主须能执行 Bash。
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   author: "ThreeFish-AI"
   source: "extracted from ThreeFish-AI/negentropy apps/negentropy-influence"
 allowed-tools: Read Write Edit Glob Grep Bash
@@ -96,7 +96,6 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver   # → <根>/<�
 - **依赖版本策略**：优先最新稳定版（钉版与地板只是快照下限），规则见 PIPELINE §九。
 - **渲染引擎**：Remotion 缺省、HyperFrames（HF）按系列 opt-in，**系列内固定**（判定见 [路由协议](references/ENGINE-ROUTING.md)）。
 - **双锚点**：skill 根随安装位置（脚本自 `__file__` 向上找 `SKILL.md`），工作区根由哨兵搜索定位——机制与内容物理分离。
-- **RSI 纪律**：本 Skill 自身缺陷与改进走 [RSI.md](RSI.md) 回路（登记 ledger → 另起子代理 → G0–G4 门禁 → PR 回流）；制作中 `$T` 机制文件只读（例外仅 ledger 与建模手册候选区两处仅追加），禁顺手改。
 - **双语对齐**（双语集）：`narration.en.md` 与主稿句 id 1:1（build/check 执法）+ 基线锁防译稿静默失鲜；语言常数只在 `scripts/langs.py`；tts/render/deliver 缺省只跑主语言、显式 `--lang` 才多版本。
 
 ## 运行时陷阱
@@ -125,8 +124,12 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver   # → <根>/<�
 
 - **Stage ⑥/⑧ 图示资产**：架构/流程类图解调 `/archify` 出图，HTML 落 `$W`，`record_archify_all.py` 逐章录成动效素材；句级锚定覆盖门已串联进 `check`；candidate 真源在工作区所在 git 仓库 `docs/diagrams/<slug>/`，`$P/video/public/archify/*.json` 是录制 sidecar 非 candidate——改图须重出 HTML 重录（见 PIPELINE §五）。
 - **Stage ⑧ 精确 3D 资产**：信源涉机械结构/硬件、示意级几何不够时才装 text-to-cad **cad 单 skill** 出 GLB；安装与宪法见 [08「外部 CAD 资产」](references/08-remotion-implementation.md)。
-- **Stage ⑦ 配音**住 [vibe-tts](https://github.com/ThreeFish-AI/vibe-tts)（缺位大声退出）；单段文本转 mp3 直接 `/vibe-tts`。
+- **Stage ⑦ 配音**住 vibe-tts（缺位大声退出）；单段文本转 mp3 直接 `/vibe-tts`。
 
 ## 自改进回路（RSI）
 
-制片中发现**本 Skill 自身**缺陷或改进项走 RSI：登记 [ledger](docs/.agents/issue.md)，另起子代理调研并核验；视频内容问题走既有 QA 回路。G0–G4 门禁全过后发 PR 并回报链接。内容侧例外：认可/否决的动效建模方法追加进有界的 [建模手册](references/MODELING-PLAYBOOK.md) 候选区。
+**本 Skill 自身**的缺陷或改进：登记 [ledger](docs/.agents/issue.md)，另起子代理调研并核验，G0–G4 全过后向 ThreeFish-AI/maxwell 发 PR 并回报链接；视频内容问题走既有 QA 回路。内容侧例外：认可/否决的动效建模方法追加进有界的 [建模手册](references/MODELING-PLAYBOOK.md) 候选区。除这两处追加，制作中 `$T` 机制文件只读。
+
+## 在 Maxwell 派的 worker 里跑
+
+任务说明写着「你是 Maxwell 的…」才看，用户自己敲 `/vibe-video` 不算。⑤ ⑨ 两道门停在门口：要问的写进报告，主会话问过用户再接着做。本 Skill 的毛病和候选行也写进报告，不写 `$T`。网页用隔离的 Playwright，推送前先扫。

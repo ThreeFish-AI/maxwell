@@ -5,7 +5,7 @@
 ## 定位与边界（无条件全局规则：编排层不触碰裁决链）
 
 - 批量层只做**编排**：选池、取数调度、意见产出编排、门限筛、确定性合分、手数贴合；单股裁决链（opinions/risk → adjudicate → verdict）与单股模式**逐字相同**，批量层不得改写、跳过或包装裁决链任何一环。
-- 红线继承：SKILL.md 红线与 AGENTS.md 红线四条对批量场景全文生效——报告与主报告（index.md）免责段不得省略，不构成投资建议、不下单、不保证收益。
+- 红线继承：SKILL.md 红线与 CONTRIBUTING.md 红线四条对批量场景全文生效——报告与主报告（index.md）免责段不得省略，不构成投资建议、不下单、不保证收益。
 - 版本要求：**≥0.0.6**。条件：消费 `verdict.aggregate.final_signal` 与聚合分；做法：0.0.6 起聚合加权分已含信号档位（置信收缩加权分），批量层直接消费管线口径；坑位：≤0.0.5 的历史运行需外挂修正聚合（历史锚点 RSI-20261029-01，已随 0.0.6 修复）——新运行一律不外挂、不重算方向。
 - 聚合分复算坑位：`verdict.aggregate` 投影不含 `score`（adjudicate() 只投影 final_signal/confidence/consensus_level/conflicts 四键）。条件：批量层排序与门限需要数值分；做法：以 `verdict.valid_opinions` 的 signal/confidence/weight（weight 即绩效因子）按 [03](03-synthesis.md#聚合纯确定性) 同式复算（`batch/midtier.py` 内公式与 `scripts/adjudicate.py` `aggregate()` 逐字同步）；坑位：升版 adjudicate 聚合公式时必须同步该复算，否则批量排序与单股裁决口径漂移。
 - 中 tier（批量池内未入选最终 N 的股票）**不跑 report、不登记信号**。条件：Stage B/C 之间；做法：只有 Stage C 入选的最终 N 只调用 `diagnose.py report`（个股报告 + signals.json 登记）；坑位：对 30 只全量登记会污染 signals.json 与后验台账（组合决策 ≠ 30 个独立建议）。

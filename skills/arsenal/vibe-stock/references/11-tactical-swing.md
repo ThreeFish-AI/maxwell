@@ -94,4 +94,4 @@
 
 ## 门禁
 
-本规约无代码，不改 scripts/ 与 batch/，[AGENTS.md](../AGENTS.md) 的七件 selftest 口径不变。合入检查：指针同步（SKILL.md / PIPELINE / README / AGENTS / knowledge-map / 04 / 06 / 07 / 08 / 10 / CHANGELOG）、一段一行、脱敏 grep（diff 中零真实持仓参数）。06/10 的判据逐字不变（红线：判据只许收严）；本文是新增的用户层规约，放宽 06/10 任一判据须另走人工评审并在 CHANGELOG 记录。
+本规约无代码，不改 scripts/ 与 batch/，[CONTRIBUTING.md](../CONTRIBUTING.md) 的七件 selftest 口径不变。合入检查：指针同步（SKILL.md / PIPELINE / README / CONTRIBUTING / knowledge-map / 04 / 06 / 07 / 08 / 10 / CHANGELOG）、一段一行、脱敏 grep（diff 中零真实持仓参数）。06/10 的判据逐字不变（红线：判据只许收严）；本文是新增的用户层规约，放宽 06/10 任一判据须另走人工评审并在 CHANGELOG 记录。

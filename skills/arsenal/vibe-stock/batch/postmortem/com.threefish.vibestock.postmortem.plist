@@ -2,7 +2,8 @@
 <!-- vibe-stock 信号后验收盘评估 LaunchAgent 模板（references/05-postmortem.md
      「收盘后评估节奏」；I-022）。安装：
      1) 替换三类占位：__UV_PATH__ = `command -v uv` 绝对路径（launchd 不继承
-        shell PATH）；__SK_PATH__ = 本仓 clone 绝对路径；__HOME__ = 家目录；
+        shell PATH）；__SK_PATH__ = vibe-stock 目录（有 SKILL.md 的
+        那一层）绝对路径；__HOME__ = 家目录；
      2) mkdir -p __HOME__/.vibe-stock/postmortem/logs（launchd 不建日志父目录）；
      3) 复制到 ~/Library/LaunchAgents/ 后 launchctl bootstrap gui/$(id -u) <路径>。
      语义：周一至五 18:05 单槽全量评估 pending 信号（signals.json →

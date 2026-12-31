@@ -130,4 +130,4 @@ watch.lock / ../fetch_state.lock   单实例锁 / 全局取数锁
 
 ## 回归门禁
 
-`batch/monitor/rules.py --selftest`（57 checks）与 `watch.py --selftest`（74 checks，含 launchd 模板回归钉、outlook 17:35 槽模板钉、走势参考附件钉、position 轨 profile 过滤钉、复核短语文案钉（含运维类负断言）、运行期注入零落盘钉、technical 前置门钉、收盘终判新分支钉、操作复核/权重分桶渲染钉与 trailing 跨日保留钉）（离线合成 fixture，零网络）是盯盘件的回归底线：改 `batch/monitor/` 后必须全绿；非 scripts/ 七件硬门禁成员（AGENTS.md 测试段非阻塞旁路门禁），P4 机械判据合流 scripts/ 后归七件 selftest 接管。判据只许收严（门禁只收严红线）。
+`batch/monitor/rules.py --selftest`（57 checks）与 `watch.py --selftest`（74 checks，含 launchd 模板回归钉、outlook 17:35 槽模板钉、走势参考附件钉、position 轨 profile 过滤钉、复核短语文案钉（含运维类负断言）、运行期注入零落盘钉、technical 前置门钉、收盘终判新分支钉、操作复核/权重分桶渲染钉与 trailing 跨日保留钉）（离线合成 fixture，零网络）是盯盘件的回归底线：改 `batch/monitor/` 后必须全绿；非 scripts/ 七件硬门禁成员（CONTRIBUTING.md 测试段非阻塞旁路门禁），P4 机械判据合流 scripts/ 后归七件 selftest 接管。判据只许收严（门禁只收严红线）。

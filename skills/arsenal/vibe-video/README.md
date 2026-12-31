@@ -6,6 +6,8 @@
 
 **vibe-video** 是一个可安装的 agent Skill（Claude Code 等）加 Python / Remotion 工具链：把「信源精读 → 逐字稿 → 配音 → 代码动画 → 终渲」固化为十个带通过门的阶段。内容层（①–⑥）的写作阶段产出**可回溯、像人写的逐字稿**（每句口播都能落到信源证据），生产层（⑦–⑩）的工具阶段完成声音克隆配音、React 场景动画、抽帧质检与终渲交付。全片派生自文本单一事实源——改稿后 `build → tts → render` 一条链重跑，全程不打开任何剪辑软件。
 
+源码在 [ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-video) 的 `skills/arsenal/vibe-video/`。文档里说的「本仓」「仓库根」都指这个目录，脚本和测试也在这个目录里跑。
+
 <p align="center">
   <img src="assets/quickstart/hello-video.gif" width="88%" alt="Demo：顶部分段章节进度条段宽随时长、填充跨段推进，标题 spring 入场、能力标签错峰弹入——画面、配音、字幕全部由代码生成">
 </p>
@@ -59,7 +61,7 @@ Skill 本体是纯指令，零依赖即装即用；下表工具链（含配音�
 | （HF 集）完整 ffmpeg | 只给 `render.engine = "hyperframes"` 的集用：渲染、抽帧 QA 与 `tempo_audio.py` 都要 psnr / afade / alimiter，Remotion 内置的裁剪版没有。用 `VIBE_VIDEO_FFMPEG` 指向（如 Homebrew 的 ffmpeg），ffprobe 须同目录，未设即大声退出；见 [references/08b](references/08b-hyperframes-implementation.md) 第五章 |
 | playwright（Python） | archify 图解录制驱动（按需 `uv run --with playwright`，无需预装；进程纪律见 [references/PIPELINE.md](references/PIPELINE.md) §十） |
 | 系统 Chrome | archify 录制器以 `channel="chrome"` 起真实 Chrome 的无头实例（无头优先、用后即关，见 [references/PIPELINE.md](references/PIPELINE.md) §十） |
-| [ThreeFish-AI/vibe-tts](https://github.com/ThreeFish-AI/vibe-tts) | 配音机制原语（TTS SSOT）：`scripts/tts.py` import 时即定位，缺位即退出并打印安装命令（edge 草声也依赖）。安装：`git clone https://github.com/ThreeFish-AI/vibe-tts ~/projects/vibe-tts && ln -sfn ~/projects/vibe-tts ~/.claude/skills/vibe-tts`，或设 `VIBE_TTS_HOME=<clone 根>`；完整定位顺序见 [references/PIPELINE.md](references/PIPELINE.md)「环境变量」节 |
+| [vibe-tts](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-tts) | 配音机制原语（TTS SSOT）：`scripts/tts.py` import 时即定位，缺位即退出并打印安装命令（edge 草声也依赖）。下面的安装命令把它一起装上；放在别处的设 `VIBE_TTS_HOME=<vibe-tts 目录>`，完整定位顺序见 [references/PIPELINE.md](references/PIPELINE.md)「环境变量」节 |
 | （可选）IndexTTS-2.5 本地服务 | 声音克隆后端（默认 `127.0.0.1:8766`），部署见 [references/VOICE-CLONING.md](references/VOICE-CLONING.md) §二 |
 | （可选）gh | 仅用于需登录的信源取证（私有仓库的文件、Issue、PR），取数用本机已登录的 `gh`，用法与边界见 [references/01-source-extraction.md](references/01-source-extraction.md)「需登录的信源」节 |
 
@@ -67,32 +69,39 @@ Skill 本体是纯指令，零依赖即装即用；下表工具链（含配音�
 
 ### Claude Code（推荐）
 
+整个 maxwell 有 500 MB 以上，下面只取 vibe-video 和它要用的 vibe-tts 两个目录，整段照抄：
+
 ```bash
-git clone https://github.com/ThreeFish-AI/vibe-video ~/projects/vibe-video
-ln -s ~/projects/vibe-video ~/.claude/skills/vibe-video
+git clone --depth 1 --filter=blob:none --sparse https://github.com/ThreeFish-AI/maxwell.git ~/projects/maxwell
+git -C ~/projects/maxwell sparse-checkout add skills/arsenal/vibe-video skills/arsenal/vibe-tts
+mkdir -p ~/.claude/skills
+ln -sfn ~/projects/maxwell/skills/arsenal/vibe-video ~/.claude/skills/vibe-video
+ln -sfn ~/projects/maxwell/skills/arsenal/vibe-tts ~/.claude/skills/vibe-tts
 ```
+
+照这个办法装过 `skills/arsenal/` 下别的技能的（`~/projects/maxwell` 已经在了），跳过第一条。
 
 装完开一个新会话使 Skill 被发现（Claude Code 监视技能目录，已开的会话通常也能即时生效）。
 
 ### 其他宿主与 skills CLI
 
-vibe-tts 的多宿主挂载同理：同一 clone 再链 `~/.agents/skills/vibe-tts`，或设 `VIBE_TTS_HOME` 指向 clone 根。
+vibe-tts 的多宿主挂载同理：同一目录再链到 `~/.agents/skills/vibe-tts`，或设 `VIBE_TTS_HOME` 指向它。
 
 ```bash
-npx skills add ThreeFish-AI/vibe-video   # 交互选择宿主；--copy 可选固化副本
+npx skills add ThreeFish-AI/maxwell --skill vibe-video vibe-tts   # 交互选择宿主；--copy 可选固化副本
 ```
 
-- **多宿主共享**：把同一 clone 再链到 `~/.agents/skills/vibe-video`，或设 `VIBE_VIDEO_HOME=<clone 根>` 指到任意安装位置——包装器按 `VIBE_VIDEO_HOME` → `~/.claude/skills/vibe-video` → `~/.agents/skills/vibe-video` 顺序解析。
+- **多宿主共享**：把同一目录再链到 `~/.agents/skills/vibe-video`，或设 `VIBE_VIDEO_HOME=<vibe-video 目录>` 指到任意安装位置——包装器按 `VIBE_VIDEO_HOME` → `~/.claude/skills/vibe-video` → `~/.agents/skills/vibe-video` 顺序解析。
 - 其余环境变量（工作区指派、tts-store、IndexTTS 服务等）见 [references/PIPELINE.md](references/PIPELINE.md)「环境变量」节。
 
 ### 验证安装
 
 - 宿主内：`/skills`（Claude Code / Codex）或 Skills 面板（Cursor）应列出 vibe-video；
-- CLI 冒烟：`uv run --no-project <clone 根>/scripts/scaffold.py --help` 可正常打印；vibe-tts 侧 `python3 ~/.claude/skills/vibe-tts/scripts/vibe_tts.py styles` 应列出风格表。
+- CLI 冒烟：`uv run --no-project ~/.claude/skills/vibe-video/scripts/scaffold.py --help` 可正常打印；vibe-tts 侧 `python3 ~/.claude/skills/vibe-tts/scripts/vibe_tts.py styles` 应列出风格表。
 
 ### 更新与卸载
 
-- 更新：clone 目录内 `git pull`（软链自动生效），或 `npx skills update`。
+- 更新：`git -C ~/projects/maxwell pull`（软链自动生效），或 `npx skills update`。
 - 卸载：`rm -r ~/.claude/skills/vibe-video`（软链形态只删软链、clone 保留；--copy 形态删的是副本目录），可选清理 `~/Library/Application Support/vibe-video/tts-store` 缓存。
 
 ## 四、快速上手（Quickstart）
@@ -174,11 +183,11 @@ uv run --no-project $W/scripts/pipeline.py --project $P qa --video out/draft.mp4
 
 ## 六、相邻 Skill
 
-同一作者的配套技能：[guided-learn](https://github.com/ThreeFish-AI/guided-learn)（产出《精读与通俗拆解》；其精读产物是 Stage ① 的 C 型输入信源（见 [references/01](references/01-source-extraction.md)），无产物时是精读上游）、[archify](https://github.com/tt-a1i/archify)（架构图绘制与动效录制，阶段 ⑧ 的图例资产来源、覆盖门的消费对象）、[vibe-tts](https://github.com/ThreeFish-AI/vibe-tts)（单段文本配音与 IndexTTS 服务起停；Stage ⑦ 的配音机制原语 SSOT，安装见「前置依赖」）。
+同一作者的配套技能：[guided-learn](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/guided-learn)（产出《精读与通俗拆解》；其精读产物是 Stage ① 的 C 型输入信源（见 [references/01](references/01-source-extraction.md)），无产物时是精读上游）、[archify](https://github.com/tt-a1i/archify)（架构图绘制与动效录制，阶段 ⑧ 的图例资产来源、覆盖门的消费对象）、[vibe-tts](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-tts)（单段文本配音与 IndexTTS 服务起停；Stage ⑦ 的配音机制原语 SSOT，安装见「安装」）。
 
 ## 七、致谢
 
-本仓自 ThreeFish-AI/negentropy（Apache-2.0）的 `apps/negentropy-influence/pipeline/` 抽取为独立技能，并沿用其 2026-08–2026-09 的流水线演化成果：单文件 Canvas 制作包 → Remotion 工程模式 → 九阶段门禁化 → 双锚点独立技能。反馈欢迎在仓库开 Issue，或按 [RSI.md](RSI.md) 回路直接发起改进 PR。
+本仓自 ThreeFish-AI/negentropy（Apache-2.0）的 `apps/negentropy-influence/pipeline/` 抽取为独立技能，并沿用其 2026-08–2026-09 的流水线演化成果：单文件 Canvas 制作包 → Remotion 工程模式 → 九阶段门禁化 → 双锚点独立技能。反馈欢迎在 [ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell/issues) 开 Issue，或按 [RSI.md](RSI.md) 回路直接发起改进 PR。
 
 ## 八、许可与合规
 

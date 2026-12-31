@@ -1,12 +1,12 @@
 # Knowledge Map（知识索引）
 
-> vibe-stock 文档统一入口；文档目录变更时同步更新本文件。目录职责速查见 [AGENTS.md](../../AGENTS.md)。
+> vibe-stock 文档统一入口；文档目录变更时同步更新本文件。目录职责速查见 [CONTRIBUTING.md](../../CONTRIBUTING.md)。
 
 | 文档 | 主旨 | 受众 |
 | :--- | :--- | :--- |
 | [README.md](../../README.md) | 项目首页、DSA 机制映射、快速开始 | 访客 |
 | [SKILL.md](../../SKILL.md) | 路由壳：任务判表、诊股工作流、红线 | Agent |
-| [AGENTS.md](../../AGENTS.md) | 协作规约、红线、测试门禁、目录速查 | 贡献者 / Agent |
+| [CONTRIBUTING.md](../../CONTRIBUTING.md) | 协作规约、红线、测试门禁、目录速查 | 贡献者 / Agent |
 | [references/01-evidence.md](../../references/01-evidence.md) | 八态证据、回退链、质量分 | Agent |
 | [references/02-strategies.md](../../references/02-strategies.md) | 策略规约与信号资格分选 | Agent |
 | [references/03-synthesis.md](../../references/03-synthesis.md) | 聚合、分歧、RiskGuard | Agent |

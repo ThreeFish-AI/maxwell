@@ -2,8 +2,8 @@
 <!-- vibe-stock 盯盘 LaunchAgent 模板（P1；补拉槽，I-009）。安装步骤见
      batch/monitor/README.md：
      1) 替换三类占位：__UV_PATH__ = `command -v uv` 的绝对路径（launchd 不继承
-        shell PATH，默认只有 /usr/bin:/bin:/usr/sbin:/sbin）；__SK_PATH__ = 本仓
-        clone 绝对路径；__HOME__ = 家目录（日志两处）；
+        shell PATH，默认只有 /usr/bin:/bin:/usr/sbin:/sbin）；__SK_PATH__ =
+        vibe-stock 目录（有 SKILL.md 的那一层）的绝对路径；__HOME__ = 家目录（日志两处）；
      2) mkdir -p __HOME__/.vibe-stock/monitor/logs（launchd 不建日志父目录）；
      3) 复制到 ~/Library/LaunchAgents/ 后 launchctl bootstrap gui/$(id -u) <路径>。
      语义（references/07-monitor.md「宿主形态」）：周一至周五 09:15 主槽拉起

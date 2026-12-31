@@ -50,9 +50,11 @@ def find_vibe_tts_root() -> Path:
     sys.exit(
         "找不到 vibe-tts skill（须含 SKILL.md 与 scripts/vibe_tts.py）。已检查：\n"
         f"{listing}\n"
-        "安装：git clone https://github.com/ThreeFish-AI/vibe-tts ~/Documents/projects/aurelius/vibe-tts"
-        " && ln -sfn ~/Documents/projects/aurelius/vibe-tts ~/.claude/skills/vibe-tts"
-        "（或设 VIBE_TTS_HOME 指向 checkout）"
+        "设 VIBE_TTS_HOME 指向它的目录，或照下面装上（~/projects/maxwell 已经在了的，跳过第一条）：\n"
+        "  git clone --depth 1 --filter=blob:none --sparse https://github.com/ThreeFish-AI/maxwell.git ~/projects/maxwell\n"
+        "  git -C ~/projects/maxwell sparse-checkout add skills/arsenal/vibe-tts\n"
+        "  mkdir -p ~/.claude/skills\n"
+        "  ln -sfn ~/projects/maxwell/skills/arsenal/vibe-tts ~/.claude/skills/vibe-tts"
     )
 
 

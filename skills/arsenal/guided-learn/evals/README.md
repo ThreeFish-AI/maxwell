@@ -56,7 +56,7 @@ L5 的数字直接取自每次运行写下的运行回执 `run-receipt.json`（�
 
 ## 6. 各脚本用法
 
-每个脚本的完整参数、输出与退出码写在脚本开头的 docstring 里，下面只给一条可照抄的命令（在仓库根执行；`python3 -I` 可换成 `uv run --no-project python -I`）。
+每个脚本的完整参数、输出与退出码写在脚本开头的 docstring 里，下面只给一条可照抄的命令（在本 Skill 的目录里执行，就是有 `SKILL.md` 的那一层；`python3 -I` 可换成 `uv run --no-project python -I`）。
 
 | 脚本 | 一句话说明 | 命令 |
 | :--- | :--- | :--- |

@@ -28,7 +28,7 @@ uv run --no-project <sk>/batch/monitor/watch.py --selftest
 ## launchd 常驻（P1 即上，用户裁定）
 
 ```bash
-SK=<本仓 clone 绝对路径>
+SK=<vibe-stock 目录的绝对路径，有 SKILL.md 的那一层>
 PL=~/Library/LaunchAgents/com.threefish.vibestock.monitor.plist
 mkdir -p ~/.vibe-stock/monitor/logs          # launchd 不建日志父目录
 sed -e "s|__UV_PATH__|$(command -v uv)|" -e "s|__SK_PATH__|$SK|" \

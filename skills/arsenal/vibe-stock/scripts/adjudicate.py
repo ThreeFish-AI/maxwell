@@ -310,7 +310,7 @@ def selftest():
     board = lambda *spec: [{"source": "s%d" % i, "signal": s, "confidence": c}
                            for i, (s, c) in enumerate(spec)]
     # 旧实现（RSI-20261029-01 缺陷形态）：wscore = max(置信×绩效×5)，方向不进分。
-    # 留作新旧对照基线，钉住下述放宽面/收严面（AGENTS.md 红线 4 须人工评审面）
+    # 留作新旧对照基线，钉住下述放宽面/收严面（CONTRIBUTING.md 红线 4 须人工评审面）
     def legacy_max_signal(spec):
         for o in spec:
             o["weight"] = o.get("weight", 1.0)
