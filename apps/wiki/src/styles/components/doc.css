@@ -29,6 +29,7 @@
   padding: 0.5rem 0;
   font-size: 0.85em;
   color: var(--wiki-text-secondary);
+  overflow-wrap: anywhere; /* 作者栏里有整串的邮箱，手机上一行放不下 */
 }
 
 .wiki-meta-author {

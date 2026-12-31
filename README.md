@@ -15,13 +15,49 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，�
   <img src="docs/assets/architecture/maxwell/maxwell--faculties-light.png" alt="Maxwell 一核五翼图：本我向五个系部派活，对抗信息过载、遗忘、肤浅、虚谈、晦涩">
 </picture>
 
-| 系部 | 对抗目标 | 技能 | 管什么、交什么 |
-|---|---|---|---|
-| <img src="data/brand/faculties/perception.svg" width="18" height="18" align="absmiddle" alt=""> 慧眼 · 感知 | 信息过载 | [perception](skills/perception/SKILL.md) | 查资料、核说法、问语料库、找论文；交点得回原文的答复 |
-| <img src="data/brand/faculties/internalization.svg" width="18" height="18" align="absmiddle" alt=""> 本心 · 内化 | 遗忘 | [internalization](skills/internalization/SKILL.md) | 收 PDF 和网页、精读、记偏好；交搜得到的材料和记忆 |
-| <img src="data/brand/faculties/contemplation.svg" width="18" height="18" align="absmiddle" alt=""> 元神 · 坐照 | 肤浅 | [contemplation](skills/contemplation/SKILL.md) | 选型、出方案、找根因、挑毛病（诊股调外部技能 `vibe-stock`）；交能拍板的结论 |
-| <img src="data/brand/faculties/action.svg" width="18" height="18" align="absmiddle" alt=""> 妙手 · 知行 | 虚谈 | [action](skills/action/SKILL.md) | 改代码、修缺陷、建定时、看进度；交验收过、等你合的 PR |
-| <img src="data/brand/faculties/influence.svg" width="18" height="18" align="absmiddle" alt=""> 喉舌 · 影响 | 晦涩 | [influence](skills/influence/SKILL.md) | 报告、配图、视频、翻译、发布；交过完公开扫描的成品 |
+<!-- 用 HTML 写是为了给前两列加 nowrap：markdown 表格在 GitHub 上会把「慧眼 · 感知」折成两行。 -->
+<table>
+  <thead>
+    <tr>
+      <th nowrap>系部</th>
+      <th nowrap>对抗目标</th>
+      <th>技能</th>
+      <th>管什么、交什么</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td nowrap><img src="data/brand/faculties/perception.svg" width="18" height="18" align="absmiddle" alt=""> 慧眼 · 感知</td>
+      <td nowrap>信息过载</td>
+      <td><a href="skills/perception/SKILL.md">perception</a></td>
+      <td>查资料、核说法、问语料库、找论文；交点得回原文的答复</td>
+    </tr>
+    <tr>
+      <td nowrap><img src="data/brand/faculties/internalization.svg" width="18" height="18" align="absmiddle" alt=""> 本心 · 内化</td>
+      <td nowrap>遗忘</td>
+      <td><a href="skills/internalization/SKILL.md">internalization</a></td>
+      <td>收 PDF 和网页、精读、记偏好；交搜得到的材料和记忆</td>
+    </tr>
+    <tr>
+      <td nowrap><img src="data/brand/faculties/contemplation.svg" width="18" height="18" align="absmiddle" alt=""> 元神 · 坐照</td>
+      <td nowrap>肤浅</td>
+      <td><a href="skills/contemplation/SKILL.md">contemplation</a></td>
+      <td>选型、出方案、找根因、挑毛病（诊股调外部技能 <code>vibe-stock</code>）；交能拍板的结论</td>
+    </tr>
+    <tr>
+      <td nowrap><img src="data/brand/faculties/action.svg" width="18" height="18" align="absmiddle" alt=""> 妙手 · 知行</td>
+      <td nowrap>虚谈</td>
+      <td><a href="skills/action/SKILL.md">action</a></td>
+      <td>改代码、修缺陷、建定时、看进度；交验收过、等你合的 PR</td>
+    </tr>
+    <tr>
+      <td nowrap><img src="data/brand/faculties/influence.svg" width="18" height="18" align="absmiddle" alt=""> 喉舌 · 影响</td>
+      <td nowrap>晦涩</td>
+      <td><a href="skills/influence/SKILL.md">influence</a></td>
+      <td>报告、配图、视频、翻译、发布；交过完公开扫描的成品</td>
+    </tr>
+  </tbody>
+</table>
 
 五翼外有两个角色：<img src="data/brand/faculties/daily-brief.svg" width="18" height="18" align="absmiddle" alt=""> 听潮亭 · 简报用 [daily-brief](skills/daily-brief/SKILL.md) 管简报和近 30 天讨论；<img src="data/brand/faculties/reviewer.svg" width="18" height="18" align="absmiddle" alt=""> 护道人 · 评审每轮单开只读 worker，写的不评自己。详见[整体架构](docs/concepts/framework.md)与[技能速查](docs/concepts/user-guide/skills-basics.md)。
 

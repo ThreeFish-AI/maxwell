@@ -115,7 +115,7 @@ export default async function WikiEntryPage({ params }: Props) {
 
   if (status === "orphaned") {
     return (
-      <main className="wiki-main wiki-not-found">
+      <main id="wiki-main" tabIndex={-1} className="wiki-main wiki-not-found">
         <h1>该文档已失效</h1>
         <p className="wiki-not-found-hint">
           文档 &quot;{slug}&quot; 的源文件已被移除或转移，条目暂时无法访问。
@@ -130,7 +130,7 @@ export default async function WikiEntryPage({ params }: Props) {
 
   if (!publication || status === "missing") {
     return (
-      <main className="wiki-main wiki-not-found">
+      <main id="wiki-main" tabIndex={-1} className="wiki-main wiki-not-found">
         <h1>文档未找到</h1>
         <p className="wiki-not-found-hint">
           文档 &quot;{slug}&quot; 不存在或未发布

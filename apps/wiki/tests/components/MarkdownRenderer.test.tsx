@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { render, cleanup, fireEvent } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { WikiArticleMeta } from "@/components/WikiArticleMeta";
 import { MarkdownRenderer } from "@/components/markdown/MarkdownRenderer";
 import { extractHeadings } from "@/lib/markdown-headings";
 
@@ -82,7 +84,7 @@ describe("MarkdownRenderer", () => {
     expect(style?.maxWidth).toBe("100%");
   });
 
-  // 行内小图：角色图标（data/brand/faculties/）和宽 ≤ 32px 的图跟着文字走，点了不放大。
+  // 行内小图：只有角色图标（data/brand/faculties/）跟着文字走，点了不放大；别的图多小都能放大。
   describe("行内小图", () => {
     const ICON = "/assets/repo/data/brand/faculties/perception.svg";
     const show = (md: string) => {
@@ -100,25 +102,40 @@ describe("MarkdownRenderer", () => {
       });
 
     it.each([
-      ["角色图标", `![](${ICON}) 慧眼 · 感知`],
-      ["宽 32 的图", '<img src="./images/dot.png" width="32" height="32">'],
-    ])("%s：不弹放大层、不进 Tab 序、不带放大光标和圆角", (_name, md) => {
+      ["写了宽", `<img src="${ICON}" alt="慧眼" width="20" height="24">`, { width: "20", height: "24", style: null }],
+      ["没写宽", `![慧眼](${ICON}) 慧眼 · 感知`, { width: null, height: null, style: null }],
+      ["带 style", `<img src="${ICON}" width="18" style="opacity:0.5;height:auto;">`, { width: "18", height: null, style: "opacity: 0.5; height: auto;" }],
+    ])("清单 2：角色图标（%s）不弹放大层、不进 Tab 序，宽高和 style 原样带上", (_name, md, attrs) => {
       const img = show(md);
       expect(img.className).toBe("wiki-inline-icon");
       expect(img.getAttribute("tabindex")).toBeNull();
-      expect(img.style.cursor).toBe("");
-      expect(img.style.borderRadius).toBe("");
       expect(opens(img)).toEqual([]);
+      expect(Object.fromEntries(Object.keys(attrs).map((name) => [name, img.getAttribute(name)]))).toEqual(attrs);
     });
 
+    /** 《Code as Agent Harness》里两张宽 32 的图，标签照抄。 */
+    const paperImage = (name: string) =>
+      `<img src="/assets/c9f80764/${name}.png" alt="${name}.png" width="32" height="32" style="max-width:100%;height:auto;" />`;
     it.each([
       ["没写宽度的图", "![图](./images/photo.png)"],
-      ["宽 33 的图", '<img src="./images/dot.png" width="33" height="33">'],
-      ["宽 30% 的图", '<img src="./images/photo.png" width="30%">'],
-    ])("%s：照旧能放大", (_name, md) => {
-      const img = show(md);
-      expect(img.style.cursor).toBe("zoom-in");
-      expect(opens(img)).toEqual(["click", "Enter", " "]);
+      ["清单 1：论文里宽 32 的 img_7_14", paperImage("img_7_14")],
+      ["清单 1：论文里宽 32 的 img_7_2", paperImage("img_7_2")],
+      ["清单 3：宽写成 30% 的图", '<img src="./images/photo.png" width="30%">'],
+      ["清单 3：宽写成 abc 的图", '<img src="./images/photo.png" width="abc">'],
+      ["清单 3：宽写成空的图", '<img src="./images/photo.png" width="">'],
+    ])("%s：是普通图，点得开，能用 Tab 走到", (_name, md) => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const img = show(md);
+        expect(img.className).toBe("");
+        expect(img.tabIndex).toBe(0);
+        expect(img.style.cursor).toBe("zoom-in");
+        expect(img.style.width).toBe("");
+        expect(opens(img)).toEqual(["click", "Enter", " "]);
+        expect(error).not.toHaveBeenCalled();
+      } finally {
+        error.mockRestore();
+      }
     });
 
     it("样式压得过正文图片那条规则：不占上下边距，跟文字对齐", () => {
@@ -189,6 +206,70 @@ describe("MarkdownRenderer", () => {
       const katex = container.querySelector(".katex");
       expect(katex).not.toBeNull();
       expect(katex?.classList.contains("notranslate")).toBe(true);
+    });
+  });
+
+  // 标签：代码块右上角只写语言名。rehype-highlight 给 <code> 加的 hljs 不能跟着显示出来。
+  describe("代码块的语言标签", () => {
+    it.each([
+      ["写了语言", "```bash\nls\n```", ["bash"]],
+      ["语言名里有符号", "```c++\nint a;\n```", ["c++"]],
+      ["不认识的语言", "```foolang\nx\n```", ["foolang"]],
+      ["没写语言，不出标签", "```\nls\n```", []],
+      ["四个空格缩进的，不出标签", "    ls\n", []],
+    ])("%s", (_name, md, labels) => {
+      const { container } = render(<MarkdownRenderer content={md} />);
+      expect(container.querySelectorAll(".wiki-code-block")).toHaveLength(1);
+      expect(Array.from(container.querySelectorAll(".wiki-code-lang"), (el) => el.textContent)).toEqual(labels);
+    });
+
+    it("mermaid 照旧画成图，不当代码块", () => {
+      const html = renderToStaticMarkup(<MarkdownRenderer content={"```mermaid\ngraph TD\n```"} />);
+      expect(html).toContain("wiki-mermaid");
+      expect(html).not.toContain("wiki-code-lang");
+    });
+  });
+
+  // 手机不晃：太长的公式在自己那一块里左右滑，整串的邮箱能折行，都不把整页撑宽。
+  describe("手机不晃", () => {
+    /** jsdom 不看屏幕多宽，`@media (max-width…)` 里的规则一律当没有：拿出来单放一份，就是手机上的样子。 */
+    beforeEach(() => {
+      const add = (css: string) => {
+        const sheet = document.createElement("style");
+        sheet.textContent = css;
+        return document.head.appendChild(sheet);
+      };
+      const files = ["node_modules/katex/dist/katex.min.css", "src/styles/components/markdown.css", "src/styles/components/doc.css"];
+      const all = add(files.map((file) => fs.readFileSync(path.resolve(file), "utf8")).join("\n"));
+      const narrow = Array.from(all.sheet!.cssRules).filter((rule): rule is CSSMediaRule =>
+        /max-width:\s*768px/.test((rule as Partial<CSSMediaRule>).media?.mediaText ?? ""));
+      const phone = add(narrow.flatMap((rule) => Array.from(rule.cssRules, (inner) => inner.cssText)).join("\n"));
+      return () => [all, phone].forEach((sheet) => sheet.remove());
+    });
+
+    it("夹在句子里的公式，每个不能折行的整块各自能滑，字不变", () => {
+      const { container } = render(<MarkdownRenderer content="取 $a+b=c$ 为准" />);
+      const blocks = Array.from(container.querySelectorAll(".katex-base"));
+      expect(blocks.map((block) => block.textContent)).toEqual(["a+", "b=", "c"]);
+      for (const block of blocks) {
+        const box = block.parentElement!;
+        const { overflowX, maxWidth, display } = getComputedStyle(box);
+        expect([box.className, box.childNodes.length]).toEqual(["wiki-math-scroll", 1]);
+        // inline-flex 换成 inline-block，公式会往上跳。
+        expect({ overflowX, maxWidth, display }).toEqual({ overflowX: "auto", maxWidth: "calc(100% + 0.5em)", display: "inline-flex" });
+      }
+    });
+
+    it("独占一行的公式整个一起滑，编号跟在公式后面，不压在上面", () => {
+      const { container } = render(<MarkdownRenderer content={"$$\na+b=c \\tag{1}\n$$"} />);
+      expect(getComputedStyle(container.querySelector(".katex-display > .katex")!).overflowX).toBe("auto");
+      expect(getComputedStyle(container.querySelector(".katex-tag")!).position).toBe("static");
+      expect(container.querySelector(".wiki-math-scroll")).toBeNull();
+    });
+
+    it("作者栏里整串的邮箱能折行", () => {
+      const { container } = render(<WikiArticleMeta authorName="{zhang,li,wang}@example.com" />);
+      expect(getComputedStyle(container.firstElementChild!).getPropertyValue("overflow-wrap")).toBe("anywhere");
     });
   });
 

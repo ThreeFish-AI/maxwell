@@ -58,9 +58,9 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
-/* 左栏导航：仅 Knowledge Graph，内容宽度不伸缩 */
+/* 左栏导航：Maxwell 和 Knowledge Graph，按内容占宽；放不下时缩在顶栏里，不把整页撑宽 */
 .wiki-header-tabs--left {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   justify-content: flex-start;
 }
 /* 右栏导航：内容 tabs，flex-grow 填充间隔 + 右对齐 */
@@ -330,5 +330,25 @@
   /* 移动端隐藏右侧内容导航，由 sidebar/drawer 承载 */
   .wiki-header-tabs--right {
     display: none;
+  }
+}
+
+/* 手机上一行排不下（全排开要 542px）：站名收起来，图标还在，点它照样回首页；间距收紧，
+   360px 刚好一行，再窄就让 Knowledge Graph 折成两行。右边的按钮一个不少。 */
+@media (max-width: 560px) {
+  .wiki-header-inner,
+  .wiki-header-slot {
+    gap: 0.5rem;
+  }
+  .wiki-header-name {
+    display: none;
+  }
+  .wiki-header-tabs--left {
+    gap: 0;
+  }
+  .wiki-header-tab {
+    padding: 0.6rem 0.4rem;
+    line-height: 1.2;
+    white-space: normal;
   }
 }

@@ -1,7 +1,7 @@
 """``wiki_docs_ingest`` 单测：docs/ → 保留 Publication 合成（纯函数，无 DB）。
 
 覆盖：slug 派生 / 确定性 ID / 标题抽取 / 自然序 / nav-tree 形态（DOCUMENT 的
-document_id 与 entry_id 非空）/ 链接重写（站内 / GitHub / 图片 / 过度 ../ 钳制）/
+document_id 与 entry_id 非空）/ 链接重写（站内 / GitHub / 图片 / 过度 ../ 钳制 / 代码里的不动）/
 排除规则（.agents·i18n·*.zh.md·locale 目录）/ 空容器剪枝 / enabled=False。
 """
 
@@ -215,6 +215,87 @@ def test_rewrite_links_table():
     nested = "[`app/[id]/route.ts`](../../../../apps/x/app/[id]/route.ts)"
     out = rewrite_doc_links(nested, current_rel_path=cur, included_slugs=included, cfg=cfg)
     assert "github.com/ThreeFish-AI/maxwell/blob/master/apps/x/app/[id]/route.ts" in out
+
+
+def _rewrite(markdown: str) -> str:
+    return rewrite_doc_links(
+        markdown,
+        current_rel_path="concepts/035-the-knowledge-base.md",
+        included_slugs={"concepts/framework"},
+        cfg=WikiDocsSyncSettings(),
+    )
+
+
+@pytest.mark.parametrize(
+    "markdown",
+    [
+        pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n```\n", id="三个反引号"),
+        pytest.param("```md\n[x](y)\n\n![alt](src)\n\n[Exp 1]: z\n```\n", id="写了语言、中间有空行"),
+        pytest.param("~~~\n[x](y)\n![alt](src)\n[Exp 1]: z\n~~~\n", id="波浪线"),
+        pytest.param("````\n```\n[x](y)\n```\n![alt](src)\n[Exp 1]: z\n````\n", id="四个反引号包着三个"),
+        pytest.param("1. 一步\n\n   ```\n   [x](y)\n   ![alt](src)\n   [Exp 1]: z\n   ```\n", id="套在列表里"),
+        pytest.param("- ```\n  [x](y)\n  ![alt](src)\n  [Exp 1]: z\n  ```\n", id="紧跟在列表符号后面"),
+        pytest.param("> ```\n> [x](y)\n> ![alt](src)\n> [Exp 1]: z\n> ```\n", id="套在引用里"),
+        pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n", id="没写结尾"),
+        pytest.param("写成 `[x](y)`、`![alt](src)` 或 ``[Exp 1]: `z` ``。\n", id="行内代码"),
+        pytest.param("写成 `看\n[x](y)、![alt](src)\n[Exp 1]: z` 这样。\n", id="行内代码折了行"),
+    ],
+)
+def test_code_is_left_alone(markdown: str):
+    """清单 8：代码里长得像链接、图和引用式定义的，一个字不变。"""
+    assert _rewrite(markdown) == markdown
+
+
+def test_links_around_code_are_still_rewritten():
+    """清单 9：同一篇里代码外的链接、图和引用式定义照旧改写，链接文字里带行内代码的也算。"""
+    raw = "https://raw.githubusercontent.com/ThreeFish-AI/maxwell/master"
+    blob = "https://github.com/ThreeFish-AI/maxwell/blob/master"
+    before = """\
+见[框架](./framework.md#11-x)，写法是 `[x](y)`，图是 ![图](../assets/a.png "说明")。
+
+```
+[x](y)
+```
+
+源码在 [`app/[id]/route.ts`](../../apps/x/app/[id]/route.ts)，另见 [`[x](y)` 怎么写](<./framework.md>)。
+
+~~~
+[Exp 1]: z
+~~~
+
+[Exp 1]: ../../apps/x/src/x.py "说明"
+"""
+    after = f"""\
+见[框架](/maxwell/concepts/framework#11-x)，写法是 `[x](y)`，图是 ![图]({raw}/docs/assets/a.png "说明")。
+
+```
+[x](y)
+```
+
+源码在 [`app/[id]/route.ts`]({blob}/apps/x/app/[id]/route.ts)，另见 [`[x](y)` 怎么写](/maxwell/concepts/framework)。
+
+~~~
+[Exp 1]: z
+~~~
+
+[Exp 1]: {blob}/apps/x/src/x.py "说明"
+"""
+    assert _rewrite(before) == after
+
+
+@pytest.mark.parametrize(
+    "markdown",
+    [
+        pytest.param("```[x](y)``` 写在行首，见[框架](./framework.md)。\n\n下一段[框架](./framework.md)。\n", id="行首三个反引号的行内代码"),
+        pytest.param("`一\n二`，见[框架](./framework.md)和 `三`。\n", id="折了行的行内代码后面"),
+        pytest.param("开头是 \\`，见[框架](./framework.md)，结尾是 `。\n", id="转义的反引号"),
+        pytest.param("- 开头是 `\n- 见[框架](./framework.md)\n- 结尾是 `\n", id="落单的反引号在别的列表项里"),
+        pytest.param("开头是 `\n\n见[框架](./framework.md)，结尾是 `。\n", id="落单的反引号在上一段"),
+    ],
+)
+def test_links_next_to_odd_backticks_are_still_rewritten(markdown: str):
+    """清单 9：反引号写得怪，也不能把旁边、后面的链接当成代码漏掉。"""
+    assert _rewrite(markdown) == markdown.replace("./framework.md", "/maxwell/concepts/framework")
 
 
 # ---------------------------------------------------------------------------

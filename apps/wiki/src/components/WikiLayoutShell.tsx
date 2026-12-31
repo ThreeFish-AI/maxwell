@@ -20,6 +20,8 @@ import { WikiMobileNav } from "./WikiMobileNav";
  *   - 通过 React Context 把 `collapsed / setCollapsed` 暴露给 `WikiToc`，
  *     避免 `document.querySelector` 黑魔法。
  *   - `hasToc=false` 时强制 `data-toc="none"`，CSS Grid 自动收回第三列。
+ *   - `<main>` 的 `id` 和 `tabIndex={-1}` 是给「跳到主要内容」（app/layout.tsx）落焦点用的；
+ *     不走这个外壳的「没找到」页自己写 `<main>`，也要带上这两样。
  */
 
 const TOC_STORAGE_KEY = "wiki:toc:collapsed";
@@ -131,7 +133,7 @@ export function WikiLayoutShell({
         <>
           <WikiMobileNav topNav={mobileTopNav}>{sidebar}</WikiMobileNav>
           <div className="wiki-layout wiki-layout--home" data-header={header ? "" : undefined}>
-            <main className="wiki-main wiki-main--home">{children}</main>
+            <main id="wiki-main" tabIndex={-1} className="wiki-main wiki-main--home">{children}</main>
           </div>
           {footer}
         </>
@@ -140,7 +142,7 @@ export function WikiLayoutShell({
           <WikiMobileNav topNav={mobileTopNav}>{sidebar}</WikiMobileNav>
           <div className="wiki-layout" data-toc={dataToc} data-header={header ? "" : undefined}>
             <aside className="wiki-sidebar">{sidebar}</aside>
-            <main className="wiki-main">{children}</main>
+            <main id="wiki-main" tabIndex={-1} className="wiki-main">{children}</main>
             {hasToc && <aside className="wiki-toc-aside">{toc}</aside>}
           </div>
           {footer}

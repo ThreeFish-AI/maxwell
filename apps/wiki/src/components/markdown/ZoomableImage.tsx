@@ -19,11 +19,10 @@ interface ZoomableImageProps {
 
 /** 角色图标所在目录；导出器打包后，地址是 `/assets/repo/data/brand/faculties/<name>.svg`。 */
 const INLINE_ICON_DIR = "/data/brand/faculties/";
-const INLINE_ICON_MAX_WIDTH = 32;
 
 /**
- * 正文图片包装：单击在整页 Lightbox 中最大化查看；行内小图（角色图标，或标了宽度且不超过
- * 32px 的图）跟着文字走，渲染成普通 `<img>`，点了不放大。
+ * 正文图片包装：单击在整页 Lightbox 中最大化查看；角色图标是行内小图，跟着文字走，渲染成
+ * 普通 `<img>`，点了不放大。只按目录认，不看宽度：论文里抠出来的小图也有 32px 宽的，那些要能放大。
  *
  * 由 MarkdownRenderer 的 components.img 指向 —— 服务端组件引用 client 组件，
  * 与 CodeBlock / MermaidDiagram 同构（Server→Client 边界合规）。不接收 react-markdown
@@ -52,9 +51,7 @@ export function ZoomableImage({ src, alt, title, width, height, style }: Zoomabl
   }
 
   // 行内小图：不绑点击和键盘、不进 Tab 序，样式在 markdown.css 的 .wiki-inline-icon。
-  // width="30%" 这类百分比不是像素宽，不算小图。
-  const isSmall = pxWidth > 0 && pxWidth <= INLINE_ICON_MAX_WIDTH && !String(width).includes("%");
-  if (isSmall || src.includes(INLINE_ICON_DIR)) {
+  if (src.includes(INLINE_ICON_DIR)) {
     return (
       <img
         src={src}

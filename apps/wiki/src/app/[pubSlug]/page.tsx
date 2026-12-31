@@ -59,7 +59,7 @@ export default async function WikiPublicationPage({ params }: Props) {
 
   if (!publication) {
     return (
-      <main className="wiki-main wiki-not-found">
+      <main id="wiki-main" tabIndex={-1} className="wiki-main wiki-not-found">
         <h1>Wiki 未找到</h1>
         <p className="wiki-not-found-hint">
           Publication &quot;{pubSlug}&quot; 不存在或未发布
