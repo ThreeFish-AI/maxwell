@@ -1,5 +1,5 @@
 """法器（skills/arsenal/ 下自己维护的技能）自带的测试接进 run.py。只跑一条：python3 -I test_arsenal.py Arsenal.test_清单4_vibe_tts。
-这次改到哪个的目录，才跑它自己的整套；没改到的只跑几秒钟的快检。跑没跑整套写在「法器」开头的行里，run.py 照打。
+四个每次都过一遍几秒钟的快检；这次改到哪个的目录，再跑它自己的整套。跑没跑整套写在「法器」开头的行里，run.py 照打。
 测试在一份没有 .git 的拷贝里跑，主目录是临时的，里面只有指过去的链接，跟装在家里时一样。
 guided-learn 的闸门回归（gate_regression.py run）不在这里：一遍要七八分钟，改它的闸门脚本前后自己跑。"""
 import contextlib, importlib.util, json, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, time, unittest, unittest.mock
@@ -28,6 +28,7 @@ WITH = {"vibe-video": "pytest numpy pillow mutagen soundfile", "vibe-tts": "pyte
 EMPTY = {"tests/test_record_archify_all.py", "tests/test_record_archify_session.py"}  # vibe-video 这两份要 playwright，没装就整份跳过
 SLOW = {"approvals": 445, "tempo_audio": 143, "check_series": 93, "skeleton": 57, "check_script": 45, "pron_gate": 29, "check_archify_coverage": 27, "build_narration": 22, "deliver_captions": 19, "tts_lang_mirror": 16, "deliver": 14, "tts_stale_guard": 14}  # vibe-video 慢的几份一共几秒（2026-12-31 量的），别的按 6 秒算，只用来分摞
 PILES = 24
+LEAN = r"tests/test_(tts_[^/]*|vibe_tts_delegation)\.py"  # vibe-video 里靠 vibe-tts 的几份：只改了 vibe-tts 也要跑。靠 import 带进去的没列，坏了快检会先红
 OWN = {  # 不用 pytest 的两个：自带的自检，一行一条命令。{tmp} 是临时目录
     "guided-learn": ["evals/scripts/lint_skill.py --repo .", "evals/scripts/lint_skill.py --selftest", "evals/scripts/stats.py --selftest", *(f"evals/scripts/{n}.py --self-test" for n in ("reader_probe", "judge_pairwise", "checker_injection", "run_trigger_eval")),
                      *(f"evals/scripts/gate_regression.py {n} --out {{tmp}}/gates" for n in ("extract", "build-fixtures", "sr06-unit"))],
@@ -43,11 +44,13 @@ def git(root, *a):
     return None if r.returncode else r.stdout
 
 
-def touched(root, ci=os.environ.get("GITHUB_ACTIONS") == "true"):
-    """这次改到了哪几个法器，回（名字, 说明）。CI 检出的是合并结果，跟第一父提交比；本机跟 origin/main 的合并基比，没提交的也算。
-    比不出来（家目录没有 .git、没有 origin/main）和改了这份测试自己，都当全改到了。"""
+def touched(root, env=os.environ):
+    """这次改到了哪几个法器，回（名字, 说明）。CI 上 PR 和推送触发的，检出的是合并结果，跟第一父提交比；本机跟 origin/main 的合并基比，没提交的也算。
+    比不出来（家目录没有 .git、没有 origin/main）、CI 上手动触发的（检出的是分支头，前几笔改了什么看不出）和改了这份测试自己，都当全改到了。"""
+    ci = env.get("GITHUB_ACTIONS") == "true"
     every = lambda why: ({f.parent.name for f in (root / AT).glob("*/SKILL.md")}, f"（{why}，当都改到了）")
     if os.path.realpath((git(root, "rev-parse", "--show-toplevel") or "/").strip()) != os.path.realpath(root): return every("这里不是 Git 仓库")
+    if ci and env.get("GITHUB_EVENT_NAME") not in ("pull_request", "push"): return every("不是 PR 也不是推送触发的")
     base = "HEAD^1" if ci else (git(root, "merge-base", "origin/main", "HEAD") or "").strip()
     got = [git(root, "diff", "--name-only", "--no-renames", "-z", base, "--", AT, SELF), git(root, "ls-files", "--others", "--exclude-standard", "-z", "--", AT)] if base else [None]
     if None in got: return every("比不出改了什么")
@@ -108,23 +111,24 @@ CODE = re.compile(r"(?ms)^[ \t>]*(`{3,}|~{3,}).*?^[ \t>]*\1[ \t]*$|(`+)(?!`).*?(
 
 
 def quick(name, hit=()):
-    """没改到的也看一眼：说明书读得到、站内链接没断、脚本读得通、入口起得来。回问题。"""
+    """改没改到都先看一眼：说明书读得到、站内链接没断、脚本读得通、入口起得来。它自己的整套不一定查这些。回问题。"""
     at, bad = home.HOME / AT / name, []; every = list(home.walk(at)); rel = lambda f: f.relative_to(at).as_posix()
     if home.frontmatter_name(at / "SKILL.md") != name: bad.append("SKILL.md 里的 name 跟目录名不一样")
     for f in (f for f in every if f.suffix == ".md"):
-        for m in LINK.finditer(CODE.sub("", f.read_text())):
+        try: text = f.read_text()
+        except UnicodeDecodeError: bad.append(f"{rel(f)} 不是 UTF-8，读不了"); continue
+        for m in LINK.finditer(CODE.sub("", text)):
             to = re.sub(r"[#?].*", "", m[1] or m[2])
             if to and not re.match(r"[A-Za-z][\w+.-]*:|/|[{$]", to) and not (f.parent / to).exists(): bad.append(f"{rel(f)} 里的链接断了：{to}")
     for f in (f for f in every if f.suffix == ".py"):
-        try: compile(f.read_text(), str(f), "exec")
+        try: compile(f.read_bytes(), str(f), "exec")
         except SyntaxError as e: bad.append(f"{rel(f)}:{e.lineno} 语法错")
     more = ["vibe-tts"] if name == "vibe-video" else []  # 它的 tts.py 一起来就要找到 vibe-tts
     with lived(name, *more) as (links, env, tmp):
         for s in START[name]:
             code, out = ran([sys.executable, "-B", f"scripts/{s}.py", "--help"], links / name, env)
             if code: bad.append(f"scripts/{s}.py --help 退出码 {code}：{out.strip()[-300:]}")
-        if name == "guided-learn" and (code := (got := ran([sys.executable, "-B", *OWN[name][0].split()], links / name, env))[0]): bad.append(f"{OWN[name][0]} 退出码 {code}：{got[1].strip()[-300:]}")
-        if more and "vibe-tts" in hit: bad += filter(None, [pytest(name, ["tests/test_vibe_tts_delegation.py", "tests/test_tts_resolve.py"], links, env)[2]])  # 它改了，两家的约定要对一遍
+        if name == "guided-learn" and name not in hit and (code := (got := ran([sys.executable, "-B", *OWN[name][0].split()], links / name, env))[0]): bad.append(f"{OWN[name][0]} 退出码 {code}：{got[1].strip()[-300:]}")
     return bad
 
 
@@ -147,10 +151,10 @@ class Timed(unittest.TestCase):
 class Arsenal(Timed):
     """一个法器一条，坏了点的就是它。"""
     def one(self, name):
-        hit, why = touched(home.HOME); t = time.time()
-        if name not in hit: bad, said = quick(name, hit), "这次没改到，没跑整套，只跑了快检"
-        elif name == "vibe-video": bad, said = [], f"改到了{why}，整套分 {PILES} 摞跑"
-        else: bad, said = whole(name); said = f"改到了{why}，跑了整套：{said}"
+        hit, why = touched(home.HOME); t = time.time(); bad = quick(name, hit)
+        if name not in hit: said = "这次没改到，没跑整套，只跑了快检"
+        elif name == "vibe-video": said = f"改到了{why}，整套分 {PILES} 摞跑"
+        else: more, said = whole(name); bad += more; said = f"改到了{why}，跑了整套：{said}"
         if bad: self.fail(f"法器 {name} 没过：" + "\n".join(bad)[:1100])
         say(f"{name} {said}，{time.time() - t:.0f} 秒")
 
@@ -161,12 +165,14 @@ class Arsenal(Timed):
 
 
 class VibeVideo(Timed):
-    """vibe-video 的整套加起来二十多分钟，分成 24 摞并行，一份文件一个进程。run.py 照源码数用例，所以一摞写一行。"""
+    """vibe-video 的整套加起来二十多分钟，分成 24 摞并行，一份文件一个进程。只改了 vibe-tts 的，只分靠它的那几份。run.py 照源码数用例，所以一摞写一行。"""
     def pile(self, k):
-        if "vibe-video" not in touched(home.HOME)[0]: return
+        hit, at = touched(home.HOME)[0], home.HOME / AT / "vibe-video"; own = "vibe-video" in hit
+        which = r"tests/(.+/)?test_[^/]+\.py" if own else LEAN if "vibe-tts" in hit else "$"
+        mine = piles(sorted(f for f in (f.relative_to(at).as_posix() for f in home.walk(at)) if re.fullmatch(which, f)))[k - 1]
+        if not mine: return
         t, total, bad = time.time(), [0, 0], []
         with lived("vibe-video", "vibe-tts") as (links, env, tmp):
-            at = links / "vibe-video"; mine = piles(sorted(f.relative_to(at).as_posix() for f in at.glob("tests/**/test_*.py")))[k - 1]
             for f, i, n in mine:
                 what = [f]
                 if n > 1:
@@ -176,7 +182,7 @@ class VibeVideo(Timed):
                     if not what: continue
                 ok, skipped, why = pytest("vibe-video", what, links, env); total[0] += ok; total[1] += skipped; bad += [why] * bool(why)
         if bad: self.fail("法器 vibe-video 没过：" + "\n".join(bad)[:1100])
-        say(f"vibe-video 整套第 {k} 摞：过 {total[0]} 条，跳过 {total[1]} 条，{time.time() - t:.0f} 秒（{'、'.join(pathlib.PurePath(f).stem.removeprefix('test_') + (f' {i + 1}/{n}' if n > 1 else '') for f, i, n in mine)}）")
+        say(f"vibe-video {'整套' if own else '这次没改到，补跑靠 vibe-tts 的，'}第 {k} 摞：过 {total[0]} 条，跳过 {total[1]} 条，{time.time() - t:.0f} 秒（{'、'.join(pathlib.PurePath(f).stem.removeprefix('test_') + (f' {i + 1}/{n}' if n > 1 else '') for f, i, n in mine)}）")
 
     def test_清单4_第01摞(self): self.pile(1)
     def test_清单4_第02摞(self): self.pile(2)
@@ -222,15 +228,15 @@ class Wiring(Timed):
 
     def test_清单8_改到哪个法器算哪个_比不出来当都改到(self):
         x = lambda n, f="SKILL.md": f"{AT}/{n}/{f}"; d = self.small({".gitignore": ".temp/\n", SELF: "", "docs/a.md": "x", **{x(n): n for n in "abcd"}, x("b", "旧 名.md"): "长一点的内容" * 9}); every = set("abcd")
-        got = lambda **k: touched(d, **{"ci": False, **k}); self.assertEqual(got(), (set(), ""))
+        got = lambda by=None: touched(d, {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": by} if by else {}); self.assertEqual(got(), (set(), ""))
         self.put(d, {"docs/a.md": "改", x("a", ".temp/a"): "跑出来的"}); self.assertEqual(got(), (set(), ""), "别处的、忽略的不算")
         self.put(d, {x("a"): "改"}); self.save(d); self.assertEqual(got()[0], {"a"}); self.git(d, "mv", x("b", "旧 名.md"), "docs/b.md"); self.assertEqual(got()[0], {"a", "b"}, "挪出去的也算改到，没提交的也算")
         self.put(d, {x("c", "新的.md"): "还没 add"}); self.assertEqual(got()[0], {"a", "b", "c"}); tip = self.save(d)
-        self.git(d, "checkout", "-q", "--detach", "origin/main"); self.put(d, {x("d"): "main 上别人改的"}); main = self.save(d); self.git(d, "update-ref", "refs/remotes/origin/main", main); self.git(d, "merge", "-q", "--no-edit", tip); self.assertEqual(got(ci=True)[0], {"a", "b", "c"}, "CI 检出的合并结果，跟第一父提交比")
-        self.git(d, "checkout", "-q", "--detach", tip); self.assertEqual(got()[0], {"a", "b", "c"}, "main 往前走了，跟合并基比")
+        self.git(d, "checkout", "-q", "--detach", "origin/main"); self.put(d, {x("d"): "main 上别人改的"}); main = self.save(d); self.git(d, "update-ref", "refs/remotes/origin/main", main); self.git(d, "merge", "-q", "--no-edit", tip); [self.assertEqual(got(by)[0], {"a", "b", "c"}, "CI 检出的合并结果，跟第一父提交比") for by in ("pull_request", "push")]
+        self.git(d, "checkout", "-q", "--detach", tip); self.assertEqual(got()[0], {"a", "b", "c"}, "main 往前走了，跟合并基比"); self.assertEqual(got("workflow_dispatch"), (every, "（不是 PR 也不是推送触发的，当都改到了）"), "手动触发检出的是分支头，只跟上一笔比会漏掉前几笔改的 a")
         self.put(d, {SELF: "改"}); self.assertEqual(got(), (every, "（改了 test_arsenal.py，当都改到了）")); self.git(d, "checkout", "-q", "--", SELF)
         self.git(d, "update-ref", "-d", "refs/remotes/origin/main"); self.assertEqual(got(), (every, "（比不出改了什么，当都改到了）"))
-        (d / ".git").rename(d / "g"); self.assertEqual(got()[0], every); self.git(d.parent, "init", "-q", str(d / "docs/外层")); shutil.copytree(d / AT, d / "docs/外层/家" / AT); self.assertEqual(touched(d / "docs/外层/家", False), (every, "（这里不是 Git 仓库，当都改到了）"), "家目录恰好在别人的仓库里")
+        (d / ".git").rename(d / "g"); self.assertEqual(got()[0], every); self.git(d.parent, "init", "-q", str(d / "docs/外层")); shutil.copytree(d / AT, d / "docs/外层/家" / AT); self.assertEqual(touched(d / "docs/外层/家", {}), (every, "（这里不是 Git 仓库，当都改到了）"), "家目录恰好在别人的仓库里")
 
     def test_清单8_弄坏一条就红_点的是那一个_跑不完掐得掉(self):
         t = f"{AT}/vibe-tts"; d = self.small({f"{t}/SKILL.md": "---\nname: vibe-tts\n---\n", f"{t}/tests/test_a.py": "def test_ok(): pass\n", f"{t}/tests/test_none.py": "", f"{t}/tests/test_x.py": "import pytest\n@pytest.mark.xfail\ndef test_x(): assert 0\n", f"{t}/tests/test_slow.py": "import os, pathlib, time\ndef test_slow(): pathlib.Path('pid').write_text(str(os.getpid())); time.sleep(99)\n"})
@@ -241,20 +247,50 @@ class Wiring(Timed):
                 with self.assertRaises(ProcessLookupError): [(os.kill(int(pid.read_text()), 0), time.sleep(0.1)) for _ in range(50)]  # 它起的 pytest 也没了
         for n in ("none", "slow", "x"): (d / t / f"tests/test_{n}.py").unlink()
         one = lambda: Arsenal("test_清单4_vibe_tts").one("vibe-tts")
-        with unittest.mock.patch(f"{__name__}.say") as said:
+        with unittest.mock.patch(f"{__name__}.say") as said, unittest.mock.patch.dict(START, {"vibe-tts": []}):
             with unittest.mock.patch(f"{__name__}.touched", lambda root: ({"vibe-tts"}, "")):
                 one(); self.assertIn("vibe-tts 改到了，跑了整套：过 1 条，跳过 0 条", said.call_args[0][0])
                 self.put(d, {f"{t}/tests/test_b.py": "def test_broken(): assert 1 == 2, '故意弄坏'\n"})
                 with self.assertRaisesRegex(AssertionError, r"(?s)^法器 vibe-tts 没过：.*test_broken.*故意弄坏"): one()
-            with unittest.mock.patch(f"{__name__}.touched", lambda root: (set(), "")), unittest.mock.patch.dict(START, {"vibe-tts": []}): one(); self.assertIn("vibe-tts 这次没改到，没跑整套，只跑了快检", said.call_args[0][0])
+            with unittest.mock.patch(f"{__name__}.touched", lambda root: (set(), "")): one(); self.assertIn("vibe-tts 这次没改到，没跑整套，只跑了快检", said.call_args[0][0])
+
+    def test_清单8_谁弄坏的谁那个PR就红_断链_name改错_自检碰不到的脚本语法错(self):
+        """它自己的整套查不出来（这里换成总是过的空壳）也一样：弄坏它的那个 PR 就要红，点名是它，不能等合进去，让下一个没碰它的 PR 红。"""
+        d = self.small({**{f"{AT}/{n}/{f}": text for n in NAMES for f, text in (("SKILL.md", f"---\nname: {n}\n---\n"), ("README.md", "说明\n"))}, f"{AT}/guided-learn/{OWN['guided-learn'][0].split()[0]}": "", "docs/a.md": "x"}); good = self.git(d, "rev-parse", "HEAD")
+        def pr(main, files): self.git(d, "checkout", "-q", "--detach", main); self.git(d, "update-ref", "refs/remotes/origin/main", main); self.put(d, files); return self.save(d)
+        with unittest.mock.patch.dict(os.environ), unittest.mock.patch(f"{__name__}.whole", lambda name: ([], "空壳都过")), unittest.mock.patch.dict(START, {n: [] for n in NAMES}), unittest.mock.patch(f"{__name__}.say") as said:
+            os.environ.pop("GITHUB_ACTIONS", None)  # 在 CI 上跑这条，也照本机的办法跟 origin/main 比
+            for n in NAMES:
+                one = Arsenal("test_清单4_vibe_tts").one; pr(good, {f"{AT}/{n}/README.md": "改了，没弄坏\n"}); one(n); self.assertIn(f"{n} 改到了，", said.call_args[0][0])
+                for f, text, why in (("README.md", "[断了](没有.md)\n", "README.md 里的链接断了：没有.md"), ("SKILL.md", "---\nname: bie-de\n---\n", "SKILL.md 里的 name 跟目录名不一样"), ("batch/x.py", "x = (\n", "batch/x.py:1 语法错")):
+                    red = lambda when: self.assertRaisesRegex(AssertionError, f"^法器 {n} 没过：{re.escape(why)}", msg=when)
+                    with self.subTest(法器=n, 毛病=why):
+                        merged = pr(good, {f"{AT}/{n}/{f}": text})
+                        with red("弄坏它的那个 PR 没红"): one(n)
+                        pr(merged, {"docs/a.md": "没碰法器"})
+                        with red("合进去以后，下一个没碰它的 PR 没红"): one(n)
+
+    def test_清单8_只改vibe_tts时_vibe_video里靠它的测试都补跑(self):
+        """哪几份靠它，按文件名现数：换了默认音色这类事，当场就要红在 vibe-video 上。"""
+        lean, other = ["tests/test_tts_a.py", "tests/test_tts_b.py", "tests/test_vibe_tts_delegation.py"], ["tests/test_langs.py", "tests/unit/test_c.py"]; self.small({f"{AT}/vibe-tts/SKILL.md": "", f"{AT}/vibe-video/SKILL.md": "", **{f"{AT}/vibe-video/{f}": "" for f in lean + other}}, git_=False)
+        def piles_(hit):
+            got, bad = [], []
+            def fake(name, what, *a): got.extend(what); return 1, 0, "" if what != ["tests/test_tts_b.py"] else "tests/test_tts_b.py 退出码 1：音色对不上"
+            with unittest.mock.patch(f"{__name__}.touched", lambda root: (hit, "")), unittest.mock.patch(f"{__name__}.pytest", fake), unittest.mock.patch(f"{__name__}.say"):
+                for k in range(1, PILES + 1):
+                    try: VibeVideo("test_清单4_第01摞").pile(k)
+                    except AssertionError as e: bad.append(str(e))
+            return sorted(got), bad
+        red = ["法器 vibe-video 没过：tests/test_tts_b.py 退出码 1：音色对不上"]; self.assertEqual(piles_({"vibe-tts"}), (lean, red)); self.assertEqual(piles_({"vibe-video"}), (sorted(lean + other), red)); self.assertEqual(piles_({"guided-learn", "vibe-stock"}), ([], []))
 
     def test_清单8_一条用例一个期限_一份文件接着跑不会越到后面越短(self):
         global UNTIL; UNTIL = 0; self.setUp(); self.assertGreater(UNTIL - time.time(), 500)
         code, out = ran([sys.executable, "-c", "import time; time.sleep(1.5); print('跑完了')"], tempfile.gettempdir(), os.environ); self.assertEqual((code, out), (0, "跑完了\n"))
 
     def test_清单8_快检抓得到断链_语法错_name不对_起不来(self):
-        t = f"{AT}/vibe-tts"; self.small({f"{t}/SKILL.md": "---\nname: bie-de\n---\n[在](a.md#x) [断了](b.md) [外面](https://a.b/c) ![图](x.png \"题\") `[代码](c.md)`\n```\n[代码](d.md)\n```\n", f"{t}/a.md": "<img src=\"e.svg\">", f"{t}/scripts/vibe_tts.py": "import sys; sys.exit('起不来')\n", f"{t}/scripts/b.py": "x = (\n", f"{t}/.temp/c.md": "[跑出来的不查](没有)"}, git_=False)
-        got = quick("vibe-tts"); self.assertEqual(sorted(got[:-1]), sorted(["SKILL.md 里的 name 跟目录名不一样", "SKILL.md 里的链接断了：b.md", "SKILL.md 里的链接断了：x.png", "a.md 里的链接断了：e.svg", "scripts/b.py:1 语法错"])); self.assertIn("scripts/vibe_tts.py --help 退出码 1：起不来", got[-1])
+        t = f"{AT}/vibe-tts"; d = self.small({f"{t}/SKILL.md": "---\nname: bie-de\n---\n[在](a.md#x) [断了](b.md) [外面](https://a.b/c) ![图](x.png \"题\") `[代码](c.md)`\n```\n[代码](d.md)\n```\n", f"{t}/a.md": "<img src=\"e.svg\">", f"{t}/scripts/vibe_tts.py": "import sys; sys.exit('起不来')\n", f"{t}/scripts/b.py": "x = (\n", f"{t}/.temp/c.md": "[跑出来的不查](没有)"}, git_=False)
+        [(d / t / f).write_bytes("# 中文".encode("gbk")) for f in ("g.md", "scripts/g.py")]  # 点得出是哪一份，不是抛个异常就完
+        got = quick("vibe-tts"); self.assertEqual(sorted(got[:-1]), sorted(["g.md 不是 UTF-8，读不了", "scripts/g.py:1 语法错", "SKILL.md 里的 name 跟目录名不一样", "SKILL.md 里的链接断了：b.md", "SKILL.md 里的链接断了：x.png", "a.md 里的链接断了：e.svg", "scripts/b.py:1 语法错"])); self.assertIn("scripts/vibe_tts.py --help 退出码 1：起不来", got[-1])
 
     def test_清单8_分摞一块不少也不重_每个法器都接上了(self):
         files = sorted(f.relative_to(SKILLS / "arsenal/vibe-video").as_posix() for f in (SKILLS / "arsenal/vibe-video").glob("tests/**/test_*.py")); got = [u for p in piles(files) for u in p]
