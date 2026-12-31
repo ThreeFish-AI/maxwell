@@ -493,6 +493,7 @@ def check(x, must, plan):
         if n and (not date(n.get("date")) or not n.get("what")): bad.append(f"{w}的 next 要有 date（2027-01-05 这样）和 what")
         if n and n.get("sure") is not None and not (type(n["sure"]) is int and 0 <= n["sure"] <= 100): bad.append(f"{w}的把握 sure 是 0 到 100 的整数")
         if p["state"] in ("risk", "stuck") and not (n or {}).get("lack"): bad.append(f"{w}有风险或卡住，next.lack 要写差什么")
+    if not x["plan"]: bad.append("plan：至少写一条接下来做什么：哪天、做什么、做成什么样算完")
     if len(x["plan"]) > plans: bad.append(f"plan 最多 {plans} 条，现在 {len(x['plan'])} 条，挑要紧的")
     bad += lacks("计划", x["plan"], "project", "what", "done_when") + [f"计划「{cut(p.get('what') or '', 24)}」的 date 要是真有的日子，2027-01-05 这样" for p in x["plan"] if not date(p.get("date"))]
     bad += [f"计划「{cut(p.get('what') or '', 24)}」的 refs 只写事项编号，或 owner/repo#12" for p in x["plan"] if not all(REF.fullmatch(str(r)) for r in p.get("refs") or [])]

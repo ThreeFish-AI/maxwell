@@ -187,7 +187,7 @@ def agenda(x):
     rows = [(p["date"], due(p), p["project"], rich(p["what"]), f'做成这样算完：{rich(p["done_when"])}', "") for p in x["plan"]]
     known = {(p["date"], p["project"]) for p in x["plan"]}
     rows += [(n["date"], due(n), p["name"], rich(n["what"]), "这个项目的下一个节点", "goal") for p in x["projects"] if (n := p.get("next")) and (n["date"], p["name"]) not in known]
-    return '<ol class="agenda">' + "".join(f'<li class="{c}"><time>{esc(w)}</time><div><span class="tag">{esc(pr)}</span> {what}<p class="sub">{sub}</p></div></li>' for _, w, pr, what, sub, c in sorted(rows, key=lambda r: r[0])) + "</ol>"
+    return '<ol class="agenda">' + "".join(f'<li class="{c}"><time>{esc(w)}</time><div><span class="tag">{esc(pr)}</span> {what}<p class="sub">{sub}</p></div></li>' for _, w, pr, what, sub, c in sorted(rows, key=lambda r: r[0])) + "</ol>" if rows else ""
 
 
 def effort(x):
@@ -223,6 +223,7 @@ def tabbed(tabs):
 def page(x, news=None):
     s, n = x["series"], x["numbers"]; old = n.get("before") or {}
     sec = lambda name, body, note="", kind="": f'<section{kind}><h2>{name}</h2>' + (f'<p class="note">{esc(note)}</p>' if note else "") + f"{body}</section>" if body else ""
+    cards = lambda one, rows: f'<div class="grid">{"".join(map(one, rows))}</div>' if rows else ""
     lis = lambda rows: '<ul class="plain">' + "".join(f"<li>{r}</li>" for r in rows) + "</ul>" if rows else ""
     trend = '<div class="grid two"><figure><figcaption>每' + x["step"] + '做完和新开<span class="legend"><i class="s1"></i>做完<i class="s2"></i>新开</span></figcaption>' + bars(s, [("done", "做完", "s1"), ("new", "新开", "s2")], True) + "</figure><figure><figcaption>每" + x["step"] + "结束时手上的事</figcaption>" + bars(s, [("left", "手上", "s0")], True) + "</figure></div>"
     trend += f'<details><summary>看成表</summary><table class="data"><thead><tr><th>{x["step"]}</th><th>做完</th><th>新开</th><th>手上</th><th>合入 PR</th></tr></thead><tbody>' + "".join(f'<tr><th>{esc(r["label"])}</th><td>{r["done"]}</td><td>{r["new"]}</td><td>{r["left"]}</td><td>{r["merged"]}</td></tr>' for r in s) + "</tbody></table></details>"
@@ -234,16 +235,16 @@ def page(x, news=None):
         ("all", "总览", None, (f'<section><p class="note">{QUIET}</p></section>' if x.get("empty") else "") + sec("没读到的", lis([rich(g) for g in x.get("missing", [])])) + sec("先处理的", warn(pressing(x)))
             + sec("要你定的", lis([f'{rich(a["what"])}<p class="sub">我建议：{rich(a["advice"])}</p>' for a in x.get("ask", [])]))
             + f'<section aria-label="数字"><div class="kpis">{tiles(x)}</div></section>'
-            + sec("关键结果", f'<div class="grid">{"".join(map(result, x["results"]))}</div>')
+            + sec("关键结果", cards(result, x["results"]))
             + sec("外面最要紧的", lis([f'<b>{rich(i["title"])}</b><p class="sub">{rich(i["you"])}</p>' for i in musts(news)]))),
         ("projects", "项目", ("stuck" if halt else "risk", halt + risk, "，".join(f"{v} 个{w}" for v, w in ((halt, "卡住"), (risk, "有风险")) if v)) if halt + risk else None,
-            sec("各个项目", f'<div class="grid">{"".join(map(project, x["projects"]))}</div>', kind=' class="solo"')),
+            sec("各个项目", cards(project, x["projects"]), kind=' class="solo"')),
         ("plan", "计划与复盘" if x.get("retro") else "计划", ("stuck", held, f"{held} 件卡着") if held else None, sec("接下来", agenda(x))
             + sec("上次说要做的", lis([f'{chip(MARK, b["mark"])} {rich(b["text"])}' + (f'<p class="sub">{rich(b["say"])}</p>' if b.get("say") else "") for b in x.get("back", [])]))
             + sec("卡着的", lis([f'{rich(b["what"])}<p class="sub">{rich(near("等", b["who"]))}，从 {day(b["since"])} 起；{rich(b["push"])}</p>' for b in x.get("stuck", [])]))
             + sec("复盘", lis([f'本来想{rich(r["wanted"])}，实际{rich(r["got"])}，因为{rich(r["because"])}。<p class="sub">以后{rich(r["change"])}（<code>{esc(r["file"])}</code>）</p>' for r in x.get("retro", [])]))),
         ("news", "外面的消息", None, outside(news) if news else sec("外面的消息", f"<p>没读到今天的简报：{rich(lost)}</p>") if x["kind"] == "daily" else ""),
-        ("papers", "论文", None, more(sec("这周的论文", f'<div class="grid">{"".join(map(paper, x["papers"]))}</div>' if x.get("papers") else ""))),
+        ("papers", "论文", None, more(sec("这周的论文", cards(paper, x.get("papers"))))),
         ("health", "体检", ("stuck", len(rows), f"{len(rows)} 处要先处理") if (rows := pressing(x)) else None, more(sec("公开仓库里的泄露", warn(leaks)) + sec("安全告警", warn(alerts)) + sec("自检", lis([f'{rich(d["what"])}<p class="sub">{rich(d["do"])}</p>' for d in x.get("doctor", [])])))),
         ("data", "数据", None, (sec("精力花在哪", effort(x)) if x["by_project"] else "") + sec("走势", trend) + sec("全部数字", table, n.get("note", "")) + sec("提效有没有用", lis([rich(s) for s in x.get("faster", [])]))),
     ])
