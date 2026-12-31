@@ -53,7 +53,7 @@
 
 [2] B. Harkin *et al.*, "Does monitoring goal progress promote goal attainment? A meta-analysis of the experimental evidence," *Psychological Bulletin*, vol. 142, no. 2, pp. 198–229, 2016, doi: 10.1037/bul0000025. [Online]. Available: https://eprints.whiterose.ac.uk/id/eprint/87431/
 
-[3] P. M. Gollwitzer and P. Sheeran, "Implementation intentions," National Cancer Institute. [Online]. Available: https://cancercontrol.cancer.gov/sites/default/files/2020-06/goal_intent_attain.pdf（94 项研究的合计出自两位作者 2006 年的荟萃分析，那篇要付费，读的是这份他们自己写的介绍）
+[3] P. M. Gollwitzer and P. Sheeran, "Implementation intentions," National Cancer Institute（94 项研究的合计出自两位作者 2006 年的荟萃分析，那篇要付费，读的是这份他们自己写的介绍）. [Online]. Available: https://cancercontrol.cancer.gov/sites/default/files/2020-06/goal_intent_attain.pdf
 
 [4] J. Coleman, D. Vacanti *et al.*, *The Kanban Guide*, v2025.5, May 2025. [Online]. Available: https://kanbanguides.org/the-kanban-guide/
 
