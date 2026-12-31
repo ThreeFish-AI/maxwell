@@ -302,7 +302,7 @@ PLACES = (".claude/skills", ".agents/skills", ".gemini/skills", ".gemini/config/
 
 
 def arsenal():
-    """法器（skills/arsenal/ 下自己维护的技能）靠主目录里的链接加载：SKILL.md 里的 name 跟目录名一样，每一处的链接都指到家里这一份。有哪几个从目录现数，不另记名单。不联网。"""
+    """法器（skills/arsenal/ 下自己维护的技能）靠主目录里的链接加载：SKILL.md 里的 name 跟目录名一样，每一处的链接都指到家里这一份。有哪几个从目录现数，不另记名单；家里那份没了的数不到，再从链接反过来看。不联网。"""
     user, bad = real_home(), []
     found = sorted(f.parent for f in (HOME / "skills/arsenal").glob("*/SKILL.md"))
     if not found: return False, "法器一个都没有：skills/arsenal/ 下找不到 SKILL.md，看是不是没从 GitHub 拿全"
@@ -316,6 +316,12 @@ def arsenal():
             elif not os.path.samefile(link, at): now = f"链接指到了 {os.path.realpath(link)}"
             else: continue
             bad.append(f"{at.name} 在主目录的 {place} {now}，该指到 {at}")
+    here, known = pathlib.Path(os.path.realpath(HOME / "skills/arsenal")), {at.name for at in found}
+    for place in PLACES:
+        for link in sorted((user / place).iterdir()) if (user / place).is_dir() else ():
+            to = pathlib.Path(os.path.realpath(link))
+            if not link.is_symlink() or link.name in known or here not in to.parents or os.path.isfile(to / "SKILL.md"): continue
+            bad.append(f"{link.name} 在主目录的 {place} 指着 {to}，那里读不到 SKILL.md，看是不是没从 GitHub 拿全，或者法器撤了、链接没删")
     return not bad, f"法器 {len(found)} 个都链着，指的是家里这一份" if not bad else f"法器 {len(bad)} 处要看：" + "；".join(bad)
 
 

@@ -778,6 +778,15 @@ class Home(unittest.TestCase):
         self.assertTrue(home.arsenal()[0], "没有那个目录的不查"); shutil.rmtree(user / ".claude"); ok, text = home.arsenal(); self.assertFalse(ok); self.assertEqual(text.count("在主目录的 .claude/skills 没有链接"), 2, "头一处没有目录也要查")
         shutil.rmtree(at); self.assertEqual(home.arsenal()[0], False, "一个都没有，多半是没从 GitHub 拿全"); self.assertIn("skills/arsenal/ 下找不到 SKILL.md", home.arsenal()[1])
 
+    def test_清单5_家里那份没了_主目录的链接还指着它_反过来也点名(self):
+        spots = (".claude/skills", ".agents/skills"); user, at = self.arsenal("alpha", "beta", "gamma", places=spots); shutil.rmtree(at / "alpha"); (at / "beta/SKILL.md").unlink()
+        ok, text = home.arsenal(); self.assertEqual((ok, text[:9]), (False, "法器 4 处要看："), text); self.assertNotIn("gamma", text)
+        for p in spots:
+            for n in ("alpha", "beta"): self.assertIn(f"{n} 在主目录的 {p} 指着 {os.path.realpath(at / n)}，那里读不到 SKILL.md", text)
+            for n in ("alpha", "beta"): (user / p / n).unlink()
+        links = user / ".claude/skills"; (links / "别家的").symlink_to(self.d / "没有这个目录"); (links / "真目录").mkdir(); (links / "小名").symlink_to(at / "gamma"); self.assertEqual(home.arsenal(), (True, "法器 1 个都链着，指的是家里这一份"), "指到别处的断链、真目录、换个名字指对了的，都不归它管")
+        (links / "小名").unlink(); (links / "小名").symlink_to(at / "alpha"); self.assertIn("法器 1 处要看：小名 在主目录的 .claude/skills 指着", home.arsenal()[1]); (links / "gamma").unlink(); (links / "gamma").symlink_to(at / "alpha"); self.assertEqual(home.arsenal()[1].count("gamma 在主目录"), 1, "同一条链接不点两遍")
+
     def test_清单5_自检多查一样法器_没过退出码是1(self):
         user, at = self.arsenal("alpha"); self.assertIn(home.arsenal, home.CHECKS)
         with unittest.mock.patch.object(home, "CHECKS", [home.arsenal]):
