@@ -1,0 +1,274 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "双代理对抗内省机制（Dual-Agent Adversarial Protocol）",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "assets/architecture/dual-agent-adversarial-protocol.html"
+  },
+  "lanes": [
+    {
+      "id": "io",
+      "label": "输入与交付"
+    },
+    {
+      "id": "mentor",
+      "label": "Mentor · 作者方"
+    },
+    {
+      "id": "checker",
+      "label": "检验方 · 全新派发"
+    }
+  ],
+  "groups": [
+    {
+      "id": "repair-loop",
+      "label": "修文档闭环",
+      "lane": "mentor",
+      "fromCol": 4,
+      "toCol": 5,
+      "variant": "emphasis"
+    }
+  ],
+  "mainPath": [
+    "source-material",
+    "mentor-read",
+    "mentor-anatomy",
+    "learner-snippet",
+    "mentor-distill",
+    "mentor-draft",
+    "checker-audit",
+    "learner-four-tests",
+    "mentor-repair",
+    "learner-retest",
+    "mentor-verdict",
+    "deliverable"
+  ],
+  "nodes": [
+    {
+      "id": "source-material",
+      "lane": "io",
+      "col": 0,
+      "type": "external",
+      "label": "一手材料 + 补读信源",
+      "sublabel": "论文 / 文档 / 代码库 / 视频",
+      "width": 150
+    },
+    {
+      "id": "mentor-read",
+      "lane": "mentor",
+      "col": 0,
+      "type": "backend",
+      "label": "通读与补读",
+      "sublabel": "覆盖表 · 缺口单",
+      "tag": "Phase 0",
+      "width": 128
+    },
+    {
+      "id": "mentor-anatomy",
+      "lane": "mentor",
+      "col": 1,
+      "type": "backend",
+      "label": "全貌解剖",
+      "sublabel": "因果分层 · 讲解片段",
+      "tag": "Phase 1",
+      "width": 128
+    },
+    {
+      "id": "learner-snippet",
+      "lane": "checker",
+      "col": 1,
+      "type": "frontend",
+      "label": "Learner 讲解片段复述",
+      "sublabel": "不借类比 · 因果题",
+      "tag": "Phase 1",
+      "width": 150
+    },
+    {
+      "id": "mentor-distill",
+      "lane": "mentor",
+      "col": 2,
+      "type": "backend",
+      "label": "规律 · 争议 · 四测命题",
+      "sublabel": "答案键先于派发落盘",
+      "tag": "Phase 2",
+      "width": 156
+    },
+    {
+      "id": "mentor-draft",
+      "lane": "mentor",
+      "col": 3,
+      "type": "backend",
+      "label": "起草精读笔记",
+      "sublabel": "按读者的问题组织",
+      "tag": "Phase 4",
+      "width": 128
+    },
+    {
+      "id": "checker-audit",
+      "lane": "checker",
+      "col": 3,
+      "type": "security",
+      "label": "Checker 源稿对账",
+      "sublabel": "支持度 · 失真八型 · 照搬",
+      "tag": "Phase 4",
+      "width": 160
+    },
+    {
+      "id": "learner-four-tests",
+      "lane": "checker",
+      "col": 4,
+      "type": "frontend",
+      "label": "Learner 外行四测",
+      "sublabel": "读懂 · 看会 · 听知 · 学通",
+      "tag": "Phase 5",
+      "width": 160
+    },
+    {
+      "id": "mentor-repair",
+      "lane": "mentor",
+      "col": 4,
+      "type": "backend",
+      "label": "归因文档缺陷 · 就地修改",
+      "sublabel": "外行补阙逐条登记",
+      "tag": "Phase 5",
+      "width": 160
+    },
+    {
+      "id": "learner-retest",
+      "lane": "checker",
+      "col": 5,
+      "type": "frontend",
+      "label": "Learner 同构变式复测",
+      "sublabel": "全新代理 · 至多 2 轮",
+      "tag": "Phase 5",
+      "width": 150
+    },
+    {
+      "id": "mentor-verdict",
+      "lane": "mentor",
+      "col": 5,
+      "type": "security",
+      "label": "出闸裁决",
+      "sublabel": "有界闭合 · 如实声明",
+      "tag": "Phase 5",
+      "width": 128
+    },
+    {
+      "id": "deliverable",
+      "lane": "io",
+      "col": 5,
+      "type": "cloud",
+      "label": "交付《精读与通俗拆解》",
+      "sublabel": "唯一交付物",
+      "width": 160
+    }
+  ],
+  "edges": [
+    {
+      "id": "ingest",
+      "from": "source-material",
+      "to": "mentor-read",
+      "role": "main"
+    },
+    {
+      "id": "read-to-anatomy",
+      "from": "mentor-read",
+      "to": "mentor-anatomy",
+      "role": "main"
+    },
+    {
+      "id": "snippet-out",
+      "from": "mentor-anatomy",
+      "to": "learner-snippet",
+      "label": "讲解片段",
+      "role": "main"
+    },
+    {
+      "id": "snippet-pass",
+      "from": "learner-snippet",
+      "to": "mentor-distill",
+      "label": "复述通过",
+      "role": "main"
+    },
+    {
+      "id": "keys-frozen",
+      "from": "mentor-distill",
+      "to": "mentor-draft",
+      "label": "答案键落盘",
+      "role": "main"
+    },
+    {
+      "id": "audit-queue",
+      "from": "mentor-draft",
+      "to": "checker-audit",
+      "label": "待核表",
+      "role": "main"
+    },
+    {
+      "id": "audit-green",
+      "from": "checker-audit",
+      "to": "learner-four-tests",
+      "label": "对账全绿 · 精修定稿",
+      "role": "main"
+    },
+    {
+      "id": "fail-locate",
+      "from": "learner-four-tests",
+      "to": "mentor-repair",
+      "label": "未过题与定位",
+      "role": "main"
+    },
+    {
+      "id": "repair-retest",
+      "from": "mentor-repair",
+      "to": "learner-retest",
+      "label": "修后文档 + 变式题",
+      "role": "main",
+      "fromSide": "right",
+      "toSide": "top"
+    },
+    {
+      "id": "retest-answer",
+      "from": "learner-retest",
+      "to": "mentor-verdict",
+      "label": "复测作答",
+      "role": "main"
+    },
+    {
+      "id": "release",
+      "from": "mentor-verdict",
+      "to": "deliverable",
+      "label": "出闸",
+      "role": "main",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "只读输入（输入隔离）",
+      "items": [
+        "Learner 只拿文档与题面，Checker 只拿信源快照与待核表",
+        "绝不附答案键、评分要点与 Mentor 推理"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "修文档，不补课",
+      "items": [
+        "未过即归因到文档缺陷、就地修改",
+        "换同构变式题由全新代理复测，至多 2 轮"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "代理通过只是必要条件",
+      "items": [
+        "LLM 代理比真人更易答对，结论如实说明由代理验收",
+        "读懂项未过不得静默放行，须在交付首段声明"
+      ]
+    }
+  ]
+}
