@@ -1,7 +1,8 @@
 """日报、周报、月报的验收：python3 -I skills/_evals/test_report.py。不联网，不碰真的家目录。
 
 假的 orca 和 gh 是同一份脚本（FAKE），照旁边的 world.json 回答，不认得的参数照样报错。
-现在几点由 CHILD 那一层定，等几秒再试也在那里跳过：没有一条拿秒数当线。"""
+现在几点由 CHILD 那一层定，等几秒再试也在那里跳过：没有一条拿秒数当线。
+调假的 orca 和 gh 也在那一层直接应答，不另起进程：忙的机器起一个要一秒，一次收材料要调十几回。带 REAL=1 的那几条照样真起。"""
 import atexit, datetime as dt, html.parser, importlib.util, json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -12,13 +13,21 @@ sys.dont_write_bytecode = True
 TZ = dt.timezone(dt.timedelta(hours=8))
 KEY = "sk-ant-" + "a1" * 20  # 拼出来的，不是真的
 
-CHILD = """import runpy, sys, time
+CHILD = """import io, os, pathlib, runpy, subprocess, sys, time
 now = float(sys.argv[1]); sys.argv = sys.argv[2:]; time.time = lambda: now; time.sleep = lambda s: None
+real, fakes = subprocess.run, {os.environ["ORCA_CLI_COMMAND"]: "orca", "gh": "gh"}; bin = pathlib.Path(os.environ["ORCA_CLI_COMMAND"]).parent
+def run(cmd, *a, **k):
+    if cmd[0] not in fakes or os.environ.get("REAL"): return real(cmd, *a, **k)
+    out, err, code, me = io.StringIO(), io.StringIO(), 0, bin / fakes[cmd[0]]
+    try: exec(compile(me.read_text(), me, "exec"), {"ARGV": [str(me), *cmd[1:]], "print": lambda s, file=None: (err if file else out).write(s + "\\n")})
+    except SystemExit as e: code = e.code
+    return subprocess.CompletedProcess(cmd, code, out.getvalue(), err.getvalue())
+subprocess.run = run
 runpy.run_path(sys.argv[0], run_name="__main__")"""
 
 FAKE = r"""#!PYTHON -I
 import json, pathlib, sys
-here = pathlib.Path(sys.argv[0]).parent; me, a = pathlib.Path(sys.argv[0]).name, sys.argv[1:]
+argv = globals().get("ARGV") or sys.argv; here, me, a = pathlib.Path(argv[0]).parent, pathlib.Path(argv[0]).name, argv[1:]
 w = json.loads((here / "world.json").read_text())
 def no(why):  # 真的 orca 报错写在 stdout，gh 写在 stderr
     if me == "orca": print(json.dumps({"id": "1", "ok": False, "error": {"code": "bad", "message": why}}, ensure_ascii=False))
@@ -172,7 +181,7 @@ class Page(html.parser.HTMLParser):
 
 
 class Case(unittest.TestCase):
-    maxDiff = None
+    maxDiff, real = None, False  # real：假的 orca 和 gh 真起进程
 
     def setUp(self):
         if not REPORT.exists(): self.fail("没过：还没有 skills/daily-brief/scripts/report.py")
@@ -196,7 +205,7 @@ class Case(unittest.TestCase):
     def cli(self, now, *args, script=REPORT, **env):
         """回（退出码，打印的全部）。会卡住的到点就算没过。"""
         e = {k: v for k, v in os.environ.items() if k != "ORCA_CHAT_SCRATCH_DIR"}
-        e |= {"MAXWELL_HOME": str(self.h), "HOME": str(self.d / "user"), "ORCA_CLI_COMMAND": str(self.bin / "orca"), "PATH": f"{self.bin}:{e.get('PATH', '/usr/bin:/bin')}", "TZ": "Asia/Shanghai", "GIT_CONFIG_GLOBAL": "/dev/null", **env}
+        e |= {"MAXWELL_HOME": str(self.h), "HOME": str(self.d / "user"), "ORCA_CLI_COMMAND": str(self.bin / "orca"), "PATH": f"{self.bin}:{e.get('PATH', '/usr/bin:/bin')}", "TZ": "Asia/Shanghai", "GIT_CONFIG_GLOBAL": "/dev/null", **({"REAL": "1"} if self.real else {}), **env}
         os.utime(self.h / "MEMORY.md", (T(now) / 1000,) * 2)  # 复盘要认文件什么时候改的：当成刚改过，跟这台机器今天几号无关
         r = subprocess.run([sys.executable, "-I", "-B", "-c", CHILD, str(T(now) / 1000), str(script), *args], capture_output=True, text=True, timeout=300, env=e, cwd=self.d)
         self.assertNotIn("Traceback", r.stderr, "不许拿一串报错收场"); return r.returncode, r.stdout + r.stderr
@@ -229,7 +238,7 @@ class Case(unittest.TestCase):
 
 class Numbers(Case):
     def test_清单1_数字跟手算的一样_私有仓库和还没开工的不算(self):
-        text, x = self.begin("daily", NOW); self.assertEqual((x["from"], x["to"]), (T("12-30 09:20"), T(NOW)))
+        self.real = True; text, x = self.begin("daily", NOW); self.assertEqual((x["from"], x["to"]), (T("12-30 09:20"), T(NOW)))
         for s in ("补一条检查", "搬了一半", "#10 feat(X): 一笔", "每日简报：跑完 1 次", "新记的一条"): self.assertIn(s, text)
         for s in ("不公开的那一笔", "别人家的定时"): self.assertNotIn(s, text)
         self.ok(self.save("daily", NOW, fill(x))); self.assertEqual(self.newest("daily")["numbers"]["now"], DAY)
@@ -295,7 +304,7 @@ class Checks(Case):
 
     def test_清单3_草稿写坏了说清是哪里(self):
         _, x = self.begin("daily", NOW); good = fill(x)
-        for bad, says in (({**good, "results": "一句话"}, "results"), ({**good, "plan": ["一句话"]}, "plan"), ({**good, "papers": []}, "papers"), ({**good, "kind": "weekly"}, "周报"), ({**good, "kind": []}, "种类"), ({**good, "headline": None}, "headline"), ({**good, "results": [result(metric="3 处")]}, "metric"), ({**good, "results": [result(metric={"name": "甲", "to": float("nan")})]}, "metric"), ({**good, "results": [result(metric={"name": 5, "to": 1})]}, "metric"), ({**good, "projects": [{"name": "甲", "state": "on", "say": "好", "done": "一条"}]}, "projects 第 1 条的 done"), ({**good, "projects": [{"name": "甲", "state": "on", "say": "好", "gates": ["评审"]}]}, "甲")): self.stopped(self.save("daily", NOW, bad), says)
+        for bad, says in (({**good, "results": "一句话"}, "results"), ({**good, "plan": ["一句话"]}, "plan"), ({**good, "papers": []}, "papers"), ({**good, "kind": "weekly"}, "周报"), ({**good, "kind": []}, "种类"), ({**good, "headline": None}, "headline"), ({**good, "missing": [None]}, "missing 第 1 条"), ({**good, "results": [result(metric="3 处")]}, "metric"), ({**good, "results": [result(metric={"name": "甲", "to": float("nan")})]}, "metric"), ({**good, "results": [result(metric={"name": 5, "to": 1})]}, "metric"), ({**good, "projects": [{"name": "甲", "state": "on", "say": "好", "done": "一条"}]}, "projects 第 1 条的 done"), ({**good, "projects": [{"name": "甲", "state": "on", "say": "好", "gates": ["评审"]}]}, "甲")): self.stopped(self.save("daily", NOW, bad), says)
         self.put("data/private-reports/draft-daily.json", '{"kind": '); self.stopped(self.cli(NOW, "save", "daily"), "draft-daily.json")
 
 
@@ -377,13 +386,13 @@ class Blind(Case):
         for s in says: self.assertIn(s, out); self.assertIn(s, page["总览"])
 
     def test_清单6_事项读不到_那几样写没读到_GitHub那一半照出(self):
-        self.world(world(down={"orca": "runtime_unavailable：Orca 没开"})); text, x = self.begin("daily", NOW); self.assertIn("Orca 没开", text); self.assertIn("maxwell", text)
+        self.real = True; self.world(world(down={"orca": "runtime_unavailable：Orca 没开"})); text, x = self.begin("daily", NOW); self.assertIn("Orca 没开", text); self.assertIn("maxwell", text)
         out = self.ok(self.save("daily", NOW, fill(x))); now = self.newest("daily")["numbers"]["now"]; page = self.page("daily"); self.seen(out, page, "事项", "Orca 没开")
         self.assertEqual(now["merged"], 2); self.assertEqual({now[k] for k in ("done", "new", "dropped", "left", "oldest", "cycle")}, {"没读到"}); self.assertIn("没读到", page["数据"])
         self.world(world()); y, *_ = self.report("daily", "12-31 21:00", "--from", "2026-12-30T09:20"); self.assertEqual({k: y["numbers"]["now"][k] for k in ("done", "merged")}, {"done": 2, "merged": 2}, "Orca 回来以后补上")
 
     def test_清单6_GitHub读不到_说清报错_隔天补回来(self):
-        self.report("daily", "12-30 09:20"); self.world(world(down={"gh": "HTTP 502: Bad Gateway"})); x, out, page = self.report("daily", NOW); now = x["numbers"]["now"]; self.seen(out, page, "GitHub", "HTTP 502")
+        self.real = True; self.report("daily", "12-30 09:20"); self.world(world(down={"gh": "HTTP 502: Bad Gateway"})); x, out, page = self.report("daily", NOW); now = x["numbers"]["now"]; self.seen(out, page, "GitHub", "HTTP 502")
         self.assertEqual(now["merged"], "没读到"); self.assertEqual({k: now[k] for k in DAY if k != "merged"}, {k: v for k, v in DAY.items() if k != "merged"})
         self.world(world()); y, *_ = self.report("weekly", "2027-01-03 10:05"); self.assertEqual(y["numbers"]["now"]["merged"], 3, "断的那天也补上了")
 
@@ -571,7 +580,7 @@ class Shown(Case):
         x, *_ = self.report("daily", NOW); (self.h / "data/private-reports/ledger.json").unlink(); self.ok(self.cli(NOW, "ledger")); self.ok(self.cli(NOW, "save", "daily")); self.assertEqual(self.newest("daily")["numbers"], x["numbers"])
 
     def test_计划挂着的事和PR现在怎样_下次收材料自己查(self):
-        self.report("daily", "12-30 09:20", plan=[plan("合搬家的 PR", refs=["15", "o/maxwell#10"])]); text, _ = self.begin("daily", NOW); self.assertIn("事项「四个技能搬家」in_progress", text); self.assertIn("o/maxwell#10 merged", text)
+        self.real = True; self.report("daily", "12-30 09:20", plan=[plan("合搬家的 PR", refs=["15", "o/maxwell#10"])]); text, _ = self.begin("daily", NOW); self.assertIn("事项「四个技能搬家」in_progress", text); self.assertIn("o/maxwell#10 merged", text)
         _, x = self.begin("daily", NOW); code, out = self.save("daily", NOW, fill(x, plan=[plan("乱写的", refs=["--web"])])); self.assertEqual(code, 1); self.assertIn("refs", out)
 
     def test_仓库里那份名单只写公开的(self):
