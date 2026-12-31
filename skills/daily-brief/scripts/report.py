@@ -317,6 +317,7 @@ def window(kind, now, frm=None, to=None):
         if frm or to: sys.exit(f"{KIND[kind]}要指定一段，--from 和 --to 都要写")
         return span(kind, now)
     end = min(to, now) if to else sunday(now) if kind == "weekly" else now  # 周报只算到最近一个周日 10:00，晚点补跑也不把后面的算进来
+    if frm and kind == "daily": frm = next((r["to"] for k in ("daily", "weekly") for r in reports(k) if 0 <= r["to"] - frm < 60_000), frm)  # 人写时间只到分：前一份算到几秒，就从几秒接着算
     if frm: return frm, end
     if kind == "weekly": return max([r["to"] for r in reports(kind) if r["to"] == sunday(r["to"])], default=end - 7 * DAY), end  # 周中另要的那种不算，不然下一份只有几天
     return max([r["to"] for k in ("daily", "weekly") for r in reports(k)], default=end - DAY), end
@@ -351,7 +352,7 @@ def promise(p): return f"{render.due(p)} → {p['what']} → {p['done_when']}"
 
 
 def begin(kind, now, frm, to):
-    if kind == "daily" and not frm and (r := next((r for r in reports(kind) if when(r["to"], "%F") == when(now, "%F")), None)): print(f"今天的日报出过了，算到 {when(r['to'])}。主人要再算一段，加 --from"); return 1
+    if kind == "daily" and not frm and (r := next((r for r in reports(kind) if when(r["to"], "%F") == when(now, "%F")), None)): print(f"今天的日报出过了，算到 {when(r['to'])}。主人要再算一段，加 --from {when(r['to'], '%Y-%m-%dT%H:%M')}"); return 1
     start, end = window(kind, now, frm, to)
     if end <= start: print(f"--from 要早于 {when(end)}" if frm else f"{KIND[kind]}已经写到 {when(start)}，没有新的一段"); return 1
     led = book(); everything, talks, opened = gather(start, now, led); save(LEDGER, led); talks = {n: got for n, es in talks.items() if (got := [e for e in es if start <= e["at"] < end])}

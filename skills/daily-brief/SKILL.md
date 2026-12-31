@@ -29,7 +29,7 @@ python3 -I "${CLAUDE_SKILL_DIR}/scripts/report.py"
 ## 主人问「做了什么」「接下来做什么」
 
 - 先看最近一份：`REPORT last daily`，问这周就 `last weekly`。够答就照它答。
-- 要算到此刻的：`REPORT begin daily --from 2026-12-31T09:00`，问这周就 `begin weekly --from <上周日 10:00> --to <现在>`。只收材料，读完直接答，不 `save` 就不算出过。
+- 要算到此刻的：`REPORT begin daily`，今天那份出过了，它会说加哪个 `--from` 接着算；问这周就 `begin weekly --from <上周日 10:00> --to <现在>`，时间写成 `2026-12-27T10:00`。只收材料，读完直接答，不 `save` 就不算出过。
 - 「出一份月报」：`REPORT begin monthly`，填好再 `save monthly`，算上一个过完的整月。季报 `quarterly`、年报 `yearly` 一样；要指定一段，`--from`、`--to` 两个都写。
 
 日报、周报只留本机（`data/private-reports/`），里面的话不抄进简报、PR 和别的公开的地方。
