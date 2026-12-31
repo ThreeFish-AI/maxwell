@@ -248,15 +248,15 @@ def by_project(led, start, end):
 
 
 def series(kind, led, start, end):
-    """走势图的格子：日报、周报看最近 14 天，月报按天，季报按周，年报按月。"""
-    last = moment(end - 1).replace(hour=0, minute=0, second=0, microsecond=0) + dt.timedelta(days=1); cuts = []
-    if kind == "yearly": cuts = [moment(start).replace(month=m) for m in range(1, 13)] + [last]
-    elif kind == "quarterly": cuts = [moment(start) + dt.timedelta(days=7 * n) for n in range(14) if stamp(moment(start) + dt.timedelta(days=7 * n)) < end] + [last]
-    else: n = 14 if kind in ("daily", "weekly") else (last - moment(start)).days; cuts = [last - dt.timedelta(days=d) for d in range(n, -1, -1)]
-    rows = []
+    """走势图的格子：日报、周报看最近 14 天，月报一天一格，季报七天一格，年报一个月一格。从这一段的开头一格接一格切到末尾，指定的一段多长、从哪天起、跨不跨年都一样切。"""
+    floor, one = lambda d: d.replace(hour=0, minute=0, second=0, microsecond=0), dt.timedelta(days=1)
+    step = {"quarterly": lambda d: d + 7 * one, "yearly": lambda d: floor(d.replace(day=1) + 32 * one).replace(day=1)}.get(kind, lambda d: floor(d) + one)
+    cuts = [moment(start) if kind in BIG else floor(moment(end - 1)) - 13 * one]; rows = []
+    while stamp(cuts[-1]) < end: cuts.append(step(cuts[-1]))
+    far = kind in BIG and cuts[0].year != moment(end - 1).year; year = lambda a: f"{a.year} 年 " if far else ""  # 跨年的带上年份，不然两个 12 月分不开
     for a, b in zip(cuts, cuts[1:]):
-        if stamp(b) <= (led.get("since") or start) or stamp(a) >= end: continue
-        c = count(led, stamp(a), min(stamp(b), end)); rows.append({"label": f"{a.month} 月" if kind == "yearly" else f"{a.month} 月 {a.day} 日" + (" 起一周" if kind == "quarterly" else ""), "tick": f"{a.month}月" if kind == "yearly" else f"{a.month}/{a.day}" if kind == "quarterly" else str(a.day), **{k: c[k] for k in ("done", "new", "left", "merged")}})
+        if stamp(b) <= (led.get("since") or start): continue
+        c = count(led, stamp(a), min(stamp(b), end)); rows.append({"label": year(a) + (f"{a.month} 月" if kind == "yearly" else f"{a.month} 月 {a.day} 日" + (" 起一周" if kind == "quarterly" else "")), "tick": (f"{a:%y}/{a.month}" if far else f"{a.month}月") if kind == "yearly" else f"{a.month}/{a.day}" if kind == "quarterly" else str(a.day), **{k: c[k] for k in ("done", "new", "left", "merged")}})
     return rows
 
 
