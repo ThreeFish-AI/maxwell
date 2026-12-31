@@ -30,6 +30,7 @@ WEEKLY = {"leaks": dict.fromkeys(("what", "where", "do"), str), "alerts": dict.f
 PR, REF = re.compile(r"https://github\.com/([\w.-]+/[\w.-]+)/pull/\d+"), re.compile(r"\d+|[\w.-]+/[\w.-]+#\d+")
 KEYS = [(k, rx) for k, rx in public_check.secrets(False) if k != public_check.QUIET]  # 只查像密钥的；自己配的词管的是公开，报告不公开
 GAPS = []  # 这一趟哪一样没读到，报错是什么
+ODD, NONE = (Blind, OSError, ValueError, LookupError, TypeError, AttributeError), type(None)  # 从外面、从文件里读东西时会碰上的错
 
 
 # ---------- 小工具 ----------
@@ -58,10 +59,16 @@ def fields(f):
     except ValueError as e: raise Blind(f"{f.relative_to(HOME)} 坏了：{e}")
     if not isinstance(got, dict): raise Blind(f"{f.relative_to(HOME)} 坏了：要是一组字段")
     return got
+def like(rows, **want):
+    """一串东西，后面要用的几样都在、也是那种值，才算读到。Orca 换版本改了字段名、文件给手改坏了，都在这里说清是哪一样，不往下算。"""
+    for r in rows if isinstance(rows, list) else [None]:
+        if odd := [k for k, t in want.items() if not isinstance(r.get(k) if isinstance(r, dict) else None, t)]: raise Blind(f"里面的样子不对：{'、'.join(odd)} 没有，或者不是原来那种值")
+    return rows
+def why(e): return f"回的东西里没有 {e}" if isinstance(e, KeyError) else f"里面的样子不对：{e}" if isinstance(e, (TypeError, AttributeError, IndexError)) else str(e)
 def tried(what, other, read, *args):
     """读不到的记下是哪一样、报错是什么，回 other，别的照读。"""
     try: return read(*args)
-    except (Blind, OSError, ValueError, KeyError) as e: GAPS.append(f"{what}：{cut(e if not isinstance(e, KeyError) else f'回的东西里没有 {e}', 240)}"); return other
+    except ODD as e: GAPS.append(f"{what}：{cut(why(e), 240)}"); return other
 def gh(*args):
     """GitHub 偶尔断一下，隔几秒再试两回。不用旧结果：数字读不到就说读不到。"""
     for wait in (2, 5, None):
@@ -76,27 +83,27 @@ def gh(*args):
 def items():
     got, more, who = [], [], patrol.me()["name"]
     while True:
-        r = orca("bot", "item", "list", "--bot", who, "--all", "--limit", "100", *more); got += r["items"]
+        r = orca("bot", "item", "list", "--bot", who, "--all", "--limit", "100", *more); got += like(r["items"], number=int, title=str, status=str, createdAt=int, closedAt=(int, NONE), lastActivityAt=(int, NONE), links=(list, NONE))
         if not r.get("nextCursor") or not r["items"]: return got
         more = ["--cursor", r["nextCursor"]]
 def events(n):
     got, more = [], []
     while True:
-        r = orca("bot", "item", "show", str(n), *more); got += r["events"]
+        r = orca("bot", "item", "show", str(n), *more); got += like(r["events"], kind=str, at=int, data=(dict, NONE), actor=(dict, NONE))
         if not r.get("nextCursor") or not r["events"]: return got
         more = ["--after", r["nextCursor"]]
 def names():
-    got, where = fields(NAMES), NAMES.relative_to(HOME)
-    if not got.get("owners") or not isinstance(got["owners"], list): raise Blind(f"{where} 不在，或者没写 owners（一串），不知道该看谁的仓库")
-    repos, words = got.get("repos", {}), got.get("words", [])
-    if not isinstance(repos, dict) or not isinstance(words, list) or not all(isinstance(w, list) and [type(s) for s in w] == [str, str] for w in words): raise Blind(f"{where} 写法不对：repos 是 仓库到名字，words 里每条是 [词, 项目]")
-    return {"owners": got["owners"], "repos": repos, "words": [(word.lower(), name) for word, name in words]}
+    got, where = fields(NAMES), NAMES.relative_to(HOME); owners, repos, words = got.get("owners"), got.get("repos", {}), got.get("words", []); said = lambda rows: all(isinstance(s, str) and s for s in rows)
+    if not isinstance(owners, list) or not owners or not said(owners) or not all(re.fullmatch(r"[A-Za-z0-9][\w-]*", o) for o in owners): raise Blind(f"{where} 不在，或者没写 owners（一串账号名），不知道该看谁的仓库")
+    if not isinstance(repos, dict) or not said(repos.values()) or not isinstance(words, list) or not all(isinstance(w, list) and len(w) == 2 and said(w) for w in words): raise Blind(f"{where} 写法不对：repos 是 仓库到名字，words 里每条是 [词, 项目]")
+    return {"owners": owners, "repos": repos, "words": [(word.lower(), name) for word, name in words]}
 def pulls(*how):
     """我在公开仓库里的 PR，私有的不读。一问最多给 1000 个，到顶了就当没读全。"""
     got = []
     for o in names()["owners"]:
         got += (part := gh("search", "prs", "--author", "@me", "--owner", o, "--visibility", "public", *how, "--limit", "1000", "--json", "number,title,url,repository,closedAt,createdAt,isDraft"))
         if len(part) >= 1000: raise Blind(f"{o} 一问给了 1000 个，到顶了，可能没拿全")
+        like(part, number=int, title=str, url=str, repository=dict, isDraft=bool); [(p["repository"]["nameWithOwner"].split("/")[1], ms(p["closedAt"]), ms(p["createdAt"])) for p in part]
     return got
 def landed(start, end):
     iso = lambda t: dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -111,12 +118,12 @@ def files(start, end):
 def autos(start, end):
     """循环的跑了几次、漏了几次；还没响的一次性提醒。"""
     ran, ahead, who = [], [], patrol.me()["id"]
-    for a in orca("automations", "list")["automations"]:
+    for a in like(orca("automations", "list")["automations"], id=str, name=str, enabled=bool, bot=(dict, NONE), once=(dict, NONE)):
         if (a.get("bot") or {}).get("botId") != who: continue
         if a.get("once"):
             if a["enabled"] and (a["once"].get("by") or 0) >= end: ahead.append((a["once"]["by"], a["name"]))
             continue
-        ran.append((a["name"], collections.Counter(r["status"] for r in orca("automations", "runs", "--id", a["id"])["runs"] if start <= r["scheduledFor"] < end)))
+        ran.append((a["name"], collections.Counter(r["status"] for r in like(orca("automations", "runs", "--id", a["id"])["runs"], status=str, scheduledFor=int) if start <= r["scheduledFor"] < end)))
     return ran, sorted(ahead)
 def refs_now(refs, all_items):
     """计划里挂的事项和 PR 现在怎么样。"""
@@ -126,7 +133,7 @@ def refs_now(refs, all_items):
         elif "#" in r and REF.fullmatch(r):
             repo, n = r.split("#")
             try: p = gh("pr", "view", n, "-R", repo, "--json", "state,mergedAt"); got.append(f"{r} {p['state'].lower()}" + (f" {when(ms(p['mergedAt']))}" if p.get("mergedAt") else ""))
-            except Blind: got.append(f"{r} 没读到")
+            except ODD: got.append(f"{r} 没读到")
     return "；".join(got)
 def brief(t):
     """t 那天登记过的简报，回家目录里的路径。只指过去，不抄一份：说法只有简报里那一处。"""
@@ -145,7 +152,7 @@ def claims(everything, talks):
     def claim(url, *how): got[url] = min(got.get(url, [*how]), [*how])
     for i in everything:
         for l in i.get("links") or []:
-            if isinstance(l.get("pr"), dict) and PR.fullmatch(l["pr"].get("url") or ""): claim(l["pr"]["url"], 0, i["createdAt"], i["number"])
+            if isinstance(l, dict) and isinstance(l.get("pr"), dict) and PR.fullmatch(str(l["pr"].get("url"))): claim(l["pr"]["url"], 0, i["createdAt"], i["number"])
     for n, es in talks.items():
         for e in es:
             for m in PR.finditer(str((e.get("data") or {}).get("text") or "")): claim(m[0], 1, e["at"], n)
@@ -158,7 +165,7 @@ def gather(start, now, led):
     for k in ("items", "prs", "owner", "read"): led.setdefault(k, {})
     everything = tried("事项", None, items); talks = {}
     if everything is not None:
-        old = min(start, led["read"].get("items", 0)); again = led.get("again", [])  # 头一回从 0 起，每件的经过都读一遍
+        old = min(start, led["read"].get("items", 0)); again = led.get("again") or []  # 头一回从 0 起，每件的经过都读一遍
         touched = [i for i in everything if (i.get("lastActivityAt") or 0) >= old or i["number"] in again]
         with cf.ThreadPoolExecutor(8) as pool: talks = dict(zip([i["number"] for i in touched], pool.map(lambda i: tried(f"「{cut(i['title'], 40)}」的经过", None, events, i["number"]), touched)))
         led["again"] = [n for n, es in talks.items() if es is None]; talks = {n: es for n, es in talks.items() if es is not None}
@@ -258,10 +265,13 @@ def series(kind, led, start, end):
 @functools.cache
 def reports(kind):
     """这一种的全部报告，按时间排。报告自己就是状态：写到哪、上次的计划，都从这里读。坏了的点名，接着用读得到的。"""
-    got = []
+    got, need = [], {"projects": ("name", "state"), "plan": ("date", "project", "what", "done_when"), "results": ("project", "what"), "back": ("text", "mark")}  # 下一份要用到的
     for p in sorted((OUT / kind).glob("*.json")):
-        try: r = json.loads(p.read_text(encoding="utf-8")); r["from"], r["projects"], r["plan"], r["results"]; got.append((r["to"], r))
-        except (ValueError, KeyError, TypeError) as e: GAPS.append(f"旧报告 {p.relative_to(HOME)}：坏了，{type(e).__name__} {e}")
+        try:
+            r = json.loads(p.read_text(encoding="utf-8")); odd = ["要是一组字段"] if not isinstance(r, dict) else shape(r, kind, True) or [f"{f} 里有一条缺 {k}" for f, keys in need.items() for row in r[f] for k in keys if not row.get(k)] or [f"不认得的状态 {q['state']}" for q in r["projects"] if q["state"] not in STATE] or [f"计划的日子 {q['date']} 不对" for q in r["plan"] if not date(q["date"])]
+            if odd: raise ValueError(odd[0])
+            got.append((r["to"], r))
+        except (OSError, ValueError) as e: GAPS.append(f"旧报告 {p.relative_to(HOME)}：坏了，{e}")
     return [r for _, r in sorted(got, key=lambda x: x[0])]
 
 
@@ -282,7 +292,7 @@ def chained(rows):
     for r in rows:
         for x in r["results"]:
             m = x.get("metric"); key = (x["project"], m["name"] if m else x["what"])
-            if m and key in got: x = {**x, "metric": {**m, "from": got[key]["metric"]["from"]}}
+            if m and key in got: x = {**x, "metric": {**m, "from": got[key]["metric"].get("from")}}
             got[key] = x
     return list(got.values())
 
@@ -318,9 +328,22 @@ def name_of(kind, end):
 
 # ---------- 命令 ----------
 
+def kept():
+    """存着的账本，还没有就是空的。后面要用的少一样、不是那种值，都算坏了。"""
+    led, whole = fields(LEDGER), lambda v, n: isinstance(v, list) and [type(t) for t in v] == [int] * n
+    if not led: return led
+    try:
+        like([led], items=dict, prs=dict, owner=dict, read=dict, since=(int, NONE), again=(list, NONE)); like([*led["items"].values()], title=str, made=int, shut=(int, NONE), done=bool, project=str)
+        if not all("shut" in i for i in led["items"].values()): raise Blind("里面的样子不对：有一件事没写 shut")
+        like([*led["prs"].values()], at=int, repo=str, number=int, title=str, project=str); like([led["read"]], items=(int, NONE))
+        if not whole(led["read"].get("prs", [0, 0]), 2) or not all(whole(v, 3) for v in led["owner"].values()): raise Blind("里面的样子不对：read 或 owner")
+    except Blind as e: raise Blind(f"{LEDGER.relative_to(HOME)} {e}")
+    return led
+
+
 def book():
     """现在的账本。坏了的点名、挪到一边，从头补：里面的东西都能从 Orca 和 GitHub 再读一遍。"""
-    try: return fields(LEDGER)
+    try: return kept()
     except Blind as e: LEDGER.replace(LEDGER.with_suffix(".bad")); GAPS.append(f"账本：{e}。已经从头补过，坏的那份改名成 {LEDGER.stem}.bad"); return {}
 
 
@@ -356,7 +379,7 @@ def begin(kind, now, frm, to):
     o += ["", f"## 动过的事（{len(talks)} 件）"]
     for i in sorted((i for i in everything if i["number"] in talks), key=lambda i: (i["status"] not in ("done", "canceled"), -(i.get("lastActivityAt") or 0))):
         es, called = talks[i["number"]], cut(i["title"], 120)
-        moves = [f"{when(e['at'])} {e['data'].get('from')}→{e['data'].get('to')}" for e in es if e["kind"] == "status"]
+        moves = [f"{when(e['at'])} {e['data'].get('from')}→{e['data'].get('to')}" for e in es if e["kind"] == "status" and e.get("data")]
         said = [e for e in es if e["kind"] == "commented" and (e.get("data") or {}).get("text")]
         shut = f"，{when(i['closedAt'])} 关" if i.get("closedAt") else ""
         if kind == "weekly" and i["status"] in ("done", "canceled"):  # 周报里关掉的事一行一件，要细节再查
@@ -376,7 +399,7 @@ def begin(kind, now, frm, to):
     o += ["", f"## 写下的报告（{len(papers)} 份，在 data/reports/）", "、".join(papers) or "没有", "", "## 改过的技能", "、".join(skills) or "没有", "", "## 新记住的"] + ([f"- {t}" for t in notes[:12]] or ["没有"])
     labels = {"completed": "跑完", "skipped_precheck": "没事可做跳过", "skipped_unavailable": "我在忙，漏了", "dispatched": "正在跑", "dispatch_failed": "失败"}; o += ["", "## 定时任务跑得怎么样"]
     try: ran, ahead = autos(start, end); o += [f"- {name}：" + ("、".join(f"{labels.get(s, s)} {c} 次" for s, c in runs.most_common()) or "这段没排到") for name, runs in ran]
-    except (Blind, OSError, ValueError, KeyError) as e: ahead = []; o += [f"没读到：{cut(e, 200)}"]
+    except ODD as e: ahead = []; o += [f"没读到：{cut(why(e), 200)}"]
     hope = [i for i in everything if i["status"] in ("in_progress", "needs_you", "waiting", "planned")]; o += ["", f"## 现在手上的和还没开工的（{len(hope)} 件）"]
     for i in sorted(hope, key=lambda i: i["createdAt"]):
         o += [f"- [{i['number']}] {cut(i['title'], 120)}｜{i['status']}｜开了 {max(0, end - i['createdAt']) // DAY} 天｜做完的标准：{cut(i.get('doneMeans') or '没写', 150)}"]
@@ -403,21 +426,21 @@ def leaking(x):
     """像密钥的在哪一栏、是哪一类。命中的字不打出来，也不许后面的检查去引它。"""
     hit = lambda s: list(dict.fromkeys(kind for kind, _ in public_check.hunt(KEYS, s)))
     bad = [f"{'草稿里有一栏' if hit(where) else where}：像是有{'、'.join(kinds)}，删掉再存（内容不显示）" for where, s in strings(x) if (kinds := hit(s))]
-    if x.get("brief") and (f := inside(str(x["brief"]))): text = f.read_text(encoding="utf-8"); bad += [f"{x['brief']} 第 {text.count(chr(10), 0, m.start()) + 1} 行：像是有{kind}，先改那份简报（内容不显示）" for kind, m in public_check.hunt(KEYS, text)]
+    if x.get("brief") and (f := inside(str(x["brief"]))): text = f.read_text(encoding="utf-8", errors="replace"); bad += [f"{x['brief']} 第 {text.count(chr(10), 0, m.start()) + 1} 行：像是有{kind}，先改那份简报（内容不显示）" for kind, m in public_check.hunt(KEYS, text)]
     return list(dict.fromkeys(bad))
 
 
-def shape(x, kind):
-    """每一栏是不是该有的样子。这里没过，后面的都没法查。"""
-    if x.get("kind") != kind: return [f"这份草稿是{KIND.get(x.get('kind'), '不认得的种类')}，不是{KIND[kind]}"]
+def shape(x, kind, old=False):
+    """每一栏是不是该有的样子。这里没过，后面的都没法查。存好的旧报告也过这一遍，脚本填进去的那几样不挑。"""
+    if x.get("kind") != kind: return [f"这份是{KIND.get(str(x.get('kind')), '不认得的种类')}，不是{KIND[kind]}"]
     want = {**FIELDS, **(WEEKLY if kind == "weekly" else {}), **(RETRO if kind != "daily" else {})}; plain = {"headline": str, "missing": list, **({"faster": list} if kind == "weekly" else {})}; called = {str: "一段字", list: "一串，用 [ ] 括起来", dict: "一组，用 { } 括起来"}
-    if not all(type(x.get(k)) is int for k in ("from", "to")) or not isinstance(x.get("empty"), bool): return ["from、to、empty 是脚本填的，别动。改乱了就重新 begin"]
+    if not all(type(x.get(k)) is int and 0 < x[k] < 1 << 42 for k in ("from", "to")) or not isinstance(x.get("empty"), bool): return ["from、to、empty 是脚本填的，别动。改乱了就重新 begin"]
     bad = [f"{k}：要是{called[t]}" for k, t in [*plain.items(), *((k, list) for k in want)] if not isinstance(x.get(k), t)]
-    bad += [f"{k}：{KIND[kind]}没有这一栏" for k in x.keys() - want.keys() - plain.keys() - {"v", "kind", "from", "to", "empty"}]
-    for k, fields in want.items():
+    if not old: bad += [f"{k}：{KIND[kind]}没有这一栏" for k in x.keys() - want.keys() - plain.keys() - {"v", "kind", "from", "to", "empty"}]
+    for k, cols in want.items():
         for i, row in enumerate(x[k] if isinstance(x.get(k), list) else [], 1):
             if not isinstance(row, dict): bad.append(f"{k} 第 {i} 条：要是{called[dict]}"); continue
-            bad += [f"{k} 第 {i} 条：不认得 {f}" for f in row.keys() - fields.keys()] + [f"{k} 第 {i} 条的 {f}：要是{called[t]}" for f, t in fields.items() if row.get(f) is not None and not isinstance(row[f], t)]
+            bad += [f"{k} 第 {i} 条：不认得 {f}" for f in row.keys() - cols.keys() if not old] + [f"{k} 第 {i} 条的 {f}：要是{called[t]}" for f, t in cols.items() if row.get(f) is not None and not isinstance(row[f], t)]
     if bad: return bad
     for p in x["projects"]:
         if any(not isinstance(g, dict) or not g.get("name") or not isinstance(g.get("ok"), bool) for g in p.get("gates") or []): bad.append(f"项目「{p.get('name')}」的 gates：每一关要有 name 和 ok（true 或 false）")
@@ -480,7 +503,7 @@ def check(x, plan):
     return bad
 
 
-def news_of(x): return render.brief(f.read_text(encoding="utf-8")) if x.get("brief") and (f := inside(x["brief"])) else None
+def news_of(x): return render.brief(f.read_text(encoding="utf-8", errors="replace")) if x.get("brief") and (f := inside(x["brief"])) else None
 
 
 def taken(path, start):
@@ -495,7 +518,7 @@ def finish(kind, draft):
     try: x = json.loads(f.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e: return say([f"草稿 {f} 读不了：{e}"])
     if not isinstance(x, dict): return say([f"草稿 {f} 要是一组字段，用 {{ }} 括起来"])
-    try: led = fields(LEDGER)
+    try: led = kept()
     except Blind as e: return say([f"账本：{e}。跑 report.py ledger 从头补一遍，草稿不用重填"])
     if not led: return say([f"还没有账本 {LEDGER}，跑 report.py ledger 补上，草稿不用重填"])
     if bad := leaking(x) or shape(x, kind): return say(bad)
@@ -518,7 +541,7 @@ def finish(kind, draft):
 def draw(x, path):
     news = news_of(x); page, text, show = render.page(x, news), render.text(x, news), None  # 先排好再落盘，排不出来就什么都不动
     save(path, x); path.with_suffix(".md").write_text(text, encoding="utf-8"); path.with_suffix(".html").write_text(page, encoding="utf-8")
-    if room := os.environ.get("ORCA_CHAT_SCRATCH_DIR"):  # 聊天里能直接看的那一份：每次换个名字，不然显示的是旧的
+    if (room := os.environ.get("ORCA_CHAT_SCRATCH_DIR")) and os.path.isdir(room):  # 聊天里能直接看的那一份：每次换个名字，不然显示的是旧的
         show = f"report-{x['kind']}-{path.stem}-{hashlib.sha256(page.encode()).hexdigest()[:6]}.html"; (pathlib.Path(room) / show).write_text(page, encoding="utf-8")
     print(f"存好了：{path.with_suffix('')}.json、.md、.html\n下面是要发的话，原样作为最后一条消息：\n\n{render.chat(x, path.with_suffix('.md'), show, news)}"); return 0
 
@@ -542,7 +565,7 @@ def main():
         if not isinstance(x, dict) or "numbers" not in x: sys.exit(f"{path} 不是存好的报告")
         if bad := leaking(x): print("先改：\n" + "\n".join(f"- {b}" for b in bad)); return 1
         try: return draw(x, path)
-        except (KeyError, TypeError, ValueError, IndexError) as e: sys.exit(f"{path} 改坏了，排不出来，原来的网页没动：{type(e).__name__} {e}")
+        except (LookupError, TypeError, ValueError, AttributeError) as e: sys.exit(f"{path} 改坏了，排不出来，原来的网页没动：{type(e).__name__} {e}")
     led = {}; gather(now, now, led)
     if GAPS: sys.exit("没补成，账本没动：" + "；".join(dict.fromkeys(GAPS)))
     save(LEDGER, led)

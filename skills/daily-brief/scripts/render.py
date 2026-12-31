@@ -112,7 +112,7 @@ def chat(x, where, show=None, news=None):
     if rows := pressing(x): o += ["", "**先处理的**"] + [f"- {r['level']}：{r['what']}（{r['where']}）。{r['do']}" for r in rows]
     if x["results"]: o += ["", "**关键结果**"] + [f"- **{r['project']}**：{r['what']}" + (f"（{r['metric']['name']} {change(r['metric'])}）" if r.get("metric") else "") for r in x["results"]]
     if x.get("ask"): o += ["", "**要你定的**"] + [f"- {ask(a)}" for a in x["ask"]]
-    cell = lambda s: str(s).replace("|", "／")
+    cell = lambda s: " ".join(str(s).split()).replace("|", "／")
     if x["projects"]: o += ["", "| 项目 | 状态 | 现在怎样 | 下一个节点 |", "| --- | --- | --- | --- |"] + [f"| {cell(p['name'])} | {STATE[p['state']][0]} {STATE[p['state']][1]} | {cell(p['say'])} | {cell(upcoming(p)) or '没有'} |" for p in x["projects"]]
     if rows := musts(news): o += ["", "**外面最要紧的**"] + [f"- **{i['title']}**" + (f"：{i['you']}" if i["you"] else "") for i in rows]
     if x.get("papers"): o += ["", "**论文**"] + [f"- [{p['title']}]({p['link']})：{p['did']}" for p in x["papers"]]
@@ -245,7 +245,7 @@ def page(x, news=None):
         ("news", "外面的消息", None, outside(news) if news else sec("外面的消息", f"<p>没读到今天的简报：{rich(lost)}</p>") if x["kind"] == "daily" else ""),
         ("papers", "论文", None, more(sec("这周的论文", f'<div class="grid">{"".join(map(paper, x["papers"]))}</div>' if x.get("papers") else ""))),
         ("health", "体检", ("stuck", len(rows), f"{len(rows)} 处要先处理") if (rows := pressing(x)) else None, more(sec("公开仓库里的泄露", warn(leaks)) + sec("安全告警", warn(alerts)) + sec("自检", lis([f'{rich(d["what"])}<p class="sub">{rich(d["do"])}</p>' for d in x.get("doctor", [])])))),
-        ("data", "数据", None, (sec("精力花在哪", effort(x)) if x["by_project"] else "") + sec("走势", trend, x.get("series_note", "")) + sec("全部数字", table, n.get("note", "")) + sec("提效有没有用", lis([rich(s) for s in x.get("faster", [])]))),
+        ("data", "数据", None, (sec("精力花在哪", effort(x)) if x["by_project"] else "") + sec("走势", trend) + sec("全部数字", table, n.get("note", "")) + sec("提效有没有用", lis([rich(s) for s in x.get("faster", [])]))),
     ])
     parts = {"TITLE": esc(title(x)), "SPAN": esc(span(x)), "HEAD": rich(x["headline"]), "BODY": body}
     return re.sub(r"@@([A-Z]+)@@", lambda m: parts[m[1]], PAGE)  # 一遍换完：填进去的字里再有 @@BODY@@ 也不会被当成占位
