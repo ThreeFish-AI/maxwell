@@ -403,6 +403,7 @@ class Blind(Case):
         old = world(); self.world({**old, "items": [{("created" if k == "createdAt" else k): v for k, v in i.items()} for i in old["items"]]}); x, out, page = self.report("daily", NOW); self.seen(out, page, "事项", "createdAt"); self.assertEqual((x["numbers"]["now"]["done"], x["numbers"]["now"]["merged"]), ("没读到", 2))
         self.world({**old, "events": {**old["events"], "15": [{"text": "没有时间的一条"}]}, "automations": [{"id": "a1"}], "runs": 3}); text, x = self.begin("daily", NOW, "--from", "2026-12-30T09:20"); self.assertTrue([g for g in x["missing"] if "四个技能搬家" in g and "at" in g], x["missing"]); self.assertRegex(text, "定时任务跑得怎么样\n没读到"); self.assertIn("做完的事 2 件", text)
         self.world({**old, "prs": [{**p, "repository": {"owner": "o"}, "public": True} if p["number"] == 10 else p for p in old["prs"]]}); code, out = self.cli(NOW, "begin", "daily", "--from", "2026-12-30T09:20"); self.assertEqual(code, 0, out)
+        self.world({**old, "items": [{**i, "closedAt": 10 ** 18} if i["number"] == 12 else i for i in old["items"]]}); _, x = self.begin("daily", NOW, "--from", "2026-12-30T09:20"); self.assertTrue([g for g in x["missing"] if "事项" in g and "closedAt" in g], x["missing"])  # 换算不出年份的时间
 
     def test_清单6_账本坏了_说清是哪份_从头补一遍(self):
         self.report("daily", "12-30 09:20"); self.put("data/private-reports/ledger.json", '{"items": '); code, out = self.cli("12-30 09:20", "save", "daily"); self.assertEqual(code, 1); self.assertIn("ledger.json", out)
