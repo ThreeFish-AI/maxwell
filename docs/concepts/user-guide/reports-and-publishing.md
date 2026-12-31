@@ -18,8 +18,8 @@ sidebar_position: 10
 | 架构、流程、时序图 | 外部技能 `archify`，过它的质量门 | 图源和成图 |
 | 数据图 | `dataviz` | 图文件 |
 | 把材料给外行讲透 | [精读](knowledge-management.md) | 仓库的研究库 |
-| 科普视频 | 外部技能 `vibe-video` | 成片放视频目录 |
-| 配音 | 外部技能 `vibe-tts` | 音频文件 |
+| 科普视频 | [`vibe-video`](../../../skills/arsenal/vibe-video/README.md) | 成片放视频目录 |
+| 配音 | [`vibe-tts`](../../../skills/arsenal/vibe-tts/README.md) | 音频文件 |
 | 整篇翻译 | `translate.py` 切块和核对（见 [translate.md](../../../skills/influence/references/translate.md)） | 原文旁的 `doc.zh.md` |
 | 改掉 AI 腔 | 外部技能 `humanizer` | 改过的稿子 |
 | 发布到 Wiki | `publish_wiki.py` 演练再推 | 线上站点 |

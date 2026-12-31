@@ -42,7 +42,7 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，�
       <td nowrap><img src="data/brand/faculties/contemplation.svg" width="18" height="18" align="absmiddle" alt=""> 元神 · 坐照</td>
       <td nowrap>肤浅</td>
       <td><a href="skills/contemplation/SKILL.md">contemplation</a></td>
-      <td>选型、出方案、找根因、挑毛病（诊股调外部技能 <code>vibe-stock</code>）；交能拍板的结论</td>
+      <td>选型、出方案、找根因、挑毛病（诊股用 <a href="skills/arsenal/vibe-stock/README.md"><code>vibe-stock</code></a>）；交能拍板的结论</td>
     </tr>
     <tr>
       <td nowrap><img src="data/brand/faculties/action.svg" width="18" height="18" align="absmiddle" alt=""> 妙手 · 知行</td>
@@ -123,7 +123,7 @@ grep -rn '词' corpus --include=doc.md
 本仓是作者在用的那一份，只在作者的一台 Mac（macOS 27、Python 3.15）上跑过，部分脚本依赖 `sandbox-exec` 和 APFS 克隆，换系统要改代码；装法按 Claude Code 写，换别的本地 Agent 要自己补加载和隔离。大致五步：
 
 1. 在 Orca 新建 Bot，拷入本仓内容，装齐依赖（Python 3.12 以上、`uv`、`git`、`gh`、`pnpm`、Node 22 以上、`lychee`、poppler）并 `gh auth login`。
-2. 装转换环境（`intake.py tools --install`）和外部技能软链（见 [external-skills.json](skills/action/references/external-skills.json)）。
+2. 装转换环境（`intake.py tools --install`）和外部技能软链（见 [external-skills.json](skills/action/references/external-skills.json)），`skills/arsenal/` 下的也各链一条到 `~/.claude/skills/`。
 3. 换掉 `SOUL.md`、脚本和 [horizon.json](data/brief/config/horizon.json) 里写死的账号、仓库与新闻源。
 4. 配扫描词表（`data/private-terms.txt` 等）和隔离设置（`.claude/settings.json` 与 `data/settings-must.json`）。
 5. 装简报工具、建索引、跑 `skills/_evals/run.py`，建三条定时并跑 `home.py doctor` 自检。
@@ -136,6 +136,7 @@ grep -rn '词' corpus --include=doc.md
 |---|---|
 | [SOUL.md](SOUL.md) | 身份、路由表、三档权限 |
 | [skills/](skills/) | 六个公用技能与评测 [skills/_evals/](skills/_evals/README.md) |
+| [skills/arsenal/](skills/arsenal/) | 法器：不装 Maxwell 也能单独用的四个技能。[vibe-video](skills/arsenal/vibe-video/README.md) 做科普视频，[vibe-tts](skills/arsenal/vibe-tts/README.md) 配音，[guided-learn](skills/arsenal/guided-learn/README.md) 精读，[vibe-stock](skills/arsenal/vibe-stock/README.md) 诊股 |
 | [.claude/agents/](.claude/agents/) | `scout`（查资料）和 `reviewer`（评审）角色卡 |
 | [corpus/](corpus/) | 见[收录的原文](#收录的原文) |
 | [docs/](docs/README.md) | 79 篇精读（`research/`）、24 篇说明页（`concepts/`）、两个程序文档（`reference/`）与图（`assets/`）；线上 [Wiki](https://threefish-ai.github.io/maxwell/) 含 171 个网址（连目录页和报错页都算） |

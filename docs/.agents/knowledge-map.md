@@ -41,6 +41,15 @@
 - [改它自己](../concepts/operations/development.md)：家目录是正本、改完跑哪些测试、怎么同步。改 Maxwell 时看。
 - [日常维护](../concepts/operations/maintenance.md)：自检、留底、花费额度、换电脑恢复。长期跑着它时看。
 
+## 法器
+
+`skills/arsenal/` 下能单独装的四个技能。这里只指到门口，里面的文档各有自己的索引。
+
+- [vibe-video](../../skills/arsenal/vibe-video/README.md)：读透一份信源，做成动效图解的科普视频，十个阶段。做片子、改这条流水线前看。里面的文档见[它的索引](../../skills/arsenal/vibe-video/docs/.agents/knowledge-map.md)，踩过的坑见[它的记录](../../skills/arsenal/vibe-video/docs/.agents/issue.md)。
+- [vibe-tts](../../skills/arsenal/vibe-tts/README.md)：一段文字配成 mp3，微软音色或自己的声音。配音、起停本地 IndexTTS 时看。[索引](../../skills/arsenal/vibe-tts/docs/.agents/knowledge-map.md)、[踩坑记录](../../skills/arsenal/vibe-tts/docs/.agents/issue.md)。
+- [guided-learn](../../skills/arsenal/guided-learn/README.md)：通读一手材料，写成外行一读就懂的拆解。做精读、改外行测试时看。[索引](../../skills/arsenal/guided-learn/docs/.agents/knowledge-map.md)。
+- [vibe-stock](../../skills/arsenal/vibe-stock/README.md)：给一只 A 股或港股出诊股报告。诊股、复盘、改盯盘脚本时看。[索引](../../skills/arsenal/vibe-stock/docs/.agents/knowledge-map.md)、[踩坑记录](../../skills/arsenal/vibe-stock/docs/.agents/issue.md)。
+
 ## 研究文献
 
 分组与[研究索引](../research/readme.md)一致，按主题找文章时先看那一页。研究结论跟 negentropy 实现的对应关系集中在[机制映射汇总](../research/mapping-negentropy.md)，要查某个机制落地到哪一步时看。

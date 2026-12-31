@@ -27,7 +27,8 @@ python3 skills/internalization/scripts/home.py doctor
 | `gh` 登录、周额度 | 没登录，或周额度用到 95% |
 | 定时 | 停了，或过点没跑 |
 | 临时目录和留底 | 有留下超过一小时的大临时目录，或最近一份留底超过 8 天 |
-| 外部技能 | 九个技能、`agents.md` 和规约文档的链接缺了、断了或指错了地方，清单钉的版本跟克隆对不上，或规约文档读不通 |
+| 法器 | `skills/arsenal/` 下的技能在 `~/.claude/skills/` 里的链接缺了、断了、没指到家里这一份，或目录名跟 `SKILL.md` 里的 `name` 不一样。`~/.agents/skills/`、`~/.gemini/skills/`、`~/.gemini/config/skills/` 三处，有那个目录才查 |
+| 外部技能 | 五个技能、`agents.md` 和规约文档的链接缺了、断了或指错了地方，清单钉的版本跟克隆对不上，或规约文档读不通 |
 | 本机克隆 | `~/Documents/projects/aurelius/maxwell` 不在，或里面还有没提交的改动、没推到 GitHub 的提交（detached HEAD 上的也算） |
 
 「要看」的每条会写怎么办。
@@ -42,7 +43,7 @@ python3 skills/internalization/scripts/home.py diff <时间戳>
 python3 skills/internalization/scripts/home.py restore <时间戳> <文件>
 ```
 
-留底收规矩、技能、记忆、设置和账本，跳过缓存和看起来是密钥的文件，留最近 30 份。`restore` 动手前会把现在的也存一份。`MEMORY.md` 里要去掉的行得用 `orca bot memory forget`。
+留底收规矩、技能、记忆、设置和账本，跳过缓存、看起来是密钥的文件，和法器的图、图页（要的话去仓库里取），留最近 30 份。`restore` 动手前会把现在的也存一份。`MEMORY.md` 里要去掉的行得用 `orca bot memory forget`。
 
 ## 花费和额度
 

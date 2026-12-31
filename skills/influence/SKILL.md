@@ -25,7 +25,7 @@ description: 把想清楚的东西讲给人听：报告、配图、数据图、�
 | 架构、流程、时序、状态图 | `archify`，过它的 `finalize --quality showcase` |
 | 数据图 | `dataviz` |
 | 把一份材料给外行讲透 | `internalization` 的精读 |
-| 科普视频 | `vibe-video`，做法和规矩只认它。觉得它缺什么、错什么，去它的仓库 `ThreeFish-AI/vibe-video` 走 `rsi` 开 PR，这里不另写。negentropy 做过的 30 集是成品，原样存在 `data/videos/`（先看里面的 `README.md`），不重制，主人点名哪一集才动；新片的工程放进 `data/videos/source/`（`pull` 从那里认集名），交付后跑 `python3 "${CLAUDE_SKILL_DIR}/scripts/videos.py" pull` 把成片和配音素材收进来（成片只收脚本里 `SERIES` 列的系列和开场片，新系列先加进去） |
+| 科普视频 | `vibe-video`，做法和规矩只认它。觉得它缺什么、错什么，在 `skills/arsenal/vibe-video/` 里改，走 maxwell 的 PR，这里不另写。negentropy 做过的 30 集是成品，原样存在 `data/videos/`（先看里面的 `README.md`），不重制，主人点名哪一集才动；新片的工程放进 `data/videos/source/`（`pull` 从那里认集名），交付后跑 `python3 "${CLAUDE_SKILL_DIR}/scripts/videos.py" pull` 把成片和配音素材收进来（成片只收脚本里 `SERIES` 列的系列和开场片，新系列先加进去） |
 | 一段配音 | `vibe-tts` |
 | 整篇翻译 | 先读 [references/translate.md](references/translate.md) |
 | 改掉 AI 腔 | `humanizer` |

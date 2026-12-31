@@ -16,7 +16,7 @@ Maxwell 替你把散的信息变成查得到的知识、讲得清的内容、验
 
 | 层 | 是什么 |
 |---|---|
-| 本体 | 整个家目录，一直在。我是谁（`SOUL.md`、`AGENTS.md`）、记得什么（`MEMORY.md`、`memory/`）、会什么（`skills/` 六个技能、`.claude/agents/` 角色卡）、有什么（`corpus/`、`data/`、`docs/`、`apps/`）、不许碰什么（`.claude/settings.json`） |
+| 本体 | 整个家目录，一直在。我是谁（`SOUL.md`、`AGENTS.md`）、记得什么（`MEMORY.md`、`memory/`）、会什么（`skills/` 六个技能、`skills/arsenal/` 四个能单独装的、`.claude/agents/` 角色卡）、有什么（`corpus/`、`data/`、`docs/`、`apps/`）、不许碰什么（`.claude/settings.json`） |
 | 会话 | 临时存在的化身，散了不丢东西。主会话跟你对话并负责分析、派活、审和问你合不合；干活的 worker 一件活一个，拿一个主技能；评审 worker 每轮新开、只读；每日简报和每周例行各用一段定时的固定对话 |
 | 平台 | Orca 开会话、派活、定时、记事项；本地 Agent 跑模型、加载技能 |
 | 外面 | 要改的仓库：worker 在独立工作区里改、开 PR，你点头才合。GitHub 上的 `ThreeFish-AI/maxwell` 是本体里能公开那部分的历史和备份，推上去、拿回来都照清单 |
