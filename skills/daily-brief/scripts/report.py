@@ -287,12 +287,12 @@ def lower(kind, start, end):
 
 
 def chained(rows):
-    """同一个项目同名的指标接成一条：起点取最早的，终点取最近的。"""
+    """同一个项目同名的指标接成一条：起点取头一个有的数（头一份没写起点，就是它自己记下的那个），终点取最近的。"""
     got = {}
     for r in rows:
         for x in r["results"]:
             m = x.get("metric"); key = (x["project"], m["name"] if m else x["what"])
-            if m and key in got: x = {**x, "metric": {**m, "from": got[key]["metric"].get("from")}}
+            if m and (was := got.get(key, {}).get("metric")): x = {**x, "metric": {**m, "from": was["to"] if was.get("from") is None else was["from"]}}
             got[key] = x
     return list(got.values())
 
