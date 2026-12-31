@@ -339,8 +339,10 @@ class Windows(Case):
         self.report("daily", "12-31 09:20:37", plan=[plan("今早立的")]); code, out = self.cli("12-31 18:00:05", "begin", "daily"); self.assertEqual(code, 1); more = re.search(r"--from (\S+)", out)[1]
         _, x = self.begin("daily", "12-31 18:00:05", "--from", more); self.assertEqual((x["from"], x["to"]), (T("12-31 09:20:37"), T("12-31 18:00:05"))); self.assertEqual([b["text"].split(" → ")[1] for b in x["back"]], ["今早立的"])
 
-    def test_清单4_周中另要的一份不挪动下一份周报(self):
-        self.report("weekly", "12-27 10:05"); self.report("weekly", "12-31 21:00", "--from", "2026-12-27T10:00", "--to", "2026-12-31T21:00"); _, x = self.begin("weekly", "2027-01-03 10:05"); self.assertEqual((x["from"], x["to"]), (T("12-27 10:00"), T("2027-01-03 10:00")))
+    def test_清单4_周中另要的一份不挪动下一份周报_它立的计划当周就问(self):
+        asked = lambda x: sorted(b["text"].split(" → ")[1] for b in x["back"]); self.report("weekly", "12-27 10:05", plan=[plan("上周立的")]); self.report("weekly", "12-31 21:00", "--from", "2026-12-27T10:00", "--to", "2026-12-31T21:00", plan=[plan("周中立的")]); _, x = self.begin("weekly", "2027-01-03 10:05")
+        self.assertEqual((x["from"], x["to"], asked(x)), (T("12-27 10:00"), T("2027-01-03 10:00"), ["上周立的", "周中立的"])); y = fill(x); self.ok(self.save("weekly", "2027-01-03 10:05", {**y, "back": [b for b in y["back"] if "周中立的" not in b["text"]]})); _, z = self.begin("weekly", "2027-01-10 10:05"); self.assertEqual(asked(z), ["周中立的", "算到 01-03 10:00 那份立的"], "漏了没交代的，下一份还问")
+        _, x = self.begin("weekly", "2027-01-03 10:05", "--from", "2026-12-27T10:00"); self.ok(self.save("weekly", "2027-01-03 10:05", fill(x))); _, z = self.begin("weekly", "2027-01-10 10:05"); self.assertEqual(asked(z), ["算到 01-03 10:00 那份立的"], "交代过的不再问")
 
     def test_清单4_周报填到一半_另要一份_两份都存得下_立的计划下一份都问(self):
         due = "2027-01-03 10:05"; asked = lambda x: sorted(b["text"].split(" → ")[1] for b in x["back"]); self.report("weekly", "12-27 10:05", plan=[plan("上周立的")]); _, x = self.begin("weekly", due); mine, half = self.at["weekly"], fill(x, headline="填到一半", plan=[plan("例行那份立的")]); mine.write_text(json.dumps(half)); was = {f: f.read_bytes() for f in self.h.glob("data/private-reports/*-weekly*")}
