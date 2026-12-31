@@ -80,6 +80,48 @@
   font-weight: 600;
 }
 
+/* 公式：手机上放不下的在自己那一块里左右滑，不把整页撑宽。独占一行的整个滑；夹在句子里的，滑的是
+   rehype-math-scroll.ts 套的那一层。只管屏幕，打印出来滑不了。 */
+@media screen and (max-width: 768px) {
+  .wiki-markdown-body .katex-display > .katex,
+  .wiki-markdown-body .wiki-math-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    /* 出了边就会被切掉，往外让一点给上下标和斜体的边；再用负边距收回来，前后的字不动。 */
+    padding: 0.25em;
+    margin: -0.25em;
+  }
+  .wiki-markdown-body .katex-display {
+    display: flow-root; /* 上面的负边距只在里面算，不跟前后的外边距合并 */
+  }
+  /* 不能用 inline-block：它一加 overflow，就拿底边去对齐文字，公式会往上跳。
+     最宽要算上两边让出去的，不然刚好放得下的也会多出几像素能滑。 */
+  .wiki-markdown-body .wiki-math-scroll {
+    display: inline-flex;
+    max-width: calc(100% + 0.5em);
+  }
+  .wiki-markdown-body .katex-display > .katex > .katex-html {
+    width: max-content;
+    min-width: 100%;
+  }
+  /* 编号本来固定在右边，公式一长就压在上面。改成排在公式后面；放得下时照旧公式居中、编号靠右。 */
+  .wiki-markdown-body .katex-display > .katex > .katex-html:has(> .katex-tag) {
+    display: flex;
+    align-items: baseline;
+  }
+  .wiki-markdown-body .katex-display > .katex > .katex-html:has(> .katex-tag)::before {
+    content: "";
+    flex: 1 1 1em; /* 跟编号左边空的 1em 对称，公式才正好居中 */
+  }
+  .wiki-markdown-body .katex-display > .katex > .katex-html > .katex-tag {
+    position: static;
+    flex: 1 0 0;
+    min-width: max-content;
+    padding-left: 1em;
+    text-align: right;
+  }
+}
+
 /* 图片 */
 .wiki-markdown-body img {
   border-radius: var(--wiki-radius);
