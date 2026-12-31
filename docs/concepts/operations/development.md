@@ -44,7 +44,7 @@ python3 skills/internalization/scripts/home.py snap --why '<改什么>'
 | 改了什么 | 跑什么 | 花费 |
 |---|---|---|
 | 任何脚本 | `python3 -I skills/_evals/run.py` | 不花钱 |
-| `skills/arsenal/` 下的 | 同上。改到哪个，它自己的测试整套跑；没改到的只查说明书、链接和脚本能不能启动 | 不花钱，改到 `vibe-video` 要多等十来分钟 |
+| `skills/arsenal/` 下的 | 同上。改到哪个，它自己的测试整套跑；没改到的只查说明书、链接和脚本能不能启动 | 不花钱，改到 `vibe-video` 要多等几分钟 |
 | `kb.py` 或索引 | `python3 skills/_evals/run_search.py` | 不花钱 |
 | 隔离设置 | `python3 skills/_evals/run_isolation.py` | 用一点额度 |
 | 技能描述、`SOUL.md` 路由表 | `python3 skills/_evals/run_triggers.py` | 用额度 |
