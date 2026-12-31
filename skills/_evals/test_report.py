@@ -543,10 +543,10 @@ class Long(Case):
         for s in (out, page.said[""], self.files("monthly", "md")[0].read_text()): self.assertRegex(s, "12-26 才开始")
 
     def test_清单8_季报年报接着合_指定一段也行(self):
-        self.report("daily", NOW, results=self.metric(6, 4)); self.report("monthly", "2027-01-01 09:20", results=self.metric(6, 3))
+        self.report("daily", NOW, results=self.metric(6, 4)); x, *_ = self.report("monthly", NOW, "--from", "2026-12-01", "--to", "2027-01-01"); self.assertEqual(x["to"], T(NOW), "还没过完的只算到现在"); self.assertEqual(x["numbers"]["now"]["done"], 3)
+        self.report("monthly", "2027-01-01 09:20", results=self.metric(6, 3)); self.assertEqual(len(self.files("monthly")), 2)
         for kind, name in (("quarterly", "2026-Q4"), ("yearly", "2026")):
-            _, x = self.begin(kind, "2027-01-01 09:30"); self.assertEqual((x["results"][0]["metric"]["from"], x["results"][0]["metric"]["to"]), (6, 3), "日报被月报盖住了，不再单独取"); self.ok(self.save(kind, "2027-01-01 09:30", fill(x, results=x["results"]))); self.assertEqual(self.files(kind)[0].stem, name)
-        x, *_ = self.report("monthly", NOW, "--from", "2026-12-01", "--to", "2027-01-01"); self.assertEqual(x["to"], T(NOW), "还没过完的只算到现在"); self.assertEqual(x["numbers"]["now"]["done"], 3)
+            _, x = self.begin(kind, "2027-01-01 09:30"); self.assertEqual([(r["metric"]["from"], r["metric"]["to"]) for r in x["results"]], [(6, 3)], "日报和只算到一半的那份，都被整月的盖住了，不再单独取"); self.ok(self.save(kind, "2027-01-01 09:30", fill(x, results=x["results"]))); self.assertEqual(self.files(kind)[0].stem, name)
 
     def test_清单8_年报指定一段_每个月一格_跨年的分得开_月底起的也存得下(self):
         w = world(); w["items"] += [item(1, "头一年开的", "2025-07-05 10:00", "done", "2025-12-31 15:00"), item(2, "三月做完的", "2026-02-20 10:00", "done", "2026-03-05 10:00"), item(3, "五月做完的", "2026-05-01 10:00", "done", "2026-05-05 10:00")]; self.world(w); of = lambda year, a, b: [f"{year} 年 {m} 月" for m in range(a, b + 1)]
