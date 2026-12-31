@@ -6,6 +6,7 @@ import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeKatex from "rehype-katex";
 import rehypeHighlight from "rehype-highlight";
+import { rehypeMathScroll } from "./rehype-math-scroll";
 import { rehypeNotranslate } from "./rehype-notranslate";
 import { remarkMathSanitize } from "./remark-math-sanitize";
 import { CodeBlock } from "./CodeBlock";
@@ -65,6 +66,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
           rehypeRaw,
           [rehypeSanitize, wikiSanitizeSchema],
           rehypeKatex,
+          rehypeMathScroll,
           rehypeSlug,
           rehypeHighlight,
           // 末尾运行：为代码/公式等注入 notranslate class，跳过浏览器翻译（须在 rehypeKatex 之后）。
