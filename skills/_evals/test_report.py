@@ -350,7 +350,7 @@ class Windows(Case):
         self.ok(self.save("weekly", "2027-01-03 11:00", half, at=mine)); self.assertEqual(sorted(json.loads(f.read_text())["to"] for f in self.files("weekly")), [T("12-27 10:00"), T("2027-01-03 10:00"), T("2027-01-03 10:40")]); self.assertFalse(mine.exists(), "存过的草稿不留着")
         code, out = self.cli("2027-01-03 11:00", "save", "weekly"); self.assertEqual(code, 1); self.assertIn(self.at["weekly"].name, out); self.assertNotIn(f"{mine.name}（", out)  # 不写明存哪份，就把还没存的列出来，不替你挑
         _, z = self.begin("weekly", "2027-01-10 10:05"); self.assertEqual((z["from"], asked(z)), (T("2027-01-03 10:00"), ["例行那份立的", "另要的那份立的"])); self.ok(self.save("weekly", "2027-01-10 10:05", fill(z))); _, z = self.begin("weekly", "2027-01-17 10:05"); self.assertEqual(asked(z), ["算到 01-10 10:00 那份立的"], "交代过的不再问")
-        x, *_ = self.report("monthly", "2027-02-01 09:20"); self.assertEqual(x["numbers"]["now"]["kept_below"], [2, 2], "一月里只有 01-03 起的那份，交代了两条"); x, *_ = self.report("monthly", "2027-02-01 09:20", "--from", "2026-12-01", "--to", "2027-01-01"); self.assertEqual(x["numbers"]["now"]["kept_below"], [1, 1], "两份交代的是同一条，只算一回")
+        for frm, to, want in (("2026-12-01", "2027-01-01", [1, 1]), ("2027-01-01", "2027-02-01", [2, 2])): x, *_ = self.report("monthly", "2027-02-01 09:20", "--from", frm, "--to", to); self.assertEqual(x["numbers"]["now"]["kept_below"], want, "十二月那两份交代的是同一条，只算一回；一月那份交代了两条")
 
     def test_清单4_日报填到一半_又收一份_两份都存得下_立的计划明天都问(self):
         self.report("daily", "12-30 09:20"); _, x = self.begin("daily", NOW); mine, half = self.at["daily"], fill(x, plan=[plan("早上那份立的")]); mine.write_text(json.dumps(half)); _, y = self.begin("daily", "12-31 09:25"); self.assertEqual(json.loads(mine.read_text()), half)
