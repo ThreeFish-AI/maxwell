@@ -316,6 +316,10 @@ class Loop(unittest.TestCase):
         (self.wt / "app.txt").write_text("好的\n"); code, out = self.judge(); self.assertEqual(code, 0, out)
         self.assertNotIn(".claude", (loop.folder(self.name) / "round-01/diff.patch").read_text())
 
+    def test_清单7_法器不往工作目录里链_arsenal这一层不当技能(self):
+        self.addCleanup(shutil.rmtree, pathlib.Path(HOME) / "skills/arsenal", True); links = self.linked("甲", "arsenal/乙")
+        self.assertEqual(self.fence(), 0); self.assertEqual([x.name for x in (self.wt / ".claude/skills").iterdir()], ["甲"]); self.assertFalse(os.path.lexists(links[1]))
+
     def test_链技能不覆盖别人的_不链到工作目录外面_仓库放行了要提醒(self):
         link, = self.linked("甲"); link.mkdir(parents=True); (link / "x").write_text("worker 的")
         with self.assertRaises(SystemExit): self.fence()
@@ -634,6 +638,11 @@ class Memo(unittest.TestCase):
         for word in ("甲/SKILL.md:4 skills/甲/scripts/a.py 没有 query", "甲/SKILL.md:7 skills/乙/scripts/b.py 没有 stop", "甲/SKILL.md:8 skills/甲/scripts/c.py 没有这个脚本"):
             self.assertIn(word, out)
 
+    def test_整理时法器的命令按它自己的目录找(self):
+        d = pathlib.Path(HOME) / "skills/arsenal/丙"; (d / "scripts").mkdir(parents=True); self.addCleanup(shutil.rmtree, d.parent); (d / "references").mkdir()
+        (d / "scripts/a.py").write_text(""); (d / "SKILL.md").write_text('python3 "${CLAUDE_SKILL_DIR}/scripts/a.py"\n'); (d / "references/r.md").write_text('python3 "${CLAUDE_SKILL_DIR}/scripts/a.py"\npython3 "${CLAUDE_SKILL_DIR}/scripts/b.py"\n')
+        self.assertEqual([x for x in memo.stale() if "丙" in x], ["skills/arsenal/丙/references/r.md:2 skills/arsenal/丙/scripts/b.py 没有这个脚本"])
+
     def said(self, chats, comments=(), days=7):
         """chats：{文件名: [(几天前, 那条消息)]}；comments：[(谁写的, 几天前, 正文)]。"""
         d, now = pathlib.Path(tempfile.mkdtemp(dir=HOME)), dt.datetime.now(dt.timezone.utc); at = lambda ago: now - dt.timedelta(days=ago)
@@ -732,6 +741,58 @@ class Home(unittest.TestCase):
         (self.d / "skills/a/bad.py").write_text("def (")
         self.assertIn("skills/a/bad.py:1", home.scripts()[1])
 
+
+    def arsenal(self, *names, places=(".claude/skills",)):
+        """家里放几个法器，临时的真实主目录里每处都链着家里这一份。回（主目录, 家里的 skills/arsenal）。"""
+        user, at = self.d / "user", self.d / "skills/arsenal"; patch = unittest.mock.patch.object(home, "real_home", lambda: user); patch.start(); self.addCleanup(patch.stop)
+        for n in names: (at / n).mkdir(parents=True); (at / n / "SKILL.md").write_text(f"---\nname: {n}\ndescription: 试\n---\n正文\n")
+        for p in places:
+            (user / p).mkdir(parents=True)
+            for n in names: (user / p / n).symlink_to(at / n)
+        return user, at
+
+    def test_清单5_法器都链着家里这一份就报好_不是法器的不查(self):
+        user, at = self.arsenal("alpha", "beta"); good = (True, "法器 2 个都链着，指的是家里这一份"); self.assertEqual(home.arsenal(), good)
+        (at / "没有说明书").mkdir(); (at / "README.md").write_text("说明"); self.assertEqual(home.arsenal(), good, "没有 SKILL.md 的不算法器")
+        link = user / ".claude/skills/alpha"; link.unlink(); (user / "转一手").symlink_to(at / "alpha"); link.symlink_to("../../转一手"); self.assertEqual(home.arsenal(), good, "转一手、写相对路径，最后指到家里这一份的都算")
+        (at / "gamma").mkdir(); (at / "gamma/SKILL.md").write_text("---\nname: gamma\n---\n"); ok, text = home.arsenal(); self.assertFalse(ok); self.assertIn("法器 1 处要看：gamma 在主目录的 .claude/skills 没有链接", text, "名单从目录现数，新来的不用另外登记")
+
+    def test_清单5_法器没链接_断了_指着老克隆_换成拷贝_name不一样_都点名(self):
+        user, at = self.arsenal("alpha", "beta"); link, clone, good = user / ".claude/skills/alpha", self.d / "clones/alpha", at / "alpha/SKILL.md"
+        clone.mkdir(parents=True); shutil.copy(good, clone); real = lambda p: os.path.realpath(p)
+        def put(to): link.unlink(); link.symlink_to(to)
+        for how, wreck, now in (("没链接", link.unlink, "没有链接"), ("换成拷贝", lambda: shutil.copytree(at / "alpha", link), "放的是拷贝，不是链接"),
+                                ("断了", lambda: (shutil.rmtree(link), link.symlink_to(self.d / "没有这个目录")), f"链接断了，指着 {real(self.d / '没有这个目录')}"),
+                                ("指着老克隆", lambda: put(clone), f"链接指到了 {real(clone)}"), ("指到另一个法器", lambda: put(at / "beta"), f"链接指到了 {real(at / 'beta')}")):
+            wreck(); self.assertEqual(home.arsenal(), (False, f"法器 1 处要看：alpha 在主目录的 .claude/skills {now}，该指到 {at / 'alpha'}"), how)
+        put(at / "alpha"); self.assertTrue(home.arsenal()[0], "改回来就好了")
+        for body, name in (("---\nname: bie-de\n---\n", "bie-de"), ("---\ndescription: x\n---\n", "空的"), ("没有开头那段\n", "空的"), ("", "空的")):
+            good.write_text(body); self.assertEqual(home.arsenal(), (False, f"法器 1 处要看：alpha 的 SKILL.md 里 name 是 {name}，要跟目录名一样"), body)
+
+    def test_清单5_另外三处有那个目录才查_一次几处都列出来(self):
+        others = (".agents/skills", ".gemini/skills", ".gemini/config/skills"); user, at = self.arsenal("alpha", "beta", places=(".claude/skills", *others)); self.assertTrue(home.arsenal()[0])
+        for p in others: (user / p / "beta").unlink()
+        ok, text = home.arsenal(); self.assertFalse(ok); self.assertTrue(text.startswith("法器 3 处要看："), text)
+        for p in others: self.assertIn(f"beta 在主目录的 {p} 没有链接，该指到 {at / 'beta'}", text)
+        for p in others: shutil.rmtree(user / p)
+        self.assertTrue(home.arsenal()[0], "没有那个目录的不查"); shutil.rmtree(user / ".claude"); ok, text = home.arsenal(); self.assertFalse(ok); self.assertEqual(text.count("在主目录的 .claude/skills 没有链接"), 2, "头一处没有目录也要查")
+        shutil.rmtree(at); self.assertEqual(home.arsenal()[0], False, "一个都没有，多半是没从 GitHub 拿全"); self.assertIn("skills/arsenal/ 下找不到 SKILL.md", home.arsenal()[1])
+
+    def test_清单5_自检多查一样法器_没过退出码是1(self):
+        user, at = self.arsenal("alpha"); self.assertIn(home.arsenal, home.CHECKS)
+        with unittest.mock.patch.object(home, "CHECKS", [home.arsenal]):
+            code, out = quiet(home.doctor); self.assertEqual(code, 0); self.assertIn("好    法器 1 个都链着", out)
+            (user / ".claude/skills/alpha").unlink(); code, out = quiet(home.doctor); self.assertEqual(code, 1); self.assertIn("要看  法器 1 处要看：alpha", out)
+
+    def test_清单6_留底不带法器的图_图页和跑出来的东西_文字一份不少(self):
+        x = "skills/arsenal/x"; want = [f"{x}/{n}" for n in ("SKILL.md", "CHANGELOG.md", "docs/.agents/issue.md", "docs/diagrams/a/a.mmd", "docs/diagrams/a/a.json", "docs/page.html", "assets/w/a.html.tmpl", "assets/icon.svg", "evals/a.jsonl", "scripts/out.py", "references/output/a.md", ".pre-commit-config.yaml")]
+        want += ["skills/a/图.png", "skills/a/out/a.md", "data/checks/.temp/a.md"]  # 这几样只对法器、只在 skills/ 下
+        junk = [f"{x}/{n}" for n in (".venv/lib/a.py", ".temp/a.md", "node_modules/p/i.js", "a/node_modules/p/README.md", "scripts/__pycache__/n.pyc", ".pytest_cache/README.md", ".ruff_cache/0.1/a", ".vs/a.json", ".vs-hk/a.json", ".archify/a.json", ".playwright-mcp/a.md", "out/a.md", "projects/e/out/a.srt")]
+        bulky = [f"{x}/{n}" for n in ("docs/diagrams/a/a-dark.png", "docs/diagrams/a/a.html", "docs/diagrams/a/a.svg", "docs/assets/a.svg", "docs/prototypes/a.html", "assets/architecture/a.html", "assets/architecture/a.SVG", "assets/hello.gif", "a.JPG", "audio/a.wav", "a.mp3", "a.mp4")]
+        for n in [*want, *junk, *bulky, "skills/a/.temp/a.md"]: f = self.d / n; f.parent.mkdir(parents=True, exist_ok=True); f.write_text("x")
+        self.assertEqual(set(home.files()) - {"MEMORY.md", "SOUL.md", "skills/a/SKILL.md"}, set(want))
+        self.assertEqual([f for f in home.walk(self.d / "skills") if {"node_modules", ".venv", ".temp"} & set(f.parts)], [], "整个目录不进去，不是读完再扔")
+        (self.d / x / ".venv/lib/a.py").write_text("def ("); self.assertTrue(home.scripts()[0], "装进来的包不归我查语法"); (self.d / x / "scripts/out.py").write_text("def ("); self.assertIn(f"{x}/scripts/out.py:1", home.scripts()[1])
 
     def test_巡查看到哪了也留底(self):
         self.assertIn("data/index/public-refs.json", home.WATCH)
@@ -1760,7 +1821,8 @@ if __name__ == "__main__":
 
 
 class Place(unittest.TestCase):
-    """主人定的：资产都收在家目录。脚本和说明里点到的外部路径只许是下面几处，多一处就算散出去了。"""
+    """主人定的：资产都收在家目录。脚本和说明里点到的外部路径只许是下面几处，多一处就算散出去了。
+    法器（skills/arsenal/）不归这条管：别人也能单独装，各有自己的状态目录（~/.vibe-stock/ 一类）。"""
     OK = (".claude/projects",  # 只读：算 worker 花了多少
           "Documents/video", "Library/Application",  # 只读：视频成片和配音素材的原件
           ".local/share/attention",  # 只放程序：简报那两个第三方工具、收 PDF 的转换环境
@@ -1769,7 +1831,7 @@ class Place(unittest.TestCase):
     def test_家目录外只碰说好的几处(self):
         bad = []
         for f in SKILLS.rglob("*"):
-            if f.suffix not in (".py", ".md", ".json") or "_evals" in f.parts: continue
+            if f.suffix not in (".py", ".md", ".json") or {"_evals", "arsenal"} & set(f.parts[len(SKILLS.parts):]): continue
             for m in re.findall(r"""(?:~/|\$HOME/|/Users/[^/\s]+/|\.home\(\) / ["'])([^\s"'`）)，。；]+)""", f.read_text()):
                 if not m.startswith(self.OK): bad.append(f"{f.relative_to(SKILLS)}：{m}")
         self.assertEqual(bad, [])
@@ -2268,7 +2330,7 @@ class Web(unittest.TestCase):
 
     def test_别的脚本不自己开网页(self):
         own = {"web.py", "public_check.py", "osv_left.py"}  # 后两个只连写死的接口：GitHub 和 api.osv.dev
-        self.assertEqual({f.name for f in SKILLS.rglob("*.py") if "_evals" not in f.parts and "urlopen" in f.read_text()} - own, set())
+        self.assertEqual({f.name for f in SKILLS.rglob("*.py") if not {"_evals", "arsenal"} & set(f.parts[len(SKILLS.parts):]) and "urlopen" in f.read_text()} - own, set())  # 法器别人也能单独装，用不上 web.py
 
     def test_本机内网和链路本地的地址都不算公网(self):
         for a in ("127.0.0.1", "10.0.0.8", "172.16.9.9", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "224.0.0.1", "255.255.255.255", "::1", "::", "fe80::1%en0", "fc00::1", "fec0::1", "::127.0.0.1", "198.18.0.9", "::ffff:127.0.0.1", "::ffff:10.0.0.8", "64:ff9b::7f00:1", "64:ff9b::a00:8", "ff02::1"): self.assertFalse(web.outside(a), a)

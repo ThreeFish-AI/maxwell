@@ -147,7 +147,7 @@ def stale():
     只认写了 `skills/…`、`${CLAUDE_SKILL_DIR}/…` 路径的和用简称的两种写法，光写 `memo.py weekly` 的不查。"""
     docs = {f: f.read_text().replace('"${CLAUDE_SKILL_DIR}"', "${CLAUDE_SKILL_DIR}") for f in [HOME / "README.md", HOME / "SOUL.md", *sorted((HOME / "skills").rglob("*.md"))] if f.exists()}
     command = r"""python3 (?:-\w )*["']?(?:<[^>\n]+>/)?((?:\$\{CLAUDE_SKILL_DIR\}|skills)/[^\s"'`]+?\.py)["']?"""
-    script = lambda f, path: os.path.normpath(path.replace("${CLAUDE_SKILL_DIR}", "/".join(f.relative_to(HOME).parts[:2])))  # 换成这份文档所在技能的目录
+    script = lambda f, path: os.path.normpath(path.replace("${CLAUDE_SKILL_DIR}", "/".join((at := f.relative_to(HOME).parts)[:3 if at[1:2] == ("arsenal",) else 2])))  # 换成这份文档所在技能的目录，法器多一层
     alias = {k: script(f, v) for f, t in docs.items() for k, v in re.findall(rf"`([A-Z]{{2,}})` 指 `{command}`", t)}
     for f, t in docs.items():
         for m in re.finditer(rf"{command}(?: +([a-z][\w-]*))?|(?:`|^[ \t]*)([A-Z]{{2,}}) ([a-z][\w-]*)", t, re.M):

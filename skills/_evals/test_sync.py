@@ -166,11 +166,13 @@ class Push(Sync):
     """除了排除的都推。"""
     IN = ["MEMORY.md", "memory/t.md", "data/ledger/a.md", "data/drafts/x/y.md", "data/reports/r.md", "docs/.agents/x.md", "docs/research/.agents/y.md", "data/ledger/other.json", "data/brief/briefs/b.md", "data/brief/config/x.json", "data/brief/state/seen.json", "data/brief/runs/daily/d.md", "data/evals/tasks/t.md", "data/videos/README.md", "data/videos/source/s.md",
           "data/archive/2026.txt", "data/archive/legacy/l.md", "data/wiki/wiki.json", "data/checks/c/run.sh", "data/public-ok.md", "data/privately.md",
-          "skills/_evals/queries.jsonl", "skills/_evals/questions.jsonl", "skills/_evals/triggers.jsonl"]
+          "skills/_evals/queries.jsonl", "skills/_evals/questions.jsonl", "skills/_evals/triggers.jsonl",
+          "skills/arsenal/x/docs/.agents/issue.md", "skills/arsenal/x/scripts/out.py", "skills/arsenal/x/references/output/a.md", "skills/a/out/a.md", "data/archive/x/.temp/a.md"]  # 清单 6：法器自己的文档目录要带；跑出来的东西只在 skills/ 下认
     OUT = ["data/private-notes.md", "data/private-x/y.md", "data/public-ok.txt", "data/evals/cases/c.md", "data/settings-must.json", "data/index/i.json", "data/repos/r/x.md", "data/videos/finished/v.md", "data/videos/takes/t.md",
            "data/brief/sandbox/s/x.md", "data/private-held.json", "memory/journal/2026-12-27.md", "data/ledger/patrol.json", "data/ledger/patrol-2.json", "data/drafts/maxwell/data-releasable.tsv", "data/archive/plan/p.md", "data/archive/backup-2026/x.md", "data/archive/snapshots/s.tar.gz", "data/drafts/a.zip", "data/drafts/a.tar.gz", "data/drafts/a.7z", "data/ledger/l.jsonl", "skills/a/other.jsonl",
            ".claude/settings.json", ".claude/settings.local.json", "data/checks/.claude/settings.json", ".agents/s.md", "data/checks/.agents/s.md", "data/x/.agents/x.md", "apps/.agents/z.md", "docs/.claude/settings.json", "docs/AGENTS.md", "AGENTS.md", "CLAUDE.md", "bot.json", "data/checks/AGENTS.md", "data/checks/CLAUDE.md",
-           "data/checks/bot.json", "data/checks/__pycache__/x.pyc", "data/checks/.DS_Store", "data/checks/.env", "data/checks/a.pem", "data/checks/node_modules/m.js", "data/checks/.next/n.js", "data/checks/.venv/v.py"]
+           "data/checks/bot.json", "data/checks/__pycache__/x.pyc", "data/checks/.DS_Store", "data/checks/.env", "data/checks/a.pem", "data/checks/node_modules/m.js", "data/checks/.next/n.js", "data/checks/.venv/v.py",
+           *(f"skills/arsenal/x/{n}" for n in (".agents/s.md", "scripts/.agents/s.md", "AGENTS.md", ".venv/a.py", "node_modules/p/i.js", ".temp/n.md", ".pytest_cache/README.md", ".ruff_cache/0.1/a", ".vs/a.json", ".vs-hk/a.json", ".archify/a.json", ".playwright-mcp/a.md", "out/a.md", "projects/e/out/a.srt", "audio/seg-001.wav")), "skills/a/.temp/n.md"]  # 清单 6：技能跑过留下的
 
     def test_固定规则里的一个不带_别的都带(self):
         for n in self.IN + self.OUT: self.put(n, "[]" if n == "data/private-held.json" else "内容")
@@ -368,6 +370,16 @@ class Home(Sync):
         self.stop(self.push(), "docs/new.md"); self.ok(self.push("docs/new.md"))
         branch = self.mine(); self.assertEqual(self.show(branch, "docs/a.md"), "改过"); self.assertNotIn("apps/wiki/content/built.md", self.names(branch))
         self.assertIn("docs/assets/f.png", self.names(branch))
+
+    def test_清单6_法器从main拉回家_马上看要推0份_跑过以后还是0份(self):
+        base = self.settled(); files = {f"skills/arsenal/{n}/{f}": f"{n} 的 {f}" for n in ("x", "y") for f in ("SKILL.md", "docs/.agents/issue.md", "docs/diagrams/a/a.html", "docs/diagrams/a/a-dark.png", "assets/hello.gif", "evals/a.json", ".github/ISSUE_TEMPLATE/a.md", ".pre-commit-config.yaml")}
+        self.commit("main", files, on=base); self.ok(self.pull()); self.assertEqual({n: self.read(n) for n in files}, files)
+        said = lambda: self.quiet(lambda: int(repo.alone(repo.look)().bad)); self.assertIn("跟 main 一样，没有要推的", self.ok(said()))
+        for n in Push.OUT:
+            if n.startswith("skills/arsenal/x/"): self.put(n, "跑出来的"); self.put(n.replace("/x/", "/y/"), "跑出来的")
+        self.assertIn("跟 main 一样，没有要推的", self.ok(said()))
+        self.put("skills/arsenal/x/docs/.agents/issue.md", "家里改过"); (self.h / "skills/arsenal/y/evals/a.json").unlink(); self.ok(self.push()); branch = self.mine()
+        self.assertEqual(self.show(branch, "skills/arsenal/x/docs/.agents/issue.md"), "家里改过"); self.assertEqual(self.names() - self.names(branch), {"skills/arsenal/y/evals/a.json"}, "不是因为压根不看这个目录")
 
     def test_没拿回家之前_推送不把它们从仓库里删掉(self):
         base = self.settled(); docs = self.commit("main", {"docs/a.md": "精读", "data/held.md": "别人放的"}, on=base)
