@@ -86,7 +86,7 @@ def text(x, news=None):
     part("接下来要做的", [f"{i}. {due(p)} → {p['what']} → {p['done_when']}" for i, p in enumerate(x["plan"], 1)])
     part("卡着的", [f"- {s['what']}：{near('等', s['who'])}，从 {day(s['since'])} 起，{s['push']}" for s in x.get("stuck", [])])
     part("复盘", [f"- 本来想{r['wanted']}，实际{r['got']}，因为{r['because']}。以后{r['change']}（`{r['file']}`）" for r in x.get("retro", [])])
-    part("外面的消息", ([f"- 全文在 `{x['brief']}`"] if x.get("brief") else []) + [f"- {i['title']}" + (f"：{i['you']}" if i["you"] else "") for i in musts(news)])
+    part("外面的消息", ([f"- {news['lead']}"] if news and news["lead"] else []) + ([f"- 全文在 `{x['brief']}`"] if x.get("brief") else []) + [f"- {i['title']}" + (f"：{i['you']}" if i["you"] else "") for i in musts(news)])
     part("论文", [f"- [{p['title']}]({p['link']})：{p['did']}。跟你的关系：{p['you']}。站不住的地方：{p['weak']}。精读：{p['read']}" for p in x.get("papers", [])])
     part("安全告警", [f"- {a['level']}：{a['what']}（{a['where']}）。{a['do']}" for a in x.get("alerts", [])])
     part("自检", [f"- {d['what']}：{d['do']}" for d in x.get("doctor", [])])
@@ -114,7 +114,7 @@ def chat(x, where, show=None, news=None):
     if x.get("ask"): o += ["", "**要你定的**"] + [f"- {ask(a)}" for a in x["ask"]]
     cell = lambda s: " ".join(str(s).split()).replace("|", "／")
     if x["projects"]: o += ["", "| 项目 | 状态 | 现在怎样 | 下一个节点 |", "| --- | --- | --- | --- |"] + [f"| {cell(p['name'])} | {STATE[p['state']][0]} {STATE[p['state']][1]} | {cell(p['say'])} | {cell(upcoming(p)) or '没有'} |" for p in x["projects"]]
-    if rows := musts(news): o += ["", "**外面最要紧的**"] + [f"- **{i['title']}**" + (f"：{i['you']}" if i["you"] else "") for i in rows]
+    if (rows := musts(news)) or news and news["lead"]: o += ["", "**外面最要紧的**" + (f"：{news['lead']}" if news["lead"] else "")] + [f"- **{i['title']}**" + (f"：{i['you']}" if i["you"] else "") for i in rows]
     if x.get("papers"): o += ["", "**论文**"] + [f"- [{p['title']}]({p['link']})：{p['did']}" for p in x["papers"]]
     if show: o += ["", f'::orca-visual{{file="{show}" title="{title(x)}"}}']
     return "\n".join(o + ["", f"全文和数据：`{where}`"]) + "\n"
@@ -197,9 +197,9 @@ def effort(x):
 
 
 def outside(news):
-    """外面的消息：今天的简报原样排成卡片，一档一节；小标题和认不出格式的行照原来的位置插在中间。"""
+    """外面的消息：今天的简报原样排成卡片，头一行那句放最上面，下面一档一节；小标题和认不出格式的行照原来的位置插在中间。"""
     card = lambda i: '<article class="card">' + (f'<h3>{rich(i["title"])}</h3>' if i["title"] else "") + (f'<p class="sub">{esc(i["when"])}</p>' if i["when"] else "") + (f'<p>{rich(i["say"])}</p>' if i["say"] else "") + (f'<p class="you"><b>跟你的关系</b>{rich(i["you"])}</p>' if i["you"] else "") + (f'<p class="proof">{rich(i["links"])}</p>' if i["links"] else "") + "</article>"
-    out = ""
+    out = f'<section><p class="lead">{rich(news["lead"])}</p></section>' if news["lead"] else ""
     for g in news["groups"]:
         out += "<section>" + (f'<h2>{esc(g["name"])}</h2>' if g["name"] else "")
         for cards, rows in itertools.groupby(g["items"], lambda i: "title" in i): out += f'<div class="grid">{"".join(map(card, rows))}</div>' if cards else "".join(f'<h3 class="part">{rich(i["head"])}</h3>' if "head" in i else f'<p class="note">{rich(i["note"])}</p>' for i in rows)
@@ -257,7 +257,7 @@ PAGE = """<!doctype html>
 :root{--ink:var(--foreground,light-dark(#191919,#efefef));--dim:var(--muted-foreground,light-dark(#5f5f5f,#a3a3a3));--paper:var(--background,light-dark(#f9f9f9,#0b0b0b));--box:var(--card,light-dark(#fff,#191919));--line:var(--border,light-dark(#e2e2e2,#333));--quiet:light-dark(#e4e4e4,#3a3a3a);--s0:light-dark(#8a8a8a,#8f8f8f);--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--good:#0aac23;--warn:#fbb315;--bad:#dc3c3d;--link:light-dark(#1b64be,#84b9f3)}
 html{scrollbar-gutter:stable}*{box-sizing:border-box}body{margin:0;padding:28px 20px 48px;background:var(--paper);color:var(--ink);font:14px/1.6 var(--font-sans,system-ui,-apple-system,"PingFang SC",sans-serif)}
 main{max-width:1040px;margin:0 auto}a{color:var(--link)}code{font-size:.9em;overflow-wrap:anywhere}
-h1{font-size:15px;font-weight:600;margin:0}.span{color:var(--dim);margin:0 0 12px;font-size:13px}.head{font-size:22px;line-height:1.45;font-weight:600;margin:0;max-width:44em;text-wrap:pretty}
+h1{font-size:15px;font-weight:600;margin:0}.span{color:var(--dim);margin:0 0 12px;font-size:13px}.head{font-size:22px;line-height:1.45;font-weight:600;margin:0;max-width:44em;text-wrap:pretty}.lead{font-size:16px;font-weight:600;max-width:52em;text-wrap:pretty}
 section{margin-top:28px}h2{font-size:16px;margin:0 0 10px}h3{font-size:15px;line-height:1.45;margin:0}p{margin:0}.note,.sub{color:var(--dim);font-size:13px}.note{margin-bottom:8px}
 .card,.kpi,figure,.plain,.agenda,table{background:var(--box);border:1px solid var(--line);border-radius:var(--radius,10px)}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.grid.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
