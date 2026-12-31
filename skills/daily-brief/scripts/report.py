@@ -234,7 +234,7 @@ def numbers(kind, led, start, end, below):
         now |= tried("任务账本", lost, loops, start, end); old = count(led, first, start) | tried("任务账本", lost, loops, first, start)
     if not since or start <= since: old, note = None, f"{when(since, '%m-%d')} 才开始记，没有更早的可比。" if since else "事项还没读到过，没有可比的。"
     elif first < since: note += f"{when(since, '%m-%d')} 才开始记，拿来比的那一段不完整。"
-    if below: told = [b for r in {(r["kind"], r["from"]): r for r in below}.values() for b in r["back"]]; now["kept_below"] = [sum(b["mark"] == "yes" for b in told), sum(b["mark"] != "later" for b in told)]  # 从同一刻算起的两份交代的是同一批计划，只算后面那份
+    if below: now["kept_below"] = [sum(b["mark"] == "yes" for r in below for b in r["back"]), sum(b["mark"] != "later" for r in below for b in r["back"])]
     return {"now": now, "before": old, **({"note": note} if note else {})}
 
 
@@ -290,10 +290,11 @@ def owed(kind, start, end):
 
 
 def lower(kind, start, end):
-    """合并时用哪些下级报告：先取大的，被大的盖住的小的不再取。算在哪一段，看它从哪天开始算。"""
+    """合并时用哪些下级报告：先取大的，被盖住的小的不再取，同一种里只算到一半、另要过的也一样，不然同一件事算两遍。算在哪一段，看它从哪天开始算。"""
     got = []
     for k in reversed(KINDS[:KINDS.index(kind)]):
-        got += [r for r in reports(k) if start <= r["from"] < end and not any(g["from"] <= r["from"] and r["to"] <= g["to"] for g in got)]
+        for r in sorted((r for r in reports(k) if start <= r["from"] < end), key=lambda r: r["from"] - r["to"]):
+            if not any(g["from"] <= r["from"] and r["to"] <= g["to"] for g in got): got.append(r)
     return sorted(got, key=lambda r: r["from"])
 
 
