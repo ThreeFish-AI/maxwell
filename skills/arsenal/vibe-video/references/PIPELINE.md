@@ -69,7 +69,7 @@ $W/
 ├── voices/            # 参考音色样本（gitignored 生物特征；refs.toml 只存指纹）= $V
 ├── vibe-video.toml      # 工作区机制配置（check_series 工程级受检面、系列 id 集与署源豁免位、骨架合法偏离登记）
 ├── scripts/*.py       # 工作区级薄包装 → skill（自证工作区锚并硬性覆写 VIBE_VIDEO_WORKSPACE）
-└── episodes/          # 每集一个 <slug> 工程（下）；可选一级系列子文件夹 episodes/<组>/<集目录>——series.json 以 `path` 字段登记落点，scaffold 建集仍落单层、挪入子文件夹由使用者 mv 后同步 `path`（多级嵌套不支持）
+└── episodes/          # 每集一个 <slug> 工程（下）；可选一级系列子文件夹 episodes/<组>/<集目录>——series.json 以 `path` 字段登记落点，scaffold 不带 `--series` 时落单层，带了就建在子文件夹里，两种都要把 `path` 登记对（多级嵌套不支持）
 ```
 
 每集视频一个 `$P/` 工程：
@@ -139,6 +139,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P     {status|doctor|build
 | [scripts/approvals.py](../scripts/approvals.py) | 用户点头的记录与两道门：文案没点头不配音，草渲没点头不终渲；哪几句、哪个文件变了按句、按文件比，数字变没变问 [numerals.py](../scripts/numerals.py) | `approve` 子命令记；`tts.py`、`tts_resume.py`、`render --final` 自动查 |
 | [scripts/timeline.py](../scripts/timeline.py) | 时间轴 Python 侧实现（与 timing.ts 同构，直读 timing.json） | 被 qa_frames/captions/check_script/hf_compile 复用 |
 | [scripts/engines.py](../scripts/engines.py) | 渲染引擎事实表（单一分派点）：`ENGINES` 每引擎一行（骨架模板、场景目录、字幕组件、主题文件、内置 ffmpeg CLI、QA 缩放、语言与时长前提、still 能力），分集引擎判定（读 `render.engine`）、`pick` 分派、ffmpeg 与 ffprobe 直调前缀（Remotion 集用内置 ffmpeg，HF 集读 `VIBE_VIDEO_FFMPEG`）、planning 引擎声明门；调用方不写引擎名分支，由 AST 守卫测试执法 | 库，被 scaffold、verify_skeleton、pipeline、qa_frames、tempo_audio、check_script、record_archify、archify_lead 复用 |
+| [scripts/series_look.py](../scripts/series_look.py) | 系列自带的画风：认锁单 `look.lock.json`，告诉别的脚本哪些文件归它管、`look.json` 在哪、该跑哪个 `look.py`；没有锁单的集一律给空 | 库，被 scaffold、verify_skeleton、pipeline、qa_frames 复用 |
 | [scripts/hf_compile.py](../scripts/hf_compile.py) | HyperFrames 集的时间轴编译：manifest 经 timeline.py 算帧号 → 生成根 `video/index.html`（幕宿主、字幕与音频的 `data-start`/`data-duration`，句级帧号注入 `window.__VV__`）；同时执法场景契约（幕文件缺失、`data-composition-id` 不符、直写系统字体族名即 FAIL）。只给 `render.engine = "hyperframes"` 的集用，场景写法见 [08b](./08b-hyperframes-implementation.md) | `render` 子命令自动调用；单跑 `uv run --no-project $T/scripts/hf_compile.py --project $P` |
 | [scripts/storyboard.py](../scripts/storyboard.py) | 分镜表行文法唯一实现（镜号/句区间/画面三列行集 + beat 区间解析，纯函数库、无 IO） | 被 check_script/check_archify_coverage/qa_frames 复用 |
 | [scripts/check_script.py](../scripts/check_script.py) | ④⑥ 内容门：beat 覆盖性 / 时长预算双口径 / SceneFade 不变式 / 画面文字复述口播（缺省 FAIL）/ `--check-scenes` 分镜↔代码互比 / `--pron-gate` 语义读音门（FAIL，I-014）/ `--term-density` 术语密度预算（WARN，I-015，见 04 B 节） | `uv run --no-project scripts/check_script.py --check-scenes` |
@@ -218,7 +219,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver [--root ~/Docume
 
 - **Python 脚本：集中共享（SSOT）**——共享载体是 skill 仓（`$T/scripts/`），机制工具跨集零差异，中心化防 split-brain；工作区与分集工程只持薄包装（复制「转发」而非「实现」）。
 - **Remotion 工程原语：复制适配，不做共享包**——`timing.ts` / `Subtitle` / `cards.tsx` / `theme.ts` 等每集复制后按本集视觉契约修改。理由：每集工程须保持 pnpm **独立可渲染**（嵌套 workspace 自锚隔离 + Remotion 版本自由），共享 TS 包会把「一集的视觉改动」泄漏进其他集。**复制源头是 [assets/video-skeleton/](../assets/video-skeleton/)**（随 skill 分发于 $T，不随内容工作区；frozen 文件清单以 skeleton.toml 为准，勿在文档里维护数字），新集用 `scaffold.py` 实例化、「改任何一处须同步」由 `verify_skeleton.py` 机器执法——此前「以任一既有集为模板」的说法等于给 391 行冻结基建 4 个同权真理声明者，且纸面义务从未被执行过（详见 skeleton.toml 内注）。同类做法：`go mod vendor` + `go mod verify`（物理副本 + 校验门）、Copier（模板 + 应答记录）。
-- **每集视觉契约独立设计**（色彩语义映射到本集核心概念），但底层规范复用：深色底 `#0E1116` 系、警示红 `#FF5C5C`、确认绿 `#7ED321`、金句卡衬线体、公式只作角标彩蛋。
+- **每集视觉契约独立设计**（色彩语义映射到本集核心概念），但底层规范复用：深色底 `#0E1116` 系、警示红 `#FF5C5C`、确认绿 `#7ED321`、金句卡衬线体、公式只作角标彩蛋。例外是系列自带画风：整个系列共用工作区 `series-assets/<系列>/` 里的一份，每集带拷贝和锁单，集里不改（见 [08](./08-remotion-implementation.md#系列自带画风整片三维)）。
 - **运动层（`video/src/motion/`，frozen）：共享的是「怎么动」，不是「画什么」**——时长/缓动/弹簧/错峰/巡游等时序语汇跨集一致（同一只手感），theme/motifs/场景构图仍各集自由。2026-09 重制 EP1 时引入：令牌（Carbon 六档时长 + M3 缓动 + 实测弹簧手感）+ 窗口/编排纯函数 + 12 个运动模型 hooks + MotionGallery 评审面，规格与铁律见 [references/08 运动层](./08-remotion-implementation.md)。不读 theme token（两系列概念色名已分叉）是其可 frozen 的前提，由 tests/test_skeleton.py 执法。
 
 ## 五、音画同步机制（零手工对轨）
@@ -264,6 +265,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver [--root ~/Docume
    # 开箱即 edge 草声（无需样本）；--ref/--ref-sha1 首次重配前补齐、--style 是终声档锚点
    ```
    scaffold 按 skeleton.toml 复制 frozen 文件 + 渲染 5 个模板（package.json / theme.ts / pipeline.toml / README / .gitignore），**刻意不生成 scenes/**（样例留在模板里）、不改工作区根 .gitignore（产物的忽略规则随骨架落在分集里，工作区根没有通配规则也生效，I-157）、不写 series.json。slug 即目录名（= series.json 的 slug），机制对 -video 后缀无假设；既有集目录带 -video 后缀仍合法（历史命名形态）。跑完立刻 `uv run --no-project $T/scripts/verify_skeleton.py` 确认新集与模板零漂移。HyperFrames 集加 `--engine hyperframes`：模板换成 [assets/hyperframes-skeleton/](../assets/hyperframes-skeleton/skeleton.toml)，渲染 4 个模板（package.json / pipeline.toml / README / .gitignore），`theme.css` 原样复制，另建空的 `video/compositions/`；引擎建集时按 [路由协议](./ENGINE-ROUTING.md) 预判、② 策划定案，系列内固定。
+   建到系列子目录里加 `--series <系列目录名>`，落点是 `episodes/<系列目录名>/<slug>`；这个系列自带画风的话一并套上，第 2 步的 `theme.ts` 和 `Main.tsx` 就不用动，场景登记在 `scenes/index.ts`（见 [08](./08-remotion-implementation.md#系列自带画风整片三维)）。不带它建出来的跟以前逐字节一样，只在工作区里有自带画风的系列时末尾多打一行名字。
 2. `theme.ts` 换本集概念色；`video/src/scenes/*` 与 `Main.tsx` 注册表全部新写。HF 集改 `video/src/design/theme.css` 的 `--concept` 一族，每幕写一个 `video/compositions/<幕>.html`（契约见 [08b](./08b-hyperframes-implementation.md)），没有注册表，hf_compile 按幕 id 挂载。
 3. `cd video && pnpm install`（**裸 install，勿加 `--ignore-workspace`**）；装完检查宿主仓库根 lockfile 零变更。HF 集另需完整 ffmpeg：`export VIBE_VIDEO_FFMPEG=<路径>`（ffprobe 同目录），`pipeline.py doctor` 会查。
    > pnpm ≥12 加 `--ignore-workspace` 会把工程自身 `video/pnpm-workspace.yaml`（`packages: []`

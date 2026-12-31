@@ -98,6 +98,8 @@ uv run --no-project --with pillow --with numpy $T/scripts/qa_frames.py \
 | 字幕缺失（字幕带无文字亮度像素） | WARN | 查该句 Subtitle 是否被遮挡或文本为空 |
 | 主题对比度 <4.5:1 | FAIL | 换色或加深；概念色清单见 references/08 视觉契约 |
 
+系列自带画风的集（工程根有 `look.lock.json`）是浅底深字，上表按底色反过来认：字幕缺失和纯底色段看离底色多远，字幕带侵入不查，对比度照 `look.json` 的 `on` 表逐对算；抽完帧再跑一次系列自己的 `frames.py`，那边查橙色、字号、每块字的对比度和闪帧。见 [08](./08-remotion-implementation.md#系列自带画风整片三维)。
+
 **FAIL 0 的边界（ISSUE-187 泛化）**：`--check` 只覆盖黑帧/冻帧/字幕带侵入/字幕缺失/纯底色段（对比度另走 `--check-theme`）——对文字朝向、
 几何锚点、图层遮挡**全盲**（四类画面缺陷曾在 FAIL 0 · WARN 0 下全部漏网），FAIL 0 不是视觉正确性的
 证据，2D 同样必须按分幕复检抽帧目视（3D 侧同款要求见 [08 §3D 验收](./08-remotion-implementation.md)）。

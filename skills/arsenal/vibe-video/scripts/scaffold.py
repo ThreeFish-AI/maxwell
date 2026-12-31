@@ -22,10 +22,15 @@
 用法：
   uv run --no-project $T/scripts/scaffold.py <slug> --title "本集标题"
   uv run --no-project $T/scripts/scaffold.py <slug> --title "本集标题" --engine hyperframes
+  uv run --no-project $T/scripts/scaffold.py <slug> --title "本集标题" --series <系列目录名>
   uv run --no-project $T/scripts/scaffold.py --init-workspace [dir]
 
 `--engine` 选骨架模板（engines.TEMPLATES），缺省 remotion，产物与不带该参数时逐字节相同；
 引擎按系列固定，判定见 references/ENGINE-ROUTING.md。
+
+`--series` 建到 episodes/<系列目录名>/ 下。这个系列自带画风（工作区里有
+series-assets/<系列目录名>/skeleton/）就接着跑它的 look.py sync，把共用件盖上、写好锁单。
+不带它，产物跟没有这个参数时逐字节相同；工作区里有自带画风的系列时，末尾多打一行点出名字。
 
 slug 即分集目录名（= series.json 的 slug），机制对 -video 后缀无假设；
 既有集目录带 -video 后缀仍合法（历史命名形态）。
@@ -36,6 +41,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -44,6 +50,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config  # noqa: E402
 import engines  # noqa: E402
 import paths  # noqa: E402 - SKILL 模块级解析；WORKSPACE 惰性（init 须在无工作区处可跑）
+import series_look  # noqa: E402
 
 #: 只留在模板里、不复制进新集的文件。场景样例是刻意的（见文件头「不生成 scenes/」）：
 #: 抄骨架的过程本身有价值，样例留在模板供查阅。
@@ -155,6 +162,11 @@ def main() -> int:
         default=config.default("render.engine"),
         help="渲染引擎（选骨架模板）；系列内固定，判定见 references/ENGINE-ROUTING.md",
     )
+    ap.add_argument(
+        "--series",
+        metavar="系列目录名",
+        help="建到 episodes/<系列目录名>/ 下；这个系列自带画风（series-assets/<系列目录名>/skeleton/）时一并套上",
+    )
     ap.add_argument("--force", action="store_true", help="目标已存在时仍继续（危险）")
     ap.add_argument(
         "--init-workspace",
@@ -173,13 +185,26 @@ def main() -> int:
 
     #: slug 是 episodes/ 下单段目录名（scaffold 落单层，嵌套归位走 mv + series.json
     #: path 同步）：拒路径段防穿越逃逸——文件系统安全不变量，非命名约定（I-083）。
-    if not args.slug or "/" in args.slug or args.slug in {".", ".."}:
-        sys.exit(f"slug 须为非空单段目录名（不含 /、不能是 . 或 ..）：{args.slug!r}")
+    #: --series 同样是一段目录名，同一条规矩。
+    for what, name in (("slug", args.slug), ("--series", args.series)):
+        if name is not None and (not name or "/" in name or name in {".", ".."}):
+            sys.exit(f"{what} 须为非空单段目录名（不含 /、不能是 . 或 ..）：{name!r}")
 
-    episodes_dir = paths.WORKSPACE / "episodes"
-    dest = episodes_dir / args.slug
+    styled = series_look.styled()
+    dressed = args.series in styled
+    if dressed and (
+        why := engines.pick(
+            args.engine, remotion="", hyperframes="共用件是 Remotion 工程的"
+        )
+    ):
+        sys.exit(f"{args.series} 自带画风，套不到 {args.engine} 上：{why}")
+    dest = paths.WORKSPACE / "episodes" / (args.series or "") / args.slug
     if dest.exists() and not args.force:
         sys.exit(f"目标已存在：{dest}（如确要覆盖请加 --force）")
+    if (dest / series_look.LOCK).exists():
+        sys.exit(
+            f"{dest} 已经套过画风，换共用件跑 {series_look.checker(dest)} sync {args.slug}，不用重建"
+        )
 
     template = engines.TEMPLATES[args.engine]
     skel = tomllib.loads((template / "skeleton.toml").read_text(encoding="utf-8"))
@@ -214,10 +239,61 @@ def main() -> int:
         (dest / d).mkdir(parents=True, exist_ok=True)
 
     print(f">> 已实例化 {dest}：复制 {copied} 文件 / 渲染 {rendered} 模板\n")
+    if dressed:
+        return _dress(dest)
     next_steps = engines.pick(
         args.engine, remotion=_next_steps_remotion, hyperframes=_next_steps_hyperframes
     )
-    return next_steps(template, skel)
+    rc = next_steps(template, skel)
+    if args.series:
+        print(
+            f"  {args.series} 没有自己的画风（没有 {series_look.home(args.series)}/skeleton/），用的是通用骨架"
+        )
+    if styled:
+        print(
+            f"  自带画风的系列：{'、'.join(styled)}。要做其中的集，删掉这个目录，加上 --series <系列> 重建"
+        )
+    return rc
+
+
+def _dress(dest: Path) -> int:
+    """给刚建好的集套上系列自己的画风：盖共用件、写锁单，再列剩下要人做的。"""
+    series, home = dest.parent.name, series_look.home(dest.parent.name)
+    tool = home / "look.py"
+    print(f">> 套上 {series} 的画风：", end="", flush=True)
+    if rc := subprocess.run(
+        [sys.executable, str(tool), "sync", dest.name], check=False
+    ).returncode:
+        print(
+            f"\n❌ 画风没套上（退出码 {rc}）。按上面说的改好，再跑：python3 {tool} sync {dest.name}"
+        )
+        return rc
+    print(
+        "\n颜色、字体、材质、图标、灯光都在 video/src/look/ 里，集里不自己写。接下来**必须**人工完成的："
+    )
+    print(
+        f"  0. 先读手册 {home / 'README.md'}：这个系列怎么拍、哪些画法否过、本集这一讲拍什么"
+    )
+    print(
+        "  1. research/ 取证：Stage ① —— A 型论文走 paper_extract.py，B 型走 source_ledger.py，"
+        "guided-learn 精读产物走 C 型（research/gl-notes.md，见 01）"
+    )
+    print(
+        "  2. script/planning.md：Stage ② 六节齐 + 档位声明；开头指向手册的那行链接留着，检查要认"
+    )
+    print(
+        "  3. script/narration.md → 过 ⑤ 门（见 references/02）→ storyboard.md"
+        " → video/src/scenes/*.tsx（每幕一个文件，登记在 scenes/index.ts）"
+    )
+    print(
+        f'  4. 登记到 series.json，写上 "path": "{dest.relative_to(paths.WORKSPACE).as_posix()}"'
+        "（不写会去 episodes/ 平铺的那一层找，找不到）"
+    )
+    print("  5. cd video && pnpm install（版本归共用件管，不在集里升）")
+    print(
+        f"  6. 随时查画风：python3 {tool} check {dest.name}（pipeline.py check 也会带上它）"
+    )
+    return 0
 
 
 def _next_steps_remotion(template: Path, skel: dict) -> int:

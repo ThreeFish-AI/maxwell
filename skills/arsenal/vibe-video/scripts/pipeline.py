@@ -53,6 +53,7 @@ import deliver  # noqa: E402 - 归档现状
 import engines  # noqa: E402 - 渲染引擎分派（render/qa/doctor 的 HF 分支）
 import langs  # noqa: E402 - 语言注册表与选择解析的唯一事实源
 import paths  # noqa: E402 - WORKSPACE/PROJECT 惰性解析，stages 子命令不依赖工作区
+import series_look  # noqa: E402 - 系列自带的画风
 
 # cmd_* 的语言列表关键字参数名叫 langs（契约签名），会遮蔽上面的模块名——
 # 函数体内需要的模块符号走别名引入。
@@ -758,7 +759,12 @@ def cmd_check(
     # archify 覆盖门紧随其后串联，不加 flag：忘带 flag = 检查面静默缩小（ISSUE-168
     # 失效形态）。无 archify 资产的集由脚本自身干净跳过。语言无关（按 storyboard
     # 句 id 执法），只跑一次。
-    return run(uv_no_project("check_archify_coverage.py", project=root))
+    if rc := run(uv_no_project("check_archify_coverage.py", project=root)):
+        return rc
+    # 系列自带画风的集再查有没有走样；没有锁单的集到上一步为止
+    if looker := series_look.checker(root):
+        return run([sys.executable, str(looker), "check", str(root)])
+    return 0
 
 
 def cmd_tts(
@@ -943,7 +949,8 @@ def check_skeleton_for_lang(root: Path, lang: str) -> int:
     problems: list[str] = []
     if not (root / "video" / "src" / "i18n.tsx").is_file():
         problems.append("缺 video/src/i18n.tsx（i18n context 的新代 frozen 文件）")
-    for rel in _SKELETON_I18N_FILES:
+    owned = series_look.owned(root)  # 换成系列自己那份的，归它的 look.py 查
+    for rel in [r for r in _SKELETON_I18N_FILES if r not in owned]:
         cls = cls_of.get(rel)
         if cls is None:
             problems.append(f"{rel} 不在 skeleton.toml 受门档位（登记面漂移？）")

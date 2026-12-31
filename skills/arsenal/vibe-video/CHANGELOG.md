@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-31
+
+### Added
+
+- **一个系列可以自带画风，各集共用一份**：工作区 `series-assets/<系列>/` 里放共用的 `skeleton/`、手册和一个 `look.py`，建集时 [scaffold.py](scripts/scaffold.py) 带 `--series <系列目录名>`，就建到 `episodes/<系列目录名>/` 下，把共用件盖上，写一张锁单 `look.lock.json`。各脚本只认锁单（[series_look.py](scripts/series_look.py)）：[verify_skeleton.py](scripts/verify_skeleton.py) 和渲英文前的预检不拿通用模板比锁单里的文件，`pipeline.py check` 最后多跑一步系列自己的 `look.py check`，[qa_frames.py](scripts/qa_frames.py) 的 `--check` 和 `--check-theme` 按浅底深字判。写法和要自己提供什么，见 [08「系列自带画风」](references/08-remotion-implementation.md#系列自带画风整片三维)。没有锁单的集什么都没变：拿 30 集老片比过，骨架门、系列门、主题检查改前改后逐行一样；不带 `--series` 建出来的集逐字节一样，只在工作区里有自带画风的系列时末尾多打一行名字。自适配：不用动。
+- **`--series` 也能单用**：系列没有自己的画风时，照通用骨架建到系列子目录里，省掉建完再挪的一步；会说一声没找到画风，免得名字打错了看不出来。登记 `series.json` 时照样要写 `path`。
+- **08 多一节整片三维的做法**：为什么不套 `@remotion/three`，长片怎么分段渲、断了接着渲。另有一条所有集都用得上：Remotion 不写明色彩标准时按 bt601 编，播放器按 bt709 解，`#d97757` 会放成 `#e27f54` 左右，要认官方颜色的片子在 `remotion.config.ts` 里写 `Config.setColorSpace('bt709')`。通用骨架这次没改，改了全部老集都要登记旧代。
+
 ## [0.1.1] - 2026-12-31
 
 ### Changed
