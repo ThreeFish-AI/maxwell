@@ -62,7 +62,7 @@ def fields(f):
 def like(rows, **want):
     """一串东西，后面要用的几样都在、也是那种值，才算读到。Orca 换版本改了字段名、文件给手改坏了，都在这里说清是哪一样，不往下算。"""
     for r in rows if isinstance(rows, list) else [None]:
-        if odd := [k for k, t in want.items() if not isinstance(r.get(k) if isinstance(r, dict) else None, t)]: raise Blind(f"里面的样子不对：{'、'.join(odd)} 没有，或者不是原来那种值")
+        if odd := [k for k, t in want.items() if not isinstance(v := r.get(k) if isinstance(r, dict) else None, t) or isinstance(v, int) and not 0 <= v < 1 << 42]: raise Blind(f"里面的样子不对：{'、'.join(odd)} 没有，或者不是原来那种值")
     return rows
 def why(e): return f"回的东西里没有 {e}" if isinstance(e, KeyError) else f"里面的样子不对：{e}" if isinstance(e, (TypeError, AttributeError, IndexError)) else str(e)
 def tried(what, other, read, *args):
