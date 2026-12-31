@@ -279,13 +279,14 @@ def before(kind, start): return next((r for r in reversed(reports(kind)) if r["t
 
 
 def owed(kind, start, end):
-    """这一份要交代的计划：上一份立的。主人另要过一份的，上一轮不止一份，叠着的每一份立的都算，后来那份交代过的除外。"""
-    last, got = before(kind, start), {}
-    for r in reports(kind) if last else []:
-        if r["from"] < start and last["from"] < r["to"] < end:
+    """这一份要交代的计划，分两摞。一定要交代的：上一轮立的，主人另要过一份就不止一份，后来那份交代过的除外。也列上的：这一段中间另要的那份立的；它可能是这一份收完材料才存的，存的时候不强求，没交代的下一份还问。"""
+    last, old, new = before(kind, start), {}, {}
+    for r in reports(kind):
+        if (last or r)["from"] < r["to"] < end:
+            got = old if r["from"] < start else new
             for b in r["back"]: got.pop(b["text"], None)
             got |= {promise(p): p for p in r["plan"]}
-    return list(got.values())
+    return [*old.values()], [*(old | new).values()]
 
 
 def lower(kind, start, end):
@@ -377,7 +378,7 @@ def begin(kind, now, frm, to):
     start, end = window(kind, now, frm, to)
     if end <= start: print(f"--from 要早于 {when(end)}" if frm else f"{KIND[kind]}已经写到 {when(start)}，没有新的一段"); return 1
     led = book(); everything, talks, opened = gather(start, now, led); save(LEDGER, led); talks = {n: got for n, es in talks.items() if (got := [e for e in es if start <= e["at"] < end])}
-    last, plan = before(kind, start) or {}, owed(kind, start, end); small = lower(kind, start, end); n = count(led, start, end); merged = {u: p for u, p in led["prs"].items() if start <= p["at"] < end}
+    last, (_, plan) = before(kind, start) or {}, owed(kind, start, end); small = lower(kind, start, end); n = count(led, start, end); merged = {u: p for u, p in led["prs"].items() if start <= p["at"] < end}
     x = {"v": 1, "kind": kind, "from": start, "to": end, "headline": "", "results": [], "ask": [], "projects": [], "back": [{"text": promise(p), "mark": "", "say": ""} for p in plan], "plan": [p for p in plan if p["date"] >= when(end, "%F")], "stuck": []}
     if kind == "weekly": x |= {**{k: [] for k in WEEKLY}, "faster": []}
     if kind != "daily": x["retro"] = []
@@ -473,8 +474,8 @@ def shape(x, kind, old=False):
 def proven(s): return bool(re.search(r"\]\(https?://", s)) or any(inside(f) for f in re.findall(r"`([\w./-]+/[\w./-]+)`", s))
 
 
-def check(x, plan):
-    """重点在前、数字齐、做成的有凭据、计划有日子、上次的计划一条不漏。"""
+def check(x, must, plan):
+    """重点在前、数字齐、做成的有凭据、计划有日子、上次的计划一条不漏。must 是一定要交代的，plan 是架子里列过的。"""
     kind = x["kind"]; many, plans, short, long = MAX[kind]; bad = []; miss = lambda o, *ks: [k for k in ks if o.get(k) in (None, "")]; today = when(x["to"], "%F")
     lacks = lambda name, rows, *ks: [f"{name}「{cut(r.get('what') or r.get('title') or '', 24)}」缺 {'、'.join(k)}" for r in rows if (k := miss(r, *ks))]
     if not x["headline"] or len(render.plain(x["headline"])) > 120 or "\n" in x["headline"]: bad.append("headline：一段话的结论，120 字以内")
@@ -495,8 +496,8 @@ def check(x, plan):
     if len(x["plan"]) > plans: bad.append(f"plan 最多 {plans} 条，现在 {len(x['plan'])} 条，挑要紧的")
     bad += lacks("计划", x["plan"], "project", "what", "done_when") + [f"计划「{cut(p.get('what') or '', 24)}」的 date 要是真有的日子，2027-01-05 这样" for p in x["plan"] if not date(p.get("date"))]
     bad += [f"计划「{cut(p.get('what') or '', 24)}」的 refs 只写事项编号，或 owner/repo#12" for p in x["plan"] if not all(REF.fullmatch(str(r)) for r in p.get("refs") or [])]
-    want, got = [promise(p) for p in plan], [b.get("text") for b in x["back"]]
-    bad += [f"上次的计划「{cut(t, 60)}」没交代：back 里照架子的原话写，一条不能少" for t in (collections.Counter(want) - collections.Counter(got)).elements()] + [f"上次没有「{cut(t or '', 60)}」这条计划：back 的 text 照架子的原话" for t in (collections.Counter(got) - collections.Counter(want)).elements()]
+    want, listed, got = [promise(p) for p in must], [promise(p) for p in plan], [b.get("text") for b in x["back"]]
+    bad += [f"上次的计划「{cut(t, 60)}」没交代：back 里照架子的原话写，一条不能少" for t in (collections.Counter(want) - collections.Counter(got)).elements()] + [f"上次没有「{cut(t or '', 60)}」这条计划：back 的 text 照架子的原话" for t in (collections.Counter(got) - collections.Counter(listed)).elements()]
     for b in x["back"]:
         p = next((p for p in plan if promise(p) == b.get("text")), None); w = f"上次的计划「{cut(b.get('text') or '', 60)}」"; kept = p and any(q.get("what") == p["what"] and q.get("date") == p["date"] for q in x["plan"])
         if b.get("mark") not in MARK: bad.append(f"{w}的 mark 只能是 {'、'.join(MARK)}")
@@ -553,7 +554,7 @@ def finish(kind, draft):
     except Blind as e: return say([f"账本：{e}。跑 report.py ledger 从头补一遍，草稿不用重填"])
     if not led: return say([f"还没有账本 {LEDGER}，跑 report.py ledger 补上，草稿不用重填"])
     if bad := leaking(x) or shape(x, kind): return say(bad)
-    start, end = x["from"], x["to"]; plan, small = owed(kind, start, end), lower(kind, start, end)
+    start, end = x["from"], x["to"]; must, plan = owed(kind, start, end); small = lower(kind, start, end)
     if kind == "daily": x["brief"] = next((r["brief"] for r in reports(kind) if (r["from"], r["to"]) == (start, end) and r.get("brief")), None) or tried("今天的简报", None, brief, end)  # 隔天再存同一份，登记的已经是新的，用上次认过的
     x["numbers"] = n = numbers(kind, led, start, end, small); back = [b.get("mark") for b in x["back"]]
     if back: n["now"]["kept"] = [back.count("yes"), len(back) - back.count("later")]
@@ -563,7 +564,7 @@ def finish(kind, draft):
     x["by_project"], x["series"], x["step"] = by_project(led, start, end), series(kind, led, start, end), {"quarterly": "周", "yearly": "月"}.get(kind, "天")
     past = small if small else [r for r in reports(kind) if r["to"] <= start][-14:]
     for p in x["projects"]: p["strip"] = [{"date": when(r["to"], "%m-%d"), "state": q["state"]} for r in past for q in r["projects"] if q["name"] == p.get("name")]
-    if bad := check(x, plan) or leaking(x): return say(bad)
+    if bad := check(x, must, plan) or leaking(x): return say(bad)
     folder = OUT / kind; folder.mkdir(parents=True, exist_ok=True); name = name_of(kind, end); path, i = folder / f"{name}.json", 2
     while taken(path, start, end): path = folder / f"{name}-{i}.json"; i += 1  # 同一段重写就盖掉，同一天的另一段另存一份
     code = draw(x, path)
