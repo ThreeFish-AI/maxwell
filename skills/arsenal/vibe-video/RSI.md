@@ -43,7 +43,8 @@
 
 ```bash
 # 命令与 pyproject.toml 顶部注释（折行快照）由 test_machine_checks_pinned 锚定一致；依赖漂移在 pytest 收集阶段即大声报错
-export VIBE_TTS_HOME="$PWD/../vibe-tts"  # 测旁边那份 vibe-tts；不设就去主目录找装好的，没装的话一条都跑不起来
+# 测旁边那份 vibe-tts；不设就去主目录找装好的，没装的话一条都跑不起来
+export VIBE_TTS_HOME="$PWD/../vibe-tts"
 uv run --no-project --with pytest --with numpy --with pillow --with mutagen --with soundfile python -m pytest tests -q
 ```
 
