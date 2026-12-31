@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- 源码搬进 [ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-tts) 的 `skills/arsenal/vibe-tts/`，提交历史一起带过来。安装命令换成只取这个目录，找不到 vibe-tts 时打印的安装命令跟着换；毛病和经验以后走 maxwell 的 PR（[rsi-hook](references/rsi-hook.md)）；[SKILL.md](SKILL.md) 多一节「在 Maxwell 派的 worker 里跑」；ruff 检查不再装成 Git hook，改成自己跑。老的装法照 [README](README.md#安装) 重新取一份、链接指过去就行，缓存和数据目录不用动。
+- 源码搬进 [ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-tts) 的 `skills/arsenal/vibe-tts/`，提交历史一起带过来。安装命令换成只取这个目录，找不到 vibe-tts 时打印的安装命令跟着换；毛病和经验以后走 maxwell 的 PR（[rsi-hook](references/rsi-hook.md)）；[SKILL.md](SKILL.md) 多一节「在 Maxwell 派的 worker 里跑」；ruff 检查不再装成 Git hook，改成自己跑。老的装法照 [README](README.md#安装) 重新取一份、链接指过去就行：2026-10-13 更名以后从老仓库装的，缓存和数据目录不用动；更名以前装的 `dub`，环境变量和数据目录的名字要照下一条换。
 
 - 仓库与 Skill 更名 `dub` → `vibe-tts`：入口 `scripts/vibe_tts.py`、库模块 `vibe_tts_*` 前缀、六个环境变量 `VIBE_TTS_*`、数据目录与缓存盐同步更名；黄金哈希与引擎摘要格式不变（与 vibe-video 跨仓同值）。
 

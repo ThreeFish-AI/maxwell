@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- **源码搬进 [ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-video) 的 `skills/arsenal/vibe-video/`**，提交历史一起带过来，历史里的图没带，留在老仓库。安装命令换成只取这个目录，跟 vibe-tts 一起装；找不到 vibe-tts 时打印的安装命令也换成新位置；毛病和经验以后走 maxwell 的 PR（[RSI.md](RSI.md)）；[SKILL.md](SKILL.md) 多一节「在 Maxwell 派的 worker 里跑」；装在没有 `.git` 的地方，自带测试也能跑。自适配：老的装法照 [README](README.md#三安装) 重新取一份、链接指过去就行，工作区和分集不用动；两套骨架和工作区脚本一个字没改，所以里面找不到 vibe-tts 时的提示仍写老仓库地址，下次骨架升代时一起换。
+- **源码搬进 [ThreeFish-AI/maxwell](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-video) 的 `skills/arsenal/vibe-video/`**，提交历史一起带过来，历史里的图没带，留在老仓库。安装命令换成只取这个目录，跟 vibe-tts 一起装；找不到 vibe-tts 时打印的安装命令也换成新位置；毛病和经验以后走 maxwell 的 PR（[RSI.md](RSI.md)）；[SKILL.md](SKILL.md) 多一节「在 Maxwell 派的 worker 里跑」；装在没有 `.git` 的地方，自带测试也能跑。自适配：老的装法照 [README](README.md#三安装) 重新取一份、链接指过去就行。搬家这一笔没动骨架和工作区里的脚本，只把三份 README 模板里的链接换成新地址；这些脚本找不到 vibe-video 时的提示仍写老仓库地址，下次骨架升代时一起换。这一版还有别的改动，下面几条里标了「自适配」的，照各自说的做；旧集没有点头记录的，再配音、终渲会被拦（I-147）。
 
 ### Added
 
