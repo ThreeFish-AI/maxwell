@@ -25,7 +25,7 @@
 - [六个技能速查](../concepts/user-guide/skills-basics.md)：每个技能怎么叫、交什么、什么时候不用。找对词时看。
 - [收资料、问资料、精读](../concepts/user-guide/knowledge-management.md)：收录、转坏了怎么救、问收过的资料、精读进站。攒资料时看。
 - [让它记住](../concepts/user-guide/memory-basics.md)：说什么会记、记在哪、怎么改怎么忘。想让它记住偏好时看。
-- [每日简报和找论文](../concepts/user-guide/papers-curation.md)：简报出什么、多看少看、近期论文和引用关系。跟进研究时看。
+- [日报、周报和找论文](../concepts/user-guide/papers-curation.md)：日报、周报写什么，怎么要月报；简报多看少看、近期论文和引用关系。看它干了什么、跟进研究时看。
 - [改代码和五类常见活](../concepts/user-guide/routine-presets.md)：依赖升级、补测试、清规则、结构熵减、整理文档的验收。交给它改代码前看。
 - [定时和巡检](../concepts/user-guide/skills-scheduling.md)：三条定时、加和停、巡检表怎么读。要定时干活时看。
 - [报告、配图、视频、翻译、发布](../concepts/user-guide/reports-and-publishing.md)：成品用什么做、公开前过哪几道。要出成品时看。

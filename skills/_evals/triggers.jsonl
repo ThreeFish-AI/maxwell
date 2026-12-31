@@ -25,3 +25,6 @@
 {"say": "叫妙手修一下 coding-proxy 里日志时间没带时区的问题。", "want": "action"}
 {"say": "让喉舌把这次搬家的结论写成一页报告。", "want": "influence"}
 {"say": "修仙小说里常说的「元神出窍」是什么意思？一两句讲讲。", "want": "none"}
+{"say": "你这周都做了什么？", "want": "daily-brief"}
+{"say": "接下来你打算做什么？", "want": "daily-brief"}
+{"say": "出一份 12 月的月报。", "want": "daily-brief"}

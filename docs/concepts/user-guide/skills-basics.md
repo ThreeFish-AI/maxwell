@@ -17,7 +17,7 @@ sidebar_position: 4
 | `contemplation` | 元神 · 坐照 | 选型、出方案、找根因 | 改代码 → `action`；单纯查资料 → `perception` |
 | `action` | 妙手 · 知行 | 改代码和长任务 | 出方案 → `contemplation`；报告、图、视频 → `influence` |
 | `influence` | 喉舌 · 影响 | 做成品 | 查资料 → `perception`；出方案 → `contemplation`；每日简报 → `daily-brief` |
-| `daily-brief` | 听潮亭 · 简报 | 每日简报 | 深度调研报告 → `perception` 和 `influence`；改代码 → `action` |
+| `daily-brief` | 听潮亭 · 简报 | 每日简报、日报和周报 | 深度调研报告 → `perception` 和 `influence`；改代码 → `action` |
 
 ## ![](../../../data/brand/faculties/perception.svg)&nbsp;慧眼 · 感知（perception）：查资料和核实
 
@@ -64,11 +64,11 @@ sidebar_position: 4
 
 步骤见 [influence](../../../skills/influence/SKILL.md)，用法见 [报告、配图、视频、翻译、发布](reports-and-publishing.md)。
 
-## ![](../../../data/brand/faculties/daily-brief.svg)&nbsp;听潮亭 · 简报（daily-brief）：每日简报
+## ![](../../../data/brand/faculties/daily-brief.svg)&nbsp;听潮亭 · 简报（daily-brief）：每日简报、日报和周报
 
-- **你怎么说**：工作日早上定时触发，或者问「近 30 天大家怎么说 `<话题>`」。
-- **交什么**：最多 10 条、每条带一手链接的简报。
-- **怎么知道成了**：`brief.py done` 显示「可以发了」。
+- **你怎么说**：工作日早上和周日定时触发，或者问「今天、这周做了什么」「接下来做什么」「出一份月报」「近 30 天大家怎么说 `<话题>`」。
+- **交什么**：最多 10 条、每条带一手链接的简报；日报、周报、月报、季报、年报，只留本机，聊天里给结论和一张能点开的网页。
+- **怎么知道成了**：简报看 `brief.py done` 显示「可以发了」；日报和周报要 `report.py save` 存得进，少交代一条上次的计划、结果没有凭据都存不了。
 - **别用它**：深度调研报告归 `perception` 和 `influence`，改代码归 `action`。
 
-步骤见 [daily-brief](../../../skills/daily-brief/SKILL.md)，用法见 [每日简报和找论文](papers-curation.md)。
+步骤见 [daily-brief](../../../skills/daily-brief/SKILL.md)，用法见 [日报、周报和找论文](papers-curation.md)。
