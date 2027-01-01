@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 
 def tts_text(text: str, lang: str = "ZH", perform: bool = False) -> str:
     """口播文本微调：破折号换为逗号停顿，避免 TTS 念成怪音。
@@ -65,6 +67,60 @@ def split_sentences(text: str) -> list[str]:
     if tail:
         out.append(tail)
     return out
+
+
+#: 成对的引号、括号、书名号和读音标注 <字|读音>：里面的句号不算一句话完了。
+_PAIRS = dict(zip("“‘「『（(【《<", "”’」』）)】》>"))
+#: 句点后面空一格也不算完的英文缩写；带点的（e.g.、U.S.、a.m.）和单个字母不用列，规则里管。
+_ABBR = set(
+    "mr mrs ms dr prof st vs etc no fig vol approx inc ltd co jr sr dept est".split()
+)
+_WORD_BEFORE_DOT = re.compile(r"[A-Za-z][A-Za-z.]*$")
+
+
+def _ends_sentence(text: str, i: int) -> bool:
+    """text[i] 是 `.!?` 里的一个，问它是不是一句话的末尾。小数、文件名、省略号、缩写都不是。"""
+    rest = text[i + 1 :]
+    if rest and not rest[0].isspace():
+        return False
+    if text[i] != ".":
+        return True
+    if text[:i].endswith("."):
+        return False
+    after = rest.lstrip()
+    if after and after[0].islower():
+        return False
+    word = _WORD_BEFORE_DOT.search(text[:i])
+    return not word or not (
+        len(word[0]) == 1 or "." in word[0] or word[0].lower() in _ABBR
+    )
+
+
+def split_spoken(text: str) -> list[str]:
+    """一行口播 → 一句一句，按句配音用：一句话一次请求。接起来就是原文，只少句间空格。
+
+    只在一句话真说完的地方切（`。！？`，英文的 `.!?`）；分号、省略号不切，引号括号里的不切。
+    拿不准就不切：多念一句无妨，把小数、文件名从中间切开，两截都念错。
+    """
+    out: list[str] = []
+    wait: list[str] = []  # 还没等到的右引号、右括号
+    start = i = 0
+    while i < len(text):
+        ch = text[i]
+        if wait and ch == wait[-1]:
+            wait.pop()
+        elif ch == '"':
+            wait.append(ch)
+        elif ch in _PAIRS:
+            wait.append(_PAIRS[ch])
+        elif not wait and (ch in "。！？" or ch in ".!?" and _ends_sentence(text, i)):
+            while i + 1 < len(text) and text[i + 1] in "。！？.!?":
+                i += 1
+            out.append(text[start : i + 1].strip())
+            start = i + 1
+        i += 1
+    out.append(text[start:].strip())
+    return [s for s in out if s]
 
 
 def _split_long(sentence: str, max_chars: int) -> list[str]:

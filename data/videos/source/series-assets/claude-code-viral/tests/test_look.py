@@ -122,6 +122,16 @@ class Sync(Space):
         self.assertTrue((self.old / "script/voice-onsets.py").exists())
         self.ok("check")
 
+    def test_python_leftovers_are_not_shared(self) -> None:
+        """跑过共用脚本会留下 __pycache__，那不是共用件：记进锁单的话，换台机器、换个干净目录就报共用件不见了。"""
+        junk = self.home / "skeleton/script/__pycache__/voice-onsets.cpython-314.pyc"
+        junk.parent.mkdir(exist_ok=True)
+        junk.write_bytes(b"x")
+        self.ok("sync")
+        self.assertFalse((self.new / junk.relative_to(self.home / "skeleton")).exists(), "没过：.pyc 也拷进集里、记进锁单了")
+        junk.unlink()
+        self.ok("check")
+
     def test_forgot_to_sync(self) -> None:
         """清单 3：改了共用的忘了 sync。"""
         self.edit(self.home / "skeleton/video/src/look/look.json", '"subtitle": 48', '"subtitle": 50')

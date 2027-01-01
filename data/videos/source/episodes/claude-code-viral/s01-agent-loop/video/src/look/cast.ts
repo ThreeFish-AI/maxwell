@@ -306,7 +306,8 @@ export class Cord {
   private geo = new THREE.BufferGeometry();
   private tex: THREE.CanvasTexture;
   private skin: THREE.MeshStandardMaterial;
-  private len: number;
+  /** 箭头隔多远一个，代码隔多远从头印一遍。 */
+  readonly len: number;
   private ends: THREE.Mesh[] = [];
   private key = '';
   /** r 是半径，boots 是两头要不要护套，pitch 把箭头间距拉长几倍，n 是分几段，cuff 是护套比线粗几倍。 */

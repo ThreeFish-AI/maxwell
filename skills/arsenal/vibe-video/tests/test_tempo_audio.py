@@ -852,7 +852,7 @@ def test_symlink_out_of_audio_dir_is_refused(tmp_path, suffix, mode):
 
 
 def test_tts_restore_branches_carry_tempo_hint():
-    """两处 store_restore 调用点（逐句 / 块）附近必须带重跑 tempo 提示。
+    """三处 store_restore 调用点（逐行 / 按句 / 块）附近都必须带重跑 tempo 提示。
 
     tts 恢复带回 1.0× raw 是节奏回退的主通道：提示若被静默删除，用户在运行现场
     失去唯一信号面（守门由 tempo_audio --check 承担，此处只钉提示在场）。
@@ -864,11 +864,13 @@ def test_tts_restore_branches_carry_tempo_hint():
         for i, ln in enumerate(lines)
         if "store_restore(" in ln and "def " not in ln and "import" not in ln
     ]
-    assert len(call_idx) == 2, f"store_restore 调用点应为逐句+块两处，实际 {call_idx}"
+    assert len(call_idx) == 3, (
+        f"store_restore 调用点应为逐行、按句、块三处，实际 {call_idx}"
+    )
     hint_idx = [i for i, ln in enumerate(lines) if "重跑 tempo_audio.py" in ln]
-    assert len(hint_idx) >= 2, "提示串应覆盖逐句与块两处恢复分支"
+    assert len(hint_idx) >= 3, "提示串应覆盖逐行、按句与块三处恢复分支"
     for ci in call_idx:
-        # 块路径提示打在恢复聚合块（循环后），窗口放宽到 12 行；逐句路径 ≤4 行
+        # 块路径提示打在恢复聚合块（循环后），窗口放宽到 12 行；另两处 ≤4 行
         assert any(abs(ci - hi) <= 12 for hi in hint_idx), (
             f"store_restore 调用（第 {ci + 1} 行）附近缺 tempo 提示"
         )

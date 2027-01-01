@@ -63,6 +63,8 @@ export type Plan = {
   live?: (t: number) => number;
   /** 箭头停下，又几时接着走。 */
   halt?: [stop: number, again?: number];
+  /** 下一镜几时从同一个画面接着拍。它的箭头从 0 起步，这一镜最后一秒半就悄悄走到整格上，切过去看不出来。 */
+  next?: number;
   /** 前面那段线印代码的时候。 */
   code?: (t: number) => boolean;
   /** 挂在托盘前沿的牌子：几时挂好，几时翻面，几时收走。 */
@@ -115,7 +117,7 @@ export const roster = (c: Clock, rows = 1, w = 8.2) => {
 };
 
 export const bench = (c: Clock, plan: Plan): Show => {
-  const {view, says, runs = [], low = false, slide = () => [0, 0, 0], tile: off = () => [0, 0, 0], joined = () => 1, nod = () => 0, gate: lift = () => 0, allow = [], go = [], live = () => 0, halt: [stop, again = Infinity] = [Infinity], code, sign, you, tags = [], bump = [], more = []} = plan;
+  const {view, says, runs = [], low = false, slide = () => [0, 0, 0], tile: off = () => [0, 0, 0], joined = () => 1, nod = () => 0, gate: lift = () => 0, allow = [], go = [], live = () => 0, halt: [stop, again = Infinity] = [Infinity], next = Infinity, code, sign, you, tags = [], bump = [], more = []} = plan;
   const scene = stage();
   /** 托盘和里面不自己动的东西，一起挪；会自己动的直接放在桌上，体检才看得见它们怎么走。 */
   const kit = new THREE.Group();
@@ -151,6 +153,8 @@ export const bench = (c: Clock, plan: Plan): Show => {
     }
     return -1;
   };
+  /** 走到 next 那一刻，离最近的整格还差多少。 */
+  const even = (len: number) => (next < Infinity ? (Math.round((0.2 * next) / len) - (0.2 * next) / len) * len : 0);
   const glow = (leg: Leg, t: number) => go.reduce((s, {leg: g, a, d, stay = 0, hold}) => (g === leg ? s + soft(t, a - 4, 6) * (1 - soft(t, a + d + stay + (hold ? hold[1] - a - hold[0] * d : 0), 14)) : s), 0);
 
   return {
@@ -196,8 +200,10 @@ export const bench = (c: Clock, plan: Plan): Show => {
       const s = slide(t);
       const on = (p: P3) => add3(p, ...s);
       put(kit, s);
-      // 托盘挪开的时候，窗口也跟着挪，标题照原来的位置算会晃
-      if (!s[0] && !s[1]) {
+      // 托盘挪开的时候，窗口也跟着挪，标题照原来的位置算会晃，就一直全亮着
+      if (s[0] || s[1]) {
+        panel.title(1);
+      } else {
         panel.clip(v);
       }
       put(tile, add3(SEAT, ...off(t))).rotation.x = nod(t) * 0.07;
@@ -206,7 +212,9 @@ export const bench = (c: Clock, plan: Plan): Show => {
       gate.press(allow.reduce((q, a) => q + press(t, a), 0));
       lap.press(runs.reduce((q, r) => q + press(t, r.hit), 0));
 
+      // 每一帧先摆回原样，下面哪一支只改自己要改的；只在某一支里写，这一帧长什么样就看上一帧渲的是谁
       me.visible = false;
+      shades.forEach((o) => (o.castShadow = true));
       const at = panel.feed(list, t);
       says.forEach(({b, how, a = 0, d = 56}, i) => {
         const g = b.g;
@@ -261,7 +269,7 @@ export const bench = (c: Clock, plan: Plan): Show => {
       const still = t > stop && t < again;
       const dist = 0.2 * (t <= stop ? t : still ? stop + 10 * (1 - Math.exp((stop - t) / 10)) : stop + 10 + t - again);
       const all = live(t) * (1 - 0.72 * soft(t, stop + 6, 22) * (1 - soft(t, again, 8)));
-      (Object.keys(cord) as Leg[]).forEach((x) => cord[x].flow(dist, clamp(all + glow(x, t))));
+      (Object.keys(cord) as Leg[]).forEach((x) => cord[x].flow(dist + even(cord[x].len) * soft(t, next - 45, 45), clamp(all + glow(x, t))));
       if (coded) {
         const now = code!(t);
         coded.g.visible = now;

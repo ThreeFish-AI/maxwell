@@ -1,4 +1,4 @@
-/** 时间一律从句子编号取，场景里不写死帧号；全片用同一条时间轴，帧号从片头算起。 */
+/** 时间一律从句子编号取，场景里不写死帧号。布景拿到的时钟从这一镜的头一帧算起，镜头表拿到的从片头算起。 */
 import {VOICE} from '../design/voice';
 import type {Lang} from '../i18n';
 import {FPS} from '../timing';
@@ -22,7 +22,8 @@ export const spoken = (s: TimedSentence, lang: Lang, i: number) => {
   const [lead, len] = VOICE[lang][s.id] ?? [0, s.durationSec];
   return s.from + (lead + (i / s.text.length) * len) * FPS;
 };
-export const makeClock = (timed: TimedSentence[], total: number, lang: Lang): Clock => {
+/** round 把落点取整，只有算指纹时用。 */
+export const makeClock = (timed: TimedSentence[], total: number, lang: Lang, round = (x: number) => x): Clock => {
   const find = (id: string) => {
     const s = timed.find((x) => x.id === id);
     if (!s) {
@@ -42,7 +43,7 @@ export const makeClock = (timed: TimedSentence[], total: number, lang: Lang): Cl
       if (i < 0) {
         throw new Error(`${id} 里没有「${said}」`);
       }
-      return spoken(s, lang, i);
+      return round(spoken(s, lang, i));
     },
     t: (p) => p[lang],
   };
