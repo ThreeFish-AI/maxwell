@@ -565,11 +565,15 @@ class Remotion:
             for p in sorted(files)
         }
 
-    def key(self) -> dict[str, str]:
-        """管全片的东西，各是什么样。哪一样变了，所有旧段都不再用。"""
+    def _common(self) -> dict[str, str]:
+        """src 里管全片的那些文件：去掉 seen 里的，它们画出来什么逐帧都算得到。"""
         seen = tuple(
             json.loads((self.video / "src" / SEEN).read_text(encoding="utf-8"))["seen"]
         )
+        return {k: v for k, v in self._sources().items() if not k.startswith(seen)}
+
+    def key(self) -> dict[str, str]:
+        """管全片的东西，各是什么样。哪一样变了，所有旧段都不再用。"""
         conf = (self.video / "remotion.config.ts").read_text(encoding="utf-8")
         jpeg = self.jpeg or next(
             iter(
@@ -578,7 +582,7 @@ class Remotion:
             "缺省",
         )
         return {
-            **{k: v for k, v in self._sources().items() if not k.startswith(seen)},
+            **self._common(),
             **self._versions(),
             "算指纹的脚本": _hash(Path(__file__).with_name("frame_prints.mjs"))[:16],
             "语言": self.lang,
@@ -592,14 +596,14 @@ class Remotion:
         }
 
     def sound_key(self) -> str:
-        """声音由配音文件和整份代码定：代码动了一个字就重混，混一遍一分钟，不值得去分辨。"""
-        voice = self.video / "public" / "audio"
+        """声音由配音、时间轴和管全片的代码定。场景和道具不算：只要声音时布景不搭，它们出不了声。"""
+        voice, pace = self.video / "public/audio", self.video / "src/timing.json"
         files = {
-            p.relative_to(voice).as_posix(): _hash(p)
-            for p in sorted(voice.rglob("*"))
+            p.relative_to(self.video).as_posix(): _hash(p)
+            for p in [*sorted(voice.rglob("*")), pace]
             if p.is_file()
         }
-        return sha(files, self._sources(), self._versions(), self.lang)
+        return sha(files, self._common(), self._versions(), self.lang)
 
     def render(self, a: int, b: int, out: Path) -> None:
         self._render(out, f"--frames={a}-{b - 1}", "--muted", "--concurrency=1")
