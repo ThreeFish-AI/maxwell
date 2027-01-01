@@ -85,7 +85,7 @@ $P/
 │   ├── narration.md        # 逐字稿（唯一维护处，勿改 narration.json）
 │   ├── narration.json      # 派生物（build_narration.py 生成）
 │   ├── approvals.json      # 用户点头的记录（`approve` 写，入库，勿手改）
-│   ├── narration.cues.toml # 配音台本（可选，story 档：块边界/块情绪/表演标点；写稿阶段同产）
+│   ├── narration.cues.toml # 配音台本（可选，story 档：块边界/块情绪/表演标点；写稿阶段同产；英文版按句配时另写 narration.en.cues.toml）
 │   ├── storyboard.md       # 分镜表（镜号↔句 id 区间↔画面↔动效）
 │   └── narration.en.md …   # 双语集才有：英文对齐译稿 + narration.en.json + 基线锁（见 §五「双语渲染」）
 ├── scripts/*.py            # 薄包装 → skill 解析器（保 CLI 契约）

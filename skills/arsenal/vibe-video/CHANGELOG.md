@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- **克隆声音可以一句话配一次，改哪句只重配哪句**：集的 `pipeline.toml` 里写 `tts.unit = "sentence"` 就开（[tts.py](scripts/tts.py) 对应 `--unit sentence`）。录音按「送去合成的字加参数」存进版本库，不看行号，插一句、挪一行都认得出来；一行的 mp3 由各句拼成，首尾空白修掉，停顿照标点和长短给。此前 story 档一块最多 3 句，改一句整块重录。台本多认一个键 `pause`（这一行念完多停几秒），`[take]` 一行有几句可以写几个数（`[0, 2]` 只换第二句）；这两样别的配法不认，写了直接报错。做法和代价见 [VOICE-CLONING §4.6](references/VOICE-CLONING.md)。自适配：不用动，没写开关的集，分块、缓存键、发出去的请求逐字节没变（[test_tts_sentence.py](tests/test_tts_sentence.py) 拿改之前的代码量过的指纹钉着）；要用的话跟 vibe-tts 一起更新，老集中途换过去是整集重录。
+- **克隆声音可以一句话配一次，改哪句只重配哪句**：集的 `pipeline.toml` 里写 `tts.unit = "sentence"` 就开（[tts.py](scripts/tts.py) 对应 `--unit sentence`）。录音按「送去合成的字加参数」存进版本库，不看行号，插一句、挪一行都认得出来；一行的 mp3 由各句拼成，首尾空白修掉，停顿照标点和长短给。此前 story 档一块最多 3 句，改一句整块重录。台本多认一个键 `pause`（这一行念完多停几秒），`[take]` 一行有几句可以写几个数（`[0, 2]` 只换第二句）；这两样别的配法不认，写了直接报错。英文版也能按句给情绪，写在自己的 `narration.en.cues.toml` 里。做法和代价见 [VOICE-CLONING §4.6](references/VOICE-CLONING.md)。自适配：不用动，没写开关的集，分块、缓存键、发出去的请求逐字节没变（[test_tts_sentence.py](tests/test_tts_sentence.py) 拿改之前的代码量过的指纹钉着）；要用的话跟 vibe-tts 一起更新，老集中途换过去是整集重录。
 - **改一句只渲一句**：`render` 认 `pipeline.toml` 的 `[render] reuse = true`，也认 `--reuse`、`--no-reuse`。没变的段用上次渲好的，变了的才渲，接起来跟从头渲的一样，断了接着渲，见 [10「改一句只渲一句」](references/10-final-render.md#改一句只渲一句)。新集的模板里开着；老集不写这一项，渲染命令一个字没变。画面代码会报指纹的系列才用得上，眼下只有 claude-code-viral；别的集开着也照旧整片渲，会说一声。渲之前还会点名要闪的帧（同一帧换个次序算就不一样，[I-164](docs/.agents/issue.md#I-164)）。段库在 `~/Library/Application Support/vibe-video/render-store`，环境变量 `VIBE_VIDEO_RENDER_STORE` 可以换地方。
 
 ## [0.1.2] - 2026-12-31

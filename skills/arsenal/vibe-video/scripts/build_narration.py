@@ -206,8 +206,8 @@ def parse_md(
 #   [take] <句id> = N —— take 验收的重掷：该句所在块种子 +N（1–999），只重录这一块；
 #       定稿值留在台本即 canonical（块模式的 §5.4 口径）。
 # 无该文件 ⇒ narration.json 不因台本而变（beatStart 为 I-015 无条件派生，见
-#       上文 beat 边界——对拍时除该键外逐字节一致）；en 构建不消费台本
-# （story 档 EN 回退逐句）。
+#       上文 beat 边界——对拍时除该键外逐字节一致）。
+# 译稿有自己的一份 narration.<lang>.cues.toml，写法一样，只有按句配（tts.unit）才用得上。
 #: 「只许改标点」的比较口径，按标点**串**整体判定（逐字符判定会被 `3……5` 绕过）：
 #: 不夹在两数字之间 ⇒ 剥掉；夹在两数字之间且恰为单个半角 `.,:` ⇒ 数值/时刻的一部分
 #: （3.5%、1,200、10:30），原样保留；夹在两数字之间的其余标点 ⇒ 归一为分隔符（「2020，2026」
@@ -231,13 +231,16 @@ def _strip_punct(s: str) -> str:
 
 
 def apply_cues(
-    root: Path, items: list[dict], warnings: list[str] | None = None
+    root: Path,
+    items: list[dict],
+    warnings: list[str] | None = None,
+    lang: str = langs.PRIMARY,
 ) -> tuple[int, int, list[str]]:
     """读 cues.toml 并落进 items → (块数, say 句数, 错误列表)。无文件 → (0,0,[])。
 
     say 与正文**逐字相同**的 no-op 表演标点（合法但零效果）不进错误列表，追加进
     可选 out-param `warnings`（不传则丢弃——只影响提醒不影响校验与返回契约）。"""
-    cues_path = root / "script" / "narration.cues.toml"
+    cues_path = langs.cues(root, lang)
     if not cues_path.is_file():
         return 0, 0, []
     warn_out: list[str] = [] if warnings is None else warnings
@@ -572,19 +575,17 @@ def main() -> None:
             f"发音标注校验失败（{len(mark_errors)} 处）—— 语法见 $T/scripts/pron_marks.py"
         )
 
-    # 配音台本（story 档，主稿专属）：块起点/块情绪/表演标点落进 items；无文件零波及
-    n_block = n_say = 0
-    if lang == langs.PRIMARY:
-        cue_noops: list[str] = []
-        n_block, n_say, cue_errors = apply_cues(root, items, warnings=cue_noops)
-        for e in cue_errors:
-            print(f"FAIL  {e}", file=sys.stderr)
-        if cue_errors:
-            sys.exit(
-                f"配音台本校验失败（{len(cue_errors)} 处）—— 语法见 $T/references/VOICE-CLONING.md §4.5"
-            )
-        for w in cue_noops:
-            print(f"WARN  {w}", file=sys.stderr)
+    # 配音台本（story 档，各语言各一份）：块起点/块情绪/表演标点落进 items；无文件零波及
+    cue_noops: list[str] = []
+    n_block, n_say, cue_errors = apply_cues(root, items, warnings=cue_noops, lang=lang)
+    for e in cue_errors:
+        print(f"FAIL  {e}", file=sys.stderr)
+    if cue_errors:
+        sys.exit(
+            f"配音台本校验失败（{len(cue_errors)} 处）—— 语法见 $T/references/VOICE-CLONING.md §4.5"
+        )
+    for w in cue_noops:
+        print(f"WARN  {w}", file=sys.stderr)
 
     # 译稿构建以主稿为基准：对齐门 + 基线锁 + chapters 的 zh 标题底稿
     zh_titles = scene_titles

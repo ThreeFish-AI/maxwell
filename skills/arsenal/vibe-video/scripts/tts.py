@@ -1626,11 +1626,13 @@ async def main() -> None:
         odd = [
             i["id"]
             for i in items
-            if "pause" in i.get("cue", {}) or isinstance(i.get("take"), list)
+            if "pause" in i.get("cue", {})
+            or isinstance(i.get("take"), list)
+            or (tts_lang != "ZH" and ("cue" in i or "take" in i))  # 译稿不按块配
         ]
         if odd and not by_sentence:
             parser.error(
-                f"台本里 pause 和一行几个数的 [take] 只有按句配才认（{odd[0]}）：见 {MANUAL} §4.6"
+                f"台本里 pause 和一行几个数的 [take]、英文的整份台本，只有按句配才认（{odd[0]}）：见 {MANUAL} §4.6"
             )
         blocks: list[list[dict]] = plan_blocks(items, block_cfg) if block_cfg else []
         # 台本护栏提前到 --plan：长跑前发现 Σvec×alpha 超界、同块多条 [take]

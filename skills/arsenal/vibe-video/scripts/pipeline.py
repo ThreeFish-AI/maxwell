@@ -329,10 +329,8 @@ def stale_inputs(target: Path, *deps: Path) -> list[str]:
 
 
 def narration_inputs(root: Path, lang: str) -> list[Path]:
-    """→ narration.<lang>.json 的派生输入（唯一定义处）：本语言的 narration.<lang>.md；
-    主稿另含配音台本 cues.toml（build_narration.apply_cues 只在主稿消费，译稿构建不读）。"""
-    cues = [root / "script" / "narration.cues.toml"] if lang == langs.PRIMARY else []
-    return [langs.narration_md(root, lang), *cues]
+    """→ narration.<lang>.json 的派生输入（唯一定义处）：本语言的稿子和本语言的配音台本。"""
+    return [langs.narration_md(root, lang), langs.cues(root, lang)]
 
 
 def _status_lang(root: Path, lang: str, multi: bool, engine: str) -> None:
