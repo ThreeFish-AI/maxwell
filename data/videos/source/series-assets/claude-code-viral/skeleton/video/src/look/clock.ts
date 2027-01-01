@@ -1,4 +1,4 @@
-/** 时间一律从句子编号取，场景里不写死帧号；全片用同一条时间轴，帧号从片头算起。 */
+/** 时间一律从句子编号取，场景里不写死帧号。布景拿到的时钟从这一镜的头一帧算起，镜头表拿到的从片头算起。 */
 import {VOICE} from '../design/voice';
 import type {Lang} from '../i18n';
 import {FPS} from '../timing';

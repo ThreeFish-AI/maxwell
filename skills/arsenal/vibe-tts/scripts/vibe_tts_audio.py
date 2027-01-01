@@ -84,3 +84,43 @@ def concat_mp3(chunks: list[bytes], gap_sec: float, dst: Path) -> None:
     buf = io.BytesIO()
     sf.write(buf, merged, sr, format="MP3")
     write_atomic(buf.getvalue(), dst)
+
+
+def join_spoken(clips: list[bytes], pauses: list[float]) -> bytes:
+    """一句一条的录音 → 拼成一行的 MP3。每条先修掉首尾空白，念完再接上自己那段停顿（秒）。
+
+    修到开口前 30 ms、收声后 60 ms，声母和尾音不会被切掉；两头各 5 ms 淡入淡出，接缝没有咔哒声。
+    送来的已经是 MP3，这里用最高一档再编一次，听不出第二遍的损失。同样的输入，出来的字节也一样。
+    """
+    import io
+
+    import numpy as np
+    import soundfile as sf
+    from vibe_tts_blocks import frame_db, silence_runs
+
+    if not clips or len(clips) != len(pauses):
+        raise ValueError(f"join_spoken：{len(clips)} 条录音，{len(pauses)} 段停顿")
+    parts: list = []
+    rate = 0
+    for k, (raw, pause) in enumerate(zip(clips, pauses)):
+        pcm, sr = sf.read(io.BytesIO(raw), dtype="float32", always_2d=True)
+        if k and sr != rate:
+            raise ValueError(f"第 {k + 1} 句采样率 {sr}，前面是 {rate}，不重采样硬拼")
+        rate, pcm = sr, pcm.mean(axis=1)
+        _, on, off = silence_runs(frame_db(pcm, sr), sr)
+        pcm = pcm[max(0, int((on - 0.03) * sr)) : int((off + 0.06) * sr)].copy()
+        fade = min(int(sr * 0.005), len(pcm) // 2)
+        ramp = np.linspace(0, 1, fade, dtype=np.float32)
+        pcm[:fade] *= ramp
+        pcm[len(pcm) - fade :] *= ramp[::-1]
+        parts += [pcm, np.zeros(round(pause * sr), np.float32)]
+    buf = io.BytesIO()
+    sf.write(
+        buf,
+        np.concatenate(parts),
+        rate,
+        format="MP3",
+        bitrate_mode="VARIABLE",
+        compression_level=0.0,
+    )
+    return buf.getvalue()

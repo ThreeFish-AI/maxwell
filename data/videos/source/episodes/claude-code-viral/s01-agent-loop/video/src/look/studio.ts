@@ -39,14 +39,19 @@ const makeRig = (n: number, key = new THREE.Vector3(-0.46, 1.15, 0.96), soft = 0
   return rig.map((l) => ({dir: l.dir, w: l.w / sum}));
 };
 
+/** 第 i 盏灯在快门开着的那一段里拍哪一刻，-0.5 到 0.5。按 √2 的小数部分排：主光那几十盏、天光那几十盏各自都铺得匀，快的东西才不会拖出一道道重影。 */
+export const beat = (i: number) => ((i * Math.SQRT2 + 0.5) % 1) - 0.5;
+
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
 const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const vert = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
+/** 攒几盏灯的画面再往总和里叠。总和是 32 位浮点的整屏，显卡每换一次画布就把它读一遍、存一遍，一盏叠一次，一帧要搬 128 个来回；攒 8 盏连着叠，只搬 16 个。次序没变，一个像素都不差。 */
+const STACK = 8;
 
 export type Take = {scene: THREE.Scene; reach: number; focus: P3; pose: (t: number) => Cam};
 export class Studio {
   private renderer: THREE.WebGLRenderer;
-  private one: THREE.WebGLRenderTarget;
+  private ones: THREE.WebGLRenderTarget[];
   private sum: THREE.WebGLRenderTarget;
   private sun = new THREE.DirectionalLight('#ffffff', 1);
   /** 地面反上来的光：只照朝旁边和朝下的面，地面自己不受影响。 */
@@ -68,9 +73,9 @@ export class Studio {
     const gl = this.renderer.getContext();
     gl.getExtension('EXT_color_buffer_float');
     const blend = gl.getExtension('EXT_float_blend');
-    this.one = new THREE.WebGLRenderTarget(w, h, {type: THREE.HalfFloatType});
+    this.ones = Array.from({length: Math.min(STACK, lamps)}, () => new THREE.WebGLRenderTarget(w, h, {type: THREE.HalfFloatType}));
     this.sum = new THREE.WebGLRenderTarget(w, h, {type: blend ? THREE.FloatType : THREE.HalfFloatType, depthBuffer: false});
-    this.add = new THREE.ShaderMaterial({uniforms: {t: {value: this.one.texture}, k: {value: 1}}, vertexShader: vert, fragmentShader: 'uniform sampler2D t;uniform float k;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb*k,1.);}', depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true});
+    this.add = new THREE.ShaderMaterial({uniforms: {t: {value: this.ones[0].texture}, k: {value: 1}}, vertexShader: vert, fragmentShader: 'uniform sampler2D t;uniform float k;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb*k,1.);}', depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true});
     this.show = new THREE.ShaderMaterial({uniforms: {t: {value: this.sum.texture}}, vertexShader: vert, fragmentShader: `uniform sampler2D t;varying vec2 u;
       vec3 o(vec3 c){return mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));}
       void main(){vec3 c=texture2D(t,u).rgb;vec3 s=.9+.1*(1.-exp(-(c-.9)/.1));c=mix(c,s,step(.9,c));gl_FragColor=vec4(o(c),1.);}`, depthTest: false, depthWrite: false});
@@ -98,8 +103,7 @@ export class Studio {
     sun.target.position.set(...focus);
     this.add.uniforms.k.value = 1 / n;
     for (let i = 0; i < n; i++) {
-      // 快门时刻按 √2 的小数部分排：主光那几十盏、天光那几十盏各自都铺得匀，快的东西才不会拖出一道道重影
-      const c = pose(t + (((i * Math.SQRT2 + 0.5) % 1) - 0.5) * shutter);
+      const c = pose(t + beat(i) * shutter);
       const v = solve(c);
       const q = (i * 37 + 13) % n;
       const rad = c.ap * Math.sqrt((q + 0.5) / n);
@@ -114,12 +118,20 @@ export class Studio {
       sun.intensity = Math.PI * rig[i].w * n;
       // 每盏灯影子的柔度都不一样，叠起来才没有台阶
       sun.shadow.radius = look.shoot.blur * (0.3 + 1.4 * ((i * 0.6180339887) % 1));
-      r.setRenderTarget(this.one);
-      r.clear();
+      const at = i % STACK;
+      r.setRenderTarget(this.ones[at]);
+      // 让 three 画完影子图再清这张。自己先清的话，中间隔着影子图，清好的整屏要白存一遍、白读一遍
+      r.autoClear = true;
       r.render(scene, lens);
-      quad.material = this.add;
-      r.setRenderTarget(this.sum);
-      r.render(quad, flat);
+      r.autoClear = false;
+      if (at === STACK - 1 || i === n - 1) {
+        quad.material = this.add;
+        r.setRenderTarget(this.sum);
+        for (const one of this.ones.slice(0, at + 1)) {
+          this.add.uniforms.t.value = one.texture;
+          r.render(quad, flat);
+        }
+      }
     }
     quad.material = this.show;
     r.setRenderTarget(null);

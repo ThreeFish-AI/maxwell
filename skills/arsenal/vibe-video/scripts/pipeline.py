@@ -329,10 +329,8 @@ def stale_inputs(target: Path, *deps: Path) -> list[str]:
 
 
 def narration_inputs(root: Path, lang: str) -> list[Path]:
-    """→ narration.<lang>.json 的派生输入（唯一定义处）：本语言的 narration.<lang>.md；
-    主稿另含配音台本 cues.toml（build_narration.apply_cues 只在主稿消费，译稿构建不读）。"""
-    cues = [root / "script" / "narration.cues.toml"] if lang == langs.PRIMARY else []
-    return [langs.narration_md(root, lang), *cues]
+    """→ narration.<lang>.json 的派生输入（唯一定义处）：本语言的稿子和本语言的配音台本。"""
+    return [langs.narration_md(root, lang), langs.cues(root, lang)]
 
 
 def _status_lang(root: Path, lang: str, multi: bool, engine: str) -> None:
@@ -831,6 +829,7 @@ def cmd_tts(
                     )
                 return rc
         tts, engine = tts_view(cfg, lang), tts_engine(cfg, lang)
+        unit = tts.get("unit") if engine == "indextts" else None
         cmd = [
             "uv",
             "run",
@@ -841,6 +840,8 @@ def cmd_tts(
             *(["--with", "edge-tts"] if engine == "edge" else []),
             "--with",
             "mutagen",
+            # 按句配要在本机拼声音；别的配法只收服务端编好的 mp3，用不着
+            *(["--with", "numpy", "--with", "soundfile"] if unit else []),
             str(root / "scripts" / "tts.py"),  # 工程内薄包装（注入 --project）
             "--engine",
             engine,
@@ -857,6 +858,8 @@ def cmd_tts(
             # 故直取而不编造兜底档名——凭空的 "sunny-steady" 会盖住配置缺失。
             # --style CLI 覆写对两语言同传（现状语义）。
             cmd += ["--style", style or tts["style"]]
+            if unit:
+                cmd += ["--unit", unit]
             if tts.get("duration_factor") is not None:
                 # 本集语速校准（I-044）：键缺省不加 token ⇒ 命令字节与通道落地前
                 # 一致 ⇒ 摘要不变，存量集零重合成；显式值进缓存摘要（改值＝整集重配）。

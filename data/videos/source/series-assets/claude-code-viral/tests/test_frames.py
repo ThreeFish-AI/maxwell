@@ -138,6 +138,13 @@ class Judge(unittest.TestCase):
         cut["cuts"] = [9]
         self.assertEqual(self.judge([cut], big, thumbs), [])
 
+    def test_same_frame_twice(self) -> None:
+        """指针的影子只在它自己走的那几帧里开关，别的帧就看上一帧渲的是谁：三个页面轮着渲，每三帧闪一下。"""
+        rows, big, thumbs = film((60, draw()))
+        rows[2]["unsure"] = ["你"]
+        bad = frames.judge(LOOK, rows, big.__getitem__, thumbs)
+        self.assertEqual(bad, [(30, "「你」同一帧渲两次不一样，有个状态只在别的帧里写过")], "没过：同一帧渲两次不一样，没有报")
+
     def test_bounce_is_not_a_flash(self) -> None:
         """落下来弹一下，几帧以后回到原处，不是闪；正动着的时候真闪一帧，或者刚切完就闪，照样要红。"""
 
