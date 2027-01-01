@@ -481,8 +481,8 @@ def _lab(sources, logs=None, files=None):
     return d
 
 
-def _run(lab, *extra, timeout=30):
-    p = subprocess.run([sys.executable, '-B', __file__, '--sources', str(lab / 'sources'), '--logs', str(lab / 'logs'),
+def _run(lab, *extra, timeout=30, logs=True):
+    p = subprocess.run([sys.executable, '-B', __file__, '--sources', str(lab / 'sources'), *(('--logs', str(lab / 'logs')) if logs else ()),
                         *map(str, extra)], capture_output=True, text=True, timeout=timeout)
     return p.returncode, p.stdout + p.stderr
 
@@ -511,7 +511,7 @@ def 清单1_引一行贴上下各两行():
     assert got == ['6398', '6399', '6400', '6401', '6402'], got
     assert 'S0 L6400: 第6400行的内容' in b and 'S0 L6402: 第6402行的内容' in b, b
     m = re.search(r'(?m)^  S0 L6401: (.*)$', b)
-    assert m and len(m.group(1)) == LINE_CAP + 1 and m.group(1).endswith('…'), '超长行没有截到 420 字'
+    assert m and m.group(1).endswith('…（后面还有 %d 字）' % (len('很长的一行' * 200) - LINE_CAP)) and len(m.group(1)) < 480, '超长行没有截到 420 字、没写明后面还有几字'
     assert len(re.search(r'(?m)^  S0 L(\d+): ', b).group(0)) < 20
     got = re.findall(r'(?m)^  S0 L(\d+): ', _block(out, 'K2'))
     assert got == ['97', '98', '100', '101', '102'], got
@@ -627,6 +627,98 @@ def 覆盖行_贴稿子落点和这些节引过的原文():
     assert 'U3 要点：每分钟 180 次' in b and '  同步、流式两种调法。' in b and f'  {NO_ANCHOR}' in b, b
 
 
+def 评审1_日志引第几行就贴第几行():
+    """评审第 1 轮第 1 条：出处写「logs/x.txt 第 N 行」，贴的是第 N 行和上下各 2 行；引最后一行不崩。"""
+    lab = _lab({'S0': '一\n'}, {'x.txt': 'AAA\nBBB\nCCC\nDDD\nEEE\n'},
+               {'pending.md': _pending('实测：logs/x.txt 第 1 行', '实测：logs/x.txt 第 5 行', '实测：logs/x.txt 第 4 行', '实测：logs/x.txt 第 9 行')})
+    code, out = _run(lab, '--pending', lab / 'pending.md')
+    assert code == 1, out
+    b = _block(out, 'K1')
+    assert all(x in b for x in ('AAA', 'BBB', 'CCC')) and 'DDD' not in b, b
+    b = _block(out, 'K2')
+    assert all(x in b for x in ('CCC', 'DDD', 'EEE')) and 'Traceback' not in out, b
+    b = _block(out, 'K3')
+    assert all(x in b for x in ('BBB', 'CCC', 'DDD', 'EEE')), b
+    assert 'K4：日志 x.txt 里找不到 第 9 行' in out, out
+
+
+def 评审2_快照没写行号算对不上():
+    """评审第 1 轮第 2 条：出处写了快照却没写行号（S0 §2、S0 ¶3+¶12），算「对不上」、退出 1；写了行号的才贴，顿号隔开的行号也都贴。"""
+    lines = '\n'.join(f'原文{i}' for i in range(1, 31))
+    lab = _lab({'S0': lines, 'S7': lines}, files={'pending.md': _pending('S0 ¶3+¶12 · [1]', 'S0 §2 · [1]', 'S7 §3 · [8]', 'S0 L10、12', 'S0 L3+L12')})
+    code, out = _run(lab, '--pending', lab / 'pending.md')
+    tail = out[out.index('## 对不上'):]
+    assert code == 1 and '对不上 3 处' in out and all(f'{k}：' in tail for k in ('K1', 'K2', 'K3')), tail
+    b = _block(out, 'K4')
+    assert 'S0 L10: 原文10' in b and 'S0 L12: 原文12' in b and 'S0 L11: 原文11' in b, b
+    b = _block(out, 'K5')
+    assert 'S0 L3: 原文3' in b and 'S0 L12: 原文12' in b and 'K4' not in tail and 'K5' not in tail, b
+
+
+def 评审3_日志不在就报():
+    """评审第 1 轮第 3 条：出处引了日志却没写哪一条，日志文件不在或没给 --logs 时，剪单子和 --check 都报、退出 1；文件在就整份贴上。"""
+    lab = _lab({'S0': '一\n'}, {'x.txt': '甲 3 处\n乙 5 处\n'},
+               {'pending.md': _pending('实测：logs/nope.txt', '实测：logs/x.txt'),
+                'changed.md': '| K# | 改后句子 | 出处定位 |\n| :--- | :--- | :--- |\n| K1 | 有 999 个。 | 实测：logs/nope.txt |\n'
+                              '| K2 | 有 3 处。 | 实测：logs/x.txt |\n| K3 | 有 7 处。 | 实测：logs/x.txt |\n'})
+    code, out = _run(lab, '--pending', lab / 'pending.md')
+    assert code == 1 and 'K1：日志 nope.txt 不存在' in out, out
+    assert '甲 3 处' in _block(out, 'K2') and '乙 5 处' in _block(out, 'K2'), out
+    code, out = _run(lab, '--check', lab / 'changed.md')
+    assert code == 1 and 'ANCHOR MISS: K1 日志 nope.txt 不存在' in out and 'K2' not in out and 'NUMBER MISS: K3 句子里的 7' in out, out
+    code, out = _run(lab, '--check', lab / 'changed.md', logs=False)
+    assert code == 1 and 'ANCHOR MISS: K2 日志 x.txt 不存在' in out, out
+
+
+def 评审4_机械核对只认引的那几行():
+    """评审第 1 轮第 4 条：--check 只拿引的那几行核数字，上下各 2 行不算；数字抄到隔壁行照样报没对上。"""
+    lab = _lab({'S0': 'Model A | 86.4\nModel B | 88.1\nModel C | 90.0\n'}, {'x.txt': 'A 10\nB 20\nC 30\n'},
+               {'pending.md': _pending('S0 L2'),
+                'changed.md': '| K# | 改后句子 | 出处定位 |\n| :--- | :--- | :--- |\n| K1 | 模型 B 得 86.4 分。 | S0 L2 |\n'
+                              '| K2 | 模型 B 得 88.1 分。 | S0 L2 |\n| K3 | 第一行记的是 20。 | 实测：logs/x.txt 第 1 行 |\n'})
+    code, out = _run(lab, '--check', lab / 'changed.md')
+    assert code == 1 and 'NUMBER MISS: K1 句子里的 86.4' in out and 'K2' not in out and 'NUMBER MISS: K3 句子里的 20' in out, out
+    code, out = _run(lab, '--pending', lab / 'pending.md')
+    assert code == 0 and 'S0 L1: Model A | 86.4' in out, out  # 单子里上下文照贴，给核对员看
+
+
+def 评审5_英文句尾的数字认得出():
+    """评审第 1 轮第 5 条：英文原文句尾的「154.」就是 154，对的句子不报没对上。"""
+    lab = _lab({'S0': 'x\nThe study covered a total of 154.\n'},
+               files={'changed.md': '| K# | 改后句子 | 出处定位 |\n| K1 | 共 154 项。 | S0 L2 |\n| K2 | 共 155 项。 | S0 L2 |\n'})
+    code, out = _run(lab, '--check', lab / 'changed.md')
+    assert code == 1 and 'NUMBER MISS: K2 句子里的 155' in out and 'K1' not in out, out
+
+
+def 评审6_超长行机械核对看整行():
+    """评审第 1 轮第 6 条：引的那一行超过 420 字，--check 拿整行核数字；单子里断开的地方写明后面还有几字。"""
+    long = '字' * 470 + '最终误差 77 percent'
+    lab = _lab({'S0': '一\n' + long + '\n三\n'}, files={'pending.md': _pending('S0 L2'), 'changed.md': '| K# | 改后句子 | 出处定位 |\n| K1 | 最终误差 77。 | S0 L2 |\n'})
+    code, out = _run(lab, '--check', lab / 'changed.md')
+    assert code == 0 and 'K1' not in out, out
+    code, out = _run(lab, '--pending', lab / 'pending.md')
+    m = re.search(r'(?m)^  S0 L2: (.*)$', out)
+    assert code == 0 and m and m.group(1).endswith('…（后面还有 %d 字）' % (len(long) - LINE_CAP)) and '最终误差' not in m.group(1), out
+
+
+def 评审7_去向没有节号的覆盖单元不悄悄丢():
+    """评审第 1 轮第 7 条：覆盖表的去向没有 § 号（文首、注），这个单元列进「对不上」、退出 1，不悄悄丢掉。"""
+    cov = '## 覆盖表\n| U# | 单元 | 一句话要点 | 去向 |\n| :--- | :--- | :--- | :--- |\n| U1 | 文首 | 一句话定位 | 文首 |\n| U2 | 注 | 说明 | 正文 注 |\n| U3 | 概述 | 音色分三种 | 正文 §1 |\n'
+    draft = '# 标题\n\n一句话定位在这里。\n\n## 1. 概述\n音色分三种。\n'
+    lab = _lab({'S0': '一\n'}, files={'sources.md': cov, 'draft.md': draft, 'pending.md': _pending('S0 L1')})
+    code, out = _run(lab, '--pending', lab / 'pending.md', '--coverage', lab / 'sources.md', '--draft', lab / 'draft.md')
+    tail = out[out.index('## 对不上'):]
+    assert code == 1 and 'U1：去向「文首」' in tail and 'U2：去向「正文 注」' in tail and '对不上 2 处' in out, tail
+    assert 'U3 要点：音色分三种' in out[:out.index('## 对不上')] and 'U1' not in out[:out.index('## 对不上')], out
+
+
+def 评审8_文档里的命令不写死仓库路径():
+    """评审第 1 轮第 8 条：§9 第 2、4 步的命令不写死 skills/arsenal/…，写成本技能目录下的相对路径。"""
+    ref = (HERE.parents[1] / 'references' / 'source-reading.md').read_text(encoding='utf-8')
+    assert 'skills/arsenal/guided-learn/evals/scripts/source_packet.py' not in ref, 'source-reading.md 里的命令还写死 skills/arsenal/…'
+    assert 'python3 -B evals/scripts/source_packet.py --pending' in ref and 'python3 -B evals/scripts/source_packet.py --check' in ref
+
+
 def 口径同步_单子的回执表头跟_source_reading_一致():
     """回执表头只在 source-reading §9「Checker 口径」定义，单子上印的那一行要跟它一样；§9 要写着本脚本的名字。"""
     ref = (HERE.parents[1] / 'references' / 'source-reading.md').read_text(encoding='utf-8')
@@ -647,6 +739,8 @@ def selftest():
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     tests = [清单1_引一行贴上下各两行, 清单2_引日志条目贴标题行和缩进正文, 清单3_推断没有行号, 清单4_对不上就列出来并退一,
              清单5_引了三处都贴上, 清单6_154行都在单子里, 改后表_数字要在所引原文里, 覆盖行_贴稿子落点和这些节引过的原文,
+             评审1_日志引第几行就贴第几行, 评审2_快照没写行号算对不上, 评审3_日志不在就报, 评审4_机械核对只认引的那几行,
+             评审5_英文句尾的数字认得出, 评审6_超长行机械核对看整行, 评审7_去向没有节号的覆盖单元不悄悄丢, 评审8_文档里的命令不写死仓库路径,
              口径同步_单子的回执表头跟_source_reading_一致, 口径同步_自检清单登记了本脚本]
     ok, t0 = True, time.time()
     for t in tests:
