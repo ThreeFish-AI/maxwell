@@ -1,6 +1,6 @@
 # ④⑤ 校验记录（v4 稿）
 
-> **这里评的是 v4（57 句），不是现在这版口播。** 现在的 v5（44 句）整篇重写过，写稿的人逐句打开原文核了出处，列在 [planning.md](../planning.md) 第 7 节；真实性、易懂性、译文和成文都没有另找没参与写稿的人评。下面和五张表里的句号、句数、镜号都指 v4，那版稿子用 `git show 4f02b29b:data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/narration.md` 看。
+> **这里评的是 v4（57 句），不是现在这版口播。** 现在的 v5（44 句）整篇重写过，出处核了两遍：写稿的人自己一遍，没参与写稿的人把中英 88 句又核一遍，点出 7 处、改了 3 句，列在 [planning.md](../planning.md) 第 7 节；易懂性和成文没有另找人评，英文也没找母语的人听过。下面和五张表里的句号、句数、镜号都指 v4，那版稿子用 `git show 4f02b29b:data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/narration.md` 看。
 
 > 对象是 v4 的中文主稿和英文译稿。v1 是初稿，v2 过了双重校验，v3 是成文优化后的定稿；主人看过 v3 的文案之后定了两处（钩子换 H2、片尾加署源句），是 v4。v4 的改动句回过 ④ 复核，成文评到第 6 轮 REWRITE 归零。判定口径是 vibe-video 的 `references/04-verification.md` 和 `references/05-prose-refinement.md`。每份表都由没参与写稿的独立子代理出，换一轮换一个。
 

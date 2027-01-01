@@ -1,22 +1,22 @@
 # 《AI 会写代码，为什么还要你替它按回车？》科普视频工程
 
-> 交付状态：**v3 草渲等主人看**（2027-01-01）；片库里现在放的是 v2。v3 的口播照主人点头的 v5 稿重写、重配，画面照[系列共用的画风](../../../series-assets/claude-code-viral/README.md)整套重做。中文 7133 帧 3 分 58 秒，英文 6397 帧 3 分 33 秒；稿子、配音、字幕和总帧数对不对得上，由 [test_s01.py](../../../series-assets/claude-code-viral/tests/test_s01.py) 盯着。草渲跟终渲同一套画质，主人点头后直接当终片交付。v2 成片在 `~/Documents/video/claude-code-viral/`（中文 md5 `de2c975bf54fec59c2d0bfe7006c70f9`，英文 md5 `4037edc6b3831f9f16d0e7c1ec9c7b79`）。集标题沿用策划案里暂定的 T1，不补封面，候选表在[策划案](./script/planning.md)第 2 节。发布顺序登记在工作区根的 [series.json](../../../series.json)。
+> 交付状态：**v3 草渲等主人看**（2027-01-01）；片库里现在放的是 v2。v3 的口播照主人点头的 v5 稿重写、重配（核稿后改的三句也点过头），画面照[系列共用的画风](../../../series-assets/claude-code-viral/README.md)整套重做。中文 7234 帧 4 分 01 秒，英文 6518 帧 3 分 37 秒；稿子、配音、字幕和总帧数对不对得上，由 [test_s01.py](../../../series-assets/claude-code-viral/tests/test_s01.py) 盯着。草渲跟终渲同一套画质，主人点头后直接当终片交付。v2 成片在 `~/Documents/video/claude-code-viral/`（中文 md5 `de2c975bf54fec59c2d0bfe7006c70f9`，英文 md5 `4037edc6b3831f9f16d0e7c1ec9c7b79`）。集标题沿用策划案里暂定的 T1，不补封面，候选表在[策划案](./script/planning.md)第 2 节。发布顺序登记在工作区根的 [series.json](../../../series.json)。
 
 ## 这一集讲什么
 
-一句话：模型还是那个 Claude，能自己把活干完，是因为外面多了一整套 Harness；最里面是一个三十多行的循环，你从替它按回车的人，变成点头和喊停的人。信源是开源课程 Learn Claude Code 的第 1 章 Agent Loop（MIT），Harness 的定义照官方词汇表。[中文主稿](./script/narration.md) 44 句 1078 字，[英文译稿](./script/narration.en.md) 44 句 627 词，按句 id 对齐，配音是 edge 预置音色。来源的名在口播里只出现一次，是片尾署源句 p4-08，配一张署源卡；每句话的出处在[策划案](./script/planning.md)第 7 节，原始信源登记在[信源台账](./research/sources.toml)。
+一句话：模型还是那个 Claude，能自己把活干完，是因为外面多了一整套 Harness；最里面是一个三十多行的循环，你从替它按回车的人，变成点头和喊停的人。信源是开源课程 Learn Claude Code 的第 1 章 Agent Loop（MIT），Harness 的定义照官方词汇表。[中文主稿](./script/narration.md) 44 句 1108 字，[英文译稿](./script/narration.en.md) 44 句 640 词，按句 id 对齐，配音是 edge 预置音色。来源的名在口播里只出现一次，是片尾署源句 p4-08，配一张署源卡；每句话的出处在[策划案](./script/planning.md)第 7 节，原始信源登记在[信源台账](./research/sources.toml)。
 
 ## 目录结构
 
 | 路径 | 说明 |
 |---|---|
 | [research/gl-notes.md](./research/gl-notes.md) | Stage ① 的 C 型冻结件，v4 稿照它写的；v5 稿改照课程新提交和官方文档，不再引它 |
-| [research/sources.toml](./research/sources.toml) | 原始信源台账，16 条，`source_ledger.py verify` 核指纹 |
+| [research/sources.toml](./research/sources.toml) | 原始信源台账，18 条，`source_ledger.py verify` 核指纹 |
 | [research/source-archive/](./research/source-archive/README.md) | 课程三个钉点的文件和 LICENSE 的字节副本 |
 | [script/planning.md](./script/planning.md) | Stage ② 策划案，七节，含钩子和标题候选、分幕表、逐句的事实核对 |
 | [script/narration.md](./script/narration.md) | Stage ③ 逐字稿，**★单一事实源** |
 | [script/narration.en.md](./script/narration.en.md) | 英文译稿，句 id 一对一对齐 |
-| [script/review/](./script/review/README.md) | v4 稿（57 句）的核验表、六轮评审记录和改动表；v5 没有另找人评，出处核对在策划案第 7 节 |
+| [script/review/](./script/review/README.md) | v4 稿（57 句）的核验表、六轮评审记录和改动表；v5 谁核的、改了哪三句，写在策划案第 7 节 |
 | [script/storyboard.md](./script/storyboard.md) | Stage ⑥ 分镜表，14 镜；画面以这张表为准，逐字稿里「> 画面」那几段是写稿时的想法 |
 | [script/voice-onsets.py](./script/voice-onsets.py) | 量配音落点，生成 [voice.ts](./video/src/design/voice.ts) |
 | [script/approvals.json](./script/approvals.json) | 主人点头的记录，`approve script`、`approve draft` 写入；英文版在 `approvals.en.json` |
@@ -60,8 +60,9 @@ uv run --no-project $T/scripts/pipeline.py --project $P render --lang en &&
 # ⑤ 主人看过草渲以后记点头，中英各记一次。--said 写主人原话，照抄下面这个占位符会被拒收
 uv run --no-project $T/scripts/pipeline.py --project $P approve draft --lang zh --said '<用户原话>'
 
-# ⑥ 终渲、字幕、交付（连跑，前一条失败后面就不跑；英文版把 --lang 换成 en）
-uv run --no-project $T/scripts/pipeline.py --project $P render --final --lang zh &&
+# ⑥ 终片、字幕、交付（连跑，前一条失败后面就不跑；英文版把 --lang 换成 en，文件名是 draft.en.mp4、final.en.mp4）
+#    草渲用的就是终渲的尺寸和画质（pipeline.toml 的 [render]），点过头直接拷成终片，不再渲一遍
+cp $P/out/draft.mp4 $P/out/final.mp4 &&
   uv run --no-project $T/scripts/pipeline.py --project $P captions --lang zh &&
   uv run --no-project $T/scripts/pipeline.py --project $P deliver --lang zh
 ```
