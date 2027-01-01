@@ -684,7 +684,11 @@ async def synth_line_by_sentence(
     if here and meta.is_file() and meta.read_text() == whole:
         pass
     elif not force and store_restore(sid, whole, out_dir, store, slug):
-        pass
+        print(
+            f"WARN 版本库回收带回 1.0× raw take（{sid}）：timing.json narrationTempo≠1"
+            " 时渲染前须重跑 tempo_audio.py",
+            file=sys.stderr,
+        )
     else:
         clips = []
         async with sem:  # 锁里才查库：同一句话在两行里都有，第二行直接用第一行配好的
