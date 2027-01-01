@@ -338,7 +338,7 @@
 | I-338 | 给集套画风，第一次 `sync` 会把集里自己写的 `Main.tsx` 一声不吭盖掉：只比锁单里记过的文件，第一次还没有锁单。改成凡是会被盖的都比一遍，不一样就点名、不盖，加 `--force` 才盖 | ✅ 已完成 | 2027-01-01 | [详情](#I-338) |
 | I-339 | 查颜色的规则只认写过的那几种写法，`multiplyScalar`、`o['color']`、`rgb(${r}, …)` 都漏，`#133` 这样的课号反倒被当成颜色。先把写法归成一种再判，改完拿全仓的代码和真成片新旧各跑一遍，只看差在哪 | ✅ 已完成 | 2027-01-01 | [详情](#I-339) |
 | I-344 | 检查还红着就去问主人合不合，话里写的是「检查全绿」：重等的那次跑完了，结果没看清就发了。改成脚本等、脚本拦 | ✅ 已完成 | 2027-01-01 | [详情](#I-344) |
-| I-345 | 改了 source-reading 的「Checker 口径」，`checker_injection.py --self-test` 立刻红两项：它把旧口径里的「逐字摘录」「不涉」当成必须在的记号。评测的前提是逐句回 11 列，口径改成只报有问题的行以后要重新设计，这次先记下、没动评测 | 🔄 进行中 | — | [详情](#I-345) |
+| I-345 | 改了 source-reading 的「Checker 口径」，`checker_injection.py --self-test` 立刻红两项：它把旧口径里的「逐字摘录」「不涉」当成必须在的记号。评测改成按口径记号分流，旧口径照旧、剪单子口径只报有问题的行，自测从 25 项加到 36 项全过 | ✅ 已完成 | 2027-01-01 | [详情](#I-345) |
 
 ---
 
@@ -6879,8 +6879,9 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
 
 ## I-345：改了 source-reading 的「Checker 口径」，`checker_injection.py --self-test` 立刻红两项：它把旧口径里的「逐字摘录」「不涉」当成必须在的记号（2027-01-01）
 
-- **问题描述**：源稿对账改成剪单子、只报有问题的行（RSI-20270101-01），「Checker 口径」整段重写。改完跑 `skills/arsenal/guided-learn/evals/scripts/checker_injection.py --self-test`，25 项里红 2 项、退出 1：「仓库协议抽 Checker 口径小节、到覆盖对账四级小节前截断」和「提示只做 K 行判定、不做覆盖对账、不出 L 行，枚举跟协议走」。
-- **表因 / 根因**：这个评测从仓库现行的 source-reading.md 里抽「Checker 口径」当协议文本，自测又拿旧口径里的记号（`- **逐字摘录**`、`不涉`）断言抽得对不对。记号写死在测试里，口径一改就红。红的是评测的前提（Checker 逐句回 11 列、带逐字摘录），不是新口径写错：`source_packet.py --selftest` 10 项和 `lint_skill.py` 都是过的。
-- **处理方式**：这次没动评测。评测要按新流程重新设计（怎么给单子、怎么判「只报有问题的行」报得对不对），记在 PR 正文「没跟上的地方」第 1 条，合并前处理。
-- **后续防范**：改「Checker 口径」之前先跑一遍 `checker_injection.py --self-test`，它在 [test_arsenal.py](../../skills/_evals/test_arsenal.py) 的 guided-learn 自检清单里；写这类「从现行规约抽一段来评」的评测，自测别拿会被改掉的字句当记号，拿小节标题和表头这种稳定的。
-- **同类问题影响**：[gate_regression.py](../../skills/arsenal/guided-learn/evals/scripts/gate_regression.py) 读的也是旧回执的 `COUNTS`、`COVERAGE` 行，新回执是一段话、没有这两行；它的闸门回归一遍要七八分钟，这次没跑，同样待对齐。
+- **问题描述**：源稿对账改成剪单子、只报有问题的行（RSI-20270101-01），「Checker 口径」整段重写。改完跑 `skills/arsenal/guided-learn/evals/scripts/checker_injection.py --self-test`，25 项里红 2 项、退出 1：「仓库协议抽 Checker 口径小节、到覆盖对账四级小节前截断」和「提示只做 K 行判定、不做覆盖对账、不出 L 行，枚举跟协议走」。同批还红着 `gate_regression.py extract`：§9 内嵌脚本多了一个 `ROWRC=<0|1>` 占位，抽取器要求 `<0|1>` 只出现一次。
+- **表因 / 根因**：两个评测都从仓库现行的 source-reading.md 里取东西，又把旧口径的字句写死在自己的断言里。checker_injection 抽「Checker 口径」当协议文本，自测拿旧口径的记号断言抽得对不对，评测本身也只会让 Checker 逐行回 11 列；gate_regression 的抽取器按占位符逐个替换，占位多一个就对不上。红的是评测跟不上了新口径，不是新口径写错。
+- **处理方式**：checker_injection 按口径记号分流（[checker_injection.py](../../skills/arsenal/guided-learn/evals/scripts/checker_injection.py)）：协议里有「- **逐字摘录**」的是旧口径，照旧给快照、逐行回判定与摘录；没有的是剪单子口径，Checker 只拿 [source_packet.py](../../skills/arsenal/guided-learn/evals/scripts/source_packet.py) 剪出的单子，只输出有问题的行，被报出即算检出，「其中条件丢失」单列，干净行没被报出才算判对。两条红断言的记号换成新口径的，旧记号的断言挪到一份合成的旧口径文本上照留；另加单子、回执、计分和 main 接线各一组断言。gate_regression 给 `ROWRC` 补上占位替换，夹具的回执是逐句的表，`GL_ROWRC` 取 1。
+- **验证**：`checker_injection.py --self-test` 36 项全过、退出 0；接线那两项把 `run_claude` 换成回固定回执、两种口径各把 main 跑一遍，不调模型，其中一次就抓出 summary 表头里 `95% CI` 没转义、一跑就崩。`gate_regression.py` 的 `extract`（11 段、`bash -n` 全过）、`build-fixtures`、`sr06-unit`（15/15）都退出 0。带模型的那一步没有实跑，只跑过 `--dry-run`。
+- **后续防范**：改「Checker 口径」或 §9 内嵌脚本的占位之前，先跑 [test_arsenal.py](../../skills/_evals/test_arsenal.py) 里 guided-learn 自检清单上的几条。写这类「从现行规约抽一段来评」的评测，认口径用记号分流、别写死一种输出格式，自测别拿会被改掉的字句当唯一依据。
+- **同类问题影响**：[gate_regression.py](../../skills/arsenal/guided-learn/evals/scripts/gate_regression.py) 的全量回归（七八分钟那遍）只跑了 `ROWRC` 取 1 的旧回执路径，剪单子流程那段没有 mutation 覆盖；[evals.json](../../skills/arsenal/guided-learn/evals/evals.json) 里按 `COUNTS`、`COVERAGE` 行判的验收条件，新回执上评不了，都还没动。
