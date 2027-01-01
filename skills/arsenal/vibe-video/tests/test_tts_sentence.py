@@ -1,0 +1,562 @@
+"""按句配：一句话一次合成请求，按内容存、按内容认，一行的 mp3 是拼出来的。
+
+全程对着一个假的合成服务跑真的 tts.py：假服务记下每次请求，回一段「前面空半秒、后面空
+七百毫秒」的单音。版本库指到临时目录，不连真服务，不碰真的声音样本和配音库。
+「清单 N」是派活时列的第 N 条，第 8 条在系列自己的 tests/test_s01.py。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import hashlib
+import io
+import json
+import os
+import re
+import sys
+import threading
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import numpy as np
+import pytest
+import soundfile as sf
+
+# 两个技能一起改、一起发，测的是同一个仓库里的那份，不是本机装着的
+os.environ["VIBE_TTS_HOME"] = str(Path(__file__).resolve().parents[2] / "vibe-tts")
+
+import tts  # noqa: E402 - conftest 已把 scripts/ 注入 sys.path
+
+from helpers import approve_as_is  # noqa: E402
+
+SR = 22050
+HEAD, TAIL, GAP = 0.5, 0.7, 0.32
+LIMIT = 60  # 一次配音最多等几秒，卡住就算没过
+
+
+def tone(text: str) -> bytes:
+    """假录音：字越多越长，音高跟着字走，所以两句不同的话字节一定不同。"""
+    t = np.arange(int(SR * (0.3 + 0.05 * len(text)))) / SR
+    hz = 180 + int(hashlib.sha1(text.encode()).hexdigest()[:4], 16) % 200
+    said = 0.4 * np.sin(2 * np.pi * hz * t)
+    pcm = np.concatenate([np.zeros(int(HEAD * SR)), said, np.zeros(int(TAIL * SR))])
+    buf = io.BytesIO()
+    sf.write(buf, pcm.astype(np.float32), SR, format="MP3")
+    return buf.getvalue()
+
+
+@contextmanager
+def service(down_after: int | None = None):
+    """起一个假的合成服务 → (地址, 收到的请求体)。down_after 是配完几句以后断线。"""
+    asked: list[bytes] = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def reply(self, body: bytes, kind: str, **headers: str) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            for k, v in headers.items():
+                self.send_header(k.replace("_", "-"), v)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self) -> None:
+            able = ("duration_factor", "sampling_params", "seed", "blocks")
+            health = {"ok": True, "version": "2.5"}
+            health |= {f"supports_{x}": True for x in able}
+            self.reply(json.dumps(health).encode(), "application/json")
+
+        def do_POST(self) -> None:
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            if down_after is not None and len(asked) >= down_after:
+                self.close_connection = True
+                self.connection.close()
+                return
+            asked.append(body)
+            req = json.loads(body)
+            if "block" not in req:
+                self.reply(tone(req["text"]), "audio/mpeg", X_Audio_Format="mp3")
+                return
+            clips = [
+                {
+                    "audio": base64.b64encode(tone(f"{req['text']}{k}")).decode(),
+                    "durationSec": 1,
+                    "format": "mp3",
+                }
+                for k in range(len(req["block"]["weights"]))
+            ]
+            reply = {"split": "ok", "clips": clips, "cuts": [], "seams": []}
+            self.reply(json.dumps(reply).encode(), "application/json")
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}", asked
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+class Episode:
+    """一集最小的工程：改稿、配音、看它问了服务什么、看声音文件变没变。"""
+
+    def __init__(self, tmp: Path, monkeypatch):
+        self.root = tmp / "ep"
+        self.audio = self.root / "video" / "public" / "audio"
+        self.store = tmp / "store"
+        self.ref = tmp / "me.wav"
+        self.ref.write_bytes(b"RIFF-not-a-real-voice")
+        self.patch = monkeypatch
+        (self.root / "script").mkdir(parents=True)
+        (self.root / "video" / "src").mkdir(parents=True)
+        (self.root / "video" / "src" / "timing.json").write_text(
+            json.dumps({"sentenceGapSec": GAP}), encoding="utf-8"
+        )
+        monkeypatch.setenv("VIBE_VIDEO_TTS_STORE", str(self.store))
+        monkeypatch.setattr(tts, "RETRIES", 1)
+
+    def write(self, *rows: str | dict) -> None:
+        """写稿。一行一个字符串，或者 {text, cue, take}；编号按顺序排。"""
+        items = [
+            {"id": f"p0-{n:02d}", "scene": "P0"}
+            | ({"text": r} if isinstance(r, str) else r)
+            for n, r in enumerate(rows, 1)
+        ]
+        (self.root / "script" / "narration.json").write_text(
+            json.dumps(items, ensure_ascii=False), encoding="utf-8"
+        )
+        approve_as_is(self.root)
+
+    def run(
+        self,
+        *more: str,
+        style: str = "story",
+        unit: str | None = "sentence",
+        down_after: int | None = None,
+    ) -> list[bytes]:
+        """跑一遍 tts.py → 这一遍发出去的请求体。"""
+        if unit and '"--unit"' not in Path(tts.__file__).read_text(encoding="utf-8"):
+            pytest.fail("没过：tts.py 还没有 --unit sentence 这个开关")
+        with service(down_after) as (url, asked):
+            argv = ["tts.py", "--engine", "indextts", "--project", str(self.root)]
+            argv += ["--ref", str(self.ref), "--server", url, "--style", style]
+            argv += ["--unit", unit] if unit else []
+            argv += more if "--plan" in more else ["--final-voice", *more]
+            self.patch.setattr(sys, "argv", argv)
+            asyncio.run(asyncio.wait_for(tts.main(), LIMIT))
+        return asked
+
+    def said(self, *more: str) -> list[str]:
+        """跑一遍，只看问了服务哪几句。"""
+        return [json.loads(x)["text"] for x in self.run(*more)]
+
+    def files(self) -> dict[str, tuple[bytes, int]]:
+        """集里和库里所有声音文件：路径 → (字节, 修改时间)。"""
+        every = [*self.audio.rglob("*.mp3"), *self.store.rglob("*.mp3")]
+        return {str(p): (p.read_bytes(), p.stat().st_mtime_ns) for p in every}
+
+    def manifest(self) -> list[dict]:
+        return json.loads((self.audio / "manifest.json").read_text(encoding="utf-8"))
+
+
+@pytest.fixture()
+def ep(tmp_path, monkeypatch) -> Episode:
+    return Episode(tmp_path, monkeypatch)
+
+
+#: 第一集 p4-05 到 p4-07。中间那行两句话。
+THREE = (
+    "回车不用你按了，你可以看着，也可以走开。",
+    "手上留两样。一样是点头：要紧的事，记得设成先问过你。",
+    "它跑偏了，按一下就停，换个方向再来。",
+)
+
+
+def silences(mp3: bytes) -> tuple[float, list[float], float]:
+    """→ (开头空多久, 中间每一段空多久, 结尾空多久)，秒。"""
+    pcm, sr = sf.read(io.BytesIO(mp3), dtype="float32")
+    loud = np.flatnonzero(np.abs(pcm) > 0.02)
+    holes = np.diff(loud) / sr
+    return loud[0] / sr, [x for x in holes if x > 0.1], (len(pcm) - loud[-1]) / sr
+
+
+# ---------------- 改哪句只配哪句 ----------------
+
+
+def test_only_the_changed_sentence_is_dubbed_again(ep):
+    """清单 1：一行里有两句，只改后一句 → 只问服务这一句；前一句和别的行的声音文件一个字节不变。"""
+    ep.write(*THREE)
+    first = ep.said()
+    assert first == [
+        THREE[0],
+        "手上留两样。",
+        "一样是点头：要紧的事，记得设成先问过你。",
+        THREE[2],
+    ]
+    before = ep.files()
+    line = str(ep.audio / "p0-02.mp3")
+
+    ep.write(THREE[0], "手上留两样。一样是点头：要紧的事，先问过你。", THREE[2])
+    assert ep.said() == ["一样是点头：要紧的事，先问过你。"]
+    after = ep.files()
+    assert after[line][0] != before[line][0], "改过的那一行没有重新拼"
+    assert {k: v for k, v in after.items() if k in before and k != line} == {
+        k: v for k, v in before.items() if k != line
+    }, "没改的声音文件被动过"
+    assert len(before) < len(after), "改之前那一句的录音应该还在库里，改回去不用重配"
+
+
+def test_take_of_one_sentence_leaves_the_other_alone(ep):
+    """清单 1：一行两句里只有后一句念坏了，[take] 写 [0, 2] 只换后一句。"""
+    ep.write(*THREE)
+    ep.said()
+    ep.write(THREE[0], {"text": THREE[1], "take": [0, 2]}, THREE[2])
+    asked = [json.loads(x) for x in ep.run()]
+    assert [(x["text"], x["seed"]) for x in asked] == [
+        ("一样是点头：要紧的事，记得设成先问过你。", 4244)
+    ]
+
+
+def test_take_count_must_match_the_sentences(ep, capsys):
+    """写了三个数，这一行只有两句：不猜哪个对哪个，开跑之前就说清楚。"""
+    ep.write({"text": THREE[1], "take": [0, 1, 2]})
+    with pytest.raises(SystemExit):
+        ep.run()
+    assert "p0-01 写了 3 个数，这一行有 2 句" in capsys.readouterr().err
+
+
+def test_second_run_asks_nothing(ep):
+    """清单 2：一个字没改，再跑一遍 → 一次请求都不发，文件也没重写。"""
+    ep.write(*THREE)
+    assert len(ep.said()) == 4
+    before = ep.files()
+    assert ep.said() == []
+    assert ep.files() == before
+
+
+def test_fresh_checkout_recovers_from_the_store(ep):
+    """清单 2：换一个工作区，集里的声音文件没了 → 从库里拿回来，不问服务，字节也一样。"""
+    ep.write(*THREE)
+    ep.said()
+    before = {p.name: p.read_bytes() for p in ep.audio.glob("*.mp3")}
+    for p in ep.audio.iterdir():
+        p.unlink()
+    assert ep.said() == []
+    assert {p.name: p.read_bytes() for p in ep.audio.glob("*.mp3")} == before
+
+
+def test_no_store_keeps_the_clips_in_the_episode(ep):
+    """清单 1：不用版本库也认得出没改的那句，录音落在集里。"""
+    ep.write(*THREE)
+    assert len(ep.said("--no-store")) == 4
+    assert not ep.store.exists()
+    ep.write(THREE[0], "手上留两样。另一句。", THREE[2])
+    assert ep.said("--no-store") == ["另一句。"]
+
+
+def test_inserted_line_renumbers_the_rest(ep):
+    """清单 3：中间插一句，后面的编号全部顺延 → 只配新插的那句。情绪跟着自己那行走，也不受影响。"""
+    happy, calm = (
+        {"cue": {"emo": x}, "blockStart": True} for x in ("happy:1", "calm:1")
+    )
+    a, b, c = THREE
+    ep.write({"text": a} | happy, {"text": b}, {"text": c} | calm)
+    ep.said()
+    old = {r["id"]: r["durationSec"] for r in ep.manifest()}
+
+    ep.write(
+        {"text": a} | happy,
+        {"text": "中间多说一句。"} | calm,
+        {"text": b},
+        {"text": c} | calm,
+    )
+    assert ep.said() == ["中间多说一句。"]
+    new = {r["id"]: r["durationSec"] for r in ep.manifest()}
+    assert [new["p0-01"], new["p0-03"], new["p0-04"]] == list(old.values())
+
+
+def test_same_sentence_twice_is_dubbed_once(ep):
+    """清单 3：同一句话在两行里都有，认的是内容，只配一次。"""
+    ep.write("再来一遍。", "再来一遍。", "先停。再来一遍。")
+    assert sorted(ep.said()) == ["先停。", "再来一遍。"]
+
+
+def test_resumes_where_the_service_died(ep):
+    """清单 4：配到一半服务断了 → 这一遍报错；再跑，配好的不重配，接着配剩下的。"""
+    ep.write(*THREE)
+    with pytest.raises(RuntimeError, match="合成失败"):
+        ep.run(down_after=2)
+    kept = ep.files()
+    assert ep.said() == ["一样是点头：要紧的事，记得设成先问过你。", THREE[2]]
+    assert {k: v for k, v in ep.files().items() if k in kept} == kept
+    assert [r["id"] for r in ep.manifest()] == ["p0-01", "p0-02", "p0-03"]
+
+
+# ---------------- 在哪里切 ----------------
+
+
+@pytest.mark.parametrize(
+    ("line", "want"),
+    [
+        ("速度快了 3.5 倍。你再看。", ["速度快了 3.5 倍。", "你再看。"]),
+        ("先打开 notes.txt 看一眼。对吧？", ["先打开 notes.txt 看一眼。", "对吧？"]),
+        ("再想想……算了。走吧。", ["再想想…算了。", "走吧。"]),
+        ("等等...还没完。好了。", ["等等...还没完。", "好了。"]),
+        ("它说：“跑通了。没报错。”你信吗？", ["它说：“跑通了。没报错。”你信吗？"]),
+        ("他问「停吗？停。」然后停了。", ["他问「停吗？停。」然后停了。"]),
+        ("用 e.g. 这样的缩写，别切。好。", ["用 e.g. 这样的缩写，别切。", "好。"]),
+        (
+            "找 Mr. Smith 问，No. 5 那份。行。",
+            ["找 Mr. Smith 问，No. 5 那份。", "行。"],
+        ),
+        ("有调用，接着转；没有，就停。", ["有调用，接着转；没有，就停。"]),
+        ("真的？！那就试试", ["真的？！", "那就试试"]),
+        (
+            "<行|HANG2>话叫 <Hi|HH AY1>。记住。",
+            ["<行|HANG2>话叫 <Hi|HH AY1>。", "记住。"],
+        ),
+        (
+            "他没写完的引号“一直开着。后面的话。",
+            ["他没写完的引号“一直开着。后面的话。"],
+        ),
+    ],
+)
+def test_where_a_sentence_ends(ep, line, want):
+    """清单 5：小数、文件名、省略号、引号里的句号、英文缩写都不切；真说完了才切。"""
+    ep.write(line)
+    assert ep.said() == want
+
+
+def test_english_lines_split_the_same_way(ep, monkeypatch):
+    """清单 5：英文句点后面空一格才算完，缩写和小数不算。"""
+    line = "It took 3.5 hours, e.g. on a Mac. Dr. Lee saw it at 5 a.m. today. Done?"
+    ep.write("占位。")
+    for name in ("narration.json", "approvals.json"):
+        text = (ep.root / "script" / name).read_text(encoding="utf-8")
+        out = ep.root / "script" / name.replace(".json", ".en.json")
+        out.write_text(text.replace("占位。", line), encoding="utf-8")
+    approve_as_is(ep.root, "en")
+    assert ep.said("--narration-lang", "en") == [
+        "It took 3.5 hours, e.g. on a Mac.",
+        "Dr. Lee saw it at 5 a.m. today.",
+        "Done?",
+    ]
+
+
+# ---------------- 拼回一行 ----------------
+
+
+def test_a_line_is_one_file_with_natural_pauses(ep):
+    """清单 6：清单一行一条，时长是拼好以后量的；两句之间留一个自然停顿，首尾没有大段空白。"""
+    from mutagen.mp3 import MP3
+
+    ep.write(*THREE)
+    ep.said()
+    rows = ep.manifest()
+    assert [(r["id"], r["text"]) for r in rows] == [
+        (f"p0-{n:02d}", t) for n, t in enumerate(THREE, 1)
+    ]
+    for r in rows:
+        mp3 = ep.audio / f"{r['id']}.mp3"
+        assert r["durationSec"] == round(MP3(mp3).info.length, 3)
+        head, holes, tail = silences(mp3.read_bytes())
+        assert head < 0.1, f"{r['id']} 开头空了 {head:.2f} 秒"
+        assert tail < 0.4, f"{r['id']} 结尾空了 {tail:.2f} 秒"
+        assert len(holes) == (1 if r["id"] == "p0-02" else 0)
+        assert all(0.3 <= x <= 0.8 for x in holes), holes
+
+
+def test_pauses_are_not_all_alike(ep):
+    """清单 6：停顿看标点和长短，不是每句一个样；台本写了 pause 就照写的来。"""
+    rest = {"emo": "calm:1", "pause": 0.9}
+    ep.write("然后呢？", "停。", THREE[0], "他说：", {"text": "停。", "cue": rest})
+    ep.said()
+    ends = [silences((ep.audio / f"p0-0{n}.mp3").read_bytes())[2] for n in range(1, 6)]
+    ask, short, long, colon, told = ends
+    assert colon < short < long < ask < told
+    assert told - short > 0.7
+
+
+def test_changing_only_a_pause_dubs_nothing(ep):
+    """清单 2：只改停顿，录音不变，重新拼一遍就行。"""
+    ep.write({"text": "停。", "cue": {"emo": "calm:1"}})
+    ep.said()
+    before = ep.manifest()[0]["durationSec"]
+    ep.write({"text": "停。", "cue": {"emo": "calm:1", "pause": 1.0}})
+    assert ep.said() == []
+    assert ep.manifest()[0]["durationSec"] > before + 0.5
+
+
+# ---------------- 开关 ----------------
+
+#: 改之前的代码对同一份稿子发出去的请求、写下的缓存键和签名（2027-01-01 在 1435ec4b 上量的）
+BEFORE = {
+    "story": "fde945b8a6ee167c83915d011b1884d857d3beb9",
+    "sunny": "6fedf58c028662affed306eb5fbe0e20a1773e82",
+}
+
+
+@pytest.mark.parametrize("style", sorted(BEFORE))
+def test_switch_off_is_byte_for_byte_the_same(ep, style):
+    """清单 7：不开开关，分块、缓存键、请求跟改之前逐字节一样；再跑一遍也还认得老缓存。"""
+    cue = {"cue": {"emo": "calm:0.6,happy:0.4"}, "blockStart": True}
+    rows = [
+        *THREE,
+        {"text": "第四句……接着说。", "take": 3},
+        {"text": "换个情绪。"} | cue,
+        *THREE,
+    ]
+    ep.write(*rows)
+    asked = ep.run(style=style, unit=None)
+    assert len(asked) == {"story": 4, "sunny": 8}[style]
+    seen = [x.replace(str(ep.ref).encode(), b"REF") for x in asked]
+    seen += [p.name.encode() + p.read_bytes() for p in sorted(ep.audio.glob("*.sha"))]
+    seen += [(ep.audio / ".engine").read_bytes()]
+    seen += [p.name.encode() for p in sorted(ep.store.rglob("*.mp3"))]
+    assert hashlib.sha1(b"\n".join(seen)).hexdigest() == BEFORE[style]
+    assert ep.run(style=style, unit=None) == []
+
+
+def command(tmp_path, monkeypatch, extra: str) -> list[str]:
+    """pipeline.py tts 实际起的那条命令。"""
+    import config
+    import pipeline
+
+    root = tmp_path / "ep"
+    root.mkdir()
+    (root / "pipeline.toml").write_text(
+        '[episode]\nslug = "ep"\n[narration]\ntarget_minutes = [3.0, 5.0]\n'
+        '[tts]\nengine = "indextts"\nref = "me.wav"\nref_sha1 = "54b699cce97f"\n'
+        f'style = "story"\n{extra}',
+        encoding="utf-8",
+    )
+    (tmp_path / ".vibe-video-root").touch()
+    monkeypatch.setenv("VIBE_VIDEO_WORKSPACE", str(tmp_path))
+    got: list[list[str]] = []
+    monkeypatch.setattr(pipeline, "run", lambda cmd, cwd=None: got.append(cmd) or 0)
+    cfg, _, _, _ = config.load(root, required=True)
+    args = (root, cfg, False, False, None, None)
+    assert pipeline.cmd_tts(*args, skip_pre_tts=True, final_voice=True) == 0
+    return [str(x) for x in got[0]]
+
+
+def test_the_switch_lives_in_pipeline_toml(tmp_path, monkeypatch):
+    """清单 7：开关写在集的 pipeline.toml 里；写了才带参数和拼声音要的库，不写命令跟原来一样。"""
+    (tmp_path / "on").mkdir()
+    (tmp_path / "off").mkdir()
+    on = command(tmp_path / "on", monkeypatch, 'unit = "sentence"\n')
+    off = command(tmp_path / "off", monkeypatch, "")
+    if "--unit" not in on:
+        pytest.fail("没过：pipeline.toml 里写了 unit，命令里没带上")
+    assert on[on.index("--unit") + 1] == "sentence"
+    assert {"numpy", "soundfile"} <= set(on)
+    assert not {"--unit", "numpy", "soundfile"} & set(off)
+
+
+def test_bad_unit_is_refused(tmp_path):
+    """写错的值（sentance）不能当没写：那会按块配完一整集才发现。"""
+    import config
+
+    (tmp_path / "pipeline.toml").write_text(
+        f'[episode]\nslug = "{tmp_path.name}"\n[narration]\ntarget_minutes = [3.0, 5.0]\n'
+        '[tts]\nengine = "edge"\nunit = "sentance"\n',
+        encoding="utf-8",
+    )
+    _, _, fails, _ = config.load(tmp_path, required=True)
+    assert [x for x in fails if "tts.unit" in x], "没过：tts.unit 写错了也放行"
+
+
+def test_switching_an_old_episode_needs_a_yes(ep):
+    """清单 7：老集中途换成按句配＝整集重录，先拦下来，明说了才放行。"""
+    ep.write(*THREE)
+    ep.run(unit=None)
+    with pytest.raises(SystemExit, match="音色签名与上次合成不一致"):
+        ep.run()
+    assert len(ep.said("--allow-voice-switch")) == 4
+
+
+def test_edge_refuses_the_switch(ep, capsys):
+    """edge 本来就是改哪行配哪行，带了这个参数多半是漏写 --engine indextts。"""
+    ep.write(*THREE)
+    argv = ["tts.py", "--project", str(ep.root), "--unit", "sentence"]
+    ep.patch.setattr(sys, "argv", argv)
+    with pytest.raises(SystemExit):
+        asyncio.run(tts.main())
+    err = capsys.readouterr().err
+    if "unrecognized" in err:
+        pytest.fail("没过：tts.py 还没有 --unit sentence 这个开关")
+    assert "仅对 --engine indextts 生效: --unit" in err
+
+
+def test_block_mode_refuses_sentence_only_cues(ep, capsys):
+    """pause 和一行几个数的 take 只有按句配才认，别的配法直接说，不悄悄忽略。"""
+    for extra in ({"cue": {"emo": "calm:1", "pause": 0.5}}, {"take": [0, 2]}):
+        ep.write({"text": THREE[1]} | extra)
+        try:
+            ep.run(unit=None)
+        except SystemExit:
+            assert "只有按句配才认（p0-01）" in capsys.readouterr().err
+        except TypeError:
+            pytest.fail("没过：一行几个数的 take 让按块配崩了")
+        else:
+            pytest.fail("没过：按块配悄悄忽略了 pause")
+
+
+def test_plan_names_what_will_be_dubbed(ep, capsys):
+    """清单 1：--plan 不连服务，说得出要配哪一句，跟真跑的时候问的一样。"""
+    ep.write(*THREE)
+    ep.said()
+    ep.write(THREE[0], "手上留两样。换一句新的。", THREE[2])
+    capsys.readouterr()
+    assert ep.run("--plan") == []
+    out = capsys.readouterr().out
+    assert re.findall(r"要配 (.+)", out) == ["p0-02「换一句新的。」"]
+    assert ">> 待合成合计 1 句" in out
+    assert ep.said() == ["换一句新的。"]
+
+
+# ---------------- 台本 ----------------
+
+
+def cues(tmp_path, text: str) -> tuple[list[dict], list[str]]:
+    import build_narration
+
+    (tmp_path / "script").mkdir(exist_ok=True)
+    (tmp_path / "script" / "narration.cues.toml").write_text(text, encoding="utf-8")
+    items = [{"id": "p0-01", "scene": "P0", "text": THREE[1]}]
+    _, _, errors = build_narration.apply_cues(tmp_path, items)
+    return items, errors
+
+
+def test_cues_carry_pause_and_takes(tmp_path):
+    """台本里的 pause 和一行几个数的 take，build 认得，原样交给 tts.py。"""
+    text = '[block.p0-01]\nemo = "calm:1"\npause = 0.4\n[take]\np0-01 = [0, 2]\n'
+    items, errors = cues(tmp_path, text)
+    if errors:
+        pytest.fail(f"没过：{errors}")
+    assert items[0]["cue"] == {"emo": "calm:1", "pause": 0.4}
+    assert items[0]["take"] == [0, 2]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '[block.p0-01]\nemo = "calm:1"\npause = -1',
+        '[block.p0-01]\nemo = "calm:1"\npause = 30',
+        '[block.p0-01]\nemo = "calm:1"\npause = true',
+        "[take]\np0-01 = [0, 0]",
+        "[take]\np0-01 = []",
+        "[take]\np0-01 = [1, -1]",
+        '[take]\np0-01 = [1, "2"]',
+    ],
+)
+def test_cues_refuse_typos(tmp_path, text):
+    """人手会写错的几种：停顿写成负的、几十秒、真假值，take 全是 0、空的、负的、带引号的。"""
+    _, errors = cues(tmp_path, text)
+    assert len(errors) == 1 and "p0-01" in errors[0]

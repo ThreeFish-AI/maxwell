@@ -1,16 +1,19 @@
-"""第一集 v3：中英两份稿子、配音、字幕和时间轴对不对得上。「清单 8」。
+"""第一集：中英两份稿子、配音、字幕和时间轴对不对得上。「清单 8」。
 
-配音不进仓库，没有配音的机器上跳过后两条；成片的帧数由 frames.py 拿同一条时间轴去比。
+中文是主人本人的克隆声音，一句话配一次；英文还是 edge 预置音色。
+配音不进仓库，没有配音的机器上跳过后三条；成片的帧数由 frames.py 拿同一条时间轴去比。
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
 import shutil
 import subprocess
 import sys
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -20,6 +23,8 @@ AUDIO = EP / "video/public/audio"
 SCRIPTS = next((p / "skills/arsenal/vibe-video/scripts" for p in HOME.parents if (p / "skills/arsenal/vibe-video/scripts/timeline.py").is_file()), None)
 #: 语言 → 稿子、build 出来的那份、配音目录
 LANGS = {"zh": ("narration.md", "narration.json", AUDIO), "en": ("narration.en.md", "narration.en.json", AUDIO / "en")}
+#: 两半落点表在 v3（中英都是 edge）时的指纹。中文换了声音就得重量；英文没重配，一个字都不许变。
+V3 = {"zh": "bc8b94a26310", "en": "4f5a5dd6139c"}
 #: 用这一集的断句把每一句拆成几屏。一屏放得下 36 个汉字宽，英文字母算半个。
 SPLIT = """
 import {screens, shown} from %s;
@@ -30,9 +35,16 @@ console.log(JSON.stringify(Object.fromEntries(Object.entries(said).map(([lang, l
 
 
 def script(lang: str) -> list[tuple[str, str]]:
-    """稿子里的每一句：编号和字。读音标注 <行|HANG2> 只给配音看，去掉。"""
+    """稿子里的每一句：编号和字。读音标注 <行|HANG2>、<Code|K OW1 D> 只给配音看，去掉。"""
     lines = re.findall(r"^- \[(p\d-\d\d)\] (.+)$", (EP / "script" / LANGS[lang][0]).read_text(encoding="utf-8"), re.M)
-    return [(i, re.sub(r"<([^|<>]+)\|[A-Z0-9]+>", r"\1", s)) for i, s in lines]
+    return [(i, re.sub(r"<([^|<>]+)\|[A-Z0-9 ]+>", r"\1", s)) for i, s in lines]
+
+
+def beats(lang: str) -> str:
+    """落点表里这种语言的那一半，原样的字。"""
+    src = (EP / "video/src/design/voice.ts").read_text(encoding="utf-8")
+    part = src[src.index(f"\n  {lang}: {{") :]
+    return part[: part.index("\n  }")]
 
 
 class InStep(unittest.TestCase):
@@ -60,10 +72,28 @@ class InStep(unittest.TestCase):
 
     def test_every_sentence_has_a_beat(self) -> None:
         """清单 8：量过的落点表里每句都有，少一句，那句的动作就是估出来的。"""
-        src = (EP / "video/src/design/voice.ts").read_text(encoding="utf-8")
         for lang in LANGS:
-            part = src[src.index(f"\n  {lang}: {{") :]
-            self.assertEqual(re.findall(r"'(p\d-\d\d)':", part[: part.index("\n  }")]), [i for i, _ in script(lang)], lang)
+            self.assertEqual(re.findall(r"'(p\d-\d\d)':", beats(lang)), [i for i, _ in script(lang)], lang)
+
+    def test_voices(self) -> None:
+        """清单 8：中文用主人本人的声音，一句话配一次；英文写明还是 edge，不跟着中文继承。"""
+        tts = tomllib.loads((EP / "pipeline.toml").read_text(encoding="utf-8"))["tts"]
+        zh = {k: tts.get(k) for k in ("engine", "ref_sha1", "style", "unit")}
+        self.assertEqual(zh, {"engine": "indextts", "ref_sha1": "54b699cce97f", "style": "story", "unit": "sentence"}, "没过：中文版还没换成按句配的本人声音")
+        self.assertEqual(tts.get("en", {}).get("engine"), "edge", "英文的克隆声音主人还没点头")
+
+    def test_only_chinese_beats_moved(self) -> None:
+        """清单 8：中文那半落点是照新配音重新量的，英文那半跟换声音之前逐字一样。"""
+        now = {x: hashlib.sha1(beats(x).encode()).hexdigest()[:12] for x in LANGS}
+        self.assertNotEqual(now["zh"], V3["zh"], "没过：中文换了声音，落点表还是旧的，重跑 voice-onsets.py")
+        self.assertEqual(now["en"], V3["en"], "英文没重新配音，落点不该变")
+
+    def test_beats_match_the_voice(self) -> None:
+        """清单 8：落点表量的就是这台机器上的这版配音：开口加发声不超过片长，剩下的只有一小段收尾。"""
+        for lang in LANGS:
+            long = {x["id"]: x["durationSec"] for x in self.manifest(lang)}
+            rest = {i: long[i] - float(a) - float(b) for i, a, b in re.findall(r"'(p\d-\d\d)': \[([\d.]+), ([\d.]+)\]", beats(lang))}
+            self.assertEqual([(i, round(x, 2)) for i, x in rest.items() if not -0.03 <= x <= 1.2], [], f"{lang} 换过配音没重量落点")
 
     def test_subtitles(self) -> None:
         """清单 8：一句拆成几屏，接起来跟稿子一字不差，只少句末那一个句号。"""
