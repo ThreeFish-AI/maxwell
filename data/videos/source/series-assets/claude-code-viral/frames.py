@@ -106,8 +106,9 @@ def flashes(thumbs: np.ndarray, cuts: set[int], jump: float = 6.0) -> list[Bad]:
     bad: list[Bad] = []
     i = 1
     while i < n:
-        # 冒出来不到四帧又变回去，就是闪
-        back = next((k for k in range(1, 4) if i + k < n and step[i] > 2 and step[i + k] > 2 and gap(i - 1, i + k) < 0.4 * min(step[i], step[i + k])), 0)
+        # 突然冒出来、不到四帧又变回去，就是闪。东西落下来弹一下也会回到原处，可它前一帧就在动
+        sudden = step[i] > 2 * step[i - 1] or i - 1 in cuts
+        back = next((k for k in range(1, 4) if sudden and i + k < n and step[i] > 2 and step[i + k] > 2 and gap(i - 1, i + k) < 0.4 * min(step[i], step[i + k])), 0)
         if back:
             bad.append((i, f"闪了 {back} 帧"))
             i += back + 1
@@ -179,8 +180,8 @@ def judge_row(img: np.ndarray, row: dict, look: dict, read: dict[tuple[str, str]
 
 def judge(look: dict, rows: list[dict], frame: Callable[[int], np.ndarray], thumbs: np.ndarray) -> list[Bad]:
     """整部片子。frame(f) 给第 f 帧的画面，thumbs 是每一帧的小图。"""
-    # 布景里自己切的那几刀，只有放到那一镜时才报，所以要把各行的合起来
-    cuts, read = {c for r in rows for c in r["cuts"]}, first_read(rows, look)
+    # 布景里自己切的那几刀，只有放到那一镜时才报，所以要把各行的合起来；切点照念到的词算，会落在两帧中间，从后一帧起换
+    cuts, read = {math.ceil(c) for r in rows for c in r["cuts"]}, first_read(rows, look)
     with ThreadPoolExecutor(6) as pool:
         seen = pool.map(lambda r: [(r["f"], x) for x in judge_row(frame(r["f"]), r, look, read)], rows)
         bad = [x for part in seen for x in part]

@@ -3,7 +3,7 @@
 
   python3 look.py sync [集 …]       把共用那份盖到集上，更新锁单；不写集就是全部带锁单的，锁过的跳过
   python3 look.py check [集 …]      查有没有走样，有一条不过就退出 1
-  python3 look.py pin <集> <版本>   发布了，锁住：以后共用的怎么改都不动它
+  python3 look.py pin <集> <版本>   发布了，锁住：以后共用的怎么改都不动它，它自己的场景和稿子也不许再动
   python3 look.py unpin <集>        要重做，解开
 
 集写目录名或者路径。只用标准库。要渲画面才查得了的四条（橙色、字号、对比度、闪帧）在 frames.py。
@@ -57,6 +57,15 @@ def shared() -> dict[str, str]:
     return {rel: digest(p, rel) for rel, p in files.items() if rel not in SEEDS}
 
 
+def authored(ep: Path, lock: dict) -> dict[str, str]:
+    """这一集自己写的、成片要靠它渲出来的文件：参数、口播稿、src 里共用件和通用骨架以外的。锁住的时候记进锁单。"""
+    src = ep / "video/src"
+    skip = GENERIC | {"series-layers.json"}  # 后面这个列着全系列的集，别处加一集它就变
+    files = [ep / "pipeline.toml", *(ep / "script").glob("narration*"), *(p for p in src.rglob("*") if p.relative_to(src).as_posix() not in skip)]
+    rels = (p.relative_to(ep).as_posix() for p in sorted(files) if p.is_file() and not p.name.startswith("."))
+    return {rel: digest(ep / rel, rel) for rel in rels if rel not in lock["files"]}
+
+
 def read_lock(ep: Path) -> dict | None:
     path = ep / LOCK
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
@@ -107,9 +116,9 @@ def sync(ep: Path) -> str:
 
 # ── 扫代码 ───────────────────────────────────────────────────────────
 
-#: 通用骨架带来的件，这个系列不用，但也不改，所以不扫。写死确切的名字，别的一律扫。
+#: 通用骨架带来的件，这个系列不用，但也不改，所以不扫，锁的时候也不记。写死确切的名字，别的一律扫。
 GENERIC = {
-    *("index.ts", "Root.tsx", "types.ts", "timing.ts", "i18n.tsx", "Main.tsx", "design/theme.ts", "design/voice.ts", "visual/index.ts"),
+    *("index.ts", "Root.tsx", "types.ts", "timing.ts", "i18n.tsx", "Main.tsx", "design/theme.ts", "visual/index.ts"),
     *(f"components/{x}.tsx" for x in ("NarrationAudio", "Subtitle", "SceneFade", "ChapterProgress", "cards", "VisualLayer", "motifs")),
     *(f"motion/{x}" for x in ("tokens.ts", "window.ts", "schedule.ts", "hooks.ts", "index.ts", "gallery.tsx")),
 }
@@ -117,6 +126,12 @@ CODE = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".css"}
 NAMED = set(
     "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split()
 )
+#: 样式值里常跟色名写在一起的词。
+BESIDE = set("solid dashed dotted double groove ridge inset outset none thin medium thick to from at in top right bottom left center circle ellipse transparent currentcolor important no-repeat repeat cover contain fixed".split())
+#: 念的词、写给人看的字，碰巧是色名不算。
+SPOKEN = re.compile(r"(?:\bword\s*\([^()]*|\b(?:zh|en)\s*:\s*)$")
+PARTS = r"(?:roughness|metalness|clearcoat\w*|sheen\w*|transmission|ior|iridescence\w*|reflectivity|refractionRatio|envMap\w*|emissive\w*|specular\w*|shininess|bumpScale|normalScale|flatShading|wireframe|toneMapped)"
+SET = r"\s*[-+*/]?=(?!=)"
 COLOR = "颜色只认 look.json 里的名字，写成 color: 'ink' 这样"
 FONT = "字体只有 'text' 和 'code' 两种，写成 font: 'code' 这样"
 MATTER = "材质、灯光、镜头都由 look 管，用 mesh、box、extrude、stage、cam"
@@ -126,11 +141,12 @@ IN_CODE = [
     (r"\b0x[0-9a-fA-F]{6}\b", COLOR),
     (r"\bnew\s+(?:\w+\.)?Color\s*\(", COLOR),
     (r"\.(?:setRGB|setHSL|setHex|setStyle|setColorName)\s*\(", COLOR),
-    (r"\.(?:color|emissive)\.(?:set\w*|copy|lerp\w*)\s*\(", COLOR),
-    (r"\b(?:fillStyle|strokeStyle|shadowColor)\s*=\s*['\"`]", COLOR),
+    (rf"\.(?:color|emissive)\.(?:(?:set\w*|copy|lerp\w*)\s*\(|[rgb]{SET})", COLOR),
+    (r"\b(?:fillStyle|strokeStyle|shadowColor)\s*=(?!=)[^;\n\[('\"`]*['\"`]", COLOR),
     (r"\bfontFamily\b|\bfont-family\b|\bFontFace\b|\.font\s*=(?!=)|@fontsource|@remotion/(?:google-)?fonts|\bloadFont\w*\s*\(", FONT),
-    (r"\bfont\s*:\s*(['\"`])(?!(?:text|code)\1)", FONT),
+    (r"\bfont\s*:(?:[^,;{}\n'\"`]|(['\"])(?:text|code)\1)*(['\"`])(?!(?:text|code)\2)", FONT),
     (r"\bnew\s+(?:\w+\.)?\w*(?:Material|Light|Camera|Renderer)\s*\(|\bnew\s+(?:\w+\.)?Scene\s*\(|\.material\s*=(?!=)", MATTER),
+    (rf"\.material(?:\s+as\s+[\w.]+\))?\.(?!opacity\b)\w+{SET}|\.{PARTS}{SET}|[{{,]\s*{PARTS}\s*:", MATTER),
     (r"claude-mark|\.svg\b|\bnew\s+Image\s*\(|\bdrawImage\s*\(|\bcreateImageBitmap\s*\(|\b\w*TextureLoader\b|<[Ii]mg\b", ICON),
     (r"\.scale\.[xyz]\s*[-+*/]?=(?!=)", "只许等比缩放，用 setScalar，不然图标会被拉歪"),
     (r"from\s+['\"][^'\"]*\blook/[^'\"]+['\"]", "只从 look 的出口引，不直接进 look/ 里面的文件"),
@@ -144,10 +160,12 @@ IN_TEXT = [
 STYLE = re.compile(r"\b(color|background|backgroundColor|border\w*|fill|stroke|outline\w*|stopColor|floodColor|caretColor|textShadow|boxShadow)\s*[:=]\s*\{?\s*(['\"`])([^'\"`\n]*)\2")
 
 
-def strip(src: str) -> tuple[str, str]:
-    """去掉注释，行号不变。返回：带字符串的代码；只剩字符串内容、别的都是空格的一份。"""
+def strip(src: str) -> tuple[str, str, list[tuple[int, str]]]:
+    """去掉注释，行号不变。返回：带字符串的代码；只剩字符串内容、别的都是空格的一份；每个字符串从哪开始、写的什么。"""
     code, text = list(src), [c if c == "\n" else " " for c in src]
+    strings: list[tuple[int, str]] = []
     stack: list[str] = []  # 现在在哪种引号里；"{" 是模板串里 ${ } 那一段
+    opened: list[int] = []
     i, n = 0, len(src)
     while i < n:
         c, two = src[i], src[i : i + 2]
@@ -158,6 +176,8 @@ def strip(src: str) -> tuple[str, str]:
                 continue
             if c == stack[-1] or (c == "\n" and stack[-1] != "`"):
                 stack.pop()
+                start = opened.pop()
+                strings.append((start, "".join(text[start + 1 : i])))
             elif stack[-1] == "`" and two == "${":
                 stack.append("{")
                 i += 1
@@ -174,18 +194,28 @@ def strip(src: str) -> tuple[str, str]:
             continue
         elif c in "'\"`":
             stack.append(c)
+            opened.append(i)
         elif stack and c == "{":
             stack.append("{")
         elif stack and c == "}":
             stack.pop()
         i += 1
-    return "".join(code), "".join(text)
+    return "".join(code), "".join(text), strings
 
 
-def scan(src: str, inks: set[str], roles: set[str]) -> list[tuple[int, str, str]]:
+def paints(value: str) -> bool:
+    """整串就是一个样式值，里头又有色名：'orange'、'1px solid red'、'linear-gradient(red, orange)'。句子和路径不算。"""
+    words = set(re.findall(r"(?<![\w.%#/-])[a-z][\w-]*(?![\w(-])", value.lower()))
+    return value.isascii() and bool(words & NAMED) and words <= NAMED | BESIDE
+
+
+def scan(src: str, inks: set[str], roles: set[str], css: bool = False) -> list[tuple[int, str, str]]:
     """一个文件里有哪些不该写的：(行号, 原文, 该怎么写)。"""
-    code, text = strip(src)
+    code, text, strings = strip(src)
+    if css:  # 样式表里的值不带引号，整份当字符串看；'ink' 这样的名字在这里也不认
+        text, strings, inks = code, [(m.start(1), m[1].strip()) for m in re.finditer(r":\s*([^:;{}]+)", code)], set()
     hits: dict[tuple[int, str], str] = {}
+    styled = set()  # 这几个字符串连同属性名一起报过了
 
     def add(at: int, found: str, why: str) -> None:
         hits.setdefault((src.count("\n", 0, at) + 1, " ".join(found.split())), why)
@@ -193,12 +223,16 @@ def scan(src: str, inks: set[str], roles: set[str]) -> list[tuple[int, str, str]
     for where, rules in ((code, IN_CODE), (text, IN_TEXT)):
         for pattern, why in rules:
             for m in re.finditer(pattern, where):
-                lead = len(m[0]) - len(m[0].lstrip(" \n(,:"))
+                lead = len(m[0]) - len(m[0].lstrip(" \n(,:{"))
                 add(m.start() + lead, m[0][lead:], why)
     for m in STYLE.finditer(code):
         key, value = m[1], m[3]
         if NAMED & set(re.findall(r"[a-z]+", value.lower())) and not (key == "color" and value in inks):
             add(m.start(), m[0], COLOR)
+            styled.add(m.start(2))
+    for at, value in strings:
+        if at not in styled and value not in inks and paints(value) and not SPOKEN.search(code, max(0, at - 200), at):
+            add(at, value, COLOR)
     for m in re.finditer(r"\.scale\.set\s*\(([^()]*)\)", code):
         if len({x.strip() for x in m[1].split(",")}) > 1:
             add(m.start(), m[0], "只许等比缩放，用 setScalar，不然图标会被拉歪")
@@ -237,7 +271,7 @@ def check_scenes(ep: Path) -> list[str]:
     index = ep / "video/src/scenes/index.ts"
     if not index.is_file():
         return ["video/src/scenes/index.ts  没有这个文件，幕要登记在这里"]
-    src = strip(index.read_text(encoding="utf-8"))[0]
+    src, *_ = strip(index.read_text(encoding="utf-8"))
     table = re.search(r"\bSCENES\b[^=]*=\s*\{(.*?)\}\s*;?\s*$", src, re.S | re.M)
     acts = re.findall(r"(?:^|,)\s*(\w+)\s*(?=[:,]|$)", table[1]) if table else []
     files = {p.stem for p in index.parent.glob("P*.ts*")}
@@ -272,7 +306,14 @@ def check(ep: Path) -> list[str]:
             bad.append(f"{rel}  共用件不见了")
         elif digest(ep / rel, rel) != want:
             bad.append(f"{rel}  共用件在集里被改过；{'这一集锁着，不能动' if lock['pinned'] else '要改去共用那份改，再 sync'}")
-    if not lock["pinned"]:
+    if lock["pinned"]:
+        now, was = authored(ep, lock), lock.get("own")
+        if was is None:
+            bad.append(f"{LOCK}  锁的时候没记这一集自己的文件，先 look.py unpin {ep.name}，再锁一次")
+        else:
+            for rel in sorted(r for r in now.keys() | was.keys() if now.get(r) != was.get(r)):
+                bad.append(f"{rel}  锁住以后{'不见了' if rel not in now else '多出来的' if rel not in was else '改过'}；这一集锁在 {lock['pinned']}，要改先 look.py unpin {ep.name}")
+    else:
         now = shared()
         bad += [f"{rel}  共用的改了还没同步，跑一次 look.py sync {ep.name}" for rel in sorted(now.keys() | lock["files"].keys()) if now.get(rel) != lock["files"].get(rel)]
     here = {p.relative_to(ep).as_posix() for p in (src / "look").rglob("*") if p.is_file() and p.name != ".DS_Store"}
@@ -284,7 +325,7 @@ def check(ep: Path) -> list[str]:
         for p in sorted(src.rglob("*")):
             rel = p.relative_to(src).as_posix()
             if p.suffix in CODE and not rel.startswith("look/") and rel not in GENERIC:
-                bad += [f"video/src/{rel}:{line}  {found}  {why}" for line, found, why in scan(p.read_text(encoding="utf-8"), inks, roles)]
+                bad += [f"video/src/{rel}:{line}  {found}  {why}" for line, found, why in scan(p.read_text(encoding="utf-8"), inks, roles, p.suffix == ".css")]
     return bad + check_scenes(ep) + check_plan(ep)
 
 
@@ -337,10 +378,11 @@ def main(argv: list[str] | None = None) -> int:
         if a.cmd == "pin":
             if bad := check(ep):
                 raise Stop(f"{ep.name} 还没查过，不能锁：\n    " + "\n    ".join(bad))
-            write_lock(ep, lock | {"pinned": a.version})
-            print(f"{ep.name} 锁在 {a.version}，以后共用的怎么改都不动它")
+            mine = authored(ep, lock)
+            write_lock(ep, lock | {"pinned": a.version, "own": mine})
+            print(f"{ep.name} 锁在 {a.version}，以后共用的怎么改都不动它；它自己的 {len(mine)} 个文件也记下了，再动就红")
         else:
-            write_lock(ep, lock | {"pinned": None})
+            write_lock(ep, {k: v for k, v in lock.items() if k != "own"} | {"pinned": None})
             print(f"{ep.name} 解开了，跑一次 sync 换成最新的")
         return 0
     except Stop as e:

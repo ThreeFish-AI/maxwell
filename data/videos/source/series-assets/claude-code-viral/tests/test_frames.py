@@ -123,8 +123,9 @@ class Judge(unittest.TestCase):
         """换布景的那一帧登记过就不算突变，没登记就红。"""
         rows, big, thumbs = film((30, draw()), (30, draw(ground="#30302e", ink="#ffffff")))
         self.red("第 1.0 秒  没登记的硬切", self.judge(rows, big, thumbs))
-        rows[-1]["cuts"] = [30]  # 哪一行报的都算
-        self.assertEqual(self.judge(rows, big, thumbs), [])
+        for cut in (30, 29.2):  # 哪一行报的都算；落在两帧中间的，从后一帧起换
+            rows[-1]["cuts"] = [cut]
+            self.assertEqual(self.judge(rows, big, thumbs), [])
 
     def test_things_must_not_jump(self) -> None:
         """东西一帧跨一大步就红；快跑、忽然露面、切镜头都不算。"""
@@ -136,6 +137,23 @@ class Judge(unittest.TestCase):
         cut = row(0, xs=(*slow[:9], *(x + 116 for x in slow[9:])))
         cut["cuts"] = [9]
         self.assertEqual(self.judge([cut], big, thumbs), [])
+
+    def test_bounce_is_not_a_flash(self) -> None:
+        """落下来弹一下，几帧以后回到原处，不是闪；正动着的时候真闪一帧，或者刚切完就闪，照样要红。"""
+
+        def card(ys: list[int]) -> np.ndarray:
+            film = np.full((len(ys), *frames.THUMB[::-1], 3), 200, np.uint8)
+            for img, y in zip(film, ys):
+                img[y : y + 40, 50:150] = 40
+            return film
+
+        self.assertEqual(frames.flashes(card([0, 12, 24, 36, 48, 44, 40, 36, 36, 36]), set()), [])
+        moving = card(list(range(0, 45, 3)))
+        moving[8] = 200
+        self.assertEqual(frames.flashes(moving, set()), [(8, "闪了 1 帧")])
+        after = card([0] * 5 + [60] * 8)
+        after[6] = 200
+        self.assertEqual(frames.flashes(after, {5}), [(6, "闪了 1 帧")])
 
     def test_fast_camera_is_not_a_cut(self) -> None:
         """镜头快速推拉时每一帧都差很多，但前后差不多大，不算。"""

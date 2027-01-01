@@ -57,6 +57,8 @@ class Space(unittest.TestCase):
             (eps / slug).mkdir(parents=True)
             (eps / slug / "pipeline.toml").write_text(f'[episode]\nslug = "{slug}"\n', encoding="utf-8")
             self.ok("sync", slug)
+            (eps / slug / "script/narration.md").write_text("## P0 开头\n", encoding="utf-8")
+            (eps / slug / "video/src/scenes/bench.ts").write_text("export const UP = 1;\n", encoding="utf-8")
         self.ok("pin", "s03-permission", "v1")
         Space.root, Space.was = root, {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
@@ -139,6 +141,27 @@ class Sync(Space):
             f.write("\n")
         self.red("✗ s03-permission", "video/src/Main.tsx  共用件在集里被改过；这一集锁着")
 
+    def test_pinned_episode_own_files(self) -> None:
+        """清单 3：锁过的集，它自己的场景、落点表、稿子、参数也锁着。改了、少了、多了都点名；没锁的集随便改。"""
+        mine = ("video/src/scenes/index.ts", "video/src/design/voice.ts", "script/narration.md", "pipeline.toml")
+        for ep in (self.new, self.old):
+            (ep / "video/src/scenes/bench.ts").unlink()
+            (ep / "video/src/scenes/more.ts").write_text("export {};\n", encoding="utf-8")
+            for rel in mine:
+                with (ep / rel).open("a", encoding="utf-8") as f:
+                    f.write("\n")
+        out = self.red("✗ s03-permission", "video/src/scenes/bench.ts  锁住以后不见了", "video/src/scenes/more.ts  锁住以后多出来的", *(f"{rel}  锁住以后改过" for rel in mine))
+        self.assertIn("✓ s02-tool-use", out)
+        self.ok("unpin", "s03-permission")
+        self.ok("check")
+
+    def test_pin_without_own_files(self) -> None:
+        """锁单里没记它自己的文件，等于没锁住，也要红。"""
+        path = self.old / self.look.LOCK
+        lock = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps({k: v for k, v in lock.items() if k != "own"}), encoding="utf-8")
+        self.red("✗ s03-permission", "没记这一集自己的文件")
+
     def test_missing_extra_and_unlocked(self) -> None:
         """清单 3：共用件丢了、look/ 里多了文件、整集没有锁单。"""
         (self.new / "video/src/look/move.ts").unlink()
@@ -202,6 +225,24 @@ BAD = [
     ("import {Panel} from '../components/motifs';", "from '../components/motifs'"),
     ("const claude = () => box(1, 1, 1, 0.1, 'white');", "const claude"),
     ("class Laptop {}", "class Laptop"),
+    # 色名不紧跟在属性后面：条件式、常量、渐变
+    ("q.fillStyle = hot ? 'orange' : 'white';", "orange"),
+    ("q.fillStyle = hot ? 'white' : INK;", "fillStyle = hot ? '"),
+    ("const s = {color: hot ? 'tomato' : 'ink'};", "tomato"),
+    ("const s = {background: hot ? 'red' : 'blue'};", "blue"),
+    ("export const HOT = 'orange';", "orange"),
+    ("const INKS = {hot: 'Crimson'};", "Crimson"),
+    ("const EDGE = '1px solid red';", "1px solid red"),
+    ("const s = {backgroundImage: 'linear-gradient(red, orange)'};", "linear-gradient(red, orange)"),
+    ("const s = `linear-gradient(to right, gold 0%, ${c} 100%)`;", "gold"),
+    ("const s = {background: 'white'};", "background: 'white'"),
+    ("m.color.r = 1;", ".color.r ="),
+    ("const s = {font: big ? 'code' : '700 40px serif'};", "font: big"),
+    # 不换材质，只改它的参数
+    ("o.material.roughness = 0.1;", ".material.roughness ="),
+    ("(o.material as THREE.MeshStandardMaterial).metalness = 1;", ".metalness ="),
+    ("const m = o.material; m.roughness *= 0.5;", ".roughness *="),
+    ("Object.assign(o.material, {roughness: 0.1});", "roughness:"),
 ]
 #: 看着像、其实没问题的写法，不能误报。
 FINE = """
@@ -217,6 +258,11 @@ const claudeTile = claude();
 g.scale.setScalar(0.8);
 if (a.font === b) {}
 const t = `第 ${n} 行 ${x ? `#${n}` : ''}`;
+const at = c.word('p1-01', '红灯', 'red'); // 念到的词、写给人看的字，碰巧是色名
+const says = c.t({zh: '橙子', en: 'orange'});
+const line = ['Claude is orange', '把 red 改成 blue', './red', 'to the right'];
+const ink = {color: hot ? 'white' : 'ink', font: big ? 'text' : 'code'};
+q.fillStyle = look.color[hot ? 'ink' : 'mute'];
 """
 
 
@@ -245,9 +291,15 @@ class Scan(Space):
 
     def test_helper_files_are_scanned_too(self) -> None:
         """清单 4：不是场景的文件、样式表也扫；通用骨架自带的那几个不扫。"""
-        (self.new / "video/src/design/mine.css").write_text("p { font-family: x }\n", encoding="utf-8")
+        (self.new / "video/src/design/mine.css").write_text("p { font-family: x }\np { color: #f00 }\np { border: 1px solid red; color: white }\n", encoding="utf-8")
         (self.new / "video/src/design/theme.ts").write_text("export const C = {bg: '#07090c'};\n", encoding="utf-8")
-        self.assertNotIn("theme.ts", self.red("video/src/design/mine.css:1  font-family"))
+        css = "video/src/design/mine.css"
+        self.assertNotIn("theme.ts", self.red(f"{css}:1  font-family", f"{css}:2  #f00", f"{css}:3  1px solid red", f"{css}:3  white"))
+
+    def test_voice_table_is_scanned(self) -> None:
+        """清单 4：落点表归集自己写，也扫。"""
+        (self.new / "video/src/design/voice.ts").write_text("export const VOICE = {};\nexport const HOT = '#ff0000';\n", encoding="utf-8")
+        self.red("video/src/design/voice.ts:2  #ff0000")
 
     def test_scene_registry(self) -> None:
         """写了没登记的幕、登记了章节表里没有的幕，都要红。"""
