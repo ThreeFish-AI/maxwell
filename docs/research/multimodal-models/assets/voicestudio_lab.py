@@ -356,7 +356,7 @@ def experiments():
         sizes = [len(p) for p, _ in split_text(text, dense_rule=rule)]
         print(f"  {label}：{len(sizes)} 块 {sizes}，最长一块约 {max(sizes) / 800 * 4.5:.1f} 分钟的声音")
     print("  分钟数照源码注释折算：800 个汉字约 4 到 5 分钟，取中间 4.5")
-    print(f"  换成 6 秒念 24 个字的那段录音来估，{len(text)} 字（里面 {len(re.findall('[，。]', text))} 个是标点，一个只算半份）是 {room(text, REF_FULL, 6) / 60:.1f} 分钟")
+    print(f"  换成 6 秒念 24 个字、2 个标点的那段录音来估，{len(text)} 字（里面 {len(re.findall('[，。]', text))} 个是标点，一个标点只算六分之一个汉字）是 {room(text, REF_FULL, 6) / 60:.1f} 分钟")
 
     print("\nE3 找平以后，再按最响的一下拉一遍")
     for label, squeeze, last_step in (("原版，轻压缩、找平、把最响处拉到 -2 分贝", True, True), ("改后，到找平为止", True, False),
