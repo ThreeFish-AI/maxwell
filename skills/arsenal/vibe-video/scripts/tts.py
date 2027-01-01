@@ -107,7 +107,11 @@ from vibe_tts_engine_indextts import (  # noqa: E402,F401
     store_has,
     store_restore,
 )
-import vibe_tts_engine_qwenaudio as qwen  # noqa: E402
+
+try:
+    import vibe_tts_engine_qwenaudio as qwen  # noqa: E402
+except ModuleNotFoundError:  # 装着的 vibe-tts 比这份旧：别的引擎照常能用
+    qwen = None
 from vibe_tts_profiles import (  # noqa: E402,F401
     DEFAULT_RATE,
     DEFAULT_VOICE,
@@ -355,6 +359,11 @@ def enforce_final_voice_gate(
     与 clone_only 族同用 parser.error；缺 flag 形态在 tts_resume 入口预检即拦，
     不会进入冷重启循环（循环内自愈语义保持 I-022 原样）。
     """
+    if args.engine == "qwenaudio" and qwen is None:
+        parser.error(
+            f"装着的 vibe-tts 太旧，还没有阿里的引擎：{_VIBE_TTS_SCRIPTS.parent}\n"
+            "把它更新到最新，或者 export VIBE_TTS_HOME=<maxwell 检出>/skills/arsenal/vibe-tts"
+        )
     if args.engine == "qwenaudio" and not args.plan and not args.final_voice:
         parser.error(
             "用阿里配音要花钱，稿子也会发出去，须本人显式点名，本次命令缺 --final-voice。\n"
@@ -1343,9 +1352,8 @@ async def main() -> None:
     parser.add_argument("--list-styles", action="store_true", help="列出风格预设并退出")
     parser.add_argument(
         "--chars-cap",
-        default=qwen.CHARS_CAP,
         type=int,
-        help=f"[qwenaudio] 本机累计的计费字符到多少就不发（默认 {qwen.CHARS_CAP}），往上加先问主人",
+        help="[qwenaudio] 本机累计的计费字符到多少就不发（默认看引擎文件里的 CHARS_CAP），往上加先问主人",
     )
 
     idx = parser.add_argument_group("indextts 声音克隆")
@@ -1689,6 +1697,7 @@ async def main() -> None:
         )
     elif args.engine == "qwenaudio":
         ref_sha1 = sample_sha1(parser, args)
+        cap = qwen.CHARS_CAP if args.chars_cap is None else args.chars_cap
         signature = f"qwenaudio|{qwen.MODEL}|{qwen.MODE}|{ref_sha1}"
         check_voice_marker(out_dir, signature, args.allow_voice_switch)
         # 没写情绪的行用风格预设的那组
@@ -1708,12 +1717,12 @@ async def main() -> None:
         todo = [a for a in asks if todo.get(a["digest"]) is a]
         if args.plan:
             print(f">> 计划：{slug} · 阿里 {qwen.MODEL}（{qwen.MODE}）")
-            print(plan_qwen(asks, todo, qwen.used(books), args.chars_cap))
+            print(plan_qwen(asks, todo, qwen.used(books), cap))
             return
         if not all(importlib.util.find_spec(m) for m in ("numpy", "soundfile")):
             sys.exit("要在本机修空白、编 mp3：命令里加 --with numpy --with soundfile")
         if todo:
-            await send_qwen(todo, ref_sha1, books, args.chars_cap, home)
+            await send_qwen(todo, ref_sha1, books, cap, home)
         keep_old_takes(items, out_dir, store, slug)
         results = land_qwen(items, asks, home, out_dir, args.force)
         shaky = [

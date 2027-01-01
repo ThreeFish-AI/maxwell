@@ -546,7 +546,8 @@ class Client:
                         for w in (
                             said.get("words") or []
                         ):  # 同一个字会再来一遍，以最后那次为准
-                            words[said.get("index", 0), w["begin_index"]] = w
+                            at = w.get("begin_index", len(words))
+                            words[said.get("index", 0), at] = w
                         if out.get("finish_reason") == "stop":
                             row["ok"] = True
                             break
@@ -561,7 +562,7 @@ class Client:
                     return
                 try:
                     got = merge_words([w for _, w in sorted(words.items())], raw)
-                except (KeyError, TypeError, ValueError):
+                except (LookupError, TypeError, ValueError):
                     got = [], "逐字时间的格式跟以前不一样，没读出来"
                 row["clip"] = {"wav": wav, "words": got[0], "note": got[1]}
             finally:
