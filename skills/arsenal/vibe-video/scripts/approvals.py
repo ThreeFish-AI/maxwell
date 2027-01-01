@@ -346,6 +346,8 @@ def require_script(root: Path, lang: str, engine: str) -> int:
 #: 渲染都重编的 index.html。点开头的文件和目录（.hyperframes/ 等）一律不算。
 _SKIP_TOP = {"tests", "scripts", "out", "index.html", "pnpm-lock.yaml"}
 _SKIP_SUFFIX = (".md", ".test.ts", ".test.tsx", ".tsbuildinfo")
+# 快片的灯数、尺寸和角上那句话：正片里没有，动了不算画面变了
+_QUICK = "video/src/look/quick."
 
 
 def sources(root: Path, lang: str) -> dict[str, str]:
@@ -398,7 +400,12 @@ def sources(root: Path, lang: str) -> dict[str, str]:
     files.sort()
     with ThreadPoolExecutor(8) as ex:
         rel = (p.relative_to(root).as_posix() for p in files)
-        return dict(zip(rel, ex.map(digest, files)))
+        return _real(dict(zip(rel, ex.map(digest, files))))
+
+
+def _real(files: dict[str, str]) -> dict[str, str]:
+    """→ 去掉快片自己的那两份。"""
+    return {f: files[f] for f in files if not f.startswith(_QUICK)}
 
 
 def _chapters(p: Path, lang: str) -> bytes:
@@ -435,6 +442,7 @@ def _ids(audio_dir: Path) -> set[str]:
 
 def moved_files(was: dict[str, str], now: dict[str, str]) -> list[str]:
     """→ 两次来源之间变了的文件。"""
+    was = _real(was)  # 早先记的账里有快片那两份
     return (
         [f for f in now if f in was and now[f] != was[f]]
         + [f"{f}（新加的）" for f in now if f not in was]
