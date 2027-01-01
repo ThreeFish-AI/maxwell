@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "f4dcae87-9a5b-401f-a14e-56cd33295e8c",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "docs/diagrams/qa4--one-sentence-path/qa4--one-sentence-path.json",
+  "output": "docs/assets/architecture/multimodal-models/qa4--one-sentence-path.html",
+  "specification": {
+    "sha256": "e9fc9cede668f892e31b89170037cb93c08c1c15c652fa253988b146c1bacef2",
+    "bytes": 4402
+  },
+  "artifact": {
+    "sha256": "6fc8eea422452f355353dbaa2dd55ca73a4be37859f3e42b3554f2d744de9e46",
+    "bytes": 1223412
+  }
+}

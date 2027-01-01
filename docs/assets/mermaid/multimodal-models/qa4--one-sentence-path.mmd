@@ -1,0 +1,24 @@
+%%source: docs/research/multimodal-models/264-qwen-audio-4-tts.md §2（信源：百炼官方文档 2027-01-01 抓取：HTTP API、WebSocket 服务端事件、高并发最佳实践、限流）
+%%slug: multimodal-models/qa4--one-sentence-path
+%%type: workflow
+%%derived: archify workflow v2（一行稿子的去程与回程：发出 → 次数检查 → 切句 → 定读法 → 合成 → 音频与时刻；两条旁路：半句先存着等补齐，超过每分钟 180 次退回 429 等一会再发；合成内部官方没公开）
+flowchart LR
+    A["稿子和标记<br/>你写的字"]
+    B["查发送次数<br/>每分钟限 180 次"]
+    C["切成句子<br/>说完一句念一句"]
+    H["半句先存着<br/>等它说完整"]
+    D["定好读法<br/>305 怎么念"]
+    E["合成声音<br/>内部没公开"]
+    F["音频和时刻<br/>每个字几毫秒开口"]
+    R["退回 429<br/>这次没有声音"]
+    W["等一会<br/>通常一分钟内恢复"]
+    A -->|发出| B
+    B -->|没超| C
+    C -->|完整的一句| D
+    D -->|照定好的读法| E
+    E -->|边念边传回| F
+    C -.->|没说完| H
+    H -.->|补齐或说发完了| D
+    B -->|超了| R
+    R --> |先别急着重发| W
+    W -.->|再发一次| B
