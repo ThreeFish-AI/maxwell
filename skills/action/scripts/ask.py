@@ -2,10 +2,13 @@
 
   ask.py 94 --comment '…' --ask '…？' --option '…' --basis '<话里的一段> | <命令、文件加行号，或链接>' [--basis …]
   ask.py 94 --pr 57 --head <判过的提交> --comment '…' --ask 'PR #57 合吗？' …     问合不合的加这两个，放后台跑
+  ask.py --green --pr 57 --head <判过的提交>     主人说合以后、合之前跑，放后台：等检查全绿，什么都不发
 
 评论、问题、选项里带数字的、说死的（全部、没漏、清零）、替主人判断的（先合、不影响、会失败），每句都要有依据，缺的列出来，不发。
 日期、时间、版本号和 #42 这类编号不算数字。第一个参数是事项号。发出去的连依据记进 data/loops/asks.jsonl。
-带 --pr 的先等它的检查跑完，20 秒问一次 GitHub，最多 30 分钟。全绿、没有冲突、头提交还是 --head 那个才发；不然不发，为什么打在标准输出里，退出 1。
+带 --pr 的发之前看一眼：有红的、有冲突、头提交不是 --head 那个、合了关了的不发，为什么打在标准输出里，退出 1。检查还在跑的照发，不等。
+连不上 GitHub、它还没算出来有没有冲突，都隔 20 秒再问，最多 2 分钟：还连不上的不发，还没算出来的照发，合之前 --green 会再拦。
+--green 20 秒问一次，最多 30 分钟。全绿、没有冲突、头提交没变，退出 0；不然退出 1，说清为什么。
 问题里写着 PR 号又问合不合的，没给 --pr 不发。--pr 只写号的算 maxwell 的，别的仓库写网址。
 """
 import datetime as dt, os, pathlib, re, subprocess, sys, time
@@ -88,7 +91,7 @@ def merging(said):
 
 def miswritten(pr, head, asked):
     """--pr、--head 哪里写得不对，没毛病回空的。"""
-    if not pr and not head: return asked and f"问合不合要先看检查：加上 --pr {asked[0]} --head <判过的提交>，放后台跑，检查全绿才会发。别的仓库的 --pr 写网址。"
+    if not pr and not head: return asked and f"问合不合要先看检查：加上 --pr {asked[0]} --head <判过的提交>，放后台跑，有红的、有冲突就不发。别的仓库的 --pr 写网址。"
     if len(pr) != 1 or len(head) != 1: return "--pr 和 --head 要一起写，各写一个，一次只问一个 PR。"
     if not (m := PR.fullmatch(pr[0])): return f"--pr 写 PR 的号或网址，给的是「{pr[0]}」。"
     if not re.fullmatch(r"(?i)[0-9a-f]{7,40}", head[0]): return f"--head 写判过的提交号，至少 7 位，给的是「{head[0]}」。"
@@ -112,19 +115,54 @@ def look(p, head):
     return ("", "", sorted(map(name, got))) if p.get("mergeable") == "MERGEABLE" else ("", "检查全绿，GitHub 还没算出来有没有冲突", ())
 
 
+def pace(limit):
+    """(隔几秒问一次, 最多等几秒)，测试里用环境变量调短。"""
+    return tuple(float(os.environ.get(k) or d) for k, d in (("ASK_EVERY", 20), ("ASK_LIMIT", limit)))
+
+
+def address(pr):
+    import patrol
+    m = PR.fullmatch(pr); return m[2] or f"https://github.com/{patrol.SELF}/pull/{m[1]}"
+
+
+def fetch(url):
+    """PR 现在的样子。没连上的抛 patrol.Blind 或 ValueError。"""
+    import patrol
+    p = patrol.gh("pr", "view", url, "--json", "url,state,headRefOid,mergeable,statusCheckRollup")
+    if not isinstance(p, dict) or not p.get("headRefOid"): raise ValueError("回来的不是一个 PR")
+    return p
+
+
+def glance(pr, head):
+    """提问之前看一眼，不等检查跑完。能发回空的，不然回不能发的原因。没连上、没算出来有没有冲突的才再问。"""
+    import patrol
+    every, limit = pace(2 * 60); url = address(pr); began = time.monotonic(); told = ""; seen = False
+    while True:
+        left = limit - (time.monotonic() - began)
+        try:
+            p = fetch(url); seen = True; no, state, _ = look(p, head)
+            if no: return no
+            if (known := p.get("mergeable") == "MERGEABLE") or left <= 0:
+                print(f"{url} 没有红的，{'没有冲突' if known else 'GitHub 还没算出来有没有冲突'}。{state or '检查全绿'}。主人说合以后，先跑 ask.py --green --pr {pr} --head {head}，退出 0 再合。"); return ""
+            now = "GitHub 还没算出来有没有冲突"
+        except (patrol.Blind, ValueError) as e:
+            if not seen and HOPELESS.search(str(e)): return str(e)
+            now = f"没连上 GitHub：{e}"
+            if left <= 0: return f"等满 {span(limit)}了。{now}"
+        if now != told: print(f"{now}。{span(every)}后再问，最多 {span(limit)}"); told = now
+        time.sleep(min(every, left))
+
+
 def wait(pr, head):
-    """等 PR 的检查跑完。能发回空的，不然回不能发的原因。
+    """--green：等 PR 的检查跑完。能合回空的，不然回不能合的原因。
     连着两次看到同一批全绿才算：靠 needs 排在后面的检查，前面的跑完才建，那一下看着也是全绿（量过 33 次运行，31 次有）。"""
     import patrol
-    every, limit = (float(os.environ.get(k) or d) for k, d in (("ASK_EVERY", 20), ("ASK_LIMIT", 30 * 60)))  # 秒，测试里调短
-    m = PR.fullmatch(pr); url = m[2] or f"https://github.com/{patrol.SELF}/pull/{m[1]}"; began = time.monotonic(); state = told = ""; before = ()
+    every, limit = pace(30 * 60); url = address(pr); began = time.monotonic(); state = told = ""; before = ()
     print(f"等 {url} 的检查，{span(every)}问一次，最多 {span(limit)}。")
     while True:
         lost = ""
         try:
-            p = patrol.gh("pr", "view", url, "--json", "url,state,headRefOid,mergeable,statusCheckRollup")
-            if not isinstance(p, dict) or not p.get("headRefOid"): raise ValueError("回来的不是一个 PR")
-            no, state, green = look(p, head)
+            no, state, green = look(fetch(url), head)
             if no: return no
             if green and green == before: print(f"{len(green)} 项检查全绿，没有冲突，等了 {span(time.monotonic() - began)}。"); return ""
             before = green; state = state or "检查全绿，再看一眼有没有刚冒出来的"
@@ -136,9 +174,22 @@ def wait(pr, head):
         time.sleep(min(every, left))
 
 
+def settled(args):
+    """--green 那条：全绿退出 0，什么都不发。"""
+    args = [x for x in args if x != "--green"]; rest = [x for i, x in enumerate(args) if x.partition("=")[0] not in GATE and (not i or args[i - 1] not in GATE)]
+    if rest: no = f"--green 只看检查，不带事项号和要发的话，多写了「{' '.join(rest)}」。"
+    else:
+        pr, head = apart(args)[4].values()
+        no = miswritten(pr, head, []) if pr or head else "--green 要写上 --pr <号> --head <判过的提交>。"
+        no = no or wait(pr[0], head[0])
+    if no: print(f"先别合。{no}")
+    return 1 if no else 0
+
+
 def main(args):
     if not args or args[0] in ("-h", "--help"): print(__doc__); return 0
-    if any(x.partition("=")[0] in GATE for x in args): sys.stderr = sys.stdout; sys.stdout.reconfigure(line_buffering=True)  # 放后台跑的：话都进标准输出，来一句写一句
+    if any(x.partition("=")[0] in (*GATE, "--green") for x in args): sys.stderr = sys.stdout; sys.stdout.reconfigure(line_buffering=True)  # 放后台跑的：话都进标准输出，来一句写一句
+    if "--green" in args: return settled(args)
     if not re.fullmatch(r"[1-9][0-9]*", args[0]): raise SystemExit(f"第一个参数写事项号，像 ask.py 94 --comment …，给的是「{args[0]}」。没有发。")
     passed, texts, basis, fed, gate = apart(args); pr, head = gate.values()
     said = [s for kind, text in texts for s in sentences(kind, text)]; proof, wrong = [], []
@@ -152,7 +203,7 @@ def main(args):
     if no := miswritten(pr, head, merging(texts)): print("没有发。" + no)
     if wrong or no: return 1
     if pr:
-        if no := wait(pr[0], head[0]): print(f"没有发。{no}"); return 1
+        if no := glance(pr[0], head[0]): print(f"没有发。{no}"); return 1
         if apart(args, fed)[1] != texts: print("没有发。等的时候，要发的那几个文件改过了，重新跑一遍。"); return 1
     try: code = subprocess.run([ORCA, "bot", "item", "set", *passed], input=fed, stderr=subprocess.STDOUT if pr else None).returncode
     except OSError as e: raise SystemExit(f"orca 没跑起来，没有发：{e}")
