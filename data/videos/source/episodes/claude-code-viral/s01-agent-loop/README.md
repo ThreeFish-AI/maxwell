@@ -4,7 +4,7 @@
 
 ## 这一集讲什么
 
-一句话：模型还是那个 Claude，能自己把活干完，是因为外面多了一整套 Harness；最里面是一个三十多行的循环，你从替它按回车的人，变成点头和喊停的人。信源是开源课程 Learn Claude Code 的第 1 章 Agent Loop（MIT），Harness 的定义照官方词汇表。[中文主稿](./script/narration.md) 44 句 1108 字，[英文译稿](./script/narration.en.md) 44 句 640 词，按句 id 对齐。中文是主人本人的克隆声音（样本 `me-bright`，story 风格，按句配），英文是 edge 预置音色。来源的名在口播里只出现一次，是片尾署源句 p4-08，配一张署源卡；每句话的出处在[策划案](./script/planning.md)第 7 节，原始信源登记在[信源台账](./research/sources.toml)。
+一句话：模型还是那个 Claude，能自己把活干完，是因为外面多了一整套 Harness；最里面是一个三十多行的循环，你从替它按回车的人，变成点头和喊停的人。信源是开源课程 Learn Claude Code 的第 1 章 Agent Loop（MIT），Harness 的定义照官方词汇表。[中文主稿](./script/narration.md) 44 句 1108 字，[英文译稿](./script/narration.en.md) 44 句 640 词，按句 id 对齐。中英都是主人本人的克隆声音（样本 `me-bright`，story 风格，按句配）。来源的名在口播里只出现一次，是片尾署源句 p4-08，配一张署源卡；每句话的出处在[策划案](./script/planning.md)第 7 节，原始信源登记在[信源台账](./research/sources.toml)。
 
 ## 目录结构
 
@@ -43,11 +43,12 @@ uv run --no-project $T/scripts/pipeline.py --project $P build
 uv run --no-project $T/scripts/pipeline.py --project $P check --check-scenes --check-motion
 
 # ③ 配音（文案点头之后才跑；多语言集的 tts、render、deliver 都要显式写 --lang）
-#    中文是克隆声音：先照 voices/refs.toml 裁出样本、起 IndexTTS 服务；--final-voice 要主人点名才许带
+#    中英都是克隆声音：先照 voices/refs.toml 裁出样本、起 IndexTTS 服务；--final-voice 要主人点名才许带，中英各算一次
+#    配完会自己跑 voice-onsets.py，只重量刚配的那种语言的落点
 uv run --no-project $T/scripts/pipeline.py --project $P tts --lang zh --plan
 uv run --no-project $T/scripts/pipeline.py --project $P tts --lang zh --final-voice
-uv run --no-project $T/scripts/pipeline.py --project $P tts --lang en
-uv run --no-project python $P/script/voice-onsets.py
+uv run --no-project $T/scripts/pipeline.py --project $P tts --lang en --plan
+uv run --no-project $T/scripts/pipeline.py --project $P tts --lang en --final-voice
 
 # ④ 场景：画风没被改过、类型检查、测试，再出中英两版草渲并体检。A 是系列共用那份画风的目录
 A=$W/series-assets/claude-code-viral
@@ -77,7 +78,7 @@ python3 $A/look.py pin s01-agent-loop v4
 
 ## 词级落点
 
-场景里的动作按口播落点，一处帧号都不写死。镜头表收到的 `c` 给三个函数（[clock.ts](./video/src/look/clock.ts)）：`c.at('p0-02')` 取这一句的第一帧，`c.w('p1-05', 'p1-08')` 取一段的起止帧，`c.word('p0-01', '复制', 'copy')` 按当前语言的原文找到这个词开口的那一帧，词找不到就报错。换算查的是 [voice.ts](./video/src/design/voice.ts)，里面是每句的起句静音秒和发声秒，由 [voice-onsets.py](./script/voice-onsets.py) 对逐句 mp3 量出来。换配音以后重跑这个脚本，不然落点还按旧配音算。
+场景里的动作按口播落点，一处帧号都不写死。镜头表收到的 `c` 给三个函数（[clock.ts](./video/src/look/clock.ts)）：`c.at('p0-02')` 取这一句的第一帧，`c.w('p1-05', 'p1-08')` 取一段的起止帧，`c.word('p0-01', '复制', 'copy')` 按当前语言的原文找到这个词开口的那一帧，词找不到就报错。换算查的是 [voice.ts](./video/src/design/voice.ts)，里面是每句的起句静音秒和发声秒，由 [voice-onsets.py](./script/voice-onsets.py) 对逐句 mp3 量出来，`pipeline.py tts` 配完音会自己跑它。没走 `tts`、手动换了 mp3 的，自己跑一次，不然落点还按旧配音算。
 
 ## 实现要点
 
@@ -92,9 +93,9 @@ python3 $A/look.py pin s01-agent-loop v4
 ## 内容修改守则
 
 - **动手前先看锁单**：`look.lock.json` 里 `pinned` 写着版本号就是锁着，先 `python3 $A/look.py unpin s01-agent-loop`；不解开就改，检查会点名哪个文件动过。改完重新配音、渲染、交付，再锁成新版本。
-- **中文改哪句只重配哪句。** 改 `narration.md` 里那一句，`build`，再 `tts --lang zh --plan` 看一眼要配的是不是只有它，然后实跑、重跑 `voice-onsets.py`，最后照旧 `render --lang zh`：`pipeline.toml` 里开着 `reuse`，只渲变了的那几段，别的用段库里的。只嫌某句念得不好，在 `narration.cues.toml` 的 `[take]` 给它换一条；一行两句的写法见 [VOICE-CLONING §4.6](../../../../../../skills/arsenal/vibe-video/references/VOICE-CLONING.md)。
+- **改哪句只重配哪句。** 改 `narration.md`（英文改 `narration.en.md`）里那一句，`build`，再 `tts --lang zh --plan` 看一眼要配的是不是只有它，然后实跑，最后照旧 `render --lang zh`：`pipeline.toml` 里开着 `reuse`，只渲变了的那几段，别的用段库里的。只嫌某句念得不好，在 `narration.cues.toml`（英文是 `narration.en.cues.toml`）的 `[take]` 给它换一条；一行两句的写法见 [VOICE-CLONING §4.6](../../../../../../skills/arsenal/vibe-video/references/VOICE-CLONING.md)。
 - 逐字稿只改 `script/narration.md`；`narration.json` 和 `manifest.json` 是派生物。
-- 改了中文主稿要同步英文译稿，再跑 `build --lang en`，失配的句会被点名。改完配音要重跑 `voice-onsets.py`。
+- 改了中文主稿要同步英文译稿，再跑 `build --lang en`，失配的句会被点名。
 - 时序常数只在 `video/src/timing.json`（timing.ts 和 Python 侧的 timeline.py 共读）。
 - **口播永不出现他集标题与集数序号**，顺序只在视觉层和 `series.json`（`check_series.py` 执法）。
 - 来源的名只在片尾署源句出现，署源位登记在工作区的 `vibe-video.toml`；要在别处点名，先登记再写。
