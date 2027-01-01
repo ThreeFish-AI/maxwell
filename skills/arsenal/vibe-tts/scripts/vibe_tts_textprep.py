@@ -71,18 +71,39 @@ def split_sentences(text: str) -> list[str]:
 
 #: 成对的引号、括号、书名号和读音标注 <字|读音>：里面的句号不算一句话完了。
 _PAIRS = dict(zip("“‘「『（(【《<", "”’」』）)】》>"))
-#: 句点后面空一格也不算完的英文缩写；带点的（e.g.、U.S.、a.m.）和单个字母不用列，规则里管。
+#: 后面一定还有话的，跟着什么都不切：Dr. Who、e.g. The Terminal。
+_NEVER = set("mr mrs ms dr prof st e.g i.e vs cf viz approx".split())
+#: 句点后面空一格也不算完的英文缩写。带点的（U.S.、a.m.）和单个字母不用列，跟它们一样办。
 _ABBR = set(
-    "mr mrs ms dr prof st vs etc no fig vol approx inc ltd co jr sr dept est ph.d al cf ca pp"
-    " ch sec min max avg misc temp incl excl ext ver rev tel hrs mins secs".split()
+    "jan feb mar apr jun jul aug sep sept oct nov dec mon tue tues wed thu thur thurs fri"
+    " etc al esp fig figs eq vol vols ch sec pp ed eds ref resp ver rev ext tel misc temp min max"
+    " avg incl excl est corp inc ltd co dept univ gov jr sr ph.d ca hr hrs mins secs yr yrs lb lbs"
+    " oz ft".split()
 )
-#: 称呼后面一定是名字，不管跟着什么都不切（Dr. Who）。
-_TITLES = set("mr mrs ms dr prof st".split())
-#: 别的缩写和单个字母，后面跟着这些词（首字母大写）就是另起了一句。人名里的字母后面是姓，能当姓的
-#: （He、So、You）不列。
+#: 缩写和单个字母后面跟着这些词（首字母大写），就是另起了一句。人名里的字母后面是姓，常见的姓不列：
+#: He、Will、May、Close、Read、Mark、Page。
 _OPENERS = set(
-    "the then it it's its this that these those and but or now we they she i if when what why how"
-    " where who for from with by next after before once because there here let let's".split()
+    "a an the this that these those it its i you your we our they their she her my"
+    " it's that's there's here's what's let's you're you'll you've we're we'll we've they're i'm i'll"
+    " don't doesn't didn't can't won't isn't aren't wasn't"
+    " and but or so yet because since if unless until once when whenever while before after then"
+    " now next first second third fourth last finally instead otherwise meanwhile however besides"
+    " what why how where who which whoever whatever whether"
+    " in on at to for from with without by as up down inside outside beyond beside"
+    " not no nothing nobody none never neither everything anything something everyone anyone someone"
+    " all any both each every some many most more less few only just even still also again already"
+    " normally usually sometimes maybe perhaps actually right same another"
+    " one two three four five six seven eight nine ten"
+    " do does did is are was were can could would should must have has had"
+    " run open type use try take make give get go see look watch write save send ask tell say put set"
+    " add keep stop start wait check find pick choose copy paste click press hit tap drop plug pull"
+    " leave turn call move change switch swap show follow build fix install think remember imagine"
+    " notice want need claude".split()
+)
+#: 小写开头也能另起一句的命令名。文件名（hello.py）和带下划线的名字（read_file）看样子就认得，不用列。
+_COMMANDS = set(
+    "ls cd cat rm cp mv pwd echo grep git npm npx pnpm yarn uv uvx pip python python3 node bash zsh"
+    " curl ssh docker claude".split()
 )
 
 
@@ -95,12 +116,17 @@ def _ends_sentence(text: str, i: int) -> bool:
         return True
     if text[:i].endswith("."):
         return False
-    word = re.search(r"[A-Za-z0-9_.-]*$", text[:i])[0].lower()
-    letters = all(len(x) == 1 and x.isalpha() for x in word.split("."))
-    if word not in _ABBR and not letters:
-        return True
-    after = re.match(r"\s*([A-Za-z'’]*)", rest)[1].replace("’", "'")
-    return word not in _TITLES and after[:1].isupper() and after.lower() in _OPENERS
+    word = re.search(r"[A-Za-z0-9_.'’-]*$", text[:i])[0].lower()
+    after = re.match(r"\s*([\w.'’-]*)", rest)[1].replace("’", "'").rstrip(".")
+    if word in _NEVER:
+        return False
+    if word == "no":  # No. 5 是编号，别的都是「不」
+        return not after[:1].isdigit()
+    if word in _ABBR or all(len(x) == 1 and x.isalpha() for x in word.split(".")):
+        return after[:1].isupper() and after.lower() in _OPENERS
+    if after[:1].islower():  # 多半是没列进来的缩写
+        return after in _COMMANDS or bool(re.search(r"\w\w\.\w|[a-z]_[a-z]", after))
+    return True
 
 
 def split_spoken(text: str) -> list[str]:
