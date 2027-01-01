@@ -86,7 +86,7 @@ Qwen-Audio-4-TTS 是阿里云出租的一项念稿服务：你把字发过去，
 3. 发字时填四格：`voice` 必填，填甲；`speaker_timbre` 也填甲，`speaker_prosody` 填乙，`speech_mode` 填 `similarity`，官方建议这么填。
 4. 收到的声音，嗓子是甲的，快慢起伏照着乙。
 
-一位开发者拿电脑合成的声音试过[三种填法](https://zenn.dev/mei999/articles/qwen-audio-4#:~:text=10.056)，念同一段字：默认 9.744 秒，`similarity` 10.848 秒，混搭 10.056 秒 [5]。长短确实变了；像不像没评，真人的声音也没试。
+一位开发者拿电脑合成的声音试过[三种填法](https://zenn.dev/mei999/articles/qwen-audio-4#:~:text=10.056)，念同一段字：默认 9.744 秒，`similarity` 10.848 秒，混搭 10.056 秒 [5]。像不像没评，真人的声音也没试。
 
 有两种情况用不成。系统音色不能参加混搭，也开不了 `similarity`，那位开发者试过，都被退回 [5]。换一个模型，原来的声音也用不上，只能拿录音重新创建。文档里没有导出声音的办法，能拿回来的只有当初那段录音的网址，所以录音要自己留好 [1]。
 
@@ -199,11 +199,11 @@ Artificial Analysis 是一家给模型打分的网站：同一句话放两段声
 
 ### 6.3. 用之前先看快慢、费用、停服和数据条款
 
-发多快有上限：除了每分钟 180 次，同时处理的默认不超过 [100 个](https://help.aliyun.com/zh/model-studio/rate-limit#:~:text=qwen%2Daudio%2D4%2Dtts) [1]。小程序模拟 400 行、10 路一起发，只算每分钟 180 次，假定念一行 1 秒、被拒一次 0.1 秒：被拒了立刻重发，124.0 秒发完，多发了 8,400 次被拒的；匀着发，134.3 秒，一次没被拒（实测）。硬冲只省 10 秒。官方也建议降低频率，重试间隔逐步拉长 [1]。
+发多快有上限：除了每分钟 180 次，同时处理的默认不超过 [100 个](https://help.aliyun.com/zh/model-studio/rate-limit#:~:text=qwen%2Daudio%2D4%2Dtts) [1]。小程序模拟 400 行、10 路一起发，只算每分钟 180 次，假定念一行 1 秒、被拒一次 0.1 秒：被拒了立刻重发，124.0 秒发完，多发了 8,400 次被拒的；匀着发，134.3 秒，一次没被拒（实测）。官方也建议降低频率，重试间隔逐步拉长 [1]。
 
 免费额度看你的账号在哪个站：中国站[只有北京有](https://help.aliyun.com/zh/model-studio/model-pricing#:~:text=1万字符)，国际站[只有新加坡有](https://www.alibabacloud.com/help/en/model-studio/new-free-quota)，选错地区，第一个字就收钱。都是 1 万个字符，从开通百炼或模型发布那天算起（取晚的），90 天内有效。用完默认转成收费，想拦住，得自己打开「用完即停」 [1]。
 
-会不会突然停，几处说法不同 [1]。下线规则说正式版停服前[至少 3 个月通知](https://help.aliyun.com/zh/model-studio/model-depreciation#:~:text=不晚于)；[服务协议](https://terms.alicdn.com/legal-agreement/terms/common_platform_service/20230728213935489/20230728213935489.html#:~:text=5.1.3.)第 3.4.4 条说，停掉你在用的服务前 30 天通知，退还余款；第 5.1.3 条却保留了「在未经提前通知您的情况下」下架模型的权利。第 13.1 条又写，两边不一致时先按服务说明。同平台的配音模型 cosyvoice-v3-plus，计划 [2027 年 3 月 1 日](https://help.aliyun.com/zh/model-studio/model-depreciation#:~:text=cosyvoice%2Dv3%2Dplus)停掉，以实际时间为准。模型停了，学来的声音也得重做。
+会不会突然停，几处说法不同 [1]。下线规则说正式版停服前[至少 3 个月通知](https://help.aliyun.com/zh/model-studio/model-depreciation#:~:text=不晚于)，通知后每分钟次数可能调低；[服务协议](https://terms.alicdn.com/legal-agreement/terms/common_platform_service/20230728213935489/20230728213935489.html#:~:text=5.1.3.)第 3.4.4 条说，停掉你在用的服务前 30 天通知，退还余款；第 5.1.3 条却保留了「在未经提前通知您的情况下」下架模型的权利。第 13.1 条写，两边不一致时先按服务说明。同平台的配音模型 cosyvoice-v3-plus，计划 [2027 年 3 月 1 日](https://help.aliyun.com/zh/model-studio/model-depreciation#:~:text=cosyvoice%2Dv3%2Dplus)停掉，以实际时间为准。模型停了，学来的声音也得重做。
 
 发过去的字会不会被拿去用？隐私页写「[绝不会将您的数据](https://help.aliyun.com/zh/model-studio/privacy-notice#:~:text=绝不会将)用于模型训练」，也写会存储调用时产生的数据。例外在协议第 5.2.2 条：用 Token Plan 个人版或 Coding Plan 套餐的，等于同意平台拿输入和输出去改进服务、优化模型。[第 6.2.5 条](https://terms.alicdn.com/legal-agreement/terms/common_platform_service/20230728213935489/20230728213935489.html#:~:text=6.2.5.)说对话数据只保留「提供服务所必需的最短时间」，没写几天。
 
