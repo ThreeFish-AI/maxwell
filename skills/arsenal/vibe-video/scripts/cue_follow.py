@@ -155,7 +155,7 @@ def rewrite(text: str, ids: dict[str, str | None], said: dict[str, str]) -> str:
             out += part
             continue
         out += "\n".join([head, *rows])
-    for new in words.keys() - have:
+    for new in [x for x in words if x not in have]:
         out = f"{out.rstrip()}\n\n[block.{new}]\n{words[new]}\n"
     return out
 
