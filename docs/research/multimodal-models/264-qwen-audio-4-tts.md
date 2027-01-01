@@ -48,14 +48,14 @@ Qwen-Audio-4-TTS 是阿里云出租的一项念稿服务：你把字发过去，
 
 1. 查次数。一个主账号[每分钟最多发 180 次](https://help.aliyun.com/zh/model-studio/rate-limit#:~:text=qwen%2Daudio%2D4%2Dtts)，也可能[按秒来管](https://help.aliyun.com/zh/model-studio/rate-limit#:~:text=秒级执行)，摊下来每秒 3 次。发得太多会被退回，错误编号是 429，这次没有声音，通常一分钟内恢复。
 2. 切句。服务按整句干活：「[完整语句立即合成](https://help.aliyun.com/zh/model-studio/tts-high-concurrency-best-practices#:~:text=完整语句)，不完整语句暂存」。这句有句号收尾，马上就念。要是分两截发，先到的是「请把 305 份资料」，它会存着不出声，等后半截到了，或者你告诉它发完了，才念；用官方的 Python 工具包，也能催它先念。漏了「发完了」这一声，末尾的声音可能就丢了。
-3. 定读法。它默认先让一个能读懂文字的大模型看上下文，判断数字和单位怎么念。[官方](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-http-api#:~:text=enable_llm_tn)给的结果是「请把三百零五份资料送到三零五号会议室。」代价是第一截声音来得晚一点。
+3. 定读法。它默认先让一个能读懂文字的大模型看上下文，判断数字和单位怎么念。[官方](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-http-api#accordion-方言取值范围)给的结果是「请把三百零五份资料送到三零五号会议室。」代价是第一截声音来得晚些。
 4. 合成。字在这一步变成声音，里面怎么做，官方没公开。
 5. 传回。声音一截截回来。存成 WAV 这种声音文件的话，开头记的总长度可能不准。
 6. 算钱。收费数的是[字符](https://help.aliyun.com/zh/model-studio/model-pricing#:~:text=字符计算规则)：一个汉字算 2 个，一个字母、数字、标点或空格算 1 个。这句有 11 个汉字、6 个数字、4 个空格、1 个句号，共 33 个字符。北京的价钱是 [1 万个字符 1.4 元](https://help.aliyun.com/zh/model-studio/model-pricing#:~:text=1.4元/万字符)，合 0.00462 元，声音本身不另收钱。
 
-付多少钱看用量，用量是累计着报的：假如连发三句，每句 22 个字符，会依次报 22、44、66，要付的是最后那个 66，加起来就多算了一倍。
+付多少钱看用量，用量是累计着报的：连发三句，每句 22 个字符，会依次报 22、44、66，要付的是最后那个 66，加起来就多算一倍。
 
-发字还有几条线：[一次最多 20,000 个字符](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-websocket-sdk-python#:~:text=20000)，用 Python 工具包一次发全也一样；分段发累计 200,000 个；两截之间[隔超过 23 秒](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-client-events#:~:text=发送间隔)，或者[念完闲着 60 秒](https://help.aliyun.com/zh/model-studio/tts-high-concurrency-best-practices#:~:text=结束后空闲)，都会断开 [1]。
+发字还有几条线：[一次最多 20,000 个字符](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-websocket-sdk-python#:~:text=20000)，用 Python 工具包一次发全也一样；分段发累计 200,000 个；两截之间[隔超过 23 秒](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-client-events#continue-task)，或者[念完闲着 60 秒](https://help.aliyun.com/zh/model-studio/tts-high-concurrency-best-practices#:~:text=结束后空闲)，都会断开 [1]。
 
 第 4 步只漏出两句口风，在发布稿里：改了模型架构，所以嗓子和腔调能分开管；一部分训练是把管语言、管声音的两个模型合在一起练 [2]。官方文档、发布稿和项目主页里，都没见到四代的论文和可以下载的模型，论文网站 arXiv 上也搜不到；项目主页的语音合成只列到 3.0 [8]。
 
@@ -75,7 +75,7 @@ Qwen-Audio-4-TTS 是阿里云出租的一项念稿服务：你把字发过去，
 
 ## 3. 用谁的嗓子、照谁的腔调，可以分开选
 
-合成之前还得定一件事：用谁的声音。现成的叫系统音色，四代一共 [33 个](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-voice-list#:~:text=精品音色)，标读音、给指令、要每个字的时刻都行；拿一段录音学出来的叫复刻音色。录音推荐 10 到 20 秒，[最长 60 秒](https://help.aliyun.com/zh/model-studio/voice-cloning-user-guide#:~:text=最长不超过)，里面至少有 5 秒连续、清楚的朗读。学一个声音不收钱，每个账号[最多存 1,000 个](https://help.aliyun.com/zh/model-studio/voice-cloning-user-guide#:~:text=音色总数)，默认长期有效。两种声音都能说官方表里的语言，连同 [24 种方言、7 种口音](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-voice-list#:~:text=河南话)，填在 `language_hints` 这一格 [1]。发字时除了稿子，要填的就是这样一格格设置。
+合成之前还得定一件事：用谁的声音。现成的叫系统音色，四代一共 [33 个](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-voice-list#:~:text=精品音色)，标读音、给指令、要每个字的时刻都行；拿一段录音学出来的叫复刻音色。录音推荐 10 到 20 秒，[最长 60 秒](https://help.aliyun.com/zh/model-studio/voice-cloning-user-guide#:~:text=最长不超过)，里面至少有 5 秒连续、清楚的朗读。学一个声音不收钱，每个账号[最多存 1,000 个](https://help.aliyun.com/zh/model-studio/voice-cloning-user-guide#:~:text=音色总数)，默认长期有效。两种声音都能说官方表里的语言，连同 [24 种方言、7 种口音](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-voice-list#语言-方言和口音)，填在 `language_hints` 这一格 [1]。发字时除了稿子，要填的就是这样一格格设置。
 
 复刻音色有两个地方能调 [1]。`speech_mode` 管学得多像：默认的 `prosody` 会把念法理顺，听着更自然流畅，`similarity` 则「尽量保留参考音频的说话风格、语调和节奏」。另外两格把一个人的声音拆成两半：`speaker_timbre` 管嗓子；`speaker_prosody` 管腔调，就是说话的快慢、起伏和停顿，行话叫韵律。
 
