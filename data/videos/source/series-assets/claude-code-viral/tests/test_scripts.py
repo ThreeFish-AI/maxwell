@@ -125,7 +125,7 @@ class Broken(unittest.TestCase):
         self.green()
 
     def test_moved_episode(self) -> None:
-        """照 README 搬走一集，还查得到；两处都留就红。"""
+        """照 README 搬走一集，还查得到，跟隔壁那集撞了也数得出；两处都留就红。"""
         here = {ep: d for ep, d in self.drafts.items() if d.parent == self.home}
         if not here:
             self.skipTest("稿子都搬走了")
@@ -135,6 +135,13 @@ class Broken(unittest.TestCase):
         for p in old.glob("*.md"):
             p.rename(new / p.name)
         self.assertIn(f"✓ {old.name} ", self.green(ep))
+        self.eps[ep] = new
+        every = sorted(self.eps)
+        at = min(every.index(ep), len(every) - 2)  # 跟后一集配对，最后一集就跟前一集
+        pair = every[at : at + 2]
+        for x in pair:
+            self.edit(x, r"^(- \[p4-02\] )", r"\1你不用再盯着，")
+        self.red(" 和 ".join(pair))
         shutil.copytree(new, old, dirs_exist_ok=True)
         self.red(f"FAIL {ep} 有两份稿子")
 

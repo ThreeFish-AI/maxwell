@@ -79,7 +79,7 @@ def find() -> tuple[dict[str, Path], list[str]]:
             twice.append(f"{ep} 有两份稿子，早晚对不上，只留一份：{got[ep]} 和 {d}")
         else:
             got[ep] = d
-    return got, twice
+    return dict(sorted(got.items())), twice  # 照集号排，挨没挨着才数得对
 
 
 def sentences(txt: str) -> list[tuple[str, str]]:
