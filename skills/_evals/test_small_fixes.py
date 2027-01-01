@@ -185,12 +185,11 @@ class Marks(TestCase):
     """评审提的必改，标了结果才不挡。"""
     SAME = "第 1 轮第 1 条标了「修了」，内容跟评过的那份一样"
 
-    def test_哪一轮的必改没标都一直挡着_后一轮评审干净也一样(self):
-        self.new(); self.judge(); self.judged("好的\n"); self.review(findings=[self.found("可不改"), self.found()])
-        self.blocked("第 1 轮第 2 条还没标结果")
-        self.judged("好的，改过\n"); self.review()  # 第 2 轮，一条意见都没有
-        self.assertNotIn("第 1 轮第 1 条", self.blocked("第 1 轮第 2 条还没标结果"), "可不改的不用标")
-        self.mark("2 修了"); self.assertIn("达标", self.next()[1])
+    def test_写高的_必改没修一直挡着_修完再判通过就达标(self):
+        self.new(); self.judge(); self.judged("好的\n"); self.review(met=False, findings=[self.found("可不改"), self.found()])
+        self.blocked("第 1 轮第 2 条还没标结果"); self.judged("好的，改过\n")
+        self.assertNotIn("第 1 轮第 1 条", self.blocked("第 1 轮第 2 条还没标结果"), "可不改的不用标")  # 改了没标，照样挡着
+        self.mark("2 修了"); out = self.next()[1]; self.assertIn("达标", out); self.assertNotIn("还差评审", out)
 
     def test_写中的_只提交_只并基线_改了又改回来_都不算修了(self):
         self.new(risk="中"); self.judge(); (self.wt / "app.txt").write_text("好的\n"); self.assertEqual(self.judge()[0], 0)  # 没提交就判
@@ -200,26 +199,23 @@ class Marks(TestCase):
         self.judged("好的，改过\n"); self.assertIn("达标", self.next()[1])
         self.judged("好的\n"); self.blocked(self.SAME)
 
-    def test_写高的_同一份评两次_后一次干净_没改也不算修了(self):
-        self.new(); self.judge(); self.judged("好的\n"); self.review(findings=[self.found()]); self.review()  # 第二次一条意见都没有
-        self.mark("1 修了"); self.assertEqual(self.judge()[0], 0); self.blocked(self.SAME)
-
-    def test_同一轮评两次序号接着编_标了修了的内容要改过再评(self):
-        self.new(); self.judge(); self.judged("好的\n"); self.review(findings=[self.found()]); self.review(findings=[self.found()])
+    def test_写高的_标了修了_内容没改不算(self):
+        self.new(); self.judge(); self.judged("好的\n"); self.review(findings=[self.found(), self.found()])
         self.mark("1 判错了：看漏了一行"); self.blocked("第 1 轮第 2 条还没标结果")
-        self.mark("2 修了"); self.blocked("第 1 轮第 2 条标了「修了」"); self.assertEqual(self.judge()[0], 0)
+        self.mark("2 修了"); self.blocked("第 1 轮第 2 条标了「修了」，改完还没判过一次通过"); self.assertEqual(self.judge()[0], 0)
         self.blocked("第 1 轮第 2 条标了「修了」，内容跟评过的那份一样")  # 只是又判了一次
-        self.judged("好的，改过\n"); self.blocked("还差评审"); self.review(); out = self.next()[1]; self.assertIn("达标", out); self.assertIn("判错了：看漏了一行", out)
+        self.judged("好的，改过\n"); out = self.next()[1]; self.assertIn("达标", out); self.assertIn("判错了：看漏了一行", out)
 
 
 class Verdict(TestCase):
     """评审这一关的别的几样：次数、风险、模型、since.patch、汇总。"""
 
-    def test_评满三次还有必改就停(self):
-        self.new(); self.judge(); self.judged("好的\n")
-        for _ in range(2): self.review(findings=[self.found()])
-        self.blocked("2 条必改挡着"); self.review(findings=[self.found()]); code, out = self.next(); self.assertEqual(code, 2, out)
-        for x in ("停：评审满 3 轮还没过", "先回头想做法", "问主人"): self.assertIn(x, out)
+    def test_评过一次再记就拒收_未评的能重评(self):
+        self.new(); self.judge(); self.judged("好的\n"); self.assertEqual(self.review(score=200)[0], 1); self.assertEqual(self.rows()[-1]["result"], "未评")
+        self.blocked("还差评审"); self.review(findings=[self.found()]); self.assertEqual(self.rows()[-1]["result"], "已评"); self.judged("好的，改过\n"); was = self.rows()
+        for n in (1, 2):  # 同一轮、后一轮都不收，账本一行没多
+            with self.assertRaisesRegex(SystemExit, "一件活只评一次，改完拿评审给的复现跑一遍"): self.review(n=n)
+        self.assertEqual(self.rows(), was); self.assertEqual(self.next()[0], 0)
 
     def test_碰到高风险文件_写低也按高(self):
         for f in ("skills/influence/scripts/public_check.py", "repo.py", "a/loop.py", "patrol.py", "a/web.py", "sandbox.py", ".claude/agents/reviewer.md", "a/.github/workflows/ci.yml", "settings.json", "a/settings.local.json",
@@ -231,9 +227,12 @@ class Verdict(TestCase):
     def test_写低的不用评审(self):
         self.new(risk="低"); self.judge(); self.judged("好的\n"); out = self.next()[1]; self.assertIn("达标", out); self.assertIn("自己把 diff 看一遍", out)
 
-    def test_写中的评一轮_改完不用再评(self):
-        self.new(risk="中"); self.judge(); self.judged("好的\n"); self.blocked("还差评审"); self.review(); self.assertIn("达标", self.next()[1])
-        self.judged("好的，改过\n"); self.assertIn("达标", self.next()[1])
+    def test_写中写高都只评一轮_改完不用再评(self):
+        for risk in ("中", "高"):
+            with self.subTest(risk):
+                self.name += "m" if risk == "中" else "h"; sh(self.wt, "git", "reset", "-q", "--hard", "main")
+                self.new(risk=risk); self.judge(); self.judged("好的\n"); self.blocked("还差评审"); self.review(); self.assertIn("达标", self.next()[1])
+                self.judged("好的，改过\n"); self.assertIn("达标", self.next()[1])
 
     def test_模型不对_交的是旧文件_都记未评(self):
         self.new(); self.judge(); self.judged("好的\n"); logs = self.d / ".claude/projects" / re.sub(r"[^A-Za-z0-9]", "-", str(self.wt.resolve()))
@@ -247,8 +246,8 @@ class Verdict(TestCase):
             self.review(worktree=str(self.wt), unchecked=None, model="claude-opus-5-6"); r = self.rows()[-1]; return r["result"], r.get("why", "")
         with unittest.mock.patch.dict(os.environ, {"HOME": str(self.d)}):
             talk("a", "glm-5.4", -20); got, why = told(); self.assertEqual(got, "未评"); self.assertIn("glm-5.4", why)
-            talk("b", "claude-opus-5-6", -10); self.assertEqual(told()[0], "已评")
-            talk("c", "claude-opus-5-6", 10); got, why = told(); self.assertEqual(got, "未评"); self.assertIn("旧文件", why)  # 又换了新会话，它还没交
+            talk("b", "claude-opus-5-6", 10); got, why = told(); self.assertEqual(got, "未评"); self.assertIn("旧文件", why)  # 换了新会话，它还没交
+            talk("b", "claude-opus-5-6", -10); self.assertEqual(told()[0], "已评")  # 两次「未评」都不算一次
 
     def test_since_patch只有评审以后的改动(self):
         self.new(); self.judge(); self.judged("好的，评过的\n"); self.review(); self.merge_base_change({"other.txt": "基线带来的\n"})
@@ -258,11 +257,11 @@ class Verdict(TestCase):
 
     def test_reviews把全部账本汇总(self):
         with unittest.mock.patch.object(loop, "ROOT", self.d / "loops"):  # 别的用例的账本不掺进来
-            self.new(); self.judge(); self.judged("好的\n"); self.review(findings=[self.found("必改" if i % 2 else "可不改") for i in range(10)]); self.review()
+            self.new(); self.judge(); self.judged("好的\n"); self.review(findings=[self.found("必改" if i % 2 else "可不改") for i in range(10)])
             self.mark("1 修了", "2 修了", "3 修了", "4 判错了：看漏了", "5 判错了：看漏了", "6 不重要：没人用")
             loop.note(self.name, kind="review", round=1, result="已评", score=90, met=True)  # 老评审没有逐条意见，不算
             shutil.copytree(loop.ROOT / self.name, loop.ROOT / "again")
-            self.assertIn("评审 4 轮，意见 20 条：修了 6，判错了 4，不重要 2，没标 8（其中必改 4）", quiet(loop.tally, None)[1])
+            self.assertIn("评审 2 轮，意见 20 条：修了 6，判错了 4，不重要 2，没标 8（其中必改 4）", quiet(loop.tally, None)[1])
 
 
 class Fence(unittest.TestCase):
@@ -574,12 +573,13 @@ class Stale(TestCase):
         self.passed(); self.merge_base_change({"theirs.txt": "1\n"}); self.reopened("并进了基线")
         self.assertEqual(self.judge()[0], 0); code, out = self.next(); self.assertIn("达标", out, out)
 
-    def test_并进基线后自己的改动变了要重评(self):
+    def test_并进基线后自己的改动变了_重判过才算(self):
         for n, change in enumerate(("好的  \n", "\t好的\n", "好的\n\n")):
             self.name += str(n)
             if n: sh(self.wt, "git", "reset", "-q", "--hard", "origin/main")
             self.passed(); self.merge_base_change({f"theirs{n}.txt": "1\n"}); (self.wt / "app.txt").write_text(change); sh(self.wt, "git", "commit", "-qam", "又改")
-            self.assertEqual(self.judge()[0], 0); code, out = self.next(); self.assertNotIn("达标", out, change); self.assertIn("评审", out, change)
+            self.reopened(change); self.assertEqual(self.judge()[0], 0); self.assertNotIn("same_as", self.rows()[-1], change)  # 差一个空格也不是同一份
+            self.assertIn("达标", self.next()[1], change)
 
     def test_工作目录没了或旧版判的要重判(self):
         self.passed(); f = loop.folder(self.name) / "ledger.jsonl"; rows = self.rows(); shutil.rmtree(self.wt); self.reopened("工作目录不在了")
@@ -602,13 +602,13 @@ class Unsaved(TestCase):
         for x in said: self.assertIn(x, out)
 
     def reached(self, what=""):
-        self.assertEqual(self.judge()[0], 0, what); self.review(); code, out = self.next(); self.assertIn("达标", out, (what, out))
+        self.assertEqual(self.judge()[0], 0, what); code, out = self.next(); self.assertIn("达标", out, (what, out))
         self.assertIn(sh(self.wt, "git", "rev-parse", "HEAD"), out); self.assertNotIn("没提交", out)
 
     def hooked(self, script):
         """验收跑着的时候执行 script，回 judge 的输出。"""
         (self.d / "hook").write_text(script); code, out = self.judge(); (self.d / "hook").unlink()
-        self.assertEqual(code, 0, out); self.review(); return out
+        self.assertEqual(code, 0, out); return out
 
     def test_没提交的修复不算达标(self):
         self.assertIn("app.txt", self.green(commit=False)); self.held("提交", "app.txt")
@@ -627,7 +627,7 @@ class Unsaved(TestCase):
                                ("按约定不打开的", lambda: (self.wt / "x.skip").write_text("1\n"), lambda: (self.wt / "x.skip").unlink()),
                                ("嵌套仓库", nest, lambda: shutil.rmtree(nested))):
             with unittest.mock.patch.object(loop, "LOCKED", re.compile(r"\.skip$")):
-                do(); self.assertEqual(self.judge()[0], 0, what); self.review(); self.held("提交"); undo(); self.reached(what)
+                do(); self.assertEqual(self.judge()[0], 0, what); self.held("提交"); undo(); self.reached(what)
 
     def test_子模块里没提交的也算(self):
         lib = self.d / "lib"; lib.mkdir(); sh(lib, "git", "init", "-q", "-b", "main"); self.identify(lib); write(lib, {"x.py": "1\n"}); sh(lib, "git", "add", "."); sh(lib, "git", "commit", "-qm", "lib")
@@ -637,7 +637,7 @@ class Unsaved(TestCase):
         for name in ("sub/x.py", "sub/more.py"):
             was = (self.wt / name).read_text() if (self.wt / name).exists() else None
             (self.wt / name).write_text("2\n"); self.held("提交", "sub")  # 判过以后才改的
-            self.assertEqual(self.judge()[0], 0); self.review(); self.held("提交", "sub")  # 改着的时候判的
+            self.assertEqual(self.judge()[0], 0); self.held("提交", "sub")  # 改着的时候判的
             (self.wt / name).unlink() if was is None else (self.wt / name).write_text(was); self.reached(name)
 
     def test_验收跑着的时候多了提交或改了文件要重判(self):
@@ -655,7 +655,7 @@ class Unsaved(TestCase):
     def test_以前几轮验收生成的没人动过就不算(self):
         (self.d / "hook").write_text("echo x >> report.out\n")  # 每次验收都写，判基线那次就留下了
         self.green(); code, out = self.next(); self.assertIn("达标", out, out); self.reached("上一轮留下的那份还在")
-        (self.wt / "report.out").write_text("手改的\n"); self.assertEqual(self.judge()[0], 0); self.review(); self.held("提交", "report.out")
+        (self.wt / "report.out").write_text("手改的\n"); self.assertEqual(self.judge()[0], 0); self.held("提交", "report.out")
 
     def test_稀疏检出里没放出来的文件不算没提交(self):
         write(self.repo, {"far/y.txt": "1\n"}); sh(self.repo, "git", "add", "-A"); sh(self.repo, "git", "commit", "-qm", "far"); sh(self.wt, "git", "merge", "-q", "main")
@@ -706,7 +706,7 @@ class Unsaved(TestCase):
         for n in ("old.txt", "m.js"): self.assertNotIn(n, line)
         for _ in range(2):  # 这一次和下一轮：还在就还列
             code, out = self.next(); self.assertIn("达标", out); self.assertEqual(self.listed(out), line)
-            self.assertEqual(self.judge()[0], 0); self.review()
+            self.assertEqual(self.judge()[0], 0)
 
     def test_本机忽略名单里的笔记不算改动_只点名(self):
         (self.repo / ".git/info/exclude").write_text("notes.md\n"); (self.d / "global").write_text("memo.md\n"); sh(self.repo, "git", "config", "core.excludesFile", str(self.d / "global"))
@@ -798,7 +798,7 @@ class Recheck(TestCase):
 
     def test_换过验收文件要重新判红(self):
         self.far.write_text("grep -q 好的 app.txt  # 修过\n"); self.recheck()
-        self.assertNotIn("达标", self.next()[1]); self.assertEqual(self.judge()[0], 0); self.review(); self.assertNotIn("达标", self.next()[1], "还没在没改过的代码上判过")
+        self.assertNotIn("达标", self.next()[1]); self.assertEqual(self.judge()[0], 0); self.assertNotIn("达标", self.next()[1], "还没在没改过的代码上判过")
         clean = self.d / "clean"; sh(self.repo, "git", "worktree", "add", "-q", "--detach", str(clean), "main")
         self.assertEqual(self.judge(wt=clean)[0], 1); out = self.next()[1]; self.assertIn("达标", out, out)
 

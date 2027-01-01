@@ -206,18 +206,20 @@ class Rounds(TestCase):
         self.assertFalse(files[0].with_name("check.log").exists()); go.touch(); out = p.communicate(timeout=20)[0]; self.assertEqual(p.returncode, 0, out)
 
     def test_清单9_隔了一轮才记_记到评的那轮(self):
-        self.new(); self.judged("好的\n"); self.judged("好的，又改了\n"); self.review(n=1); self.assertEqual(self.rows()[-1]["round"], 1); self.blocked("还差评审")
-        f = self.d / "review-1.json"; say = lambda file, n: lambda: quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(file), round=n, worktree=None, unchecked="手写的"))
-        self.stops(say(f.rename(self.d / "r.json"), None), "--round"); self.stops(say(f, 2), "--round"); say(self.d / "r.json", 2)(); self.assertEqual(self.rows()[-1]["round"], 2); self.assertIn("基线没红过", self.next()[1])  # 评审这关过了
-        self.review(n=1); self.assertEqual(self.at(lambda wt, c, base, head: loop.after_review(wt, self.rows(), base, sh(wt, "git", "rev-parse", "HEAD^{tree}"), self.d / "x.patch")), "")  # 又补记早的那轮，补丁照旧从第 2 轮起算
+        self.new(); self.judged("好的\n"); self.judged("好的，又改了\n"); f = self.d / "review-1.json"; r = self.d / "r.json"
+        for x in (f, r): x.write_text(json.dumps({"score": 90, "goal_met": True, "findings": [], "evidence": "有", "lesson": "无"}))
+        say = lambda file, n: lambda: quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(file), round=n, worktree=None, unchecked="手写的"))
+        self.stops(say(r, None), "--round"); self.stops(say(f, 2), "--round"); say(f, None)(); self.assertEqual(self.rows()[-1]["round"], 1); self.assertIn("基线没红过", self.next()[1])  # 评审这关过了
+        self.assertIn("第 1 轮评审以后", self.at(lambda wt, c, base, head: loop.after_review(wt, self.rows(), base, sh(wt, "git", "rev-parse", "HEAD^{tree}"), self.d / "x.patch")))
 
     def test_清单10_那一轮还没判完就记_不收(self):
         self.new(); self.judge(); self.stops(lambda: self.review(n=1), "第 1 轮还没判完"); write(loop.folder(self.name), {"round-01/diff.patch": "判到一半断了，那时候的改动\n"}); self.judged("好的\n"); self.assertEqual(self.rows()[-1]["round"], 2)
         for n in (0, 1, 3): self.stops(lambda: self.review(n=n), f"第 {n} 轮还没判完")
 
-    def test_清单21_同一份评过几次认最后一次(self):
-        self.new(); self.judged("好的\n"); self.review(); self.assertIn("基线没红过", self.next()[1])  # 评审这关过了
-        self.judge(); self.review(met=False, findings=[self.found()]); self.mark("1 判错了：看漏了一行", round=2); self.blocked("另评一轮"); self.judge(); self.blocked("另评一轮")
+    def test_清单21_目标没达到_必改全驳回_停下问主人(self):
+        self.new(); self.judged("好的\n"); self.review(met=False, findings=[self.found()]); self.mark("1 判错了：看漏了一行")
+        for _ in range(2):  # 再判一次也一样
+            code, out = self.next(); self.assertEqual(code, 2, out); self.assertIn("停：评审说目标没达到，必改都驳回了，去问主人", out); self.assertNotIn("另评", out); self.judge()
 
     def test_必改要改的不在仓库里_说清怎么标(self):
         self.new(); self.judged("好的\n"); self.review(findings=[self.found()]); self.mark("1 修了"); self.judge(); self.blocked("内容跟评过的那份一样，先改了再判", "改在仓库外的", "标「不重要」", "理由写改在哪")
