@@ -134,7 +134,8 @@ def _voice_of(root: Path, lang: str, engine: str) -> str:
         made_by = (langs.audio_dir(root, lang) / ".engine").read_text(encoding="utf-8")
     except (OSError, ValueError):
         return engine
-    return "indextts" if made_by.startswith("indextts") else engine
+    made_by = made_by.split("|", 1)[0]
+    return made_by if made_by in ("indextts", "qwenaudio") else engine
 
 
 # ---------------- 文案 ----------------

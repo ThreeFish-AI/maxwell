@@ -151,8 +151,7 @@ def test_final_voice_with_edge_engine_hard_fails(tmp_path):
     )
     assert r.returncode != 0
     combined = r.stderr + r.stdout
-    assert "仅对 --engine indextts 生效" in combined
-    assert "--final-voice" in combined
+    assert "仅对 --engine indextts 或 qwenaudio 生效: --final-voice" in combined
 
 
 def test_preexisting_indextts_marker_still_blocks_without_flag(tmp_path):

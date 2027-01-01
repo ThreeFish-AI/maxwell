@@ -3,6 +3,8 @@
 > 目标读者：执行配音阶段的代理/操作者。**参数与实测数据一律以 [VOICE-CLONING.md](VOICE-CLONING.md) §三–§六为准（链接非复制）**；本文件只承载操作顺序与决策点。
 > 上游能力面、机制循证与提升路线图见 [INDEXTTS-2.5-ADVANCED.md](INDEXTTS-2.5-ADVANCED.md)；读音标注台账见 [PRON-GLOSSARY.md](PRON-GLOSSARY.md)；系列片头的独立口播音轨（不入分集 narration 与 TTS 编排）配方与改稿五同步见 [SERIES-INTRO.md](SERIES-INTRO.md)。
 
+**目录**：两档生命周期 · 决策树 · 重配 · 双语配音 · 迭代与定稿 · 调用形态（含阿里的声音） · 服务生命周期：按需启停，用完即关 · 完成门
+
 ## 两档生命周期（I-034）
 
 | 档 | 引擎 | 时机 | 成本 |
@@ -75,6 +77,23 @@ I-034 起**草声档就是最快的迭代载体**：改稿频繁期停在 edge�
 - 服务端启动命令由 `tts.py`/`tts_sample.py` 在不可达时自动打印（可直接粘贴），手册见 [VOICE-CLONING.md §二](VOICE-CLONING.md)
 - 长跑旁路监视：`uv run --no-project $T/scripts/tts_progress.py --project $P`（按逐句 mp3 mtime 重建墙钟进度与热漂移告警，story 块合成按 <1s 聚簇并折回每句口径，与合成进程零耦合——nohup 长跑时另开终端跑）
 - 长跑自愈编排（I-022）：`uv run --no-project --with mutagen $T/scripts/tts_resume.py -- --engine indextts --final-voice --project $P …`——服务掉线/MPS 挂死时按端口冷重启 + 真实退出码续跑（幂等缓存从断点续）；**入口预检：转发参数缺 `--final-voice` 即拒（先于任何冷重启；I-040）——循环内自愈语义保持 I-022 原样（能力失配等退出码 2 的既定修复恰是冷重启，不得短路）**；用法与参数定义见 [PIPELINE.md §三](PIPELINE.md) 脚本表，与本节「服务生命周期」同一端口纪律（重启只杀该端口 LISTEN）
+
+### 阿里的声音：`engine = "qwenaudio"`
+
+主人 2027-01-01 听过三版，中英都选了它：qwen-audio-4-tts，学声音的方式用 `prosody`，带注音，带一句 instruction。一行发一次请求，实测中位 1.67 秒，不用起本机服务。
+
+1. `pipeline.toml` 的 `[tts]` 写 `engine = "qwenaudio"`，`ref`、`ref_sha1`、`style` 照旧；`unit`、`duration_factor` 留着也不读。
+2. `uv run --no-project $T/scripts/pipeline.py --project $P tts --lang all --plan`：要发哪几行、多少计费字符、约多少钱。不要 key，不连网。
+3. `zsh -ic "uv run --no-project $T/scripts/pipeline.py --project $P tts --lang all --final-voice"`：中英一起配完，不写 `--lang` 只配中文。key 只从环境变量 `DASHSCOPE_API_KEY` 取，设在 `~/.zshrc` 里的要这样起才读得到。从本机引擎换过来的那一次，加 `--allow-voice-switch`（`--plan` 也要加）。它花钱，稿子也会发给阿里，所以人为触发原则照样管。
+
+要知道的几件事：
+
+- **改哪行只发哪行**。录音按发出去的内容存进版本库，插一行、挪一行、只改台本的 `pause` 都不用再发。断在半路就重跑同一条命令，只补没配成的；全部到齐才动集里的 mp3，不会一半新一半旧。
+- **每行旁边有 `{id}.words.json`**：逐字时间，单位秒，从这个 mp3 的开头算起。`reliable` 是 `false` 的别用：注音字打头的行，接口给的是平均分的时间，实测 9 行全是。停顿后面紧跟着注音字的那个字会偏早，实测最多 375 毫秒。用之前先比 `sha` 和旁边的 `{id}.sha`，不一样就是换过引擎，时间是旧的。
+- **情绪还写在台本里**（`emo`、`alpha`），发出去之前换成一句话，只说最重的两种，规则写在 [vibe-tts](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-tts) 的 `vibe_tts_engine_qwenaudio.py` 里。想换一条听听，台本写 `[take] <句id> = 1`。
+- **注音多半不用写**。第一集 31 处标记，不写也只有 Esc 念错，写了也没确认念对，先改稿绕开。「那一整套」的「套」容易念糊，配完留意听。
+- **钱**：1.4 元/万字符，一集中英约 5,300 字符。本机累计记在版本库的 `qwenaudio-log.jsonl`，到 9,000 就不发，往上加先问主人，点了头加 `--chars-cap <数>`。免费额度只有 10,000，用完会停（403），屏幕上写着怎么办。
+- **样本不会再传**。音色编号记在版本库的 `qwenaudio-voices.json`，没有就按前缀查一次，还没有就停；要重新传看 [VOICE-REFS](https://github.com/ThreeFish-AI/maxwell/blob/main/skills/arsenal/vibe-tts/references/VOICE-REFS.md)。
 
 ## 服务生命周期：按需启停，用完即关
 

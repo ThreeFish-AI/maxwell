@@ -63,7 +63,7 @@ ln -sfn ~/projects/maxwell/skills/arsenal/vibe-tts ~/.claude/skills/vibe-tts
 index-tts 用的是**本人声音克隆**，这是生物特征资产：
 
 - 默认引擎是 edge；index-tts 须由本人明确要求并显式带 `--final-voice`，缺此 flag 的实跑硬失败。Agent 不得自行提议或替你补上。
-- 样本 wav 永不入库（`.gitignore` 已忽略 `*.wav` / `*.mp3`），不贴进对话、不外传；用 `--expect-ref-sha1` 防样本被悄悄换掉。
+- 样本 wav 永不入库（`.gitignore` 已忽略 `*.wav` / `*.mp3`），不贴进对话、不外传（例外只有一次，见 [VOICE-REFS](references/VOICE-REFS.md)）；用 `--expect-ref-sha1` 防样本被悄悄换掉。
 - 他人的声音须有书面同意。详见 [VOICE-REFS](references/VOICE-REFS.md)。
 
 ## 文档地图

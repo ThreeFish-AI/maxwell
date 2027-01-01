@@ -549,6 +549,34 @@ def _ref_sha1_line(ref: Path, expect: str | None, tag: str = "") -> tuple[str, b
     return f"{match}{tag_s} 参考样本 {ref.name} sha1={sha1}", hit
 
 
+def _doctor_index_service(tts: dict) -> None:
+    """本机 IndexTTS 服务在不在线。"""
+    try:
+        server = tts.get("server", config.default("tts.server"))
+        with urllib.request.urlopen(f"{server}/health", timeout=5) as resp:
+            h = json.loads(resp.read())
+        print(
+            f"  ✅ IndexTTS 服务: v{h.get('version')} {h.get('device')}/{h.get('dtype')}"
+        )
+    except (urllib.error.URLError, OSError) as e:
+        # 服务按需启停、用完即关（references/07「服务生命周期」）：离线是常态而非故障，
+        # 不计入失败——计入则 doctor 在正常关停态恒红，反过来诱导预启动。
+        print(
+            f"  ⚠️  IndexTTS 服务未在线: {e}"
+            f"（按需拉起：合成前启动，命令见 {MANUAL} §二）"
+        )
+
+
+def _doctor_ali_key() -> None:
+    """阿里的 key 在不在。只说有没有、是哪一类，不打印，也不发请求去验。"""
+    key = os.environ.get("DASHSCOPE_API_KEY", "").strip()
+    if key and not key.startswith("sk-sp-"):
+        print("  ✅ 阿里的 key 在环境变量里（没去验能不能用）")
+        return
+    bad = "是套餐专用的，不能用" if key else "没有"
+    print(f"  ⚠️  环境变量 DASHSCOPE_API_KEY {bad}（有要发的行才用得上）")
+
+
 def cmd_doctor(
     root: Path,
     cfg: dict,
@@ -581,7 +609,7 @@ def cmd_doctor(
             f" style={view.get('style')} ref={view.get('ref')}"
             + (f" voice={view.get('voice')}" if view.get("voice") else "")
         )
-        if view.get("engine") == "indextts" and view.get("ref"):
+        if view.get("engine") in config.OWN_VOICE and view.get("ref"):
             # 对齐下方主语言块的口径：ref 存在即校验 sha1 与文件实况
             ref = paths.WORKSPACE / view["ref"]
             if ref.is_file():
@@ -600,7 +628,7 @@ def cmd_doctor(
     except SystemExit as e:
         print(f"  ❌ {e}")
         ok = False
-    if tts.get("engine") == "indextts":
+    if tts.get("engine") in config.OWN_VOICE:
         # 客户端依赖预检（I-022）：mutagen 是 tts.py 两引擎共用的惰性 import（MP3
         # 实测时长），缺失的历史崩溃形态是「首句合成成功、写完 mp3 测时长才
         # ModuleNotFoundError」（uv --no-project 裸调漏 --with）——长跑空转数小时后才
@@ -609,7 +637,8 @@ def cmd_doctor(
         # tts_resume.py 入口另有硬门禁（缺即大声退出，不进自愈循环）。
         import importlib.util
 
-        if importlib.util.find_spec("mutagen") is None:
+        local = tts["engine"] == "indextts"
+        if local and importlib.util.find_spec("mutagen") is None:
             print(
                 "  ⚠️  客户端依赖 mutagen 缺失（当前解释器）——跑 tts/tts_resume 须"
                 " `--with mutagen`，否则首句合成成功、测时长才崩；长跑自愈编排见"
@@ -621,7 +650,7 @@ def cmd_doctor(
         ref_rel = tts.get("ref")
         if not ref_rel:
             print(
-                "  ❌ 未配置 tts.ref（engine=indextts 时必填，字段表见 references/PIPELINE.md）"
+                f"  ❌ 未配置 tts.ref（engine={tts['engine']} 时必填，字段表见 references/PIPELINE.md）"
             )
             ok = False
         elif (ref := paths.WORKSPACE / ref_rel).is_file():
@@ -630,20 +659,10 @@ def cmd_doctor(
             ok = ok and hit
         else:
             print(f"  ⚠️  参考样本缺失: {ref}（音频不入库；用 refs.py rebuild 重建）")
-        try:
-            server = tts.get("server", config.default("tts.server"))
-            with urllib.request.urlopen(f"{server}/health", timeout=5) as resp:
-                h = json.loads(resp.read())
-            print(
-                f"  ✅ IndexTTS 服务: v{h.get('version')} {h.get('device')}/{h.get('dtype')}"
-            )
-        except (urllib.error.URLError, OSError) as e:
-            # 服务按需启停、用完即关（references/07「服务生命周期」）：离线是常态而非故障，
-            # 不计入失败——计入则 doctor 在正常关停态恒红，反过来诱导预启动。
-            print(
-                f"  ⚠️  IndexTTS 服务未在线: {e}"
-                f"（按需拉起：合成前启动，命令见 {MANUAL} §二）"
-            )
+        if local:
+            _doctor_index_service(tts)
+        else:
+            _doctor_ali_key()
     if not (root / "video" / "node_modules").is_dir():
         print("  ⚠️  video/node_modules 未安装（渲染前: cd video && pnpm install）")
     # 引擎不内置 ffmpeg（HF）时查完整构建；取值域外 spec 为 None，配置错误已在上方点名
@@ -778,6 +797,7 @@ def cmd_tts(
     no_store: bool = False,
     final_voice: bool = False,
     langs: list[str] | None = None,
+    chars_cap: int | None = None,
 ) -> int:
     def per(lang: str) -> int:
         # 新鲜度护栏先于 pre-TTS 前置门：门与 tts.py 读的都是 narration.json，逐字稿 /
@@ -830,6 +850,7 @@ def cmd_tts(
                 return rc
         tts, engine = tts_view(cfg, lang), tts_engine(cfg, lang)
         unit = tts.get("unit") if engine == "indextts" else None
+        here = unit or engine == "qwenaudio"  # 要在本机拼声音、编 mp3
         cmd = [
             "uv",
             "run",
@@ -840,8 +861,8 @@ def cmd_tts(
             *(["--with", "edge-tts"] if engine == "edge" else []),
             "--with",
             "mutagen",
-            # 按句配要在本机拼声音；别的配法只收服务端编好的 mp3，用不着
-            *(["--with", "numpy", "--with", "soundfile"] if unit else []),
+            # 别的配法只收服务端编好的 mp3，用不着
+            *(["--with", "numpy", "--with", "soundfile"] if here else []),
             str(root / "scripts" / "tts.py"),  # 工程内薄包装（注入 --project）
             "--engine",
             engine,
@@ -850,17 +871,17 @@ def cmd_tts(
             "--narration-lang",
             lang,
         ]
-        if engine == "indextts":
+        if engine in config.OWN_VOICE:
             cmd += ["--ref", str(paths.WORKSPACE / tts["ref"])]
             if tts.get("ref_sha1"):
                 cmd += ["--expect-ref-sha1", tts["ref_sha1"]]
-            # style 无 SCHEMA 默认值（engine=indextts 时必填、已由 config.validate 拦），
+            # style 无 SCHEMA 默认值（用本人声音时必填、已由 config.validate 拦），
             # 故直取而不编造兜底档名——凭空的 "sunny-steady" 会盖住配置缺失。
             # --style CLI 覆写对两语言同传（现状语义）。
             cmd += ["--style", style or tts["style"]]
             if unit:
                 cmd += ["--unit", unit]
-            if tts.get("duration_factor") is not None:
+            if engine == "indextts" and tts.get("duration_factor") is not None:
                 # 本集语速校准（I-044）：键缺省不加 token ⇒ 命令字节与通道落地前
                 # 一致 ⇒ 摘要不变，存量集零重合成；显式值进缓存摘要（改值＝整集重配）。
                 cmd += ["--duration-factor", str(tts["duration_factor"])]
@@ -881,9 +902,11 @@ def cmd_tts(
             cmd.append("--no-store")
         if final_voice:
             # I-040 具名授权透传：indextts 实跑（非 --plan）必须由本人显式要求，
-            # flag 即可审计的意图声明。刻意不按 engine 过滤——edge + 该 flag 交给
+            # flag 即可审计的意图声明；qwenaudio 同样要。刻意不按 engine 过滤——edge + 该 flag 交给
             # tts.py clone_only 族硬失败（漏改 toml 引擎的 typo 检测同款）。
             cmd.append("--final-voice")
+        if chars_cap is not None and engine == "qwenaudio":
+            cmd += ["--chars-cap", str(chars_cap)]
         return run(cmd, cwd=root) or (0 if plan else measure_onsets(root, lang))
 
     return per_lang("tts", langs or declared_langs(cfg), per)
@@ -1298,12 +1321,12 @@ def cmd_all(root: Path, cfg: dict, langs: list[str] | None = None) -> int:
     显式多值时逐语言跑完整链（每语言一条独立产物链，语言完成行由各步分打）。"""
     lang_list = langs or declared_langs(cfg)
     # I-040 入口预检（fail-fast UX，执法 SSOT 在 tts.py 主闸）：all 是草声链专用——
-    # indextts 集在 tts 步会被缺 --final-voice 硬拦，先在这里报清楚，免得 build+check
+    # 用本人声音的集在 tts 步会被缺 --final-voice 硬拦，先在这里报清楚，免得 build+check
     # 白跑后才在 tts 步拿到一段没有 all 上下文的报错。
     for lang in lang_list:
-        if tts_engine(cfg, lang) == "indextts":
+        if (voice := tts_engine(cfg, lang)) in config.OWN_VOICE:
             print(
-                f"❌ all 一键链不串联克隆长跑（语言 {lang} 的 tts.engine=indextts，"
+                f"❌ all 一键链不串联克隆长跑（语言 {lang} 的 tts.engine={voice}，"
                 "I-040：克隆只由本人显式触发）。其余子命令（build/check/render/qa）"
                 "可单跑；终声操作走 tts 子命令显式授权：pipeline.py tts --final-voice"
                 "（跨会话整集重配＝新的一次显式要求；流程见 references/07-tts-voice.md「重配」）"
@@ -1546,7 +1569,7 @@ def main() -> None:
     p.add_argument(
         "--no-store",
         action="store_true",
-        help="禁用 IndexTTS 音频版本库",
+        help="禁用音频版本库（indextts、qwenaudio）",
     )
     p.add_argument("--steady", help="混合档选择器")
     p.add_argument("--style", help="覆写风格（两遍法草稿遍用 --style sunny）")
@@ -1558,8 +1581,13 @@ def main() -> None:
     p.add_argument(
         "--final-voice",
         action="store_true",
-        help="终稿配音具名授权（I-040 人为触发原则）：indextts 实跑必带（--plan 除外），"
+        help="终稿配音具名授权（I-040 人为触发原则）：indextts、qwenaudio 实跑必带（--plan 除外），"
         "每次/每语言各对应一次本人显式要求；all 一键链刻意永不带上——克隆只由本人显式触发",
+    )
+    p.add_argument(
+        "--chars-cap",
+        type=int,
+        help="qwenaudio 本机累计的计费字符到多少就不发（缺省见 tts.py），往上加先问主人",
     )
     p.add_argument(
         "--skip-pre-tts",
@@ -1722,6 +1750,7 @@ def main() -> None:
             args.no_store,
             args.final_voice,
             lang_list,
+            args.chars_cap,
         ),
         "captions": lambda: cmd_captions(root, cfg, lang_list),
         "deliver": lambda: cmd_deliver(root, cfg, args.root, args.dry_run, lang_list),

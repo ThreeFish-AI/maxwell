@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **可以用阿里 qwen-audio-4-tts 配音**：集的 `pipeline.toml` 里写 `tts.engine = "qwenaudio"`，`pipeline.py tts --lang all --final-voice` 一条命令配完中英两版。改哪行只发哪行，断了重跑只补没配成的，每行旁边多一份逐字时间 `{id}.words.json`；`--plan` 先看要发几行、多少钱。用法见 [07](references/07-tts-voice.md#阿里的声音engine--qwenaudio)。自适配：不用动，没写这个引擎的集什么都没变。
 - **克隆声音可以一句话配一次，改哪句只重配哪句**：集的 `pipeline.toml` 里写 `tts.unit = "sentence"` 就开（[tts.py](scripts/tts.py) 对应 `--unit sentence`）。录音按「送去合成的字加参数」存进版本库，不看行号，插一句、挪一行都认得出来；一行的 mp3 由各句拼成，首尾空白修掉，停顿照标点和长短给。此前 story 档一块最多 3 句，改一句整块重录。台本多认一个键 `pause`（这一行念完多停几秒），`[take]` 一行有几句可以写几个数（`[0, 2]` 只换第二句）；这两样别的配法不认，写了直接报错。英文版也能按句给情绪，写在自己的 `narration.en.cues.toml` 里。台本的编号不用人管：只改 `narration.md`，插一句、删一句、两句对调，`build` 按字认出每条说的是哪句（记在 `said` 里），把编号顺延好写回去，认不准就停下来点名（[cue_follow.py](scripts/cue_follow.py)）；一行里两句对调，`[take]` 的几个数也跟着自己那句走，人自己改好了的不动。做法和代价见 [VOICE-CLONING §4.6](references/VOICE-CLONING.md)。自适配：不用动，没写开关的集，分块、缓存键、发出去的请求逐字节没变（[test_tts_sentence.py](tests/test_tts_sentence.py) 拿改之前的代码量过的指纹钉着）；要用的话跟 vibe-tts 一起更新，老集中途换过去是整集重录。
 - **配完音自己重量落点**：集里有 `script/voice-onsets.py` 的，`pipeline.py tts` 和 `tts_resume.py` 配完接着跑它，只量刚配的那种语言；没量成就报错，说清楚音已经配好、修好重跑不会重配。此前要人记着单独跑，忘了画面上的词就早或晚最多一秒，检查多半不报。自适配：不用动，没有这个脚本的集什么都没变。
 - **一次写一整个系列的做法**：[03](references/03-narration.md#一次写一整个系列) 多一节：先定主线和「每集交出去哪件活」的表，再一集一集写；信源和官方文档不一样的地方先查再写；每四集派没写过稿的人核一遍；最后各集连着念，用脚本数套话。来路是 16 集一起写的那一回，见 maxwell 的 [I-337](https://github.com/ThreeFish-AI/maxwell/blob/main/docs/.agents/issue.md#I-337)。

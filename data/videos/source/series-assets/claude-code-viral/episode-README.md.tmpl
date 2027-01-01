@@ -14,7 +14,7 @@
 | `video/src/scenes/` | 场景，一幕一个文件，登记在 `index.ts`。画面上只有这个目录是这一集自己写的 |
 | `video/src/look/` | 画风：灯光、镜头、角色、道具、布景。全系列共用，这里是拷过来的，要改去[共用那份](../../../series-assets/claude-code-viral/skeleton/video/src/look/index.ts)改 |
 | `look.lock.json` | 锁单，记着这一集用的是哪一份画风；`look.py` 写，别手改 |
-| `pipeline.toml` | 本集可执行参数的唯一来源，字段表见 [vibe-video 的 references/PIPELINE.md](https://github.com/ThreeFish-AI/maxwell/blob/main/skills/arsenal/vibe-video/references/PIPELINE.md)。`[narration]` 和 `[render]` 照[第一集](../s01-agent-loop/pipeline.toml)填：中英两版，草渲就出全尺寸 |
+| `pipeline.toml` | 本集可执行参数的唯一来源，字段表见 [vibe-video 的 references/PIPELINE.md](https://github.com/ThreeFish-AI/maxwell/blob/main/skills/arsenal/vibe-video/references/PIPELINE.md)。`[narration]` 和 `[render]` 照[第一集](../s01-agent-loop/pipeline.toml)填：中英两版，草渲就出全尺寸；`[tts]` 照[系列说明](../../../series.md#第-2-集起的配音)换成阿里的声音 |
 | `out/`、`video/public/audio/` | 渲染产物和配音，不入库 |
 
 ## 复现流水线
@@ -31,10 +31,11 @@ uv run --no-project $T/scripts/source_ledger.py --project $P verify
 uv run --no-project $T/scripts/pipeline.py --project $P build
 uv run --no-project $T/scripts/pipeline.py --project $P check --check-scenes --check-motion
 
-# ③ 主人点头以后配音，配完会自己跑 voice-onsets.py，只重量刚配的那种语言的落点。--said 写主人原话，照抄占位符会被拒收
+# ③ 主人点头以后配音，中英一次配完，配完会自己跑 voice-onsets.py，只重量刚配的那种语言的落点。--said 写主人原话，照抄占位符会被拒收
+#    先把 --final-voice 换成 --plan 跑一遍，看要发几行、多少钱
 uv run --no-project $T/scripts/pipeline.py --project $P approve script --lang zh --said '<用户原话>'
-uv run --no-project $T/scripts/pipeline.py --project $P tts --lang zh
-uv run --no-project $T/scripts/pipeline.py --project $P tts --lang en
+uv run --no-project $T/scripts/pipeline.py --project $P approve script --lang en --said '<用户原话>'
+zsh -ic "uv run --no-project $T/scripts/pipeline.py --project $P tts --lang all --final-voice"
 
 # ④ 场景：画风没走样、类型检查，先出几分钟一版的快片 out/quick.mp4 看内容和节奏，再出草渲并体检。英文版把 zh 换成 en，文件名换成 draft.en.mp4
 python3 $A/look.py check {{SLUG}}

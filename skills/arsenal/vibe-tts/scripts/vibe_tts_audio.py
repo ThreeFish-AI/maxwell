@@ -86,6 +86,14 @@ def concat_mp3(chunks: list[bytes], gap_sec: float, dst: Path) -> None:
     write_atomic(buf.getvalue(), dst)
 
 
+def spoken_span(pcm, sr: int) -> tuple[int, int]:
+    """→ 有人说话的那一段（从第几个采样到第几个）：开口前留 30 ms，收声后留 60 ms。"""
+    from vibe_tts_blocks import frame_db, silence_runs
+
+    _, on, off = silence_runs(frame_db(pcm, sr), sr)
+    return max(0, int((on - 0.03) * sr)), int((off + 0.06) * sr)
+
+
 def join_spoken(clips: list[bytes], pauses: list[float]) -> bytes:
     """一句一条的录音 → 拼成一行的 MP3。每条先修掉首尾空白，念完再接上自己那段停顿（秒）。
 
@@ -96,7 +104,6 @@ def join_spoken(clips: list[bytes], pauses: list[float]) -> bytes:
 
     import numpy as np
     import soundfile as sf
-    from vibe_tts_blocks import frame_db, silence_runs
 
     if not clips or len(clips) != len(pauses):
         raise ValueError(f"join_spoken：{len(clips)} 条录音，{len(pauses)} 段停顿")
@@ -107,8 +114,8 @@ def join_spoken(clips: list[bytes], pauses: list[float]) -> bytes:
         if k and sr != rate:
             raise ValueError(f"第 {k + 1} 句采样率 {sr}，前面是 {rate}，不重采样硬拼")
         rate, pcm = sr, pcm.mean(axis=1)
-        _, on, off = silence_runs(frame_db(pcm, sr), sr)
-        pcm = pcm[max(0, int((on - 0.03) * sr)) : int((off + 0.06) * sr)].copy()
+        a, b = spoken_span(pcm, sr)
+        pcm = pcm[a:b].copy()
         fade = min(int(sr * 0.005), len(pcm) // 2)
         ramp = np.linspace(0, 1, fade, dtype=np.float32)
         pcm[:fade] *= ramp
