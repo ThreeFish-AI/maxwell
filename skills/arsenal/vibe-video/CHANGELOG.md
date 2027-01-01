@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **改一句只渲一句**：`render` 认 `pipeline.toml` 的 `[render] reuse = true`，也认 `--reuse`、`--no-reuse`。没变的段用上次渲好的，变了的才渲，接起来跟从头渲的一样，断了接着渲，见 [10「改一句只渲一句」](references/10-final-render.md#改一句只渲一句)。新集的模板里开着；老集不写这一项，渲染命令一个字没变。画面代码会报指纹的系列才用得上，眼下只有 claude-code-viral；别的集开着也照旧整片渲，会说一声。渲之前还会点名要闪的帧（同一帧换个次序算就不一样，[I-164](docs/.agents/issue.md#I-164)）。段库在 `~/Library/Application Support/vibe-video/render-store`，环境变量 `VIBE_VIDEO_RENDER_STORE` 可以换地方。
+
 ## [0.1.2] - 2026-12-31
 
 ### Added

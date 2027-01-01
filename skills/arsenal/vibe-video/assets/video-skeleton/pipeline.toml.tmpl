@@ -14,6 +14,10 @@ slug = "{{SLUG}}"
 # 双口径门以 manifest 实测为准。
 target_minutes = [13.0, 14.6]
 
+[render]
+# 改一句话只重渲这一句牵动的段，没变的用上次渲好的；要从头渲一整版，加 --no-reuse。
+reuse = true
+
 [tts]
 # 两档策略（I-034）：全程（含终渲与交付）edge 草声（免费、秒级、需联网、免样本）——未点名重配即以 edge 成片交付；
 # 整集评审通过后由用户显式触发用 IndexTTS-2.5 + 本人声音重配（references/07 §重配）。

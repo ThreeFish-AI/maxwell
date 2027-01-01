@@ -39,6 +39,9 @@ const makeRig = (n: number, key = new THREE.Vector3(-0.46, 1.15, 0.96), soft = 0
   return rig.map((l) => ({dir: l.dir, w: l.w / sum}));
 };
 
+/** 第 i 盏灯在快门开着的那一段里拍哪一刻，-0.5 到 0.5。按 √2 的小数部分排：主光那几十盏、天光那几十盏各自都铺得匀，快的东西才不会拖出一道道重影。 */
+export const beat = (i: number) => ((i * Math.SQRT2 + 0.5) % 1) - 0.5;
+
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
 const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const vert = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -98,8 +101,7 @@ export class Studio {
     sun.target.position.set(...focus);
     this.add.uniforms.k.value = 1 / n;
     for (let i = 0; i < n; i++) {
-      // 快门时刻按 √2 的小数部分排：主光那几十盏、天光那几十盏各自都铺得匀，快的东西才不会拖出一道道重影
-      const c = pose(t + (((i * Math.SQRT2 + 0.5) % 1) - 0.5) * shutter);
+      const c = pose(t + beat(i) * shutter);
       const v = solve(c);
       const q = (i * 37 + 13) % n;
       const rad = c.ap * Math.sqrt((q + 0.5) / n);

@@ -187,6 +187,8 @@ class Fake:
             "lines": [[sid, a, n] for sid, a, n, *_ in self.at],
             "size": [1920, 1080, FPS],
             "strange": [],
+            "firm": list(range(self.total)),
+            "loose": [],
             "rows": [[code(x) for x in self.frame(f)] for f in range(self.total)],
         }
 
@@ -595,3 +597,27 @@ def test_two_shots_that_look_the_same_share_one_segment(shop):
     twin["shots"], twin["things"] = [["p0-01", "p0-02"], ["p1-01"], ["p2-01"]], {}
     cam, got, _ = shop(twin)
     assert len(got["segs"]) == 6 and len(cam.calls) == 5
+
+
+def test_frames_that_depend_on_the_last_one_are_called_out(shop):
+    """换个次序算就不一样的帧：点出是哪一段、第几帧，抽查时绕开；一段都没法抽查要说出来。"""
+
+    def shaky(firm):
+        def tweak(cam):
+            real = cam.film
+            cam.film = lambda: real() | {"loose": [55, 56, 60], "firm": firm}
+
+        return tweak
+
+    shop(tweak=shaky([0]))
+    asked = []
+
+    def spy(cam):
+        shaky([0])(cam)
+        real = cam.differ
+        cam.differ = lambda film, frames: asked.extend(frames) or real(film, frames)
+
+    _, _, said = shop(tweak=spy)
+    assert "p0-02 第 55 到 60 帧画成什么样要看上一帧渲的是谁" in said
+    assert asked == [6]  # 只有片头那一段能单独抽
+    assert "这次没抽查" in shop(tweak=shaky([]))[2]
