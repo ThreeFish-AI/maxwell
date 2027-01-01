@@ -188,7 +188,7 @@
   {
     "id": "p3-13",
     "scene": "P3",
-    "text": "To try it yourself, use a temporary folder you wouldn't mind losing."
+    "text": "To try it yourself, use a temporary folder and back up anything important, because it can still reach files outside that folder."
   },
   {
     "id": "p4-01",
@@ -209,7 +209,7 @@
   {
     "id": "p4-04",
     "scene": "P4",
-    "text": "Only a few companies train models. When most people build an agent, what they build is the harness."
+    "text": "Only a few companies train models like Claude. When most people build an agent, what they build is the harness."
   },
   {
     "id": "p4-05",
@@ -220,7 +220,7 @@
   {
     "id": "p4-06",
     "scene": "P4",
-    "text": "Two things stay in your hands. One is your approval: for anything that matters, have it ask you first."
+    "text": "Two things stay in your hands. One is your approval: for anything that matters, set it to ask you first."
   },
   {
     "id": "p4-07",

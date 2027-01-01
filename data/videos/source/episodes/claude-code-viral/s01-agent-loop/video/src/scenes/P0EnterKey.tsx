@@ -1,4 +1,4 @@
-import {blink, cam, glide, mix, out, pointer, press, proj, put, Sign, soft, spaced, tag, travel, unproj, Bubble} from '../look';
+import {blink, cam, glide, pointer, press, proj, put, Sign, soft, spaced, tag, travel, unproj, Bubble} from '../look';
 import type {Act, Build, P3} from '../look';
 import {bench, EYE, nods, onTray, TX, UP} from './bench';
 import {carry, desk, FULL, PAST} from './carry';

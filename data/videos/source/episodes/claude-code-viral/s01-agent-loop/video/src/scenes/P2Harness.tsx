@@ -1,6 +1,6 @@
-import {Bubble, cam, Cord, glide, mix, plug, pointer, proj, put, Sign, socket, soft, into, stage, tag, travel, unproj} from '../look';
+import {Bubble, cam, Cord, glide, plug, pointer, proj, put, Sign, socket, soft, into, stage, tag, travel, unproj} from '../look';
 import type {Act, Build, P3} from '../look';
-import {bench, CX, DX, EYE, fall, hop, LX, nods, onTray, TX, UP, YES} from './bench';
+import {bench, CX, DX, EYE, fall, hop, LX, nods, onTray, UP, YES} from './bench';
 import {ask, FILES, gives, HELLO, LS, PRINTED, PY, says, YOU} from './common';
 
 /** 2-A 开头：两截线之间站着你；你让开，插头插座合上，程序接过这一趟。线皮上印的是代码。 */
@@ -41,7 +41,7 @@ const swap: Build = (c) => {
 
 /** 2-A 到 2-C 一镜到底：Claude 落在正中，四件事挨个推近，拉开挂上牌子，再推回 Claude。 */
 const four: Build = (c) => {
-  const [A2, A3, A4, A5, A6, A7, A8, A9, A10, A11] = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => c.at(`p2-${String(n).padStart(2, '0')}`));
+  const [A2, A3, A4, A5, A6, A7, A8, , A10, A11] = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => c.at(`p2-${String(n).padStart(2, '0')}`));
   const [seat, think, pick] = [c.word('p2-02', '放在正中', 'in the center'), c.word('p2-02', '只管想', 'reason'), c.word('p2-02', '只管拿', 'decide')];
   const kinds = c.word('p2-03', '四件事', 'four things');
   const [said, got] = [c.word('p2-04', '你说过', 'your messages'), c.word('p2-04', '跑出来', 'the results')];
@@ -50,7 +50,7 @@ const four: Build = (c) => {
   const [on, off] = [c.word('p2-07', '接着干', 'keep going'), c.word('p2-07', '什么时候停', 'when to stop')];
   const name = c.word('p2-08', 'Harness', 'harness');
   const [brand, inside] = [c.word('p2-09', '就是', 'is a harness'), c.word('p2-09', 'Claude 是', 'Claude is the model')];
-  const [both, agent] = [c.word('p2-10', '合在一起', 'takes both'), c.word('p2-10', 'Agent', 'agent')];
+  const both = c.word('p2-10', '合在一起', 'takes both');
   const [see, act, held] = [c.word('p2-11', '看得见', 'it can see'), c.word('p2-11', '动得了', 'it can act'), c.word('p2-11', '管得住', 'kept in check')];
   const land = Math.max(seat + 6, A2 + 26);
   const allow = Math.max(wait + 34, A6 + 96);
@@ -97,7 +97,8 @@ const four: Build = (c) => {
     tags: [no(1, [CX + 5.6, UP + 16.6, -4.4], A5 - 10), no(2, [LX - 7.4, UP + 9.6, -5], A6 - 10), no(3, (t) => [DX - 5.8, UP + 6.1 + lift(t), 0.5], A7 - 8), no(4, [-10.2, UP + 1.4, 8.4], A8 - 6)],
     bump: [[U, said], [R, got]],
     sign: {o: new Sign(['Harness', 'Claude Code']), a: name + 6, turn: brand + 2},
-    chapter: (t) => soft(t, A3 + 6, 12) * (1 - soft(t, A4 - 14, 10)) + soft(t, A8 + 20, 12) * (1 - soft(t, inside - 18, 10)) + soft(t, A10 + 18, 12) * (1 - soft(t, A11 - 14, 10)),
+    // 章节名等镜头停稳了再出，不然压在对话记录的顶上
+    chapter: (t) => soft(t, A3 + 22, 12) * (1 - soft(t, A4 - 14, 10)) + soft(t, A8 + 20, 12) * (1 - soft(t, inside - 18, 10)) + soft(t, A10 + 18, 12) * (1 - soft(t, A11 - 14, 10)),
     halo: onTray([A2, A3 - 2], [A4, A7 - 2]),
   });
 };

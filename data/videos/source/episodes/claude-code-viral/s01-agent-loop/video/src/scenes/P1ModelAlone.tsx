@@ -35,13 +35,13 @@ const taken: Build = (c) => {
 const stuck: Build = (c) => {
   const A = c.at('p1-02');
   const [say, ans, stop] = [c.word('p1-02', '看看文件夹', "see what's"), c.word('p1-03', '它回你', 'It replies'), c.word('p1-03', '然后', 'then stops')];
-  const [right, only, run, blind] = [c.word('p1-04', '命令没写错', 'The command'), c.word('p1-04', '可光有', 'But on its own'), c.word('p1-04', '自己跑不了', "It can't run"), c.word('p1-04', '也看不见', 'or see')];
+  const [right, run] = [c.word('p1-04', '命令没写错', 'The command'), c.word('p1-04', '自己跑不了', "It can't run")];
   const {scene, panel, lap} = desk(c);
   const [U, C] = [new Bubble(ask(c)), new Bubble(says(LS))];
   const [sU, sC] = panel.slots([U, C]);
   scene.add(U.g, C.g);
   const near = cam({p: [-14.1, 8.4, 1.9], k: 49, uv: [956, 476]});
-  const idle = cam({p: [16.3, 5.4, 1.6], k: 50, uv: [980, 520]});
+  const idle = cam({p: [16.3, 5.4, 1.6], k: 48.5, uv: [958, 508]});
   return {
     scene,
     shape: (f) => {

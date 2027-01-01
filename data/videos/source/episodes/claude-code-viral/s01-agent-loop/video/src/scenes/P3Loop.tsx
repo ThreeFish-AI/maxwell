@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import {add3, bar, box, Bubble, cam, carton, clamp, extrude, into, mix, mix3, nudge, out, plate, pointer, print, put, Sign, soft, stage, tag, text, travel, unproj} from '../look';
+import {add3, bar, box, Bubble, cam, carton, Cord, extrude, glide, into, mix, mix3, nudge, out, plate, pointer, press, print, proj, put, script, soft, stage, tag, text, travel, unproj} from '../look';
 import type {Act, Build, Clock, Msg, P3, Pair} from '../look';
-import {bench, CX, DX, EYE, fall, hop, KEY, LX, nods, onTray, roster, TX, UP} from './bench';
+import {bench, CX, DX, EYE, fall, hop, KEY, LX, nods, onTray, pop, roster, TX, UP} from './bench';
 import {ask, CALL, done, FILE, FILES, gives, HELLO, LS, PY, says, YOU} from './common';
 
 /** 递给 Claude 的那张卡：整份对话原样抄一遍，可以夹上工具单子。原点在卡片正中。 */
@@ -38,17 +38,17 @@ const pass = (x: {g: THREE.Group; h: number}, t: number, a: number, b: number, s
 
 /** 3-A 到 3-D 一镜到底：先贴着线看代码，再拿你那句话转三圈。 */
 const turns: Build = (c) => {
-  const [A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => c.at(`p3-${String(n).padStart(2, '0')}`));
+  const [A1, A2, A3, A4, A5, A6, , , A9, A10, A11] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => c.at(`p3-${String(n).padStart(2, '0')}`));
   const [core, same] = [c.word('p3-01', '最里面', 'the agentic loop'), c.word('p3-02', '刚才那句', 'Same request')];
   const [all1, plus] = [c.word('p3-03', '整份对话', 'the whole'), c.word('p3-03', '再附', 'plus')];
-  const [blind, call, name] = [c.word('p3-04', '它还不知道', "It doesn't"), c.word('p3-04', '先回', 'it replies'), c.word('p3-04', '工具调用', 'a tool call')];
+  const [call, name] = [c.word('p3-04', '先回', 'it replies'), c.word('p3-04', '工具调用', 'a tool call')];
   const [hit1, ran, back1] = [c.word('p3-05', '回车', 'Enter') + 3, c.word('p3-05', '等命令', 'waits'), c.word('p3-05', '把结果', 'adds')];
   const [longer, all2] = [c.word('p3-06', '长了一截', 'is longer'), c.word('p3-06', '整份', 'handed over')];
   const [seen, want] = [c.word('p3-07', '那个 Python', 'the Python'), c.word('p3-07', '要求', 'asks')];
   const [without, which] = [c.word('p3-08', '没把结果', 'Without'), c.word('p3-08', '哪个文件', 'which file')];
   const [hit2, hello] = [c.word('p3-09', '回车', 'Enter') + 3, c.word('p3-09', '跳出', 'appears')];
   const [plain, reply] = [c.word('p3-10', '没再要', 'asks for no'), c.word('p3-10', '只回了', 'It just')];
-  const [has, on, none, stop] = [c.word('p3-11', '有工具', "if there's"), c.word('p3-11', '接着转', 'keep going'), c.word('p3-11', '没有', 'If not'), c.word('p3-11', '就停', 'stop')];
+  const [has, none, stop] = [c.word('p3-11', '有工具', "if there's"), c.word('p3-11', '没有', 'If not'), c.word('p3-11', '就停', 'stop')];
   const [U, L, R, N, H, D] = [ask(c), says(LS), gives(FILES), says(PY), gives(HELLO), done(c)].map((m) => new Bubble(m));
   const [p1, p2, p3] = [page(c, [ask(c)], false), page(c, [ask(c), says(LS), gives(FILES)], true), page(c, [ask(c), says(LS), gives(FILES), says(PY), gives(HELLO)], true)];
   const slip = roster(c, 1).g;
@@ -187,10 +187,11 @@ const least: Build = (c) => {
   });
 };
 
-/** 3-E：想自己跑，把文件放进一个丢了也不心疼的临时文件夹。 */
+/** 3-E：想自己跑，文件放进临时文件夹；要紧的东西在箱子外面，先备份一沓，因为线会从箱子里伸出来，外面的它也拿得动。 */
 const spare: Build = (c) => {
   const A = c.at('p3-13');
-  const [pick, temp] = [c.word('p3-13', '挑个', 'use a'), c.word('p3-13', '临时文件夹', 'temporary folder')];
+  const [pick, temp] = [c.word('p3-13', '找个', 'use a'), c.word('p3-13', '临时文件夹', 'temporary folder')];
+  const [stuff, arm, beyond] = [c.word('p3-13', '再把', 'and back up'), c.word('p3-13', '它也', 'because'), c.word('p3-13', '外面', 'outside')];
   const scene = stage();
   const [w, h, d] = [17, 9.4, 12];
   const name = c.t({zh: '临时文件夹', en: 'Temporary folder'});
@@ -209,21 +210,56 @@ const spare: Build = (c) => {
     scene.add(g);
     return {g, at, rz};
   });
+  /** 箱子外面那沓要紧的东西，和拖出来的备份。 */
+  const [HERE, COPY]: P3[] = [[23, 0, 0], [31.8, 0, -0.4]];
+  const [pw, ph] = [7.4, 8.8];
+  const [pile, copy] = [0, 1].map(() =>
+    script(pw, ph, (q) => {
+      text(q, c.t({zh: '要紧的东西', en: 'Important'}), pw / 2, 3.1, 1.24, {align: 'center'});
+      [4.5, 5.4, 6.3, 7.2].forEach((y, i) => bar(q, 1, y, [5.2, 4.4, 5, 3.4][i], 0.24, 'line'));
+    }),
+  );
+  const line = new Cord(0.5, '', [false, true], 1.2, 220, 1.5);
+  const saved = tag(c.t({zh: '备份', en: 'Backup'}), 1.7);
   const me = pointer(c.t(YOU));
-  scene.add(crate, me);
+  scene.add(crate, pile, copy, line.g, saved, me);
   const last = Math.max(temp + 6, pick + 24);
   const land = [last - 16, last];
+  const grab = Math.max(stuff + 14, last + 10);
+  const drop = grab + 24;
+  const hit = Math.max(beyond - 4, arm + 34);
+  /** 线够着以后，把那沓纸往箱子这边拽。 */
+  const pull = (t: number) => soft(t, hit + 5, 26);
+  const lean = (t: number) => 0.15 * pull(t) + 0.05 * nudge(t, hit, 10);
+  const hold: P3 = [0.9, 4.4, 0.5];
+  const near = cam({p: [0, 0, 6], k: 49, uv: [1045, 812]});
+  const both = cam({p: [12.3, 0, 6], k: 33.5, uv: [960, 800]});
   return {
     scene,
+    reach: 42,
+    focus: [11, 0, 2],
+    shape: (f) => {
+      const t = f + 0.25;
+      const [x, y, a] = [0.3 - pw / 2, 8, lean(t)];
+      const end: P3 = [HERE[0] - 3 * pull(t) + x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), 0.7];
+      line.shape([[5.4, 5.6, 1.4], [6.4, 10.4, 1.6], [9.8, 13.4, 2], [14.6, 12.6, 2.2], add3(end, -2.6, 1.6, 0.9), end], soft(t, arm + 4, hit - arm - 4));
+    },
     pose: (t) => {
       sheets.forEach(({g, at, rz}, i) => {
         const u = into(t, land[i] - 14, 14);
         g.visible = t > land[i] - 14;
         put(g, [at[0] + 1.6 * (1 - u), at[1] + 15 * (1 - u) + 0.45 * nudge(t, land[i], 9), at[2]]).rotation.set(-0.12, -0.16, rz + 0.5 * (1 - u) * (i % 2 ? -1 : 1));
       });
-      const v = travel(t, A, cam({p: [0, 0, 6], k: 44, uv: [960, 800]}), [], 0.0003);
-      const u = out(t, A + 4, 26);
-      put(me, unproj(v, [mix(2100, 1452, u), mix(260, 418, u)], 8)).scale.setScalar(0.86);
+      const v = travel(t, A, near, [[grab - 34, grab + 4, both]], 0.00015);
+      const on = (p: P3) => proj(v, add3(p, ...hold));
+      const tip = glide(t, [[A + 4, [2100, 240]], [A + 30, [1600, 400]], [grab - 24, [1600, 400]], [grab - 3, on(HERE)], [grab + 4, on(HERE)], [drop, on(COPY)]]);
+      put(me, unproj(v, tip, 8)).scale.setScalar(0.86 * (1 - 0.09 * press(t, grab)));
+      put(pile, [HERE[0] - 3 * pull(t), 0, 0]).rotation.z = lean(t);
+      copy.visible = t > grab;
+      const held = add3(unproj(v, tip, hold[2] + 1.2), -hold[0], -hold[1], -hold[2]);
+      put(copy, mix3(t < drop - 8 ? HERE : COPY, held, soft(t, grab, 6) * (1 - soft(t, drop, 8))));
+      pop(saved, [COPY[0] - 2, ph + 2.2, 0.6], t, drop + 4);
+      line.flow(0.2 * (t - arm), 1);
       return v;
     },
   };

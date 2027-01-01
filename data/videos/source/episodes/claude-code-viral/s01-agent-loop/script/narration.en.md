@@ -2,6 +2,7 @@
 
 > Format: `- [sentence id] spoken text`, one sentence per line. Ids, order, and act membership match `narration.md` one to one; that file is the single source of truth. `>` lines are stage notes and are not voiced.
 > Terms follow the official glossary: agentic harness, agentic loop, tool call, permission.
+> Checked against the sources twice: once by the writer, then sentence by sentence by someone who did not write it (2027-01-01). Three sentences changed in both languages: p3-13, p4-04, p4-06. Details are in planning.md, section 7.
 
 ## P0 Enter Key
 
@@ -46,7 +47,7 @@
 
 ## P3 The Loop at the Core
 
-> Frame: The approval card is put away. The camera follows the cord, which has the code of the loop printed on it. Three times around: the whole conversation goes to Claude as one card, a command comes back, the Enter key goes down by itself, and the result flies back into the conversation. The third time, only a sentence comes back, and the arrows stop.
+> Frame: The approval card is put away. The camera follows the cord, which has the code of the loop printed on it. Three times around: the whole conversation goes to Claude as one card, a command comes back, the Enter key goes down by itself, and the result flies back into the conversation. The third time, only a sentence comes back, and the arrows stop. The act ends on the smallest version: an open box labeled Temporary folder, with the important files standing outside it. You drag out a backup copy, and then a cord grows out of the box and reaches the files outside.
 
 - [p3-01] At the core of all this is the agentic loop. Thirty-odd lines of code are enough.
 - [p3-02] Same request as before. Watch how it goes around.
@@ -64,19 +65,19 @@
 - [p3-11] The program has one rule: if there's a tool call, keep going. If not, stop.
 
 - [p3-12] This is the smallest version: one tool, no asking you first, and only a few obviously dangerous commands blocked.
-- [p3-13] To try it yourself, use a temporary folder you wouldn't mind losing.
+- [p3-13] To try it yourself, use a temporary folder and back up anything important, because it can still reach files outside that folder.
 
 ## P4 Your New Role
 
-> Frame: The cord stays as it is, and new things are added to the tray. Your pointer sits outside the rim: it watches, walks away, and comes back to add a line. Then one shot for each thing left in your hands: the approval card, where you press Allow, and the Esc key, where you press once and the arrows stop. Closing source card.
+> Frame: The cord stays as it is, and new things are added to the tray. Your pointer sits outside the rim: it watches, walks away, and comes back to add a line. Then one shot for each thing left in your hands: the approval card, which comes down only after you switch What matters from Auto to Ask first, and where you press Allow; and the Esc key, where you press once and the arrows stop. Closing source card.
 
 - [p4-01] Want it to do more? Leave the loop as it is, and build around it.
 - [p4-02] A few more tools, a few more permission checks, and some memory.
 - [p4-03] This craft is called harness engineering.
-- [p4-04] Only a few companies train models. When most people build an agent, what they build is the harness.
+- [p4-04] Only a few companies train models like Claude. When most people build an agent, what they build is the harness.
 
 - [p4-05] And you? You don't press Enter anymore. You can watch, step away, or jump in at any time.
-- [p4-06] Two things stay in your hands. One is your approval: for anything that matters, have it ask you first.
+- [p4-06] Two things stay in your hands. One is your approval: for anything that matters, set it to ask you first.
 - [p4-07] The other is Escape: if it goes off track, press once to stop it, then steer it in a new direction.
 
 - [p4-08] This episode draws on the open-source course Learn Claude Code.

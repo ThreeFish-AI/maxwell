@@ -3,7 +3,7 @@ import {add3, blink, Bubble, cam, Chat, clamp, Flip, glide, Laptop, mix, mix3, o
 import type {Cam, Clock, P3, Show, UV} from '../look';
 import {ask, CHAT, gives, says, YOU} from './common';
 
-export const FULL = cam({p: [0.6, 0, 8], k: 34, uv: [960, 848]});
+export const FULL = cam({p: [0.6, 0, 8], k: 34, uv: [960, 834]});
 export const desk = (c: Clock) => {
   const scene = stage();
   const panel = new Chat(c.t(CHAT));
@@ -71,7 +71,8 @@ export const carry = (c: Clock, {trips, come, view, count, lit = [], chapter = (
         const [sC, sR] = [rest[i * 2].p, rest[i * 2 + 1].p];
         const [gC, gR] = grab[i];
         if (path.length === 1) {
-          const near = seen(sC, add3(gC, 1.6, -1.6, 0));
+          // 停在气泡右边，不停在底下：再低，名牌就碰到字幕了
+          const near = seen(sC, add3(gC, 2.2, -0.2, 0));
           path.push([Math.min(come[0] + 56, x.copy - 20), near], [x.copy - 14, near]);
         }
         path.push([x.copy - 1, seen(sC, gC)], [x.copy + 4, seen(sC, gC)], [x.paste + 1, seen(prompt[i], gC)], [x.paste + 6, seen(prompt[i], gC)], [x.enter - 1, proj(v, key)], [x.enter + 5, proj(v, key)], [x.back + 5, seen(rows[i], gR)], [x.back + 9, seen(rows[i], gR)], [x.home + 11, seen(sR, gR)], [x.home + (legs[i + 1] ? 14 : 20), seen(sR, gR)]);

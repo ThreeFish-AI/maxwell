@@ -175,3 +175,23 @@ text_sha256 = "d26e32d99cf81b95"
 bytes = 27695
 lines = 474
 via = "pinned commit, MIT；v5 稿引的课程总说明"
+
+[claude-code-permission-modes]
+url = "https://code.claude.com/docs/en/permission-modes.md"
+kind = "site"
+accessed = "2027-01-01"
+raw_sha256 = "f37fae6be6b796d1"
+text_sha256 = "a4d7d44d18ee5926"
+bytes = 131193
+lines = 1158
+via = "官方权限模式页，auto 是终端和 VS Code 的默认；正文不归档"
+
+[claude-code-permissions]
+url = "https://code.claude.com/docs/en/permissions.md"
+kind = "site"
+accessed = "2027-01-01"
+raw_sha256 = "ca1ee8630f2753d4"
+text_sha256 = "aff000f3fee10885"
+bytes = 100247
+lines = 946
+via = "官方权限规则页，ask 规则在 auto 模式下也先问你；正文不归档"

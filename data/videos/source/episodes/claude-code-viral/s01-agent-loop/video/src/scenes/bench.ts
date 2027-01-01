@@ -65,10 +65,10 @@ export type Plan = {
   halt?: [stop: number, again?: number];
   /** 前面那段线印代码的时候。 */
   code?: (t: number) => boolean;
-  /** 挂在托盘前沿的牌子：几时落下，几时翻面，几时收走。 */
+  /** 挂在托盘前沿的牌子：几时挂好，几时翻面，几时收走。 */
   sign?: {o: Sign; a: number; turn?: number; off?: number};
-  /** 你：指针几时在画面哪里，离镜头多近，几时按一下。 */
-  you?: {keys: [number, UV][]; z?: number; size?: (t: number) => number; hits?: number[]};
+  /** 你：指针几时在画面哪里，离镜头多近，几时按一下；bare 的时候不落影子，免得影子单独掉在画面底边，像一团脏。 */
+  you?: {keys: [number, UV][]; z?: number; size?: (t: number) => number; hits?: number[]; bare?: (t: number) => boolean};
   /** 弹出来的小牌子。 */
   tags?: {o: THREE.Object3D; p: P3 | ((t: number) => P3); a: number; b: number}[];
   /** 念到哪句话，那条气泡鼓一下。 */
@@ -129,6 +129,8 @@ export const bench = (c: Clock, plan: Plan): Show => {
   const cord = {ask: new Cord(0.42, '', [true, true], 1.2), run: new Cord(0.42, '', [true, true], 1.2, 260, 1.32), back: new Cord(0.42, '', [true, true], 1, 260, 1.32)};
   const coded = code ? new Cord(0.5, PRINTED, [true, true], 1, 420, 1.2) : null;
   const me = pointer(c.t(YOU), 1);
+  const shades: THREE.Object3D[] = [];
+  me.traverse((o) => o.castShadow && shades.push(o));
   kit.add(put(tray(), [0, 0, MZ]), box(14.2, 1.5, 3.9, 0.5, 'body', CX, UP + 0.75, -5.9, 0.45, 6), panel.g, lap.g, ...Object.values(cord).map((x) => x.g), ...(coded ? [coded.g] : []));
   scene.add(kit, tile, gate.g, me, ...says.map((x) => x.b.g), ...(sign ? [sign.o.g] : []), ...tags.map((x) => x.o), ...more.map((x) => x.o));
   const seen = lap.spot(8, 2, 0.5);
@@ -243,13 +245,14 @@ export const bench = (c: Clock, plan: Plan): Show => {
         const tip = glide(t, you.keys);
         // 走到画面外面就收起来，从另一边再进来时不算跳
         me.visible = tip[0] > -250 && tip[0] < 2050;
+        shades.forEach((o) => (o.castShadow = !you.bare?.(t)));
         put(me, unproj(v, tip, z)).scale.setScalar((you.size?.(t) ?? 1) * (1 - 0.09 * (you.hits ?? []).reduce((q, a) => q + press(t, a), 0)));
       }
       if (sign) {
         const off = sign.off ?? Infinity;
-        sign.o.g.visible = t > sign.a - 14 && t < off + 16;
-        // 收走时顺着前沿往右滑，不从图标前面过
-        put(sign.o.g, on([1.5 * rise(t, off), 1.63 + fall(t, sign.a, 22), RIM + 0.42]));
+        sign.o.g.visible = t > sign.a - 18 && t < off + 16;
+        // 来去都顺着前沿从右边滑，不从图标前面过
+        put(sign.o.g, on([46 * (1 - out(t, sign.a - 18, 22)) + 1.5 * rise(t, off), 1.63, RIM + 0.42]));
         sign.o.turn(sign.turn === undefined ? 0 : soft(t, sign.turn - 6, 16));
       }
       tags.forEach(({o, p, a, b}) => pop(o, typeof p === 'function' ? p(t) : p, t, a, b));

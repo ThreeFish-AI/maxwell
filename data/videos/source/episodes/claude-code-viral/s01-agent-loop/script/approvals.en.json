@@ -1,7 +1,7 @@
 {
  "script": {
   "date": "2027-01-01",
-  "said": "第一集的新文案，照这版做吗？ → 照这版做",
+  "said": "这三句口播换吗？ → 换",
   "sentences": {
    "p0-01": "This is the most tedious step of coding with AI: it hands you a command, and you copy, paste, press Enter, then paste the output back.",
    "p0-02": "With Claude Code, you say one sentence, and all that back and forth is off your hands.",
@@ -38,13 +38,13 @@
    "p3-10": "Third time around, the model asks for no tools. It just tells you: it works.",
    "p3-11": "The program has one rule: if there's a tool call, keep going. If not, stop.",
    "p3-12": "This is the smallest version: one tool, no asking you first, and only a few obviously dangerous commands blocked.",
-   "p3-13": "To try it yourself, use a temporary folder you wouldn't mind losing.",
+   "p3-13": "To try it yourself, use a temporary folder and back up anything important, because it can still reach files outside that folder.",
    "p4-01": "Want it to do more? Leave the loop as it is, and build around it.",
    "p4-02": "A few more tools, a few more permission checks, and some memory.",
    "p4-03": "This craft is called harness engineering.",
-   "p4-04": "Only a few companies train models. When most people build an agent, what they build is the harness.",
+   "p4-04": "Only a few companies train models like Claude. When most people build an agent, what they build is the harness.",
    "p4-05": "And you? You don't press Enter anymore. You can watch, step away, or jump in at any time.",
-   "p4-06": "Two things stay in your hands. One is your approval: for anything that matters, have it ask you first.",
+   "p4-06": "Two things stay in your hands. One is your approval: for anything that matters, set it to ask you first.",
    "p4-07": "The other is Escape: if it goes off track, press once to stop it, then steer it in a new direction.",
    "p4-08": "This episode draws on the open-source course Learn Claude Code."
   },
