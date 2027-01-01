@@ -63,7 +63,7 @@ uv run --no-project --with pillow --with numpy $T/scripts/qa_frames.py \
 
 ### 快片：出草渲之前先看一版
 
-一帧要叠一百多盏灯的系列，草渲一版要半个多小时。先出一版快片，内容、节奏、字幕、声音有问题，在这一版上就改掉：
+一帧要叠一百多盏灯的系列，四分钟的片子草渲一版要半小时，快片三分多钟。先出一版快片，内容、节奏、字幕、声音有问题，在这一版上就改掉：
 
 ```bash
 # 出在 out/quick.mp4，英文是 out/quick.en.mp4
@@ -73,7 +73,8 @@ uv run --no-project $T/scripts/pipeline.py --project $P render --quick
 - **跟草渲一样的**：每样东西在哪、什么时候动、镜头怎么走、字幕、上屏的字、声音。一帧都不少。
 - **不一样的**：960×540，8 盏灯（草渲 128 盏）。墙上、桌上的影子一层一层的，边上有颗粒；字能读清，边缘发软。影子、材质、细小的字不在这一版上判。
 - **认得出来**：文件名是 `quick`，画面右上角一直写着「快片」。它不记草渲的账，`approve draft` 只认草渲。
-- **哪些集能用**：画面代码里有 `video/src/look/quick.json` 的，眼下只有 [claude-code-viral](https://github.com/ThreeFish-AI/maxwell/blob/main/data/videos/source/series-assets/claude-code-viral/README.md)。灯数、尺寸、角上那句话都写在那里，改它不影响草渲存好的段。别的集会说一声没有这一档，退出码 2。
+- **哪些集能用**：画面代码里有 `video/src/look/quick.json` 的，眼下只有 [claude-code-viral](https://github.com/ThreeFish-AI/maxwell/blob/main/data/videos/source/series-assets/claude-code-viral/README.md)。灯数、尺寸、角上那句话都写在那里，改它不影响草渲存好的段，也不作废点过的头。别的集会说一声没有这一档，退出码 2。
+- **抽帧体检也认它**：`pipeline.py qa --video out/quick.mp4 --check` 会按它的尺寸折算，不用写 `--scale`；直调 `qa_frames.py` 的话自己写 `--scale 0.5`。
 
 ## Transition/Loop 抽帧契约
 
