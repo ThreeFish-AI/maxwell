@@ -1,0 +1,477 @@
+#!/usr/bin/env python3
+"""源稿对账的剪单子：把待核表每句引的原文剪到一起，核对员读一遍、只报有问题的行。
+
+用法：
+  python3 -B source_packet.py --pending <lab>/pending.md --sources <lab>/sources [--logs <lab>/logs]
+                                 [--coverage <lab>/sources.md --draft <精读笔记>] [--out <单子>]
+  python3 -B source_packet.py --check <lab>/changed.md --sources <lab>/sources [--logs <lab>/logs]
+  python3 -B source_packet.py --selftest
+
+剪单子：每句下面贴它引的原文。引了行号的贴那一行和上下各 2 行不空的，每行最多 420 字；引了日志条目的贴标题行和它下面缩进的正文。
+引的行号超出快照、快照或日志里没有那一份、日志里找不到那条，都列在单子末尾的「对不上」里，不悄悄跳过。
+--check：改后表 `| K# | 改后句子 | 出处定位 |` 的机械核对，句子里的数字要在所引原文里找得到。
+退出码：0 过；1 有对不上、数字没对上或自测没过；2 用法或输入文件出错。只用标准库。
+"""
+import argparse
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+LINE_CAP = 420    # 快照每行最多贴的字数
+PAD = 2           # 引的行上下各贴几行不空的
+LONG_CAP = 2000   # 日志行和草稿段落的兜底上限，正常的行碰不到
+REPORT_HEAD = '| K# | 问题 | 改法 |'
+NO_ANCHOR = '没有行号锚点'
+HERE = Path(__file__).resolve().parent
+
+
+# ---- 表格 ----
+
+def split_row(line):
+    """按没转义的竖线切单元格，去掉首尾竖线与空白，`\\|` 还原成竖线。"""
+    s = line.strip()
+    if s.startswith('|'):
+        s = s[1:]
+    cells, cur, i = [], [], 0
+    while i < len(s):
+        if s[i] == '\\' and i + 1 < len(s) and s[i + 1] == '|':
+            cur.append('|')
+            i += 2
+            continue
+        if s[i] == '|':
+            cells.append(''.join(cur).strip())
+            cur = []
+        else:
+            cur.append(s[i])
+        i += 1
+    cells.append(''.join(cur).strip())
+    if cells and cells[-1] == '' and s.endswith('|') and not s.endswith('\\|'):
+        cells.pop()
+    return cells
+
+
+def table_rows(path, prefix):
+    """表里编号以 prefix 起头的行：[(行号, 单元格)]，表头与分隔行不算。"""
+    out = []
+    for i, s in enumerate(Path(path).read_text(encoding='utf-8', errors='replace').splitlines(), 1):
+        if re.match(r'^\|\s*' + prefix + r'\d+\s*\|', s):
+            out.append((i, split_row(s)))
+    return out
+
+
+# ---- 出处定位 ----
+
+LOGF = re.compile(r'logs/([^\s；·，、（）「」|]+)')
+SRC = re.compile(r'(?<![A-Za-z0-9-])(?:S\d+(?:-[A-Za-z0-9]+)*|第\s*(?P<n>\d+)\s*号快照)(?![A-Za-z0-9])'
+                 r'|(?<![A-Za-z0-9])L\s*(?P<a>\d+)(?:\s*[-–—~到至]\s*L?\s*(?P<b>\d+))?')
+POS = re.compile(r'^§?\s*(\d+(?:\.\d+)*)')
+HEAD = re.compile(r'^(#{1,6})\s*(?:§\s*)?(\d+(?:\.\d+)*)[.、．]?\s')
+
+
+def mask_logs(loc):
+    """把每份日志的定位段（文件名到第一个分号或间隔点）抹掉，里面的记号（E1、S1-c 这类）不当快照锚点。"""
+    out, i = [], 0
+    for m in LOGF.finditer(loc):
+        rest = loc[m.end():]
+        e = re.search(r'[；·]', rest)
+        j = m.end() + (e.start() if e else len(rest))
+        out.append(loc[i:m.start()])
+        out.append(' ' * (j - m.start()))
+        i = j
+    out.append(loc[i:])
+    return ''.join(out)
+
+
+def source_anchors(loc):
+    """出处定位里的快照锚点：[(快照名, 起, 止)]；只写 S# 没写行号的记 (名, None, None)。"""
+    out, cur = [], None
+    for m in SRC.finditer(mask_logs(loc)):
+        if m.group('a'):
+            if cur:
+                out.append((cur, int(m.group('a')), int(m.group('b') or m.group('a'))))
+        else:
+            cur = 'S' + m.group('n') if m.group('n') else m.group(0)
+            out.append((cur, None, None))
+    return out
+
+
+def log_chunks(text):
+    """定位段切成一个个选择器：顿号、逗号、「与」分开；引号里的顿号是引文的一部分。"""
+    parts, cur, quoted = [], [], False
+    for ch in text:
+        if ch == '「':
+            quoted = True
+        if ch == '」':
+            quoted = False
+        if not quoted and ch in '、，,':
+            parts.append(''.join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+    parts.append(''.join(cur))
+    out = []
+    for p in parts:
+        out += [c.strip() for c in re.split(r'与', ''.join(p))]
+    return [c for c in out if c]
+
+
+def parse_selector(c):
+    """一个选择器：('q' 引文) ('ln' 文件行号) ('head' 开头几行) ('tag' 记号, 关键词, 第几行) ('eid' 条目号, 关键词) ('kw' 关键词)；括注与「两行」「三行」这类条数说明不算定位。"""
+    c = re.sub(r'\s*[（(][^（）()]*[)）]\s*$', '', c).strip()      # 末尾的括注是说明
+    if not c:
+        return []
+    m = re.fullmatch(r'(?:开头|前)\s*(\d+|[两三四五六七八九十])\s*行', c)
+    if m:
+        return [('head', '两三四五六七八九十'.index(m.group(1)) + 2 if m.group(1) in '两三四五六七八九十' else int(m.group(1)))]
+    c = re.sub(r'\s*(两|三|几)行$', '', c).strip()                  # 「两行」「三行」是条数说明，不是关键词
+    if c[0] == '「':
+        return [('q', q) for q in re.findall(r'「([^」]+)」', c)]
+    m = re.fullmatch(r'第\s*(\d+)\s*行.*', c)
+    if m:
+        return [('ln', int(m.group(1)))]
+    m = re.fullmatch(r'([A-Z]{1,3}\d+(?:-[A-Za-z0-9]+)*)(?:\s+(.*?))?(?:第\s*(\d+)\s*行|行)?', c)
+    if m and m.group(1) and not re.match(r'^第', c):
+        kw = m.group(2) or ''
+        return [('tag', m.group(1), kw, int(m.group(3)) if m.group(3) else None)]
+    m = re.fullmatch(r'(\d[a-z])(?:\s+(\S{1,8}))?', (c[:-1] if c.endswith('行') else c).strip())
+    if m:
+        return [('eid', m.group(1), m.group(2) or '')]
+    if re.fullmatch(r'[（(].*[)）]', c):
+        return []
+    return [('kw', c)]
+
+
+def log_selectors(loc):
+    """出处定位里的日志定位：[(日志文件, [选择器])]。文件名后面到第一个分号的一段逐个认；分号后面只有整段都长得像选择器才认。"""
+    out = []
+    for m in LOGF.finditer(loc):
+        rest = loc[m.end():]
+        e = re.search(r'[；·]', rest)
+        sels = parse_log_text(rest[:e.start()] if e else rest)
+        tail = rest[e.start():] if e else ''
+        cut = tail.find('·')
+        tail = tail if cut < 0 else tail[:cut]
+        for seg in re.split(r'[；]', tail):
+            s = parse_log_text(seg)
+            if s and all(x[0] != 'kw' for x in s):
+                sels += s
+        if sels:
+            out.append((m.group(1), sels))
+    return out
+
+
+def parse_log_text(text):
+    out = []
+    for c in log_chunks(text):
+        out += parse_selector(c)
+    return out
+
+
+def describe(sel):
+    kind = sel[0]
+    if kind == 'eid':
+        return sel[1] + (' ' + sel[2] if sel[2] else '')
+    if kind == 'tag':
+        return sel[1] + ((' ' + sel[2]) if sel[2] else '') + (f' 第 {sel[3]} 行' if sel[3] else '')
+    if kind == 'ln':
+        return f'第 {sel[1]} 行'
+    if kind == 'head':
+        return f'开头 {sel[1]} 行'
+    return '「' + sel[1] + '」'
+
+
+# ---- 剪原文 ----
+
+def window(lines, a, b, pad=PAD):
+    raise NotImplementedError('还没实现')
+
+
+def cap(t, n):
+    raise NotImplementedError('还没实现')
+
+
+def log_pick(lines, sel):
+    raise NotImplementedError('还没实现')
+
+
+def cut(loc, snap, logs):
+    raise NotImplementedError('还没实现')
+
+
+def render(ev):
+    raise NotImplementedError('还没实现')
+
+
+def section(draft, num):
+    raise NotImplementedError('还没实现')
+
+
+def build_packet(pending, snap, logs, coverage=None, draft=None):
+    raise NotImplementedError('还没实现')
+
+
+def digits(t):
+    raise NotImplementedError('还没实现')
+
+
+def numbers(text):
+    raise NotImplementedError('还没实现')
+
+
+def check_changed(path, snap, logs):
+    raise NotImplementedError('还没实现')
+
+
+# ---- 命令行 ----
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description='源稿对账的剪单子', formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--pending', help='待核表 | K# | 位置 | 句子 | 出处定位 |')
+    ap.add_argument('--sources', help='快照目录 sources/')
+    ap.add_argument('--logs', help='日志目录 logs/')
+    ap.add_argument('--coverage', help='sources.md，取其中的覆盖表')
+    ap.add_argument('--draft', help='精读笔记草稿，覆盖行的落点从这里取')
+    ap.add_argument('--out', help='单子写到这个文件，不填打到标准输出')
+    ap.add_argument('--check', metavar='CHANGED', help='改后表 | K# | 改后句子 | 出处定位 | 的机械核对')
+    ap.add_argument('--selftest', action='store_true', help='自测')
+    a = ap.parse_args(argv)
+    if a.selftest:
+        return selftest()
+    if not a.sources or not (a.pending or a.check):
+        ap.error('要 --sources，外加 --pending 或 --check 其一')
+    src = Path(a.sources)
+    if not src.is_dir():
+        print(f'快照目录不存在：{src}', file=sys.stderr)
+        return 2
+    snap = {p.stem: p.read_text(encoding='utf-8', errors='replace').splitlines() for p in sorted(src.glob('*.txt'))}
+    cache = {}
+
+    def logs(name):
+        if not a.logs:
+            return None
+        if name not in cache:
+            p = Path(a.logs) / name
+            cache[name] = p.read_text(encoding='utf-8', errors='replace').splitlines() if p.is_file() else None
+        return cache[name]
+    if a.check:
+        if not Path(a.check).is_file():
+            print(f'改后表不存在：{a.check}', file=sys.stderr)
+            return 2
+        return 1 if check_changed(a.check, snap, logs) else 0
+    for p in (a.pending, a.coverage, a.draft):
+        if p and not Path(p).is_file():
+            print(f'文件不存在：{p}', file=sys.stderr)
+            return 2
+    text, miss = build_packet(a.pending, snap, logs, a.coverage,
+                              Path(a.draft).read_text(encoding='utf-8', errors='replace').splitlines() if a.draft else None)
+    if a.out:
+        Path(a.out).write_text(text, encoding='utf-8')
+        print(text.rstrip('\n').splitlines()[-1], file=sys.stderr)
+    else:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+        sys.stdout.write(text)
+    return 1 if miss else 0
+
+
+# ---- 自测：每条清单至少一个测试，测试名里写「清单 N」 ----
+
+def _lab(sources, logs=None, files=None):
+    d = Path(tempfile.mkdtemp(prefix='source-packet-'))
+    (d / 'sources').mkdir()
+    (d / 'logs').mkdir()
+    for n, t in sources.items():
+        (d / 'sources' / f'{n}.txt').write_text(t, encoding='utf-8')
+    for n, t in (logs or {}).items():
+        (d / 'logs' / n).write_text(t, encoding='utf-8')
+    for n, t in (files or {}).items():
+        (d / n).write_text(t, encoding='utf-8')
+    return d
+
+
+def _run(lab, *extra, timeout=30):
+    p = subprocess.run([sys.executable, '-B', __file__, '--sources', str(lab / 'sources'), '--logs', str(lab / 'logs'),
+                        *map(str, extra)], capture_output=True, text=True, timeout=timeout)
+    return p.returncode, p.stdout + p.stderr
+
+
+def _pending(*rows):
+    return '| K# | 位置 | 句子 | 出处定位 |\n| :--- | :--- | :--- | :--- |\n' + \
+        ''.join(f'| K{i} | §1 | 例句{i}。 | {loc} |\n' for i, loc in enumerate(rows, 1))
+
+
+def _block(out, k):
+    m = re.search(rf'(?ms)^### {k}(?=\s|（).*?(?=^### |^## |\Z)', out)
+    assert m, f'单子里没有 {k}'
+    return m.group(0)
+
+
+def 清单1_引一行贴上下各两行():
+    """清单 1：一行引 S0 L6400，这句下面贴着 L6398 到 L6402 的原文，每行带行号；旁边的空行跳过，每行最多 420 字。"""
+    lines = [f'第{i}行的内容' for i in range(1, 6411)]
+    lines[6400] = '很长的一行' * 200
+    lines[98] = ''    # L99 空行：往上再走一行，凑满两行不空的
+    lab = _lab({'S0': '\n'.join(lines)}, files={'pending.md': _pending('S0 L6400', 'S0 L100')})
+    code, out = _run(lab, '--pending', lab / 'pending.md')
+    assert code == 0, out
+    b = _block(out, 'K1')
+    got = re.findall(r'(?m)^  S0 L(\d+): ', b)
+    assert got == ['6398', '6399', '6400', '6401', '6402'], got
+    assert 'S0 L6400: 第6400行的内容' in b and 'S0 L6402: 第6402行的内容' in b, b
+    m = re.search(r'(?m)^  S0 L6401: (.*)$', b)
+    assert m and len(m.group(1)) == LINE_CAP + 1 and m.group(1).endswith('…'), '超长行没有截到 420 字'
+    assert len(re.search(r'(?m)^  S0 L(\d+): ', b).group(0)) < 20
+    got = re.findall(r'(?m)^  S0 L(\d+): ', _block(out, 'K2'))
+    assert got == ['97', '98', '100', '101', '102'], got
+
+
+def 清单2_引日志条目贴标题行和缩进正文():
+    """清单 2：一行引实测日志的第 3c 条，贴的是标题行加它下面缩进的正文，前后别的条目不带。"""
+    log = '3b 别的条目：0 处\n    3b 的正文\n3c 长句自动切分处有没有给长度：3 处\n    非实时 534 控制类标签。\n\n    实时 971 控制类标签。\n    最佳实践 13591 服务端自动分句。\n3d 下一条：1 处\n    3d 的正文\n'
+    lab = _lab({'S0': '一\n二\n三\n'}, {'facts_check.txt': log},
+               {'pending.md': _pending('实测：logs/facts_check.txt 3c 行', '实测：logs/facts_check.txt 3g 行')})
+    (lab / 'more.md').write_text(_pending('实测：logs/facts_check.txt 3c 两行（3+0=3）', '实测：logs/facts_check.txt 3c 三行', '实测：logs/facts_check.txt 开头两行'), encoding='utf-8')
+    code, out = _run(lab, '--pending', lab / 'pending.md')
+    assert code == 1, out
+    b = _block(out, 'K1')
+    for want in ('3c 长句自动切分处有没有给长度：3 处', '非实时 534 控制类标签。', '实时 971 控制类标签。', '最佳实践 13591 服务端自动分句。'):
+        assert want in b, (want, b)
+    for no in ('3b', '3d'):
+        assert no not in b, b
+    assert 'K2：日志 facts_check.txt 里找不到 3g' in out, out
+    code, out = _run(lab, '--pending', lab / 'more.md')
+    assert code == 0, out
+    assert '3c 长句自动切分处有没有给长度：3 处' in _block(out, 'K1') and '3c 长句自动切分处有没有给长度：3 处' in _block(out, 'K2'), out
+    assert '3b 别的条目：0 处' in _block(out, 'K3') and '3d 下一条：1 处' not in _block(out, 'K3'), out
+
+
+def 清单3_推断没有行号():
+    """清单 3：一行是推断、没有行号，写「没有行号锚点」，出处那一栏原样带上。"""
+    loc = '推断：只由前两行的数得出，四代的内部没有公开'
+    lab = _lab({'S0': '一\n二\n'}, files={'pending.md': _pending(loc, '—')})
+    code, out = _run(lab, '--pending', lab / 'pending.md')
+    assert code == 0, out
+    b = _block(out, 'K1')
+    assert f'出处：{loc}' in b and f'  {NO_ANCHOR}' in b, b
+    assert f'  {NO_ANCHOR}' in _block(out, 'K2'), out
+    assert f'{NO_ANCHOR} 2 句' in out, out
+
+
+def 清单4_对不上就列出来并退一():
+    """清单 4：一行引的行号超出快照，或快照里没有那份，列进「对不上」，退出码不是 0。"""
+    lab = _lab({'S0': '一\n二\n三\n'}, files={'pending.md': _pending('S0 L999', 'S9 L3', 'S0 L2')})
+    code, out = _run(lab, '--pending', lab / 'pending.md')
+    assert code == 1, out
+    tail = out[out.index('## 对不上'):]
+    assert 'K1：S0 L999 超出快照（S0.txt 共 3 行）' in tail, tail
+    assert 'K2：S9 快照里没有这份（sources/S9.txt）' in tail, tail
+    assert 'K3' not in tail and 'S0 L2: 二' in _block(out, 'K3'), out
+    assert '对不上 2 处' in out, out
+
+
+def 清单5_引了三处都贴上():
+    """清单 5：一行引了 3 处锚点，3 处都贴上（没写 S# 的行号跟着前面最近的那个 S#）。"""
+    lab = _lab({'S0': '\n'.join(f'甲{i}' for i in range(1, 51)), 'S2': '\n'.join(f'乙{i}' for i in range(1, 9))},
+               files={'pending.md': _pending('S0 L10+L40+S2 L4')})
+    code, out = _run(lab, '--pending', lab / 'pending.md')
+    assert code == 0, out
+    got = re.findall(r'(?m)^  (S\d) L(\d+): ', _block(out, 'K1'))
+    assert [n for s, n in got if s == 'S0'] == ['8', '9', '10', '11', '12', '38', '39', '40', '41', '42'], got
+    assert [n for s, n in got if s == 'S2'] == ['2', '3', '4', '5', '6'], got
+    assert 'S2 L4: 乙4' in out, out
+
+
+def 清单6_154行都在单子里():
+    """清单 6：154 行的待核表，154 行都在单子里，末尾写明几句、多少字，10 秒内跑完。"""
+    lines = [f'第{i}行的内容，含 {i} 个数' for i in range(1, 2001)]
+    rows = [f'S0 L{10 + 7 * i}+S0 L{900 + 5 * i}' for i in range(154)]
+    lab = _lab({'S0': '\n'.join(lines)}, files={'pending.md': _pending(*rows)})
+    t0 = time.time()
+    code, out = _run(lab, '--pending', lab / 'pending.md', timeout=10)
+    assert time.time() - t0 < 10, '10 秒内没跑完'
+    assert code == 0, out
+    assert len(re.findall(r'(?m)^### K\d+ ', out)) == 154, len(re.findall(r'(?m)^### K\d+ ', out))
+    last = out.rstrip('\n').splitlines()[-1]
+    m = re.fullmatch(r'共 154 句、(\d+) 字；' + NO_ANCHOR + r' 0 句，对不上 0 处', last)
+    assert m, last
+    body = out[:out.rindex('\n共 154 句')]
+    assert int(m.group(1)) == len(re.sub(r'\s', '', body)), (m.group(1), len(re.sub(r'\s', '', body)))
+
+
+def 改后表_数字要在所引原文里():
+    """--check：改后句子里的数字在所引原文里找得到才过；找不到、出处对不上各报一行，退出码不是 0。"""
+    lab = _lab({'S0': '一\n服务端自动切分，3 处，上限 1,000 个字符\n三\n'}, {'facts_check.txt': '3c 切分处：3 处\n    非实时 534 一句。\n'},
+               {'changed.md': '| K# | 改后句子 | 出处定位 |\n| :--- | :--- | :--- |\n| K1 | 长句自动切分有 3 处 [1]。 | S0 L2 |\n'
+                              '| K2 | 长句自动切分有 99 处。 | S0 L2 |\n| K3 | 上限 1000 个字符。 | S0 L2 |\n'
+                              '| K4 | 写死了。 | S0 L999 |\n| K5 | 推断出来有 7 处。 | 推断：由前两句得出 |\n'
+                              '| K6 | 日志记的是 3 处、534。 | 实测：logs/facts_check.txt 3c 行 |\n'})
+    code, out = _run(lab, '--check', lab / 'changed.md')
+    assert code == 1, out
+    assert 'NUMBER MISS: K2 句子里的 99 不在所引原文里' in out, out
+    assert 'ANCHOR MISS: K4 S0 L999 超出快照' in out, out
+    assert 'K1' not in out and 'K3' not in out and 'K6' not in out, out
+    assert f'CHECK: 6 行 / 没对上 2 / {NO_ANCHOR} 1 行' in out, out
+    (lab / 'ok.md').write_text('| K1 | 有 3 处。 | S0 L2 |\n', encoding='utf-8')
+    code, out = _run(lab, '--check', lab / 'ok.md')
+    assert code == 0 and 'CHECK: 1 行 / 没对上 0' in out, out
+
+
+def 覆盖行_贴稿子落点和这些节引过的原文():
+    """覆盖表里讲到的单元：去向所列各节的草稿正文贴一次（折叠块里的不算，链接只留文字），加这一节 K 行引过的原文；去向写「不讲」的不贴。"""
+    cov = '## 覆盖表\n| U# | 单元 | 一句话要点 | 去向 |\n| :--- | :--- | :--- | :--- |\n| U1 | 概述 | 音色分三种 [2] | 正文 §1 |\n' \
+          '| U2 | 接入 | 同步与流式 | 不讲：与上一单元重复 |\n| U3 | 限流 | 每分钟 180 次 | 正文 §2 |\n| U4 | 细节 | 同 U1 | 正文 §1 |\n'
+    draft = '# 标题\n\n## 1. 概述\n音色分系统、复刻、设计三种[来源](https://example.com/a)。\n\n### 1.1 细节\n<details>\n<summary>答案与解析</summary>\n折叠里的不算。\n</details>\n\n' \
+            '## 2. 接入\n同步、流式两种调法。\n'
+    lab = _lab({'S0': '\n'.join(f'原文{i}' for i in range(1, 31))}, files={'sources.md': cov, 'draft.md': draft})
+    (lab / 'pending.md').write_text('| K# | 位置 | 句子 | 出处定位 |\n| K1 | §1.1 | 例句 [2]。 | S0 L12 · [1] |\n', encoding='utf-8')
+    code, out = _run(lab, '--pending', lab / 'pending.md', '--coverage', lab / 'sources.md', '--draft', lab / 'draft.md')
+    assert code == 0, out
+    assert '## 覆盖行（3 行，按草稿的节归拢，一节贴一次）' in out, out
+    b = _block(out, '§1')
+    assert '### §1（U1、U4 的落点）' in b and 'U1 要点：音色分三种 [2]' in b and 'U4 要点：同 U1' in b, b
+    assert '稿子落点 §1：\n  音色分系统、复刻、设计三种来源。' in b and 'S0 L12: 原文12' in b, b
+    assert '折叠里的不算' not in out and 'example.com' not in out and '### U2' not in out, out
+    b = _block(out, '§2')
+    assert 'U3 要点：每分钟 180 次' in b and '  同步、流式两种调法。' in b and f'  {NO_ANCHOR}' in b, b
+
+
+def 口径同步_单子的回执表头跟_source_reading_一致():
+    """回执表头只在 source-reading §9「Checker 口径」定义，单子上印的那一行要跟它一样；§9 要写着本脚本的名字。"""
+    ref = (HERE.parents[1] / 'references' / 'source-reading.md').read_text(encoding='utf-8')
+    assert REPORT_HEAD in ref, 'source-reading.md 里没有 ' + REPORT_HEAD
+    assert '原文不够' in ref and NO_ANCHOR in ref, 'source-reading.md 里没有「原文不够」或「' + NO_ANCHOR + '」'
+    assert 'source_packet.py' in ref, 'source-reading.md 里没有提到 source_packet.py'
+
+
+def 口径同步_自检清单登记了本脚本():
+    """skills/_evals/test_arsenal.py 里 guided-learn 的自检清单要带上本脚本的 --selftest；仓库里没有这个文件时跳过。"""
+    p = HERE.parents[3] / '_evals' / 'test_arsenal.py'
+    if not p.is_file():
+        return
+    assert 'evals/scripts/source_packet.py --selftest' in p.read_text(encoding='utf-8'), 'test_arsenal.py 的 guided-learn 自检清单里没有 source_packet.py --selftest'
+
+
+def selftest():
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    tests = [清单1_引一行贴上下各两行, 清单2_引日志条目贴标题行和缩进正文, 清单3_推断没有行号, 清单4_对不上就列出来并退一,
+             清单5_引了三处都贴上, 清单6_154行都在单子里, 改后表_数字要在所引原文里, 覆盖行_贴稿子落点和这些节引过的原文,
+             口径同步_单子的回执表头跟_source_reading_一致, 口径同步_自检清单登记了本脚本]
+    ok, t0 = True, time.time()
+    for t in tests:
+        try:
+            t()
+            print(f'过 {t.__name__}')
+        except Exception as e:  # 自测自己接住：哪条没过、为什么，打出来再退 1
+            ok = False
+            print(f'没过 {t.__name__}：{type(e).__name__} {str(e)[:300]}')
+    for d in Path(tempfile.gettempdir()).glob('source-packet-*'):
+        shutil.rmtree(d, ignore_errors=True)
+    print(f'自测 {len(tests)} 项，{"全过" if ok else "有没过的"}，{time.time() - t0:.1f} 秒')
+    return 0 if ok else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
