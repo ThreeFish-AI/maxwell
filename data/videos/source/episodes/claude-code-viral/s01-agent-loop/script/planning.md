@@ -155,4 +155,6 @@ H2 抛出的问题由 p0-03 接住（「为什么这回就能自己跑完」）�
 | p4-06 | 要紧的事先问过你 | 官方词汇表 Agentic harness 的 permission gating；[课程总说明第 79 行](https://github.com/shareAI-lab/learn-claude-code/blob/448c75bb596917ad196cc1fb7558f459c5c50fdd/README-zh.md?plain=1#L79)「对破坏性操作要求审批」 |
 | p4-07 | 按一下 Esc 就停，再换个方向 | [官方原理页](https://code.claude.com/docs/en/how-claude-code-works#interrupt-and-steer)「Press `Esc` to stop Claude immediately……waits for your next instruction」 |
 
+今天没有对不上的。以后最先松的会是两处：课程第 1 章要是加了权限或第二个工具，p3-12 就不对了；Claude Code 要是换了停下来的按键，p4-07 和片尾前那个键帽得重录重拍。
+
 画面上的 `ls`、`python hello.py`、`hello.py  notes.txt`、`Hello, World!`、「先别动 notes.txt」是本集举的例子，不是哪次实跑的记录；线皮上的代码、`bash` 等五个工具名、`rm -rf /` 是课程代码里的原句。
