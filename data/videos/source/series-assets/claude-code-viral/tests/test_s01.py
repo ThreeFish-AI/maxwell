@@ -173,7 +173,7 @@ class InStep(unittest.TestCase):
         """清单 8：落点表量的就是这台机器上的这版配音：开口加发声不超过片长，剩下的只有一小段收尾。"""
         for lang in LANGS:
             long = {x["id"]: x["durationSec"] for x in self.manifest(lang)}
-            rest = {i: long[i] - float(a) - float(b) for i, a, b in re.findall(r"'(p\d-\d\d)': \[([\d.]+), ([\d.]+)\]", beats(lang))}
+            rest = {i: long[i] - float(a) - float(b) for i, a, b in re.findall(r"'(p\d-\d\d)': \[([\d.]+), ([\d.]+)", beats(lang))}
             self.assertEqual([(i, round(x, 2)) for i, x in rest.items() if not -0.03 <= x <= 1.2], [], f"{lang} 换过配音没重量落点")
 
     def test_tail_of_a_padded_mp3(self) -> None:
