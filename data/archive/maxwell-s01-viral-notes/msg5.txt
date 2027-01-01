@@ -1,0 +1,7 @@
+docs(Issue): 字幕折行那条踩坑从 I-286 改号到 I-295，I-286 留给 #29;
+
+任务书里 I-286 分给了慢用例那个 PR（#29），我这边从 I-286 起编，重了号。这一条改到 I-295，接在本分支最大的 I-294 后面，集 README 里的引用跟着改。索引行、详情块、锚点 282 条逐一对上，唯一且升序。顺带把这条的验证一句写准：英文走两行档的是 p0-01、p2-07、p3-03、p3-04 四句。
+
+🤖 Generated with [Claude Code](https://github.com/claude), [CodeX](https://openai.com), [Gemini](https://github.com/apps/gemini-code-assist)
+Co-Authored-By: Aurelius Huang<threefish.ai@gmail.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

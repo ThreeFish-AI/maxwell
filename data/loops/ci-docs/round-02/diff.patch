@@ -1,0 +1,43 @@
+diff --git a/.github/workflows/checks.yml b/.github/workflows/checks.yml
+index 0ece9d4..2a6cbeb 100644
+--- a/.github/workflows/checks.yml
++++ b/.github/workflows/checks.yml
+@@ -46,8 +46,9 @@ jobs:
+             if [ "$EVENT" != pull_request ] || grep -qE "$2" "$RUNNER_TEMP/changed"; then echo "$1=true"; else echo "$1=false"; fi | tee -a "$GITHUB_OUTPUT"
+           }
+           # 后两条里的 docs/reference/ 是两边测试会读的说明文档
+-          # #12 合进来以后有一条脚本测试读真仓库的 corpus/ 和 data/checks/；只改语料的 PR 不跑它，推进 main 时兜底
+-          pick skills    '^(skills/|README\.md$|\.gitignore$|\.github/)'
++          # #12 合进来以后有一条脚本测试读真仓库的 corpus/ 和 data/checks/，另有一条（skills/_evals/test_scripts.py）读 README.md 的「收录的原文」一节
++          # 只改语料或 README 的 PR 不跑它，推进 main 时兜底：脚本那格要排 macOS 机器，只改文档的 PR 本来一分钟就有结果
++          pick skills    '^(skills/|\.gitignore$|\.github/)'
+           pick perceives '^(apps/perceives/|docs/reference/perceives/|\.github/)'
+           pick wiki      '^(apps/wiki/|docs/reference/wiki/|\.github/)'
+ 
+diff --git a/docs/.agents/issue.md b/docs/.agents/issue.md
+index 63fe767..cd90360 100644
+--- a/docs/.agents/issue.md
++++ b/docs/.agents/issue.md
+@@ -279,6 +279,7 @@
+ | I-269 | 高危以上安全告警一轮升完（后端、转换程序、前端与 30 个视频子工程）：地板写闭区间、下架的 microsandbox 钉直链、pypdf 跨到 7、Remotion 写死的 ws 与 zod 用 override 抬 | ✅ 已完成 | 2026-12-26 | [详情](#I-269) |
+ | I-280 | 点名 mineru 转 PDF：按页段转换每段多一页，正文引用的图一张都没交出来 | ✅ 已完成 | 2026-12-27 | [详情](#I-280) |
+ | I-281 | 在 maxwell 的工作区里经 `.claude/skills/` 改技能，直接改到了 Bot 的家目录：反向替换退回，改动走 `skills/` | ✅ 已完成 | 2026-12-29 | [详情](#I-281) |
++| I-283 | 只改文档的 PR 也去排 macOS 的「脚本」：`pick skills` 为一条读 README 的用例带上了 `README.md`，去掉它；`.github/` 被忽略名单挡着，`git add` 暂存了却报错退出 | ✅ 已完成 | 2026-12-30 | [详情](#I-283) |
+ 
+ ---
+ 
+@@ -6171,3 +6172,14 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
+ - **处理方式**：`git status` 里找不到刚改的文件，顺回去查出 `.claude/skills/action` 是链接。按原来替换过的字符串逐条反向替换，两份文件回到改动前的大小（2469 和 8645 字节）：`SKILL.md` 跟家目录最近一份留底的哈希相同，`worker.md` 跟那份留底只差主会话自己改的两行模型名。从写错到退回不到两分钟。改动重写到 `skills/action/` 下，随 PR 提交。
+ - **后续防范**：① 在 maxwell 自己的工作区里改技能、规矩和脚本，一律写 `skills/…`，不写 `.claude/skills/…`，Skill 工具报的目录只拿来读。② 提交前对改过的文件看一眼 `git status`，没出现的先查是不是写到了链接指到的地方。③ 给 fence 的隔离设置加一条拦 Bash 写 `<家>/skills/**` 的规则，或者在派活的说明模板里写明这两条路径的区别。这两样这次没改，交主会话定。
+ - **同类问题影响**：`.claude/agents/` 在工作区里是真目录，不受影响。九个外部技能在 `~/.claude/skills/` 下的链接各指到自己仓库的克隆，经它们写会改到外部仓库，这次没碰。
++
++<a id="I-283"></a>
++
++## I-283：只改文档的 PR 也去排 macOS 的「脚本」：`pick skills` 为一条读 README 的用例带上了 `README.md`；`.github/` 被忽略名单挡着，`git add` 暂存了却报错退出（2026-12-30）
++
++- **问题描述**：2026-12-30 问起 GitHub Actions 为什么慢。近 55 次运行共 92 次尝试，慢的只有 macOS 上的「脚本」那一格：跑成功 44 次，中位 10.8 分钟；39 次一步没跑就被取消，其中 34 次是建出来 15 分钟整；没过 2 次。只改 `README.md`、`docs/`、`data/` 的 PR 本来一分钟就有结果（「脚本」跳过的 4 次运行是 0.5 到 0.6 分钟），也跟着排。#24 只改了 `README.md`、`data/checks/readme/claims.json` 和这份记录，头四次尝试里「改了哪块」和「公开扫描」二十几秒就完了，「脚本」每次一步都没跑，建出来 15 分钟整被取消。
++- **表因 / 根因**：两处。① 表因是 macOS 机器紧，根因是 #14 按路径分块时把 `README.md` 归进了脚本那块，理由是 `skills/_evals/test_scripts.py` 有一条用例读 README 的「收录的原文」一节。同一个文件里读真仓库 `corpus/` 和 `data/checks/` 的用例已经按「PR 不跑，推进 `main` 时兜底」处理，README 没有照样做。带上以后，只改文档的 PR 也要等那一格。排不上被取消的格子，抽查的一个在 GitHub 的回执里没写是谁取消的。② `.gitignore` 第 2 行的 `/*` 把 `.github/` 整个挡着，后面没有放行它，工作流文件是 #14 加进来的。改了它再 `git add .github/workflows/checks.yml`，文件暂存好了，命令却报「ignored」退出 1（`--dry-run` 也报），后面用 `&&` 接的 `git commit` 不跑。
++- **处理方式**：① `pick skills` 的正则去掉 `README\.md$`，其余不动；`perceives`、`wiki` 两行和推进 `main`、手动触发全跑的逻辑照旧。那条用例现在在推进 `main` 和手动触发时跑，PR 同时改到 `skills/`、`.gitignore`、`.github/` 时也跑。工作流里那条注释补上 README 和原因。② 提交改好的工作流用 `git add -f`，或者暂存以后单独 `git commit`，不在 `git add` 后面接 `&&`。
++- **验证**：① 验收脚本（不在仓库里）动手前不过，红在「只改 `README.md` 的 PR `skills=true`」，改完五条全过：11 个场景加固定种子拼的 6 个，新旧两份 `pick` 脚本原样跑，只改文档的 PR `skills` 从 true 变 false，别的场景输出逐字相等。另外拿新旧两份脚本跑了 177 个场景（26 个只改 `README.md`、`docs/`、`data/`）：109 个输出逐字相同，68 个只有 `skills` 从 true 变 false，没有别的差别。这个 PR 自己改了 `.github/`，「脚本」照跑，那几次运行记在 PR 里。合进 `main` 以后第一个只改文档的 PR 才看得出线上的效果，写这条时还没看到。② 见过一次：`git status` 里文件已经在暂存区，`git log` 还停在原来的提交。
++- **后续防范**：① 往 `pick` 里加路径以前，先看那一格跑在哪台机器上：带上一个被测试读的文件，改它的每个 PR 都要等那一格。读仓库里现成文件的用例，PR 可以不跑，推进 `main` 时兜底；兜底靠的是 `pick` 里「不是 `pull_request` 就三条全 true」那一句，别把它改掉。② 改 `pick` 的正则，要拿新旧两份脚本在场景上对：去掉一个分支，只该让「只匹配这个分支」的改动变结果。③ 改 `.github/` 下的文件，提交以后看一眼 `git log`，别只看 `git add` 的退出码。
++- **同类问题影响**：① `.gitignore`、`.github/` 改动的 PR 照旧排 macOS；`.github/` 是有意的，改了工作流本身要跑一遍。② 代价在 README 那条用例上：只改文档的 PR 里，「收录的原文」写的命令跟脚本对不上了，要等合进 `main` 以后那一轮才红，红了回改 README。③ `data/archive/maxwell-auto-checks/.temp/pr-body.md` 里 #14 的说明还写着「`README.md`、`.gitignore` 归脚本那块」，是存档，没改。

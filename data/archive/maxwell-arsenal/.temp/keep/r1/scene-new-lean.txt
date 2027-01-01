@@ -1,0 +1,39 @@
+【改之后】lean
+ 只碰了 vibe-tts、没弄坏
+  [绿] Arsenal.test_清单4_vibe_video 6 秒
+      法器 vibe-video 这次没改到，没跑整套，只跑了快检，5 秒
+      OK
+  [绿] VibeVideo.test_清单4_第01摞 7 秒
+      法器 vibe-video 这次没改到，补跑靠 vibe-tts 的，第 1 摞：过 11 条，跳过 0 条，6 秒（tts_lang_mirror）
+      OK
+  [绿] VibeVideo.test_清单4_第02摞 5 秒
+      法器 vibe-video 这次没改到，补跑靠 vibe-tts 的，第 2 摞：过 8 条，跳过 0 条，4 秒（tts_stale_guard）
+      OK
+  [绿] VibeVideo.test_清单4_第03摞 5 秒
+      法器 vibe-video 这次没改到，补跑靠 vibe-tts 的，第 3 摞：过 9 条，跳过 0 条，4 秒（tts_bench）
+      OK
+  [绿] VibeVideo.test_清单4_第04摞 9 秒
+      法器 vibe-video 这次没改到，补跑靠 vibe-tts 的，第 4 摞：过 54 条，跳过 0 条，8 秒（tts_blocks）
+      OK
+  [绿] VibeVideo.test_清单4_第05摞 4 秒
+      法器 vibe-video 这次没改到，补跑靠 vibe-tts 的，第 5 摞：过 5 条，跳过 0 条，3 秒（tts_edge_atomic）
+      OK
+  [绿] VibeVideo.test_清单4_第06摞 9 秒
+      法器 vibe-video 这次没改到，补跑靠 vibe-tts 的，第 6 摞：过 13 条，跳过 0 条，8 秒（tts_main_contract）
+      OK
+  [绿] VibeVideo.test_清单4_第07摞 5 秒
+      法器 vibe-video 这次没改到，补跑靠 vibe-tts 的，第 7 摞：过 7 条，跳过 0 条，4 秒（tts_mps_oom_contract）
+      OK
+  [绿] VibeVideo.test_清单4_第08摞 3 秒
+      法器 vibe-video 这次没改到，补跑靠 vibe-tts 的，第 8 摞：过 4 条，跳过 0 条，3 秒（tts_resolve）
+      OK
+  [绿] VibeVideo.test_清单4_第09摞 4 秒
+      法器 vibe-video 这次没改到，补跑靠 vibe-tts 的，第 9 摞：过 46 条，跳过 0 条，3 秒（tts_resume）
+      OK
+  [绿] VibeVideo.test_清单4_第10摞 3 秒
+      法器 vibe-video 这次没改到，补跑靠 vibe-tts 的，第 10 摞：过 6 条，跳过 0 条，3 秒（tts_store）
+      OK
+  [绿] VibeVideo.test_清单4_第11摞 4 秒
+      法器 vibe-video 这次没改到，补跑靠 vibe-tts 的，第 11 摞：过 28 条，跳过 0 条，3 秒（vibe_tts_delegation）
+      OK
+  （49 秒）

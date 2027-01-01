@@ -1,0 +1,6 @@
+ThreeFish-AI/vibe-video 的 rsi-11-fixes，984cb4e，基线 99b9ab5：16 个提交，32 个文件
+❌ 12 rsi 回执：PR #134 上没有 Context-Reviewer 的上下文审阅回执（协议第 8 节，开完 PR 就要做，发成一条留言）
+✅ 14 只动该动的：PR #134 合进 main，16 个提交；没强推；main 没被直接推过；动了 assets 10、tests 8、scripts 7、references 5、CHANGELOG.md 1、docs 1
+（用时 11 秒）
+1 项没过
+rc 1

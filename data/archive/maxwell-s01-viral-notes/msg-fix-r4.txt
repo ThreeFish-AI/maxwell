@@ -1,0 +1,13 @@
+fix(Video): 修掉草渲审出的开头三处画面瑕疵和全片同类压盖：顶栏当前幕改段底细线、英文 P0 幕标题改短、assistant 标签让开命令卡、P0 人形的手和胳膊重排，另修六处标签和元素压盖;
+
+- 顶栏：冻结骨架 ChapterProgress.tsx 的亮填充在幕头压住章节名首字。集内加 ChapterRule.tsx 注一条随帧变的 CSS，当前幕的填充改成段底 3px 细线，幕尾 16 帧长回整块接上骨架原样；五个场景根节点各挂一次，骨架文件没动。
+- 英文 P0 幕标题 The Enter Key 放不进最窄的一格，被省略号截成 The Enter…。narration.en.md 的幕标题改成 Enter Key，重跑 build 派生 chapters.json，两处评审文档的引用对齐；57 句口播不动。
+- Opening 里的 assistant 标签上移 12px，不再被下面的命令卡压掉下沿（P0、P1、P4 共用）。
+- P0 人形：卡片飞走后手停在画外一点而胳膊没收，一条白线从肩膀画到画面左上角。胳膊改成两段可见（伸向命令卡；从回车键到结果），飞行途中收着；抓握点挪到命令卡右下角；按键落点改到键帽上沿，胳膊不再横穿键帽盖住 Enter。
+- P1 搬运：手里的命令卡和结果包离手远一点，手圆不压开头的 $。
+- P2：第二轮名牌骑到回答卡上沿并挪进信号层；结果包回飞时不再画数据点。
+- P4：核查卡闪现左移 100px，第三方分析角标不出画；临时目录角标改按目录卡定位、骑在右上角，目录卡下移 16px；一个工具和没有权限系统两个角标挪到回路左下角，英文长标签不再被目录卡盖住。
+
+🤖 Generated with [Claude Code](https://github.com/claude), [CodeX](https://openai.com), [Gemini](https://github.com/apps/gemini-code-assist)
+Co-Authored-By: Aurelius Huang<threefish.ai@gmail.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

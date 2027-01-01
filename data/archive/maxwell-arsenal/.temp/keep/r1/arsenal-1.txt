@@ -1,0 +1,19 @@
+过   9.7 秒 Arsenal.test_清单4_guided_learn
+法器 guided-learn 改到了（改了 test_arsenal.py，当都改到了），跑了整套：10 条自检都过，9 秒
+过  11.0 秒 Arsenal.test_清单4_vibe_stock
+法器 vibe-stock 改到了（改了 test_arsenal.py，当都改到了），跑了整套：9 条自检都过，10 秒
+过   8.4 秒 Arsenal.test_清单4_vibe_tts
+法器 vibe-tts 改到了（改了 test_arsenal.py，当都改到了），跑了整套：过 271 条，跳过 0 条，8 秒
+过   5.2 秒 Arsenal.test_清单4_vibe_video
+法器 vibe-video 改到了（改了 test_arsenal.py，当都改到了），整套分 24 摞跑，4 秒
+过   5.3 秒 Wiring.test_清单8_改到哪个法器算哪个_比不出来当都改到
+过  12.5 秒 Wiring.test_清单8_弄坏一条就红_点的是那一个_跑不完掐得掉
+过  22.0 秒 Wiring.test_清单8_谁弄坏的谁那个PR就红_断链_name改错_自检碰不到的脚本语法错
+过   2.2 秒 Wiring.test_清单8_只改vibe_tts时_vibe_video里靠它的测试都补跑
+过   2.1 秒 Wiring.test_清单8_一条用例一个期限_一份文件接着跑不会越到后面越短
+过   0.7 秒 Wiring.test_清单8_快检抓得到断链_语法错_name不对_起不来
+过   0.5 秒 Wiring.test_清单8_分摞一块不少也不重_每个法器都接上了
+过   0.8 秒 Moved.test_清单6_每份文件都推得出_留底只少图和图页
+过   0.7 秒 Moved.test_清单9_外部技能数得对_不把法器说成外部的
+过  10.3 秒 Moved.test_清单10_照抄README的命令装得上_只取用得着的
+14 条，0 条没过

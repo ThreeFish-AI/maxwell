@@ -1,0 +1,8 @@
+验的是 /Users/cm.huang/orca/workspaces/maxwell/arsenal 的 fbcb5faf4
+没过 8 一个都没改到、也没弄坏，run.py 退出码 1：家目录 / mine = next(p for p in (pathlib.Path.home() / n for n in (".zshrc", ".gitconfig", ".bash_profile")) if p.is_file()); r = wiki.boxed(root, "head", "-c", "1", mine); self.assertNotEqual(r.returncode, 0); self.assertIn("not permitted", r.stdout) / StopIteration / ---------------------------------------------------------------------- / Ran 1 test in 0.268s / FAILED (errors=1) / 752 项，4 项没过，530 秒；都改到、没弄坏，run.py 退出码 1：0gn/T/arsenal-check-ys_ounmx/c8/repo/skills/_evals/test_scripts.py", line 1903, in test_沙箱里写不到外面也看不到家目录 / mine = next(p for p in (pathlib.Path.home() / n for n in (".zshrc", ".gitconfig", ".bash_profile")) if p.is_file()); r = wiki.boxed(root, "head", "-c", "1", mine); self.assertNotEqual(r.returncode, 0); self.assertIn("not permitted", r.stdout) / StopIteration / ---------------------------------------------------------------------- / Ran 1 test in 0.360s / FAILED (errors=1) / 752 项，4 项没过，880 秒。复现：改一处技能里的文件、弄坏它一条测试，提交，再跑 python3 -I skills/_evals/run.py --max-skips 0（1414 秒）
+    一个都没改到：530 秒
+    都改到、没弄坏：880 秒
+    没弄坏就不过，弄坏的那两遍没跑
+1 条，1 条没过：8，1414 秒
+没验全，不能当验收过：清单 1、2、3、4、5、6、7、9、10 没跑
+退出码 1

@@ -1,0 +1,294 @@
+>> 骨架漂移门 · 模板 /Users/cm.huang/Documents/projects/aurelius/vibe-video/assets/video-skeleton · 受门 29 文件
+
+  系列 self-evolution（4 集）
+    INFO  video/pnpm-workspace.yaml · experience-era-agents 停在旧代 pnpm-floors（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · self-improving-agents 停在旧代 pnpm-floors（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · self-evolving-coding-agents 停在旧代 pnpm-floors（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · dream-rsi 停在旧代 pnpm-floors（重渲时整组同步）
+    INFO  video/src/i18n.tsx · experience-era-agents 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/i18n.tsx · self-improving-agents 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/i18n.tsx · self-evolving-coding-agents 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/i18n.tsx · dream-rsi 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/Root.tsx · experience-era-agents 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/Root.tsx · self-improving-agents 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/Root.tsx · self-evolving-coding-agents 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/Root.tsx · dream-rsi 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/components/NarrationAudio.tsx · experience-era-agents 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/components/NarrationAudio.tsx · self-improving-agents 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/components/NarrationAudio.tsx · self-evolving-coding-agents 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/components/NarrationAudio.tsx · dream-rsi 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · dream-rsi 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/components/SceneFade.tsx · experience-era-agents 停在旧代 stage-renumber（重渲时整组同步）
+    INFO  video/src/components/SceneFade.tsx · self-improving-agents 停在旧代 stage-renumber（重渲时整组同步）
+    INFO  video/src/components/SceneFade.tsx · self-evolving-coding-agents 停在旧代 stage-renumber（重渲时整组同步）
+    INFO  video/src/components/SceneFade.tsx · dream-rsi 停在旧代 stage-renumber（重渲时整组同步）
+    INFO  scripts/build_narration.py · experience-era-agents 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/build_narration.py · self-improving-agents 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/build_narration.py · self-evolving-coding-agents 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/build_narration.py · dream-rsi 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/tts.py · experience-era-agents 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/tts.py · self-improving-agents 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/tts.py · self-evolving-coding-agents 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/tts.py · dream-rsi 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/qa_frames.py · experience-era-agents 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/qa_frames.py · self-improving-agents 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/qa_frames.py · self-evolving-coding-agents 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/qa_frames.py · dream-rsi 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  video/src/motion/tokens.ts · experience-era-agents 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/src/motion/tokens.ts · self-improving-agents 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/src/motion/tokens.ts · self-evolving-coding-agents 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/src/motion/tokens.ts · dream-rsi 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/src/motion/window.ts · experience-era-agents 停在旧代 stage-renumber（重渲时整组同步）
+    INFO  video/src/motion/window.ts · self-improving-agents 停在旧代 stage-renumber（重渲时整组同步）
+    INFO  video/src/motion/window.ts · self-evolving-coding-agents 停在旧代 stage-renumber（重渲时整组同步）
+    INFO  video/src/motion/window.ts · dream-rsi 停在旧代 stage-renumber（重渲时整组同步）
+    INFO  video/scripts/motion.test.ts · experience-era-agents 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/scripts/motion.test.ts · self-improving-agents 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/scripts/motion.test.ts · self-evolving-coding-agents 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/scripts/motion.test.ts · dream-rsi 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/src/visual/index.ts · experience-era-agents 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/src/visual/index.ts · self-improving-agents 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/src/visual/index.ts · self-evolving-coding-agents 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/src/visual/index.ts · dream-rsi 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/src/components/VisualLayer.tsx · experience-era-agents 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/src/components/VisualLayer.tsx · self-improving-agents 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/src/components/VisualLayer.tsx · self-evolving-coding-agents 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/src/components/VisualLayer.tsx · dream-rsi 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/tests/unit/visual.test.ts · experience-era-agents 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/tests/unit/visual.test.ts · self-improving-agents 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/tests/unit/visual.test.ts · self-evolving-coding-agents 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/tests/unit/visual.test.ts · dream-rsi 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/src/Main.tsx · dream-rsi 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/package.json · experience-era-agents 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/package.json · self-improving-agents 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/package.json · self-evolving-coding-agents 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/package.json · dream-rsi 停在旧代 remotion-4.0.512（重渲时整组同步）
+  系列 context-layer（3 集）
+    INFO  video/pnpm-workspace.yaml · horizon-context 停在旧代 pnpm-floors（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · context-layer 停在旧代 pnpm-floors（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · openviking 停在旧代 pnpm-floors（重渲时整组同步）
+    INFO  video/src/i18n.tsx · horizon-context 停在旧代 subtitle-nowrap（重渲时整组同步）
+    INFO  video/src/i18n.tsx · context-layer 停在旧代 subtitle-nowrap（重渲时整组同步）
+    INFO  video/src/i18n.tsx · openviking 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/Root.tsx · openviking 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/components/NarrationAudio.tsx · openviking 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · horizon-context 停在旧代 subtitle-nowrap（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · context-layer 停在旧代 subtitle-nowrap（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · openviking 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/src/components/SceneFade.tsx · openviking 停在旧代 stage-renumber（重渲时整组同步）
+    INFO  video/src/components/ChapterProgress.tsx · openviking 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  scripts/build_narration.py · horizon-context 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/build_narration.py · context-layer 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/build_narration.py · openviking 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/tts.py · horizon-context 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/tts.py · context-layer 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/tts.py · openviking 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/qa_frames.py · horizon-context 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/qa_frames.py · context-layer 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/qa_frames.py · openviking 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  video/src/motion/tokens.ts · horizon-context 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/src/motion/tokens.ts · context-layer 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/src/motion/tokens.ts · openviking 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/src/motion/window.ts · openviking 停在旧代 stage-renumber（重渲时整组同步）
+    INFO  video/scripts/motion.test.ts · horizon-context 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/scripts/motion.test.ts · context-layer 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/scripts/motion.test.ts · openviking 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/src/visual/index.ts · horizon-context 停在旧代 visual-layer（重渲时整组同步）
+    INFO  video/src/visual/index.ts · context-layer 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/src/visual/index.ts · openviking 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/src/components/VisualLayer.tsx · horizon-context 停在旧代 visual-layer（重渲时整组同步）
+    INFO  video/src/components/VisualLayer.tsx · context-layer 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/src/components/VisualLayer.tsx · openviking 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/tests/unit/visual.test.ts · horizon-context 停在旧代 visual-layer（重渲时整组同步）
+    INFO  video/tests/unit/visual.test.ts · context-layer 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/tests/unit/visual.test.ts · openviking 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/src/Main.tsx · openviking 停在旧代 bilingual-i18n（重渲时整组同步）
+    INFO  video/package.json · horizon-context 停在旧代 visual-layer（重渲时整组同步）
+    INFO  video/package.json · context-layer 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/package.json · openviking 停在旧代 remotion-4.0.512（重渲时整组同步）
+  系列 agent-infra（3 集）
+    INFO  video/pnpm-workspace.yaml · jev-decision-model 停在旧代 pnpm-floors（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · skills-supply-chain 停在旧代 pnpm-floors（重渲时整组同步）
+    INFO  video/src/i18n.tsx · agent-skills 停在旧代 subtitle-nowrap（重渲时整组同步）
+    INFO  video/src/i18n.tsx · jev-decision-model 停在旧代 subtitle-nowrap（重渲时整组同步）
+    INFO  video/src/i18n.tsx · skills-supply-chain 停在旧代 subtitle-nowrap（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · agent-skills 停在旧代 subtitle-nowrap（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · jev-decision-model 停在旧代 subtitle-nowrap（重渲时整组同步）
+    INFO  scripts/build_narration.py · agent-skills 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/build_narration.py · jev-decision-model 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/build_narration.py · skills-supply-chain 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/tts.py · agent-skills 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/tts.py · jev-decision-model 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/tts.py · skills-supply-chain 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/qa_frames.py · agent-skills 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/qa_frames.py · jev-decision-model 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  scripts/qa_frames.py · skills-supply-chain 停在旧代 wrapper-docstring（重渲时整组同步）
+    INFO  video/src/motion/tokens.ts · agent-skills 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/src/motion/tokens.ts · jev-decision-model 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/src/motion/tokens.ts · skills-supply-chain 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/scripts/motion.test.ts · agent-skills 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/scripts/motion.test.ts · jev-decision-model 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/scripts/motion.test.ts · skills-supply-chain 停在旧代 issue-renumber（重渲时整组同步）
+    INFO  video/src/visual/index.ts · jev-decision-model 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/src/visual/index.ts · skills-supply-chain 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/src/components/VisualLayer.tsx · jev-decision-model 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/src/components/VisualLayer.tsx · skills-supply-chain 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/tests/unit/visual.test.ts · jev-decision-model 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/tests/unit/visual.test.ts · skills-supply-chain 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/package.json · jev-decision-model 停在旧代 remotion-4.0.512（重渲时整组同步）
+    INFO  video/package.json · skills-supply-chain 停在旧代 remotion-4.0.512（重渲时整组同步）
+  系列 claude-code-chapters（20 集）
+    INFO  video/pnpm-workspace.yaml · chapters-01-loop 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-02-tooluse 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-03-permission 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-04-hooks 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-05-todowrite 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-06-subagent 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-07-skillloading 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-08-contextcompact 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-09-memory 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-10-systemprompt 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-11-errorrecovery 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-12-tasksystem 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-13-backgroundtasks 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-14-cronscheduler 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-15-agentteams 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-16-teamprotocols 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-17-autonomousagents 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-18-worktreeisolation 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-19-mcpplugin 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/pnpm-workspace.yaml · chapters-20-comprehensive 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-01-loop 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-02-tooluse 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-03-permission 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-04-hooks 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-05-todowrite 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-06-subagent 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-07-skillloading 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-08-contextcompact 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-09-memory 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-10-systemprompt 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-11-errorrecovery 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-12-tasksystem 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-13-backgroundtasks 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-14-cronscheduler 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-15-agentteams 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-16-teamprotocols 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-17-autonomousagents 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-18-worktreeisolation 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-19-mcpplugin 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/src/components/Subtitle.tsx · chapters-20-comprehensive 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-01-loop 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-02-tooluse 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-03-permission 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-04-hooks 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-05-todowrite 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-06-subagent 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-07-skillloading 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-08-contextcompact 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-09-memory 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-10-systemprompt 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-11-errorrecovery 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-12-tasksystem 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-13-backgroundtasks 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-14-cronscheduler 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-15-agentteams 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-16-teamprotocols 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-17-autonomousagents 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-18-worktreeisolation 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-19-mcpplugin 停在旧代 harness-2026-10-22（重渲时整组同步）
+    INFO  video/package.json · chapters-20-comprehensive 停在旧代 harness-2026-10-22（重渲时整组同步）
+  系列 claude-code-viral（1 集）
+    INFO  video/src/components/Subtitle.tsx · s01-agent-loop 停在旧代 remotion-4.0.529（重渲时整组同步）
+    INFO  video/package.json · s01-agent-loop 停在旧代 remotion-4.0.529（重渲时整组同步）
+
+  代 bilingual-i18n：roster 5 集 · 已同步 0 · 停旧代 5（重渲时整组同步）
+  代 stage-renumber：roster 5 集 · 已同步 0 · 停旧代 5（重渲时整组同步）
+  代 remotion-4.0.512：roster 8 集 · 已同步 0 · 停旧代 8（重渲时整组同步）
+  代 visual-layer：roster 1 集 · 已同步 0 · 停旧代 1（重渲时整组同步）
+  代 subtitle-nowrap：roster 5 集 · 已同步 0 · 停旧代 5（重渲时整组同步）
+  代 wrapper-docstring：roster 10 集 · 已同步 0 · 停旧代 10（重渲时整组同步）
+  代 harness-2026-10-22：roster 20 集 · 已同步 0 · 停旧代 20（重渲时整组同步）
+  代 remotion-4.0.529：roster 1 集 · 已同步 0 · 停旧代 1（重渲时整组同步）
+  代 issue-renumber：roster 10 集 · 已同步 0 · 停旧代 10（重渲时整组同步）
+  代 pnpm-floors：roster 9 集 · 已同步 0 · 停旧代 9（重渲时整组同步）
+
+  已登记的合法偏离（逃逸口必须存在，但必须被记录）：
+    · agent-skills / video/package.json  [指纹 2ca436199aee]
+        remotion 全家桶 4.0.529→4.0.533（2026-10-06 同 major 整组追新，npm view 4.0.533 为当日最新）；verify_skeleton 当期未点名本文件，此条为版本基线留痕。structured 档：指纹口径=结构化归一 md5[:12]（2026-10-02 评审修正，原登记值非本文件任何口径的指纹）。撤销条件=重渲时连 pnpm-lock.yaml、pnpm-workspace.yaml 整组换成当前模板（4.0.552，已比本集新）
+    · agent-skills / video/pnpm-workspace.yaml  [指纹 a05cbf380b60]
+        remotion 全家桶追新 4.0.529→4.0.533（2026-10-06，210 换代重制建集时整组追新，npm view 4.0.533 为当日最新）时 pnpm 12.2 自动追加 minimumReleaseAgeExclude 清单（30 个 @remotion/* + remotion 本体共 31 行精确版本）；去掉这段与其他老集逐字节相同，依赖安全下限同样停在 2026-10-28 的三条（来由见 pnpm-floors）。撤销条件=重渲时连 package.json、pnpm-lock.yaml 整组换成当前模板（4.0.552，已比本集新，用不着这份清单）；不重渲、只补安全下限时清单留着，换完更新指纹
+    · chapters-01-loop / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头《一个循环》挂载（2026-10-29，用户审批沿用）：Intro Sequence 压 leadIn 23.5s + 章节条片头静默 wrapper（chromeIn）——与旧系列五集 78664c3010fd 同族挂载形态，指纹差异仅一处注释措辞（本集末幕为 P5，尾幕渐黑由末幕场景从末 beat 推导）。孪生组件 seeds 见 series-assets/claude-code-harness/intro/（七路径字节孪生，check_twin_files series-intro-seed 组）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-02-tooluse / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01-loop 同族形态（2026-11-01 制作轮）：Intro Sequence 压 leadIn 23.5s + 章节条 chromeIn 静默 wrapper——Main.tsx 与 ep1 逐行对齐故指纹一致；孪生种子 series-assets/claude-code-harness/intro/（七路径字节孪生）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-03-permission / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01/02 同族形态（2026-11-01 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-04-hooks / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01/02/03 同族形态（2026-11-01 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep3 逐行对齐故指纹一致；孪生种子 series-assets/claude-code-harness/intro/（七路径字节孪生）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-05-todowrite / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–04 同族形态（2026-11-01 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep4 逐行对齐故指纹一致（本集末幕同为 P5，注释口径不改）；孪生种子 series-assets/claude-code-harness/intro/（七路径字节孪生）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-06-subagent / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–05 同族形态（2026-11-01 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep5 逐行对齐故指纹一致（本集末幕同为 P5，注释口径不改）；孪生种子 series-assets/claude-code-harness/intro/（七路径字节孪生）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-07-skillloading / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–06 同族形态（2026-11-01 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep6 逐行对齐故指纹一致（本集末幕同为 P5，注释口径不改）；孪生种子 series-assets/claude-code-harness/intro/（七路径字节孪生）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-08-contextcompact / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–07 同族形态（2026-11-01 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep7 逐行对齐故指纹一致（本集末幕同为 P5，注释口径不改）；孪生种子 series-assets/claude-code-harness/intro/（七路径字节孪生）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-09-memory / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–08 同族形态（2026-11-01 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep8 逐行对齐故指纹一致（本集末幕同为 P5，注释口径不改）；孪生种子 series-assets/claude-code-harness/intro/（七路径字节孪生）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-10-systemprompt / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–09 同族形态（2026-11-01 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep9 逐行对齐故指纹一致（本集末幕同为 P5，注释口径不改）；孪生种子 series-assets/claude-code-harness/intro/（七路径字节孪生）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-11-errorrecovery / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–10 同族形态（2026-11-01 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep10 逐行对齐故指纹一致（本集末幕同为 P5，注释口径不改）；孪生种子 series-assets/claude-code-harness/intro/（组件副本与 ep10/种子 cmp 逐字节一致；twin 门 series-intro-seed 组现仅覆盖至 ep1，组扩展属系列层待办）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-12-tasksystem / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–11 同族形态（2026-11-01 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep11 逐行对齐故指纹一致（本集末幕同为 P5，注释口径不改）；孪生种子 series-assets/claude-code-harness/intro/（series-intro.tsx / harness-stack.tsx / intro mp3 三拷贝与 ep11 cmp 逐字节一致；twin 门 series-intro-seed 组现仅覆盖至 ep1，组扩展属系列层待办）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-13-backgroundtasks / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–12 同族形态（2026-11-01 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep12 逐行对齐故指纹一致（本集末幕同为 P5，注释口径不改）；孪生种子 series-assets/claude-code-harness/intro/（series-intro.tsx 与种子 cmp 逐字节一致、harness-stack.tsx 与 ep12 cmp 逐字节一致、intro mp3 拷贝在位；twin 门 series-intro-seed 组现仅覆盖至 ep1，组扩展属系列层待办）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-14-cronscheduler / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–13 同族形态（2026-11-01 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep13 逐行对齐故指纹一致；孪生种子 series-assets/claude-code-harness/intro/（series-intro.tsx/harness-stack.tsx 与 ep1 cmp 逐字节一致、intro mp3 拷贝在位）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-15-agentteams / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–14 同族形态（2026-11-01 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep14 逐行对齐故指纹一致；孪生种子 series-assets/claude-code-harness/intro/（series-intro.tsx/harness-stack.tsx 与 ep1 cmp 逐字节一致、intro mp3 拷贝在位）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-16-teamprotocols / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–15 同族形态（2026-11-01 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep15 逐行对齐故指纹一致（本集末幕同为 P5，注释口径不改）；孪生种子 series-assets/claude-code-harness/intro/（series-intro.tsx/harness-stack.tsx 与 ep1 cmp 逐字节一致、intro mp3 拷贝在位）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-17-autonomousagents / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–16 同族形态（2026-11-02 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep16 逐行对齐故指纹一致（本集末幕同为 P5，注释口径不改）；孪生种子 series-assets/claude-code-harness/intro/（series-intro.tsx/harness-stack.tsx 与 ep1 cmp 逐字节一致、intro mp3 拷贝在位）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-18-worktreeisolation / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–17 同族形态（2026-11-02 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep17 逐行对齐故指纹一致（本集末幕同为 P5，注释口径不改）；孪生种子 series-assets/claude-code-harness/intro/（series-intro.tsx/harness-stack.tsx 与 ep1 cmp 逐字节一致、intro mp3 拷贝在位）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-19-mcpplugin / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–18 同族形态（2026-11-02 制作轮）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep18 逐行对齐（仅场景 import/registry 换 ep19 六件，regioned 归一化指纹一致）；孪生种子 series-assets/claude-code-harness/intro/（series-intro.tsx/harness-stack.tsx 与 ep1 cmp 逐字节一致、intro mp3 拷贝在位）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · chapters-20-comprehensive / video/src/Main.tsx  [指纹 1c779384d763]
+        系列片头挂载承 chapters-01–19 同族形态（2026-11-02 制作轮·系列终章）：Intro Sequence 压 leadIn 23.5s + chromeIn 静默 wrapper——Main.tsx 与 ep1–ep19 逐行对齐（仅场景 import/registry 换 ep20 六件，regioned 归一化指纹一致；终章不改片头冻结件，收官仪式感由 P5 场景 bespoke 承载）；孪生种子 series-assets/claude-code-harness/intro/（series-intro.tsx/harness-stack.tsx 与 ep1 cmp 逐字节一致、intro mp3 拷贝在位）。撤销条件=skill 模板吸纳挂载点或片头退役
+    · context-layer / video/src/Main.tsx  [指纹 d8a8d3baa42b]
+        只差一行注释：本集末幕是 P8，「尾幕渐黑由 P8 从末 beat 推导」按本集写，模板写的是 P6，代码一致。撤销条件=模板注释不再写死幕号；重渲时换成当前模板再删本条
+    · dream-rsi / video/src/components/ChapterProgress.tsx  [指纹 4e79c14a211a]
+        停在 2026-09-22 分代之前的更早版本（该集晚于此文件冻结清单建立、早于 09-22 模板收敛，09-22 批次登记了「缺失」集却漏了这两个「有而更旧」的集）。撤销条件=按 vibe-video.toml [[skeleton.generation]] bilingual-i18n 整组同步（Main + ChapterProgress + Subtitle + Root + NarrationAudio + i18n.tsx，拷齐再 tsc --noEmit），并重跑 build 派生 chapters.json；同步后从 generation roster 删除本集并撤销本条
+    · experience-era-agents / video/src/Main.tsx  [指纹 179be60ed605]
+        顶部进度条分代（2026-09-22）：模板 Main.tsx 新增 ChapterProgress 挂载；本集为已发布成片，源码保持发布态。撤销条件=按 vibe-video.toml [[skeleton.generation]] bilingual-i18n 整组同步（Main + ChapterProgress + Subtitle + Root + NarrationAudio + i18n.tsx，拷齐再 tsc --noEmit），并重跑 build 派生 chapters.json；同步后从 generation roster 删除本集并撤销本条
+    · experience-era-agents / video/src/components/ChapterProgress.tsx  [指纹 缺失]
+        顶部进度条分代（2026-09-22）：新 frozen 文件本集尚无（旧脚手架期产物）；Main 未挂载故不影响既有渲染。撤销条件=按 vibe-video.toml [[skeleton.generation]] bilingual-i18n 整组同步（Main + ChapterProgress + Subtitle + Root + NarrationAudio + i18n.tsx，拷齐再 tsc --noEmit），并重跑 build 派生 chapters.json；同步后从 generation roster 删除本集并撤销本条
+    · experience-era-agents / video/src/components/Subtitle.tsx  [指纹 61df1a5e08e2]
+        字幕风格分代（2026-09-14）：模板已升级为渲染层剥除句尾「。」；本集为已发布成片，源码保持发布态。撤销条件=按 vibe-video.toml [[skeleton.generation]] bilingual-i18n 整组同步（Main + ChapterProgress + Subtitle + Root + NarrationAudio + i18n.tsx，拷齐再 tsc --noEmit），并重跑 build 派生 chapters.json；同步后从 generation roster 删除本集并撤销本条
+    · horizon-context / video/src/Main.tsx  [指纹 6b9875eace5c]
+        完全重制（2026-10-02）：八幕集末幕为 P7，模板注释「尾幕渐黑由 P6…」按本集语义改写作 P7，另有 import 块后一空行；渲染语义与模板一致。撤销条件=模板注释中性化后本集对齐模板（届时指纹失配须更新本条）
+    · horizon-context / video/src/components/ChapterProgress.tsx  [指纹 405b2ef1df5d]
+        章节名按段宽自动降字号（18 往下、最低 14，2026-10-02 重制时加）：P0「三个症状一个病根」8 个字按 18 号要 152px，那一段只放得下 148px，照模板固定 18 号会截成省略号。撤销条件=模板支持按段宽降字号，或把这一幕的标题改短；重渲时换成当前模板再删本条
+    · self-evolving-coding-agents / video/src/Main.tsx  [指纹 179be60ed605]
+        顶部进度条分代（2026-09-22）：模板 Main.tsx 新增 ChapterProgress 挂载；本集为已发布成片，源码保持发布态。撤销条件=按 vibe-video.toml [[skeleton.generation]] bilingual-i18n 整组同步（Main + ChapterProgress + Subtitle + Root + NarrationAudio + i18n.tsx，拷齐再 tsc --noEmit），并重跑 build 派生 chapters.json；同步后从 generation roster 删除本集并撤销本条
+    · self-evolving-coding-agents / video/src/components/ChapterProgress.tsx  [指纹 缺失]
+        顶部进度条分代（2026-09-22）：新 frozen 文件本集尚无（旧脚手架期产物）；Main 未挂载故不影响既有渲染。撤销条件=按 vibe-video.toml [[skeleton.generation]] bilingual-i18n 整组同步（Main + ChapterProgress + Subtitle + Root + NarrationAudio + i18n.tsx，拷齐再 tsc --noEmit），并重跑 build 派生 chapters.json；同步后从 generation roster 删除本集并撤销本条
+    · self-evolving-coding-agents / video/src/components/Subtitle.tsx  [指纹 61df1a5e08e2]
+        字幕风格分代（2026-09-14）：模板已升级为渲染层剥除句尾「。」；本集为已发布成片，源码保持发布态。撤销条件=按 vibe-video.toml [[skeleton.generation]] bilingual-i18n 整组同步（Main + ChapterProgress + Subtitle + Root + NarrationAudio + i18n.tsx，拷齐再 tsc --noEmit），并重跑 build 派生 chapters.json；同步后从 generation roster 删除本集并撤销本条
+    · self-improving-agents / video/src/Main.tsx  [指纹 179be60ed605]
+        顶部进度条分代（2026-09-22）：模板 Main.tsx 新增 ChapterProgress 挂载；本集为已发布成片，源码保持发布态。撤销条件=按 vibe-video.toml [[skeleton.generation]] bilingual-i18n 整组同步（Main + ChapterProgress + Subtitle + Root + NarrationAudio + i18n.tsx，拷齐再 tsc --noEmit），并重跑 build 派生 chapters.json；同步后从 generation roster 删除本集并撤销本条
+    · self-improving-agents / video/src/components/ChapterProgress.tsx  [指纹 缺失]
+        顶部进度条分代（2026-09-22）：新 frozen 文件本集尚无（旧脚手架期产物）；Main 未挂载故不影响既有渲染。撤销条件=按 vibe-video.toml [[skeleton.generation]] bilingual-i18n 整组同步（Main + ChapterProgress + Subtitle + Root + NarrationAudio + i18n.tsx，拷齐再 tsc --noEmit），并重跑 build 派生 chapters.json；同步后从 generation roster 删除本集并撤销本条
+    · self-improving-agents / video/src/components/Subtitle.tsx  [指纹 61df1a5e08e2]
+        字幕风格分代（2026-09-14）：模板已升级为渲染层剥除句尾「。」；本集为已发布成片，源码保持发布态。撤销条件=按 vibe-video.toml [[skeleton.generation]] bilingual-i18n 整组同步（Main + ChapterProgress + Subtitle + Root + NarrationAudio + i18n.tsx，拷齐再 tsc --noEmit），并重跑 build 派生 chapters.json；同步后从 generation roster 删除本集并撤销本条
+    · self-improving-agents / video/src/components/cards.tsx  [指纹 4bba8c190f21]
+        多一个 ChapterCard（39 行），仅本集 P2Brain.tsx 使用；迁出至 components/chapter.tsx 后可撤销本条
+    · skills-supply-chain / video/src/Main.tsx  [指纹 eaf8b1782473]
+        场景登记写成对象简写（P0, 到 P6, 七行），骨架门归一化时只剥「P0: 组件名,」这种写法，剩下的七行就算进了指纹；剥掉它们与模板指纹相同，画面逻辑没有差别。撤销条件=重渲时改写成 P0: P0, 的形式，或骨架门认得简写
+    · skills-supply-chain / video/src/components/Subtitle.tsx  [指纹 cacbf2ea5af1]
+        中文长句也走两行：模板中文恒单行，句子越长字越小，本集最长一句 81 字（p1-10c），所以字号低于 30 时改用英文那套两行几何（字号 30、行高 1.3、底边距 35）。底子是模板修折行之前的版本，那处毛病也在（来由见 subtitle-nowrap）。撤销条件=模板支持中文两行，或把超长句拆到一行放得下；重渲时换成当前模板再删本条
+
+>> 未登记漂移 0 处

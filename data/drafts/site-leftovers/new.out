@@ -1,0 +1,25 @@
+/Users/cm.huang/.orca/bots/attention/skills/action/scripts/loop.py:354: DeprecationWarning: os.path.commonprefix() is deprecated. Use os.path.commonpath() for longest path prefix.
+  tail = {f: len(os.path.commonprefix([f.split("/")[-2::-1], at])) for f in by[base]}
+核一眼下面的清单：验收真会用到的脚本和测试都要在里面。只认得命令里写出来的名字，脚本里面又去调的、清单文件里列的、make 和 pytest 自己去找的，用 --protect 补；有 worker 本来就要改的，用 --open 写到那个文件本身
+契约指纹 55f72b2097da（记到 Item 里，judge 时要用）。风险：中
+
+给 worker 的说明，原样放进 --spec：
+
+目标：线上 Wiki 和 README 的 7 处小毛病修好，别的页面跟现在一样。哪 7 处、怎么算好，照任务书 /Users/cm.huang/.orca/bots/attention/data/drafts/site-leftovers/design.md
+不做：不换图标，不改架构图，不动 corpus/ 和 docs/research/ 的正文，不升级依赖，不顺手重构，不发布网站
+验收命令：mkdir -p .temp && uv export --quiet --frozen --no-hashes --script apps/wiki/exporter/export_wiki_files.py -o .temp/exporter.txt && uv run --no-project --python 3.13 --with-requirements .temp/exporter.txt --with pytest==9.0.3 pytest -q apps/wiki/tests/exporter/test_wiki_docs_ingest.py && (cd apps/wiki && pnpm exec vitest run tests/components/MarkdownRenderer.test.tsx tests/components/skip-link.test.tsx tests/lib/markdown-headings.test.ts)
+清单，每条至少写一个测试，测试名、docstring 或注释里写「清单 N」：
+1. 宽 32、不在图标目录里的图（论文《Code as Agent Harness》那两张） | 点一下、按 Enter 都打开大图，能用 Tab 走到
+2. 图标目录 /data/brand/faculties/ 里的图，写了宽、没写宽、带 style 三种 | 都是行内小图，点了不放大，宽高和 style 原样带上
+3. 宽写成 30%、abc、空的 | 不报错，照普通图处理
+4. 首页、文章、图谱、「没找到」几种页面 | 每页有且只有一个 id="wiki-main"，是 <main>，接得住焦点
+5. 标题开头放图：markdown 写的、带替代文字的、用 <img> 写的，后面都跟普通空格 | 目录的锚点跟 rehype-slug 给正文标题的 id 一样，目录显示的字前后没有空格
+6. 只有图没有字的标题、两个一样的标题 | 不报错，后面标题的锚点照样对得上
+7. docs/concepts 下全部说明页的标题 | 目录锚点跟正文 id 一个不差
+8. 代码里的 [x](y)、![alt](src)、[Exp 1]: z：三个反引号、波浪线、套在列表里、没写结尾的代码块，还有行内代码 | 一个字不变
+9. 同一篇里代码外的链接和图，链接文字里带行内代码的也算 | 照旧改写
+测试归你写，写在 apps/wiki/tests/components/MarkdownRenderer.test.tsx、apps/wiki/tests/components/skip-link.test.tsx、apps/wiki/tests/lib/markdown-headings.test.ts、apps/wiki/tests/exporter/test_wiki_docs_ingest.py，下面点了名不能改的除外。先提交测试，再提交改动。判的时候在干净目录里先跑 (cd apps/wiki && pnpm install --frozen-lockfile)，再跑一遍验收，还要把别的改动换回旧代码跑一遍，那一遍要测试自己报没过：旧代码还没有的命令，测试接住，打出「没过」再退出 1；会卡住的，测试自己设时限。命令找不到、到点被掐都不算。
+下面这些文件不能改，也不能新加，动了这一轮作废：**/.pytest.ini、**/.pytest.toml、**/GNUmakefile、**/Makefile、**/conftest.py、**/pytest.ini、**/pytest.toml、**/tox.ini、.github/**、.pre-commit-config.yaml、apps/wiki/tests（归你写的 apps/wiki/tests/components/MarkdownRenderer.test.tsx、apps/wiki/tests/components/skip-link.test.tsx、apps/wiki/tests/lib/markdown-headings.test.ts、apps/wiki/tests/exporter/test_wiki_docs_ingest.py 除外）
+这些原来没有的不能新加：**/ruff.toml、**/.ruff.toml、**/lychee.toml、**/.lychee.toml、**/.lycheeignore、**/vitest.workspace.*
+没过的一轮改完，按根因分开提交到工作分支。不合并，不推主分支，不碰生产数据库，不对外发消息。
+验收命令要是本身有问题，停下来说清楚，不要改它。

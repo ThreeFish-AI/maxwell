@@ -1,0 +1,32 @@
+{
+  "goal_met": false,
+  "score": 74,
+  "findings": [
+    {
+      "level": "必改",
+      "where": "rsi/repos/vibe-tts.md:19",
+      "what": "照登记给这四个技能回流经验的人，在协议规定的隔离 clone 里跑新加的 public_check.py，每次都停在「没有词表」、退出码 1；登记写着「退出码不是 0 就不推」，协议 §5 的 G3 又要求 machine_checks 全绿，所以 PR 一个也开不出去。词表 data/private-terms.txt 被 maxwell 的 .gitignore 挡在仓库外，新 clone 里不可能有。maxwell 的 docs/.agents/issue.md 里 I-282（2026-12-29）记过同一个坑，那里的写法是 MAXWELL_HOME=<家目录> python3 -B <家目录>/skills/influence/scripts/public_check.py --git \"$PWD\" --base origin/main。登记里要写上家目录怎么给；没有家目录的人，可以照 .github/workflows/checks.yml 放占位词表。",
+      "proof": "跑出来的",
+      "evidence": "在 .temp/rsi/vibe-tts/repo/ 下的新 clone 里建分支、提交一处改动，跑 python3 -B skills/influence/scripts/public_check.py --git . --base origin/main，打出「没有词表 <clone>/data/private-terms.txt，先建好再扫」，exit=1；这台机器的会话里 MAXWELL_HOME 没设，启动文件和 ~/.claude/settings.json 里也没有。同一个提交，MAXWELL_HOME 指到照 checks.yml 建的占位目录再跑：「扫了 5 份，没有命中」，exit=0。",
+      "same": "四份登记是同一句：rsi/repos/guided-learn.md:19、vibe-stock.md:19、vibe-tts.md:19、vibe-video.md:19，要一起改。maxwell 的 main 上还有四处同样的写法，是 #47 带进去的，不算这两个 PR 的：skills/arsenal/vibe-tts/references/rsi-hook.md:7、guided-learn/references/rsi-hook.md:30、vibe-stock/CONTRIBUTING.md:12、vibe-video/RSI.md:59"
+    },
+    {
+      "level": "可不改",
+      "where": "skills/registry.txt:3",
+      "what": "还没换过链接的另一台机器，四条链接仍指着老克隆：合了以后 install.sh、--relink、--check 都是退出码 0，一个字不提这四个，那台机器会一直用停更的老版本，没人知道。主人这台 21:28 已经换好，不受影响。可以让 --check 在链接指向 <检出父目录>/<没登记的名字> 时打一条 note。",
+      "proof": "跑出来的",
+      "evidence": "16 条链接指到检出父目录里的老克隆，PR 版三种跑法都是「退出码 0 | 动了 0 | CONFLICT 0 | 提到四个的行 0」；master 版同样的状态，--check 会逐条列出这 16 条。",
+      "same": "无"
+    },
+    {
+      "level": "原来就有",
+      "where": "rsi/repos/vibe-video.md:19",
+      "what": "没装 vibe-tts 的机器上，照登记跑 vibe-video 的 pytest，一条测试没跑就退出。tts.py 只认 VIBE_TTS_HOME、~/.claude/skills/vibe-tts、~/.agents/skills/vibe-tts，不看同一个 clone 里旁边的 skills/arsenal/vibe-tts；装了的机器，测的是装好的那份，不是 clone 里的。搬家前就要求先装，现在两份在同一个仓库里，登记里加一句 VIBE_TTS_HOME=<clone>/skills/arsenal/vibe-tts 就行。",
+      "proof": "跑出来的",
+      "evidence": "主目录换成空的，在 clone 的 skills/arsenal/vibe-video 下跑登记的命令：「mainloop: caught unexpected SystemExit!」，接着打印 vibe-tts 的安装命令，exit=3。设了 VIBE_TTS_HOME 指到旁边那份，测试能跑起来。",
+      "same": "无，另外三份登记的测试在空主目录里都是 exit=0"
+    }
+  ],
+  "evidence": "都在自己的临时目录和临时主目录里跑，没碰真的 ~/.claude、~/.agents、~/.gemini。清单 1：空主目录和建好四个 Agent 目录的主目录，install.sh 都是退出码 0，别的 5 个技能照装，四个不出现。清单 2、3：老克隆还留在旁边，四处目录共 16 条链接，指到别处真目录的和断了的，install、--relink、--check 全是退出码 0、动了 0 条、0 条 CONFLICT；对照 master，前者是 16 条 CONFLICT，后者加 --relink 会动 16 条，说明这个测法测得出问题（我第一版场景脚本在 zsh 里没拆词，作废后用 bash 重跑，这里写的是重跑的结果）。清单 4：重新生成后 git diff 是空的，--check 退出码 0，四个都是 git-subdir，SKILL.md 在 main 上都读得到；url、path 两个字段跟官方文档对得上。清单 5：四个各取一遍，SKILL.md 都在目录根上，连 .git 是 1.7、3.1、8.9、24 MB。清单 6：四份的 skill_path 加 skill_entry 在 main 上都在，没有头尾斜杠，branch_style 都带技能名，两张表跟 upstream 一致，vibe-video、vibe-tts 的 ledger 也在。清单 7：skills 仓 0 处；rsi 只剩四行 flipped_at 和 CHANGELOG 的 9 行旧条目，这次新增的行里没有。两个仓库的三份测试（test_install、test_gen_marketplace、check_skills）都是 exit=0。登记的另外几条检查在 clone 里跑过：guided-learn 的 lint、vibe-stock 的 4 个 selftest、vibe-tts 的 pytest 都是 exit=0。只合 skills、没合 rsi 时，--check 多 4 行 note，跟 PR 里说的一样；maxwell 停在没有 arsenal 的老 main 时（主人这台的克隆现在就是），gen-marketplace.sh 报「先 clone 或 pull 再生成」并保留原清单。没看到顺手改无关的东西。没测到：vibe-video 的 pytest 限时 115 秒只跑到 16%，到那为止没有失败；没在 Claude Code 里真装插件；没用主人真的词表跑过 public_check.py；没量整份 clone maxwell 要多久。",
+  "lesson": "要写进登记让别人照跑的命令，先在协议规定的那种全新 clone 里跑一遍；这个坑 maxwell 的 I-282 两天前就记过。"
+}

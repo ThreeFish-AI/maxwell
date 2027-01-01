@@ -1,0 +1,963 @@
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request less than a minute ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 1 minute ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 1 minute ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 2 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 2 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 3 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 3 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 4 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 4 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 5 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 5 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 6 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 6 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 7 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 7 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 8 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 9 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 9 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 10 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 10 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+  ✓ Set up job
+  * Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  * Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  * Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  * 装 poppler
+  * 备好旧版扫描规则
+  * 脚本测试
+  * Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 11 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  ✓ 装 poppler
+  ✓ 备好旧版扫描规则
+  * 脚本测试
+  * Post Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  * Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  * Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 11 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  ✓ 装 poppler
+  ✓ 备好旧版扫描规则
+  * 脚本测试
+  * Post Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  * Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  * Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 12 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  ✓ 装 poppler
+  ✓ 备好旧版扫描规则
+  * 脚本测试
+  * Post Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  * Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  * Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 12 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  ✓ 装 poppler
+  ✓ 备好旧版扫描规则
+  * 脚本测试
+  * Post Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  * Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  * Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 13 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  ✓ 装 poppler
+  ✓ 备好旧版扫描规则
+  * 脚本测试
+  * Post Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  * Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  * Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 13 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  ✓ 装 poppler
+  ✓ 备好旧版扫描规则
+  * 脚本测试
+  * Post Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  * Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  * Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 14 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  ✓ 装 poppler
+  ✓ 备好旧版扫描规则
+  * 脚本测试
+  * Post Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  * Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  * Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 14 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  ✓ 装 poppler
+  ✓ 备好旧版扫描规则
+  * 脚本测试
+  * Post Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  * Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  * Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 15 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  ✓ 装 poppler
+  ✓ 备好旧版扫描规则
+  * 脚本测试
+  * Post Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  * Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  * Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 15 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  ✓ 装 poppler
+  ✓ 备好旧版扫描规则
+  * 脚本测试
+  * Post Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  * Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  * Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 16 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+* 脚本 (ID 163046592358)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  ✓ 装 poppler
+  ✓ 备好旧版扫描规则
+  * 脚本测试
+  * Post Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  * Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  * Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+✓ s01-viral 自动检查 ThreeFish-AI/maxwell#27 · 52684549806
+Triggered via pull_request about 16 minutes ago
+
+JOBS
+✓ 改了哪块 in 13s (ID 163046443944)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run # PR 检出的是合并结果，第一父提交就是基线
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 公开扫描 in 20s (ID 163046444143)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ 扫这次新增的内容
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+✓ 脚本 in 6m20s (ID 163046592358)
+  ✓ Set up job
+  ✓ Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  ✓ 装 poppler
+  ✓ 备好旧版扫描规则
+  ✓ 脚本测试
+  ✓ Post Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+  ✓ Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+  ✓ Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  ✓ Complete job
+- 网站 in 0s (ID 163046594654)
+- 转换程序·测试 (${{ matrix.os }}) in 0s (ID 163046594733)
+- 转换程序·打包 in 0s (ID 163046594752)
+- 转换程序·ruff 和 mypy in 0s (ID 163046594947)
+- 转换程序·bandit 和 pip-audit in 0s (ID 163046595732)
+✓ 全部通过 in 3s (ID 163053709349)
+  ✓ Set up job
+  ✓ 有失败或取消就算没过
+  ✓ Complete job

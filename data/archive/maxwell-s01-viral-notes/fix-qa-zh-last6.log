@@ -1,0 +1,11 @@
+
+$ uv run --no-project --with pillow --with numpy /Users/cm.huang/Documents/projects/aurelius/vibe-video/scripts/qa_frames.py --project /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop --lang zh --last-n 6 --beat-heads 2 --check --scale 1.0 out/draft.mp4   (cwd=/Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop)
+usage: qa_frames.py [-h] [--project PROJECT] [--lang {zh,en}] [--scene Pn]
+                    [--last-n LAST_N] [--check] [--beat-heads N]
+                    [--compare A.mp4 B.mp4] [--check-theme] [--stills-plan]
+                    [--chars-per-sec CHARS_PER_SEC] [--scale SCALE]
+                    [--offset OFFSET] [--transition SID:N] [--loop FROM..TO]
+                    [video] [ids ...]
+qa_frames.py: error: --beat-heads 只可与 --scene 组合过滤幕
+
+>> qa 完成（0.2s，退出码 2）

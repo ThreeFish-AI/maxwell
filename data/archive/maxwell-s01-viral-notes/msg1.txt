@@ -1,0 +1,7 @@
+feat(Video): 第一集制作层，分镜、五幕场景、配音落点和 1080p 草渲配置（草渲待审）;
+
+s01-agent-loop 从内容层走到制作层：逐字稿 v4（57 句，开头换成主人选的痛点句，片尾加署源句 p4-06），18 镜分镜表，五幕 Remotion 场景（P0 到 P4）和共用的舞台件，词级落点由 voice-onsets.py 从配音里量出来写进 voice.ts。集内加了一道字幕折行规则 SubtitleRule，绕开骨架 Subtitle 把 nowrap 抹掉的毛病。草渲按 draft_scale = 1.0 出 1080p，主人按成片字号审片。署源位登记在工作区 vibe-video.toml。渲染产物和配音不入库。
+
+🤖 Generated with [Claude Code](https://github.com/claude), [CodeX](https://openai.com), [Gemini](https://github.com/apps/gemini-code-assist)
+Co-Authored-By: Aurelius Huang<threefish.ai@gmail.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

@@ -1,0 +1,129 @@
+fix(Research): 第四轮报告死链改指关闭未合入的 PR #56 里的原文，并注明 main 上没有这份报告;
+## 问题
+
+`docs/research/skill-evolution-lessons.md:13` 给「15 处残留」配的出处是同目录的 `skill-round4-evaluation.md`，main 上没有这个文件。`lint_skill.py` 在 origin/main `221227f` 上报 `link-missing-file`，退出码 1。
+
+## 根因与规约溯源
+
+报告没有丢，它在关闭未合入的 #56 里。#56 新增了 `docs/research/skill-round4-evaluation.md`（185 行），评测中止后在 2026-12-05 13:16（+08:00）关闭，整轮改动不进 main。57 分钟后 #57（`61d2a63`）合入这篇复盘，按同目录相对路径链了过去。lint 在 #57 之前的 `3a4c853` 上退出 0，从 `61d2a63` 起退出 1；仓库没有 CI，合并时没有东西拦它。
+
+`guided-learn-round4` 分支在远端已经删了，只翻分支历史找不到这份报告，它现在只挂在 `refs/pull/56/head`（`28d244a`）上。
+
+这条链接的本意是给「15 处」一个能点开的出处。原文第 5 节写的是「不过。须清零的十六类合计 15 处」，分项是规律序号句式 5 加 5、「例外」2、维度收束句 1、流程旁白 2，加起来正好 15。数字没错，错的只有链接。
+
+## 变更
+
+只动 `docs/research/skill-evolution-lessons.md` 第 13 行，+1/−1：
+
+- 链接改成钉住 #56 末次提交 `28d244a` 的永久链接，仍然指第 5 节；
+- 括注补一句：这份报告只在关闭未合入的 PR #56 里，main 上没有。
+
+比过另外三种改法，都没选：
+
+- 去掉链接、只写没有入库：原文明明查得到，去掉反而没法核对；
+- 链到 `guided-learn-round4` 分支：远端分支已删，打开是 404；
+- 把报告收进 main：#56 的处置是整轮不合入，收不收由维护者定，不在修死链里顺手做。
+
+同一篇里还有两处也是照 #56 分支写的，lint 查不出来，不在这次范围，没改：
+
+- 第 25 行说可以复用的 `reader_noninf.py` 和 424 条门禁回归只在 #56 里，main 上没有这个脚本，回归是 411 条；
+- 第 33 行引的 `references/final-polish.md` 第 776 行是 #56 分支的行号，main 上那句在第 753 行。
+
+## 核验回执（G0 ~ G4）
+
+下面是执行方自查，独立评审还没做，G1 到 G4 的结论以评审留言为准。
+
+| 门禁 | 结论 | 证据 |
+| :--- | :--- | :--- |
+| G0 预检 | G0a、G0b ✅，G0c 未跑 | 检索结果见「去重与关联」；同主题的拒绝诊断没有随派发给出，G0c 记未跑 |
+| G1 属实与正确性 | 待评审 | 基线 `221227f` 是推送前最新的 origin/main；验收命令修前退出 1、修后退出 0；两条新链接匿名访问都是 200，匿名取到的报告与 GitHub API 取到的 SHA-256 相同（`ee7b6612d0fb…`）；没碰 frontmatter 和 `SKILL.md` |
+| G2 方案与收益 | 待评审 | 死链消失；`SKILL.md` 净增 0 行；方案比选见「变更」 |
+| G3 非回归 | 待评审 | 适配档案列的不变量一项没碰；反刷分脚本没有输出；`machine_checks` 就是下面这条 lint，退出 0；这种失败由 lint 的 `link-missing-file` 盯着，没有另加测试 |
+| G4 安全隐私 | 待评审 | G4a 只命中提交说明里 `Co-Authored-By` 的 noreply 地址（协议 §5 豁免②）；新增 URL 两条，都指向本仓 #56；作者和提交者都是 noreply；私有词扫描两遍零命中 |
+
+已知局限：默认的 lint 不查外链，这条永久链接以后要是打不开，得加 `--links` 才报得出来。
+
+验收命令：`python3 -I evals/scripts/lint_skill.py --repo .`
+
+修前（`221227f`，退出码 1）。`[pointers]` 往后各段和修后逐行相同，不重复贴：
+
+````text
+汇总：error 1 · warning 0 · info 1 · 豁免计数 8 · 退出码 1
+
+[links] 扫描口径：链接 380（站内 366：带锚点 163 / 仅文件 126 / 页内 77；外链 14，唯一 URL 133）
+    error 1 · warning 0 · info 0 · 豁免计数 0
+    docs/research/skill-evolution-lessons.md:13  [link-missing-file] (error) 链接目标文件不存在：skill-round4-evaluation.md
+````
+
+修后（本 PR 的提交，退出码 0），全文：
+
+<details>
+<summary>展开完整输出</summary>
+
+````text
+lint_skill.py · repo （本机路径已去掉） @ a89439f · 2026-12-30T20:11:43+0800
+汇总：error 0 · warning 0 · info 1 · 豁免计数 8 · 退出码 0
+
+[links] 扫描口径：链接 381（站内 365：带锚点 163 / 仅文件 125 / 页内 77；外链 16，唯一 URL 135）
+    error 0 · warning 0 · info 0 · 豁免计数 0
+
+[pointers] 扫描口径：正文裸指针 397 + 链接文字 § 指针 191 + 铁律/红线/硬律指针 47
+    error 0 · warning 0 · info 0 · 豁免计数 0
+
+[frontmatter] 扫描口径：name 12 / description 339 字符（显示宽度 645）/ compatibility 234 字符
+    error 0 · warning 0 · info 0 · 豁免计数 0
+
+[layout] 扫描口径：正文与列表行 1466
+    error 0 · warning 0 · info 0 · 豁免计数 8
+    assets/README.md:12  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：… 256 <文件>` 复核。⏎> 2048×1320 视口的 visual-che…
+    references/diagram-assets.md:4  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：…再手写内联 Mermaid。⏎> 两个条件分开判定：① 宿主未安装 archify…
+    references/diagram-assets.md:5  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：…eline/mindmap/⏎> quadrantChart/gantt/pie/…
+    references/diagram-assets.md:6  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：… 在 ① 未命中时，项目有无⏎> 资产管线决定走 §1 还是 §4；管线在而 PN…
+    references/diagram-assets.md:7  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：…1 第 3 步末尾的降级口径⏎> 自采。本规范总结自真实图资产管线的规模化实测；a…
+    references/diagram-assets.md:8  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：…已安装 archify 文档⏎> 冲突，以其文档为准。…
+    references/diagram-assets.md:9  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：…> 冲突，以其文档为准。⏎> 本规范只管自制图；信源原图的保留判据、入库与署名…
+    references/prototype-lab.md:31  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：…是判别工程组合创新的试金石，⏎> 也是让外行一看就会的实景来源。…
+
+[evals] 扫描口径：评测文件 4
+    error 0 · warning 0 · info 0 · 豁免计数 0
+
+[mmd] 扫描口径：.mmd 文件 3
+    error 0 · warning 0 · info 0 · 豁免计数 0
+
+[extlinks] 扫描口径：唯一外链 0
+    error 0 · warning 0 · info 1 · 豁免计数 0
+    -:None  [extlinks-skipped] (info) 未加 --links，外链可达性未检查
+
+layout 豁免规则（防误报）：
+  - fenced code block（``` 或 ~~~ 围栏内）与缩进代码块（空行之后缩进 ≥ 4 空格的非列表行）
+  - 表格行（行首 |）、frontmatter（首尾 --- / +++ 之间）、数学块（$$ 起始）
+  - HTML 块（行首为完整标签后到空行止；跨多行开标签到以 > 收尾的行止）与 HTML 注释
+  - ATX 标题、setext 下划线、thematic break、链接引用定义 [id]: url、脚注定义 [^n]:、GitHub alert 标记行（> [!NOTE] 等）、独立图片 / badge 行
+  - 列表标记行（- * + 或 N. N)）作为新块起始；上一行以显式 Hard Line Break 收尾（行尾反斜杠、行尾双空格、<br>）时不判续行
+  - 引用块内连续 `>` 行之间的续行：按任务口径只计数、不计退出码（维护者规范本身判违规，--strict 可升级为 error）
+
+lint 故意不做的事（全绿不等于无问题）：
+  - 语义级重复规则分歧：同一规则在多处数值或枚举不一致（如类比句数 1–2 对 1–3、列表条数 2–5 对 2–7），lint 只查指针能否解析，不比对规则内容
+  - 裸 §N 的语义落点：目标节存在、但按默认读法落到语义不符的节（如 final-polish 的 §1 / §2 实指精读笔记章号），只有「同句已有同名 §N 链接指向他文件」一种形态有启发式告警
+  - 成文规范（Plain Language、术语保留英文、破折号与 AI 腔）与 Content Currency（正文现行态）：不查
+  - README 的行为性声明（宿主兼容、技能清单扫描时机等）是否属实：只对账 evals 计数
+  - 「§X 第 N 步 / 条 / 段」类指针、doi: 形式的参考文献题录、跨仓指针（rsi 仓 protocol.md）的节号：不查，跨仓只计数
+  - 锚点粒度：链接文字点名的子条没有独立标题、只能落到父节顶部，不算问题
+  - .mmd 溯源注释里的修订号（@ HEAD sha）是否可解析、visual-check 回执、SHA-256 登记值：不查
+  - 外链 403 / 429 只能标为「需人工确认」，分不清反爬与失效；slug 规则按本仓已验证的近似规则实现，不调用 GitHub
+````
+
+</details>
+
+## 去重与关联
+
+PR 和 Issue 都按「死链」「dead link」「第四轮报告」「skill-round4-evaluation」「skill-evolution-lessons」查过：没有修同一处的，开这个 PR 之前 open PR 0 个，仓库里没有 Issue。#58 的核验回执提过这条存量死链，但它只改了 `references/source-reading.md`。
+
+Refs #56 #57
+
+## 触发来源
+
+维护者点名要修；运行时证据：死链 · 分级 T1 · 运行时 Orca 宿主，1 个执行 worker，评审另开。
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+

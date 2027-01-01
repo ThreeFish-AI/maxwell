@@ -1,0 +1,107 @@
+# 每块公式：两头滑不滑得到、有没有多余的滑动
+chromium 390 有公式的页 33 滑动块 1943 真放不下 31 （行内 1 带编号 12） 左头露不全 0 右头滑不到 0 多余的滑动 0 上下超出 18
+chromium 360 有公式的页 33 滑动块 1943 真放不下 37 （行内 2 带编号 14） 左头露不全 0 右头滑不到 0 多余的滑动 3 上下超出 18
+chromium 320 有公式的页 33 滑动块 1943 真放不下 47 （行内 4 带编号 15） 左头露不全 0 右头滑不到 0 多余的滑动 1 上下超出 18
+多余的滑动 [
+  [
+    360,
+    '/maxwell/research/agent-infra/240-skill-adapter/',
+    '行内',
+    2,
+    '\\mathcal{L}_{u,q,t+1} = \\text{Refresh}(\\mathcal{L}_{u,q,t}, Z_{u,j,t}, E^{\\text{comp}}_{u,'
+  ],
+  [
+    360,
+    '/maxwell/research/self-evolution/145-trustworthy-rsi/',
+    '独行',
+    2,
+    '(B_{t+1},\\ \\mathcal{U}_{t+1}) = \\mathcal{U}_t(B_t,\\ h_{t+1},\\ F_{t+1}) \\tag{3}'
+  ],
+  [
+    360,
+    '/wiki/harness-engineering/paper/skillopt-lite-better-and-faster-agent-self-evolution-via-one-line-of-vibe-pdf/',
+    '独行',
+    4,
+    '\\epsilon ( S ) \\leq \\hat { \\epsilon } _ { D } ( S ) + \\mathcal { O } \\left( \\beta _ { \\exp'
+  ],
+  [
+    320,
+    '/maxwell/research/agent-harness/179-harness-to-harness2/',
+    '独行',
+    2,
+    '(\\mathcal{H}^{\\prime},\\,e^{\\prime},\\,\\xi)=\\Phi(q_{t},\\,\\mathcal{H},\\,\\mathcal{E};\\,\\mathca'
+  ]
+]
+上下超出 独行 2px 9 例 [
+  390,
+  '/maxwell/research/agent-harness/179-harness-to-harness2/',
+  'y_{t}\\sim\\pi_{\\hat{\\theta}}^{h}(\\cdot\\mid c_{t}),\\qquad c_{t+1}=T_{h}(c_{t},\\,y_{t}) \\tag{'
+]
+上下超出 行内 1px 15 例 [
+  390,
+  '/maxwell/research/model-architecture/250-linear-attention-kda/',
+  '\\ell_t(S)=\\tfrac12\\|v_t-Sk_t\\|_2^2'
+]
+上下超出 行内 2px 18 例 [
+  390,
+  '/maxwell/research/model-architecture/250-linear-attention-kda/',
+  'S_C=S_0\\big(\\operatorname{diag}(\\pi_C)-W^\\top K_g\\big)+U^\\top K_g,\\qquad O=\\underbrace{\\ha'
+]
+上下超出 独行 3px 3 例 [
+  390,
+  '/maxwell/research/retrieval-storage/030-vector-search-algorithm/',
+  ' P(h(x) \\neq h(y)) = \\frac{\\theta}{\\pi}'
+]
+上下超出 独行 1px 9 例 [
+  390,
+  '/maxwell/research/retrieval-storage/030-vector-search-algorithm/',
+  ' \\cos(\\theta) = \\frac{a \\cdot b}{\\|a\\| \\cdot \\|b\\|} = \\frac{\\sum_{i=1}^{d} a_i \\cdot b_i}{'
+]
+webkit 390 有公式的页 33 滑动块 1943 真放不下 31 （行内 1 带编号 12） 左头露不全 0 右头滑不到 0 多余的滑动 0 上下超出 15
+webkit 360 有公式的页 33 滑动块 1943 真放不下 37 （行内 2 带编号 14） 左头露不全 0 右头滑不到 0 多余的滑动 3 上下超出 15
+webkit 320 有公式的页 33 滑动块 1943 真放不下 47 （行内 4 带编号 15） 左头露不全 0 右头滑不到 0 多余的滑动 1 上下超出 15
+多余的滑动 [
+  [
+    360,
+    '/maxwell/research/agent-infra/240-skill-adapter/',
+    '行内',
+    1,
+    '\\mathcal{L}_{u,q,t+1} = \\text{Refresh}(\\mathcal{L}_{u,q,t}, Z_{u,j,t}, E^{\\text{comp}}_{u,'
+  ],
+  [
+    360,
+    '/maxwell/research/self-evolution/145-trustworthy-rsi/',
+    '独行',
+    2,
+    '(B_{t+1},\\ \\mathcal{U}_{t+1}) = \\mathcal{U}_t(B_t,\\ h_{t+1},\\ F_{t+1}) \\tag{3}'
+  ],
+  [
+    360,
+    '/wiki/harness-engineering/paper/skillopt-lite-better-and-faster-agent-self-evolution-via-one-line-of-vibe-pdf/',
+    '独行',
+    4,
+    '\\epsilon ( S ) \\leq \\hat { \\epsilon } _ { D } ( S ) + \\mathcal { O } \\left( \\beta _ { \\exp'
+  ],
+  [
+    320,
+    '/maxwell/research/agent-harness/179-harness-to-harness2/',
+    '独行',
+    2,
+    '(\\mathcal{H}^{\\prime},\\,e^{\\prime},\\,\\xi)=\\Phi(q_{t},\\,\\mathcal{H},\\,\\mathcal{E};\\,\\mathca'
+  ]
+]
+上下超出 独行 1px 12 例 [
+  390,
+  '/maxwell/research/agent-harness/179-harness-to-harness2/',
+  'y_{t}\\sim\\pi_{\\hat{\\theta}}^{h}(\\cdot\\mid c_{t}),\\qquad c_{t+1}=T_{h}(c_{t},\\,y_{t}) \\tag{'
+]
+上下超出 行内 1px 30 例 [
+  390,
+  '/maxwell/research/agent-infra/240-skill-adapter/',
+  'R_j^{\\text{route}} = \\begin{cases} \\dfrac{2 m_j}{n_j + k_j}, & y_j = \\text{success} \\\\ -1,'
+]
+上下超出 独行 2px 3 例 [
+  390,
+  '/maxwell/research/retrieval-storage/030-vector-search-algorithm/',
+  ' P(h(x) \\neq h(y)) = \\frac{\\theta}{\\pi}'
+]

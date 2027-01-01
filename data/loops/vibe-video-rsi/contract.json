@@ -1,0 +1,32 @@
+{
+ "name": "vibe-video-rsi",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/vibe-video",
+ "base_ref": "origin/main",
+ "base": "99b9ab55d24c6627532ecc649b4e1a6ac7b78cb7",
+ "goal": "按 rsi 流程把 vibe-video 十一处毛病合在一个 PR 里改掉并合入前交我审：1 check_script --term-density 没分镜也退出 0 且打出术语密度；2 02-planning.md 不再只认 Mermaid 图；3 新集放进系列子文件夹后规则 5 FAIL 0；4 Remotion 升级或写明钉旧版原因和升级步骤；5 分集骨架自带忽略规则、老工作区产物也被忽略；6 单行字幕不误折且长句两行均衡断；7 英文未翻译扫描认位置参数锚词；8 tts/render/deliver 不写 --lang 默认只跑主语言 zh；9 verify_skeleton 和 check_series 接受 --project 只查一集；10 规则 5 对目录链接不报未入库；11 qa --check 零抽帧报错且退出码非 0；12 十一处 rsi 回执齐全且 PR 上有 Context-Reviewer 审阅回执留言；13 全量测试通过且公开扫描无命中；14 PR 历史干净、只动该动的。",
+ "out_of_scope": "不合并、不关 PR；不拆成多个 PR（主人已定开一个 PR）；不改松测试（只有报告点名的 tests/test_stages.py:676、:697 等钉老行为处可按新契约改写）；不提交音视频、.temp 或家目录路径；不动 maxwell 等别的仓库；不碰未列出的无关缺陷。",
+ "check": "python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/vibe-video-rsi/check.py",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/vibe-video-rsi/check.py": "cee06a70e8e44baa4f552bcf7988960d40486c80220265700389854fb85d3b6f"
+ },
+ "rounds": 4,
+ "usd": 50.0,
+ "until": null,
+ "created": "2026-12-30T13:46:56",
+ "remote": [
+  "origin",
+  "d73095595f68fc66"
+ ]
+}

@@ -1,0 +1,62 @@
+# 1280 和 800 改前改后逐屏比像素
+## 全站 173 页，浅色
+chromium 宽 1280 light：173 页，比了 1420 屏，有不同的 13 页，用时 197 秒
+   /maxwell/research/agent-harness/171-claude-code-tooling-execution/ 页高 16415 → 16415，不同的像素 289304 [[9600,289304,356,1093,1155,1454]]
+   /maxwell/research/agent-harness/181-agent4sci-scientific-hills/ 页高 8999 → 8999，不同的像素 50867 [[2400,50867,360,2139,1151,2300]]
+   /maxwell/research/agent-harness/252-agent-reflex/ 页高 11711 → 11711，不同的像素 60298 [[4800,60298,362,2118,1148,2372]]
+   /maxwell/research/agent-infra/080-agent-sandbox/ 页高 29721 → 29721，不同的像素 193 [[21600,193,649,293,708,319]]
+   /maxwell/research/agent-infra/200-jev-system-one-model/ 页高 14307 → 14307，不同的像素 39984 [[4800,39984,356,2350,1155,2399]]
+   /maxwell/research/agent-runtime/020a-agent-engine-fundamentals/ 页高 6064 → 6064，不同的像素 11721 [[2400,2472,544,2324,1136,2399],[4800,9249,544,1060,1136,1463]]
+   /maxwell/research/cognitive-context/011-horizon-context/ 页高 36495 → 36495，不同的像素 747842 [[2400,479868,356,891,1155,1490],[4800,267974,356,2065,1155,2399]]
+   /maxwell/research/cognitive-context/014-openviking/ 页高 28179 → 28179，不同的像素 1133174 [[2400,982790,356,835,1155,2399],[21600,150384,356,2212,1155,2399]]
+   /maxwell/research/self-evolution/110-routine-agent-iteration/ 页高 7042 → 7042，不同的像素 42 [[0,42,1091,1059,1133,1085]]
+   /maxwell/research/self-evolution/120-browser-automation-mcp/ 页高 9336 → 9336，不同的像素 239 [[2400,239,518,2060,618,2088]]
+   /wiki/harness-engineering/blog/introducing-dynamic-workflows-in-claude-code-md/ 页高 4036 → 4036，不同的像素 4 [[2400,4,1154,1399,1155,1558]]
+   /wiki/harness-engineering/paper/loop-engineering-ieee-pdf/ 页高 30131 → 30131，不同的像素 338484 [[7200,338484,412,1535,1104,2399]]
+   /wiki/ 页高 2776 → 2776，不同的像素 7 [[0,7,16,114,18,119]]
+chromium 宽 800 light：173 页，比了 1826 屏，有不同的 15 页，用时 191 秒
+   /maxwell/reference/wiki/deployment/ 页高 16521 → 16521，不同的像素 3 [[2400,3,743,545,743,547]]
+   /maxwell/research/agent-harness/181-agent4sci-scientific-hills/ 页高 12043 → 12043，不同的像素 23690 [[2400,23690,288,2227,742,2297]]
+   /maxwell/research/agent-infra/080-agent-sandbox/ 页高 35419 → 35419，不同的像素 49 [[24000,49,457,2206,487,2221]]
+   /maxwell/research/agent-infra/200-jev-system-one-model/ 页高 18970 → 18970，不同的像素 16272 [[9600,16272,310,2121,726,2399]]
+   /maxwell/research/agent-runtime/020a-agent-engine-fundamentals/ 页高 6545 → 6545，不同的像素 6223 [[4800,6223,398,726,725,948]]
+   /maxwell/research/cognitive-context/011-horizon-context/ 页高 48522 → 48522，不同的像素 31448 [[14400,31448,288,2331,743,2399]]
+   /maxwell/research/cognitive-context/013-context-layer-blueprint/ 页高 112861 → 112861，不同的像素 165040 [[33600,165040,288,633,743,994]]
+   /maxwell/research/cognitive-context/014-openviking/ 页高 27796 → 27796，不同的像素 109408 [[2400,109408,288,1531,743,1770]]
+   /maxwell/research/cognitive-context/254-anthropic-agent-memory-components/ 页高 13135 → 13135，不同的像素 280370 [[2400,137677,288,1786,743,2087],[4800,142693,288,791,743,1103]]
+   /maxwell/research/model-architecture/250-linear-attention-kda/ 页高 15498 → 15498，不同的像素 900 [[4800,900,290,2398,741,2399]]
+   /maxwell/research/self-evolution/110-routine-agent-iteration/ 页高 10129 → 10129，不同的像素 41 [[0,41,701,1445,723,1459]]
+   /maxwell/research/self-evolution/120-browser-automation-mcp/ 页高 12247 → 12247，不同的像素 101 [[4800,101,386,1552,437,1567]]
+   /wiki/graph/ 页高 2400 → 2400，不同的像素 274367 [[0,274367,1,60,799,2399]]
+   /wiki/harness-engineering/paper/2605-29548v2-pdf/ 页高 61915 → 61915，不同的像素 8344 [[52800,8344,290,2231,741,2399]]
+   /wiki/ 页高 2776 → 2776，不同的像素 7 [[0,7,16,114,18,119]]
+
+## 上面有不同的那几页，等图画完重截
+chromium 宽 1280 light：13 页，比了 90 屏（重截 34 次），有不同的 4 页，用时 18 秒
+   /maxwell/research/agent-infra/080-agent-sandbox/ 页高 29721 → 29721，不同的像素 191 [[21600,191,649,293,708,319]]
+   /maxwell/research/agent-runtime/020a-agent-engine-fundamentals/ 页高 6064 → 6064，不同的像素 11901 [[2400,2589,544,2324,1136,2399],[4800,9312,544,1060,1136,1463]]
+   /maxwell/research/self-evolution/110-routine-agent-iteration/ 页高 7042 → 7042，不同的像素 42 [[0,42,1092,1059,1134,1085]]
+   /maxwell/research/self-evolution/120-browser-automation-mcp/ 页高 9336 → 9336，不同的像素 271 [[2400,271,518,2060,618,2088]]
+chromium 宽 800 light：15 页，比了 173 屏（重截 34 次），有不同的 5 页，用时 20 秒
+   /maxwell/research/agent-infra/080-agent-sandbox/ 页高 35419 → 35419，不同的像素 54 [[24000,54,459,2206,487,2221]]
+   /maxwell/research/agent-runtime/020a-agent-engine-fundamentals/ 页高 6545 → 6545，不同的像素 6244 [[4800,6244,398,726,725,948]]
+   /maxwell/research/self-evolution/110-routine-agent-iteration/ 页高 10129 → 10129，不同的像素 45 [[0,45,703,1445,723,1459]]
+   /maxwell/research/self-evolution/120-browser-automation-mcp/ 页高 12247 → 12247，不同的像素 116 [[4800,116,386,1552,439,1567]]
+   /wiki/graph/ 页高 2400 → 2400，不同的像素 226263 [[0,226263,1,61,799,2399]]
+
+## 剩下的几页，旧成品跟旧成品自己比，也是这几页（mermaid 图和图谱每次画得不一样）
+chromium 宽 1280 light：5 页，比了 24 屏（重截 30 次），有不同的 4 页，用时 9 秒
+   /maxwell/research/agent-infra/080-agent-sandbox/ 页高 29721 → 29721，不同的像素 177 [[21600,177,649,293,708,319]]
+   /maxwell/research/agent-runtime/020a-agent-engine-fundamentals/ 页高 6064 → 6064，不同的像素 12000 [[2400,2435,544,2324,1136,2399],[4800,9565,544,1060,1136,1463]]
+   /maxwell/research/self-evolution/110-routine-agent-iteration/ 页高 7042 → 7042，不同的像素 48 [[0,48,1091,1059,1134,1085]]
+   /maxwell/research/self-evolution/120-browser-automation-mcp/ 页高 9336 → 9336，不同的像素 256 [[2400,256,518,2060,618,2088]]
+chromium 宽 800 light：5 页，比了 30 屏（重截 30 次），有不同的 5 页，用时 19 秒
+   /maxwell/research/agent-infra/080-agent-sandbox/ 页高 35419 → 35419，不同的像素 57 [[24000,57,457,2206,489,2221]]
+   /maxwell/research/agent-runtime/020a-agent-engine-fundamentals/ 页高 6545 → 6545，不同的像素 6091 [[4800,6091,398,726,725,948]]
+   /maxwell/research/self-evolution/110-routine-agent-iteration/ 页高 10129 → 10129，不同的像素 51 [[0,51,701,1445,723,1459]]
+   /maxwell/research/self-evolution/120-browser-automation-mcp/ 页高 12247 → 12247，不同的像素 96 [[4800,96,386,1552,437,1567]]
+   /wiki/graph/ 页高 2400 → 2400，不同的像素 219237 [[0,219237,1,60,799,2358]]
+
+## 有公式的 33 页，深色
+chromium 宽 1280 dark：33 页，比了 717 屏（重截 0 次），有不同的 0 页，用时 102 秒
+chromium 宽 800 dark：33 页，比了 960 屏（重截 2 次），有不同的 0 页，用时 94 秒

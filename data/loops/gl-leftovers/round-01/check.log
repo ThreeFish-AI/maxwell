@@ -1,0 +1,50 @@
+lint_skill.py · repo /Users/cm.huang/orca/workspaces/guided-learn/fix-dead-link @ d5071a4 · 2026-12-30T20:40:27+0800
+汇总：error 0 · warning 0 · info 1 · 豁免计数 8 · 退出码 0
+
+[links] 扫描口径：链接 394（站内 375：带锚点 171 / 仅文件 127 / 页内 77；外链 19，唯一 URL 136）
+    error 0 · warning 0 · info 0 · 豁免计数 0
+
+[pointers] 扫描口径：正文裸指针 397 + 链接文字 § 指针 193 + 铁律/红线/硬律指针 47
+    error 0 · warning 0 · info 0 · 豁免计数 0
+
+[frontmatter] 扫描口径：name 12 / description 339 字符（显示宽度 645）/ compatibility 234 字符
+    error 0 · warning 0 · info 0 · 豁免计数 0
+
+[layout] 扫描口径：正文与列表行 1466
+    error 0 · warning 0 · info 0 · 豁免计数 8
+    assets/README.md:12  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：… 256 <文件>` 复核。⏎> 2048×1320 视口的 visual-che…
+    references/diagram-assets.md:4  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：…再手写内联 Mermaid。⏎> 两个条件分开判定：① 宿主未安装 archify…
+    references/diagram-assets.md:5  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：…eline/mindmap/⏎> quadrantChart/gantt/pie/…
+    references/diagram-assets.md:6  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：… 在 ① 未命中时，项目有无⏎> 资产管线决定走 §1 还是 §4；管线在而 PN…
+    references/diagram-assets.md:7  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：…1 第 3 步末尾的降级口径⏎> 自采。本规范总结自真实图资产管线的规模化实测；a…
+    references/diagram-assets.md:8  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：…已安装 archify 文档⏎> 冲突，以其文档为准。…
+    references/diagram-assets.md:9  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：…> 冲突，以其文档为准。⏎> 本规范只管自制图；信源原图的保留判据、入库与署名…
+    references/prototype-lab.md:31  [hardwrap-quote] (豁免计数) 引用块内连续 `>` 行（任务口径豁免，只计数）：…是判别工程组合创新的试金石，⏎> 也是让外行一看就会的实景来源。…
+
+[evals] 扫描口径：评测文件 4
+    error 0 · warning 0 · info 0 · 豁免计数 0
+
+[mmd] 扫描口径：.mmd 文件 3
+    error 0 · warning 0 · info 0 · 豁免计数 0
+
+[extlinks] 扫描口径：唯一外链 0
+    error 0 · warning 0 · info 1 · 豁免计数 0
+    -:None  [extlinks-skipped] (info) 未加 --links，外链可达性未检查
+
+layout 豁免规则（防误报）：
+  - fenced code block（``` 或 ~~~ 围栏内）与缩进代码块（空行之后缩进 ≥ 4 空格的非列表行）
+  - 表格行（行首 |）、frontmatter（首尾 --- / +++ 之间）、数学块（$$ 起始）
+  - HTML 块（行首为完整标签后到空行止；跨多行开标签到以 > 收尾的行止）与 HTML 注释
+  - ATX 标题、setext 下划线、thematic break、链接引用定义 [id]: url、脚注定义 [^n]:、GitHub alert 标记行（> [!NOTE] 等）、独立图片 / badge 行
+  - 列表标记行（- * + 或 N. N)）作为新块起始；上一行以显式 Hard Line Break 收尾（行尾反斜杠、行尾双空格、<br>）时不判续行
+  - 引用块内连续 `>` 行之间的续行：按任务口径只计数、不计退出码（维护者规范本身判违规，--strict 可升级为 error）
+
+lint 故意不做的事（全绿不等于无问题）：
+  - 语义级重复规则分歧：同一规则在多处数值或枚举不一致（如类比句数 1–2 对 1–3、列表条数 2–5 对 2–7），lint 只查指针能否解析，不比对规则内容
+  - 裸 §N 的语义落点：目标节存在、但按默认读法落到语义不符的节（如 final-polish 的 §1 / §2 实指精读笔记章号），只有「同句已有同名 §N 链接指向他文件」一种形态有启发式告警
+  - 成文规范（Plain Language、术语保留英文、破折号与 AI 腔）与 Content Currency（正文现行态）：不查
+  - README 的行为性声明（宿主兼容、技能清单扫描时机等）是否属实：只对账 evals 计数
+  - 「§X 第 N 步 / 条 / 段」类指针、doi: 形式的参考文献题录、跨仓指针（rsi 仓 protocol.md）的节号：不查，跨仓只计数
+  - 锚点粒度：链接文字点名的子条没有独立标题、只能落到父节顶部，不算问题
+  - .mmd 溯源注释里的修订号（@ HEAD sha）是否可解析、visual-check 回执、SHA-256 登记值：不查
+  - 外链 403 / 429 只能标为「需人工确认」，分不清反爬与失效；slug 规则按本仓已验证的近似规则实现，不调用 GitHub

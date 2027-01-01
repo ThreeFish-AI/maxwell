@@ -1,0 +1,28 @@
+✅ pipeline.py check：退出码 0；>> 内容门 · s01-agent-loop · 57 句 / 18 镜；>> FAIL 0 · WARN 0；>> check 完成（zh，0.1s）；>> 内容门 · s01-agent-loop · 57 句 · lang=en；>> FAIL 0 · WARN 0；>> check 完成（en，0.1s）；>> archify 覆盖门 · s01-agent-loop · 无 archify 资产，跳过；>> check 完成（0.3s，退出码 0）
+   
+✅ 中英句 id 对齐：中文 57 句、英文 57 句
+✅ 开头是 H2（中文）：这是你用 AI 写代码时最烦的一步：它给命令，你复制、粘贴、回车，再把结果贴回去。
+✅ 开头是 H2（英文）：This is the most tedious step of coding with AI: it hands you a command, and you copy, paste, press Enter, then paste the output back.
+✅ 片尾署源句（中文）：p4-06 内容整理自开源课程 Learn Claude Code。
+✅ 片尾署源句（英文）：p4-06 This episode draws on the open-source course Learn Claude Code.
+✅ ④⑤ 核验表在位：4/4 份
+✅ ④A 真实性：RISKY/REWRITE [(0, 0)]
+✅ ④C 译文保真：RISKY/REWRITE [(0, 0)]
+✅ ④B 易懂性：REWRITE 0 句
+✅ ⑤ 成文评审：文中有 REWRITE 0 处
+✅ 核验表逐句行：没有判 RISKY / REWRITE 的行
+✅ check_series.py：这一集 FAIL 0 条（全工作区 FAIL 264 条，退出码 1）
+✅ verify_skeleton.py：提到这一集 0 行
+✅ 署源位登记：narration_ids=['p4-06'] scene_stems=['P4Closing']
+✅ 草渲 zh：1920×1080，30.0 fps，268.84 秒（4 分 28.84 秒），17 MB
+✅ qa --check zh · 全幕：退出码 0；>> 自动体检 · FAIL 0 · WARN 0
+✅ qa --check zh · 末 6 句：退出码 0；>> 自动体检 · FAIL 0 · WARN 0
+✅ qa --check zh · beat 头部：退出码 0；>> beat 头部体检 · FAIL 0 · WARN 0（冻帧判定已关闭）
+✅ 草渲 en：1920×1080，29.99 fps，254.19 秒（4 分 14.19 秒），18 MB
+✅ qa --check en · 全幕：退出码 0；>> 自动体检 · FAIL 0 · WARN 0
+✅ qa --check en · 末 6 句：退出码 0；>> 自动体检 · FAIL 0 · WARN 0
+✅ qa --check en · beat 头部：退出码 0；>> beat 头部体检 · FAIL 0 · WARN 0（冻帧判定已关闭）
+✅ tsc --noEmit：退出码 0
+
+全部通过
+check.py 退出码=0

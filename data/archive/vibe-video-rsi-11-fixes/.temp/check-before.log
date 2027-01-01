@@ -1,0 +1,18 @@
+ThreeFish-AI/vibe-video 的 rsi-11-fixes，99b9ab5，基线 99b9ab5：0 个提交，0 个文件
+❌ 1 没有分镜也能查术语密度：没有 storyboard.md 的新集上跑 check_script.py --term-density，退出码 1：storyboard.md 不存在: script/storyboard.md
+❌ 2 02 不再只认 Mermaid：02 还只认 Mermaid：「5. **生产管线图**（Mermaid）：文档层→配音层→视觉层，标注单一事实源节点。」
+❌ 3 新集一出生规则 5 FAIL 0：挪进系列子文件夹以后，规则 5 对新集 FAIL 2：FAIL 规则5：episodes/demo/bornhf/README.md 死链 ../../series.json；FAIL 规则5：episodes/demo/bornrm/README.md 死链 ../../series.json
+❌ 4 Remotion 升级或写明钉版：模板还钉 4.0.529，assets/video-skeleton/ 和 scaffold.py 的新增行里也没写为什么钉旧版、怎么升
+❌ 5 渲染产物和音频真的被忽略：没有那份忽略规则的老工作区里建的集，产物没被忽略，git status 里看得见 8/8 件：out/draft.mp4、out/final.en.mp4、out/draft.src.json、out/frames/p0-01.png
+❌ 6 单行字幕不误折：一行放得下的 45 句里有 20 句折行（中文 35 到 49 字的 15 句，英文 16 到 20 词的 5 句），算出来的 white-space 是 normal
+❌ 7 未翻译扫描认两种锚：有英文的锚还被报成没翻译：`const a1 = a.word('p0-01', '两个版本', 'two versions');`、`const a2 = a.word("p0-02", "收尾标记", "stop marker");`
+❌ 8 不写 --lang 只跑主语言：tts 不写 --lang：退出码 2，一种语言都没跑，该只跑 zh（本集声明了多语言 ['zh', 'en']，tts 属昂贵命令、缺省只跑主语言 'zh'——请显式 --lang（zh|en|zh,en|all）选择…）；render 不写 --lang：退出码 2，一种语言都没跑，该只跑 zh（本集声明了多语言 ['zh', 'en']，render 属昂贵命令、缺省只跑主语言 'zh'——请显式 --lang（zh|en|zh,en|all…）；deliver 不写 --lang：退出码 2，一种语言都没跑，该只跑 zh（本集声明了多语言 ['zh', 'en']，deliver 属昂贵命令、缺省只跑主语言 'zh'——请显式 --lang（zh|en|zh,en|al…）
+❌ 9 --project 只查一个集：verify_skeleton.py --project ep-a 退出码 2，verify_skeleton.py: error: unrecognized arguments: --project ep-a；check_series.py --project ep-a 退出码 1，报的是另一集：FAIL 规则5：episodes/demo/ep-z/README.md 死链 ./nope.md
+❌ 10 目录链接不报未入库：指向目录的链接还在报：WARN 规则5：episodes/demo/ep1/README.md 目标未入库 ./video/src/scenes/（留盘假绿：净 clone 即死链）；WARN 规则5：episodes/demo/ep1/README.md 目标未入库 ./video/src/scenes（留盘假绿：净 clone 即死链）
+❌ 11 零抽帧要报错：句 id 不认识，一帧没抽，退出码 0：「跳过未知句 id: zz-99」「>> 自动体检 · FAIL 0 · WARN 0」；没有这一幕，一帧没抽，退出码 0：「跳过无匹配句的幕: P9」「>> 自动体检 · FAIL 0 · WARN 0」；经 pipeline.py，一帧没抽，退出码 0：「跳过未知句 id: zz-99」「>> 自动体检 · FAIL 0 · WARN 0」
+❌ 12 rsi 回执：台账 docs/.agents/issue.md 里没登记第 1、2、3、4、5、6、7、8、9、10、11 处：从基线到 HEAD 一条都没动
+✅ 13 测试和公开扫描：测试 1660 条，过 1624、跳过 21、预期失败 15；没有要推的提交，公开扫描没东西可扫，不算红
+✅ 14 只动该动的：没有改动，main 也没人直接推过；PR 的几样没东西可查
+（用时 390 秒）
+12 项没过
+退出码 1

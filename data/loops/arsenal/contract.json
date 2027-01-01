@@ -1,0 +1,53 @@
+{
+ "name": "arsenal",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "8c304de4fa71784e76f992312ae61729126074b8",
+ "goal": "照 data/drafts/arsenal/design.md 把 vibe-video、vibe-tts、guided-learn、vibe-stock 四个技能连提交历史搬进 maxwell 的 skills/arsenal/<名字>/，跟六个系部技能靠路径分开；主人在任何目录里敲 /vibe-video 照旧能用；没有 .git 的家目录里也跑得起来；改它们跟 Maxwell 走同一个 PR，自己的测试接进 CI 的「脚本」那格",
+ "out_of_scope": "不动四个老仓库、不归档，不改 ThreeFish-AI/skills 和 rsi；不切 ~/.claude/skills 这些链接、不写家目录；不改 .github/、.claude/settings.json、SOUL.md、MEMORY.md、corpus/、老的验收脚本和账本；不重写技能内容，不修原来就有的毛病；不搬 ~/.vibe-stock/；不发 Wiki；不合并",
+ "check": "python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/arsenal/check.py",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/arsenal/baseline.json": "9db248ba9b16c29c4c12e65ed5c597f635e2c5fc44924037f4255f167f31f0b7",
+  "/Users/cm.huang/.orca/bots/attention/data/drafts/arsenal/design.md": "094367e27154ca3a7e0d637c4affd56035fd3092f74a4bee699289f814d145b8",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/arsenal/check.py": "d5a00813a570719cd671e35ae2f940d140289d2c283bd79a607f16bfecf29c9e",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/arsenal/fixture.py": "da64f3056eed7e7f54610aa82ad783f39f761ed200745b0ea5fdcf70bf2be2f3",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/arsenal/report.md": "a3148e9c607228225f7f68ae2d7a0417ecd86ede902188fecc61738176a20984"
+ },
+ "rounds": 4,
+ "usd": 90.0,
+ "until": null,
+ "risk": "高",
+ "created": "2026-12-31T17:04:04",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ],
+ "cases": [
+  "四个技能在老仓库那一版的每份文件 | 新位置都有，没改过的一个字节不差，只少约定里写明不带的图和页",
+  "对任意一份文字文件跑 git log | 老仓库里碰过它的每一笔都在，作者、日期、标题对得上；带进来的历史里没有图片、音视频、图页 HTML",
+  "老提交说明里的 #12、(#12)、Fixes #12、@remotion | 没有裸的 #数字 和 @名字，推上去不会连到或关掉 maxwell 的 Issue 和 PR，也不通知别人",
+  "导出到没有 .git 的目录当家目录，四条链接从临时主目录指过去 | 四个技能自带的测试和自检都过，vibe-video 照样找得到 vibe-tts",
+  "链接没了、断了、指着老克隆、换成真目录，或者 name 跟目录名不一样 | home.arsenal() 逐条点名，doctor 退出码 1；都对就报好",
+  "技能目录下多出 .venv、.temp、node_modules 和渲染产物 | home.py snap 和 repo.py look 都不带；四个技能让一份留底多出来不超过 3.5 MB；从 main 拉回家马上 look，要推 0 份",
+  "对别的仓库的工作区跑 loop.py fence | 链进去的还是六个系部技能，没有 arsenal",
+  "改到了某个技能、又弄坏它自己的一条测试，跑 run.py | 退出码不是 0 并点名是哪个；不弄坏全过；一个都没改到时多出来不超过 1 分钟，打出哪几个没跑整套",
+  "规矩、README 和说明页里讲外部技能的地方 | 数得出的都是 5 个，不再说这四个只链接不拷贝；站内链接没有新断的",
+  "外人在空目录里照抄每个技能 README 的安装命令 | 装得上、SKILL.md 读得到，取下来的比整个仓库小得多"
+ ],
+ "allow": [
+  "skills/arsenal/vibe-tts/tests/conftest.py",
+  "skills/arsenal/vibe-video/tests/conftest.py"
+ ]
+}

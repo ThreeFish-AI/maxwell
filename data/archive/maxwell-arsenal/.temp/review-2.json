@@ -1,0 +1,16 @@
+{
+ "goal_met": true,
+ "score": 90,
+ "findings": [
+  {
+   "level": "必改",
+   "where": "skills/_evals/README.md:13",
+   "what": "「最近一次结果」写着「755 项全过，没有跳过（2026-12-31 在 CI 上跑的，四个法器都跑了整套）」，这次运行不存在。带着这一轮新用例的 CI 只触发过一次，「脚本」那格排队 15 分钟没等到机器，一步没跑就被取消了；CI 上真跑过的两次都是 752 项。主人照这句话决定合并，等于拿没跑过的结果当跑过的；这个 PR 的「公开扫描」本来就定好会红，「全部通过」跟着红，「脚本」被取消夹在里面看不出来。这一轮新加的 3 条用例还没在 Linux 上跑过，真有毛病要合进 main 才红。改法：重跑这次 CI 的「脚本」那格，跑完照打印的项数和秒数填；没跑完以前，写回 752 项和它对应的提交。",
+   "proof": "跑出来的",
+   "evidence": "git log -S'755 项全过' 指到 0d7e1b04，20:46:21 提交；gh run list 里含新用例的只有 52967479923（2a4d04a4，20:48:32 才触发）。gh run view 52967479923：「脚本 completed cancelled 2026-12-31T12:48:55Z 2026-12-31T13:03:56Z 步骤=0」。另外两次的日志：52957563319（fbcb5faf）「752 项，0 项没过，615 秒」，52948330381（c54c6cb7）「752 项，0 项没过，488 秒」。",
+   "same": "没进仓库的交活报告也有两处：.temp/report.md:6「CI 除「公开扫描」和跟着它红的「全部通过」以外全绿」，.temp/report.md:278「CI 上（2a4d04a4）：vibe-video 24 摞合起来过 1,664、跳过 23」；第 86 行还留着没填的「@@CI段@@」。README 里「8 到 10 分钟」有那两次真运行撑着，不用改"
+  }
+ ],
+ "evidence": "上一轮的必改真改好了：临时克隆里给 vibe-stock 加断链、给 batch/digest.py 加语法错、改错 name，提交后跑 Arsenal.test_清单4_vibe_stock，同一个 PR 里就红，三样都点名；只加一个空行照过。第 2 条：vibe-tts 默认音色全换掉，补跑的 11 摞里 test_tts_lang_mirror、test_tts_main_contract 两份红，其余 9 份过。第 3 条：第一笔弄坏 lens.py 自检、第二笔只改 README，workflow_dispatch 红，pull_request 和 push 照旧跟第一父提交比。第 4 条：家里整个目录没了、只没 SKILL.md、相对链接、两级链接、.agents/skills 整个是链接，都逐条点名；自环链接和指到 arsenal 本身的不误报。第 5 条：搬家后 assets 下只动了 3 份 README.md.tmpl，dub 更名提交是 2026-10-13，跟两份 CHANGELOG 对得上。把三处改法撤掉，对应的 3 条新用例都红；没有 .git 的目录里、带上 CI 的环境变量，新用例都过。当都改到了跑 Arsenal 4 条，全过；分摞取到的仍是 66 份测试；vibe-video 看 CHANGELOG 和文档的 4 份测试在这一笔上过 80 条。check.log 验的就是 2a4d04a4，末尾「10 条，0 条没过，195 秒」。没测到：vibe-video 整套在这一笔上没有完整跑过，只在 fbcb5faf 的 CI 上跑过，那以后 vibe-video 里只动了 CHANGELOG；只改 vibe-tts 时没列进去的 test_tempo_audio 试了一次，70 秒没跑完，前面四十来条没红，不下结论。",
+ "lesson": "结果要等跑完再写进文档：先推代码，等 CI 那格真的跑完，再照打印的数字单独提交一笔；有一格本来就会红的 PR，要逐格看结论，被取消的不算过"
+}

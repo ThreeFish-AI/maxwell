@@ -1,0 +1,26 @@
+(node:78068) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop/video/tests/unit/visual.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop/video/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ frameProgress clamps the timeline window and rejects invalid durations (0.676459ms)
+✔ pathDrawAtFrame exposes deterministic dash state at the boundaries (0.701125ms)
+✔ pathDrawAtFrame remains monotonic across the complete transition window (0.432541ms)
+✔ pathMorphAtFrame preserves exact endpoints and produces an intermediate path (0.618417ms)
+✔ pathMorphAtFrame exposes stable intermediate states for transition QA (0.311792ms)
+✔ pathMorphAtFrame accepts different command counts through Remotion normalization (0.403834ms)
+✔ pathFollowAtFrame returns endpoint position and tangent rotation (0.251583ms)
+✔ pathFollowAtFrame advances continuously along a straight path (0.216167ms)
+✔ visual path primitives reject empty or non-drawable paths (0.1315ms)
+✔ non-finite timing and negative durations fail before geometry evaluation (0.15675ms)
+✔ easing cannot change window endpoints or overshoot path progress (0.074167ms)
+✔ draw supports compound paths while follow refuses a discontinuous trajectory (0.118084ms)
+✔ follow normalizes relative paths and evaluates curve tangents (0.410333ms)
+✔ malformed and empty paths fail even at Morph endpoints (0.078792ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 97.056334

@@ -1,0 +1,13 @@
+【改之后】green
+ 没弄坏，GITHUB_EVENT_NAME=workflow_dispatch
+  [绿] Arsenal.test_清单4_vibe_stock 12 秒
+      法器 vibe-stock 改到了（不是 PR 也不是推送触发的，当都改到了），跑了整套：9 条自检都过，12 秒
+      OK
+ 只碰了 vibe-stock、没弄坏，pull_request
+  [绿] Arsenal.test_清单4_vibe_stock 10 秒
+      法器 vibe-stock 改到了，跑了整套：9 条自检都过，9 秒
+      OK
+  [绿] Arsenal.test_清单4_guided_learn 3 秒
+      法器 guided-learn 这次没改到，没跑整套，只跑了快检，2 秒
+      OK
+  （31 秒）

@@ -1,0 +1,16 @@
+【改之后】noimport
+ vibe-tts 的 vibe_tts_audio.py 一 import 就退出
+  [红] Arsenal.test_清单4_vibe_tts 6 秒
+      AssertionError: 法器 vibe-tts 没过：scripts/vibe_tts_audio.py:9 语法错
+      scripts/vibe_tts.py --help 退出码 1：  File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-o2c9u_bh/home/skills/arsenal/vibe-tts/scripts/vibe_tts_audio.py", line 9
+      tests 退出码 2：
+      E     File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-ph07e7ay/home/skills/arsenal/vibe-tts/scripts/vibe_tts_audio.py", line 9
+      E       from __future__ import annotations
+      E       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      E   SyntaxError: from __future__ imports must occur at the beginning of the file
+      E     File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-ph07e7ay/home/skills/arsenal/vibe-tts/scripts/vibe_tts_audio.py", line 9
+      E       from __future__ import annotations
+  [红] Arsenal.test_清单4_vibe_video 7 秒
+      AssertionError: 法器 vibe-video 没过：scripts/tts.py --help 退出码 1：  File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-qs4rl9hu/home/skills/arsenal/vibe-tts/scripts/vibe_tts_audio.py", line 9
+      FAILED (failures=1)
+  （16 秒）

@@ -1,0 +1,372 @@
+
+ RUN  v4.1.6 /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/site-leftovers.gqJoNb/red/apps/wiki
+
+ ❯ tests/components/MarkdownRenderer.test.tsx (40 tests | 5 failed) 219ms
+       × 清单 1：论文里宽 32 的 img_7_14：是普通图，点得开，能用 Tab 走到 4ms
+       × 清单 1：论文里宽 32 的 img_7_2：是普通图，点得开，能用 Tab 走到 1ms
+       × 写了语言 5ms
+       × 语言名里有符号 4ms
+       × 不认识的语言 2ms
+ ❯ tests/lib/markdown-headings.test.ts (36 tests | 5 failed) 389ms
+     × 清单 5：标题开头放图，markdown 写的，后面跟普通空格 23ms
+     × 清单 5：标题开头放图，带替代文字的，后面跟普通空格 1ms
+     × 清单 5：标题开头放图，用 <img> 写的，后面跟普通空格 1ms
+     × 清单 5：标题开头放图，用 <img> 写、带替代文字的，后面跟普通空格 1ms
+     × 清单 6：只有图没有字的标题不进目录，后面的标题和两个一样的标题照样对得上 1ms
+ ❯ tests/components/skip-link.test.tsx (12 tests | 12 failed) 783ms
+     × 清单 4：首页，跳得到正文 40ms
+     × 清单 4：文章，跳得到正文 65ms
+     × 清单 4：目录，跳得到正文 465ms
+     × 清单 4：一组文章的首页，跳得到正文 34ms
+     × 清单 4：图谱，跳得到正文 20ms
+     × 清单 4：没有图谱的图谱页，跳得到正文 12ms
+     × 清单 4：没找到：文档，跳得到正文 4ms
+     × 清单 4：没找到：已失效的文档，跳得到正文 19ms
+     × 清单 4：没找到：一组文章，跳得到正文 2ms
+     × 清单 4：没找到：图谱，跳得到正文 2ms
+     × 清单 4：没找到：404，跳得到正文 1ms
+     × 焦点在正文上时开搜索再关掉：焦点回到正文，页面不跟着滚 117ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 22 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 行内小图 > 清单 1：论文里宽 32 的 img_7_14：是普通图，点得开，能用 Tab 走到
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 行内小图 > 清单 1：论文里宽 32 的 img_7_2：是普通图，点得开，能用 Tab 走到
+AssertionError: expected 'wiki-inline-icon' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ wiki-inline-icon
+
+ ❯ tests/components/MarkdownRenderer.test.tsx:129:31
+    127|       try {
+    128|         const img = show(md);
+    129|         expect(img.className).toBe("");
+       |                               ^
+    130|         expect(img.tabIndex).toBe(0);
+    131|         expect(img.style.cursor).toBe("zoom-in");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/22]⎯
+
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 代码块的语言标签 > 写了语言
+AssertionError: expected [ 'hljs bash' ] to deeply equal [ 'bash' ]
+
+- Expected
++ Received
+
+  [
+-   "bash",
++   "hljs bash",
+  ]
+
+ ❯ tests/components/MarkdownRenderer.test.tsx:222:97
+    220|       const { container } = render(<MarkdownRenderer content={md} />);
+    221|       expect(container.querySelectorAll(".wiki-code-block")).toHaveLen…
+    222|       expect(Array.from(container.querySelectorAll(".wiki-code-lang"),…
+       |                                                                                                 ^
+    223|     });
+    224|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/22]⎯
+
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 代码块的语言标签 > 语言名里有符号
+AssertionError: expected [ 'hljs c++' ] to deeply equal [ 'c++' ]
+
+- Expected
++ Received
+
+  [
+-   "c++",
++   "hljs c++",
+  ]
+
+ ❯ tests/components/MarkdownRenderer.test.tsx:222:97
+    220|       const { container } = render(<MarkdownRenderer content={md} />);
+    221|       expect(container.querySelectorAll(".wiki-code-block")).toHaveLen…
+    222|       expect(Array.from(container.querySelectorAll(".wiki-code-lang"),…
+       |                                                                                                 ^
+    223|     });
+    224|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/22]⎯
+
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 代码块的语言标签 > 不认识的语言
+AssertionError: expected [ 'hljs foolang' ] to deeply equal [ 'foolang' ]
+
+- Expected
++ Received
+
+  [
+-   "foolang",
++   "hljs foolang",
+  ]
+
+ ❯ tests/components/MarkdownRenderer.test.tsx:222:97
+    220|       const { container } = render(<MarkdownRenderer content={md} />);
+    221|       expect(container.querySelectorAll(".wiki-code-block")).toHaveLen…
+    222|       expect(Array.from(container.querySelectorAll(".wiki-code-lang"),…
+       |                                                                                                 ^
+    223|     });
+    224|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/22]⎯
+
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：首页，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：文章，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：目录，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：一组文章的首页，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：图谱，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：没有图谱的图谱页，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：没找到：文档，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：没找到：已失效的文档，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：没找到：一组文章，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：没找到：图谱，跳得到正文
+AssertionError: expected  to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ tests/components/skip-link.test.tsx:78:21
+     76|     expect(document.querySelector(".skip-link")?.getAttribute("href"))…
+     77|     const targets = document.querySelectorAll<HTMLElement>('[id="wiki-…
+     78|     expect(targets).toHaveLength(1);
+       |                     ^
+     79|     const [main] = targets;
+     80|     expect(main.tagName).toBe("MAIN");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/22]⎯
+
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：没找到：404，跳得到正文
+AssertionError: 没有 src/app/not-found.tsx：404 页用的是 Next 自带的，里面没有 <main>: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ notFound tests/components/skip-link.test.tsx:48:89
+     46| const notFound = async () => {
+     47|   const file = path.resolve(testDir, "../../src/app/not-found.tsx");
+     48|   expect(fs.existsSync(file), "没有 src/app/not-found.tsx：404 页用的是 Next …
+       |                                                                                         ^
+     49|   const { default: NotFound } = await import(/* @vite-ignore */ file);
+     50|   return <NotFound />;
+ ❯ tests/components/skip-link.test.tsx:73:58
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/22]⎯
+
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 焦点在正文上时开搜索再关掉：焦点回到正文，页面不跟着滚
+AssertionError: expected <body style><div>…(3)</div></body> to be <main class="wiki-main"></main> // Object.is equality
+
+- Expected
++ Received
+
++ <body
++   style=""
++ >
++   <div>
++     <button
++       aria-label="打开导航菜单"
++       class="wiki-mobile-hamburger"
++     >
++       <svg
++         fill="none"
++         height="20"
++         stroke="currentColor"
++         stroke-linecap="round"
++         stroke-width="2"
++         viewBox="0 0 24 24"
++         width="20"
++       >
++         <line
++           x1="3"
++           x2="21"
++           y1="6"
++           y2="6"
++         />
++         <line
++           x1="3"
++           x2="21"
++           y1="12"
++           y2="12"
++         />
++         <line
++           x1="3"
++           x2="21"
++           y1="18"
++           y2="18"
++         />
++       </svg>
++     </button>
++     <aside
++       aria-label="导航菜单"
++       class="wiki-mobile-drawer"
++       role="dialog"
++     >
++       <div
++         class="wiki-mobile-drawer-header"
++       >
++         <button
++           aria-label="关闭导航菜单"
++           class="wiki-mobile-drawer-close"
++         >
++           ✕
++         </button>
++       </div>
++     </aside>
++     <div
++       class="wiki-layout"
++       data-toc="none"
++     >
++       <aside
++         class="wiki-sidebar"
++       />
+        <main
+          class="wiki-main"
+        >
+          正文
+        </main>
++     </div>
++   </div>
++ </body>
+
+ ❯ tests/components/skip-link.test.tsx:104:36
+    102|     fireEvent.keyDown(search, { key: "Escape" });
+    103|
+    104|     expect(document.activeElement).toBe(main);
+       |                                    ^
+    105|     expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    106|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/22]⎯
+
+ FAIL  tests/lib/markdown-headings.test.ts > 目录锚点跟正文标题的 id 对得上 > 清单 5：标题开头放图，markdown 写的，后面跟普通空格
+AssertionError: expected [ '慧眼--感知', '怎么用' ] to deeply equal [ '-慧眼--感知', '-怎么用-' ]
+
+- Expected
++ Received
+
+  [
+-   "-慧眼--感知",
+-   "-怎么用-",
++   "慧眼--感知",
++   "怎么用",
+  ]
+
+ ❯ tests/lib/markdown-headings.test.ts:82:36
+     80|     const toc = extractHeadings(md);
+     81|     expect(toc.map((h) => h.text)).toEqual(["慧眼 · 感知", "怎么用"]);
+     82|     expect(toc.map((h) => h.slug)).toEqual(bodyIds(md));
+       |                                    ^
+     83|   });
+     84|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/22]⎯
+
+ FAIL  tests/lib/markdown-headings.test.ts > 目录锚点跟正文标题的 id 对得上 > 清单 5：标题开头放图，带替代文字的，后面跟普通空格
+AssertionError: expected [ '慧眼的图标 慧眼 · 感知', '慧眼的图标 怎么用 慧眼的图标' ] to deeply equal [ '慧眼 · 感知', '怎么用' ]
+
+- Expected
++ Received
+
+  [
+-   "慧眼 · 感知",
+-   "怎么用",
++   "慧眼的图标 慧眼 · 感知",
++   "慧眼的图标 怎么用 慧眼的图标",
+  ]
+
+ ❯ tests/lib/markdown-headings.test.ts:81:36
+     79|     const md = `## ${image} 慧眼 · 感知\n\n### ${image} 怎么用 ${image}\n`;
+     80|     const toc = extractHeadings(md);
+     81|     expect(toc.map((h) => h.text)).toEqual(["慧眼 · 感知", "怎么用"]);
+       |                                    ^
+     82|     expect(toc.map((h) => h.slug)).toEqual(bodyIds(md));
+     83|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/22]⎯
+
+ FAIL  tests/lib/markdown-headings.test.ts > 目录锚点跟正文标题的 id 对得上 > 清单 5：标题开头放图，用 <img> 写的，后面跟普通空格
+AssertionError: expected [ …(2) ] to deeply equal [ '慧眼 · 感知', '怎么用' ]
+
+- Expected
++ Received
+
+  [
+-   "慧眼 · 感知",
+-   "怎么用",
++   "<img src=\"/assets/repo/data/brand/faculties/perception.svg\" width=\"20\"> 慧眼 · 感知",
++   "<img src=\"/assets/repo/data/brand/faculties/perception.svg\" width=\"20\"> 怎么用 <img src=\"/assets/repo/data/brand/faculties/perception.svg\" width=\"20\">",
+  ]
+
+ ❯ tests/lib/markdown-headings.test.ts:81:36
+     79|     const md = `## ${image} 慧眼 · 感知\n\n### ${image} 怎么用 ${image}\n`;
+     80|     const toc = extractHeadings(md);
+     81|     expect(toc.map((h) => h.text)).toEqual(["慧眼 · 感知", "怎么用"]);
+       |                                    ^
+     82|     expect(toc.map((h) => h.slug)).toEqual(bodyIds(md));
+     83|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/22]⎯
+
+ FAIL  tests/lib/markdown-headings.test.ts > 目录锚点跟正文标题的 id 对得上 > 清单 5：标题开头放图，用 <img> 写、带替代文字的，后面跟普通空格
+AssertionError: expected [ …(2) ] to deeply equal [ '慧眼 · 感知', '怎么用' ]
+
+- Expected
++ Received
+
+  [
+-   "慧眼 · 感知",
+-   "怎么用",
++   "<img src=\"/assets/repo/data/brand/faculties/perception.svg\" alt=\"慧眼的图标\"> 慧眼 · 感知",
++   "<img src=\"/assets/repo/data/brand/faculties/perception.svg\" alt=\"慧眼的图标\"> 怎么用 <img src=\"/assets/repo/data/brand/faculties/perception.svg\" alt=\"慧眼的图标\">",
+  ]
+
+ ❯ tests/lib/markdown-headings.test.ts:81:36
+     79|     const md = `## ${image} 慧眼 · 感知\n\n### ${image} 怎么用 ${image}\n`;
+     80|     const toc = extractHeadings(md);
+     81|     expect(toc.map((h) => h.text)).toEqual(["慧眼 · 感知", "怎么用"]);
+       |                                    ^
+     82|     expect(toc.map((h) => h.slug)).toEqual(bodyIds(md));
+     83|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/22]⎯
+
+ FAIL  tests/lib/markdown-headings.test.ts > 目录锚点跟正文标题的 id 对得上 > 清单 6：只有图没有字的标题不进目录，后面的标题和两个一样的标题照样对得上
+AssertionError: expected [ '图标', …(6) ] to deeply equal [ '图标', '用法', '用法', '用法', '用法' ]
+
+- Expected
++ Received
+
+  [
+    "图标",
+-   "用法",
++   "<img src=\"/assets/repo/data/brand/faculties/perception.svg\">",
++   "图标",
+    "用法",
++   "用法 用法",
+    "用法",
+    "用法",
+  ]
+
+ ❯ tests/lib/markdown-headings.test.ts:98:36
+     96|     ].join("\n\n");
+     97|     const toc = extractHeadings(md);
+     98|     expect(toc.map((h) => h.text)).toEqual(["图标", "用法", "用法", "用法", "用…
+       |                                    ^
+     99|     expect(toc.map((h) => h.slug)).toEqual(bodyIds(md));
+    100|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/22]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  22 failed | 66 passed (88)
+   Start at  06:48:38
+   Duration  16.13s (transform 708ms, setup 0ms, import 36.57s, tests 1.39s, environment 8.56s)
+
+vitest exit 1

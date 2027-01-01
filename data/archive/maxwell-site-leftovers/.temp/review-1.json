@@ -1,0 +1,56 @@
+{
+ "goal_met": true,
+ "score": 94,
+ "findings": [
+  {
+   "level": "可不改",
+   "where": "apps/wiki/exporter/wiki_docs_ingest.py:53",
+   "what": "列表或引用里的代码块忘写结尾时，正则一直认到文末，这篇后面的站内链接都不改写，读者点开是 404；旧代码会改。按 Markdown 的规矩，这种代码块到列表项或引用结束就停了。I-313 记了这个局限，现有 127 篇文档没有一篇碰上",
+   "proof": "跑出来的",
+   "evidence": "内存里跑新旧两版 rewrite_doc_links，输入 '- ```\\n  a\\n\\n- 见[框架](./framework.md)\\n'，再用 remark 读链接：旧代码得 /maxwell/concepts/framework，新代码得 ./framework.md（没改）；引用里那种结果一样",
+   "same": "apps/wiki/exporter/export_wiki_files.py:268、apps/wiki/exporter/export_wiki_files.py:283（同一份正则查缺图，后面的缺图会漏查，原来就这样）"
+  },
+  {
+   "level": "可不改",
+   "where": ".github/workflows/checks.yml:53",
+   "what": "清单 7 的测试新读了 docs/concepts，CI 的过滤条件没跟着加。只改 docs/concepts 的 PR 不跑网站测试：有人在标题里写了公式或脚注，PR 全绿，合进 main 才红",
+   "proof": "读出来的",
+   "evidence": "pick wiki      '^(apps/wiki/|docs/reference/wiki/|\\.github/)'；apps/wiki/tests/lib/markdown-headings.test.ts:102 写着 const conceptsDir = path.resolve(\"../../docs/concepts\")",
+   "same": ".github/workflows/checks.yml:51（skills 那格也有测试读 corpus/ 和 README.md，注释写明是有意不跑）"
+  },
+  {
+   "level": "原来就有",
+   "where": "apps/wiki/src/styles/index.css:7",
+   "what": "手机 390 宽，还有 11 页能左右晃，最宽到 752px：长公式没有自己的横向滚动，把整页撑宽。顶栏这次修好了，任务书要量的三种页面都不晃，但主人打开这 11 页还会觉得没修好",
+   "proof": "跑出来的",
+   "evidence": "隔离 Playwright 打开线上旧站，注入这次 header.css 的新规则，390 宽量 140 页，11 页 scrollWidth 超出，撑到最宽的都是公式元素：/wiki/harness-engineering/paper/ai-agent-v1-1-pdf/ 752，/maxwell/research/agent-harness/179-harness-to-harness2/ 706，/maxwell/research/agent-infra/240-skill-adapter/ 654",
+   "same": "/maxwell/research/ 下的 cognitive-context/010-context-engineering、retrieval-storage/030-vector-search-algorithm、retrieval-storage/031-vector-databases-selection；/wiki/harness-engineering/paper/ 下的 attention-is-all-you-need-pdf、context-engineering-2-0-the-context-of-context-engineering-pdf、2606-09498v1-pdf、skillopt-lite-better-and-faster-agent-self-evolution-via-one-line-of-vibe-pdf、self-improving-agents-in-the-era-of-experience-a-survey-of-self-to-meta-evolution-pdf"
+  },
+  {
+   "level": "原来就有",
+   "where": "docs/concepts/framework.md:42",
+   "what": "在 GitHub 上看「整体架构」的角色表，五个系部的名字都折成两行，跟 README 这次修的是同一个毛病",
+   "proof": "跑出来的",
+   "evidence": "隔离 Playwright 1280 宽打开 GitHub 的 main 分支，数每格文字的行数：慧眼 · 感知:2行、本心 · 内化:2行、元神 · 坐照:2行、妙手 · 知行:2行、喉舌 · 影响:2行；docs/concepts/user-guide/overview.md 那张是 1 行",
+   "same": "docs/concepts/user-guide/skills-basics.md:15"
+  },
+  {
+   "level": "原来就有",
+   "where": "apps/wiki/src/lib/markdown-headings.ts:37",
+   "what": "两篇论文里标题带公式的 4 条目录，点了还是不动。I-305 写明了没改",
+   "proof": "跑出来的",
+   "evidence": "内存里把 docs/、corpus/ 和 README 共 156 篇用页面那个渲染器渲染一遍，4478 条目录里 4 条对不上：corpus/skillopt-lite/doc.md 1 条，corpus/understanding-ai-agent-li-bojie/doc.md 3 条，标题里都有 $…$",
+   "same": "无"
+  },
+  {
+   "level": "原来就有",
+   "where": "apps/wiki/src/styles/components/graph.css:106",
+   "what": "手机 390 宽看图谱，右上角那排切换按钮盖住左上角的版本和实体数，读者只看得到「v81 · 268」这一截",
+   "proof": "读出来的",
+   "evidence": ".wiki-graph-toolbar 是 top: 8px; right: 8px; z-index: 3，.wiki-graph-canvas-overlay 是 left: 8px; top: 8px; z-index: 2；.temp/shots/before-390-graph.png 和 after-390-graph.png 里都盖着",
+   "same": "无"
+  }
+ ],
+ "evidence": "clean.log：导出 39 passed，页面 Test Files 3 passed (3)、Tests 88 passed (88)。red.log：旧代码导出 12 failed, 27 passed，&& 停在这里，页面那三份没跑到；页面红的 22 条看的是 .temp/evidence/red-vitest.txt。旧测试没被改松：宽 32 当小图那条跟新要求相反，换成了清单 1。我另外跑的：docs/ 127 篇拿 remark 当标准，19464 处代码 0 处变，4796 个链接和图 0 个漏改；顶栏新规则注入线上页面，4 页、320 到 768 八种宽度都不超出，按钮都点得到；给线上的首页、文章、图谱补上 id 和 tabindex，按 Tab 再回车，焦点落在 MAIN#wiki-main，顶边 60px；156 篇渲染出来的语言标签没有一个带 hljs。没自己跑、只看了作者证据的：构建后的新站、新 404 页、关搜索不跳。没人测的：Safari 和真手机。缩进四格的代码块仍会被改写，清单没列，现有文档没碰上",
+ "lesson": "修「页面能左右晃」，把全站每一页都量一遍，只量三页看不出还有公式在撑"
+}

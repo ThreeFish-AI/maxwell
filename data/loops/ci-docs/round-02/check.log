@@ -1,0 +1,5 @@
+1 工作流读得懂：过
+2 场景演算：过；场景 17 个，拼的 6 个
+3 读 README 的用例还有人跑：过
+4 公开扫描照跑：过
+5 只动该动的：过；checks.yml 改了 5 行：-          # #12 合进来以后有一条脚本测试读真仓库的 corpus/ 和 data/checks/；只改语料的 PR 不跑它｜-          pick skills    '^(skills/|README\.md$|\.gitignore$|\.github｜+          # #12 合进来以后有一条脚本测试读真仓库的 corpus/ 和 data/checks/，另有一条（skills/｜+          # 只改语料或 README 的 PR 不跑它，推进 main 时兜底：脚本那格要排 macOS 机器，只改文档的 P｜+          pick skills    '^(skills/|\.gitignore$|\.github/)'
