@@ -1,19 +1,22 @@
 """第一集：中英两份稿子、配音、字幕和时间轴对不对得上。「清单 8」。
 
-中文是主人本人的克隆声音，一句话配一次；英文还是 edge 预置音色。
+中英都是主人本人的克隆声音，一句话配一次。
 配音不进仓库，没有配音的机器上跳过后三条；成片的帧数由 frames.py 拿同一条时间轴去比。
 """
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import math
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 import unittest
 from pathlib import Path
@@ -25,7 +28,7 @@ AUDIO = EP / "video/public/audio"
 SCRIPTS = next((p / "skills/arsenal/vibe-video/scripts" for p in HOME.parents if (p / "skills/arsenal/vibe-video/scripts/timeline.py").is_file()), None)
 #: 语言 → 稿子、build 出来的那份、配音目录
 LANGS = {"zh": ("narration.md", "narration.json", AUDIO), "en": ("narration.en.md", "narration.en.json", AUDIO / "en")}
-#: 两半落点表在 v3（中英都是 edge）时的指纹。中文换了声音就得重量；英文没重配，一个字都不许变。
+#: 两半落点表在 v3（中英都是 edge）时的指纹。换了声音就得重量，量过就跟它不一样。
 V3 = {"zh": "bc8b94a26310", "en": "4f5a5dd6139c"}
 #: 用这一集的断句把每一句拆成几屏。一屏放得下 36 个汉字宽，英文字母算半个。
 SPLIT = """
@@ -59,6 +62,15 @@ def beats(lang: str) -> str:
     return part[: part.index("\n  }")]
 
 
+def load(path: Path):
+    """把 voice-onsets.py 当模块读进来，不在它旁边留下 .pyc。"""
+    spec = importlib.util.spec_from_file_location("onsets", path)
+    onsets = importlib.util.module_from_spec(spec)
+    with mock.patch.object(sys, "dont_write_bytecode", True):
+        spec.loader.exec_module(onsets)
+    return onsets
+
+
 class InStep(unittest.TestCase):
     maxDiff = None
 
@@ -88,17 +100,39 @@ class InStep(unittest.TestCase):
             self.assertEqual(re.findall(r"'(p\d-\d\d)':", beats(lang)), [i for i, _ in script(lang)], lang)
 
     def test_voices(self) -> None:
-        """清单 8：中文用主人本人的声音，一句话配一次；英文写明还是 edge，不跟着中文继承。"""
+        """清单 8：中英都用主人本人的声音，样本和风格一样，一句话配一次。"""
         tts = tomllib.loads((EP / "pipeline.toml").read_text(encoding="utf-8"))["tts"]
-        zh = {k: tts.get(k) for k in ("engine", "ref_sha1", "style", "unit")}
-        self.assertEqual(zh, {"engine": "indextts", "ref_sha1": "54b699cce97f", "style": "story", "unit": "sentence"}, "没过：中文版还没换成按句配的本人声音")
-        self.assertEqual(tts.get("en", {}).get("engine"), "edge", "英文的克隆声音主人还没点头")
+        for lang in LANGS:
+            now = {k: {**tts, **tts.get(lang, {})}.get(k) for k in ("engine", "ref_sha1", "style", "unit")}
+            self.assertEqual(now, {"engine": "indextts", "ref_sha1": "54b699cce97f", "style": "story", "unit": "sentence"}, f"没过：{lang} 还没换成按句配的本人声音")
 
-    def test_only_chinese_beats_moved(self) -> None:
-        """清单 8：中文那半落点是照新配音重新量的，英文那半跟换声音之前逐字一样。"""
-        now = {x: hashlib.sha1(beats(x).encode()).hexdigest()[:12] for x in LANGS}
-        self.assertNotEqual(now["zh"], V3["zh"], "没过：中文换了声音，落点表还是旧的，重跑 voice-onsets.py")
-        self.assertEqual(now["en"], V3["en"], "英文没重新配音，落点不该变")
+    def test_beats_are_measured_again(self) -> None:
+        """清单 8：换了声音，两半落点都是照新配音重新量的。"""
+        for lang in LANGS:
+            now = hashlib.sha1(beats(lang).encode()).hexdigest()[:12]
+            self.assertNotEqual(now, V3[lang], f"没过：{lang} 换了声音，落点表还是旧的，跑一次 pipeline.py tts --lang {lang}")
+
+    def test_measuring_one_language_keeps_the_other(self) -> None:
+        """清单 8：重配一种语言只重量它那一半，另一半逐字留着，没有那种语言的配音也照样量。"""
+        for src in (EP / "script/voice-onsets.py", HOME / "skeleton/script/voice-onsets.py"):
+            with tempfile.TemporaryDirectory() as tmp:
+                ep = Path(tmp)
+                table, home = ep / "video/src/design/voice.ts", ep / "video/public/audio/en"
+                for d in (ep / "script", table.parent, home):
+                    d.mkdir(parents=True)
+                shutil.copy(src, ep / "script")
+                shutil.copy(EP / "video/src/design/voice.ts", table)
+                (home / "manifest.json").write_text('[{"id": "p0-01"}]', encoding="utf-8")
+                onsets, was = load(ep / "script/voice-onsets.py"), beats("zh")
+                row = {"id": "p0-01", "dur": 3.0, "lead": 0.5, "tail": 0.25}
+                with mock.patch.object(onsets, "measure", return_value=row), mock.patch.object(sys, "argv", ["voice-onsets.py", "en"]), contextlib.redirect_stdout(io.StringIO()):
+                    try:
+                        onsets.main()
+                    except (OSError, SystemExit) as e:
+                        self.fail(f"没过：只有英文配音时量不了，{e}")
+                now = table.read_text(encoding="utf-8")
+                self.assertIn(was + "\n  },", now, "没过：重量英文，把中文那一半也动了")
+                self.assertIn("\n  en: {\n    'p0-01': [0.500, 2.250],\n  },\n", now)
 
     def test_beats_match_the_voice(self) -> None:
         """清单 8：落点表量的就是这台机器上的这版配音：开口加发声不超过片长，剩下的只有一小段收尾。"""
@@ -110,10 +144,7 @@ class InStep(unittest.TestCase):
     def test_tail_of_a_padded_mp3(self) -> None:
         """清单 8：克隆声音的 mp3 文件头比真放出来的多写几十毫秒，句末那段静音照样要认出来，不然句末的词全落晚。"""
         for path in (EP / "script/voice-onsets.py", HOME / "skeleton/script/voice-onsets.py"):
-            spec = importlib.util.spec_from_file_location("onsets", path)
-            onsets = importlib.util.module_from_spec(spec)
-            with mock.patch.object(sys, "dont_write_bytecode", True):  # 别在共用那份里留下 .pyc
-                spec.loader.exec_module(onsets)
+            onsets = load(path)
             with mock.patch.object(onsets, "ffmpeg", return_value=["ffmpeg"]), mock.patch.object(onsets.subprocess, "run", return_value=mock.Mock(stderr=PADDED)):
                 got = onsets.measure(Path("p0-01.mp3"))
             self.assertAlmostEqual(got["dur"] - got["tail"], 7.738, 2, f"没过：{path.parts[-4]} 的 voice-onsets.py 没认出句末的静音")
