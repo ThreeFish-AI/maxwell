@@ -2,7 +2,7 @@
 
 > 草渲的意义：半分辨率快速出片，把「时长/分镜/画面」问题在终渲前暴露。渲染缺陷的**七条红线**沉淀在 [08-remotion-implementation.md](./08-remotion-implementation.md)（SSOT，此处不复制）；本文件覆盖抽帧与自动体检的操作契约。
 
-**目录**：命令闭环 · Transition/Loop 抽帧契约 · 双语集 · 自动体检判据与处置 · 人工目检清单 · ★ 分幕音画复检（TTS 长跑期间做） · 修复回路
+**目录**：命令闭环（含快片） · Transition/Loop 抽帧契约 · 双语集 · 自动体检判据与处置 · 人工目检清单 · ★ 分幕音画复检（TTS 长跑期间做） · 修复回路
 
 使用 SVG Visual Renderer 的镜头，除 beat 头部和句中抽帧外，必须执行 `--transition` 抽样，覆盖路径描画起点、Morph 中间态、终点和文字交接；不得以首尾两张静帧替代中间态验收。`Visual Lock` 中的身份锚点、禁止项和连续性要求仍由人工对照。
 
@@ -60,6 +60,20 @@ uv run --no-project --with pillow --with numpy $T/scripts/qa_frames.py \
 #    改动触及跨幕常驻元素（顶栏徽标/角标/水印）时，抽帧必须额外覆盖一个「非改动幕」作对照
 #    （该轮改的是 P0/P6 的层板，坏的却是 P1–P6 的常驻条——只看改动幕会全过）
 ```
+
+### 快片：出草渲之前先看一版
+
+一帧要叠一百多盏灯的系列，草渲一版要半个多小时。先出一版快片，内容、节奏、字幕、声音有问题，在这一版上就改掉：
+
+```bash
+# 出在 out/quick.mp4，英文是 out/quick.en.mp4
+uv run --no-project $T/scripts/pipeline.py --project $P render --quick
+```
+
+- **跟草渲一样的**：每样东西在哪、什么时候动、镜头怎么走、字幕、上屏的字、声音。一帧都不少。
+- **不一样的**：960×540，8 盏灯（草渲 128 盏）。墙上、桌上的影子一层一层的，边上有颗粒；字能读清，边缘发软。影子、材质、细小的字不在这一版上判。
+- **认得出来**：文件名是 `quick`，画面右上角一直写着「快片」。它不记草渲的账，`approve draft` 只认草渲。
+- **哪些集能用**：画面代码里有 `video/src/look/quick.json` 的，眼下只有 [claude-code-viral](https://github.com/ThreeFish-AI/maxwell/blob/main/data/videos/source/series-assets/claude-code-viral/README.md)。灯数、尺寸、角上那句话都写在那里，改它不影响草渲存好的段。别的集会说一声没有这一档，退出码 2。
 
 ## Transition/Loop 抽帧契约
 

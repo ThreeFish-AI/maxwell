@@ -41,7 +41,7 @@
 | ⑥ 分镜表生成 | storyboard.md（`check` 执法 beat 覆盖与分镜↔代码互比） |
 | ⑦ TTS 配音 | 逐句 mp3 + 时长 manifest（`tts`，幂等续跑），`captions` 导出 srt/vtt |
 | ⑧ 场景实现 | 全代码动画：Remotion 集写 React 场景组件（tsc + 运动层单测），HyperFrames 集写 HTML 子合成加 GSAP（hyperframes lint）；引擎按 [路由协议](references/ENGINE-ROUTING.md) 判定，系列内固定 |
-| ⑨ 草渲 + 抽帧 QA | draft.mp4（Remotion 半分辨率，HyperFrames 全分辨率）+ 抽帧自动体检（`render` / `qa`） |
+| ⑨ 草渲 + 抽帧 QA | draft.mp4（Remotion 半分辨率，HyperFrames 全分辨率）+ 抽帧自动体检（`render` / `qa`）；灯光重、渲得慢的系列先用 `render --quick` 出一版快片看内容 |
 | ⑩ 终渲与交付 | 1080p30 final.mp4（`render --final`）+ `deliver` 按系列子目录与集标题 vN 归档到可配根路径 |
 
 全部阶段的唯一声明源是 [`references/stages.toml`](references/stages.toml)；各阶段**通过门**的权威速查见 [SKILL.md 十阶段速查](SKILL.md)（门列与 `stages.toml` 的 `gate` 逐字同源、测试执法），本表不再抄录——无执法的抄本必漂移（② 门曾缺「钩子候选矩阵」而无人察觉）。每阶段的代理规格见 [`references/`](references/)。
