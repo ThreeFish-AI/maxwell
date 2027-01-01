@@ -83,8 +83,8 @@ I-034 起**草声档就是最快的迭代载体**：改稿频繁期停在 edge�
 主人 2027-01-01 听过三版，中英都选了它：qwen-audio-4-tts，学声音的方式用 `prosody`，带注音，带一句 instruction。一行发一次请求，实测中位 1.67 秒，不用起本机服务。
 
 1. `pipeline.toml` 的 `[tts]` 写 `engine = "qwenaudio"`，`ref`、`ref_sha1`、`style` 照旧；`unit`、`duration_factor` 留着也不读。
-2. `pipeline.py --project $P tts --plan`：要发哪几行、多少计费字符、约多少钱。不要 key，不连网。
-3. `zsh -ic "uv run --no-project $T/scripts/pipeline.py --project $P tts --final-voice"`：中英一起配完。key 只从环境变量 `DASHSCOPE_API_KEY` 取，设在 `~/.zshrc` 里的要这样起才读得到。从本机引擎换过来的那一次，加 `--allow-voice-switch`（`--plan` 也要加）。它花钱，稿子也会发给阿里，所以人为触发原则照样管。
+2. `uv run --no-project $T/scripts/pipeline.py --project $P tts --lang all --plan`：要发哪几行、多少计费字符、约多少钱。不要 key，不连网。
+3. `zsh -ic "uv run --no-project $T/scripts/pipeline.py --project $P tts --lang all --final-voice"`：中英一起配完，不写 `--lang` 只配中文。key 只从环境变量 `DASHSCOPE_API_KEY` 取，设在 `~/.zshrc` 里的要这样起才读得到。从本机引擎换过来的那一次，加 `--allow-voice-switch`（`--plan` 也要加）。它花钱，稿子也会发给阿里，所以人为触发原则照样管。
 
 要知道的几件事：
 
