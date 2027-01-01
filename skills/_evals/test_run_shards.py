@@ -84,7 +84,9 @@ class Shards(unittest.TestCase):
                 self.assertEqual(code, 1, out); self.assertEqual(ran, [], out); self.assertIn("test_e.py  test_loose", out)
 
     def test_清单2_PR上脚本那一格分三份同时跑(self):
-        yml = (SKILLS.parent / ".github/workflows/checks.yml").read_text()
+        where = SKILLS.parent / ".github/workflows/checks.yml"
+        if not where.exists(): self.skipTest("这里没有 .github：家目录只同步 PUBLIC 里的目录，workflow 只在仓库和 CI 上有，这条到那里再跑")
+        yml = where.read_text()
         job = yml[yml.index("\n  skills:\n"):yml.index("\n  look:\n")]
         self.assertIn("shard: [1, 2, 3]", job)
         self.assertIn("fail-fast: false", job)  # 一份红了，别的份照样跑完，日志才留得下来
