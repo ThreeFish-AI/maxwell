@@ -13,6 +13,7 @@ ffmpeg 取 PATH 上的，没有就用 video/node_modules 里 Remotion 自带的�
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -69,17 +70,22 @@ def median(xs: list[float]) -> float:
     return sorted(xs)[len(xs) // 2]
 
 
-def halves() -> dict[str, str]:
-    """→ {语言: 表里现在那一半，原样的字}。"""
-    old = OUT.read_text(encoding="utf-8") if OUT.is_file() else ""
-    return dict(re.findall(r"(?ms)^  (\w+): \{\n(.*?)^  \},$", old))
+def halves(langs: list[str]) -> dict[str, str]:
+    """→ {语言: 表里现在那一半，原样的字}。这次不量的那种读不出来就停，不拿空的盖掉它。"""
+    if not OUT.is_file():
+        return {}
+    old = re.findall(r"(?ms)\b(\w+): \{(?:\n(.*?)^  )?\}", OUT.read_text(encoding="utf-8"))
+    if lost := set(AUDIO_DIRS) - set(langs) - {x for x, _ in old}:
+        raise SystemExit(f"{OUT.relative_to(ROOT)} 是残的，读不出 {'、'.join(lost)} 那一半，没往里写。"
+                         "用 git 找回来再量，或者不写语言，有配音的都重量一遍")
+    return dict(old)
 
 
 def main() -> None:
     langs = sys.argv[1:] or [x for x, rel in AUDIO_DIRS.items() if (VIDEO / rel / "manifest.json").is_file()]
     if not langs or not set(langs) <= set(AUDIO_DIRS):
         raise SystemExit(f"要量哪种语言：{'、'.join(AUDIO_DIRS)}。还没配音的先配：pipeline.py tts --lang <语言>")
-    half = halves()
+    half = halves(langs)
     for lang in langs:
         home = VIDEO / AUDIO_DIRS[lang]
         items = json.loads((home / "manifest.json").read_text(encoding="utf-8"))
@@ -99,7 +105,9 @@ def main() -> None:
         "export const VOICE: Record<'zh' | 'en', Record<string, [number, number]>> = {",
     ]
     body = "".join(f"  {lang}: {{\n{half.get(lang, '')}  }},\n" for lang in AUDIO_DIRS)
-    OUT.write_text("\n".join(head) + f"\n{body}}};\n", encoding="utf-8")
+    part = OUT.with_name(f".{OUT.name}.part")  # 先写在旁边再换名，写到一半断了，原来那份还在
+    part.write_text("\n".join(head) + f"\n{body}}};\n", encoding="utf-8")
+    os.replace(part, OUT)
     print(f"已写入 {OUT.relative_to(ROOT)}")
 
 
