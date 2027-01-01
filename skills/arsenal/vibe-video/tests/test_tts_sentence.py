@@ -560,3 +560,53 @@ def test_cues_refuse_typos(tmp_path, text):
     """人手会写错的几种：停顿写成负的、几十秒、真假值，take 全是 0、空的、负的、带引号的。"""
     _, errors = cues(tmp_path, text)
     assert len(errors) == 1 and "p0-01" in errors[0]
+
+
+def test_english_has_its_own_cues(tmp_path, monkeypatch):
+    """清单 6：英文也能一行一条给情绪和停顿，写在 narration.en.cues.toml；没有这个文件就跟原来一样，中文那份管不到英文。"""
+    import build_narration
+    import pipeline
+
+    root, script = tmp_path / "ep", tmp_path / "ep" / "script"
+    script.mkdir(parents=True)
+    for name, text in {
+        "narration.md": "## P0 开场\n- [p0-01] 手上留两样。一样是点头。\n",
+        "narration.en.md": "## P0 Opening\n- [p0-01] Two things stay. One is approval.\n",
+        "narration.cues.toml": '[block.p0-01]\nemo = "calm:1"\n',
+    }.items():
+        (script / name).write_text(text, encoding="utf-8")
+
+    def built() -> dict:
+        argv = ["build_narration.py", "--project", str(root), "--lang", "en"]
+        monkeypatch.setattr(sys, "argv", argv)
+        build_narration.main()
+        return json.loads((script / "narration.en.json").read_text("utf-8"))[0]
+
+    assert set(built()) == {"id", "scene", "text", "beatStart"}
+    mine = script / "narration.en.cues.toml"
+    mine.write_text(
+        '[block.p0-01]\nemo = "happy:1"\npause = 0.4\n[take]\np0-01 = [0, 1]\n',
+        encoding="utf-8",
+    )
+    row = built()
+    if "cue" not in row:
+        pytest.fail("没过：英文还不认自己的台本")
+    assert row["cue"] == {"emo": "happy:1", "pause": 0.4} and row["take"] == [0, 1]
+    assert mine in pipeline.narration_inputs(root, "en"), (
+        "改了英文台本没 build，看不出来"
+    )
+
+
+def test_english_cues_need_the_switch(ep, capsys):
+    """英文不按块配，台本只有按句配才用得上：没开开关就直说，不悄悄忽略。"""
+    ep.write({"text": "Two things stay.", "cue": {"emo": "calm:1"}})
+    for name in ("narration", "approvals"):
+        path = ep.root / "script" / f"{name}.json"
+        path.with_suffix(".en.json").write_text(path.read_text("utf-8"), "utf-8")
+    approve_as_is(ep.root, "en")
+    try:
+        ep.run("--narration-lang", "en", unit=None)
+    except SystemExit:
+        assert "只有按句配才认（p0-01）" in capsys.readouterr().err
+    else:
+        pytest.fail("没过：英文台本写了不生效，也不说")
