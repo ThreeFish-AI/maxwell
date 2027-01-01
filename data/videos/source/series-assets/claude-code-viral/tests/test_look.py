@@ -145,6 +145,38 @@ class Sync(Space):
         self.red("✗ s02-tool-use", "video/src/look/kit.ts  共用件在集里被改过")
         self.red("s02-tool-use 里有人改过共用件：video/src/look/kit.ts", argv=("sync",))
 
+    def test_sync_never_buries_someone_elses_file(self) -> None:
+        """集里自己写的 Main.tsx，套没套过画风都一样：先点名，一个字节不盖，锁单也不写；加了 --force 才盖。"""
+        mine = "export const Main = () => null; // 我自己写的\n"
+        main, lock = self.new / "video/src/Main.tsx", self.new / self.look.LOCK
+        kit = self.new / "video/src/look/kit.ts"
+        for state in ("套过", "还没锁单"):
+            with self.subTest(state):
+                main.write_text(mine, encoding="utf-8")
+                if state == "还没锁单":
+                    lock.unlink()
+                    kit.write_text("export {};\n", encoding="utf-8")
+                before = {p: p.read_bytes() for p in self.new.rglob("*") if p.is_file()}
+                out = self.red("video/src/Main.tsx", "--force", argv=("sync", "s02-tool-use"))
+                self.assertIn("改过共用件" if state == "套过" else "自己写的，跟共用件重名：video/src/Main.tsx、video/src/look/kit.ts", out)
+                self.assertEqual(before, {p: p.read_bytes() for p in self.new.rglob("*") if p.is_file()})
+                self.assertIn("盖掉了集里原来的 video/src/Main.tsx", self.ok("sync", "s02-tool-use", "--force"))
+                self.assertEqual(main.read_bytes(), (self.home / "skeleton/video/src/Main.tsx").read_bytes())
+                self.ok("check")
+
+    def test_one_stuck_episode_does_not_hold_up_the_rest(self) -> None:
+        """一集盖不了，排在后面的照样换新，退出码还是 1；--force 也不动锁住的。"""
+        self.ok("unpin", "s03-permission")
+        (self.new / "video/src/Main.tsx").write_text("// 改过\n", encoding="utf-8")
+        self.edit(self.home / "skeleton/video/src/look/look.json", '"subtitle": 48', '"subtitle": 50')
+        self.red("s02-tool-use 里有人改过共用件", "s03-permission 换了 1 个文件", argv=("sync",))
+        self.ok("sync", "--force")
+        self.ok("pin", "s03-permission", "v2")
+        main = self.old / "video/src/Main.tsx"
+        main.write_text("// 改过\n", encoding="utf-8")
+        self.assertIn("s03-permission 锁在 v2，没动", self.ok("sync", "s03-permission", "--force"))
+        self.assertEqual(main.read_text(encoding="utf-8"), "// 改过\n")
+
     def test_pinned_episode_touched(self) -> None:
         """清单 3：锁过的集被动了。"""
         with (self.old / "video/src/Main.tsx").open("a", encoding="utf-8") as f:
@@ -163,6 +195,36 @@ class Sync(Space):
         out = self.red("✗ s03-permission", "video/src/scenes/bench.ts  锁住以后不见了", "video/src/scenes/more.ts  锁住以后多出来的", *(f"{rel}  锁住以后改过" for rel in mine))
         self.assertIn("✓ s02-tool-use", out)
         self.ok("unpin", "s03-permission")
+        self.ok("check")
+
+    def test_pinned_episode_generic_files(self) -> None:
+        """锁的时候通用骨架那几个文件也记，改了、少了、多了都点名；没锁的集不管；解开就不记了。"""
+        bones = ("video/src/Root.tsx", "video/src/timing.ts", "video/src/motion/window.ts", "video/tsconfig.json", "scripts/tts.py")
+        for ep in (self.new, self.old):
+            for rel in bones:
+                (ep / rel).parent.mkdir(parents=True, exist_ok=True)
+                (ep / rel).write_text("//\n", encoding="utf-8")
+        self.ok("unpin", "s03-permission")
+        self.ok("pin", "s03-permission", "v2")
+        self.assertEqual(set(bones), set(json.loads((self.old / self.look.LOCK).read_text(encoding="utf-8"))["generic"]))
+        self.ok("check")
+        for ep in (self.new, self.old):
+            (ep / "video/src/timing.ts").unlink()
+            (ep / "video/src/types.ts").write_text("//\n", encoding="utf-8")
+            for rel in ("video/src/Root.tsx", "video/tsconfig.json", "scripts/tts.py"):
+                (ep / rel).write_text("// 动了\n", encoding="utf-8")
+        out = self.red("✗ s03-permission", *(f"{x}  锁住以后改过" for x in ("video/src/Root.tsx", "video/tsconfig.json", "scripts/tts.py")), "video/src/timing.ts  锁住以后不见了", "video/src/types.ts  锁住以后多出来的")
+        self.assertIn("✓ s02-tool-use", out)
+        self.ok("unpin", "s03-permission")
+        self.assertNotIn("generic", json.loads((self.old / self.look.LOCK).read_text(encoding="utf-8")))
+        self.ok("check")
+
+    def test_old_lock_without_generic_files_stays_green(self) -> None:
+        """第一集 v3 那张锁单里没有这一项，没记过的不比，也不冒红。"""
+        path = self.old / self.look.LOCK
+        lock = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps({k: v for k, v in lock.items() if k != "generic"}), encoding="utf-8")
+        (self.old / "video/src/Root.tsx").write_text("//\n", encoding="utf-8")
         self.ok("check")
 
     def test_pin_without_own_files(self) -> None:
@@ -240,6 +302,9 @@ BAD = [
     ("q.fillStyle = hot ? 'white' : INK;", "fillStyle = hot ? '"),
     ("const s = {color: hot ? 'tomato' : 'ink'};", "tomato"),
     ("const s = {background: hot ? 'red' : 'blue'};", "blue"),
+    ("<path fill={on ? '#245' : 'none'} />;", "#245"),
+    ("<path stroke={on ? 'none' : 'Gold'} />;", "Gold"),
+    ("<path fill={pick(on, '#245')} />;", "#245"),
     ("export const HOT = 'orange';", "orange"),
     ("const INKS = {hot: 'Crimson'};", "Crimson"),
     ("const EDGE = '1px solid red';", "1px solid red"),
@@ -253,6 +318,50 @@ BAD = [
     ("(o.material as THREE.MeshStandardMaterial).metalness = 1;", ".metalness ="),
     ("const m = o.material; m.roughness *= 0.5;", ".roughness *="),
     ("Object.assign(o.material, {roughness: 0.1});", "roughness:"),
+    # 不换颜色对象，在它上面改
+    ("o.material.color.multiplyScalar(0.3);", ".color.multiplyScalar("),
+    ("(o.material as THREE.MeshStandardMaterial).color.multiplyScalar(dim);", ".color.multiplyScalar("),
+    ("o.material.color.offsetHSL(0.5, 0, 0);", ".offsetHSL("),
+    ("c.offsetHSL(a, b, d);", ".offsetHSL("),
+    ("m.emissive.addScalar(0.2);", ".emissive.addScalar("),
+    ("m.sheenColor.set(x);", ".sheenColor.set("),
+    ("const c = m.color; c.multiplyScalar(0.5);", "c.multiplyScalar("),
+    ("const {color} = m; color.multiplyScalar(0.5);", "color.multiplyScalar("),
+    ("m.color = m.color.clone().multiplyScalar(0.5);", ".color.clone().multiplyScalar("),
+    # 取属性换个写法
+    ("o['color'].set(tint);", "['color'].set("),
+    ('o.material["color"].copy(tint);', '["color"].copy('),
+    ("o.material['color']['r'] = 1;", "['color']['r'] ="),
+    ("o?.color?.set(x);", ".color?.set("),
+    ("o.material['roughness'] = 0.1;", "['roughness'] ="),
+    ("q['fillStyle'] = 'white';", "['fillStyle'] = '"),
+    ("const s = {'background': 'white'};", "'background': 'white'"),
+    # 颜色函数里全是变量
+    ("const pen = `rgb(${r}, ${g}, ${b})`;", "rgb(${r}, ${g}, ${b})"),
+    ("const wash = `rgba(${r}, ${g}, ${b}, ${k})`;", "rgba(${r}"),
+    ("const s = 'rgb(' + [r, g, b].join() + ')';", "rgb("),
+    ("const s = `hsl(${h} ${k} ${l})`;", "hsl(${h}"),
+    ("const s = `color-mix(in srgb, ${a}, ${b})`;", "color-mix(in"),
+    # 渐变里还写着别的词
+    ("const s = {backgroundImage: 'radial-gradient(closest-side, red, transparent)'};", "radial-gradient(closest-side"),
+    ("const s = {backgroundImage: 'conic-gradient(in oklch longer hue, red, blue)'};", "conic-gradient(in oklch"),
+    ("const s = 'repeating-linear-gradient(45deg in oklch, red, blue 10px)';", "repeating-linear-gradient(45deg"),
+    ("const s = 'conic-gradient(from 45deg, white, black)';", "conic-gradient(from"),
+    ("g.addColorStop(0, 'white');", ".addColorStop(0, '"),
+    # 整数当颜色
+    ("const skin = {color: 16711680};", "color: 16711680"),
+    ("const wall = {at: 1, 'color': 65280};", "'color': 65280"),
+    ("m.color = on ? 16711680 : 255;", "color = on ? 16711680"),
+    ("const skin = {emissive: 0xff};", "emissive: 0xff"),
+    ("const c = 0XFF_88_00;", "0XFF_88_00"),
+    # 三四位全是数字的井号，挂在颜色的名字底下，或者旁边有线宽，就是颜色；#333 这样重复的也是
+    ("const s = {color: '#133'};", "color: '#133'"),
+    ("const s = {color: on ? 'ink' : '#133'};", "#133"),
+    ("const BG = '#369';", "#369"),
+    ("const EDGE = '1px solid #133';", "1px solid #133"),
+    ("const c = '#333';", "#333"),
+    ("const s = {color: 'Gold'};", "color: 'Gold'"),
+    ("const lineColor = on ? 'Gold' : x;", "Gold"),
 ]
 #: 看着像、其实没问题的写法，不能误报。
 FINE = """
@@ -273,6 +382,31 @@ const says = c.t({zh: '橙子', en: 'orange'});
 const line = ['Claude is orange', '把 red 改成 blue', './red', 'to the right'];
 const ink = {color: hot ? 'white' : 'ink', font: big ? 'text' : 'code'};
 q.fillStyle = look.color[hot ? 'ink' : 'mute'];
+const lesson = '#133'; // 课号、PR 号
+text(q, c.t({zh: '第 #133 课', en: 'Lesson #133'}), 1, 2, 1.2);
+const row = {color: 'ink', no: '#254', list: ['#546', 'Issue #1234']};
+export const LIST = ['red.txt', 'gold.png', 'red/blue.txt'];
+text(q, 'Gold', 1, 2, 1.2);
+text(q, 'orange', 1, 2, 1.2);
+const tiers = [{name: 'Gold'}, {name: 'Silver'}];
+type Light = 'red' | 'green';
+type Shown = {
+  color:
+    | 'red'
+    | 'green';
+};
+const lamp = (light: 'red' | 'green') => (light === 'red' ? 1 : 'green' !== light ? 2 : 3);
+switch (light) { case 'red': break; }
+o.material.transparent = true;
+(o.material as THREE.Material)['transparent'] = true;
+const away = new THREE.Vector3(1, 0, 0).multiplyScalar(2).add(b);
+g.scale.multiplyScalar(0.8);
+const at = {color: inks[on ? 1 : 0], ratio: 0.5, total: 16711680};
+const shade = look['color'];
+const was = m.color.getHexString();
+v.addColorStop(0, 'transparent');
+v.addColorStop(1, `${hex('pc')}33`);
+const told = '颜色函数写 rgb()。 color.set 在第 3 节';
 """
 
 
@@ -286,6 +420,14 @@ class Scan(Space):
 
     def test_fine_samples_pass(self) -> None:
         self.assertEqual(look.scan(FINE, INKS, ROLES), [])
+
+    def test_line_numbers_survive_odd_layout(self) -> None:
+        """一串点号拆成几行写、方括号里有空格、前面垫一大段注释，报的还是原来那一行、原来那句话。"""
+        src = f"/* {'字 ' * 4000}\n */\no.material\n  .color\n  .multiplyScalar(0.3);\nq\n  [ 'fillStyle' ] = 'white';\nconst s = {{\n  ['background']: 'gold',\n}};\n"
+        hits = [(line, what) for line, what, _ in look.scan(src, INKS, ROLES)]
+        self.assertEqual(hits, [(4, ".color .multiplyScalar("), (7, "[ 'fillStyle' ] = '"), (9, "['background']: 'gold'")])
+        fold = "const s = {\n  color:\n    on\n      ? '#245'\n      : 'ink',\n};\n"  # 条件式太长，prettier 会折成这样
+        self.assertEqual([(line, "#245" in what) for line, what, _ in look.scan(fold, INKS, ROLES)], [(4, True)])
 
     def test_shared_code_defines_every_rule_target(self) -> None:
         """固定角色的名单是从 cast.ts 现读的，读空了这条规则就白写了。"""

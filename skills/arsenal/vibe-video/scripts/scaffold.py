@@ -29,7 +29,8 @@
 引擎按系列固定，判定见 references/ENGINE-ROUTING.md。
 
 `--series` 建到 episodes/<系列目录名>/ 下。这个系列自带画风（工作区里有
-series-assets/<系列目录名>/skeleton/）就接着跑它的 look.py sync，把共用件盖上、写好锁单。
+series-assets/<系列目录名>/skeleton/）就接着跑它的 look.py sync，把共用件盖上、写好锁单；
+它给了 episode-README.md.tmpl，集的 README 就照那份写。
 不带它，产物跟没有这个参数时逐字节相同；工作区里有自带画风的系列时，末尾多打一行点出名字。
 
 slug 即分集目录名（= series.json 的 slug），机制对 -video 后缀无假设；
@@ -216,12 +217,15 @@ def main() -> int:
         "STYLE": args.style,
     }
 
+    own_readme = series_look.readme(args.series) if dressed else None
     copied, rendered = 0, 0
     for src in sorted(template.rglob("*")):
         if not src.is_file() or src.name in TEMPLATE_ONLY:
             continue
         rel = src.relative_to(template)
         if src.suffix == ".tmpl":
+            if rel.as_posix() == "README.md.tmpl":
+                src = own_readme or src
             target = dest / rel.with_suffix("")  # 去掉 .tmpl
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(
@@ -261,11 +265,12 @@ def _dress(dest: Path) -> int:
     series, home = dest.parent.name, series_look.home(dest.parent.name)
     tool = home / "look.py"
     print(f">> 套上 {series} 的画风：", end="", flush=True)
+    # --force：Main.tsx、package.json 这几份是刚铺的通用骨架，不是谁写的，该盖
     if rc := subprocess.run(
-        [sys.executable, str(tool), "sync", dest.name], check=False
+        [sys.executable, str(tool), "sync", dest.name, "--force"], check=False
     ).returncode:
         print(
-            f"\n❌ 画风没套上（退出码 {rc}）。按上面说的改好，再跑：python3 {tool} sync {dest.name}"
+            f"\n❌ 画风没套上（退出码 {rc}）。按上面说的改好，再跑：python3 {tool} sync {dest.name} --force"
         )
         return rc
     print(

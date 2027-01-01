@@ -216,16 +216,18 @@ Motion Blur 只在场景明确 opt-in 时启用；本规格不新增依赖、不
 | `README.md` | 手册：怎么拍、哪些画法被否过、每一讲拍什么。动手前先读 |
 | `skeleton/` | 共用件，按工程里的相对路径放。能换掉通用骨架的 `Main.tsx`、`package.json`、`remotion.config.ts`，新加的都放 `video/src/look/` |
 | `skeleton/video/src/look/look.json` | 颜色、字号、安全带。画面代码和检查脚本读的是同一份 |
-| `look.py` | `sync <集>` 盖共用件、写锁单；`check <集>` 查有没有走样；发布以后锁住，共用件再改也不动它 |
+| `look.py` | `sync <集>` 盖共用件、写锁单，集里有自己写过、改过的同名文件就点名不盖，加 `--force` 才盖；`check <集>` 查有没有走样；发布以后锁住，共用件再改也不动它 |
 | `frames.py` | 成片出来再看画面，查什么由系列自己定 |
+| `series.toml` | 全系列的开关，可以不放。眼下只有 `captions`：写 `false`，成片旁边就不放 srt、vtt，见 [10「交付归档」](./10-final-render.md#交付归档deliver) |
+| `episode-README.md.tmpl` | 新集的 README 模板，可以不放，不放就用通用骨架那份。认 `{{SLUG}}`、`{{TITLE}}` 两个空 |
 
-**怎么接上**：建集带 `--series <系列>`，脚手架铺完通用骨架就接着跑 `look.py sync`，集里多一张锁单 `look.lock.json`。各脚本只认这张锁单（[series_look.py](../scripts/series_look.py)），没有锁单的集走原来的路，输出逐行不变：
+**怎么接上**：建集带 `--series <系列>`，脚手架铺完通用骨架就接着跑 `look.py sync <集> --force`（刚铺的 `Main.tsx`、`package.json` 不是谁写的，该盖），集里多一张锁单 `look.lock.json`。各脚本只认这张锁单（[series_look.py](../scripts/series_look.py)），没有锁单的集走原来的路，输出逐行不变：
 
 - [verify_skeleton.py](../scripts/verify_skeleton.py) 和渲英文前的预检：锁单里列的文件不跟通用模板比，没列的照比；
 - `pipeline.py check`：最后多一步 `look.py check`；
 - `qa --check`：浅底深字，字幕和画面内容改按「离底色多远」认，「字幕带侵入」不查；`--check-theme` 照 `look.json` 的 `on` 表（哪种字写在哪种底上）逐对算对比度。橙色跑没跑出图标、字够不够大这类，抽帧看不出来，归系列的 `frames.py`。
 
-换一套画风时，`look.py` 至少要认 `sync` 和 `check`，锁单里要有 `files`（键是它盖过去的相对路径），`look.json` 里要有 `ground`、`color`、`on`、`contrast.text` 四项，别的随系列自己定。
+换一套画风时，`look.py` 至少要认 `sync <集> --force` 和 `check <集>`，锁单里要有 `files`（键是它盖过去的相对路径），`look.json` 里要有 `ground`、`color`、`on`、`contrast.text` 四项，别的随系列自己定。
 
 **整片三维的做法**（Remotion 4.0.552、three 0.188，第一集量出来的）：
 
