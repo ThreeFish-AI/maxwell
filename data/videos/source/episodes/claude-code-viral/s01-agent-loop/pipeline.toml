@@ -14,8 +14,8 @@ langs = ["zh", "en"]
 # 中文是本人声音配完整片的实测（2027-01-01）：1108 字，纯语音 203.8 秒、326 字/分，
 # 加上 timing.json 的句间与幕间停顿是 300 字/分，不算片头片尾的静音。
 chars_per_min = 300
-# 英文是 edge 样音实测：en-US-AndrewNeural、+4%、11 句 150 词，纯语音 199.6 词/分，含停顿 179.7 词/分。
-words_per_min = 180
+# 英文也是本人声音的实测（2027-01-01）：640 词，纯语音 241.9 秒、159 词/分，加上同样的停顿是 148 词/分。
+words_per_min = 148
 
 [narration.en]
 target_minutes = [3.0, 5.0]
@@ -29,10 +29,8 @@ style = "story"
 # 一句话配一次、按内容存：以后改哪句，只重配哪句。情绪和停顿在 script/narration.cues.toml。
 unit = "sentence"
 
-[tts.en]
-# 英文版还是 edge 预置音色。克隆声音中英各算一次，英文没点名不合成；style 置空，免得跟着中文挂上终声档。
-engine = "edge"
-style = ""
+# 英文版也用主人本人的声音（2027-01-01 点名），引擎、样本、风格、按句配都跟上面一样，不另写 [tts.en]。
+# 情绪和停顿在 script/narration.en.cues.toml。
 
 [render]
 # 渲染引擎按 references/ENGINE-ROUTING.md 判：双语（R3）只能用 remotion，系列内固定。

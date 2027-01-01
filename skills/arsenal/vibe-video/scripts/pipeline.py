@@ -884,9 +884,25 @@ def cmd_tts(
             # flag 即可审计的意图声明。刻意不按 engine 过滤——edge + 该 flag 交给
             # tts.py clone_only 族硬失败（漏改 toml 引擎的 typo 检测同款）。
             cmd.append("--final-voice")
-        return run(cmd, cwd=root)
+        return run(cmd, cwd=root) or (0 if plan else measure_onsets(root, lang))
 
     return per_lang("tts", langs or declared_langs(cfg), per)
+
+
+def measure_onsets(root: Path, lang: str) -> int:
+    """配完音重量落点：集里有 script/voice-onsets.py 就跑一次，只量刚配的这种语言。
+
+    画面上的词几时出来，查的是它写的表。靠人记着重跑会忘，忘了词就早或晚最多一秒，检查也不一定报。"""
+    script = root / "script" / "voice-onsets.py"
+    if not script.is_file():
+        return 0
+    rc = run(["uv", "run", "--no-project", "python", str(script), lang], cwd=root)
+    if rc:
+        print(
+            "\n❌ 音配好了，落点没量成，画面上的词还按旧配音出来。"
+            "照上面的报错修好，重跑这条 tts 就行，配好的不会重配。"
+        )
+    return rc
 
 
 def cmd_captions(root: Path, _cfg: dict, langs: list[str] | None = None) -> int:

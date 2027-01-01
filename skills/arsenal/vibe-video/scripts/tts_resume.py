@@ -45,6 +45,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pipeline  # noqa: E402 - 配完音重量落点，跟 pipeline.py tts 用同一个函数
 import tts  # noqa: E402 - SERVER_SCRIPT/启动 hint 单一事实源；tts.py 顶层纯标准库
 
 KILL_GRACE_SEC = 10.0  # SIGTERM 后等端口释放的上限，逾期 SIGKILL
@@ -342,6 +343,12 @@ def flag_value(forwarded: list[str], flag: str) -> str | None:
     return None
 
 
+def episode_of(forwarded: list[str]) -> tuple[Path, str]:
+    """转发参数里的 (集目录, 语言)。"""
+    root = Path(flag_value(forwarded, "--project") or ".").resolve()
+    return root, flag_value(forwarded, "--narration-lang") or "zh"
+
+
 def require_indextts(forwarded: list[str]) -> None:
     """长跑自愈只对 indextts 有意义：edge 无服务端，直接跑 tts.py。"""
     eng = flag_value(forwarded, "--engine")
@@ -371,11 +378,7 @@ def require_script_approval(forwarded: list[str]) -> None:
     """文案没点头，不等 tts.py 去拦：那时服务已经冷重启过，还会当成失败反复重跑。"""
     if "--plan" in forwarded:
         return
-    tts.require_script_approval(
-        Path(flag_value(forwarded, "--project") or ".").resolve(),
-        flag_value(forwarded, "--narration-lang") or "zh",
-        "indextts",
-    )
+    tts.require_script_approval(*episode_of(forwarded), "indextts")
 
 
 def require_client_deps() -> None:
@@ -566,7 +569,9 @@ def main(argv: list[str] | None = None) -> int:
         rc = run_tts(forwarded)
         if rc == 0:
             print("[tts_resume] 客户端退出码 0 —— 长跑完成")
-            return 0
+            if "--plan" in forwarded:
+                return 0
+            return pipeline.measure_onsets(*episode_of(forwarded))
         failures += 1
         if failures >= args.max_restarts:
             print(

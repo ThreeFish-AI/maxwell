@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- 给 vibe-video 的按句配添两个库函数：[vibe_tts_textprep.py](scripts/vibe_tts_textprep.py) 的 `split_spoken` 把一行口播切成一句一句，小数、文件名、省略号、缩写、引号里的句号都不切；[vibe_tts_audio.py](scripts/vibe_tts_audio.py) 的 `join_spoken` 把各句录音修掉首尾空白、接上停顿，拼成一条 MP3。`vibe_tts.py say` 的行为没变。
+- 给 vibe-video 的按句配添两个库函数：[vibe_tts_textprep.py](scripts/vibe_tts_textprep.py) 的 `split_spoken` 把一行口播切成一句一句，小数、文件名、省略号、缩写、引号里的句号都不切，句子拿文件名、缩写或单个字母收尾的照样认得出来；[vibe_tts_audio.py](scripts/vibe_tts_audio.py) 的 `join_spoken` 把各句录音修掉首尾空白、接上停顿，拼成一条 MP3。`vibe_tts.py say` 的行为没变。
 
 ## [0.1.1] - 2026-12-31
 

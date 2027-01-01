@@ -8,7 +8,10 @@
   那里没新句  别处有一句像它的，就是挪走又改了字；没有，就是删了，它的台本也去掉。
   分不清      不猜，把这一条和候选的句子都报出来，台本和 narration.json 都不动。
 
-没有 said 的（刚手写的）按行号认。只改 said、行号和删掉的条目，注释和别的键一个字不碰。
+一行里有几句的，[take] 的几个数也跟着自己那句走：对调、添一句、删一句，换过的那条录音还是它的。
+人自己把 take 改过了的（跟上次 build 记的不一样），照人写的来。
+
+没有 said 的（刚手写的）按行号认。只改 said、行号、take 和删掉的条目，注释和别的键一个字不碰。
 """
 
 from __future__ import annotations
@@ -24,8 +27,9 @@ from pathlib import Path
 LIKE = 0.6
 
 _BLOCK = re.compile(r'^(\s*\[\s*block\s*\.\s*)("?)([\w-]+)\2(\s*\]\s*(?:#.*)?)$')
-_TABLE = re.compile(r"^\s*\[\s*(?:take|say)\s*\]\s*(?:#.*)?$")
+_TABLE = re.compile(r"^\s*\[\s*(take|say)\s*\]\s*(?:#.*)?$")
 _KEY = re.compile(r'^(\s*)("?)([\w-]+)\2(\s*=.*)$')
+_TAKE = re.compile(r"(?<==)(\s*)(?:\[[^\]]*\]|\d+)")
 _SAID = re.compile(r"^\s*said\s*=")
 
 
@@ -120,10 +124,44 @@ def follow(
     return found, gone, unsure
 
 
-def rewrite(text: str, ids: dict[str, str | None], said: dict[str, str]) -> str:
+def retake(old: str, new: str, take: int | list[int]) -> int | list[int] | None:
+    """一行里的句子变了 → 这一行的 take 现在该怎么写；都是头一条录音就 None。"""
+    import tts  # noqa: F401 - 切句归 vibe-tts，借它找到那个目录
+
+    from vibe_tts_textprep import split_spoken
+
+    was, now = split_spoken(old), split_spoken(new)
+    each = take if isinstance(take, list) else [take] * len(was)
+    if len(each) != len(was):
+        return take  # 本来就写错了，tts.py 会报
+    left, mine = list(range(len(was))), []
+    for part in now:
+        n = next((n for n in left if was[n] == part), None)
+        mine.append(n)
+        if n is not None:
+            left.remove(n)
+    # 剩下的是改了字的：一样多就按先后认，不然当新句子
+    rest = left if len(left) == mine.count(None) else []
+    got = []
+    for n in mine:
+        if n is None and rest:
+            n = rest.pop(0)
+        got.append(0 if n is None else each[n])
+    if not any(got):
+        return None
+    return got[0] if len(got) == 1 or got == [take] * len(got) else got
+
+
+def rewrite(
+    text: str,
+    ids: dict[str, str | None],
+    said: dict[str, str],
+    takes: dict[str, int | list[int] | None],
+) -> str:
     """改台本：行号换成 ids 里的新行号（None＝去掉这条），每条 [block] 的头一行写 said。
 
-    said 的键是新行号。只写了 take、say 没写 [block] 的句子，在最后补一条只有 said 的。
+    said 的键是新行号；takes 是要改的 take，键是旧行号，None＝去掉。只写了 take、say
+    没写 [block] 的句子，在最后补一条只有 said 的。
     """
     words = {k: f"said = {json.dumps(v, ensure_ascii=False)}" for k, v in said.items()}
     out, have = "", set()
@@ -145,11 +183,14 @@ def rewrite(text: str, ids: dict[str, str | None], said: dict[str, str]) -> str:
             have.add(new)
             head = f"{m[1]}{m[2]}{new}{m[2]}{m[4]}"
             rows = [words[new], *rows] if new in words else rows
-        elif _TABLE.match(head):
+        elif table := _TABLE.match(head):
             for n, row in enumerate(rows):
                 if m := _KEY.match(row):
-                    new = ids.get(m[3], m[3])
-                    rows[n] = new and f"{m[1]}{m[2]}{new}{m[2]}{m[4]}"
+                    new, value = ids.get(m[3], m[3]), m[4]
+                    if table[1] == "take" and m[3] in takes:
+                        new = new if takes[m[3]] is not None else None
+                        value = _TAKE.sub(rf"\g<1>{json.dumps(takes[m[3]])}", value, 1)
+                    rows[n] = new and f"{m[1]}{m[2]}{new}{m[2]}{value}"
             rows = [x for x in rows if x is not None]
         else:
             out += part
@@ -227,13 +268,25 @@ def sync(
     ids: dict[str, str | None] = {x: lines[n][0] for x, n in found.items()}
     ids |= dict.fromkeys(gone)
     said = {lines[n][0]: lines[n][1] for n in sorted(found.values())}
+    had = {(r["id"], r["text"]): r.get("take") for r in last}
+    takes = {
+        x: now
+        for x, n in found.items()
+        if isinstance(t := tables["take"].get(x), int | list)
+        and told.get(x, lines[n][1]) != lines[n][1]
+        and had.get((x, told[x]), t) == t  # 跟上次 build 不一样，就是人改好了，不再动
+        and (now := retake(told[x], lines[n][1], t)) != t
+    }
+    tables["take"] = {
+        k: v for k, v in (tables["take"] | takes).items() if v is not None
+    }
     want = {
         name: {ids.get(k, k): v for k, v in t.items() if ids.get(k, k)}
         for name, t in tables.items()
     }
     for x, words in said.items():
         want["block"][x] = {**want["block"].get(x, {}), "said": words}
-    new = rewrite(text, ids, said)
+    new = rewrite(text, ids, said, takes)
     try:
         now = tomllib.loads(new)
     except ValueError:
@@ -255,6 +308,10 @@ def sync(
         f"改了字，情绪沿用原来那条：{quote(n)}"
         for x, n in found.items()
         if told.get(x, lines[n][1]) != lines[n][1]
+    ]
+    notes += [
+        f"take 跟着自己那句走：{ids[x]} 现在是 {'头一条' if t is None else t}"
+        for x, t in takes.items()
     ]
     notes += [f"稿子里删了，台本也去掉：{x}「{told[x]}」" for x in gone]
     before = {r["text"] for r in last}

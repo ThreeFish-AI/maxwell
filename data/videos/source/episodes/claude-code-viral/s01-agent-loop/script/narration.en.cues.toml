@@ -1,0 +1,221 @@
+# 英文版的配音台本，写法跟中文那份一样（narration.cues.toml），两份互不影响。
+# 情绪照搬中文同一句：说的是同一件事，该累、该提起来的地方一样。
+# pause 是这一行念完多停几秒，不写就照标点和长短自动给；换一条重录写在 [take]。
+
+# ── P0：来回搬的烦 → 一下轻松 → 起疑 → 揭开。开头这句单独定：累，带点火气，不喊 ──
+[block.p0-01]
+said = "This is the most tedious step of coding with AI: it hands you a command, and you copy, paste, press Enter, then paste the output back."
+emo = "melancholic:0.5,angry:0.3,surprised:0.2"
+alpha = 0.32
+pause = 0.3
+
+[block.p0-02]
+said = "With Claude Code, you say one sentence, and all that back and forth is off your hands."
+emo = "happy:0.8,calm:0.2"
+
+[block.p0-03]
+said = "The model is still the Claude from the chat window. So why can it now finish the job by itself?"
+emo = "surprised:1"
+pause = 0.4
+
+[block.p0-04]
+said = "The difference is everything around the model. It's called the harness."
+emo = "surprised:0.5,happy:0.5"
+pause = 0.35
+
+# ── P1：先摆事实 → 停住的落空 → 一趟趟搬，越搬越没劲 ──
+[block.p1-01]
+said = "Let's take that away first, and see how the model does on its own."
+emo = "calm:0.7,surprised:0.3"
+
+[block.p1-02]
+said = "You say: see what's in this folder, then run the program inside."
+emo = "happy:0.5,calm:0.5"
+
+[block.p1-03]
+said = "It replies with one command, then stops."
+emo = "melancholic:0.6,surprised:0.4"
+pause = 0.3
+
+[block.p1-04]
+said = "The command is right. But on its own, the model can only respond with text. It can't run the command, or see the result."
+emo = "calm:0.6,melancholic:0.4"
+pause = 0.36
+
+[block.p1-05]
+said = "So it falls to you: run it in your terminal, then paste the result back."
+emo = "melancholic:0.8,calm:0.2"
+
+[block.p1-06]
+said = "It has to see that there's a Python file before it can write the next command: run it."
+emo = "calm:0.5,surprised:0.5"
+
+[block.p1-07]
+said = "You run that one too, and paste again."
+emo = "melancholic:1"
+
+[block.p1-08]
+said = "On every round trip, you are the middleman."
+emo = "melancholic:0.5,angry:0.3,calm:0.2"
+pause = 0.3
+
+# ── P2：换上程序，提起来 → 一件件数，稳 → 合起来，亮 ──
+[block.p2-01]
+said = "Now, let a program be the middleman."
+emo = "happy:0.6,surprised:0.4"
+pause = 0.3
+
+[block.p2-02]
+said = "Claude goes in the center. It's the model, and all it does is reason and decide."
+emo = "calm:1"
+
+[block.p2-03]
+said = "Everything around it handles four things."
+emo = "calm:0.5,happy:0.5"
+pause = 0.3
+
+[block.p2-04]
+said = "First, what it gets to see: your messages, and the results that come back."
+emo = "calm:0.8,happy:0.2"
+
+[block.p2-05]
+said = "Second, what it can touch: your files, and your terminal."
+emo = "happy:0.5,calm:0.5"
+
+[block.p2-06]
+said = "Third, what it can do without asking, and what needs your okay first."
+emo = "calm:0.7,afraid:0.3"
+
+[block.p2-07]
+said = "Fourth, when to keep going, and when to stop."
+emo = "calm:0.6,surprised:0.4"
+pause = 0.38
+
+[block.p2-08]
+said = "Put those four together, and you have a harness."
+emo = "happy:0.6,surprised:0.4"
+pause = 0.28
+
+[block.p2-09]
+said = "Claude Code is a harness, and Claude is the model inside it."
+emo = "calm:1"
+
+[block.p2-10]
+said = "It takes both to make an agent that gets work done."
+emo = "happy:0.7,calm:0.3"
+
+[block.p2-11]
+said = "It's still the same model. But now it can see, it can act, and it can be kept in check."
+emo = "happy:1"
+pause = 0.3
+
+# ── P3：就这么点代码 → 三圈，一圈比一圈顺 → 没送回来会怎样，沉一下 → 跑通，松开 → 提醒，收紧 ──
+[block.p3-01]
+said = "At the core of all this is the agentic loop. Thirty-odd lines of code are enough."
+emo = "surprised:0.7,happy:0.3"
+
+[block.p3-02]
+said = "Same request as before. Watch how it goes around."
+emo = "happy:0.6,calm:0.4"
+pause = 0.34
+
+[block.p3-03]
+said = "First time around, the program hands the model the whole conversation, plus a list of the tools it can use."
+emo = "calm:1"
+
+[block.p3-04]
+said = "It doesn't know what's in the folder yet, so it replies with a tool call: please run this command for me."
+emo = "calm:0.5,surprised:0.5"
+
+[block.p3-05]
+said = "The program presses Enter for you, waits for the command to finish, and adds the result to the conversation."
+emo = "happy:0.5,calm:0.5"
+pause = 0.34
+
+[block.p3-06]
+said = "Second time around, the conversation is longer. It's still handed over in full, because the model doesn't remember the last round."
+emo = "calm:0.6,melancholic:0.4"
+
+[block.p3-07]
+said = "Now it sees the Python file, and asks to run it."
+emo = "happy:0.7,surprised:0.3"
+
+[block.p3-08]
+said = "Without that result, it wouldn't even know which file to run."
+emo = "afraid:0.5,melancholic:0.5"
+pause = 0.28
+
+[block.p3-09]
+said = "The program presses Enter again, and Hello World appears on the screen."
+emo = "happy:0.6,surprised:0.4"
+pause = 0.4
+
+[block.p3-10]
+said = "Third time around, the model asks for no tools. It just tells you: it works."
+emo = "happy:0.8,calm:0.2"
+
+[block.p3-11]
+said = "The program has one rule: if there's a tool call, keep going. If not, stop."
+emo = "calm:1"
+pause = 0.38
+
+[block.p3-12]
+said = "This is the smallest version: one tool, no asking you first, and only a few obviously dangerous commands blocked."
+emo = "calm:0.6,afraid:0.4"
+
+[block.p3-13]
+said = "To try it yourself, use a temporary folder and back up anything important, because it can still reach files outside that folder."
+emo = "afraid:0.7,calm:0.3"
+pause = 0.3
+
+# ── P4：往外加就行，轻快 → 手艺的名字 → 轮到你 → 点头和 Esc，踏实 → 署源，平 ──
+[block.p4-01]
+said = "Want it to do more? Leave the loop as it is, and build around it."
+emo = "happy:0.7,calm:0.3"
+
+[block.p4-02]
+said = "A few more tools, a few more permission checks, and some memory."
+emo = "happy:0.5,surprised:0.5"
+
+[block.p4-03]
+said = "This craft is called harness engineering."
+emo = "surprised:0.5,happy:0.5"
+pause = 0.3
+
+[block.p4-04]
+said = "Only a few companies train models like Claude. When most people build an agent, what they build is the harness."
+emo = "calm:0.7,happy:0.3"
+pause = 0.4
+
+[block.p4-05]
+said = "And you? You don't press Enter anymore. You can watch, step away, or jump in at any time."
+emo = "surprised:0.5,happy:0.5"
+
+[block.p4-06]
+said = "Two things stay in your hands. One is your approval: for anything that matters, set it to ask you first."
+emo = "calm:1"
+
+[block.p4-07]
+said = "The other is Escape: if it goes off track, press once to stop it, then steer it in a new direction."
+emo = "calm:0.5,happy:0.5"
+pause = 0.42
+
+[block.p4-08]
+said = "This episode draws on the open-source course Learn Claude Code."
+emo = "calm:1"
+alpha = 0.2
+
+# ── 听过以后换掉的 ──
+
+[take]
+p0-03 = [2, 0]
+p0-04 = [1, 1]   # 后一句「It's called the harness.」后面多出一小声，像「Hi」
+p1-04 = [1, 0, 0]
+p2-04 = 1
+p3-02 = [0, 2]
+p4-01 = [1, 0]
+p4-05 = [2, 3, 0]
+
+# ── 只改送去配音的标点，字幕不变 ──
+[say]
+p2-03 = "Everything around it, handles four things."   # 不加逗号会断成「Everything around. It handles…」，换几条都一样
