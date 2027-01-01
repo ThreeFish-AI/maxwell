@@ -39,6 +39,7 @@ const grow: Build = (c) => {
     // 第二条命令停在那里等你点头，4-B 接着用
     runs: [{cmd: LS, rows: [FILES], type: -99, hit: -80, out: -76}, {cmd: PY, rows: [HELLO], type: -60, hit: 1e6, out: 1e6}],
     live: (t) => 0.45 + 0.55 * soft(t, loop - 8, 12),
+    next: c.at('p4-05'),
     gate: (t) => (t < seat - 14 ? 50 : fall(t, seat, 26)),
     nod: (t) => nods(t, train + 20),
     view: (t) => travel(t, A1, EYE.whole, [[A2 - 12, A2 + 30, {...EYE.work, p: [8.2, 0, 1], k: 39, uv: [960, 705]}], [A3 - 12, A3 + 30, EYE.whole], [train - 14, train + 26, {...EYE.named, k: 41, uv: [960, 352]}], [most - 10, most + 34, EYE.whole]], 0.00014),
