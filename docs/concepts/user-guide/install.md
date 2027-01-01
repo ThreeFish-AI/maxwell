@@ -23,7 +23,7 @@ sidebar_position: 2.5
    ```
 
    那里已经有同名的真目录，先挪走再跑，不然链接会建到那个目录里面去。各要装什么依赖，看它们自己的 README。
-5. 改掉写死的值：`SOUL.md` 里的名字、仓库和家目录；`grep -rn --exclude-dir=arsenal 'ThreeFish-AI\|feature/1.x.x\|bots/attention\|share/attention' skills` 扫出的仓库名、分支和目录（精读和踩坑记录的链接仓库在 `kb.py` 的 `WEB`）。要收自己的视频，改 `videos.py` 的 `SERIES`。改 `skills/internalization/scripts/repo.py` 的 `ME`（提交人和邮箱，邮箱前面那串数字是账号 ID，一起换，不换的话提交会记在作者名下）。改 `data/brief/config/horizon.json` 里的新闻来源。
+5. 改掉写死的值：`SOUL.md` 里的名字、仓库和家目录；`grep -rn --exclude-dir=arsenal 'ThreeFish-AI\|feature/1.x.x\|bots/attention\|share/attention' skills` 扫出的仓库名、分支和目录（精读和踩坑记录的链接仓库在 `kb.py` 的 `WEB`）。要收自己的视频，改 `videos.py` 的 `SERIES`。改 `skills/internalization/scripts/repo.py` 的 `ME`（提交人和邮箱，邮箱前面那串数字是账号 ID，一起换，不换的话提交会记在作者名下）。改 `data/brief/config/horizon.json` 里的新闻来源，和 `data/brief/config/projects.json` 里算作它干活的 GitHub 账号、仓库对应的项目名（日报、周报照它分项目）。
 6. 建 `data/private-terms.txt`，一行一个不能公开的词。没有它，扫描会停下来，不会放行。不好用词写的，写成正则放 `data/private-patterns.txt`，一行一条，可以没有。还要 `data/private-notes.md`，里面一行「公开词：项目名（公开说法）、…。」：有词表没有它，扫描同样停。
 7. 建 `.claude/settings.json`（Claude Code 的设置），把不想让 Bot 碰的连接器、目录和命令挡掉，上面两个词表也别让它读。再把其中必须有的抄进 `data/settings-must.json`，写法一样，自检拿它逐条对，少一条就报。`./` 开头的路径按 Bot 的家目录算，派 worker 前 `loop.py fence` 会换成绝对路径再放过去。挡哪些、为什么，见[权限和隔离](admin.md)。最小的一份：
 
@@ -37,5 +37,5 @@ sidebar_position: 2.5
 8. `python3 -I skills/daily-brief/scripts/brief.py tools --install`，装简报用的两个第三方工具。
 9. `python3 skills/perception/scripts/kb.py index` 建索引，还没收录东西也能建。
 10. `python3 -I skills/_evals/run.py` 跑一遍脚本测试，不花钱，要几分钟；跑哪些、多久，见[测试说明](../../../skills/_evals/README.md)。
-11. 先跑一次 `python3 skills/influence/scripts/public_check.py --history <你的 GitHub 账号>` 把以前推过的看一遍（第一次只记位置，以前的不看；仓库多要跑很久）。再跟 Bot 说一声，建三条定时：工作日早上的每日简报，每周一次的每周例行，每半小时一次的巡检；简报和每周例行各指到一段固定的对话。做法见 [action](../../../skills/action/references/lead.md#建定时) 的「建定时」，三条各照什么规矩做见[定时和巡检](skills-scheduling.md)。
+11. 先跑一次 `python3 skills/influence/scripts/public_check.py --history <你的 GitHub 账号>` 把以前推过的看一遍（第一次只记位置，以前的不看；仓库多要跑很久）。再跟 Bot 说一声，建三条定时：工作日早上的每日简报（交一份日报），每周一次的每周例行（交一份周报），每半小时一次的巡检；简报和每周例行各指到一段固定的对话。做法见 [action](../../../skills/action/references/lead.md#建定时) 的「建定时」，三条各照什么规矩做见[定时和巡检](skills-scheduling.md)。
 12. `python3 skills/internalization/scripts/home.py snap` 存第一份留底，再跑 `python3 skills/internalization/scripts/home.py doctor` 自检。逐样打「好」或「要看」：缺哪个程序、索引建没建、`gh` 登没登录、定时开没开、法器有没有链上、外部技能和全局规约有没有链上或者版本跟清单对不对得上，都会点名。它查哪几样见[日常维护](../operations/maintenance.md)。装完说一句「跑一下自检」或「收一下这篇 `<网址>`」，该看到什么见[快速上手](quickstart.md)。

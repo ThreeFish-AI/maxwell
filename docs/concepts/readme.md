@@ -27,7 +27,7 @@ sidebar_position: 0
 
 - [收资料、问资料、精读](user-guide/knowledge-management.md)：收 PDF 和网页、转坏了怎么救、怎么问收过的资料。要收材料或搭知识库时看。
 - [让它记住](user-guide/memory-basics.md)：说什么会记、记在哪、怎么查、怎么改和忘。开始长期用、或想改记忆时看。
-- [每日简报和找论文](user-guide/papers-curation.md)：简报出什么、怎么调偏好和来源、怎么查近期论文和引用关系。要跟进 AI 动态或查论文时看。
+- [日报、周报和找论文](user-guide/papers-curation.md)：日报和周报写什么、怎么要月报，简报怎么调偏好和来源，怎么查近期论文和引用关系。想知道它干了什么、要跟进 AI 动态或查论文时看。
 - [改代码和五类常见活](user-guide/routine-presets.md)：依赖升级、补测试、清规则、结构熵减和整理文档的验收与坑点。要交给它改代码或整理文档时看。
 - [定时和巡检](user-guide/skills-scheduling.md)：三条定时各做什么、怎么增减，以及巡检表怎么读。要加停定时或看懂巡检表时看。
 - [报告、配图、视频、翻译、发布](user-guide/reports-and-publishing.md)：各类成品用什么做，公开前过哪几道。需要它出成品或发布前看。

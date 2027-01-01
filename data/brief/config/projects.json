@@ -1,0 +1,38 @@
+{
+  "owners": ["ThreeFish-AI"],
+  "repos": {
+    "ThreeFish-AI/maxwell": "Maxwell",
+    "ThreeFish-AI/coding-proxy": "coding-proxy",
+    "ThreeFish-AI/negentropy": "negentropy",
+    "ThreeFish-AI/vibe-video": "vibe-video",
+    "ThreeFish-AI/vibe-tts": "vibe-tts",
+    "ThreeFish-AI/vibe-stock": "vibe-stock",
+    "ThreeFish-AI/stock-trading-agent": "stock-trading-agent",
+    "ThreeFish-AI/guided-learn": "guided-learn",
+    "ThreeFish-AI/review-once": "review-once",
+    "ThreeFish-AI/rsi": "rsi",
+    "ThreeFish-AI/skills": "skills",
+    "ThreeFish-AI/agents.md": "agents.md",
+    "ThreeFish-AI/hyper-git": "hyper-git",
+    "ThreeFish-AI/give-me-a-break": "give-me-a-break",
+    "ThreeFish-AI/chrome-plugins": "chrome-plugins"
+  },
+  "words": [
+    ["coding-proxy", "coding-proxy"],
+    ["negentropy", "negentropy"],
+    ["科普", "科普视频"],
+    ["视频", "科普视频"],
+    ["maxwell", "Maxwell"],
+    ["日报", "Maxwell"],
+    ["简报", "Maxwell"],
+    ["每周例行", "Maxwell"],
+    ["家目录", "Maxwell"],
+    ["公开仓库", "Maxwell"],
+    ["网站", "Maxwell"],
+    ["Wiki", "Maxwell"],
+    ["技能", "Maxwell"],
+    ["提效", "Maxwell"],
+    ["克隆", "Maxwell"],
+    ["CI", "Maxwell"]
+  ]
+}

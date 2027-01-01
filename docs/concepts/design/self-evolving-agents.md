@@ -52,7 +52,7 @@ python3 skills/internalization/scripts/home.py diff <时间戳>
 
 ## 每周收一次
 
-每周日收一次。`memo.py said --days 7` 列出聊天里打的字和事项上答的话，逐句跟规矩比，找漏记的和说法打架的；`memo.py weekly` 列出总大小、过期和重复的记忆行。补上漏记的、删掉没用的，最多动三处。每段对话都要读的 `SOUL.md` 和 `MEMORY.md` 合起来超过 15 KB，就在这时减。流程见 [weekly.md](../../../skills/internalization/references/weekly.md)，记忆这边的细节见 [记忆怎么设计](../subsystems/025-the-memory-system.md)。
+每周日收一次。`memo.py said --days 7` 列出聊天里打的字和事项上答的话，逐句跟规矩比，找漏记的和说法打架的；`memo.py weekly` 列出总大小、过期和重复的记忆行。补上漏记的、删掉没用的，最多动三处，动过的写进周报的「复盘」，每条指到一个真改过的文件。每段对话都要读的 `SOUL.md` 和 `MEMORY.md` 合起来超过 15 KB，就在这时减。流程见 [weekly.md](../../../skills/internalization/references/weekly.md)，记忆这边的细节见 [记忆怎么设计](../subsystems/025-the-memory-system.md)。
 
 ## 踩坑记录和经验回流
 

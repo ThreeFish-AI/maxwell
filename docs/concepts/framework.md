@@ -49,7 +49,7 @@ Maxwell 替你把散的信息变成查得到的知识、讲得清的内容、验
 
 | 角色 | 主技能 | 管什么 |
 |---|---|---|
-| ![](../../data/brand/faculties/daily-brief.svg) 听潮亭 · 简报（定时的固定对话） | `daily-brief` | 每日简报和近期讨论 |
+| ![](../../data/brand/faculties/daily-brief.svg) 听潮亭 · 简报（定时的固定对话） | `daily-brief` | 每日简报、日报和周报、近期讨论 |
 | ![](../../data/brand/faculties/reviewer.svg) 护道人 · 评审 | 不拿主技能，照角色卡 [reviewer.md](../../.claude/agents/reviewer.md) | 只读，看这一轮改动 |
 
 主会话读 `SOUL.md`：它是谁、什么话走哪个技能、哪些事能直接做。能让程序判的就交给脚本：引用对原文、长任务的验收、公开前扫描、PDF 逐页核对。

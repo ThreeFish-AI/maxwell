@@ -62,6 +62,8 @@ python3 skills/internalization/scripts/memo.py check '<那一行>'
    - 你定过的、会放宽权限、多花钱或多公开东西的，只提不改；
    - `SOUL.md` 和 `MEMORY.md` 合起来超过 15 KB 就减：只有一个技能用得上的行，挪进那个技能。
 
+动过的那几处就是周报里的「复盘」：想要什么、结果怎样、为什么、改了哪个文件，不另写一遍。
+
 过关是再跑一遍 `memo.py weekly`：原来超了 15 KB 的比收之前小，没超的加完也没超。见 [weekly.md](../../../skills/internalization/references/weekly.md)。
 
 ## 为什么不用向量库
