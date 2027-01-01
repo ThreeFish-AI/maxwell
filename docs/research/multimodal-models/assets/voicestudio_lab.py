@@ -123,7 +123,7 @@ def split_text(text, max_chars=MAX_CHARS, dense_rule=True):
     return out + ([(rest, "收尾")] if rest else [])
 
 
-# ── 4. 调音量（backend/services/audio_dsp.py，没带上滤低音、均衡和限幅）───────
+# ── 4. 调音量（backend/services/audio_dsp.py，单独生成一句时用，故事页和有声书页不走；没带上滤低音、均衡和限幅）───────
 def db(x):
     return 20 * math.log10(x)
 
@@ -358,7 +358,7 @@ def experiments():
     print("  分钟数照源码注释折算：800 个汉字约 4 到 5 分钟，取中间 4.5")
     print(f"  换成 6 秒念 24 个字、2 个标点的那段录音来估，{len(text)} 字（里面 {len(re.findall('[，。]', text))} 个是标点，一个标点只算六分之一个汉字）是 {room(text, REF_FULL, 6) / 60:.1f} 分钟")
 
-    print("\nE3 找平以后，再按最响的一下拉一遍")
+    print("\nE3 找平以后，再按最响的一下拉一遍（单独生成一句时的做法）")
     for label, squeeze, last_step in (("原版，轻压缩、找平、把最响处拉到 -2 分贝", True, True), ("改后，到找平为止", True, False),
                                       ("不算轻压缩，找平、把最响处拉到 -2 分贝", False, True)):
         levels = []

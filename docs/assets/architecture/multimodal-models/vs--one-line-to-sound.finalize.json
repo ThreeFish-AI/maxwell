@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "workflow",
   "quality": "showcase",
-  "startedAt": "2027-01-01T13:04:54.029Z",
+  "startedAt": "2027-01-01T13:24:44.161Z",
   "specification": {
     "path": "docs/diagrams/vs--one-line-to-sound/vs--one-line-to-sound.json",
-    "sha256": "7cf198d08c94df405d88ef887ea94937c94d113f8987362d91d387a18da2309c",
-    "bytes": 4052
+    "sha256": "88c434ffba4f0f44a8a26cfde22bca06cbec331a54573986723124bd83912f39",
+    "bytes": 4048
   },
   "artifact": {
     "path": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
-    "sha256": "b5da11d0d1272f7e4bc8fe2f696e8c51d577d5f1cb1ef57c0de406e32281d374",
-    "bytes": 1223595
+    "sha256": "478c6ab3dd04ebabaab670bcdb1756a53bba6a1a377e510dffb7542b0ba90453",
+    "bytes": 1223571
   },
   "stages": {
     "validate": {
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "7cf198d08c94df405d88ef887ea94937c94d113f8987362d91d387a18da2309c",
-          "bytes": 4052
+          "sha256": "88c434ffba4f0f44a8a26cfde22bca06cbec331a54573986723124bd83912f39",
+          "bytes": 4048
         },
         "validation": {
           "checksPassed": 9,
@@ -56,7 +56,7 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 303,
+      "durationMs": 519,
       "command": [
         "node",
         "archify/bin/archify.mjs",
@@ -72,19 +72,19 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "0aa708cb-eec0-418e-84ce-c5ad968cf25a",
+        "receiptId": "1cf99d6a-7fb6-47d7-acc3-e18cf4542993",
         "ok": true,
         "command": "deliver",
         "type": "workflow",
         "input": "docs/diagrams/vs--one-line-to-sound/vs--one-line-to-sound.json",
         "output": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
         "specification": {
-          "sha256": "7cf198d08c94df405d88ef887ea94937c94d113f8987362d91d387a18da2309c",
-          "bytes": 4052
+          "sha256": "88c434ffba4f0f44a8a26cfde22bca06cbec331a54573986723124bd83912f39",
+          "bytes": 4048
         },
         "artifact": {
-          "sha256": "b5da11d0d1272f7e4bc8fe2f696e8c51d577d5f1cb1ef57c0de406e32281d374",
-          "bytes": 1223595
+          "sha256": "478c6ab3dd04ebabaab670bcdb1756a53bba6a1a377e510dffb7542b0ba90453",
+          "bytes": 1223571
         },
         "validation": {
           "checksPassed": 9,
@@ -115,7 +115,7 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 119,
+      "durationMs": 216,
       "command": [
         "node",
         "archify/bin/archify.mjs",
@@ -127,8 +127,8 @@
         "ok": true,
         "file": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
         "artifact": {
-          "sha256": "b5da11d0d1272f7e4bc8fe2f696e8c51d577d5f1cb1ef57c0de406e32281d374",
-          "bytes": 1223595
+          "sha256": "478c6ab3dd04ebabaab670bcdb1756a53bba6a1a377e510dffb7542b0ba90453",
+          "bytes": 1223571
         },
         "checks": [
           {
@@ -198,7 +198,7 @@
             "minLabelRouteClearance": 16,
             "desktopReadabilityIssues": 0,
             "viewportHeightIssues": 0,
-            "minProjectedNodeTextPx": 7.153846153846154,
+            "minProjectedNodeTextPx": 7.294117647058823,
             "maxBends": 0,
             "routesOverSuggestedBends": 0,
             "maxStretch": 1,
@@ -239,19 +239,19 @@
               "id": "voice"
             },
             "minimumSourceTextPx": 8,
-            "minimumProjectedTextPx": 7.153846153846154,
+            "minimumProjectedTextPx": 7.294117647058823,
             "semanticTextCount": 31
           },
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "0aa708cb-eec0-418e-84ce-c5ad968cf25a"
+        "deliveryReceiptId": "1cf99d6a-7fb6-47d7-acc3-e18cf4542993"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1917,
+      "durationMs": 3922,
       "command": [
         "node",
         "archify/bin/archify.mjs",
@@ -269,11 +269,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "0aa708cb-eec0-418e-84ce-c5ad968cf25a",
+        "deliveryReceiptId": "1cf99d6a-7fb6-47d7-acc3-e18cf4542993",
         "artifact": {
           "path": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
-          "sha256": "b5da11d0d1272f7e4bc8fe2f696e8c51d577d5f1cb1ef57c0de406e32281d374",
-          "bytes": 1223595
+          "sha256": "478c6ab3dd04ebabaab670bcdb1756a53bba6a1a377e510dffb7542b0ba90453",
+          "bytes": 1223571
         },
         "state": {
           "detail": "read",
@@ -308,8 +308,8 @@
               "primaryLabelCollisions": [],
               "primaryLabelCheckStatus": "checked",
               "ok": true,
-              "readerWidth": 1220,
-              "diagramWidth": 1190,
+              "readerWidth": 1197,
+              "diagramWidth": 1167,
               "pageComposition": {
                 "bodyPaddingPx": 12,
                 "headerPx": 52,
@@ -318,7 +318,7 @@
                 "cardsPx": 0,
                 "viewBoxHeight": 652
               },
-              "viewBoxWidth": 1040,
+              "viewBoxWidth": 1020,
               "workflowLanes": [
                 {
                   "frameId": "lane-0",
@@ -415,8 +415,8 @@
               "primaryLabelCollisions": [],
               "primaryLabelCheckStatus": "checked",
               "ok": true,
-              "readerWidth": 1274,
-              "diagramWidth": 1244,
+              "readerWidth": 1250,
+              "diagramWidth": 1220,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
@@ -425,7 +425,7 @@
                 "cardsPx": 0,
                 "viewBoxHeight": 652
               },
-              "viewBoxWidth": 1040,
+              "viewBoxWidth": 1020,
               "workflowLanes": [
                 {
                   "frameId": "lane-0",
@@ -522,8 +522,8 @@
               "primaryLabelCollisions": [],
               "primaryLabelCheckStatus": "checked",
               "ok": true,
-              "readerWidth": 1402,
-              "diagramWidth": 1372,
+              "readerWidth": 1375,
+              "diagramWidth": 1345,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
@@ -532,7 +532,7 @@
                 "cardsPx": 0,
                 "viewBoxHeight": 652
               },
-              "viewBoxWidth": 1040,
+              "viewBoxWidth": 1020,
               "workflowLanes": [
                 {
                   "frameId": "lane-0",
@@ -629,8 +629,8 @@
               "primaryLabelCollisions": [],
               "primaryLabelCheckStatus": "checked",
               "ok": true,
-              "readerWidth": 1776,
-              "diagramWidth": 1726,
+              "readerWidth": 1743,
+              "diagramWidth": 1693,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 68,
@@ -639,7 +639,7 @@
                 "cardsPx": 0,
                 "viewBoxHeight": 652
               },
-              "viewBoxWidth": 1040,
+              "viewBoxWidth": 1020,
               "workflowLanes": [
                 {
                   "frameId": "lane-0",
@@ -789,8 +789,8 @@
               "primaryLabelCollisions": [],
               "primaryLabelCheckStatus": "checked",
               "ok": true,
-              "readerWidth": 1220,
-              "diagramWidth": 1190,
+              "readerWidth": 1197,
+              "diagramWidth": 1167,
               "pageComposition": {
                 "bodyPaddingPx": 12,
                 "headerPx": 52,
@@ -799,7 +799,7 @@
                 "cardsPx": 0,
                 "viewBoxHeight": 652
               },
-              "viewBoxWidth": 1040,
+              "viewBoxWidth": 1020,
               "workflowLanes": [
                 {
                   "frameId": "lane-0",
@@ -896,8 +896,8 @@
               "primaryLabelCollisions": [],
               "primaryLabelCheckStatus": "checked",
               "ok": true,
-              "readerWidth": 1274,
-              "diagramWidth": 1244,
+              "readerWidth": 1250,
+              "diagramWidth": 1220,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
@@ -906,7 +906,7 @@
                 "cardsPx": 0,
                 "viewBoxHeight": 652
               },
-              "viewBoxWidth": 1040,
+              "viewBoxWidth": 1020,
               "workflowLanes": [
                 {
                   "frameId": "lane-0",
@@ -1003,8 +1003,8 @@
               "primaryLabelCollisions": [],
               "primaryLabelCheckStatus": "checked",
               "ok": true,
-              "readerWidth": 1402,
-              "diagramWidth": 1372,
+              "readerWidth": 1375,
+              "diagramWidth": 1345,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
@@ -1013,7 +1013,7 @@
                 "cardsPx": 0,
                 "viewBoxHeight": 652
               },
-              "viewBoxWidth": 1040,
+              "viewBoxWidth": 1020,
               "workflowLanes": [
                 {
                   "frameId": "lane-0",
@@ -1110,8 +1110,8 @@
               "primaryLabelCollisions": [],
               "primaryLabelCheckStatus": "checked",
               "ok": true,
-              "readerWidth": 1776,
-              "diagramWidth": 1726,
+              "readerWidth": 1743,
+              "diagramWidth": 1693,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 68,
@@ -1120,7 +1120,7 @@
                 "cardsPx": 0,
                 "viewBoxHeight": 652
               },
-              "viewBoxWidth": 1040,
+              "viewBoxWidth": 1020,
               "workflowLanes": [
                 {
                   "frameId": "lane-0",
@@ -1222,8 +1222,8 @@
               "primaryLabelCollisions": [],
               "primaryLabelCheckStatus": "checked",
               "ok": true,
-              "readerWidth": 1220,
-              "diagramWidth": 1190,
+              "readerWidth": 1197,
+              "diagramWidth": 1167,
               "pageComposition": {
                 "bodyPaddingPx": 12,
                 "headerPx": 52,
@@ -1232,7 +1232,7 @@
                 "cardsPx": 0,
                 "viewBoxHeight": 652
               },
-              "viewBoxWidth": 1040,
+              "viewBoxWidth": 1020,
               "workflowLanes": [
                 {
                   "frameId": "lane-0",
@@ -1329,8 +1329,8 @@
               "primaryLabelCollisions": [],
               "primaryLabelCheckStatus": "checked",
               "ok": true,
-              "readerWidth": 1274,
-              "diagramWidth": 1244,
+              "readerWidth": 1250,
+              "diagramWidth": 1220,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
@@ -1339,7 +1339,7 @@
                 "cardsPx": 0,
                 "viewBoxHeight": 652
               },
-              "viewBoxWidth": 1040,
+              "viewBoxWidth": 1020,
               "workflowLanes": [
                 {
                   "frameId": "lane-0",
@@ -1436,8 +1436,8 @@
               "primaryLabelCollisions": [],
               "primaryLabelCheckStatus": "checked",
               "ok": true,
-              "readerWidth": 1402,
-              "diagramWidth": 1372,
+              "readerWidth": 1375,
+              "diagramWidth": 1345,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
@@ -1446,7 +1446,7 @@
                 "cardsPx": 0,
                 "viewBoxHeight": 652
               },
-              "viewBoxWidth": 1040,
+              "viewBoxWidth": 1020,
               "workflowLanes": [
                 {
                   "frameId": "lane-0",
@@ -1543,8 +1543,8 @@
               "primaryLabelCollisions": [],
               "primaryLabelCheckStatus": "checked",
               "ok": true,
-              "readerWidth": 1776,
-              "diagramWidth": 1726,
+              "readerWidth": 1743,
+              "diagramWidth": 1693,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 68,
@@ -1553,7 +1553,7 @@
                 "cardsPx": 0,
                 "viewBoxHeight": 652
               },
-              "viewBoxWidth": 1040,
+              "viewBoxWidth": 1020,
               "workflowLanes": [
                 {
                   "frameId": "lane-0",
@@ -1660,8 +1660,8 @@
     "count": 0,
     "guidance": "For a repository diagram, pin meta.repository and cite the source ranges on its primary elements, then rerun finalize."
   },
-  "finishedAt": "2027-01-01T13:04:56.605Z",
-  "durationMs": 2576,
+  "finishedAt": "2027-01-01T13:24:49.210Z",
+  "durationMs": 5048,
   "update": {
     "status": "update_available",
     "installedVersion": "3.4.0",

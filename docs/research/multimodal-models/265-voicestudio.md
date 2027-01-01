@@ -14,7 +14,7 @@ last_update:
 VoiceStudio 是装在自己电脑上的配音软件：给它几秒录音和一段文字，它就用录音里那副嗓子把文字念出来 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/README.md#L6-L8)。
 
 > [!TIP] 白话主线
-> 会照着录音学嗓子的语音模型已经不少，它们交给你的主要是声音。长文怎么切、音量怎么齐、每个字几秒开口、改一句要不要全部重来，多半还得有人管。VoiceStudio 就是套在这些模型外面的一层壳，下文叫外壳。出声之前，它备好引擎、录音和文字稿，把要念的文字改写、切块；出声之后，它调音量、加听不见的标记、按需对时间、存文件。所以有两件事外壳管不了，要看里面那个模型：声音像不像（推断），能不能商用（看它的许可）。本文的机制读自代码和文档，没有安装实跑；不靠模型也能验的规则，用小程序复刻，再逐处改动着试。
+> 会照着录音学嗓子的语音模型已经不少，它们交给你的主要是声音。长文怎么切、音量怎么齐、每个字几秒开口、改一句要不要全部重来，多半还得有人管。VoiceStudio 就是套在这些模型外面的一层壳，下文叫外壳。出声之前，它备好引擎、录音和文字稿，把要念的文字改写、切块；出声之后，它加听不见的标记、存文件，看情况调音量、对时间。所以有两件事外壳管不了，要看里面那个模型：声音像不像（推断），能不能商用（看它的许可）。本文的机制读自代码和文档，没有安装实跑；不靠模型也能验的规则，用小程序复刻，再逐处改动着试。
 
 语音模型是输入文字、输出声音的程序；它内部的一大堆数叫权重，是听大量录音调出来的，别人公开给你下载的就是它。外壳把一个模型连同启动它的代码叫引擎。跑模型要做海量的乘法和加法，电脑的主处理器（CPU）能做，显卡通常快得多。音量用分贝记，0 是文件能存的最响，负得越多越轻。
 
@@ -127,16 +127,16 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯�
 
 ### 3.1 音量刚找平，最后一步又按最响的一下拉开
 
-五句话分开念，有的轻有的响，拼起来忽大忽小。外壳默认先做一道轻压缩，把超过 -15 分贝的部分压掉三分之一 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L153-L156)，VoxCPM2 这类自带处理的引擎不做这一道；接着主要有四步：
+五句话分开念，有的轻有的响，拼起来忽大忽小。单独生成一句时，外壳默认先做一道轻压缩，把超过 -15 分贝的部分压掉三分之一 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L153-L156)，VoxCPM2 这类自带处理的引擎不做这一道；接着主要有四步：
 
 1. 滤掉 80 赫兹以下嗡嗡的低音。
 2. 找平：以 0.4 秒为一段看平均音量，轻的抬、响的压，往整句说话的平均挪七成，最多动 8 分贝，再把整句的平均靠到 -20 分贝 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L63-L77)。
 3. 提一点低音和高音，再压住过响的尖峰。
-4. 把整条最响的一下拉到 -2 分贝，其余按同样的倍数跟着变；整条都低于 -50 分贝就不拉，免得把底噪放成沙沙声 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L173-L192)。
+4. 把这一句最响的一下拉到 -2 分贝，其余按同样的倍数跟着变 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L173-L192)。
 
-毛病出在第 4 步只看最响的一下。第三个实验拿两句话试：一句平稳，一句有一个字喊得特别响。找平以后，两句平均都是 -20 分贝；做完第 4 步，平稳的一句平均 -5.3 分贝，另一句 -11.8 分贝，差到 6 分贝以上（实测，只抄了轻压缩和第 2、4 步）。因为平稳的一句离 -2 还远，能整体抬很多；另一句最响处本来就高，能抬的只比前一句的一半多一点。「最响处一样高」的几句话，听起来仍会一响一轻。想自己调，就把声音预设选成 raw（原样），这几步全跳过 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/api/routers/generation.py#L916-L956)。
+毛病出在第 4 步只看最响的一下。第三个实验拿两句话试：一句平稳，一句有个字喊得特别响。找平以后平均都是 -20 分贝；做完第 4 步，平稳的一句 -5.3 分贝，另一句 -11.8 分贝，差 6 分贝多（实测，只抄了轻压缩和第 2、4 步）。平稳的一句离 -2 还远，能抬很多；另一句最响处本来就高，抬得就少。「最响处一样高」的几句话，听起来仍会一响一轻。想自己调，声音预设选 raw（原样），几步全跳过 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/api/routers/generation.py#L916-L956)。配长稿的故事页（Stories）和有声书页（Audiobook）不走这几步，声音直接接上；统一响度的选项默认关着 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/specs/longform/28-two-pass-acx-mastering.md#L13-L28)。
 
-存盘之前，外壳默认还加一个听不见的标记：16 个 0 和 1 排成的一串数，表明声音出自 VoiceStudio，用的是 Meta 的模型 AudioSeal [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L4-L7)。标记默认开着，配音时可以关；这个模型得另外下载，装不上或加载失败时，声音照常给你，只是没有标记 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L521-L576)。
+存盘之前，外壳还加一个听不见的标记：16 个 0 和 1 排成的一串数，表明声音出自 VoiceStudio，用的是 Meta 的模型 AudioSeal [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L4-L7)。标记默认开着，配音时可以关；模型得另外下载，没装好时，声音照常给你，只是没有标记 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L521-L576)。
 
 同一句话配了两遍，第二遍末尾多了一声很响的咳嗽。哪一遍说话的声音更轻？
 
@@ -169,16 +169,16 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯�
 
 ### 3.3 故事页里改一行只重做一行，靠一把按内容算的钥匙
 
-五句都配完了，你想把「煮三分钟。」改成「煮四分钟。」。只重配这一行，外壳得认得出哪几行没变。在故事页（Stories）里，一行至少单独算一段 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/electron/src/shared/utils/storyToSpans.js#L37-L61)，每段存一个文件，文件名就是用内容算出来的一把钥匙 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/longform_render.py#L438-L479)。
+五句都配完了，你想把「煮三分钟。」改成「煮四分钟。」。只重配这一行，外壳得认得出哪几行没变。在故事页里，一行至少单独算一段 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/electron/src/shared/utils/storyToSpans.js#L37-L61)，每段存一个文件，文件名就是用内容算出来的一把钥匙 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/longform_render.py#L438-L479)。
 
 1. 外壳把这行的文字、引擎、声音签名、语速等排成一串，算出 20 个字符当文件名。内容一样，结果就一样；改一个字就全变。
 2. 头一遍，五把钥匙都找不到文件，五行全配，配完一行存一行。
 3. 把「三」改成「四」再配，四行的钥匙没变，直接读文件；改过的那行钥匙变了，只配它。
 4. 换一段录音再配，五行都要重配，因为声音签名里有录音文件的路径、文字稿和随机种子（决定模型每次怎么猜的一个数），五把钥匙全变 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/api/routers/audiobook.py#L818-L819)。
 
-第五个实验把声音签名从钥匙里拿掉。头一遍和改一行都看不出毛病；换了录音以后，本该重配的 5 行一行也没重配，听到的全是旧嗓子（实测）。
+第五个实验把声音签名从钥匙里拿掉。头一遍和改一行都看不出毛病；换了录音，本该重配的 5 行一行也没重配，听到的全是旧嗓子（实测）。
 
-有声书页（Audiobook）也用这种钥匙，切法不同：整份稿子一起送，碰到换章、换声音、停顿这类标记才断开 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/longform_parser.py#L134-L147)。同样五句，一副嗓子、不加标记，合成一段，改一个字，五句全重配；句子之间加停顿标记，每句才各成一段（实测）。平时单配一句不查钥匙，点一次就重配一次（推断）。
+有声书页也用这种钥匙，切法不同：整份稿子一起送，碰到换章、换声音、停顿这类标记才断开 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/longform_parser.py#L134-L147)。同样五句，一副嗓子、不加标记，合成一段，改一个字，五句全重配；句子之间加停顿标记，每句才各成一段（实测）。单独生成一句不查钥匙，点一次重配一次（推断）。
 
 故事页的五行里有两行一字不差，嗓子也一样。头一遍要配几行？
 
@@ -190,21 +190,21 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯�
 
 ## 4. 三条规律能带走，水印该不该默认开还没谈拢
 
-规律 1（能力）：外壳能把事办顺，不能把嗓子变好。它一键安装的 IndexTTS 2.5，用的就是原作者公开的同一份代码 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/sidecar_install.py#L610-L634)，多给的是界面、切块和存档，声音的底子一样（推断）。例外是音量和高低音，外壳会改。
+规律 1（能力）：外壳能把事办顺，不能把嗓子变好。它一键安装的 IndexTTS 2.5，用的就是原作者公开的同一份代码 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/sidecar_install.py#L610-L634)，多给的是界面、切块和存档，声音的底子一样（推断）。例外是音量和高低音，单独生成时会改。
 
 规律 2（可信）：软件报告的状态和真正发生的事，中间隔着一段代码。设备报告、recognized 标签、水印开关，三处都见过对不上。要紧的一项，就直接去量结果。
 
 规律 3（复用）：想省掉重做，就把所有会改变结果的条件都算进钥匙。多算一项，顶多多做几遍；漏掉一项，旧结果就会冒充新结果。
 
-没谈拢的是水印，就是那个听不见的标记。主张默认打开的，靠的是法律：欧盟《人工智能法》第 50 条要求提供这类系统的一方，给合成的声音带上机器读得出、能认出是合成的标记，2026 年 8 月 2 日起适用 [[4]](https://artificialintelligenceact.eu/article/50/)，外壳的代码注释引的就是这一条 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L548-L592)。想关掉的是使用者：有人在另一个语音模型 Chatterbox 的讨论区里问怎么去掉水印，说自己做的是私人的非商业研究 [[5]](https://github.com/resemble-ai/chatterbox/issues/142)。VoiceStudio 现在默认开、允许关、加不上也不拦，代价是查不到标记并不能说明声音不是合成的（推断）。
+没谈拢的是水印，就是那个听不见的标记。主张默认打开的，靠的是法律：欧盟《人工智能法》第 50 条要求提供这类系统的一方，给合成的声音带上机器读得出、能认出是合成的标记，2026 年 8 月 2 日起适用 [[4]](https://artificialintelligenceact.eu/article/50/)，外壳的代码注释引的就是这一条 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L548-L592)。想关掉的是使用者：有人在另一个语音模型 Chatterbox 的讨论区里问怎么去掉水印，说做的是私人的非商业研究 [[5]](https://github.com/resemble-ai/chatterbox/issues/142)。VoiceStudio 现在默认开、允许关、加不上也不拦，代价是查不到标记并不能说明声音不是合成的（推断）。
 
 ## 5. 像不像只找到模型作者自测的分，速度只有零散的几个数
 
 三句话容易被当真，证据却没那么足：
 
 1. 「它学得很像。」分数有，是模型作者自己测的。OmniVoice 的论文请人听中英文，按「像不像录音里的人」打 0 到 5 分：它得 3.80，Qwen3-TTS 3.65，ZipVoice 3.35，MaskGCT 3.20，真人原声也只有 3.02 [[6]](https://arxiv.org/html/2604.00688v3#S4.T2)。只领先第二名 0.15 分，比误差（上下 0.17 分）还小；没请人比第 2 节表里的其他引擎，也没写请了几个人。套上外壳的成品，本文没找到谁测过；外壳自带打分工具，也没见公布分数 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/evaluation.md#L3)。
-2. 「官方有速度表。」表是有，里面一行数据都还没有 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/benchmarks.md#L31)。OmniVoice 的模型卡自称最快比实时快 40 倍（1 秒算出 40 秒的声音） [[2]](https://huggingface.co/k2-fsa/OmniVoice)；论文用英伟达 H20 显卡测，拿 3 秒录音念 10 秒，一次一句、猜 16 轮，约 31 倍（由 0.0319 折算） [[6]](https://arxiv.org/html/2604.00688v3#S4.T8)。外壳的文档里散着几个数，比如默认引擎在 32 GB 内存的苹果电脑上，同一句话头一次要 15.7 到 21.6 秒，第二次 2.5 秒，差在加载模型 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/perf/baseline.md#L99-L118)。
-3. 「在自己电脑上跑，就不联网。」默认时，接口（给别的程序用的入口）只有本机能连 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/main.py#L2811-L2817)，使用统计关着 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/core/analytics.py#L138-L145)。但模型要先从网上下载，桌面应用还会每 6 小时查一次更新 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/electron/src/main/index.ts#L771-L776)。
+2. 「官方有速度表。」表有，里面一行数据都还没有 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/benchmarks.md#L31)。OmniVoice 的模型卡自称最快比实时快 40 倍（1 秒算出 40 秒的声音） [[2]](https://huggingface.co/k2-fsa/OmniVoice)；论文用英伟达 H20 显卡测，拿 3 秒录音念 10 秒，一次一句、猜 16 轮，约 31 倍（由 0.0319 折算） [[6]](https://arxiv.org/html/2604.00688v3#S4.T8)。外壳的文档里散着几个数，比如默认引擎在 32 GB 内存的苹果电脑上，同一句话头一次要 15.7 到 21.6 秒，第二次 2.5 秒，差在加载模型 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/perf/baseline.md#L99-L118)。
+3. 「在自己电脑上跑，就不联网。」默认时，接口（给别的程序用的入口）只有本机能连 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/main.py#L2811-L2817)，使用统计关着 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/core/analytics.py#L138-L145)。但模型要先从网上下载，桌面应用还每 6 小时查一次更新 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/electron/src/main/index.ts#L771-L776)。
 
 它做不到的有三件：带时间的配音接口给不准中文的逐字时间；替你拿不到模型的商用许可；也保证不了学得像，那主要看模型（推断）。
 

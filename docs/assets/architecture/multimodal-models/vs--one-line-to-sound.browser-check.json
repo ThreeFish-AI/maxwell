@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "0aa708cb-eec0-418e-84ce-c5ad968cf25a",
+  "deliveryReceiptId": "1cf99d6a-7fb6-47d7-acc3-e18cf4542993",
   "artifact": {
     "path": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
-    "sha256": "b5da11d0d1272f7e4bc8fe2f696e8c51d577d5f1cb1ef57c0de406e32281d374",
-    "bytes": 1223595
+    "sha256": "478c6ab3dd04ebabaab670bcdb1756a53bba6a1a377e510dffb7542b0ba90453",
+    "bytes": 1223571
   },
   "state": {
     "detail": "read",
@@ -45,8 +45,8 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1220,
-        "diagramWidth": 1190,
+        "readerWidth": 1197,
+        "diagramWidth": 1167,
         "pageComposition": {
           "bodyPaddingPx": 12,
           "headerPx": 52,
@@ -55,7 +55,7 @@
           "cardsPx": 0,
           "viewBoxHeight": 652
         },
-        "viewBoxWidth": 1040,
+        "viewBoxWidth": 1020,
         "workflowLanes": [
           {
             "frameId": "lane-0",
@@ -152,8 +152,8 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1274,
-        "diagramWidth": 1244,
+        "readerWidth": 1250,
+        "diagramWidth": 1220,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
@@ -162,7 +162,7 @@
           "cardsPx": 0,
           "viewBoxHeight": 652
         },
-        "viewBoxWidth": 1040,
+        "viewBoxWidth": 1020,
         "workflowLanes": [
           {
             "frameId": "lane-0",
@@ -259,8 +259,8 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1402,
-        "diagramWidth": 1372,
+        "readerWidth": 1375,
+        "diagramWidth": 1345,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
@@ -269,7 +269,7 @@
           "cardsPx": 0,
           "viewBoxHeight": 652
         },
-        "viewBoxWidth": 1040,
+        "viewBoxWidth": 1020,
         "workflowLanes": [
           {
             "frameId": "lane-0",
@@ -366,8 +366,8 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1776,
-        "diagramWidth": 1726,
+        "readerWidth": 1743,
+        "diagramWidth": 1693,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 68,
@@ -376,7 +376,7 @@
           "cardsPx": 0,
           "viewBoxHeight": 652
         },
-        "viewBoxWidth": 1040,
+        "viewBoxWidth": 1020,
         "workflowLanes": [
           {
             "frameId": "lane-0",
@@ -526,8 +526,8 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1220,
-        "diagramWidth": 1190,
+        "readerWidth": 1197,
+        "diagramWidth": 1167,
         "pageComposition": {
           "bodyPaddingPx": 12,
           "headerPx": 52,
@@ -536,7 +536,7 @@
           "cardsPx": 0,
           "viewBoxHeight": 652
         },
-        "viewBoxWidth": 1040,
+        "viewBoxWidth": 1020,
         "workflowLanes": [
           {
             "frameId": "lane-0",
@@ -633,8 +633,8 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1274,
-        "diagramWidth": 1244,
+        "readerWidth": 1250,
+        "diagramWidth": 1220,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
@@ -643,7 +643,7 @@
           "cardsPx": 0,
           "viewBoxHeight": 652
         },
-        "viewBoxWidth": 1040,
+        "viewBoxWidth": 1020,
         "workflowLanes": [
           {
             "frameId": "lane-0",
@@ -740,8 +740,8 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1402,
-        "diagramWidth": 1372,
+        "readerWidth": 1375,
+        "diagramWidth": 1345,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
@@ -750,7 +750,7 @@
           "cardsPx": 0,
           "viewBoxHeight": 652
         },
-        "viewBoxWidth": 1040,
+        "viewBoxWidth": 1020,
         "workflowLanes": [
           {
             "frameId": "lane-0",
@@ -847,8 +847,8 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1776,
-        "diagramWidth": 1726,
+        "readerWidth": 1743,
+        "diagramWidth": 1693,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 68,
@@ -857,7 +857,7 @@
           "cardsPx": 0,
           "viewBoxHeight": 652
         },
-        "viewBoxWidth": 1040,
+        "viewBoxWidth": 1020,
         "workflowLanes": [
           {
             "frameId": "lane-0",
@@ -959,8 +959,8 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1220,
-        "diagramWidth": 1190,
+        "readerWidth": 1197,
+        "diagramWidth": 1167,
         "pageComposition": {
           "bodyPaddingPx": 12,
           "headerPx": 52,
@@ -969,7 +969,7 @@
           "cardsPx": 0,
           "viewBoxHeight": 652
         },
-        "viewBoxWidth": 1040,
+        "viewBoxWidth": 1020,
         "workflowLanes": [
           {
             "frameId": "lane-0",
@@ -1066,8 +1066,8 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1274,
-        "diagramWidth": 1244,
+        "readerWidth": 1250,
+        "diagramWidth": 1220,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
@@ -1076,7 +1076,7 @@
           "cardsPx": 0,
           "viewBoxHeight": 652
         },
-        "viewBoxWidth": 1040,
+        "viewBoxWidth": 1020,
         "workflowLanes": [
           {
             "frameId": "lane-0",
@@ -1173,8 +1173,8 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1402,
-        "diagramWidth": 1372,
+        "readerWidth": 1375,
+        "diagramWidth": 1345,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 60,
@@ -1183,7 +1183,7 @@
           "cardsPx": 0,
           "viewBoxHeight": 652
         },
-        "viewBoxWidth": 1040,
+        "viewBoxWidth": 1020,
         "workflowLanes": [
           {
             "frameId": "lane-0",
@@ -1280,8 +1280,8 @@
         "primaryLabelCollisions": [],
         "primaryLabelCheckStatus": "checked",
         "ok": true,
-        "readerWidth": 1776,
-        "diagramWidth": 1726,
+        "readerWidth": 1743,
+        "diagramWidth": 1693,
         "pageComposition": {
           "bodyPaddingPx": 64,
           "headerPx": 68,
@@ -1290,7 +1290,7 @@
           "cardsPx": 0,
           "viewBoxHeight": 652
         },
-        "viewBoxWidth": 1040,
+        "viewBoxWidth": 1020,
         "workflowLanes": [
           {
             "frameId": "lane-0",
