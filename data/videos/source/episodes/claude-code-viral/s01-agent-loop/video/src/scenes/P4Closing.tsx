@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {above, add3, box, Bubble, cam, Cord, extrude, into, keycap, mix, out, plate, plug, press, print, proj, put, Sign, soft, stage, text, travel, wide} from '../look';
+import {above, add3, box, Bubble, cam, Cord, extrude, into, keycap, mix, out, plate, plug, print, proj, put, Sign, soft, stage, text, travel, wide} from '../look';
 import type {Act, Build, Clock, P3} from '../look';
 import {bench, DX, EYE, fall, hop, nods, onTray, rise, roster, UP} from './bench';
 import {ask, FILES, gives, HELLO, LS, PY, says} from './common';
@@ -98,6 +98,8 @@ const yours: Build = (c) => {
   const k = keycap('Esc', 9.4, 4.4);
   k.rotation.x = 0.3;
   const down = hit + 6;
+  /** 键帽离镜头近，按下去要走 23 个像素：分 4 帧走，3 帧走会有一帧跳过去。 */
+  const sunk = (t: number) => 0.55 * soft(t, down - 4, 4) * (1 - soft(t, down + 2, 6));
   /** 键帽等镜头快停稳了才从右上方滑进来，早了会压住字幕。 */
   const slide = Math.max(esc - 10, A7 + 22);
   const aside = cam({p: [-4.4, 0, 8], k: 25.6, uv: [960, 730], d: 130});
@@ -116,7 +118,7 @@ const yours: Build = (c) => {
     // 上一镜添的东西先收走，桌上只留这一镜要用的
     sign: {o: new Sign(['Harness', c.t(CRAFT)]), a: -99, turn: -99, off: A5 + 4},
     view: (t) => travel(t, A5, EYE.whole, [[A5 - 2, A5 + 36, aside], [drop - 36, drop - 6, {...EYE.read, p: [-9.4, 0, 3]}], [Math.max(A6 - 6, drop + 24), Math.max(A6 + 38, drop + 60), BOTH], [A7 - 10, A7 + 34, cam({p: [1.6, 0, 21], k: 40, uv: [960, 752], ap: 0.62, fz: 24, e: 0.46})]], 0.00014),
-    more: [{o: board.g, at: (t) => { board.g.visible = t < A5 + 26; put(board.g, [DX, UP + CLEAR + rise(t, A5 + 8), -7.4]); }}, {o: box1, at: (t) => { box1.visible = t < A5 + 26; put(box1, add3(MEMO, 0, rise(t, A5 + 6), 0)); }}, {o: sw.g, at: (t) => { sw.g.visible = t > grave - 16 && t < A7 + 14; sw.set(soft(t, flip, 9)); put(sw.g, add3(DIAL, 0, fall(t, grave - 2, 26) + rise(t, A7 - 2), 0)); }}, {o: k, at: (t) => { const u = 1 - out(t, slide, 26); k.visible = t > slide - 1; put(k, [0.6 + 34 * u, 0.5 + 6 * u - 0.55 * press(t, down), 22.4]); }}],
+    more: [{o: board.g, at: (t) => { board.g.visible = t < A5 + 26; put(board.g, [DX, UP + CLEAR + rise(t, A5 + 8), -7.4]); }}, {o: box1, at: (t) => { box1.visible = t < A5 + 26; put(box1, add3(MEMO, 0, rise(t, A5 + 6), 0)); }}, {o: sw.g, at: (t) => { sw.g.visible = t > grave - 16 && t < A7 + 14; sw.set(soft(t, flip, 9)); put(sw.g, add3(DIAL, 0, fall(t, grave - 2, 26) + rise(t, A7 - 2), 0)); }}, {o: k, at: (t) => { const u = 1 - out(t, slide, 26); k.visible = t > slide - 1; put(k, [0.6 + 34 * u, 0.5 + 6 * u - sunk(t), 22.4]); }}],
     halo: onTray([drop - 14, A6]),
     chapter: (t) => 1 - soft(t, drop - 42, 10),
   });
