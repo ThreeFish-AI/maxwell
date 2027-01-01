@@ -255,7 +255,7 @@ def paints(value: str, near: bool = False) -> bool:
 def tinted(code: str, at: int) -> bool:
     """这个值挂在颜色的名字底下：看它自己的属性名，和外面那个 const 的名字。"""
     head = re.split(r";|=>", code[max(0, at - 400) : at])[-1]
-    names = re.findall(r"\b(?:const|let|var)\s+(\w+)", head)[-1:] + re.findall(r"(\w+)\s*[:=]\s*[^,;{}\[\]\n]*$", head)
+    names = re.findall(r"\b(?:const|let|var)\s+(\w+)", head)[-1:] + re.findall(r"(\w+)\s*(?=(?::|=\{?)\s*[^,;{}\[\]]*(?:\([^;{}()\[\]]*)?$)", head)
     return bool(TINT & {w.lower().removesuffix("s") for x in names for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+", x)})
 
 

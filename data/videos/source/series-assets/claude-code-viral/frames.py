@@ -158,15 +158,39 @@ def first_read(rows: list[dict], look: dict) -> dict[tuple[str, str], int]:
     return seen
 
 
+def beside(x: dict, w: dict) -> bool:
+    """跟 w 在同一列、一样大，当它俩在同一块屏幕上。镜头刚起步会歪一点，左右放一个字。"""
+    return x["kind"] == w["kind"] and bool(x["s"].strip()) and abs(x["box"][0] - w["box"][0]) <= w["px"] and abs(x["px"] - w["px"]) <= w["px"] / 10
+
+
+def moved(w: dict, now: dict, then: dict) -> bool:
+    """两次细看之间镜头动没动：w 那一列以外的字，一半以上挪了地方或者不见了，就是动了。"""
+    far = []
+    for x in now["words"]:
+        if x["s"].strip() and x["kind"] != "subtitle" and not beside(x, w):
+            at = [math.dist(x["box"][:2], y["box"][:2]) for y in then["words"] if (y["kind"], y["s"]) == (x["kind"], x["s"])]
+            far.append(min(at, default=math.inf) > w["px"] / 4)
+    return bool(far) and sum(far) * 2 >= len(far)
+
+
 def typing(w: dict, f: int, read: dict[tuple[str, str], int], rows: Sequence[dict]) -> bool:
-    """这几个字是正敲着的半行：整行前面读过，前后几次细看，同一个地方就是它多敲几个字的样子。停在那里不变的，是另外写的一块小字。"""
+    """这几个字是正敲着的半行：整行前面读过，前后几次细看，这一行就是它多敲几个字的样子。停在那里不变的，是另外写的一块小字。
+
+    行会挪地方。终端往上滚，原地换成了别的行，它在上面；镜头动了，位置作不得数，只看紧挨着的下一次画面上有没有。挪完还是那几个字的，不是在敲。
+    """
     lines = [s for (kind, s), at in read.items() if kind == w["kind"] and at <= f and s.startswith(w["s"])]
-    for side in ([r for r in reversed(rows) if r["f"] < f], [r for r in rows if r["f"] > f]):
+    now = next((r for r in rows if r["f"] == f), None)
+    for later, side in ((False, [r for r in reversed(rows) if r["f"] < f]), (True, [r for r in rows if r["f"] > f])):
         for r in side:
-            here = [x["s"] for x in r["words"] if x["kind"] == w["kind"] and math.dist(x["box"][:2], w["box"][:2]) <= w["px"]]
+            same = [x for x in r["words"] if x["kind"] == w["kind"] and x["s"].strip()]
+            here = [x["s"] for x in same if abs(x["box"][0] - w["box"][0]) <= w["px"] and abs(x["box"][1] - w["box"][1]) <= w["px"] / 2]
             if w["s"] in here:
                 continue
-            if any(s.startswith(w["s"]) and any(x.startswith(s) for x in lines) for s in here):
+            if later and now and moved(w, now, r):
+                here = [x["s"] for x in same if r["f"] - f <= STEP]
+            elif later and here:
+                here += [x["s"] for x in same if beside(x, w) and x["box"][1] < w["box"][1]]
+            if w["s"] not in here and any(s.startswith(w["s"]) and any(x.startswith(s) for x in lines) for s in here):
                 return True
             break
     return False

@@ -51,7 +51,7 @@ export const P1Nod: Act = ({w}) => [[w('p1-04'), nod]];
 
 除了角色还有一批道具：吊牌、翻牌计数器、键帽（回车、Esc）、废纸篓、一沓剧本、图纸、放大镜、纸箱、记忆盒、「自动｜先问我」的拨片、配电箱、串在线上的保护装置，都在 [props.ts](./skeleton/video/src/look/props.ts)。
 
-托盘那张桌子在 [bench.ts](./skeleton/video/src/look/bench.ts)：`bench(c, {…})` 把对话记录、Claude、批准卡、笔记本和那圈线都摆好，集里只写时刻表（谁几时进来、哪条命令几时跑、线上哪一段几时亮、批准卡几时抬）。机位在 `EYE`，落下、收走、跳一下、弹出来、点头是 `fall`、`rise`、`hop`、`pop`、`nods`，工具单子是 `roster`。写法照第一集的 [P4Closing.tsx](../../episodes/claude-code-viral/s01-agent-loop/video/src/scenes/P4Closing.tsx) 抄，把 `./bench` 换成 `../look` 就能用，画出来跟第一集一样。两处要留神：
+托盘那张桌子在 [bench.ts](./skeleton/video/src/look/bench.ts)：`bench(c, {…})` 把对话记录、Claude、批准卡、笔记本和那圈线都摆好，集里只写时刻表（谁几时进来、哪条命令几时跑、线上哪一段几时亮、批准卡几时抬）。机位在 `EYE`，落下、收走、跳一下、弹出来、点头是 `fall`、`rise`、`hop`、`pop`、`nods`，工具单子是 `roster`。写法照第一集的 [P4Closing.tsx](../../episodes/claude-code-viral/s01-agent-loop/video/src/scenes/P4Closing.tsx) 抄，把 `./bench` 换成 `../look` 就能用，画出来跟第一集一样；`./common` 里的字每集自己写。两处要留神：
 
 - 每一镜都写上 `from: c.at('p2-01')`，就是这一镜头一句的编号；接着上一镜往下拍的，写上一镜的。箭头从那一帧走起，前面的句子改长了，这一镜不用重渲。第一集没写，箭头从片头算起。
 - 拨片的位置 `DIAL` 在记忆盒 `MEMO` 正后面，两样一起摆，拨片就被挡住，第一集是分在两镜里的。要同时摆，把拨片挪到托盘左前方的 `[-13, UP, 10.6]`。

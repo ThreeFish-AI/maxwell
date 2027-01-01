@@ -6,6 +6,7 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -62,6 +63,17 @@ def film(*shots: tuple[int, np.ndarray]) -> tuple[list[dict], dict[int, np.ndarr
     big = {i: all_[i] for i in range(0, len(all_), frames.STEP)}
     thumbs = np.stack([np.asarray(Image.fromarray(x).resize(frames.THUMB)) for x in all_])
     return [row(i) for i in big], big, thumbs
+
+
+def terminal(f: int, runs: list[tuple[str, str, int]], low: bool) -> list[str]:
+    """终端第 f 帧是哪几行，照 bench.ts 的 shape() 算：命令一个个敲，十二帧后回车，再过五帧出字，只留最后五行。low 贴着下沿排，每多一行都滚。"""
+    rows: list[str] = []
+    for cmd, out, at in runs:
+        if f >= at:
+            rows.append("$ " + cmd[: int(len(cmd) * min(1, (f - at) / min(16, len(cmd) * 2.2)) + 0.5)])
+        if f >= at + 17:
+            rows.append(out)
+    return ([""] * 5 * low + (rows or ["$"]))[-5:]
 
 
 class Judge(unittest.TestCase):
@@ -156,6 +168,44 @@ class Judge(unittest.TestCase):
             typed = [shot((whole[:k], 20, [300 + 2 * i, 134, 340, 160])) for i, k in enumerate(n)]
             self.assertEqual(small(shot(said), *typed), [])
         self.red("「pyth」只有 20 像素", small(shot(("pyth", 20, there)), shot((whole, 20, there)), shot(said)))  # 整行还没读过
+        sign, near = ("对话记录", 44, [40, 40, 200, 84]), ("对话记录", 60, [80, 80, 300, 140])  # 镜头推近前后
+        late, big = ("python", 30, [400, 180, 460, 215]), (whole, 44, [300, 250, 500, 290])
+        self.red("「python」只有 20 像素", small(shot(said), shot(sign, label), shot(near, late, big)))  # 推近以后还是那几个字
+        self.red("「python」只有 20 像素", small(shot(said), shot(sign, label), shot(sign, label), shot(near, big)))  # 停了两次，推近时撤了
+        self.assertEqual(small(shot(said), shot(sign, label), shot(near, big)), [])  # 推近时敲全了
+
+    def scrolled(self, *, low: bool = False, push: int = 999, labels: dict[str, int] | None = None) -> list[set[str]]:
+        """远景里挨着敲三条命令，第三条敲到一半终端滚一行，再过 push 帧镜头推近。跟细看的那几帧有 15 种错位，各跑一遍，看点了哪几行小字的名。
+
+        labels 是终端那一列里另外写着的小字，在第几行的位置上，不跟着滚。第二条命令的输出没有放大给人读过。
+        """
+        got = []
+        for late in range(15):
+            runs = [("ls", "hello.py  notes.txt", 20 + late), ("ls *.py", "hello.py", 65 + late), ("python hello.py", "Hello, World!", 110 + late)]
+            rows = [row() | {"words": [{"s": s, "kind": "code", "px": 44, "box": [0, 0, 9, 9], "ok": True} for cmd, out, _ in runs for s in (f"$ {cmd}", out) if s != "hello.py"]}]
+            for f in range(15, 200, 15):
+                k = 1 + 0.0005 * f + 0.02 * min(25, max(0, f - runs[2][2] - push))  # 平时慢慢往前漂
+                lines = [*enumerate(terminal(f, runs, low)), *((i, s) for s, i in (labels or {}).items())]
+                texts = [("对话记录", "read", 40, 300, 200), *((s, "code", 22.3, 1100, 400 + i * 36) for i, s in lines)]
+                rows.append(row(f) | {"words": [{"s": s, "kind": kind, "px": px * k if s else None, "box": [round(960 + (x - 960) * k), round(540 + (y - 540) * k), 0, 0], "ok": s != ""} for s, kind, px, x, y in texts]})
+            read = frames.first_read(rows, LOOK)
+            with mock.patch.object(frames, "contrast", return_value=21):
+                bad = [x for r in rows for x in frames.judge_row(np.zeros((9, 16, 3), np.uint8), r, LOOK, read, rows)]
+            got.append({x.split("「")[1].split("」")[0] for x in bad if "像素，最小" in x})
+        return got
+
+    def test_line_being_typed_moves(self) -> None:
+        """终端往上滚、镜头推近，正敲着的半行都会挪地方，还是那一行，不报。low 档头一条命令就滚，旁边没有别的行可以对照。"""
+        for how in ({}, {"low": True}, {"push": 9}, {"push": 9, "low": True}):
+            with self.subTest(how):
+                self.assertEqual(self.scrolled(**how), [{"hello.py"}] * 15)
+
+    def test_small_text_in_the_same_column(self) -> None:
+        """跟终端同一列、一样大，可是不跟着滚的小字，照样报；紧贴在上面、下面都一样。滚上去还是那几个字的输出也报。"""
+        labels = {"$ pyth": -1, "$ python": 5}
+        for how in ({}, {"low": True}, {"push": 9}):
+            with self.subTest(how):
+                self.assertEqual(self.scrolled(labels=labels, **how), [{"hello.py", *labels}] * 15)
 
     def test_icon_stretched_or_recoloured(self) -> None:
         """清单 5：上场时宽高不等比，或者颜色不是官方那个。"""

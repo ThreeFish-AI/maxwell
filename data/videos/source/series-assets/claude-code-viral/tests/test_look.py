@@ -292,6 +292,9 @@ BAD = [
     ("q.fillStyle = hot ? 'white' : INK;", "fillStyle = hot ? '"),
     ("const s = {color: hot ? 'tomato' : 'ink'};", "tomato"),
     ("const s = {background: hot ? 'red' : 'blue'};", "blue"),
+    ("<path fill={on ? '#245' : 'none'} />;", "#245"),
+    ("<path stroke={on ? 'none' : 'Gold'} />;", "Gold"),
+    ("<path fill={pick(on, '#245')} />;", "#245"),
     ("export const HOT = 'orange';", "orange"),
     ("const INKS = {hot: 'Crimson'};", "Crimson"),
     ("const EDGE = '1px solid red';", "1px solid red"),
@@ -413,6 +416,8 @@ class Scan(Space):
         src = f"/* {'字 ' * 4000}\n */\no.material\n  .color\n  .multiplyScalar(0.3);\nq\n  [ 'fillStyle' ] = 'white';\nconst s = {{\n  ['background']: 'gold',\n}};\n"
         hits = [(line, what) for line, what, _ in look.scan(src, INKS, ROLES)]
         self.assertEqual(hits, [(4, ".color .multiplyScalar("), (7, "[ 'fillStyle' ] = '"), (9, "['background']: 'gold'")])
+        fold = "const s = {\n  color:\n    on\n      ? '#245'\n      : 'ink',\n};\n"  # 条件式太长，prettier 会折成这样
+        self.assertEqual([(line, "#245" in what) for line, what, _ in look.scan(fold, INKS, ROLES)], [(4, True)])
 
     def test_shared_code_defines_every_rule_target(self) -> None:
         """固定角色的名单是从 cast.ts 现读的，读空了这条规则就白写了。"""
