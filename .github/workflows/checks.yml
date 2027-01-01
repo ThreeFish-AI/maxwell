@@ -80,9 +80,14 @@ jobs:
           MAXWELL_HOME="$RUNNER_TEMP/scan" python3 -I skills/influence/scripts/public_check.py --git . --base "$base"
 
   skills:
-    name: 脚本
+    name: 脚本 (${{ matrix.shard }}/3)
     needs: changes
     if: needs.changes.outputs.skills == 'true'
+    # 用例清单照量过的秒数分成三份，三台 macOS 机器同时跑；哪一份红了，下面「全部通过」照样红
+    strategy:
+      fail-fast: false # 一份红了，别的份照样跑完，三份各用了几秒才留得住
+      matrix:
+        shard: [1, 2, 3]
     runs-on: macos-26 # 脚本要 sandbox-exec、APFS 克隆和 osascript，只能在 macOS 上跑
     timeout-minutes: 25
     steps:
@@ -107,8 +112,9 @@ jobs:
           git init -q --bare data/repos/maxwell.git
           git -C data/repos/maxwell.git fetch -q "$GITHUB_WORKSPACE" refs/remotes/origin/main:refs/remotes/origin/main
       - name: 脚本测试
-        # 机器只有 3 个核，#12 之后一个用例一个进程，多开几个才不贴着 15 分钟
-        run: python3 -I -X cpu_count=6 skills/_evals/run.py --max-skips 0
+        # 机器只有 3 个核，#12 之后一个用例一个进程，多开几个才不贴着 15 分钟；并发还是 6，再加会把量时间的用例挤红
+        # 三份占三台 macOS 机器。免费档同时跑的 macOS 任务上限是 5 个，再碰上别的 PR 就排队
+        run: python3 -I -X cpu_count=6 skills/_evals/run.py --max-skips 0 --shard ${{ matrix.shard }}/3
 
   look:
     name: 视频画风
