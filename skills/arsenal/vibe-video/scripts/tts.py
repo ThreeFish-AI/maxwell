@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""逐句合成配音并产出时长 manifest——公共管线版本（双引擎）。
+"""逐句合成配音并产出时长 manifest——公共管线版本（三个引擎）。
 
 - 输入：<工程>/script/narration.json（单一事实源派生）
 - 输出：<工程>/video/public/audio/{id}.mp3 + <工程>/video/public/audio/manifest.json
@@ -7,7 +7,9 @@
   - edge（默认）：edge-tts 预置音色，免密钥，行为与历史版本完全一致；
   - indextts：声音克隆（IndexTTS-2.5 本地服务），需先启动 vibe-tts 的 vibe_tts_server.py，
     通过 --ref 提供参考音色样本、--style 选择风格（sunny 明快阳光为推荐位，
-    sunny-steady 为其定稿档＝同参数 + 束宽 3；另有激情/轻快/自信/正能量）。
+    sunny-steady 为其定稿档＝同参数 + 束宽 3；另有激情/轻快/自信/正能量）；
+  - qwenaudio：阿里云 qwen-audio-4-tts，用本人的音色，一行发一次请求，旁边存逐字时间
+    （{id}.words.json）。花钱，稿子会发给阿里；key 只从环境变量 DASHSCOPE_API_KEY 取。
 - 幂等：参数与文本未变则跳过（SHA1 摘要 sidecar 缓存）。
 - 版本库（indextts）：合成成功的句子按 digest 存入机器级持久库（默认
   ~/Library/Application Support/vibe-video/tts-store，环境变量 VIBE_VIDEO_TTS_STORE
@@ -21,6 +23,9 @@
                 --project $P --engine indextts --final-voice --ref <参考样本.wav> \
                 [--style passionate] [--server http://127.0.0.1:8766] [--force]
                 （--final-voice＝本人显式要求的具名授权，I-040：缺此 flag 的实跑硬失败）
+  qwenaudio：uv run --no-project --with mutagen --with numpy --with soundfile $T/scripts/tts.py \
+                --project $P --engine qwenaudio --final-voice --expect-ref-sha1 <样本指纹>
+                （先 --plan 看要发几行、多少钱；用法见 references/07-tts-voice.md）
   情感三来源（互斥）：--style/--emo-vector 向量注入 · --emo-ref <另一段录音> 语调迁移
                 （更自然）· --emo-text "轻快爽朗、自信阳光" 自然语言（需服务端 --use-qwen-emo）
   （工程内薄包装等价于在工程目录下运行 scripts/tts.py）
@@ -102,6 +107,7 @@ from vibe_tts_engine_indextts import (  # noqa: E402,F401
     store_has,
     store_restore,
 )
+import vibe_tts_engine_qwenaudio as qwen  # noqa: E402
 from vibe_tts_profiles import (  # noqa: E402,F401
     DEFAULT_RATE,
     DEFAULT_VOICE,
@@ -338,9 +344,9 @@ def write_voice_marker(out_dir: Path, signature: str) -> None:
 def enforce_final_voice_gate(
     parser: argparse.ArgumentParser, args: argparse.Namespace
 ) -> None:
-    """人为触发原则主闸（I-040）：IndexTTS 声音克隆只在本人显式点名时启用。
+    """人为触发原则主闸（I-040）：本人的声音（IndexTTS、qwenaudio）只在本人显式点名时启用。
 
-    --final-voice 是具名授权声明——每次非 --plan 的 indextts 实跑都必须在命令行
+    --final-voice 是具名授权声明——每次非 --plan 的实跑都必须在命令行
     在场（zh/en 每语言各算一次独立要求），缺席即拒。刻意先于工程文件读取调用
     （先于 narration 存在性、ref 校验、.engine 比对、健康检查与连服）：.engine
     护栏拦不住本闸针对的两种形态（首次启用无标记放行、同签名重跑放行），授权
@@ -349,6 +355,13 @@ def enforce_final_voice_gate(
     与 clone_only 族同用 parser.error；缺 flag 形态在 tts_resume 入口预检即拦，
     不会进入冷重启循环（循环内自愈语义保持 I-022 原样）。
     """
+    if args.engine == "qwenaudio" and not args.plan and not args.final_voice:
+        parser.error(
+            "用阿里配音要花钱，稿子也会发出去，须本人显式点名，本次命令缺 --final-voice。\n"
+            "  · 先看要发几行、多少钱用 --plan，无需授权；\n"
+            "  · 本人确已要求的，加 --final-voice（中英各算一次）。\n"
+            f"用法见 {SPEC_07}"
+        )
     if args.engine == "indextts" and not args.plan and not args.final_voice:
         parser.error(
             "IndexTTS 声音克隆须本人显式点名才可启用，本次命令缺 --final-voice 授权。\n"
@@ -707,6 +720,173 @@ async def synth_line_by_sentence(
         meta.write_text(whole)
         store_deposit(mp3, sid, whole, store, slug)
     return {**item, "durationSec": round(mp3_duration(mp3), 3)}
+
+
+# ---------------- 引擎三：qwenaudio（阿里云，一行一次请求） ----------------
+#
+# 录音按「发出去的内容」存进版本库，行号和停顿不在摘要里：插一行、挪一行、只改停顿都不用再发。
+# 全部录音到齐才动集里的 mp3，中途停了，集里还是原来的声音，不会一半一半。
+
+
+#: 跟 indextts 共用的参数；别的克隆参数（束宽、采样、按句配这些）阿里没有，写了就报错
+QWEN_FLAGS = {"--ref", "--style", "--final-voice"}
+
+
+def sample_sha1(parser: argparse.ArgumentParser, args: argparse.Namespace) -> str:
+    """→ 声音样本的指纹，拿它找音色。样本早就传过了，文件不在这台机器上也能配；在的话对一遍。"""
+    want = args.expect_ref_sha1
+    path = Path(args.ref).expanduser() if args.ref else None
+    if path and path.is_file():
+        got = hashlib.sha1(path.read_bytes()).hexdigest()[:12]
+        if want and want != got:
+            parser.error(f"参考样本指纹不符：期望 {want}，实得 {got}（{path}）")
+        return got
+    if not want:
+        parser.error(
+            "--engine qwenaudio 要知道用哪个样本的音色：给 --expect-ref-sha1 或 --ref"
+        )
+    return want
+
+
+def qwen_lines(
+    items: list[dict], vec: list[float] | None, alpha: float, lang: str, ref_sha1: str
+) -> list[dict]:
+    """→ 每行一份 {id, raw, told, take, pause, digest, line}。配不了的行一次全点出来，抛 ValueError。"""
+    asks, bad = [], []
+    for item in items:
+        sid, raw = item["id"], tts_text(synth_source_text(item), lang)
+        how, strong, over = resolve_block_vec([item], vec or [], alpha)
+        if over:
+            bad.append(f"{sid}：台本情绪超过 0.8 上限（见 {MANUAL} §4.2）")
+            continue
+        try:
+            text = qwen.to_ssml(raw)
+        except ValueError as e:
+            bad.append(f"{sid}：{e}")
+            continue
+        told, take = qwen.instruction(how, strong), item.get("take", 0)
+        pause = item.get("cue", {}).get("pause", breath(item["text"]))
+        digest = qwen.ask_digest(ref_sha1, text, told, take)
+        line = hashlib.sha1(f"qwen|v1|{digest}|{pause:.3f}".encode()).hexdigest()
+        seed = sum(take) if isinstance(take, list) else take
+        ask = {"id": sid, "raw": raw, "told": told, "take": seed, "pause": pause}
+        asks.append({**ask, "digest": digest, "line": line})
+    if bad:
+        raise ValueError("这几行配不了，一个请求都没发：\n  " + "\n  ".join(bad))
+    return asks
+
+
+def plan_qwen(asks: list[dict], todo: list[dict], spent: int, cap: int) -> str:
+    """--plan：要发几行、多少计费字符、约多少钱。纯本地，不要 key，不连网。"""
+    want = sum(qwen.billed(a["raw"]) for a in todo)
+    rows = [
+        f"   {len(asks)} 行，{len(asks) - len(todo)} 行有现成的录音",
+        *(f"   要发 {a['id']}「{a['raw']}」{a['told']}" for a in todo),
+        f">> 要发 {len(todo)} 行，{want} 计费字符，约 {want * qwen.YUAN_PER_10K / 1e4:.2f} 元"
+        f"（{qwen.YUAN_PER_10K} 元/万字符）；本机累计用了 {spent}，封顶 {cap}",
+    ]
+    if spent + want > cap:
+        rows.append(f"⚠ {qwen.over_cap(spent, want, cap)}")
+    return "\n".join(rows)
+
+
+async def send_qwen(
+    todo: list[dict], ref_sha1: str, books: Path, cap: int, home: Path
+) -> None:
+    """缺的录音发请求，配好一条存一条。有没配成的就点名退出，重跑只补这些。"""
+    done: set[str] = set()
+    failed: dict[str, str] = {}
+    why = ""
+    gate = asyncio.Semaphore(qwen.IN_FLIGHT)
+
+    def dub(
+        ask: dict,
+    ) -> None:  # 收和存在同一个线程里：按 Ctrl-C 时正在配的几条也存得下
+        clip = client.speak(ask["id"], ask["raw"], ask["told"], ask["take"])
+        qwen.save_clip(home, ask["digest"], clip)
+
+    async def one(ask: dict) -> None:
+        nonlocal why
+        async with gate:
+            if why:
+                return
+            try:
+                await asyncio.to_thread(dub, ask)
+            except qwen.Stop as e:
+                why = str(e)
+            except qwen.Refused as e:
+                failed[ask["id"]] = str(e)
+            else:
+                done.add(ask["digest"])
+
+    try:
+        client = qwen.Client(books, cap)
+        want, spent = sum(qwen.billed(a["raw"]) for a in todo), qwen.used(books)
+        if spent + want > cap:
+            raise qwen.Stop(qwen.over_cap(spent, want, cap))
+        if not await asyncio.to_thread(client.find_voice, ref_sha1):
+            raise qwen.Stop(
+                f"阿里那边没有样本 {ref_sha1} 的音色，一行都没配，样本也没有自己传。"
+                "要建音色先问主人，点了头再跑 vibe-tts 的 "
+                "vibe_tts_engine_qwenaudio.py upload-sample --ref <样本> --said '<原话>'"
+            )
+    except (qwen.Stop, qwen.Refused) as e:
+        sys.exit(f"❌ {e}")
+    await asyncio.gather(*(one(a) for a in todo))
+    left = [a["id"] for a in todo if a["digest"] not in done]
+    if not left:
+        return
+    rows = [f"❌ {why}"] if why else []
+    rows += [f"❌ {sid} 没配成：{e}" for sid, e in failed.items()]
+    rows.append(f"还差 {len(left)} 行：{'、'.join(left)}")
+    rows.append(
+        f"配好的 {len(done)} 行存着，原因解决以后重跑同一条命令，只补这些。集里的声音还没动"
+    )
+    sys.exit("\n".join(rows))
+
+
+def land_qwen(
+    items: list[dict], asks: list[dict], home: Path, out_dir: Path, force: bool
+) -> list[dict]:
+    """录音到齐了，落成集里的 {id}.mp3 和 {id}.words.json → manifest 的各行。"""
+    from vibe_tts_audio import write_atomic
+
+    rows = []
+    for item, ask in zip(items, asks):
+        mp3, meta, words = (
+            out_dir / f"{ask['id']}{x}" for x in (".mp3", ".sha", ".words.json")
+        )
+        here = (
+            mp3.is_file() and mp3.stat().st_size and meta.is_file() and words.is_file()
+        )
+        if force or not (here and meta.read_text() == ask["line"]):
+            clip = qwen.load_clip(home, ask["digest"])
+            if clip is None:
+                sys.exit(f"{ask['id']} 的录音存下以后读不出来：{home}")
+            audio, said = qwen.finish(clip, ask["pause"])
+            # sha 跟旁边的 {id}.sha 一样才作数：换了别的引擎，这份时间就是旧的
+            note = {"sha": ask["line"], "reliable": not clip["note"]}
+            note |= {"note": clip["note"], "words": said}
+            write_atomic(audio, mp3)
+            write_atomic(json.dumps(note, ensure_ascii=False).encode(), words)
+            meta.write_text(ask["line"])
+        rows.append({**item, "durationSec": round(mp3_duration(mp3), 3)})
+    return rows
+
+
+def keep_old_takes(
+    items: list[dict], out_dir: Path, store: Path | None, slug: str
+) -> None:
+    """从本机引擎换过来之前：集里有、库里没有的旧录音先入库，换回去一行都不用重配。"""
+    marker = out_dir / ENGINE_MARKER
+    if not (marker.is_file() and marker.read_text("utf-8").startswith("indextts|")):
+        return
+    for item in items:
+        mp3, meta = out_dir / f"{item['id']}.mp3", out_dir / f"{item['id']}.sha"
+        if mp3.is_file() and meta.is_file():
+            digest = meta.read_text()
+            if not store_has(store, slug, item["id"], digest):
+                store_deposit(mp3, item["id"], digest, store, slug)
 
 
 # ---------------- 段落演绎（story 档）：块请求与块合成 ----------------
@@ -1123,13 +1303,14 @@ def block_synth_text(items: list[dict]) -> str:
 
 async def main() -> None:
     parser = argparse.ArgumentParser(
-        description="逐句 TTS 合成 + 时长 manifest（双引擎）"
+        description="逐句 TTS 合成 + 时长 manifest（三个引擎）"
     )
     parser.add_argument(
         "--engine",
-        choices=["edge", "indextts"],
+        choices=["edge", "indextts", "qwenaudio"],
         default="edge",
-        help="edge=预置音色（默认）；indextts=声音克隆（需本地服务）",
+        help="edge=预置音色（默认）；indextts=声音克隆（需本地服务）；"
+        "qwenaudio=阿里云上本人的音色（花钱，稿子会发出去）",
     )
     parser.add_argument(
         "--project", default=".", help="视频工程根目录（含 script/ 与 video/）"
@@ -1160,6 +1341,12 @@ async def main() -> None:
         help="放行音色签名变更（引擎/音色/风格换档＝整集重录，须显式确认）",
     )
     parser.add_argument("--list-styles", action="store_true", help="列出风格预设并退出")
+    parser.add_argument(
+        "--chars-cap",
+        default=qwen.CHARS_CAP,
+        type=int,
+        help=f"[qwenaudio] 本机累计的计费字符到多少就不发（默认 {qwen.CHARS_CAP}），往上加先问主人",
+    )
 
     idx = parser.add_argument_group("indextts 声音克隆")
     idx.add_argument(
@@ -1399,11 +1586,11 @@ async def main() -> None:
         )
         return
 
-    if args.engine == "edge":
+    if args.engine != "indextts":
         # --plan 语义是「只看不跑」，而 edge 无束宽/无估时口径。若沿用「提示后照跑」的处理，
         # 漏写 --engine indextts 时会静默全量合成，把整集克隆音频改写成 edge 预置音色
         # （两引擎摘要必然不同，且 {id}.mp3 单槽位），故此处硬失败而非忽略。
-        if args.plan:
+        if args.plan and args.engine == "edge":
             parser.error(
                 "--plan 仅对 --engine indextts 生效（edge 草声秒级无需排期；"
                 "克隆若漏写 --engine indextts 请补上）"
@@ -1440,7 +1627,7 @@ async def main() -> None:
                 # 照跑会把「本人要的终稿声音」静默降级成 edge 草声，且留下假授权痕迹。
                 "--final-voice": args.final_voice,
             }.items()
-            if val
+            if val and not (args.engine == "qwenaudio" and flag in QWEN_FLAGS)
         ]
         if clone_only:
             parser.error(
@@ -1500,6 +1687,45 @@ async def main() -> None:
                 for i in items
             )
         )
+    elif args.engine == "qwenaudio":
+        ref_sha1 = sample_sha1(parser, args)
+        signature = f"qwenaudio|{qwen.MODEL}|{qwen.MODE}|{ref_sha1}"
+        check_voice_marker(out_dir, signature, args.allow_voice_switch)
+        # 没写情绪的行用风格预设的那组
+        _, vec, alpha, _, _ = resolve_style(args)
+        try:
+            asks = qwen_lines(items, vec, alpha, tts_lang, ref_sha1)
+        except ValueError as e:
+            parser.error(str(e))
+        home = store / slug if store else out_dir / "qwen"
+        # 音色编号和计费记录不跟着 --no-store 走：丢了就得重查、少算
+        books = store_root(False) or Path(DEFAULT_STORE).expanduser()
+        todo = {
+            a["digest"]: a for a in reversed(asks)
+        }  # 一样的两行只发一次，算在前一行头上
+        if not args.force:
+            todo = {d: a for d, a in todo.items() if qwen.load_clip(home, d) is None}
+        todo = [a for a in asks if todo.get(a["digest"]) is a]
+        if args.plan:
+            print(f">> 计划：{slug} · 阿里 {qwen.MODEL}（{qwen.MODE}）")
+            print(plan_qwen(asks, todo, qwen.used(books), args.chars_cap))
+            return
+        if not all(importlib.util.find_spec(m) for m in ("numpy", "soundfile")):
+            sys.exit("要在本机修空白、编 mp3：命令里加 --with numpy --with soundfile")
+        if todo:
+            await send_qwen(todo, ref_sha1, books, args.chars_cap, home)
+        keep_old_takes(items, out_dir, store, slug)
+        results = land_qwen(items, asks, home, out_dir, args.force)
+        shaky = [
+            a["id"]
+            for a in asks
+            if (qwen.load_clip(home, a["digest"]) or {}).get("note")
+        ]
+        print(f"发了 {len(todo)} 个请求，{len(asks) - len(todo)} 行用存着的")
+        if shaky:
+            print(
+                f"逐字时间靠不住的 {len(shaky)} 行：{'、'.join(shaky)}（多半是注音字在句首）"
+            )
     else:
         # 情感三来源互斥：显式向量 / 情感参考音频 / 自然语言描述（服务端亦校验，此处提前失败）
         emo_sources = [

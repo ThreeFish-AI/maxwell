@@ -46,9 +46,11 @@ import langs
 RENDER_ENGINES = ("remotion", "hyperframes")
 #: tts.unit 取值域，同 tts.py --unit
 TTS_UNITS = ("sentence",)
+#: 用本人声音的引擎：都要写明样本、指纹和风格，实跑都要 --final-voice
+OWN_VOICE = ("indextts", "qwenaudio")
 
 #: (点分键路径, 类型, 默认值, 必填条件, 说明)
-#: 必填条件：True = 恒必填；str = 条件表达式（当前只支持 "engine==indextts"）；False = 可选
+#: 必填条件：True = 恒必填；str = 条件表达式（当前只支持 "own voice"，即 engine 在 OWN_VOICE 里）；False = 可选
 SCHEMA: tuple[tuple[str, type, object, object, str], ...] = (
     (
         "episode.slug",
@@ -93,21 +95,22 @@ SCHEMA: tuple[tuple[str, type, object, object, str], ...] = (
         "edge",
         False,
         "策略声明：edge（草声默认，秒级免费需联网）| indextts（本人显式点名后升档重配，"
-        "实跑须 --final-voice 具名授权——I-040 人为触发）；仍须在 toml 显式声明",
+        "实跑须 --final-voice 具名授权——I-040 人为触发）| qwenaudio（阿里云上本人的音色，"
+        "花钱、稿子会发出去，同样要 --final-voice）；仍须在 toml 显式声明",
     ),
     (
         "tts.ref",
         str,
         None,
-        "engine==indextts",
+        "own voice",
         "参考样本，**工作区根相对**（如 voices/me-bright.wav）",
     ),
-    ("tts.ref_sha1", str, None, "engine==indextts", "12 位，同 tts.py 口径"),
+    ("tts.ref_sha1", str, None, "own voice", "12 位，同 tts.py 口径"),
     (
         "tts.style",
         str,
         None,
-        "engine==indextts",
+        "own voice",
         "STYLE_PRESETS 中的档名；engine=edge 时可选＝终声档锚点——预算估算口径"
         "按档分档、实测口径草声期跳过（check_script），以 edge 为终声的集不得挂锚点",
     ),
@@ -496,8 +499,8 @@ def validate(
         val = _get(cfg, dotted)
         need = required is True or (
             isinstance(required, str)
-            and required == "engine==indextts"
-            and engine == "indextts"
+            and required == "own voice"
+            and engine in OWN_VOICE
         )
         if val is None:
             if need:
@@ -650,13 +653,14 @@ def validate(
                 "未录指纹的样本不得启用）"
             )
         # 逐语言必填重放：对每个声明的非主语言取 for_lang 生效视图，重放
-        # engine==indextts 必填——tts.en 换引擎不能绕开样本/指纹/风格前置。
+        # 本人声音的必填——tts.en 换引擎不能绕开样本/指纹/风格前置。
         # langs 触发源不受 scope 限制（cfg 恒经 resolve 填过默认，scope 只管执法）。
         for one in _get(cfg, "narration.langs") or []:
             if one == langs.PRIMARY or one not in langs.LANGS:
                 continue
             view = for_lang(cfg, one)
-            if _get(view, "tts.engine") != "indextts":
+            voice = _get(view, "tts.engine")
+            if voice != "indextts":
                 # 逐语言静默忽略同口径点名：基础层 indextts + df 已声明、该语言却
                 # 覆写成草声——df 对其结构性不读，不点名会让人误以为双语都校准。
                 # 条件含基础层判定：基础层即 edge 的误配由上方基础层 WARN 负责。
@@ -666,15 +670,15 @@ def validate(
                 ):
                     warns.append(
                         f"tts.duration_factor 对 {one} 不生效（[tts.{one}] engine="
-                        f"{_get(view, 'tts.engine')}，草声不读该键——基础层校准仅 "
-                        f"{langs.PRIMARY} 生效）"
+                        f"{voice}，不读该键——基础层校准仅 {langs.PRIMARY} 生效）"
                     )
+            if voice not in OWN_VOICE:
                 continue
             for dotted in ("tts.ref", "tts.ref_sha1", "tts.style"):
                 if _get(view, dotted) is None:
                     fails.append(
                         f"[{one}] {dotted} 缺少必填键"
-                        "（narration.langs 声明该语言且其生效引擎为 indextts）"
+                        f"（narration.langs 声明该语言且其生效引擎为 {voice}）"
                     )
 
     # 身份校验：把一份「无人读取的死数据」变成 toml 与工程目录之间的连接件。
