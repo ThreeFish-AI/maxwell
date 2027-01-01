@@ -796,11 +796,11 @@ def 评审6_超长行机械核对看整行():
 
 
 def 评审7_去向写文首和注也走得通():
-    """评审第 1 轮第 7 条、第 2 轮第 3 条：去向写「文首」或「§0」贴第一个带编号的标题之前的正文，「注」贴标题叫「注」的那节；草稿里没有才报对不上；「正文 注 2」不许当成 §2。"""
+    """评审第 1 轮第 7 条、第 2 轮第 3 条、收尾第 2 条：去向写「文首」或「§0」贴第一个二级标题之前的正文，位置写 §0 的 K 行引的原文也贴在它下面；「注」贴标题叫「注」的那节；草稿里没有才报对不上；「正文 注 2」不许当成 §2。"""
     cov = ('## 覆盖表\n| U# | 单元 | 一句话要点 | 去向 |\n| :--- | :--- | :--- | :--- |\n| U1 | 文首 | 一句话定位 | 文首 |\n| U2 | 注 | 说明 | 正文 注 2 |\n'
            '| U3 | 概述 | 音色分三种 | 正文 §1 |\n| U4 | 开篇 | 白话主线 | §0 |\n| U5 | 细节 | 同 U3 | 1 |\n')
     draft = '# 标题\n\n一句话定位在这里。\n\n## 注\n这是说明。\n\n## 1. 概述\n音色分三种。\n\n## 2. 别的\n别的。\n'
-    lab = _lab({'S0': '一\n'}, files={'sources.md': cov, 'draft.md': draft, 'pending.md': _pending('S0 L1')})
+    lab = _lab({'S0': '\n'.join(f'原文{i}' for i in range(1, 15))}, files={'sources.md': cov, 'draft.md': draft, 'pending.md': _pending('S0 L1')})
     args = ('--pending', lab / 'pending.md', '--coverage', lab / 'sources.md', '--draft', lab / 'draft.md')
     code, out = _run(lab, *args)
     assert code == 0 and '对不上 0 处' in out, out
@@ -812,6 +812,12 @@ def 评审7_去向写文首和注也走得通():
     code, out = _run(lab, *args)
     tail = out[out.index('## 对不上'):]
     assert code == 1 and 'U2：去向「正文 注 2」' in tail and '草稿里没有叫「注」的节' in tail and 'U5：去向「正文 甲」没有 § 号' in tail, tail
+    (lab / 'draft.md').write_text(draft, encoding='utf-8')
+    (lab / 'sources.md').write_text(cov, encoding='utf-8')
+    (lab / 'pending.md').write_text('| K# | 位置 | 句子 | 出处定位 |\n| K1 | §0 | 开头写 12.5 | S0 L12 |\n', encoding='utf-8')
+    code, out = _run(lab, *args)
+    b = _block(out, '文首')
+    assert code == 0 and [int(x) for x in re.findall(r'(?m)^  S0 L(\d+): ', b)] == [10, 11, 12, 13, 14] and 'S0 L12: 原文12' in b, b  # 收尾第 2 条：位置写 §0 的 K 行引的原文贴到文首下面
 
 
 def 评审8_文档里的命令不写死仓库路径():
@@ -833,22 +839,28 @@ def 评审9_引的那一行贴全不截():
         assert m and m.group(1).endswith('…（后面还有 %d 字）' % (600 - LINE_CAP)) and len(m.group(1)) < 480, n
 
 
-def 评审10_一处贴得出另一处贴不出只提醒():
-    """评审第 2 轮第 4 条：一句里有一处出处贴得出原文，另一处贴不出（图表快照、日志里找不到的条目）列成「提醒」，不算对不上、退出码 0，单子上照样写明哪处没贴；一处都贴不出的还是对不上。"""
-    lab = _lab({'S0': '甲\n乙\n丙\n', 'S0-figs': '图一\n图二\n'}, {'x.txt': '[走查] 第一次 10 处\n    正文\n[走查] 第二次 20 处\n[走查] 第三次 30 处\n收尾一行\n'},
+def 评审10_只有没写行号的降成提醒():
+    """评审第 2 轮第 4 条、收尾第 1 条：一句里有一处贴得出原文，另一处只是「写了快照没写行号」（S0-figs Figure 1）的列成「提醒」、不算对不上；行号越界、快照不在、日志不在、日志条目找不到的照旧算对不上，剪单子和 --check 都退出 1；一处都贴不出的还是对不上。"""
+    s0 = '\n'.join(['甲', '乙', '丙'] + [f'丁{i}' for i in range(4, 15)]) + '\n'    # 14 行：L12 引得到，L999 越界
+    lab = _lab({'S0': s0, 'S0-figs': '图一\n图二\n'}, {'x.txt': '[走查] 第一次 10 处\n    正文\n[走查] 第二次 20 处\n[走查] 第三次 30 处\n收尾一行\n'},
                {'pending.md': _pending('S0-figs Figure 1；S0 L2 · [1]', '实测：logs/x.txt [走查] 第三行', '实测：logs/x.txt 末行', '实测：logs/x.txt 第三行',
-                                       'S0-figs Figure 1；S0 L999+L2 · [1]', 'S0-figs Figure 1 · [1]')})
+                                       'S0-figs Figure 1；S0 L999+L2 · [1]', 'S0-figs Figure 1 · [1]', 'S0 L2；实测：logs/x.txt E9'),
+                'changed.md': ('| K# | 改后句子 | 出处定位 |\n| :--- | :--- | :--- |\n| K1 | 丁12。 | S0 L12+S0 L999 |\n| K2 | 丁12。 | S0 L12；S7 L3 |\n'
+                               '| K3 | 丁12。 | S0 L12；实测：logs/x.txt E9 |\n| K4 | 丁12。 | S0 L12；实测：logs/none.txt E1 |\n| K5 | 乙。 | S0 L2；S0-figs Figure 1 |\n')})
     code, out = _run(lab, '--pending', lab / 'pending.md')
     b = _block(out, 'K1')
     assert 'S0 L2: 乙' in b and re.search(r'(?m)^  提醒：S0-figs 只写了快照没写行号', b), b
-    assert code == 1 and '对不上 1 处' in out and '## 提醒（3 处，不算对不上：' in out, out  # 退出码只跟着对不上走
-    tail = out[out.index('## 提醒'):]
-    assert 'K1：S0-figs 只写了快照没写行号' in tail and 'K5：S0 L999 超出快照' in tail, tail
-    assert not any(f'- {k}：' in tail for k in ('K2', 'K3', 'K4', 'K6')), tail
+    assert code == 1 and '对不上 3 处' in out and '## 提醒（2 处，不算对不上：' in out, out  # 退出码只跟着对不上走
+    hard, soft = out[out.index('## 对不上'):out.index('## 提醒')], out[out.index('## 提醒'):]
+    assert all(f'- {k}：' in hard for k in ('K5', 'K6', 'K7')) and 'K5：S0 L999 超出快照' in hard and 'K6：S0-figs 只写了快照没写行号' in hard, hard  # 越界、没贴出原文的没写行号：对不上
+    assert all(f'- {k}：S0-figs 只写了快照没写行号' in soft for k in ('K1', 'K5')) and not any(f'- {k}：' in soft for k in ('K2', 'K3', 'K4', 'K6', 'K7')), soft
     assert '[走查] 第三次 30 处' in _block(out, 'K2') and '[走查] 第一次' not in _block(out, 'K2') and '[走查] 第二次' not in _block(out, 'K2'), out
     assert '收尾一行' in _block(out, 'K3') and '[走查] 第二次 20 处' in _block(out, 'K3'), out
     assert '[走查] 第三次 30 处' in _block(out, 'K4'), out
-    assert 'K6：S0-figs 只写了快照没写行号' in out[out.index('## 对不上'):out.index('## 提醒')], out  # 一处都贴不出的还是对不上
+    code, out = _run(lab, '--check', lab / 'changed.md')
+    assert code == 1 and out.count('ANCHOR MISS:') == 4 and out.count('NUMBER MISS:') == 0, out  # 越界、快照不在、条目找不到、日志不在各一条；没写行号的不报
+    assert 'ANCHOR MISS: K1 S0 L999 超出快照' in out and 'ANCHOR MISS: K2 S7 快照里没有这份' in out, out
+    assert 'ANCHOR MISS: K3 日志 x.txt 里找不到 E9' in out and 'ANCHOR MISS: K4 日志 none.txt 不存在' in out and 'K5' not in out, out
 
 
 def 评审11_三条叫法写进口径():
@@ -882,7 +894,7 @@ def selftest():
              清单5_引了三处都贴上, 清单6_154行都在单子里, 改后表_数字要在所引原文里, 覆盖行_贴稿子落点和这些节引过的原文,
              评审1_日志引第几行就贴第几行, 评审2_快照没写行号算对不上, 评审3_日志不在就报, 评审4_机械核对只认引的那几行,
              评审5_英文句尾的数字认得出, 评审6_超长行机械核对看整行, 评审7_去向写文首和注也走得通, 评审8_文档里的命令不写死仓库路径,
-             评审9_引的那一行贴全不截, 评审10_一处贴得出另一处贴不出只提醒, 评审11_三条叫法写进口径,
+             评审9_引的那一行贴全不截, 评审10_只有没写行号的降成提醒, 评审11_三条叫法写进口径,
              口径同步_单子的回执表头跟_source_reading_一致, 口径同步_自检清单登记了本脚本]
     ok, t0 = True, time.time()
     for t in tests:
