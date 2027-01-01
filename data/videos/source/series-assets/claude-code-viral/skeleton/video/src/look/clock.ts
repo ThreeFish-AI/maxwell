@@ -17,10 +17,17 @@ export type Clock = {
   /** 按当前语言取字。 */
   t: (p: Pair) => string;
 };
-/** 句子里第 i 个字开口的那一帧。量过配音就按量的算，没量过按片长估。 */
+/** 一段字念起来有多长：汉字和标点算 1，字母、数字、空格、撇号算三分之一。跟 script/voice-onsets.py 的 stops 一样算。 */
+const long = (t: string) => [...t].reduce((n, c) => n + (/[\p{L}\p{N} '’]/u.test(c) && !/[一-鿿]/.test(c) ? 1 / 3 : 1), 0);
+/** 句子里第 i 个字开口的那一帧。行里停过的，在它那一段里估，停顿不算进去；没停过的整行匀着估；没量过按片长估。 */
 export const spoken = (s: TimedSentence, lang: Lang, i: number) => {
-  const [lead, len] = VOICE[lang][s.id] ?? [0, s.durationSec];
-  return s.from + (lead + (i / s.text.length) * len) * FPS;
+  const [lead, len, ...knots]: [number, number, ...[number, number][]] = VOICE[lang][s.id] ?? [0, s.durationSec];
+  const k = knots.filter(([at]) => at <= i).length - 1;
+  if (k < 0) {
+    return s.from + (lead + (i / s.text.length) * len) * FPS;
+  }
+  const [[a, t], [b, u]] = [knots[k], knots[k + 1] ?? knots[k]];
+  return s.from + (t + (b > a ? long(s.text.slice(a, i)) / long(s.text.slice(a, b)) : 0) * (u - t)) * FPS;
 };
 /** round 把落点取整，只有算指纹时用。 */
 export const makeClock = (timed: TimedSentence[], total: number, lang: Lang, round = (x: number) => x): Clock => {
