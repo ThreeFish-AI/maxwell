@@ -8,8 +8,8 @@
   python3 -B source_packet.py --selftest
 
 剪单子：每句下面贴它引的原文。引了行号的贴那一行和上下各 2 行不空的，每行最多 420 字；引了日志条目的贴标题行和它下面缩进的正文。
-引的行号超出快照、快照或日志里没有那一份、日志里找不到那条，都列在单子末尾的「对不上」里，不悄悄跳过。
---check：改后表 `| K# | 改后句子 | 出处定位 |` 的机械核对，句子里的数字要在所引原文里找得到。
+引的行号超出快照、快照或日志里没有那一份、日志里找不到那条、写了快照没写行号、覆盖表去向没有 § 号，都列在单子末尾的「对不上」里，不悄悄跳过。
+--check：改后表 `| K# | 改后句子 | 出处定位 |` 的机械核对，句子里的数字要在引的那几行原文里找得到（上下各 2 行不算），拿整行核、不受 420 字截断影响。
 退出码：0 过；1 有对不上、数字没对上或自测没过；2 用法或输入文件出错。只用标准库。
 """
 import argparse
@@ -67,7 +67,8 @@ def table_rows(path, prefix):
 
 LOGF = re.compile(r'logs/([^\s；·，、（）「」|]+)')
 SRC = re.compile(r'(?<![A-Za-z0-9-])(?:S\d+(?:-[A-Za-z0-9]+)*|第\s*(?P<n>\d+)\s*号快照)(?![A-Za-z0-9])'
-                 r'|(?<![A-Za-z0-9])L\s*(?P<a>\d+)(?:\s*[-–—~到至]\s*L?\s*(?P<b>\d+))?')
+                 r'|(?<![A-Za-z0-9])L\s*(?P<a>\d+)(?:\s*[-–—~到至]\s*L?\s*(?P<b>\d+))?'
+                 r'(?P<more>(?:\s*[、，,]\s*L?\s*\d+(?:\s*[-–—~到至]\s*L?\s*\d+)?)*)')  # L10、12 连写
 POS = re.compile(r'^§?\s*(\d+(?:\.\d+)*)')
 HEAD = re.compile(r'^(#{1,6})\s*(?:§\s*)?(\d+(?:\.\d+)*)[.、．]?\s')
 
@@ -93,6 +94,10 @@ def source_anchors(loc):
         if m.group('a'):
             if cur:
                 out.append((cur, int(m.group('a')), int(m.group('b') or m.group('a'))))
+                for piece in re.split(r'[、，,]', m.group('more') or ''):  # 顿号隔开的其余行号
+                    ns = re.findall(r'\d+', piece)
+                    if ns:
+                        out.append((cur, int(ns[0]), int(ns[1] if len(ns) > 1 else ns[0])))
         else:
             cur = 'S' + m.group('n') if m.group('n') else m.group(0)
             out.append((cur, None, None))
@@ -159,8 +164,7 @@ def log_selectors(loc):
             s = parse_log_text(seg)
             if s and all(x[0] != 'kw' for x in s):
                 sels += s
-        if sels:
-            out.append((m.group(1), sels))
+        out.append((m.group(1), sels))  # 没写哪一条也记下：文件在不在照样要查
     return out
 
 
@@ -211,7 +215,7 @@ def cap(t, n):
 
 
 def log_pick(lines, sel):
-    """日志里按选择器取行：[(行号, 行)]。条目认行首的条目号，正文认它下面缩进的行，一起带上。"""
+    """日志里按选择器取行：[(行号, 行, 是不是引的行)]。条目认行首的条目号，正文认它下面缩进的行，一起带上。"""
     ind = lambda s: s[:1] in (' ', '\t')
 
     def heads(p):
@@ -237,18 +241,20 @@ def log_pick(lines, sel):
     elif sel[0] in ('q', 'kw'):
         idx = [i for i, s in enumerate(lines) if sel[1] in s]
     else:
-        if not 1 <= sel[1] <= len(lines):
-            return []
-        return [(i, lines[i]) for i in window(lines, sel[1], sel[1])]
-    return [(i, lines[i]) for i in with_body(idx)]
+        w = window(lines, sel[1], sel[1])  # 引的那一行加上下各 2 行；只有引的那一行算所引
+        return [] if w is None else [(n, lines[n - 1], n == sel[1]) for n in [sel[1]] + w]
+    return [(i, lines[i], True) for i in with_body(idx)]
 
 
 def cut(loc, snap, logs):
-    """一句引的原文。返回 (证据, 对不上, 有没有锚点)：证据是 ('src', 快照, 行号, 行文本) 与 ('log', 标签, 行)。"""
-    ev, miss, used, any_anchor = [], [], {}, False
-    gone = set()
-    for name, a, b in source_anchors(loc):
-        any_anchor = True
+    """一句引的原文。返回 (证据, 对不上, 有没有锚点)：证据是 ('src', 快照, 行号, 整行文本, 是不是引的行) 与 ('log', 标签, 行, 是不是引的行)；上下文行不算引的。"""
+    ev, miss, used = [], [], {}
+    gone, named, lined = set(), [], set()
+    anchors = source_anchors(loc)
+    any_anchor = bool(anchors)
+    for name, a, b in anchors:
+        if name not in named:
+            named.append(name)
         if name not in snap:
             if name not in gone:
                 gone.add(name)
@@ -256,6 +262,7 @@ def cut(loc, snap, logs):
             continue
         if a is None:
             continue
+        lined.add(name)
         w = window(snap[name], a, b)
         if w is None:
             miss.append(f'{name} L{a}' + (f' 到 L{b}' if b != a else '') + f' 超出快照（{name}.txt 共 {len(snap[name])} 行）')
@@ -263,30 +270,46 @@ def cut(loc, snap, logs):
         d = used.setdefault(name, [set(), set()])
         d[0].update(range(a, b + 1))
         d[1].update(w)
+    if anchors:  # 写了快照就得写行号：只写 S#，或混着 ¶、§，都贴不出原文
+        vague = [n for n in named if n in snap and n not in lined]
+        if vague:
+            miss.append(f'{"、".join(vague)} 只写了快照没写行号（¶、§ 这类锚点不认），出处定位改成 {vague[0]} L<行号>')
+        elif re.search(r'[¶§]\s*\d', mask_logs(loc)):  # 写了行号又混着 ¶、§：混进来的那处贴不出
+            miss.append('出处里的 ¶、§ 锚点不认，改成行号')
     for name, (cited, ctx) in used.items():
         for n in sorted(cited | ctx):
-            ev.append(('src', name, n, cap(snap[name][n - 1].strip(), LINE_CAP)))
+            ev.append(('src', name, n, snap[name][n - 1].strip(), n in cited))
     for fname, sels in log_selectors(loc):
         any_anchor = True
         lines = logs(fname)
+        if lines is None:
+            miss.append(f'日志 {fname} 不存在')
+            continue
+        if not sels:  # 只写了文件、没写哪一条：整份日志都贴上
+            ev.append(('log', f'{fname} 全文', None, True))
+            ev += [('log', f'{fname} 全文', cap(l.rstrip(), LONG_CAP), True) for l in lines if l.strip()]
+            continue
         for sel in sels:
-            if lines is None:
-                miss.append(f'日志 {fname} 不存在')
-                break
             got = log_pick(lines, sel)
             if not got:
                 miss.append(f'日志 {fname} 里找不到 {describe(sel)}')
                 continue
-            ev.append(('log', f'{fname} {describe(sel)}', None))
-            ev += [('log', f'{fname} {describe(sel)}', cap(l.rstrip(), LONG_CAP)) for _, l in got if l.strip()]
+            label = f'{fname} {describe(sel)}'
+            ev.append(('log', label, None, True))
+            ev += [('log', label, cap(l.rstrip(), LONG_CAP), c) for _, l, c in got if l.strip()]
     return ev, miss, any_anchor
+
+
+def clip(t):
+    """单子里一行最多贴 LINE_CAP 字，断开处写明后面还有几字；机械核对另拿整行。"""
+    return t if len(t) <= LINE_CAP else t[:LINE_CAP] + f'…（后面还有 {len(t) - LINE_CAP} 字）'
 
 
 def render(ev):
     out, cur = [], None
     for e in ev:
         if e[0] == 'src':
-            out.append(f'  {e[1]} L{e[2]}: {e[3] or "（空行）"}')
+            out.append(f'  {e[1]} L{e[2]}: {clip(e[3]) or "（空行）"}')
         elif e[2] is None:
             if cur != e[1]:
                 out.append(f'  日志 {e[1]}：')
@@ -353,7 +376,10 @@ def build_packet(pending, snap, logs, coverage=None, draft=None):
         body.append(f'## 覆盖行（{len(live)} 行，按草稿的节归拢，一节贴一次）')
     secs = {}
     for u, unit, point, dest in live:
-        for t in re.findall(r'§\s*(\d+(?:\.\d+)*)', dest) or re.findall(r'(?<![\w.])(\d+(?:\.\d+)*)(?![\w.%])', dest):
+        found = re.findall(r'§\s*(\d+(?:\.\d+)*)', dest) or re.findall(r'(?<![\w.])(\d+(?:\.\d+)*)(?![\w.%])', dest)
+        if not found:
+            miss.append(f'{u}：去向「{dest}」没有 § 号，贴不出稿子落点，去向改成 § 号或「不讲：理由」')
+        for t in found:
             secs.setdefault(t, []).append((u, point))
     for t, ups in secs.items():
         lines = section(draft or [], t)
@@ -378,7 +404,8 @@ def build_packet(pending, snap, logs, coverage=None, draft=None):
 
 
 def digits(t):
-    return re.sub(r'(?<=[0-9])_(?=[0-9])', '', re.sub(r'(?<=[0-9]),(?=[0-9])', '', t))
+    """数字归一：并掉千分位逗号与数字组间下划线，去掉紧跟在数字后面的句点（英文句尾的「154.」就是 154）。"""
+    return re.sub(r'(?<=\d)\.(?!\d)', '', re.sub(r'(?<=[0-9])_(?=[0-9])', '', re.sub(r'(?<=[0-9]),(?=[0-9])', '', t)))
 
 
 def numbers(text):
@@ -406,7 +433,7 @@ def check_changed(path, snap, logs):
             continue
         if miss:
             continue
-        src = digits('\n'.join(e[3] if e[0] == 'src' else (e[2] or '') for e in ev))
+        src = digits('\n'.join((e[3] if e[0] == 'src' else (e[2] or '')) for e in ev if e[-1]))  # 只认引的那几行，上下文不算
         for n in numbers(sent):
             if not re.search(r'(?<![0-9.])' + re.escape(n) + r'(?![0-9.])', src):
                 print(f'NUMBER MISS: {k} 句子里的 {n} 不在所引原文里')
