@@ -14,7 +14,9 @@ import json
 import math
 import os
 import re
+import shutil
 import struct
+import subprocess
 import sys
 import threading
 import time
@@ -116,7 +118,8 @@ def sound(text: str, sec: float) -> bytes:
 
 class Ali:
     """假的阿里：记下每个请求。answer(第几个配音请求, 发来的字) 返回 None 就照常配，
-    返回 (状态码, 错误码, 说明) 就报错；"断" 是掐线，"半" 是念到一半掐线，"乱" 是声音读不出来。"""
+    返回 (状态码, 错误码, 说明) 就报错；"断" 是掐线，"半" 是念到一半掐线，"乱" 是声音读不出来，
+    "怪" 是逐字时间换了格式。"""
 
     def __init__(self, url: str):
         self.url = url
@@ -173,6 +176,8 @@ def fake_ali():
             words = timed(ask["text"])
             sec = (words[-1]["end_time"] - words[0]["begin_time"]) / 1000
             wav = b"not a wav at all" if how == "乱" else sound(ask["text"], sec)
+            if how == "怪":
+                words = [{"text": "[?]", "begin_time": 0, "end_time": 9}]
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream;charset=UTF-8")
             self.end_headers()
@@ -556,6 +561,16 @@ def test_bad_audio_is_not_paid_for_twice(ep):
     assert sum(r["chars"] or 0 for r in ep.log() if r["id"] == "p0-02") == width(bad)
 
 
+def test_odd_word_times_keep_the_sound(ep):
+    """清单 3：逐字时间换了格式，声音照样存下，不再花一遍钱，时间标上靠不住。"""
+    ep.ali.answer = lambda n, text: "怪"
+    ep.write("前面一行没事。")
+    assert ep.sent() == ["前面一行没事。"]
+    note = ep.words("p0-01")
+    assert note["reliable"] is False and "没读出来" in note["note"]
+    assert ep.sent() == []
+
+
 def test_free_quota_is_gone(ep, qwen, monkeypatch):
     """清单 3：免费额度用完（403）马上停，说清怎么办；配好的留着。"""
     monkeypatch.setattr(qwen, "IN_FLIGHT", 1)
@@ -691,6 +706,23 @@ def test_sample_goes_out_only_by_its_own_command(ep, qwen, capsys):
 # ---------------- 清单 5：换引擎、换回去 ----------------
 
 
+def test_older_vibe_tts_still_serves_the_others(ep):
+    """清单 5：本机装着的 vibe-tts 还没有阿里的引擎：别的引擎照常能用，要用阿里的说清怎么办。"""
+    old = ep.tmp / "old-vibe-tts"
+    skip = shutil.ignore_patterns("*qwenaudio*", "tests", "__pycache__")
+    shutil.copytree(VIBE_TTS, old, ignore=skip)
+
+    def start(*more: str) -> subprocess.CompletedProcess:
+        cmd = [sys.executable, tts.__file__, "--project", str(ep.root), *more]
+        env = {**os.environ, "VIBE_TTS_HOME": str(old)}
+        return subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=60)
+
+    assert start("--list-styles").returncode == 0
+    r = start("--engine", "qwenaudio", "--plan", "--expect-ref-sha1", SAMPLE)
+    assert r.returncode == 2 and "VIBE_TTS_HOME" in r.stderr
+    assert "Traceback" not in r.stderr
+
+
 @pytest.mark.parametrize("stored", [True, False])
 def test_switch_to_ali_and_back(ep, stored):
     """清单 5：没加 --allow-voice-switch 就停；换回去以后，以前本机配的一行都不用重配。"""
@@ -767,9 +799,12 @@ def test_one_command_for_the_whole_episode(ep, monkeypatch):
     monkeypatch.setattr(
         pipeline, "run", lambda cmd, cwd=None, env=None: ran.append(cmd) or 0
     )
-    how = {"plan": False, "force": False, "steady": None, "style": None}
-    how |= {"skip_pre_tts": True, "final_voice": True, "chars_cap": 12000}
-    assert pipeline.cmd_tts(ep.root, cfg, **how) == 0
+    line = f"pipeline.py --project {ep.root} tts --lang all --final-voice"
+    line += " --chars-cap 12000 --skip-pre-tts"
+    monkeypatch.setattr(sys, "argv", line.split())
+    with pytest.raises(SystemExit) as e:
+        pipeline.main()
+    assert not e.value.code
     assert [c[c.index("--narration-lang") + 1] for c in ran] == ["zh", "en"]
     for cmd in ran:
         text = " ".join(cmd)
