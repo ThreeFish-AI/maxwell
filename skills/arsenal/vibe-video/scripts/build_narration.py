@@ -57,6 +57,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import config  # noqa: E402 - 同目录模块，须在 sys.path 注入之后
+import cue_follow  # noqa: E402
 import langs  # noqa: E402
 from pron_marks import (  # noqa: E402
     PRON_MARK_RE,
@@ -208,6 +209,7 @@ def parse_md(
 # 无该文件 ⇒ narration.json 不因台本而变（beatStart 为 I-015 无条件派生，见
 #       上文 beat 边界——对拍时除该键外逐字节一致）。
 # 译稿有自己的一份 narration.<lang>.cues.toml，写法一样，只有按句配（tts.unit）才用得上。
+# 按句配的集，[block] 里还有一行 said，build 自己写：稿子插一句、编号顺延，靠它认人（cue_follow.py）。
 #: 「只许改标点」的比较口径，按标点**串**整体判定（逐字符判定会被 `3……5` 绕过）：
 #: 不夹在两数字之间 ⇒ 剥掉；夹在两数字之间且恰为单个半角 `.,:` ⇒ 数值/时刻的一部分
 #: （3.5%、1,200、10:30），原样保留；夹在两数字之间的其余标点 ⇒ 归一为分隔符（「2020，2026」
@@ -217,7 +219,7 @@ CUES_PUNCT_RE = re.compile(r"[，。！？…、；：;!?.,:—]+")
 #: 台本认得的表与 [block.<句id>] 的键；其余一律拒收——拼错（[blocks]、alhpa）会让
 #: cue/take 静默失效，--plan 显示无块待重录，写稿人却以为已生效
 CUES_TABLES = ("block", "say", "take")
-CUES_BLOCK_KEYS = ("emo", "alpha", "pause")
+CUES_BLOCK_KEYS = ("emo", "alpha", "pause", "said")
 
 
 def _strip_punct(s: str) -> str:
@@ -251,7 +253,13 @@ def apply_cues(
     try:
         cues = tomllib.loads(cues_path.read_text(encoding="utf-8"))
     except (tomllib.TOMLDecodeError, UnicodeError) as e:
-        return 0, 0, [f"{cues_path.name} 解析失败: {e}"]
+        # 新插的句子跟还没顺延的老编号撞上了
+        todo = (
+            "；给新插的句子写台本之前，先跑一次 build，老的编号会自己顺延"
+            if "twice" in str(e)
+            else ""
+        )
+        return 0, 0, [f"{cues_path.name} 解析失败: {e}{todo}"]
     errors: list[str] = []
     # 形态写错（值不是表）一律汇入错误清单，由 build 统一 FAIL 退出，不抛 traceback
     tables: dict[str, dict] = {}
@@ -283,6 +291,8 @@ def apply_cues(
                 f"（只认 {' / '.join(CUES_BLOCK_KEYS)}）"
             )
             continue
+        if set(spec) == {"said"}:
+            continue  # build 给只写了 take、say 的行补的，只记这是哪句话
         emo = spec.get("emo")
         if not isinstance(emo, str) or not emo.strip():
             errors.append(f"{cues_path.name}: block.{sid} 缺 emo（须为非空字符串）")
@@ -575,15 +585,26 @@ def main() -> None:
             f"发音标注校验失败（{len(mark_errors)} 处）—— 语法见 $T/scripts/pron_marks.py"
         )
 
-    # 配音台本（story 档，各语言各一份）：块起点/块情绪/表演标点落进 items；无文件零波及
+    # 配音台本（story 档，各语言各一份）：块起点/块情绪/表演标点落进 items；无文件零波及。
+    # 按句配的集先把台本对到现在的稿子上：编号会顺延，台本跟着句子走（见 cue_follow.py）
+    cfg, *_rest = config.load(root, required=False, scope={"narration"})
+    by_sentence = config.for_lang(cfg, lang).get("tts", {}).get("unit") == "sentence"
+    cues = langs.cues(root, lang)
+    cue_notes, cue_errors = cue_follow.sync(cues, items, dst, by_sentence)
     cue_noops: list[str] = []
-    n_block, n_say, cue_errors = apply_cues(root, items, warnings=cue_noops, lang=lang)
+    n_block = n_say = 0
+    if not cue_errors:
+        n_block, n_say, cue_errors = apply_cues(
+            root, items, warnings=cue_noops, lang=lang
+        )
     for e in cue_errors:
         print(f"FAIL  {e}", file=sys.stderr)
     if cue_errors:
         sys.exit(
             f"配音台本校验失败（{len(cue_errors)} 处）—— 语法见 $T/references/VOICE-CLONING.md §4.5"
         )
+    for note in cue_notes:
+        print(note)
     for w in cue_noops:
         print(f"WARN  {w}", file=sys.stderr)
 
@@ -612,7 +633,6 @@ def main() -> None:
     )
 
     # 时长估算：语速常数按语言各配（zh 字/分、en 词/分），默认值只经 config.default
-    cfg, *_rest = config.load(root, required=False, scope={"narration"})
     narr = cfg.get("narration", {})
     declared = narr.get("langs", config.default("narration.langs"))
     per_scene: dict[str, int] = {}

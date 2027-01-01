@@ -111,7 +111,7 @@ p1-16 = 1                            # 1–999；只重录这一块，定稿值�
 `[take]` 不属于导演规则，是合成后的 take 验收工具（[VOICE-CLONING §5.4](VOICE-CLONING.md)）：
 块是重掷单位，同一块内只许一条 `[take]`（`tts.py` 在 `--plan` 即报错）。
 
-台本只认 `[block]` / `[say]` / `[take]` 三张表，`[block.<句id>]` 只认 `emo` / `alpha` / `pause`（最后这个只有按句配才认）——
+台本只认 `[block]` / `[say]` / `[take]` 三张表，`[block.<句id>]` 只认 `emo` / `alpha` / `pause`（最后这个只有按句配才认），还有按句配时 build 自己记的 `said`（这条说的是哪句话，稿子改了靠它认，不用写）——
 拼错的表名或键名（`[blocks]`、`alhpa`）`build` 直接 FAIL，不会静默忽略。
 
 ## 英文译稿（双语集，可选）
