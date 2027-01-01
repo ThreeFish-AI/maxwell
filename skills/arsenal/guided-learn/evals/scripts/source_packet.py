@@ -11,6 +11,7 @@
 引的行号超出快照、快照或日志里没有那一份、日志里找不到那条、写了快照没写行号、覆盖表去向没有 § 号，都列在单子末尾：一处都贴不出的算「对不上」、退出 1；
 同一句里另有出处贴得出原文的，只列「提醒」、不改退出码。
 --check：改后表 `| K# | 改后句子 | 出处定位 |` 的机械核对，句子里的数字要在引的那几行原文里找得到（上下各 2 行不算），拿整行核、不受 420 字截断影响。
+只有「写了快照没写行号」而同句另有原文贴出的降成「提醒」、不影响退出码，其余对不上一律退出 1。
 退出码：0 过；1 有对不上、数字没对上或自测没过；2 用法或输入文件出错。只用标准库。
 """
 import argparse
@@ -266,8 +267,8 @@ def log_pick(lines, sel):
 
 def cut(loc, snap, logs):
     """一句引的原文。返回 (证据, 对不上, 有没有锚点, 提醒)：证据是 ('src', 快照, 行号, 整行文本, 是不是引的行) 与 ('log', 标签, 行, 是不是引的行)，上下文行不算引的；
-    一句里另有出处贴得出原文时，贴不出的那处只进「提醒」。"""
-    ev, miss, used, notes = [], [], {}, []
+    一句里另有出处贴得出原文时，只有「写了快照没写行号」那处降成「提醒」，行号越界、快照或日志不在、日志条目找不到的照旧算对不上。"""
+    ev, miss, used, soft = [], [], {}, []
     gone, named, lined = set(), [], set()
     anchors = source_anchors(loc)
     any_anchor = bool(anchors)
@@ -290,9 +291,9 @@ def cut(loc, snap, logs):
         d[0].update(range(a, b + 1))
         d[1].update(w)
     if anchors:  # 写了快照就得写行号：只写 S#，或混着 ¶、§，都贴不出原文
-        vague = [n for n in named if n in snap and n not in lined]
-        if vague:
-            miss.append(f'{"、".join(vague)} 只写了快照没写行号（¶、§ 这类锚点不认），出处定位改成 {vague[0]} L<行号>')
+        bare = [n for n in named if n in snap and n not in lined]
+        if bare:  # 只有这一种降得成提醒：这句另有原文贴出来时，它只是多提了一份没写行号的快照
+            soft.append(f'{"、".join(bare)} 只写了快照没写行号（¶、§ 这类锚点不认），出处定位改成 {bare[0]} L<行号>')
         elif re.search(r'[¶§]\s*\d', mask_logs(loc)):  # 写了行号又混着 ¶、§：混进来的那处贴不出
             miss.append('出处里的 ¶、§ 锚点不认，改成行号')
     for name, (cited, ctx) in used.items():
@@ -316,9 +317,10 @@ def cut(loc, snap, logs):
             label = f'{fname} {describe(sel)}'
             ev.append(('log', label, None, True))
             ev += [('log', label, cap(l.rstrip(), LONG_CAP), c) for _, l, c in got if l.strip()]
-    if any(e[0] == 'src' or e[2] for e in ev):  # 这句另有出处贴出了原文：贴不出的那处不算对不上，只提醒
-        notes, miss = miss, []
-    return ev, miss, any_anchor, notes
+    if not any(e[0] == 'src' or e[2] for e in ev):  # 一处原文都没贴出：写没写行号的也算对不上
+        miss += soft
+        soft = []
+    return ev, miss, any_anchor, soft
 
 
 def clip(t):
@@ -447,7 +449,7 @@ def build_packet(pending, snap, logs, coverage=None, draft=None):
             where = '、'.join(f'{u}：去向「{next(d for x, _, _, d in live if x == u)}」' for u, _ in ups)  # 走不通的去向连原文一起写，好照着改
             miss.append(where + ('：草稿里没有叫「注」的节，去向改成稿子里有的节号或「不讲：理由」' if t == '注' else f'：草稿里{"文首没有正文" if t == "文首" else "找不到 " + t}'))
             continue
-        num = t[1:]
+        num = '0' if t == '文首' else t[1:]  # 位置写 §0 的 K 行引的原文归文首
         cited, seen = [], set()
         for pos, ev in kev:
             m = POS.match(pos)
