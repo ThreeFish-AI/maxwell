@@ -1,0 +1,30 @@
+$ (cd apps/wiki && pnpm install --frozen-lockfile)
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/cm.huang/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 508, reused 508, downloaded 0, added 505
+Progress: resolved 791, reused 791, downloaded 0, added 791, done
+Packages: +791 (100% reused)
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+✓ Lockfile passes supply-chain policies
+✓ 1 dependency was built: unrs-resolver@1.11.1
+✓ 1 dependency build came from the side-effects cache: esbuild@0.28.1
+· Lockfile is up to date, resolution step is skipped
+
+Done in 2.9s using pnpm v12.30.1
+[退出码 0]
+
+$ mkdir -p .temp && uv export --quiet --frozen --no-hashes --script apps/wiki/exporter/export_wiki_files.py -o .temp/exporter.txt && uv run --no-project --python 3.13 --with-requirements .temp/exporter.txt --with pytest==9.0.3 pytest -q apps/wiki/tests/exporter/test_wiki_docs_ingest.py && (cd apps/wiki && pnpm exec vitest run tests/components/MarkdownRenderer.test.tsx tests/components/skip-link.test.tsx tests/lib/markdown-headings.test.ts)
+.......................................                                  [100%]
+39 passed in 1.03s
+
+ RUN  v4.1.6 /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-l26jwpf_/apps/wiki
+
+
+ Test Files  3 passed (3)
+      Tests  88 passed (88)
+   Start at  07:01:10
+   Duration  14.30s (transform 805ms, setup 0ms, import 26.06s, tests 1.28s, environment 13.73s)
+[退出码 0]

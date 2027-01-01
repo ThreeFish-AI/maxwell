@@ -1,0 +1,470 @@
+﻿2026-12-31T10:30:26.2797620Z Current runner version: '2.338.2'
+2026-12-31T10:30:26.2824440Z ##[group]Runner Image Provisioner
+2026-12-31T10:30:26.2825120Z Hosted Compute Agent
+2026-12-31T10:30:26.2825670Z Version: 20261207.648
+2026-12-31T10:30:26.2826110Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-31T10:30:26.2826690Z Build Date: 2026-12-07T12:11:09Z
+2026-12-31T10:30:26.2827300Z Worker ID: {9d474fd0-25db-4ebe-8653-f96ef9720281}
+2026-12-31T10:30:26.2827880Z Region: westus
+2026-12-31T10:30:26.2828230Z Cloud: MacCloud
+2026-12-31T10:30:26.2828700Z ##[endgroup]
+2026-12-31T10:30:26.2830190Z ##[group]Operating System
+2026-12-31T10:30:26.2830670Z macOS
+2026-12-31T10:30:26.2831080Z 26.7.3
+2026-12-31T10:30:26.2831600Z 25G342
+2026-12-31T10:30:26.2832080Z ##[endgroup]
+2026-12-31T10:30:26.2832710Z ##[group]Runner Image
+2026-12-31T10:30:26.2833140Z Image: macos-26-arm64
+2026-12-31T10:30:26.2833700Z Version: 20261215.0569.1
+2026-12-31T10:30:26.2834780Z Included Software: https://github.com/actions/runner-images/blob/macos-26-arm64/20261215.0569/images/macos/macos-26-arm64-Readme.md
+2026-12-31T10:30:26.2836040Z Image Release: https://github.com/actions/runner-images/releases/tag/macos-26-arm64%2F20261215.0569
+2026-12-31T10:30:26.2836830Z ##[endgroup]
+2026-12-31T10:30:26.2837880Z ##[group]GITHUB_TOKEN Permissions
+2026-12-31T10:30:26.2839390Z Contents: read
+2026-12-31T10:30:26.2839790Z Metadata: read
+2026-12-31T10:30:26.2840160Z ##[endgroup]
+2026-12-31T10:30:26.2841910Z Secret source: Actions
+2026-12-31T10:30:26.2842600Z Cache mode: write
+2026-12-31T10:30:26.2843830Z Prepare workflow directory
+2026-12-31T10:30:26.3288520Z Prepare all required actions
+2026-12-31T10:30:26.3344460Z Getting action download info
+2026-12-31T10:30:26.5856040Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-31T10:30:27.0804540Z Download action repository 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0' (SHA:6d4fd22b20465ccc0f7354476588e8df7c9ca0e0)
+2026-12-31T10:30:27.2058610Z Download action repository 'astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951' (SHA:36300bab3f61b84e19f32b6bd26b7897f3c7e951)
+2026-12-31T10:30:28.3967230Z Complete job name: 脚本
+2026-12-31T10:30:28.4694670Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-31T10:30:28.4696080Z with:
+2026-12-31T10:30:28.4696680Z   fetch-depth: 0
+2026-12-31T10:30:28.4697470Z   persist-credentials: false
+2026-12-31T10:30:28.4698950Z   repository: ThreeFish-AI/maxwell
+2026-12-31T10:30:28.4705660Z   token: ***
+2026-12-31T10:30:28.4706260Z   ssh-strict: true
+2026-12-31T10:30:28.4706860Z   ssh-user: git
+2026-12-31T10:30:28.4707440Z   clean: true
+2026-12-31T10:30:28.4708070Z   sparse-checkout-cone-mode: true
+2026-12-31T10:30:28.4708790Z   fetch-tags: false
+2026-12-31T10:30:28.4709420Z   show-progress: true
+2026-12-31T10:30:28.4710060Z   lfs: false
+2026-12-31T10:30:28.4710650Z   submodules: false
+2026-12-31T10:30:28.4711270Z   set-safe-directory: true
+2026-12-31T10:30:28.4711980Z   allow-unsafe-pr-checkout: false
+2026-12-31T10:30:28.4713170Z env:
+2026-12-31T10:30:28.4713760Z   UV_VERSION: 0.13.16
+2026-12-31T10:30:28.4714400Z ##[endgroup]
+2026-12-31T10:30:28.9296800Z Syncing repository: ThreeFish-AI/maxwell
+2026-12-31T10:30:28.9299580Z ##[group]Getting Git version info
+2026-12-31T10:30:28.9300730Z Working directory is '/Users/runner/work/maxwell/maxwell'
+2026-12-31T10:30:28.9302250Z [command]/opt/homebrew/bin/git version
+2026-12-31T10:30:28.9575520Z git version 2.56.1
+2026-12-31T10:30:28.9602640Z ##[endgroup]
+2026-12-31T10:30:28.9612500Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/6de0c4eb-d854-4b27-ba09-aaac76f0a36f/.gitconfig'
+2026-12-31T10:30:28.9628140Z Temporarily overriding HOME='/Users/runner/work/_temp/6de0c4eb-d854-4b27-ba09-aaac76f0a36f' before making global git config changes
+2026-12-31T10:30:28.9630520Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-31T10:30:28.9635970Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/maxwell/maxwell
+2026-12-31T10:30:28.9789170Z Deleting the contents of '/Users/runner/work/maxwell/maxwell'
+2026-12-31T10:30:28.9797490Z ##[group]Determining repository object format
+2026-12-31T10:30:28.9799240Z ##[endgroup]
+2026-12-31T10:30:28.9800540Z ##[group]Initializing the repository
+2026-12-31T10:30:28.9801880Z [command]/opt/homebrew/bin/git init /Users/runner/work/maxwell/maxwell
+2026-12-31T10:30:29.0092130Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-31T10:30:29.0095930Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-31T10:30:29.0097730Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-31T10:30:29.0098770Z hint: call:
+2026-12-31T10:30:29.0099520Z hint:
+2026-12-31T10:30:29.0100320Z hint: 	git config --global init.defaultBranch <name>
+2026-12-31T10:30:29.0101250Z hint:
+2026-12-31T10:30:29.0102820Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-31T10:30:29.0104150Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-31T10:30:29.0105140Z hint:
+2026-12-31T10:30:29.0105750Z hint: 	git branch -m <name>
+2026-12-31T10:30:29.0106420Z hint:
+2026-12-31T10:30:29.0107330Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-31T10:30:29.0109760Z Initialized empty Git repository in /Users/runner/work/maxwell/maxwell/.git/
+2026-12-31T10:30:29.0122440Z [command]/opt/homebrew/bin/git remote add origin https://github.com/ThreeFish-AI/maxwell
+2026-12-31T10:30:29.0208150Z ##[endgroup]
+2026-12-31T10:30:29.0209440Z ##[group]Disabling automatic garbage collection
+2026-12-31T10:30:29.0210870Z [command]/opt/homebrew/bin/git config --local gc.auto 0
+2026-12-31T10:30:29.0292670Z ##[endgroup]
+2026-12-31T10:30:29.0293800Z ##[group]Setting up auth
+2026-12-31T10:30:29.0294610Z Removing SSH command configuration
+2026-12-31T10:30:29.0299480Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-31T10:30:29.0380950Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-31T10:30:29.1737860Z Removing HTTP extra header
+2026-12-31T10:30:29.1751390Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-31T10:30:29.1843750Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-31T10:30:29.3022560Z Removing includeIf entries pointing to credentials config files
+2026-12-31T10:30:29.3024890Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-31T10:30:29.3133780Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-31T10:30:29.4385940Z [command]/opt/homebrew/bin/git config --file /Users/runner/work/_temp/git-credentials-ad9ffec7-079c-4f37-aeec-c1b08a9fe8a2.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-31T10:30:29.4496190Z [command]/opt/homebrew/bin/git config --local includeIf.gitdir:/Users/runner/work/maxwell/maxwell/.git.path /Users/runner/work/_temp/git-credentials-ad9ffec7-079c-4f37-aeec-c1b08a9fe8a2.config
+2026-12-31T10:30:29.4658450Z [command]/opt/homebrew/bin/git config --local includeIf.gitdir:/Users/runner/work/maxwell/maxwell/.git/worktrees/*.path /Users/runner/work/_temp/git-credentials-ad9ffec7-079c-4f37-aeec-c1b08a9fe8a2.config
+2026-12-31T10:30:29.4785870Z [command]/opt/homebrew/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-ad9ffec7-079c-4f37-aeec-c1b08a9fe8a2.config
+2026-12-31T10:30:29.4859580Z [command]/opt/homebrew/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-ad9ffec7-079c-4f37-aeec-c1b08a9fe8a2.config
+2026-12-31T10:30:29.4948390Z ##[endgroup]
+2026-12-31T10:30:29.4952560Z ##[group]Fetching the repository
+2026-12-31T10:30:29.4959470Z [command]/opt/homebrew/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +bc6e5d88b083505a521a5dca1f5b26fcd0e310e3:refs/remotes/pull/47/merge
+2026-12-31T10:30:51.1402790Z From https://github.com/ThreeFish-AI/maxwell
+2026-12-31T10:30:51.1406770Z  * [new branch]        arsenal                                  -> origin/arsenal
+2026-12-31T10:30:51.1445230Z  * [new branch]        auto-checks                              -> origin/auto-checks
+2026-12-31T10:30:51.1464120Z  * [new branch]        bot-docs                                 -> origin/bot-docs
+2026-12-31T10:30:51.1466670Z  * [new branch]        ci-docs                                  -> origin/ci-docs
+2026-12-31T10:30:51.1469940Z  * [new branch]        ci-slow                                  -> origin/ci-slow
+2026-12-31T10:30:51.1470780Z  * [new branch]        data-memory                              -> origin/data-memory
+2026-12-31T10:30:51.1471460Z  * [new branch]        docs-sync-2                              -> origin/docs-sync-2
+2026-12-31T10:30:51.1477300Z  * [new branch]        docs-tune                                -> origin/docs-tune
+2026-12-31T10:30:51.1478010Z  * [new branch]        docs-tune-2                              -> origin/docs-tune-2
+2026-12-31T10:30:51.1478640Z  * [new branch]        docs-tune-3                              -> origin/docs-tune-3
+2026-12-31T10:30:51.1479530Z  * [new branch]        external-skills                          -> origin/external-skills
+2026-12-31T10:30:51.1480260Z  * [new branch]        faculty-flow                             -> origin/faculty-flow
+2026-12-31T10:30:51.1481130Z  * [new branch]        faculty-icons                            -> origin/faculty-icons
+2026-12-31T10:30:51.1481820Z  * [new branch]        faculty-names                            -> origin/faculty-names
+2026-12-31T10:30:51.1491900Z  * [new branch]        leftovers                                -> origin/leftovers
+2026-12-31T10:30:51.1493060Z  * [new branch]        leftovers-6                              -> origin/leftovers-6
+2026-12-31T10:30:51.1493630Z  * [new branch]        main                                     -> origin/main
+2026-12-31T10:30:51.1494290Z  * [new branch]        off-old-repo                             -> origin/off-old-repo
+2026-12-31T10:30:51.1494840Z  * [new branch]        plan-align                               -> origin/plan-align
+2026-12-31T10:30:51.1495430Z  * [new branch]        plan-closed                              -> origin/plan-closed
+2026-12-31T10:30:51.1495930Z  * [new branch]        pr37-leftovers                           -> origin/pr37-leftovers
+2026-12-31T10:30:51.1496690Z  * [new branch]        readme                                   -> origin/readme
+2026-12-31T10:30:51.1497190Z  * [new branch]        readme-rewrite                           -> origin/readme-rewrite
+2026-12-31T10:30:51.1497790Z  * [new branch]        reviewer-gate                            -> origin/reviewer-gate
+2026-12-31T10:30:51.1498270Z  * [new branch]        rsi-orca-sync                            -> origin/rsi-orca-sync
+2026-12-31T10:30:51.1498840Z  * [new branch]        rules/2026-12-27-3                       -> origin/rules/2026-12-27-3
+2026-12-31T10:30:51.1499490Z  * [new branch]        rules/2026-12-28                         -> origin/rules/2026-12-28
+2026-12-31T10:30:51.1500000Z  * [new branch]        rules/2026-12-29                         -> origin/rules/2026-12-29
+2026-12-31T10:30:51.1500670Z  * [new branch]        rules/2026-12-29-2                       -> origin/rules/2026-12-29-2
+2026-12-31T10:30:51.1501240Z  * [new branch]        rules/2026-12-30                         -> origin/rules/2026-12-30
+2026-12-31T10:30:51.1508090Z  * [new branch]        s01-viral                                -> origin/s01-viral
+2026-12-31T10:30:51.1508600Z  * [new branch]        site-leftovers                           -> origin/site-leftovers
+2026-12-31T10:30:51.1509190Z  * [new branch]        site-leftovers-2                         -> origin/site-leftovers-2
+2026-12-31T10:30:51.1509790Z  * [new branch]        skeleton-drift                           -> origin/skeleton-drift
+2026-12-31T10:30:51.1510300Z  * [new branch]        skills-anywhere                          -> origin/skills-anywhere
+2026-12-31T10:30:51.1510880Z  * [new branch]        small-fixes                              -> origin/small-fixes
+2026-12-31T10:30:51.1511380Z  * [new branch]        wiki-count-171                           -> origin/wiki-count-171
+2026-12-31T10:30:51.1511970Z  * [new branch]        wiki-maxwell-route                       -> origin/wiki-maxwell-route
+2026-12-31T10:30:51.1512500Z  * [new branch]        wiki-nextjs-16-5-3                       -> origin/wiki-nextjs-16-5-3
+2026-12-31T10:30:51.1513090Z  * [new branch]        wiki-publish                             -> origin/wiki-publish
+2026-12-31T10:30:51.1513670Z  * [new branch]        worker-skills                            -> origin/worker-skills
+2026-12-31T10:30:51.1514170Z  * [new ref]           bc6e5d88b083505a521a5dca1f5b26fcd0e310e3 -> pull/47/merge
+2026-12-31T10:30:51.1516760Z ##[endgroup]
+2026-12-31T10:30:51.1517280Z ##[group]Determining the checkout info
+2026-12-31T10:30:51.1517880Z ##[endgroup]
+2026-12-31T10:30:51.1518180Z [command]/opt/homebrew/bin/git sparse-checkout disable
+2026-12-31T10:30:51.1804360Z [command]/opt/homebrew/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-31T10:30:51.2118870Z ##[group]Checking out the ref
+2026-12-31T10:30:51.2267630Z [command]/opt/homebrew/bin/git checkout --progress --force refs/remotes/pull/47/merge
+2026-12-31T10:30:52.3598330Z Updating files:  10% (570/5353)
+2026-12-31T10:30:52.4262300Z Updating files:  11% (589/5353)
+2026-12-31T10:30:52.5421820Z Updating files:  12% (643/5353)
+2026-12-31T10:30:52.7513360Z Updating files:  13% (696/5353)
+2026-12-31T10:30:52.8389630Z Updating files:  14% (750/5353)
+2026-12-31T10:30:52.9367730Z Updating files:  15% (803/5353)
+2026-12-31T10:30:53.1629470Z Updating files:  16% (857/5353)
+2026-12-31T10:30:53.1792990Z Updating files:  17% (911/5353)
+2026-12-31T10:30:53.1880100Z Updating files:  18% (964/5353)
+2026-12-31T10:30:53.2006180Z Updating files:  19% (1018/5353)
+2026-12-31T10:30:53.2075350Z Updating files:  20% (1071/5353)
+2026-12-31T10:30:53.2431360Z Updating files:  20% (1091/5353)
+2026-12-31T10:30:53.2562620Z Updating files:  21% (1125/5353)
+2026-12-31T10:30:53.2649310Z Updating files:  22% (1178/5353)
+2026-12-31T10:30:53.2751470Z Updating files:  23% (1232/5353)
+2026-12-31T10:30:53.2893270Z Updating files:  24% (1285/5353)
+2026-12-31T10:30:53.3025100Z Updating files:  25% (1339/5353)
+2026-12-31T10:30:53.3263170Z Updating files:  26% (1392/5353)
+2026-12-31T10:30:53.3372020Z Updating files:  27% (1446/5353)
+2026-12-31T10:30:53.3529470Z Updating files:  28% (1499/5353)
+2026-12-31T10:30:53.3727100Z Updating files:  29% (1553/5353)
+2026-12-31T10:30:53.4039160Z Updating files:  30% (1606/5353)
+2026-12-31T10:30:53.4180950Z Updating files:  31% (1660/5353)
+2026-12-31T10:30:53.4297790Z Updating files:  32% (1713/5353)
+2026-12-31T10:30:53.4448120Z Updating files:  33% (1767/5353)
+2026-12-31T10:30:53.4548330Z Updating files:  34% (1821/5353)
+2026-12-31T10:30:53.4703450Z Updating files:  35% (1874/5353)
+2026-12-31T10:30:53.4845780Z Updating files:  36% (1928/5353)
+2026-12-31T10:30:53.5051930Z Updating files:  37% (1981/5353)
+2026-12-31T10:30:53.5232100Z Updating files:  38% (2035/5353)
+2026-12-31T10:30:53.5390490Z Updating files:  39% (2088/5353)
+2026-12-31T10:30:53.5550820Z Updating files:  40% (2142/5353)
+2026-12-31T10:30:53.5676070Z Updating files:  41% (2195/5353)
+2026-12-31T10:30:53.5863250Z Updating files:  42% (2249/5353)
+2026-12-31T10:30:53.6055240Z Updating files:  43% (2302/5353)
+2026-12-31T10:30:53.6210950Z Updating files:  44% (2356/5353)
+2026-12-31T10:30:53.6357960Z Updating files:  45% (2409/5353)
+2026-12-31T10:30:53.6471250Z Updating files:  46% (2463/5353)
+2026-12-31T10:30:53.6654640Z Updating files:  47% (2516/5353)
+2026-12-31T10:30:53.6828080Z Updating files:  48% (2570/5353)
+2026-12-31T10:30:53.6941880Z Updating files:  49% (2623/5353)
+2026-12-31T10:30:53.7106230Z Updating files:  50% (2677/5353)
+2026-12-31T10:30:53.7209870Z Updating files:  51% (2731/5353)
+2026-12-31T10:30:53.7396270Z Updating files:  52% (2784/5353)
+2026-12-31T10:30:53.7513970Z Updating files:  53% (2838/5353)
+2026-12-31T10:30:53.7684290Z Updating files:  54% (2891/5353)
+2026-12-31T10:30:53.7836380Z Updating files:  55% (2945/5353)
+2026-12-31T10:30:53.7996880Z Updating files:  56% (2998/5353)
+2026-12-31T10:30:53.8405200Z Updating files:  57% (3052/5353)
+2026-12-31T10:30:53.8577780Z Updating files:  58% (3105/5353)
+2026-12-31T10:30:53.8784360Z Updating files:  59% (3159/5353)
+2026-12-31T10:30:53.9211410Z Updating files:  60% (3212/5353)
+2026-12-31T10:30:53.9280710Z Updating files:  61% (3266/5353)
+2026-12-31T10:30:53.9357180Z Updating files:  62% (3319/5353)
+2026-12-31T10:30:53.9427160Z Updating files:  63% (3373/5353)
+2026-12-31T10:30:53.9485790Z Updating files:  64% (3426/5353)
+2026-12-31T10:30:53.9545730Z Updating files:  65% (3480/5353)
+2026-12-31T10:30:53.9674860Z Updating files:  66% (3533/5353)
+2026-12-31T10:30:53.9750190Z Updating files:  67% (3587/5353)
+2026-12-31T10:30:53.9864070Z Updating files:  68% (3641/5353)
+2026-12-31T10:30:54.1636760Z Updating files:  69% (3694/5353)
+2026-12-31T10:30:54.2115810Z Updating files:  70% (3748/5353)
+2026-12-31T10:30:54.3441210Z Updating files:  70% (3763/5353)
+2026-12-31T10:30:54.4587110Z Updating files:  71% (3801/5353)
+2026-12-31T10:30:54.5842930Z Updating files:  72% (3855/5353)
+2026-12-31T10:30:54.7232280Z Updating files:  73% (3908/5353)
+2026-12-31T10:30:54.9343540Z Updating files:  74% (3962/5353)
+2026-12-31T10:30:55.0514860Z Updating files:  75% (4015/5353)
+2026-12-31T10:30:55.1762760Z Updating files:  76% (4069/5353)
+2026-12-31T10:30:55.2146510Z Updating files:  77% (4122/5353)
+2026-12-31T10:30:55.2997550Z Updating files:  77% (4143/5353)
+2026-12-31T10:30:55.4240290Z Updating files:  78% (4176/5353)
+2026-12-31T10:30:55.5544870Z Updating files:  79% (4229/5353)
+2026-12-31T10:30:55.6726310Z Updating files:  80% (4283/5353)
+2026-12-31T10:30:55.6788570Z Updating files:  81% (4336/5353)
+2026-12-31T10:30:55.6876640Z Updating files:  82% (4390/5353)
+2026-12-31T10:30:55.8200870Z Updating files:  83% (4443/5353)
+2026-12-31T10:30:55.9742740Z Updating files:  84% (4497/5353)
+2026-12-31T10:30:56.0093780Z Updating files:  85% (4551/5353)
+2026-12-31T10:30:56.0261820Z Updating files:  86% (4604/5353)
+2026-12-31T10:30:56.0359840Z Updating files:  87% (4658/5353)
+2026-12-31T10:30:56.0496180Z Updating files:  88% (4711/5353)
+2026-12-31T10:30:56.0682870Z Updating files:  89% (4765/5353)
+2026-12-31T10:30:56.0998550Z Updating files:  90% (4818/5353)
+2026-12-31T10:30:56.1127200Z Updating files:  91% (4872/5353)
+2026-12-31T10:30:56.1262590Z Updating files:  92% (4925/5353)
+2026-12-31T10:30:56.1370570Z Updating files:  93% (4979/5353)
+2026-12-31T10:30:56.1561700Z Updating files:  94% (5032/5353)
+2026-12-31T10:30:56.2023050Z Updating files:  95% (5086/5353)
+2026-12-31T10:30:56.2090890Z Updating files:  96% (5139/5353)
+2026-12-31T10:30:56.2250330Z Updating files:  96% (5142/5353)
+2026-12-31T10:30:56.2435800Z Updating files:  97% (5193/5353)
+2026-12-31T10:30:56.2594120Z Updating files:  98% (5246/5353)
+2026-12-31T10:30:56.2750850Z Updating files:  99% (5300/5353)
+2026-12-31T10:30:56.2754210Z Updating files: 100% (5353/5353)
+2026-12-31T10:30:56.2755190Z Updating files: 100% (5353/5353), done.
+2026-12-31T10:30:56.2875440Z HEAD is now at bc6e5d88 Merge c54c6cb70b8afd5224f39f8549da46282942d1a1 into 8c304de4fa71784e76f992312ae61729126074b8
+2026-12-31T10:30:56.2976410Z ##[endgroup]
+2026-12-31T10:30:56.3232160Z [command]/opt/homebrew/bin/git log -1 --format=%H
+2026-12-31T10:30:56.3336300Z bc6e5d88b083505a521a5dca1f5b26fcd0e310e3
+2026-12-31T10:30:56.3351850Z ##[group]Removing auth
+2026-12-31T10:30:56.3352780Z Removing SSH command configuration
+2026-12-31T10:30:56.3355970Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-31T10:30:56.3437990Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-31T10:30:56.4962310Z Removing HTTP extra header
+2026-12-31T10:30:56.4968150Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-31T10:30:56.5042090Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-31T10:30:56.6228870Z Removing includeIf entries pointing to credentials config files
+2026-12-31T10:30:56.6231230Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-31T10:30:56.6292410Z includeif.gitdir:/Users/runner/work/maxwell/maxwell/.git.path
+2026-12-31T10:30:56.6292900Z includeif.gitdir:/Users/runner/work/maxwell/maxwell/.git/worktrees/*.path
+2026-12-31T10:30:56.6293400Z includeif.gitdir:/github/workspace/.git.path
+2026-12-31T10:30:56.6293750Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-31T10:30:56.6307700Z [command]/opt/homebrew/bin/git config --local --get-all includeif.gitdir:/Users/runner/work/maxwell/maxwell/.git.path
+2026-12-31T10:30:56.6401730Z /Users/runner/work/_temp/git-credentials-ad9ffec7-079c-4f37-aeec-c1b08a9fe8a2.config
+2026-12-31T10:30:56.6533600Z [command]/opt/homebrew/bin/git config --local --unset includeif.gitdir:/Users/runner/work/maxwell/maxwell/.git.path \/Users\/runner\/work\/_temp\/git\-credentials\-ad9ffec7\-079c\-4f37\-aeec\-c1b08a9fe8a2\.config
+2026-12-31T10:30:56.6603180Z [command]/opt/homebrew/bin/git config --local --get-all includeif.gitdir:/Users/runner/work/maxwell/maxwell/.git/worktrees/*.path
+2026-12-31T10:30:56.6684660Z /Users/runner/work/_temp/git-credentials-ad9ffec7-079c-4f37-aeec-c1b08a9fe8a2.config
+2026-12-31T10:30:56.6704570Z [command]/opt/homebrew/bin/git config --local --unset includeif.gitdir:/Users/runner/work/maxwell/maxwell/.git/worktrees/*.path \/Users\/runner\/work\/_temp\/git\-credentials\-ad9ffec7\-079c\-4f37\-aeec\-c1b08a9fe8a2\.config
+2026-12-31T10:30:56.6797650Z [command]/opt/homebrew/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-31T10:30:56.6922820Z /github/runner_temp/git-credentials-ad9ffec7-079c-4f37-aeec-c1b08a9fe8a2.config
+2026-12-31T10:30:56.6928610Z [command]/opt/homebrew/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-ad9ffec7\-079c\-4f37\-aeec\-c1b08a9fe8a2\.config
+2026-12-31T10:30:56.7047130Z [command]/opt/homebrew/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-31T10:30:56.7122790Z /github/runner_temp/git-credentials-ad9ffec7-079c-4f37-aeec-c1b08a9fe8a2.config
+2026-12-31T10:30:56.7136040Z [command]/opt/homebrew/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-ad9ffec7\-079c\-4f37\-aeec\-c1b08a9fe8a2\.config
+2026-12-31T10:30:56.7224290Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-31T10:30:56.8470190Z Removing credentials config '/Users/runner/work/_temp/git-credentials-ad9ffec7-079c-4f37-aeec-c1b08a9fe8a2.config'
+2026-12-31T10:30:56.8492030Z ##[endgroup]
+2026-12-31T10:30:56.8975070Z ##[group]Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+2026-12-31T10:30:56.8975390Z with:
+2026-12-31T10:30:56.8975530Z   python-version: 3.15
+2026-12-31T10:30:56.8975700Z   check-latest: false
+2026-12-31T10:30:56.8977560Z   token: ***
+2026-12-31T10:30:56.8978010Z   mirror: https://raw.githubusercontent.com/actions/python-versions/main
+2026-12-31T10:30:56.8978310Z   update-environment: true
+2026-12-31T10:30:56.8978490Z   allow-prereleases: false
+2026-12-31T10:30:56.8978660Z   freethreaded: false
+2026-12-31T10:30:56.8978810Z env:
+2026-12-31T10:30:56.8978940Z   UV_VERSION: 0.13.16
+2026-12-31T10:30:56.8979080Z ##[endgroup]
+2026-12-31T10:30:57.0983160Z ##[group]Installed versions
+2026-12-31T10:30:57.1127740Z Successfully set up CPython (3.15.3)
+2026-12-31T10:30:57.1128530Z ##[endgroup]
+2026-12-31T10:30:57.1399020Z ##[group]Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+2026-12-31T10:30:57.1399840Z with:
+2026-12-31T10:30:57.1400220Z   version: 0.13.16
+2026-12-31T10:30:57.1400660Z   enable-cache: false
+2026-12-31T10:30:57.1401140Z   activate-environment: false
+2026-12-31T10:30:57.1401650Z   no-project: false
+2026-12-31T10:30:57.1402220Z   working-directory: /Users/runner/work/maxwell/maxwell
+2026-12-31T10:30:57.1402900Z   require-checksums: false
+2026-12-31T10:30:57.1408440Z   github-token: ***
+2026-12-31T10:30:57.1409630Z   cache-dependency-glob: **/*requirements*.txt
+**/*requirements*.in
+**/*constraints*.txt
+**/*constraints*.in
+**/pyproject.toml
+**/uv.lock
+**/*.py.lock
+
+2026-12-31T10:30:57.1410980Z   restore-cache: true
+2026-12-31T10:30:57.1411440Z   save-cache: auto
+2026-12-31T10:30:57.1411870Z   prune-cache: false
+2026-12-31T10:30:57.1412340Z   cache-python: false
+2026-12-31T10:30:57.1412810Z   ignore-nothing-to-cache: false
+2026-12-31T10:30:57.1413450Z   ignore-empty-workdir: false
+2026-12-31T10:30:57.1413990Z   download-from-astral-mirror: true
+2026-12-31T10:30:57.1414580Z   add-problem-matchers: true
+2026-12-31T10:30:57.1415040Z   quiet: false
+2026-12-31T10:30:57.1415470Z   resolution-strategy: highest
+2026-12-31T10:30:57.1415970Z env:
+2026-12-31T10:30:57.1416360Z   UV_VERSION: 0.13.16
+2026-12-31T10:30:57.1416980Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:30:57.1418020Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.15.3/arm64/lib/pkgconfig
+2026-12-31T10:30:57.1419060Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:30:57.1419990Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:30:57.1420940Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:30:57.1421690Z ##[endgroup]
+2026-12-31T10:30:57.3118860Z Fetching manifest data from https://releases.astral.sh/github/versions/main/v1/uv.ndjson ...
+2026-12-31T10:30:57.4222430Z Downloading uv from "https://releases.astral.sh/github/uv/releases/download/0.13.16/uv-aarch64-apple-darwin.tar.gz" ...
+2026-12-31T10:30:57.6337570Z [command]/usr/bin/tar xz -C /Users/runner/work/_temp/ff63ddc9-1c65-4764-a5cd-ee82221c0170 -f /Users/runner/work/_temp/e6f6939c-953a-4034-85b9-0ba093a8161b
+2026-12-31T10:30:57.7475250Z Added /Users/runner/.local/bin to the path
+2026-12-31T10:30:57.7483210Z Added /Users/runner/hostedtoolcache/uv/0.13.16/aarch64 to the path
+2026-12-31T10:30:57.7484860Z Set UV_PYTHON_INSTALL_DIR to /Users/runner/work/_temp/uv-python-dir
+2026-12-31T10:30:57.7485650Z Added /Users/runner/work/_temp/uv-python-dir to the path
+2026-12-31T10:30:57.7503990Z Successfully installed uv version 0.13.16
+2026-12-31T10:30:58.3330930Z ##[group]Run brew install --quiet poppler
+2026-12-31T10:30:58.3331420Z [36;1mbrew install --quiet poppler[0m
+2026-12-31T10:30:58.3392470Z shell: /bin/bash -e {0}
+2026-12-31T10:30:58.3392790Z env:
+2026-12-31T10:30:58.3393060Z   UV_VERSION: 0.13.16
+2026-12-31T10:30:58.3393390Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:30:58.3393940Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.15.3/arm64/lib/pkgconfig
+2026-12-31T10:30:58.3394420Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:30:58.3394800Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:30:58.3395530Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:30:58.3426160Z   UV_PYTHON_INSTALL_DIR: /Users/runner/work/_temp/uv-python-dir
+2026-12-31T10:30:58.3426470Z   HOMEBREW_NO_AUTO_UPDATE: 1
+2026-12-31T10:30:58.3426680Z ##[endgroup]
+2026-12-31T10:31:02.7324840Z [32m==>[0m [1mDownloading bottle manifests[0m
+2026-12-31T10:31:02.7423780Z ✔︎ Bottle Manifest poppler (26.12.0)
+2026-12-31T10:31:03.0415520Z [34m==>[0m [1mWould install 1 formula:[0m
+2026-12-31T10:31:03.0430190Z poppler 26.12.0 (10MB)
+2026-12-31T10:31:03.0442650Z [34m==>[0m [1mWould install 5 dependencies for poppler:[0m
+2026-12-31T10:31:03.0443180Z gpgme     2.3.1
+2026-12-31T10:31:03.0443470Z gpgmepp   2.2.0
+2026-12-31T10:31:03.0443690Z nspr      4.41
+2026-12-31T10:31:03.0443970Z nss       3.135
+2026-12-31T10:31:03.0444220Z openjpeg  2.5.4_1
+2026-12-31T10:31:03.3206060Z [32m==>[0m [1mFetching downloads for: [32mpoppler[39m[0m
+2026-12-31T10:31:03.8337450Z ✔︎ Bottle Manifest gpgme (2.3.1)
+2026-12-31T10:31:03.9032700Z ✔︎ Bottle Manifest gpgmepp (2.2.0)
+2026-12-31T10:31:03.9134620Z ✔︎ Bottle Manifest nspr (4.41)
+2026-12-31T10:31:03.9267460Z ✔︎ Bottle Manifest nss (3.135)
+2026-12-31T10:31:03.9571050Z ✔︎ Bottle Manifest openjpeg (2.5.4_1)
+2026-12-31T10:31:07.5831140Z ✔︎ Bottle poppler (26.12.0)
+2026-12-31T10:31:07.7059720Z ✔︎ Bottle gpgme (2.3.1)
+2026-12-31T10:31:07.8492210Z ✔︎ Bottle nspr (4.41)
+2026-12-31T10:31:07.8595500Z ✔︎ Bottle gpgmepp (2.2.0)
+2026-12-31T10:31:07.8809920Z ✔︎ Bottle nss (3.135)
+2026-12-31T10:31:07.9457360Z ✔︎ Bottle openjpeg (2.5.4_1)
+2026-12-31T10:31:08.1254150Z [32m==>[0m [1mInstalling dependencies for poppler:[0m [32mgpgme[39m, [32mgpgmepp[39m, [32mnspr[39m, [32mnss[39m and [32mopenjpeg[39m[0m
+2026-12-31T10:31:08.1255700Z [32m==>[0m [1mInstalling poppler dependency: [32mgpgme[39m (2.3.1)[0m
+2026-12-31T10:31:08.2649840Z [34m==>[0m [1mPouring gpgme--2.3.1.arm64_tahoe.bottle.tar.gz[0m
+2026-12-31T10:31:09.7378040Z 🍺  /opt/homebrew/Cellar/gpgme/2.3.1: 29 files, 2.7MB
+2026-12-31T10:31:09.7381140Z [32m==>[0m [1mInstalling poppler dependency: [32mgpgmepp[39m (2.2.0)[0m
+2026-12-31T10:31:09.8965280Z [34m==>[0m [1mPouring gpgmepp--2.2.0.arm64_tahoe.bottle.tar.gz[0m
+2026-12-31T10:31:11.1831170Z 🍺  /opt/homebrew/Cellar/gpgmepp/2.2.0: 73 files, 850.8KB
+2026-12-31T10:31:11.1833000Z [32m==>[0m [1mInstalling poppler dependency: [32mnspr[39m (4.41)[0m
+2026-12-31T10:31:11.1851640Z [34m==>[0m [1mPouring nspr--4.41.arm64_tahoe.bottle.tar.gz[0m
+2026-12-31T10:31:12.4150170Z 🍺  /opt/homebrew/Cellar/nspr/4.41: 80 files, 1.2MB
+2026-12-31T10:31:12.4153100Z [32m==>[0m [1mInstalling poppler dependency: [32mnss[39m (3.135)[0m
+2026-12-31T10:31:12.4240730Z [34m==>[0m [1mPouring nss--3.135.arm64_tahoe.bottle.tar.gz[0m
+2026-12-31T10:31:14.3498940Z 🍺  /opt/homebrew/Cellar/nss/3.135: 217 files, 19MB
+2026-12-31T10:31:14.3505320Z [32m==>[0m [1mInstalling poppler dependency: [32mopenjpeg[39m (2.5.4_1)[0m
+2026-12-31T10:31:14.4342170Z [34m==>[0m [1mPouring openjpeg--2.5.4_1.arm64_tahoe.bottle.tar.gz[0m
+2026-12-31T10:31:16.0586200Z 🍺  /opt/homebrew/Cellar/openjpeg/2.5.4_1: 518 files, 14.9MB
+2026-12-31T10:31:16.0587750Z [32m==>[0m [1mInstalling [32mpoppler[39m[0m
+2026-12-31T10:31:16.0590220Z [34m==>[0m [1mPouring poppler--26.12.0.arm64_tahoe.bottle.tar.gz[0m
+2026-12-31T10:31:17.7943830Z 🍺  /opt/homebrew/Cellar/poppler/26.12.0: 446 files, 34.6MB
+2026-12-31T10:31:17.8169640Z ##[group]Run git init -q --bare data/repos/maxwell.git
+2026-12-31T10:31:17.8170410Z [36;1mgit init -q --bare data/repos/maxwell.git[0m
+2026-12-31T10:31:17.8170910Z [36;1mgit -C data/repos/maxwell.git fetch -q "$GITHUB_WORKSPACE" refs/remotes/origin/main:refs/remotes/origin/main[0m
+2026-12-31T10:31:17.8214170Z shell: /bin/bash -e {0}
+2026-12-31T10:31:17.8214480Z env:
+2026-12-31T10:31:17.8214680Z   UV_VERSION: 0.13.16
+2026-12-31T10:31:17.8215070Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:31:17.8215600Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.15.3/arm64/lib/pkgconfig
+2026-12-31T10:31:17.8222150Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:31:17.8222620Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:31:17.8223020Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:31:17.8223640Z   UV_PYTHON_INSTALL_DIR: /Users/runner/work/_temp/uv-python-dir
+2026-12-31T10:31:17.8223960Z ##[endgroup]
+2026-12-31T10:31:22.1087150Z ##[group]Run python3 -I -X cpu_count=6 skills/_evals/run.py --max-skips 0
+2026-12-31T10:31:22.1087710Z [36;1mpython3 -I -X cpu_count=6 skills/_evals/run.py --max-skips 0[0m
+2026-12-31T10:31:22.1140190Z shell: /bin/bash -e {0}
+2026-12-31T10:31:22.1140700Z env:
+2026-12-31T10:31:22.1141090Z   UV_VERSION: 0.13.16
+2026-12-31T10:31:22.1142030Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:31:22.1143240Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.15.3/arm64/lib/pkgconfig
+2026-12-31T10:31:22.1144570Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:31:22.1145750Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:31:22.1146880Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+2026-12-31T10:31:22.1147910Z   UV_PYTHON_INSTALL_DIR: /Users/runner/work/_temp/uv-python-dir
+2026-12-31T10:31:22.1148620Z ##[endgroup]
+2026-12-31T10:31:22.7361330Z 对数：源码里没收进来的用例 0 个
+2026-12-31T10:39:31.1968580Z 法器 guided-learn 改到了（改了 test_arsenal.py，当都改到了），跑了整套：10 条自检都过，12 秒
+2026-12-31T10:39:31.1972780Z 法器 vibe-stock 改到了（改了 test_arsenal.py，当都改到了），跑了整套：9 条自检都过，6 秒
+2026-12-31T10:39:31.2007320Z 法器 vibe-tts 改到了（改了 test_arsenal.py，当都改到了），跑了整套：过 271 条，跳过 0 条，19 秒
+2026-12-31T10:39:31.2008760Z 法器 vibe-video 改到了（改了 test_arsenal.py，当都改到了），整套分 24 摞跑，0 秒
+2026-12-31T10:39:31.2011700Z 法器 vibe-video 整套第 1 摞：过 60 条，跳过 0 条，64 秒（approvals 1/12、engine_dispatch、series_intro、transition_cli）
+2026-12-31T10:39:31.2014400Z 法器 vibe-video 整套第 2 摞：过 67 条，跳过 0 条，59 秒（approvals 2/12、engine_guard、skill_spec、transition_sampling）
+2026-12-31T10:39:31.2021010Z 法器 vibe-video 整套第 3 摞：过 85 条，跳过 3 条，71 秒（approvals 3/12、engine_routing、source_ledger、visual_contract）
+2026-12-31T10:39:31.2022510Z 法器 vibe-video 整套第 4 摞：过 19 条，跳过 12 条，44 秒（approvals 4/12、engines、source_map）
+2026-12-31T10:39:31.2026300Z 法器 vibe-video 整套第 5 摞：过 46 条，跳过 1 条，63 秒（approvals 5/12、hf_skeleton、source_map_globs）
+2026-12-31T10:39:31.2027610Z 法器 vibe-video 整套第 6 摞：过 26 条，跳过 0 条，74 秒（approvals 6/12、init_workspace、source_types）
+2026-12-31T10:39:31.2031760Z 法器 vibe-video 整套第 7 摞：过 85 条，跳过 0 条，75 秒（approvals 7/12、knowledge_map、stages）
+2026-12-31T10:39:31.2032830Z 法器 vibe-video 整套第 8 摞：过 57 条，跳过 0 条，75 秒（approvals 8/12、landing_anchor_check、status_archive）
+2026-12-31T10:39:31.2033870Z 法器 vibe-video 整套第 9 摞：过 19 条，跳过 0 条，71 秒（approvals 9/12、langs、subproject_hygiene）
+2026-12-31T10:39:31.2034870Z 法器 vibe-video 整套第 10 摞：过 15 条，跳过 0 条，74 秒（approvals 10/12、media_derived_chain、subtitle_single_line）
+2026-12-31T10:39:31.2036090Z 法器 vibe-video 整套第 11 摞：过 66 条，跳过 0 条，57 秒（approvals 11/12、modeling_playbook、timeline）
+2026-12-31T10:39:31.2038890Z 法器 vibe-video 整套第 12 摞：过 25 条，跳过 0 条，79 秒（approvals 12/12、paths、timing_constants_scan）
+2026-12-31T10:39:31.2039810Z 法器 vibe-video 整套第 13 摞：过 98 条，跳过 0 条，36 秒（tempo_audio 1/4、changelog_order、pron_marks、tts_mps_oom_contract）
+2026-12-31T10:39:31.2040800Z 法器 vibe-video 整套第 14 摞：过 43 条，跳过 0 条，41 秒（tempo_audio 2/4、check_archify、prose_refinement_spec、tts_resolve）
+2026-12-31T10:39:31.2041970Z 法器 vibe-video 整套第 15 摞：过 130 条，跳过 0 条，41 秒（tempo_audio 3/4、config、prospect_ref、tts_resume）
+2026-12-31T10:39:31.2043920Z 法器 vibe-video 整套第 16 摞：过 83 条，跳过 1 条，52 秒（tempo_audio 4/4、diagram_receipts、qa_checks、tts_store）
+2026-12-31T10:39:31.2044700Z 法器 vibe-video 整套第 17 摞：过 105 条，跳过 0 条，55 秒（check_series 1/3、tts_stale_guard、tts_blocks）
+2026-12-31T10:39:31.2045580Z 法器 vibe-video 整套第 18 摞：过 91 条，跳过 1 条，56 秒（check_series 2/3、archify_media_tools、directing_craft、record_archify_all、vibe_tts_delegation）
+2026-12-31T10:39:31.2046780Z 法器 vibe-video 整套第 19 摞：过 100 条，跳过 0 条，61 秒（check_series 3/3、captions、docs_paths、record_archify_locator、voice_tiers）
+2026-12-31T10:39:31.2076810Z 法器 vibe-video 整套第 20 摞：过 88 条，跳过 1 条，34 秒（pron_gate、deliver、record_archify_session、wrapper_resolver）
+2026-12-31T10:39:31.2077980Z 法器 vibe-video 整套第 21 摞：过 82 条，跳过 2 条，50 秒（skeleton 1/2、deliver_captions、tts_main_contract）
+2026-12-31T10:39:31.2087550Z 法器 vibe-video 整套第 22 摞：过 54 条，跳过 2 条，36 秒（skeleton 2/2、tts_lang_mirror、tts_bench）
+2026-12-31T10:39:31.2088560Z 法器 vibe-video 整套第 23 摞：过 106 条，跳过 0 条，43 秒（check_archify_coverage、build_narration、pipeline_qa）
+2026-12-31T10:39:31.2089870Z 法器 vibe-video 整套第 24 摞：过 114 条，跳过 0 条，79 秒（check_script 1/2、check_script 2/2、tts_edge_atomic）
+2026-12-31T10:39:31.2095800Z 752 项，0 项没过，488 秒
+2026-12-31T10:39:31.2525580Z Post job cleanup.
+2026-12-31T10:39:31.6541650Z UV_PYTHON_INSTALL_DIR is already set to /Users/runner/work/_temp/uv-python-dir
+2026-12-31T10:39:31.6671530Z Post job cleanup.
+2026-12-31T10:39:31.7794010Z Post job cleanup.
+2026-12-31T10:39:31.8670210Z [command]/opt/homebrew/bin/git version
+2026-12-31T10:39:31.8753660Z git version 2.56.1
+2026-12-31T10:39:31.8776710Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/4d8530d5-b762-44ab-bf9f-805ac49952c5/.gitconfig'
+2026-12-31T10:39:31.8783650Z Temporarily overriding HOME='/Users/runner/work/_temp/4d8530d5-b762-44ab-bf9f-805ac49952c5' before making global git config changes
+2026-12-31T10:39:31.8784670Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-31T10:39:31.8786990Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/maxwell/maxwell
+2026-12-31T10:39:31.8867600Z Removing SSH command configuration
+2026-12-31T10:39:31.8873330Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-31T10:39:31.8935060Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-31T10:39:31.9797150Z Removing HTTP extra header
+2026-12-31T10:39:31.9801380Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-31T10:39:31.9870900Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-31T10:39:32.0680970Z Removing includeIf entries pointing to credentials config files
+2026-12-31T10:39:32.0685730Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-31T10:39:32.0752140Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-31T10:39:32.2298500Z Cleaning up orphan processes

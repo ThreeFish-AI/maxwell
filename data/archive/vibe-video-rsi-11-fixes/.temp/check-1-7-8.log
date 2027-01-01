@@ -1,0 +1,6 @@
+ThreeFish-AI/vibe-video 的 rsi-11-fixes，e0f2b9a，基线 99b9ab5：8 个提交，20 个文件
+✅ 1 没有分镜也能查术语密度：没有分镜，退出码 0，「术语密度：首现 1 个术语 · beat 1 段 · 幕 1 处（beat ≤2 · 幕 ≤8）」；完整内容门照旧要分镜
+✅ 7 未翻译扫描认两种锚：位置参数（单双引号）和 {zh, en} 键值都不报，真没翻译的照报
+✅ 8 不写 --lang 只跑主语言：tts、render、deliver 不写 --lang 都只跑 zh，写 --lang en 都只跑 en（假配音、假渲染）；pipeline.py 换回基线，test_lang_default_policy_split_by_cost 会红
+（用时 63 秒）
+只跑了第 1、7、8 条，这几条过了

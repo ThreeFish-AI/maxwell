@@ -1,0 +1,25 @@
+
+$ uv run --no-project /Users/cm.huang/Documents/projects/aurelius/vibe-video/scripts/check_script.py --project /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop --lang zh
+  估算口径：1134 字 ÷ 269 字/分 = 4.2 分钟（目标 3.0–5.0）
+  实测口径：manifest 57 句，含时距总长 = 4.5 分钟
+  读法陷阱：57 句扫描，命中 0 处
+  字幕宽度：57 句扫描，超限 0 处
+>> 内容门 · s01-agent-loop · 57 句 / 18 镜
+>> FAIL 0 · WARN 0
+
+>> check 完成（zh，0.2s）
+
+$ uv run --no-project /Users/cm.huang/Documents/projects/aurelius/vibe-video/scripts/check_script.py --project /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop --lang en
+  语言无关门（覆盖性/淡入/场景互比/动效互比）在主稿执法——en 模式跳过
+  译稿文本门：57 句扫描（汉字 0 · 无拉丁 0 · 全角 0 · 超长 0）
+  估算口径：740 词 ÷ 180 词/分 = 4.1 分钟（目标 3.0–5.0）
+  实测口径：manifest 57 句，含时距总长 = 4.2 分钟
+>> 内容门 · s01-agent-loop · 57 句 · lang=en
+>> FAIL 0 · WARN 0
+
+>> check 完成（en，0.2s）
+
+$ uv run --no-project /Users/cm.huang/Documents/projects/aurelius/vibe-video/scripts/check_archify_coverage.py --project /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop
+>> archify 覆盖门 · s01-agent-loop · 无 archify 资产，跳过
+
+>> check 完成（0.6s，退出码 0）

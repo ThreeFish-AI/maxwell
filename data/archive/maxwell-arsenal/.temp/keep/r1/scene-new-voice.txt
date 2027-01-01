@@ -1,0 +1,56 @@
+【改之后】voice
+ vibe-tts 换默认音色（6 份），别的没动
+  [绿] Arsenal.test_清单4_vibe_tts 3 秒
+      法器 vibe-tts 改到了，跑了整套：过 271 条，跳过 0 条，3 秒
+      OK
+  [绿] Arsenal.test_清单4_vibe_video 2 秒
+      法器 vibe-video 这次没改到，没跑整套，只跑了快检，1 秒
+      OK
+  [红] VibeVideo.test_清单4_第01摞 2 秒
+      AssertionError: 法器 vibe-video 没过：tests/test_tts_lang_mirror.py 退出码 1：
+      E           AssertionError: zh: edge 音色镜像漂移
+      E           assert 'zh-CN-XiaoxiaoNeural' == 'zh-CN-YunxiNeural'
+      E             
+      E             - zh-CN-YunxiNeural
+      E             ?       ^^^
+      E             + zh-CN-XiaoxiaoNeural
+      E             ?       ^^^^  ++
+      FAILED tests/test_tts_lang_mirror.py::test_lang_mirror_matches_registry - Ass...
+  [绿] VibeVideo.test_清单4_第02摞 1 秒
+      法器 vibe-video 这次没改到，靠 vibe-tts 的几份第 2 摞：过 8 条，跳过 0 条，1 秒（tts_stale_guard）
+      OK
+  [绿] VibeVideo.test_清单4_第03摞 1 秒
+      法器 vibe-video 这次没改到，靠 vibe-tts 的几份第 3 摞：过 9 条，跳过 0 条，1 秒（tts_bench）
+      OK
+  [绿] VibeVideo.test_清单4_第04摞 3 秒
+      法器 vibe-video 这次没改到，靠 vibe-tts 的几份第 4 摞：过 54 条，跳过 0 条，3 秒（tts_blocks）
+      OK
+  [绿] VibeVideo.test_清单4_第05摞 1 秒
+      法器 vibe-video 这次没改到，靠 vibe-tts 的几份第 5 摞：过 5 条，跳过 0 条，1 秒（tts_edge_atomic）
+      OK
+  [红] VibeVideo.test_清单4_第06摞 3 秒
+      AssertionError: 法器 vibe-video 没过：tests/test_tts_main_contract.py 退出码 1：
+      E       AssertionError: assert 'edge|zh-CN-X...oNeural|+4%\n' == 'edge|zh-CN-YunxiNeural|+4%\n'
+      E         
+      E         - edge|zh-CN-YunxiNeural|+4%
+      E         ?            ^^^
+      E         + edge|zh-CN-XiaoxiaoNeural|+4%
+      E         ?            ^^^^  ++
+      FAILED tests/test_tts_main_contract.py::test_edge_success_writes_manifest_engine_sha
+      FAILED (failures=1)
+  [绿] VibeVideo.test_清单4_第07摞 1 秒
+      法器 vibe-video 这次没改到，靠 vibe-tts 的几份第 7 摞：过 7 条，跳过 0 条，1 秒（tts_mps_oom_contract）
+      OK
+  [绿] VibeVideo.test_清单4_第08摞 1 秒
+      法器 vibe-video 这次没改到，靠 vibe-tts 的几份第 8 摞：过 4 条，跳过 0 条，1 秒（tts_resolve）
+      OK
+  [绿] VibeVideo.test_清单4_第09摞 2 秒
+      法器 vibe-video 这次没改到，靠 vibe-tts 的几份第 9 摞：过 46 条，跳过 0 条，1 秒（tts_resume）
+      OK
+  [绿] VibeVideo.test_清单4_第10摞 1 秒
+      法器 vibe-video 这次没改到，靠 vibe-tts 的几份第 10 摞：过 6 条，跳过 0 条，1 秒（tts_store）
+      OK
+  [绿] VibeVideo.test_清单4_第11摞 1 秒
+      法器 vibe-video 这次没改到，靠 vibe-tts 的几份第 11 摞：过 28 条，跳过 0 条，1 秒（vibe_tts_delegation）
+      OK
+  （19 秒）

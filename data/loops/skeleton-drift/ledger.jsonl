@@ -1,0 +1,5 @@
+{"at": "2026-12-30T20:05:44", "kind": "baseline", "round": 0, "result": "不通过", "exit": 1, "changed": 0, "commit": "ffd5f6775dad", "why": null, "extra": "data/videos/source/series.json", "seal": 1}
+{"at": "2026-12-30T20:07:08", "kind": "cost", "total": 1.08, "messages": 7, "source": "会话记录", "seal": 1}
+{"at": "2026-12-30T20:35:28", "kind": "cost", "total": 7.94, "messages": 42, "source": "会话记录", "seal": 1}
+{"at": "2026-12-30T20:38:43", "kind": "judge", "round": 1, "result": "通过", "exit": 0, "changed": 1, "commit": "84e98aabb452", "why": null, "extra": "data/videos/source/series.json", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/skeleton-drift", "base": "ffd5f6775dad63e1b83a8450462f9beefd891321", "tree": "53408213ba565bd67f7984b23fcf4dd107dcff01", "state": "57a540e905e1d201d054933b2bc98e37c0f723b055ed09fdec9aee5d0782b254", "seal": 1}
+{"at": "2026-12-30T20:38:51", "kind": "cost", "total": 8.68, "messages": 51, "source": "会话记录", "seal": 1}

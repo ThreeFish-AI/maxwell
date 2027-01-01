@@ -1,0 +1,25 @@
+{
+ "goal_met": true,
+ "score": 94,
+ "findings": [
+  {
+   "level": "可不改",
+   "where": "apps/wiki/src/components/markdown/ZoomableImage.tsx:56",
+   "what": "读者打开线上文章 wiki/harness-engineering/paper/2605-18747v1-pdf，看到一排五个小图时，宽 32 的两张会比左边三张（宽 45、35、35）低 15.2px，没了圆角，点了也不放大，它们的原图是 512×512。设计第 3 节写了 width <= 32，所以不算必改。四篇说明页的 24 个图标都没写宽度，全靠目录那条认出来，去掉 isSmall 这条不影响这次的目标，要不要去掉由主会话定。",
+   "proof": "跑出来的",
+   "evidence": "临时目录里导出这篇、next build、无头 Chrome 量底边：现在 [\"img_7_4_2\",\"35\",\"bottom=7196.2\",\"8px\",\"zoom-in\"]，[\"img_7_14_\",\"32\",\"bottom=7211.4\",\"0px\",\"default\"]，[\"img_7_2_2\",\"32\",\"bottom=7211.4\",\"0px\",\"default\"]；在页面里把这两张换回原来的样式再量，都是 bottom=7196.2、8px、zoom-in。curl 线上这篇回 200，这两张现在带 width=\"32\" 和 cursor:zoom-in。file 看原图：PNG image data, 512 x 512。",
+   "same": "corpus/、docs/ 和 README.md 里共 271 个 <img>，宽 1 到 32 的有 10 个：8 个是 README 的角色图标，另外 2 个就是 corpus/code-as-agent-harness/doc.md:99 和 :101。发布名单 19 篇共 219 个 <img>，也只有这 2 个。"
+  },
+  {
+   "level": "可不改",
+   "where": "apps/wiki/tests/components/MarkdownRenderer.test.tsx:124",
+   "what": "以后谁把 markdown.css:100-103（没写宽的图标跟着字号走）删掉或写坏，单测照样全绿，「六个技能速查」页六个标题的图标会缩回 18px、比字低 6.6px，也就是 I-305 刚记下的那个毛病又回来。",
+   "proof": "跑出来的",
+   "evidence": "临时副本里删掉这条规则再跑 vitest run tests/components/MarkdownRenderer.test.tsx：css-no-size-rule 30/30 红: []。无头 Chrome 量标题图标：现在 {\"size\":31.5,\"low\":-0.16}，规则不生效时 {\"size\":18,\"low\":6.59}。验收脚本 check.py 的 STYLE 表也没列宽高（那份脚本我没读完）。",
+   "same": "小图分支的 width/height 透传（ZoomableImage.tsx:63-64）和 style 透传（:68）也没有单测盯：删掉以后都是 30/30 红: []。另外六种改坏都红得出来：去掉目录规则、上限改 40、上限改 31、去掉百分号判断、清空那组样式、选择器降成单个类名。"
+  }
+ ],
+ "evidence": "都在 4f25aea 的临时导出份里跑。单测 30/30，tsc 和 eslint 没报错；测试文件的老断言一条没动，只改了一行 import。真实构建出来的四篇说明页共 24 个图标全部加载，都是 inline-block、上下边距 0、光标 default；点正文图标和标题图标都没弹放大层，点架构图照旧弹出 wiki-lightbox-root；带链接的小图点了走链接。右侧目录六条都对得上 H2，仓库里没有链接指向旧锚点。表格在 390 和 1440 宽下，首列宽度跟换回 Emoji 比最多差 4px，量到的行高一样。README、docs/concepts、两份 .mmd、.json 和 .html 里角色 Emoji 都是 0 处；两张图的 JSON、HTML 跟回执的 sha256 一致，四门都是 pass，八个角色的 icon 跟设计第 4 节一致。整体架构图的浅色版跟原图比过左边那组卡片，没有截断；说明页里讲图的话和图注跟图对得上。check.log 六项全过。离谱输入（10em、0、-5、abc、20%、坏 style、空 src）都没报错。没自己验的：archify 重出图只看了 check.log；README 在 GitHub 上的样子没打开看；I-306 里试了 40 组那些数没复现。浏览器用的是隔离的无头 Chrome，因为要固定窗口宽度，也不想动主人的浏览器。",
+ "cause": "无",
+ "lesson": "定「多宽算小图」这种管全站的规则前，先在发布名单的文章里数一遍会碰到哪几张图，再看它们跟旁边的图还齐不齐。"
+}

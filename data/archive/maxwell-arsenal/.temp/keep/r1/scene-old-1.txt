@@ -1,0 +1,37 @@
+【改之前】one:vibe-stock:断链:name:语法错
+ vibe-stock，断链：弄坏它的那个 PR
+  [绿] Arsenal.test_清单4_vibe_stock 9 秒
+      法器 vibe-stock 改到了，跑了整套：9 条自检都过，8 秒
+      OK
+ vibe-stock，断链：合进去以后，下一个只改根目录 README 的 PR
+  [红] Arsenal.test_清单4_vibe_stock 4 秒
+      AssertionError: 法器 vibe-stock 没过：README.md 里的链接断了：references/没有这一份.md
+      FAILED (failures=1)
+ vibe-stock，name：弄坏它的那个 PR
+  [绿] Arsenal.test_清单4_vibe_stock 10 秒
+      法器 vibe-stock 改到了，跑了整套：9 条自检都过，9 秒
+      OK
+ vibe-stock，name：合进去以后，下一个只改根目录 README 的 PR
+  [红] Arsenal.test_清单4_vibe_stock 3 秒
+      AssertionError: 法器 vibe-stock 没过：SKILL.md 里的 name 跟目录名不一样
+      FAILED (failures=1)
+ vibe-stock，语法错：弄坏它的那个 PR
+  [绿] Arsenal.test_清单4_vibe_stock 6 秒
+      法器 vibe-stock 改到了，跑了整套：9 条自检都过，5 秒
+      OK
+ vibe-stock，语法错：合进去以后，下一个只改根目录 README 的 PR
+  [红] Arsenal.test_清单4_vibe_stock 3 秒
+      AssertionError: 法器 vibe-stock 没过：batch/digest.py:61 语法错
+      FAILED (failures=1)
+  （49 秒）
+【改之前】manual
+ 第一笔弄坏 lens.py 的自检，第二笔只改根目录 README，GITHUB_EVENT_NAME=workflow_dispatch
+  [绿] Arsenal.test_清单4_vibe_stock 2 秒
+      法器 vibe-stock 这次没改到，没跑整套，只跑了快检，1 秒
+      OK
+ 第一笔弄坏 lens.py 的自检，第二笔只改根目录 README，GITHUB_EVENT_NAME=pull_request
+  [绿] Arsenal.test_清单4_vibe_stock 1 秒
+      法器 vibe-stock 这次没改到，没跑整套，只跑了快检，1 秒
+      OK
+  （6 秒）
+（家里缺一份的场景见 scene-*-gone.txt：这一遍脚本没把主目录换掉，结果不算）

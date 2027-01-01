@@ -1,0 +1,49 @@
+过  34.7 秒 VibeVideo.test_清单4_第01摞
+法器 vibe-video 整套第 1 摞：过 60 条，跳过 0 条，34 秒（approvals 1/12、engine_dispatch、series_intro、transition_cli）
+过  34.1 秒 VibeVideo.test_清单4_第02摞
+法器 vibe-video 整套第 2 摞：过 67 条，跳过 0 条，33 秒（approvals 2/12、engine_guard、skill_spec、transition_sampling）
+过  42.2 秒 VibeVideo.test_清单4_第03摞
+法器 vibe-video 整套第 3 摞：过 85 条，跳过 3 条，41 秒（approvals 3/12、engine_routing、source_ledger、visual_contract）
+过  26.4 秒 VibeVideo.test_清单4_第04摞
+法器 vibe-video 整套第 4 摞：过 19 条，跳过 12 条，26 秒（approvals 4/12、engines、source_map）
+过  36.7 秒 VibeVideo.test_清单4_第05摞
+法器 vibe-video 整套第 5 摞：过 46 条，跳过 1 条，36 秒（approvals 5/12、hf_skeleton、source_map_globs）
+过  34.7 秒 VibeVideo.test_清单4_第06摞
+法器 vibe-video 整套第 6 摞：过 26 条，跳过 0 条，34 秒（approvals 6/12、init_workspace、source_types）
+过  23.6 秒 VibeVideo.test_清单4_第07摞
+法器 vibe-video 整套第 7 摞：过 85 条，跳过 0 条，23 秒（approvals 7/12、knowledge_map、stages）
+过  35.6 秒 VibeVideo.test_清单4_第08摞
+法器 vibe-video 整套第 8 摞：过 57 条，跳过 0 条，35 秒（approvals 8/12、landing_anchor_check、status_archive）
+过  33.3 秒 VibeVideo.test_清单4_第09摞
+法器 vibe-video 整套第 9 摞：过 19 条，跳过 0 条，33 秒（approvals 9/12、langs、subproject_hygiene）
+过  29.7 秒 VibeVideo.test_清单4_第10摞
+法器 vibe-video 整套第 10 摞：过 15 条，跳过 0 条，29 秒（approvals 10/12、media_derived_chain、subtitle_single_line）
+过  24.6 秒 VibeVideo.test_清单4_第11摞
+法器 vibe-video 整套第 11 摞：过 66 条，跳过 0 条，24 秒（approvals 11/12、modeling_playbook、timeline）
+过  47.5 秒 VibeVideo.test_清单4_第12摞
+法器 vibe-video 整套第 12 摞：过 25 条，跳过 0 条，46 秒（approvals 12/12、paths、timing_constants_scan）
+过  28.2 秒 VibeVideo.test_清单4_第13摞
+法器 vibe-video 整套第 13 摞：过 98 条，跳过 0 条，28 秒（tempo_audio 1/4、changelog_order、pron_marks、tts_mps_oom_contract）
+过  53.1 秒 VibeVideo.test_清单4_第14摞
+法器 vibe-video 整套第 14 摞：过 43 条，跳过 0 条，52 秒（tempo_audio 2/4、check_archify、prose_refinement_spec、tts_resolve）
+过  49.1 秒 VibeVideo.test_清单4_第15摞
+法器 vibe-video 整套第 15 摞：过 130 条，跳过 0 条，48 秒（tempo_audio 3/4、config、prospect_ref、tts_resume）
+过  55.8 秒 VibeVideo.test_清单4_第16摞
+法器 vibe-video 整套第 16 摞：过 83 条，跳过 1 条，54 秒（tempo_audio 4/4、diagram_receipts、qa_checks、tts_store）
+过  52.2 秒 VibeVideo.test_清单4_第17摞
+法器 vibe-video 整套第 17 摞：过 105 条，跳过 0 条，51 秒（check_series 1/3、tts_stale_guard、tts_blocks）
+过  28.1 秒 VibeVideo.test_清单4_第18摞
+法器 vibe-video 整套第 18 摞：过 91 条，跳过 1 条，27 秒（check_series 2/3、archify_media_tools、directing_craft、record_archify_all、vibe_tts_delegation）
+过  53.8 秒 VibeVideo.test_清单4_第19摞
+法器 vibe-video 整套第 19 摞：过 100 条，跳过 0 条，53 秒（check_series 3/3、captions、docs_paths、record_archify_locator、voice_tiers）
+过  58.3 秒 VibeVideo.test_清单4_第20摞
+法器 vibe-video 整套第 20 摞：过 88 条，跳过 1 条，57 秒（pron_gate、deliver、record_archify_session、wrapper_resolver）
+过  95.9 秒 VibeVideo.test_清单4_第21摞
+法器 vibe-video 整套第 21 摞：过 82 条，跳过 2 条，94 秒（skeleton 1/2、deliver_captions、tts_main_contract）
+过  66.0 秒 VibeVideo.test_清单4_第22摞
+法器 vibe-video 整套第 22 摞：过 54 条，跳过 2 条，64 秒（skeleton 2/2、tts_lang_mirror、tts_bench）
+过  60.0 秒 VibeVideo.test_清单4_第23摞
+法器 vibe-video 整套第 23 摞：过 106 条，跳过 0 条，58 秒（check_archify_coverage、build_narration、pipeline_qa）
+过  65.6 秒 VibeVideo.test_清单4_第24摞
+法器 vibe-video 整套第 24 摞：过 114 条，跳过 0 条，64 秒（check_script 1/2、check_script 2/2、tts_edge_atomic）
+24 条，0 条没过

@@ -1,0 +1,31 @@
+第 1 轮给评审的材料写好了，验收还在跑：/Users/cm.huang/.orca/bots/attention/data/loops/site-leftovers/round-01/diff.patch
+换回旧代码那一遍没过（退出码 1）。看一眼红在哪，是不是要改的那件事，全文在 /Users/cm.huang/.orca/bots/attention/data/loops/site-leftovers/round-01/red.log，末尾几行：
+=========================== short test summary info ============================
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u4e09\u4e2a\u53cd\u5f15\u53f7]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u5199\u4e86\u8bed\u8a00\u3001\u4e2d\u95f4\u6709\u7a7a\u884c]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u6ce2\u6d6a\u7ebf]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u56db\u4e2a\u53cd\u5f15\u53f7\u5305\u7740\u4e09\u4e2a]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u5957\u5728\u5217\u8868\u91cc]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u7d27\u8ddf\u5728\u5217\u8868\u7b26\u53f7\u540e\u9762]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u5957\u5728\u5f15\u7528\u91cc]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u6ca1\u5199\u7ed3\u5c3e]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u884c\u5185\u4ee3\u7801]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u884c\u5185\u4ee3\u7801\u6298\u4e86\u884c]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_links_around_code_are_still_rewritten
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_links_next_to_odd_backticks_are_still_rewritten[\u884c\u9996\u4e09\u4e2a\u53cd\u5f15\u53f7\u7684\u884c\u5185\u4ee3\u7801]
+12 failed, 27 passed in 0.72s
+[退出码 1]
+依赖目录没查，以 CI 为准
+验收途中冒出来、没进提交的：.pytest_cache/.gitignore、.pytest_cache/CACHEDIR.TAG、.pytest_cache/README.md、.pytest_cache/v/cache/nodeids
+第 1 轮：通过（退出码 0，改动 21 个文件）
+验收输出：/Users/cm.huang/.orca/bots/attention/data/loops/site-leftovers/round-01/check.log、/Users/cm.huang/.orca/bots/attention/data/loops/site-leftovers/round-01/clean.log、/Users/cm.huang/.orca/bots/attention/data/loops/site-leftovers/round-01/red.log
+.......................................                                  [100%]
+39 passed in 1.73s
+
+ RUN  v4.1.6 /Users/cm.huang/orca/workspaces/maxwell/site-leftovers/apps/wiki
+
+
+ Test Files  3 passed (3)
+      Tests  88 passed (88)
+   Start at  07:00:59
+   Duration  1.74s (transform 274ms, setup 0ms, import 2.33s, tests 822ms, environment 1.07s)

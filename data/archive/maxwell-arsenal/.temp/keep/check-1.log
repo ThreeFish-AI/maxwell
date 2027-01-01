@@ -1,0 +1,46 @@
+验的是 /Users/cm.huang/orca/workspaces/maxwell/arsenal 的 2ad3cd48c
+过 1 四个技能的文件都在（26 秒）
+    vibe-video 改过 14 份：.pre-commit-config.yaml、CHANGELOG.md、README.md、RSI.md、SKILL.md、assets/hyperframes-skeleton/README.md.tmpl、assets/video-skeleton/README.md.tmpl、assets/workspace/README.md.tmpl、references/07-tts-voice.md、references/10-final-render.md、references/PIPELINE.md、references/VOICE-CLONING.md、scripts/tts.py、tests/test_knowledge_map.py
+    vibe-video：老的 284 份，267 份一个字节不差，不带的图和页 3 份
+    vibe-tts 改过 7 份：.pre-commit-config.yaml、CHANGELOG.md、README.md、SKILL.md、references/ENV.md、references/rsi-hook.md、scripts/vibe_tts_paths.py
+    vibe-tts：老的 46 份，39 份一个字节不差，不带的图和页 0 份
+    guided-learn 改过 7 份：README.md、SKILL.md、evals/README.md、evals/scripts/gate_regression.py、evals/scripts/lint_skill.py、evals/scripts/run_trigger_eval.py、references/rsi-hook.md
+    guided-learn：老的 75 份，58 份一个字节不差，不带的图和页 10 份
+    vibe-stock 的 AGENTS.md 挪走了，这 1 行没找到：- **Git 纪律**：提交前 `/commit`（自定义 Slash Com
+    vibe-stock 改过 18 份：CHANGELOG.md、README.md、RSI.md、SKILL.md、batch/README.md、batch/monitor/README.md、batch/monitor/com.threefish.vibestock.monitor.plist、batch/outlook/com.threefish.vibestock.outlook.plist、batch/postmortem/com.threefish.vibestock.postmortem.plist、docs/.agents/knowledge-map.md、evals/README.md、references/03-synthesis.md、references/06-batch-scan.md、references/07-monitor.md、references/09-outlook.md、references/10-add-on.md、references/11-tactical-swing.md、scripts/adjudicate.py
+    vibe-stock 新加 1 份：CONTRIBUTING.md
+    vibe-stock：老的 76 份，57 份一个字节不差，不带的图和页 0 份
+过 2 四个技能的老提交逐笔对得上，带进来的历史里没有图、音视频和图页（31 秒）
+    vibe-video：老的 417 笔，对上 417 笔，合并提交 c8aa61c55
+    vibe-tts：老的 13 笔，对上 13 笔，合并提交 a3c86549d
+    guided-learn：老的 182 笔，对上 182 笔，合并提交 f90d637b1
+    vibe-stock：老的 115 笔，对上 115 笔，合并提交 f3fee8bd8
+过 3 带进来的提交说明里没有裸的 #数字 和 @名字，623 处编号都点明了是哪个仓库的（29 秒）
+    vibe-video 有 12 处没写成 vibe-video#…，看一眼对不对：#1174 → negentropy#1174@3d988882d、#07 → No.07@0f7f15a17、#07 → No.07@daf65a6a9、#1 → No.1@ae2551d85、#1176 → negentropy#1176@1374fb110、#1183 → negentropy#1183@d4fd914ce、#11 → No.11@f3c2fba8b、#2 → No.2@f3c2fba8b、#1220 → negentropy#1220@69f71d550、#1226 → negentropy#1226@b0dfe6209、#1226 → negentropy#1226@ae973e412、#3750 → remotion#3750@4d0430fc3
+    vibe-stock 有 3 处没写成 vibe-stock#…，看一眼对不对：#3 → No.3@6465ebd28、#2 → No.2@6465ebd28、#4 → No.4@6465ebd28
+过 4 没有 .git 的家里，四个技能自带的测试和自检都过，vibe-video 找得到 vibe-tts（694 秒）
+    vibe-video 跑了 14 份测试、271 条；没跑的 52 份、1423 条加 --full 才跑：approvals、archify_media_tools、build_narration、captions、check_archify、check_archify_coverage、check_script、check_series、config、deliver、deliver_captions、directing_craft、engine_dispatch、engine_routing、engines、landing_anchor_check、langs、media_derived_chain、modeling_playbook、pron_gate、pron_marks、prose_refinement_spec、prospect_ref、qa_checks、record_archify_all、record_archify_locator、record_archify_session、series_intro、source_ledger、source_map、source_map_globs、source_types、stages、status_archive、subtitle_single_line、tempo_audio、timeline、timing_constants_scan、tts_bench、tts_blocks、tts_edge_atomic、tts_lang_mirror、tts_main_contract、tts_mps_oom_contract、tts_resume、tts_stale_guard、tts_store、voice_tiers、pipeline_qa、transition_cli、transition_sampling、visual_contract
+过 5 home.arsenal() 42 种摆法都判对了，坏的逐条点名，doctor 退出码跟着变（26 秒）
+过 6 留底和同步都不带跑出来的东西，留底多出来不到 3.5 MB，四个技能的每份文件推得出、拉得回，拉完马上 look 要推 0 份（74 秒）
+    留底从 0.45 MB 到 3.24 MB，四个技能多出来 2.78 MB
+    合并以后头一次拉要跑两遍 repo.py pull：第一遍用的是家里老的 repo.py 和 .gitignore，漏 7 份（guided-learn/docs/.agents/knowledge-map.md、vibe-stock/docs/.agents/issue.md、vibe-stock/docs/.agents/knowledge-map.md 等 7 个），第二遍拿全了
+    假 main 上四个技能共 468 份，拉回来 468 份一字不差
+过 7 别的仓库的工作区里还是六个系部技能，没有 arsenal（38 秒）
+过 8 弄坏哪个技能的测试，run.py 就红、点的就是哪个；不弄坏全过；没改到的打出来没跑整套（656 秒）
+    一个都没改到：24 秒
+    都改到、没弄坏：81 秒（vibe-video 的测试换成了同名空壳，真的在 --full 里跑）
+没过 9 站内链接断了 1 处。命中的逐条列在下面（26 秒）
+    SOUL.md、MEMORY.md 归协调者改，不算没过，这 2 处要跟着改：
+    MEMORY.md:6 把 vibe-stock 当外部技能、数的是 九 个「在干活的 worker 会话里跑，PR 的评审照旧单开 worker；`vibe-stock` 归我管。 · from: another agent」
+    SOUL.md:59 数的是 九 个「九个外部技能和全局规约 `agents.md` 源头在各自的仓库，我只链接、不拷贝，清单在 `skills/acti」
+    断链 skills/arsenal/vibe-video/CHANGELOG.md → README.md#安装
+    搬之前就断着的 2 处，不算没过：skills/arsenal/vibe-video/evals/PROTOCOL.md → ../docs/research/core-goal-and-evaluability.md#712-基线试点现行--规格的检出率、skills/arsenal/vibe-video/evals/prereg/S0-FREEZE.md → ../../docs/research/core-goal-and-evaluability.md#712-基线试点现行--规格的检出率
+    四个技能里还有 10 行指着老仓库（钉了提交号的、CHANGELOG、踩坑记录、调研和测试不算），看一眼该不该换：skills/arsenal/vibe-video/RSI.md:42、skills/arsenal/vibe-video/assets/hyperframes-skeleton/scripts/build_narration.py:38、skills/arsenal/vibe-video/assets/hyperframes-skeleton/scripts/qa_frames.py:38、skills/arsenal/vibe-video/assets/hyperframes-skeleton/scripts/tts.py:38、skills/arsenal/vibe-video/assets/video-skeleton/scripts/build_narration.py:38、skills/arsenal/vibe-video/assets/video-skeleton/scripts/qa_frames.py:38、skills/arsenal/vibe-video/assets/video-skeleton/scripts/tts.py:38、skills/arsenal/vibe-video/assets/workspace/scripts/check_series.py.tmpl:34、skills/arsenal/vibe-video/assets/workspace/scripts/pipeline.py.tmpl:34、skills/arsenal/vibe-tts/README.md:5
+过 10 照抄每个 README 的命令都装得上，取下来的比整个仓库小得多（38 秒）
+    vibe-video 第 1 段装得上，取下来 23.7 MB（整个仓库 531 MB），4 秒
+    vibe-tts 第 1 段装得上，取下来 1.5 MB（整个仓库 531 MB），3 秒
+    guided-learn 第 1 段装得上，取下来 8.8 MB（整个仓库 531 MB），3 秒
+    vibe-stock 第 1 段装得上，取下来 3.0 MB（整个仓库 531 MB），2 秒
+10 条，1 条没过：9，695 秒
+默认这遍没跑的（加 --full）：vibe-video 整套里不受搬家影响的那些；清单 8 只留 test_arsenal.py 一份、vibe-video 的测试换成同名空壳
+python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/arsenal/check.py  315.85s user 172.76s system 47% cpu 17:10.91 total

@@ -1,0 +1,62 @@
+touched | 状态×事件 | 没碰法器，本机 | ([], '')
+touched | 状态×事件 | 没碰法器，pull_request | ([], '')
+touched | 状态×事件 | 没碰法器，push | ([], '')
+touched | 状态×事件 | 没碰法器，workflow_dispatch | (['a', 'b'], '（不是 PR 也不是推送触发的，当都改到了）')
+touched | 状态×事件 | 改了 a，本机 | (['a'], '')
+touched | 状态×事件 | 改了 a，pull_request | (['a'], '')
+touched | 状态×事件 | 改了 a，push | (['a'], '')
+touched | 状态×事件 | 改了 a，workflow_dispatch | (['a', 'b'], '（不是 PR 也不是推送触发的，当都改到了）')
+touched | 状态×事件 | 改了测试自己，本机 | (['a', 'b'], '（改了 test_arsenal.py，当都改到了）')
+touched | 状态×事件 | 改了测试自己，pull_request | (['a', 'b'], '（改了 test_arsenal.py，当都改到了）')
+touched | 状态×事件 | 改了测试自己，push | (['a', 'b'], '（改了 test_arsenal.py，当都改到了）')
+touched | 状态×事件 | 改了测试自己，workflow_dispatch | (['a', 'b'], '（不是 PR 也不是推送触发的，当都改到了）')
+touched | 状态×事件 | 两笔，前一笔改 a、后一笔没碰，pull_request | ([], '')
+touched | 状态×事件 | 两笔，前一笔改 a、后一笔没碰，workflow_dispatch | (['a', 'b'], '（不是 PR 也不是推送触发的，当都改到了）')
+touched | 离谱输入 | 在 CI 上，没有 GITHUB_EVENT_NAME | (['a', 'b'], '（不是 PR 也不是推送触发的，当都改到了）')
+touched | 离谱输入 | GITHUB_EVENT_NAME 是空的 | (['a', 'b'], '（不是 PR 也不是推送触发的，当都改到了）')
+touched | 离谱输入 | GITHUB_EVENT_NAME=schedule | (['a', 'b'], '（不是 PR 也不是推送触发的，当都改到了）')
+touched | 离谱输入 | GITHUB_EVENT_NAME 大小写不对 | (['a', 'b'], '（不是 PR 也不是推送触发的，当都改到了）')
+touched | 离谱输入 | GITHUB_ACTIONS=1（不是 GitHub 写的 true），当本机 | (['a'], '')
+touched | 某一步报错 | CI 上只检出一笔，HEAD^1 取不到 | (['a', 'b'], '（比不出改了什么，当都改到了）')
+touched | 缓存 | 没有缓存：改了 b 不提交，紧接着再问一次就算上 | ((['a'], ''), (['a', 'b'], ''))
+quick | 状态×事件 | guided-learn 没改到：规约检查在这里跑 | ['evals/scripts/lint_skill.py --repo . 退出码 3：查过一遍']
+quick | 状态×事件 | guided-learn 改到了：整套里有这一条，这里不重跑 | []
+quick | 离谱输入 | GBK 的 .md 和 .py、写明 gbk 的 .py、带空字节的 .py | ['g.md 不是 UTF-8，读不了', 'nul.py:None 语法错', 'g.py:1 语法错']
+quick | 离谱输入 | 整个目录没了 | ['SKILL.md 里的 name 跟目录名不一样']
+quick | 某一步报错 | 里面有一条断了的软链 | FileNotFoundError: [Errno 2] No such file or directory: '…/快/skills/arsenal/vibe-stock/断.md'
+quick | 缓存 | 没有缓存：修好马上就过 | []
+one | 状态×事件 | 没改到，快检过，整套过 | 绿：vibe-stock 这次没改到，没跑整套，只跑了快检，0 秒
+one | 状态×事件 | 没改到，快检过，整套不过 | 绿：vibe-stock 这次没改到，没跑整套，只跑了快检，0 秒
+one | 状态×事件 | 没改到，快检不过，整套过 | AssertionError: 法器 vibe-stock 没过：快检的毛病
+one | 状态×事件 | 没改到，快检不过，整套不过 | AssertionError: 法器 vibe-stock 没过：快检的毛病
+one | 状态×事件 | 改到了，快检过，整套过 | 绿：vibe-stock 改到了，跑了整套：9 条都过，0 秒
+one | 状态×事件 | 改到了，快检过，整套不过 | AssertionError: 法器 vibe-stock 没过：整套的毛病
+one | 状态×事件 | 改到了，快检不过，整套过 | AssertionError: 法器 vibe-stock 没过：快检的毛病
+one | 状态×事件 | 改到了，快检不过，整套不过 | AssertionError: 法器 vibe-stock 没过：快检的毛病 / 整套的毛病
+one | 状态×事件 | vibe-video 改到了、快检不过：整套在别的几条里跑，这里照样红 | AssertionError: 法器 vibe-video 没过：快检的毛病
+one | 某一步报错 | 快检自己抛异常 | OSError: 磁盘满了
+one | 某一步报错 | 整套自己抛异常 | OSError: 磁盘满了
+one | 离谱输入 | 快检一口气报 500 条：打出来的长度 | 1117
+one | 缓存 | 快检回的那串不是共用的：连跑两遍，毛病不翻倍 | ['法器 vibe-stock 没过：快检的毛病\n整套的毛病', '法器 vibe-stock 没过：快检的毛病\n整套的毛病']
+pile | 状态×事件 | 改到了 没有，24 摞合起来跑了 | ([], '打了 0 行', [])
+pile | 状态×事件 | 改到了 ['vibe-tts']，24 摞合起来跑了 | (['tests/test_tts_a.py', 'tests/test_tts_b-c.py', 'tests/test_vibe_tts_delegation.py'], '打了 3 行', [])
+pile | 状态×事件 | 改到了 ['vibe-video']，24 摞合起来跑了 | (['tests/test_a.py', 'tests/test_tts.py', 'tests/test_tts_a.py', 'tests/test_tts_b-c.py', 'tests/test_vibe_tts_delegation.py', 'tests/unit/test_b.py'], '打了 6 行', [])
+pile | 状态×事件 | 改到了 ['vibe-tts', 'vibe-video']，24 摞合起来跑了 | (['tests/test_a.py', 'tests/test_tts.py', 'tests/test_tts_a.py', 'tests/test_tts_b-c.py', 'tests/test_vibe_tts_delegation.py', 'tests/unit/test_b.py'], '打了 6 行', [])
+pile | 状态×事件 | 改到了 ['guided-learn', 'vibe-stock']，24 摞合起来跑了 | ([], '打了 0 行', [])
+pile | 某一步报错 | 只改 vibe-tts，靠它的一份没过 | ('打了 2 行', ['法器 vibe-video 没过：tests/test_tts_a.py 退出码 1'])
+pile | 离谱输入 | vibe-video 整个没了 | ([], '打了 0 行', [])
+home.arsenal | 状态×事件 | 都在、都链着 | (True, '法器 2 个都链着，指的是家里这一份')
+home.arsenal | 状态×事件 | 多一个目录没有 SKILL.md、主目录也没链接：不算毛病 | (True, '法器 2 个都链着，指的是家里这一份')
+home.arsenal | 离谱输入 | 链接指着没有 SKILL.md 的目录 | (False, '法器 1 处要看：草稿 在主目录的 .claude/skills 指着 …/家/skills/arsenal/草稿，那里读不到 SKILL.md，看是不是没从 GitHub 拿全，或者法器撤了、链接没删')
+home.arsenal | 离谱输入 | 链接指进家里、那里什么都没有 | (False, '法器 1 处要看：没了 在主目录的 .claude/skills 指着 …/家/skills/arsenal/没了，那里读不到 SKILL.md，看是不是没从 GitHub 拿全，或者法器撤了、链接没删')
+home.arsenal | 离谱输入 | 链接指着某个法器里面的子目录 | (False, '法器 1 处要看：子 在主目录的 .claude/skills 指着 …/家/skills/arsenal/alpha/references，那里读不到 SKILL.md，看是不是没从 GitHub 拿全，或者法器撤了、链接没删')
+home.arsenal | 离谱输入 | 链接指着 skills/arsenal 本身 | (True, '法器 2 个都链着，指的是家里这一份')
+home.arsenal | 离谱输入 | 指到别处的断链 | (True, '法器 2 个都链着，指的是家里这一份')
+home.arsenal | 离谱输入 | 换个名字、指的是好的法器 | (True, '法器 2 个都链着，指的是家里这一份')
+home.arsenal | 离谱输入 | 链接自己指自己 | (True, '法器 2 个都链着，指的是家里这一份')
+home.arsenal | 离谱输入 | 名字像前缀：skills/arsenal-old 下面没了的 | (True, '法器 2 个都链着，指的是家里这一份')
+home.arsenal | 离谱输入 | 链接绕了一道软链才进家里，那里没了 | (False, '法器 1 处要看：绕路 在主目录的 .claude/skills 指着 …/家/skills/arsenal/没了，那里读不到 SKILL.md，看是不是没从 GitHub 拿全，或者法器撤了、链接没删')
+home.arsenal | 离谱输入 | 放链接的地方有真目录和散文件 | (True, '法器 2 个都链着，指的是家里这一份')
+home.arsenal | 某一步报错 | 放链接的目录列不出来（没有读权限） | PermissionError: [Errno 13] Permission denied: '…/主/.claude/skills'
+home.arsenal | 某一步报错 | 同上，从 doctor 跑 | (None, "要看  arsenal 查不了：PermissionError [Errno 13] Permission denied: '…/主/.claude/skills'\n1 样，1 样要看\n")
+home.arsenal | 缓存 | 没有缓存：删了 beta 再问就点名，放回来就报好 | ((False, '法器 1 处要看：beta 在主目录的 .claude/skills 指着 …/家/skills/arsenal/beta，那里读不到 SKILL.md，看是不是没从 GitHub 拿全，或者法器撤了、链接没删'), (True, '法器 2 个都链着，指的是家里这一份'))

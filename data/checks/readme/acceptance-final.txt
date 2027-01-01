@@ -1,0 +1,9 @@
+1 链接和锚点：没过：README.md 链到 skills/action/references/external-skills.json：文件不在；外链 5 个，没查
+2 被引用的两处：过
+3 技能表：过
+4 数字有出处：过；uncited 没有条目
+5 在跑的写了：过
+6 写法：过
+7 只动该动的：过
+8 能公开：过
+EXIT=1

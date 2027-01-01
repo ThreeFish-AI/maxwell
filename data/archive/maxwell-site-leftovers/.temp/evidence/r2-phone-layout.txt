@@ -1,0 +1,50 @@
+# 手机三种宽度，改前改后每个元素的位置。不在公式里的那 1 个是收起来的侧栏
+chromium 宽 390：173 页 312810 个元素，有不同的 14 页
+   /maxwell/research/agent-harness/179-harness-to-harness2/ 75 个，不在公式里的 1 个，页高差 0
+   /maxwell/research/agent-infra/240-skill-adapter/ 3 个，不在公式里的 1 个，页高差 0
+   /maxwell/research/cognitive-context/010-context-engineering/ 8 个，不在公式里的 1 个，页高差 0
+   /maxwell/research/knowledge-graph/034a-knowledge-base-fundamentals/ 1 个，不在公式里的 0 个，页高差 0
+   /maxwell/research/retrieval-storage/030-vector-search-algorithm/ 29 个，不在公式里的 1 个，页高差 0
+   /maxwell/research/retrieval-storage/031-vector-databases-selection/ 3 个，不在公式里的 1 个，页高差 0
+   /maxwell/research/self-evolution/145-trustworthy-rsi/ 122 个，不在公式里的 0 个，页高差 0
+   /wiki/graph/ 元素个数 59 → 55
+   /wiki/harness-engineering/paper/2606-09498v1-pdf/ 1481 个，不在公式里的 350 个，页高差 23.125
+   /wiki/harness-engineering/paper/ai-agent-v1-1-pdf/ 16 个，不在公式里的 1 个，页高差 0
+   /wiki/harness-engineering/paper/attention-is-all-you-need-pdf/ 200 个，不在公式里的 1 个，页高差 0
+   /wiki/harness-engineering/paper/context-engineering-2-0-the-context-of-context-engineering-pdf/ 212 个，不在公式里的 1 个，页高差 0
+   /wiki/harness-engineering/paper/self-improving-agents-in-the-era-of-experience-a-survey-of-self-to-meta-evolution-pdf/ 23 个，不在公式里的 1 个，页高差 0
+   /wiki/harness-engineering/paper/skillopt-lite-better-and-faster-agent-self-evolution-via-one-line-of-vibe-pdf/ 5 个，不在公式里的 1 个，页高差 0
+用时 90 秒
+chromium 宽 360：173 页 314715 个元素，有不同的 14 页
+   /maxwell/research/agent-harness/179-harness-to-harness2/ 157 个，不在公式里的 1 个，页高差 0
+   /maxwell/research/agent-infra/240-skill-adapter/ 7 个，不在公式里的 1 个，页高差 0
+   /maxwell/research/cognitive-context/010-context-engineering/ 9 个，不在公式里的 1 个，页高差 0
+   /maxwell/research/knowledge-graph/034a-knowledge-base-fundamentals/ 1 个，不在公式里的 0 个，页高差 0
+   /maxwell/research/retrieval-storage/030-vector-search-algorithm/ 31 个，不在公式里的 1 个，页高差 0
+   /maxwell/research/retrieval-storage/031-vector-databases-selection/ 3 个，不在公式里的 1 个，页高差 0
+   /maxwell/research/self-evolution/145-trustworthy-rsi/ 129 个，不在公式里的 0 个，页高差 0
+   /wiki/graph/ 1906 个，不在公式里的 1906 个，页高差 0
+   /wiki/harness-engineering/paper/2606-09498v1-pdf/ 1481 个，不在公式里的 350 个，页高差 23
+   /wiki/harness-engineering/paper/ai-agent-v1-1-pdf/ 16 个，不在公式里的 1 个，页高差 0
+   /wiki/harness-engineering/paper/attention-is-all-you-need-pdf/ 121 个，不在公式里的 1 个，页高差 0
+   /wiki/harness-engineering/paper/context-engineering-2-0-the-context-of-context-engineering-pdf/ 219 个，不在公式里的 1 个，页高差 0
+   /wiki/harness-engineering/paper/self-improving-agents-in-the-era-of-experience-a-survey-of-self-to-meta-evolution-pdf/ 23 个，不在公式里的 1 个，页高差 0
+   /wiki/harness-engineering/paper/skillopt-lite-better-and-faster-agent-self-evolution-via-one-line-of-vibe-pdf/ 6 个，不在公式里的 1 个，页高差 0
+用时 77 秒
+chromium 宽 320：173 页 314715 个元素，有不同的 15 页
+   /maxwell/research/agent-harness/179-harness-to-harness2/ 164 个，不在公式里的 1 个，页高差 0
+   /maxwell/research/agent-infra/240-skill-adapter/ 7 个，不在公式里的 1 个，页高差 0
+   /maxwell/research/cognitive-context/010-context-engineering/ 10 个，不在公式里的 1 个，页高差 0
+   /maxwell/research/knowledge-graph/034a-knowledge-base-fundamentals/ 1 个，不在公式里的 0 个，页高差 0
+   /maxwell/research/model-architecture/250-linear-attention-kda/ 2 个，不在公式里的 0 个，页高差 0
+   /maxwell/research/retrieval-storage/030-vector-search-algorithm/ 33 个，不在公式里的 1 个，页高差 0
+   /maxwell/research/retrieval-storage/031-vector-databases-selection/ 3 个，不在公式里的 1 个，页高差 0
+   /maxwell/research/self-evolution/145-trustworthy-rsi/ 129 个，不在公式里的 0 个，页高差 0
+   /wiki/graph/ 元素个数 1964 → 55
+   /wiki/harness-engineering/paper/2606-09498v1-pdf/ 1481 个，不在公式里的 350 个，页高差 23.125
+   /wiki/harness-engineering/paper/ai-agent-v1-1-pdf/ 17 个，不在公式里的 1 个，页高差 0
+   /wiki/harness-engineering/paper/attention-is-all-you-need-pdf/ 32 个，不在公式里的 1 个，页高差 0
+   /wiki/harness-engineering/paper/context-engineering-2-0-the-context-of-context-engineering-pdf/ 36 个，不在公式里的 1 个，页高差 0
+   /wiki/harness-engineering/paper/self-improving-agents-in-the-era-of-experience-a-survey-of-self-to-meta-evolution-pdf/ 23 个，不在公式里的 1 个，页高差 0
+   /wiki/harness-engineering/paper/skillopt-lite-better-and-faster-agent-self-evolution-via-one-line-of-vibe-pdf/ 7 个，不在公式里的 1 个，页高差 0
+用时 79 秒

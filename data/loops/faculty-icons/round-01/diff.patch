@@ -1,0 +1,1320 @@
+diff --git a/README.md b/README.md
+index 43f0d6f..d47d800 100644
+--- a/README.md
++++ b/README.md
+@@ -8,7 +8,7 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，
+ 
+ ## 一核五翼
+ 
+-主会话是跟你说话的那个会话（🔮 本我 · 调度核心，负责分析、派活、审和问你合不合），worker 是为一件活单开的会话；五个系部各盯住一种 Agent 熵增，技能公用，一件活由一个 worker 拿一个主技能做到底。
++主会话是跟你说话的那个会话（<img src="data/brand/faculties/core.svg" width="18" height="18" align="absmiddle" alt=""> 本我 · 调度核心，负责分析、派活、审和问你合不合），worker 是为一件活单开的会话；五个系部各盯住一种 Agent 熵增，技能公用，一件活由一个 worker 拿一个主技能做到底。
+ 
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/maxwell/maxwell--faculties-dark.png">
+@@ -17,13 +17,13 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，
+ 
+ | 系部 | 对抗目标 | 技能 | 管什么、交什么 |
+ |---|---|---|---|
+-| 👁️ 慧眼 · 感知 | 信息过载 | [perception](skills/perception/SKILL.md) | 查资料、核说法、问语料库、找论文；交点得回原文的答复 |
+-| 💎 本心 · 内化 | 遗忘 | [internalization](skills/internalization/SKILL.md) | 收 PDF 和网页、精读、记偏好；交搜得到的材料和记忆 |
+-| 🧠 元神 · 坐照 | 肤浅 | [contemplation](skills/contemplation/SKILL.md) | 选型、出方案、找根因、挑毛病（诊股调外部技能 `vibe-stock`）；交能拍板的结论 |
+-| ✋ 妙手 · 知行 | 虚谈 | [action](skills/action/SKILL.md) | 改代码、修缺陷、建定时、看进度；交验收过、等你合的 PR |
+-| 🗣️ 喉舌 · 影响 | 晦涩 | [influence](skills/influence/SKILL.md) | 报告、配图、视频、翻译、发布；交过完公开扫描的成品 |
++| <img src="data/brand/faculties/perception.svg" width="18" height="18" align="absmiddle" alt=""> 慧眼 · 感知 | 信息过载 | [perception](skills/perception/SKILL.md) | 查资料、核说法、问语料库、找论文；交点得回原文的答复 |
++| <img src="data/brand/faculties/internalization.svg" width="18" height="18" align="absmiddle" alt=""> 本心 · 内化 | 遗忘 | [internalization](skills/internalization/SKILL.md) | 收 PDF 和网页、精读、记偏好；交搜得到的材料和记忆 |
++| <img src="data/brand/faculties/contemplation.svg" width="18" height="18" align="absmiddle" alt=""> 元神 · 坐照 | 肤浅 | [contemplation](skills/contemplation/SKILL.md) | 选型、出方案、找根因、挑毛病（诊股调外部技能 `vibe-stock`）；交能拍板的结论 |
++| <img src="data/brand/faculties/action.svg" width="18" height="18" align="absmiddle" alt=""> 妙手 · 知行 | 虚谈 | [action](skills/action/SKILL.md) | 改代码、修缺陷、建定时、看进度；交验收过、等你合的 PR |
++| <img src="data/brand/faculties/influence.svg" width="18" height="18" align="absmiddle" alt=""> 喉舌 · 影响 | 晦涩 | [influence](skills/influence/SKILL.md) | 报告、配图、视频、翻译、发布；交过完公开扫描的成品 |
+ 
+-五翼外有两个角色：🌊 听潮亭 · 简报用 [daily-brief](skills/daily-brief/SKILL.md) 管简报和近 30 天讨论；🛡️ 护道人 · 评审每轮单开只读 worker，写的不评自己。详见[整体架构](docs/concepts/framework.md)与[技能速查](docs/concepts/user-guide/skills-basics.md)。
++五翼外有两个角色：<img src="data/brand/faculties/daily-brief.svg" width="18" height="18" align="absmiddle" alt=""> 听潮亭 · 简报用 [daily-brief](skills/daily-brief/SKILL.md) 管简报和近 30 天讨论；<img src="data/brand/faculties/reviewer.svg" width="18" height="18" align="absmiddle" alt=""> 护道人 · 评审每轮单开只读 worker，写的不评自己。详见[整体架构](docs/concepts/framework.md)与[技能速查](docs/concepts/user-guide/skills-basics.md)。
+ 
+ ## 怎么运转
+ 
+diff --git a/apps/wiki/src/components/markdown/ZoomableImage.tsx b/apps/wiki/src/components/markdown/ZoomableImage.tsx
+index d05337b..068ea59 100644
+--- a/apps/wiki/src/components/markdown/ZoomableImage.tsx
++++ b/apps/wiki/src/components/markdown/ZoomableImage.tsx
+@@ -17,8 +17,13 @@ interface ZoomableImageProps {
+   style?: CSSProperties;
+ }
+ 
++/** 角色图标所在目录；导出器打包后，地址是 `/assets/repo/data/brand/faculties/<name>.svg`。 */
++const INLINE_ICON_DIR = "/data/brand/faculties/";
++const INLINE_ICON_MAX_WIDTH = 32;
++
+ /**
+- * 正文图片包装：单击在整页 Lightbox 中最大化查看。
++ * 正文图片包装：单击在整页 Lightbox 中最大化查看；行内小图（角色图标，或标了宽度且不超过
++ * 32px 的图）跟着文字走，渲染成普通 `<img>`，点了不放大。
+  *
+  * 由 MarkdownRenderer 的 components.img 指向 —— 服务端组件引用 client 组件，
+  * 与 CodeBlock / MermaidDiagram 同构（Server→Client 边界合规）。不接收 react-markdown
+@@ -26,7 +31,7 @@ interface ZoomableImageProps {
+  *
+  * 透传正文里 `<img>` 的 width / height / style，
+  * 大图（width ≥ 400px，PDF figure region 渲染产物）使用 width:100% 填满容器，与
+- * PDF 原版 figure 占满正文栏全宽的视觉等价；小图（inline icon 等）保持 max-width:100%
++ * PDF 原版 figure 占满正文栏全宽的视觉等价；小图保持 max-width:100%
+  * 不主动撑开。该逻辑自 MarkdownRenderer 迁入，保持单一事实源。
+  */
+ export function ZoomableImage({ src, alt, title, width, height, style }: ZoomableImageProps) {
+@@ -46,6 +51,25 @@ export function ZoomableImage({ src, alt, title, width, height, style }: Zoomabl
+     return <img alt={alt ?? ""} style={mergedStyle} />;
+   }
+ 
++  // 行内小图：不绑点击和键盘、不进 Tab 序，样式在 markdown.css 的 .wiki-inline-icon。
++  // width="30%" 这类百分比不是像素宽，不算小图。
++  const isSmall = pxWidth > 0 && pxWidth <= INLINE_ICON_MAX_WIDTH && !String(width).includes("%");
++  if (isSmall || src.includes(INLINE_ICON_DIR)) {
++    return (
++      <img
++        src={src}
++        alt={alt ?? ""}
++        title={title}
++        width={width}
++        height={height}
++        loading="lazy"
++        decoding="async"
++        className="wiki-inline-icon"
++        style={style}
++      />
++    );
++  }
++
+   // 图片可能被 <a> 包裹（markdown `[![](x)](y)`），preventDefault 阻止默认导航转而打开预览
+   const handleClick = (e: ReactMouseEvent<HTMLImageElement>) => {
+     e.preventDefault();
+diff --git a/apps/wiki/src/styles/components/markdown.css b/apps/wiki/src/styles/components/markdown.css
+index 08093eb..01e997a 100644
+--- a/apps/wiki/src/styles/components/markdown.css
++++ b/apps/wiki/src/styles/components/markdown.css
+@@ -88,6 +88,19 @@
+   margin: 0.75rem 0;
+   cursor: zoom-in; /* 暗示可单击放大；具体交互由 ZoomableImage 承载 */
+ }
++/* 行内小图（角色图标、宽 ≤ 32px 的图）：跟着文字走，不放大。哪些算小图由 ZoomableImage 判。 */
++.wiki-markdown-body img.wiki-inline-icon {
++  display: inline-block;
++  margin: 0 0.35em 0 0;
++  border-radius: 0;
++  vertical-align: -0.2em;
++  cursor: default;
++}
++/* 没写宽的（角色图标）：正文和表格里 18px，标题里跟着字号放大，不然比字小一截还往下掉。 */
++.wiki-markdown-body img.wiki-inline-icon:not([width]) {
++  width: max(18px, 1.125em);
++  height: max(18px, 1.125em);
++}
+ 
+ /* 引用块 */
+ .wiki-markdown-body blockquote {
+diff --git a/apps/wiki/tests/components/MarkdownRenderer.test.tsx b/apps/wiki/tests/components/MarkdownRenderer.test.tsx
+index 88c504b..6f09e2c 100644
+--- a/apps/wiki/tests/components/MarkdownRenderer.test.tsx
++++ b/apps/wiki/tests/components/MarkdownRenderer.test.tsx
+@@ -1,7 +1,10 @@
+ /// <reference lib="dom" />
++import fs from "node:fs";
++import path from "node:path";
+ import { describe, expect, it, beforeEach, vi } from "vitest";
+-import { render, cleanup } from "@testing-library/react";
++import { render, cleanup, fireEvent } from "@testing-library/react";
+ import { MarkdownRenderer } from "@/components/markdown/MarkdownRenderer";
++import { extractHeadings } from "@/lib/markdown-headings";
+ 
+ beforeEach(() => {
+   cleanup();
+@@ -79,6 +82,68 @@ describe("MarkdownRenderer", () => {
+     expect(style?.maxWidth).toBe("100%");
+   });
+ 
++  // 行内小图：角色图标（data/brand/faculties/）和宽 ≤ 32px 的图跟着文字走，点了不放大。
++  describe("行内小图", () => {
++    const ICON = "/assets/repo/data/brand/faculties/perception.svg";
++    const show = (md: string) => {
++      const { container } = render(<MarkdownRenderer content={md} />);
++      return container.querySelector("img")!;
++    };
++    /** 点一下、按回车、按空格，哪几样弹出了放大层。 */
++    const opens = (img: Element) =>
++      (["click", "Enter", " "] as const).filter((act) => {
++        if (act === "click") fireEvent.click(img);
++        else fireEvent.keyDown(img, { key: act });
++        const open = document.querySelector('[role="dialog"]') !== null;
++        if (open) fireEvent.keyDown(document, { key: "Escape" });
++        return open;
++      });
++
++    it.each([
++      ["角色图标", `![](${ICON}) 慧眼 · 感知`],
++      ["宽 32 的图", '<img src="./images/dot.png" width="32" height="32">'],
++    ])("%s：不弹放大层、不进 Tab 序、不带放大光标和圆角", (_name, md) => {
++      const img = show(md);
++      expect(img.className).toBe("wiki-inline-icon");
++      expect(img.getAttribute("tabindex")).toBeNull();
++      expect(img.style.cursor).toBe("");
++      expect(img.style.borderRadius).toBe("");
++      expect(opens(img)).toEqual([]);
++    });
++
++    it.each([
++      ["没写宽度的图", "![图](./images/photo.png)"],
++      ["宽 33 的图", '<img src="./images/dot.png" width="33" height="33">'],
++      ["宽 30% 的图", '<img src="./images/photo.png" width="30%">'],
++    ])("%s：照旧能放大", (_name, md) => {
++      const img = show(md);
++      expect(img.style.cursor).toBe("zoom-in");
++      expect(opens(img)).toEqual(["click", "Enter", " "]);
++    });
++
++    it("样式压得过正文图片那条规则：不占上下边距，跟文字对齐", () => {
++      const sheet = document.createElement("style");
++      sheet.textContent = fs.readFileSync(path.resolve("src/styles/components/markdown.css"), "utf8");
++      document.head.append(sheet);
++      try {
++        const { display, marginTop, marginBottom, verticalAlign, cursor } = getComputedStyle(show(`![](${ICON}) 慧眼`));
++        expect({ display, marginTop, marginBottom, verticalAlign, cursor }).toEqual({
++          display: "inline-block", marginTop: "0px", marginBottom: "0px", verticalAlign: "-0.2em", cursor: "default",
++        });
++      } finally {
++        sheet.remove();
++      }
++    });
++
++    it("标题里图标和名字之间用 &nbsp;，右侧目录跳得到标题", () => {
++      const md = `## ![](${ICON})&nbsp;慧眼 · 感知（perception）：查资料和核实`;
++      const { container } = render(<MarkdownRenderer content={md} />);
++      const [heading] = extractHeadings(md);
++      expect(heading.text).toBe("慧眼 · 感知（perception）：查资料和核实");
++      expect(container.querySelector("h2")?.id).toBe(heading.slug);
++    });
++  });
++
+   // notranslate：块级豁免——代码块/公式等不参与浏览器翻译，正文其余仍可翻译。
+   describe("notranslate 块级豁免", () => {
+     it("fenced 代码块的 <pre> 带 notranslate，内层 <code> 不污染（语言标签不受影响）", () => {
+diff --git a/data/brand/faculties/action.svg b/data/brand/faculties/action.svg
+new file mode 100644
+index 0000000..483afeb
+--- /dev/null
++++ b/data/brand/faculties/action.svg
+@@ -0,0 +1,4 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none">
++  <path d="M13.6 2.8L5.4 13.2H11.6L10.4 21.2L18.6 10.8H12.4L13.6 2.8Z" fill="#D97706" fill-opacity="0.20" stroke="#D97706" stroke-width="1.75" stroke-linejoin="round"/>
++  <circle cx="18.6" cy="5.4" r="1.4" fill="#D97706"/>
++</svg>
+diff --git a/data/brand/faculties/contemplation.svg b/data/brand/faculties/contemplation.svg
+new file mode 100644
+index 0000000..4cfa53a
+--- /dev/null
++++ b/data/brand/faculties/contemplation.svg
+@@ -0,0 +1,5 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none">
++  <ellipse cx="12" cy="12" rx="9.4" ry="4.1" transform="rotate(-32 12 12)" stroke="#956CF8" stroke-width="1.55" stroke-opacity="0.72"/>
++  <path d="M12 4.5C12.5 9.1 14.9 11.5 19.5 12C14.9 12.5 12.5 14.9 12 19.5C11.5 14.9 9.1 12.5 4.5 12C9.1 11.5 11.5 9.1 12 4.5Z" fill="#956CF8" fill-opacity="0.22" stroke="#956CF8" stroke-width="1.65" stroke-linejoin="round"/>
++  <circle cx="19.95" cy="7.02" r="1.5" fill="#956CF8"/>
++</svg>
+diff --git a/data/brand/faculties/core.svg b/data/brand/faculties/core.svg
+new file mode 100644
+index 0000000..89d2d26
+--- /dev/null
++++ b/data/brand/faculties/core.svg
+@@ -0,0 +1,6 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none">
++  <ellipse cx="12" cy="12" rx="9.6" ry="3.8" transform="rotate(-32 12 12)" stroke="#956CF8" stroke-width="1.45" stroke-opacity="0.82"/>
++  <ellipse cx="12" cy="12" rx="9.6" ry="3.8" transform="rotate(28 12 12)" stroke="#0C9CD8" stroke-width="1.45" stroke-opacity="0.82"/>
++  <circle cx="12" cy="12" r="4.5" fill="#956CF8" fill-opacity="0.16" stroke="#94A3B8" stroke-width="1.35"/>
++  <path d="M8.9 12H10.2L11.1 9.9L12.8 14.1L13.7 12H15.1" stroke="#38BDF8" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
++</svg>
+diff --git a/data/brand/faculties/daily-brief.svg b/data/brand/faculties/daily-brief.svg
+new file mode 100644
+index 0000000..bc4ee8b
+--- /dev/null
++++ b/data/brand/faculties/daily-brief.svg
+@@ -0,0 +1,5 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none">
++  <circle cx="12" cy="6.2" r="1.7" fill="#0891B2" fill-opacity="0.25" stroke="#0891B2" stroke-width="1.5"/>
++  <path d="M3 12.2C5 10.2 7 10.2 9 12.2C11 14.2 13 14.2 15 12.2C17 10.2 19 10.2 21 12.2" stroke="#0891B2" stroke-width="1.75" stroke-linecap="round"/>
++  <path d="M3.8 17C5.5 15.3 7.3 15.3 9 17C10.7 18.7 12.5 18.7 14.2 17C15.9 15.3 17.7 15.3 19.4 17" stroke="#0891B2" stroke-width="1.65" stroke-linecap="round" stroke-opacity="0.62"/>
++</svg>
+diff --git a/data/brand/faculties/influence.svg b/data/brand/faculties/influence.svg
+new file mode 100644
+index 0000000..8114c7b
+--- /dev/null
++++ b/data/brand/faculties/influence.svg
+@@ -0,0 +1,7 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none">
++  <circle cx="6.2" cy="12" r="2.6" fill="#EC4869" fill-opacity="0.22" stroke="#EC4869" stroke-width="1.65"/>
++  <circle cx="6.2" cy="12" r="1.1" fill="#EC4869"/>
++  <path d="M10.4 8.3A5.6 5.6 0 0 1 10.4 15.7" stroke="#EC4869" stroke-width="1.75" stroke-linecap="round"/>
++  <path d="M13.6 5.9A9.6 9.6 0 0 1 13.6 18.1" stroke="#EC4869" stroke-width="1.75" stroke-linecap="round" stroke-opacity="0.82"/>
++  <path d="M16.9 3.6A13.6 13.6 0 0 1 16.9 20.4" stroke="#EC4869" stroke-width="1.65" stroke-linecap="round" stroke-opacity="0.52"/>
++</svg>
+diff --git a/data/brand/faculties/internalization.svg b/data/brand/faculties/internalization.svg
+new file mode 100644
+index 0000000..feb8a8d
+--- /dev/null
++++ b/data/brand/faculties/internalization.svg
+@@ -0,0 +1,6 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none">
++  <path d="M12 2.4L19.2 12L12 21.6L4.8 12Z" fill="#0D9F6E" fill-opacity="0.14" stroke="#0D9F6E" stroke-width="1.75" stroke-linejoin="round"/>
++  <path d="M4.8 12L12 14.3L19.2 12" stroke="#0D9F6E" stroke-width="1.2" stroke-opacity="0.5"/>
++  <path d="M12 8.2L15.1 12L12 15.8L8.9 12Z" fill="#0D9F6E" fill-opacity="0.26" stroke="#0D9F6E" stroke-width="1.45" stroke-linejoin="round"/>
++  <circle cx="12" cy="12" r="1.25" fill="#0D9F6E"/>
++</svg>
+diff --git a/data/brand/faculties/perception.svg b/data/brand/faculties/perception.svg
+new file mode 100644
+index 0000000..22cb3f3
+--- /dev/null
++++ b/data/brand/faculties/perception.svg
+@@ -0,0 +1,5 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none">
++  <path d="M2.4 12C5.1 7.1 8.4 5.2 12 5.2C15.6 5.2 18.9 7.1 21.6 12C18.9 16.9 15.6 18.8 12 18.8C8.4 18.8 5.1 16.9 2.4 12Z" fill="#0C9CD8" fill-opacity="0.14" stroke="#0C9CD8" stroke-width="1.75" stroke-linejoin="round"/>
++  <circle cx="12" cy="12" r="3.6" fill="#0C9CD8" fill-opacity="0.20" stroke="#0C9CD8" stroke-width="1.55"/>
++  <circle cx="12" cy="12" r="1.45" fill="#0C9CD8"/>
++</svg>
+diff --git a/data/brand/faculties/reviewer.svg b/data/brand/faculties/reviewer.svg
+new file mode 100644
+index 0000000..510adf5
+--- /dev/null
++++ b/data/brand/faculties/reviewer.svg
+@@ -0,0 +1,4 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none">
++  <path d="M12 2.8L19 5.5V11.4C19 16.1 16 19.5 12 21.3C8 19.5 5 16.1 5 11.4V5.5L12 2.8Z" fill="#7B8798" fill-opacity="0.16" stroke="#7B8798" stroke-width="1.7" stroke-linejoin="round"/>
++  <path d="M9.1 12.1L11.2 14.2L15.2 9.9" stroke="#7B8798" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
++</svg>
+diff --git a/docs/.agents/issue.md b/docs/.agents/issue.md
+index a6fb851..7ac94c9 100644
+--- a/docs/.agents/issue.md
++++ b/docs/.agents/issue.md
+@@ -302,6 +302,8 @@
+ | I-302 | 按帧号从成片抽帧：`-ss` 放在 `-i` 前面取帧的正中间会抽到下一帧，末帧抽不出来；内置 ffmpeg 没有 `select` 滤镜 | ✅ 已完成 | 2026-12-30 | [详情](#I-302) |
+ | I-303 | 一句里两个词级落点各推一段动作：英文两个词只隔 28 帧，数据点赶在判断翻面之前走上出口（v2 已钳制起步不早于翻面） | ✅ 已完成 | 2026-12-30 | [详情](#I-303) |
+ | I-304 | 窗口组件没给正文设字色，终端里的命令和输出成了黑字压深底；卡片标签借用描边色，也看不清（v2 已补设正文与标签色） | ✅ 已完成 | 2026-12-30 | [详情](#I-304) |
++| I-305 | Wiki 标题开头放图：图后面跟普通空格，右边目录点不动；18px 的图标在 28px 标题里显小还往下掉。改用 `&nbsp;`，图标尺寸跟着字号走 | ✅ 已完成 | 2026-12-31 | [详情](#I-305) |
++| I-306 | archify 架构图的卡片挪几像素，自动布线就换走法，四道门照样全过：调坐标要拿连线位置跟原图逐条比 | ✅ 已完成 | 2026-12-31 | [详情](#I-306) |
+ 
+ ---
+ 
+@@ -6435,3 +6437,25 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
+ - **验证**：写了一个页面内探针，逐个文字节点读算出来的 `color`，跟最近一层不透明的底色比，中英各 182 帧，一种语言 23 秒，不透明度低于 0.3 的不算。去掉顶栏章节名（双色裁切，叠着两份字，探针分不清，看图核过），低于 3 的只有这两处。
+ - **后续防范**：自己写的容器组件在正文那层就把 `color` 设好。一个颜色参数同时管边框和字的，要调暗边框就把字色单独传。出草渲以后量一遍字色对比度，低于 3 的逐条看图。
+ - **同类问题影响**：别的集里自写的窗口、终端组件可能有同样的漏，没查。
++
++<a id="I-305"></a>
++
++## I-305：Wiki 标题开头放图：图后面跟普通空格，右边目录点不动；18px 的图标在 28px 标题里显小还往下掉（2026-12-31）
++
++- **问题描述**：把 `skills-basics.md` 六个二级标题里的 Emoji 换成角色图标（`## ![](…/perception.svg) 慧眼 · 感知…`），页面上看着正常，右边「本页目录」的六条全部点不动。图标也不齐：标题字号 28px，图标固定 18px，中心比字低 6.6px。
++- **表因 / 根因**：目录和标题各算各的锚点。目录走 `extractHeadings()`（`apps/wiki/src/lib/markdown-headings.ts`），先 `trim()` 再算；标题的 `id` 由 `rehype-slug` 算，不去首尾空格。图片不出文字，标题文字就以空格开头，`id` 成了 `-慧眼--感知…`，目录却指向 `慧眼--感知…`。换成 Emoji 不断，因为 Emoji 挡在空格前面，`trim()` 去不掉。图标往下掉是因为 `vertical-align: -0.2em` 跟着标题字号变大，图标本身没变大。
++- **处理方式**：图和名字之间写 `&nbsp;`：算锚点时它会被整个丢掉，两边都得 `慧眼--感知…`。样式里没写宽的行内小图用 `max(18px, 1.125em)`，正文和表格还是 18px，28px 的标题里是 31.5px。
++- **验证**：同一个标题分别用普通空格、`&nbsp;`、不留空渲染，只有普通空格那版两边的锚点不一样。本地导出的「六个技能速查」页六条目录逐条点过，都滚到了对应标题；图标中心跟字差 0.2px。`MarkdownRenderer.test.tsx` 里加了一条，盯着目录和标题的锚点一致。
++- **后续防范**：标题以图片开头，后面就写 `&nbsp;`。改完标题别只看页面，把目录逐条点一遍，断了控制台也不报错。
++- **同类问题影响**：标题文字变了锚点就跟着变，这次六个标题从 `#-本心--内化…` 变成 `#本心--内化…`，仓库里没有链接指向它们，外面收藏过的会落到页首。根因在 `extractHeadings()` 多了一次 `trim()`，这次没改。
++
++<a id="I-306"></a>
++
++## I-306：archify 架构图的卡片挪几像素，自动布线就换走法，四道门照样全过：调坐标要拿连线位置跟原图逐条比（2026-12-31）
++
++- **问题描述**：`maxwell--framework` 左边五张系部卡片加了图标，字离右边框只剩 6.5px，要调宽几像素。`worker`、`main` 几张卡跟着右移以后，没改过的连线自己换了位置：「家目录 → worker」那条偏离卡片中心，「开在家目录」的标签夹到 `worker` 和主会话中间，看不出说的是谁。
++- **表因 / 根因**：连线没写死坐标，走法由布线器按当前位置重算，挪几像素就可能选中另一条通道。`finalize` 的四道门不跟原图比，走法变了照样全过。
++- **处理方式**：把卡片加宽量和右侧整体位移当两个变量，试了 40 组，每组打印所有连线和标签的坐标，跟原图逐条比。加宽到 10px 以上，或者只右移 1、2px，或者右移 5 到 8px，都有线跳走；最后用加宽 8px、右移 4px，连线和标签的走法跟原图一样，字离边框约 11px。
++- **验证**：正式出图四道门全过，深浅两张 PNG 都放大看过，最大一张 1,286,502 字节，上限 1,310,720。
++- **后续防范**：在成图上调坐标，先存一份原图的连线坐标，改完比一遍再看图；对不上就换一组位移，别急着给连线写死路径。
++- **同类问题影响**：图源里没写死路径的 architecture 图都会这样。
+diff --git a/docs/assets/architecture/maxwell/maxwell--faculties.finalize-summary.json b/docs/assets/architecture/maxwell/maxwell--faculties.finalize-summary.json
+index 39d1101..cea8b64 100644
+--- a/docs/assets/architecture/maxwell/maxwell--faculties.finalize-summary.json
++++ b/docs/assets/architecture/maxwell/maxwell--faculties.finalize-summary.json
+@@ -7,13 +7,13 @@
+   "quality": "showcase",
+   "specification": {
+     "path": "docs/diagrams/maxwell--faculties/maxwell--faculties.json",
+-    "sha256": "fa26978587bfa5a2ec24169d2f08b4697234ccc104901d55cf3c3cbc0f0bfe0a",
+-    "bytes": 5978
++    "sha256": "4f9566fe6b66bb84648a796123332d932bd950c1dba4468f5827336280bcce33",
++    "bytes": 5945
+   },
+   "artifact": {
+     "path": "docs/assets/architecture/maxwell/maxwell--faculties.html",
+-    "sha256": "296007aa1e920980a7fb0c3c84ab14cceab59bd9a75ea39715b25c91299feee2",
+-    "bytes": 1211967
++    "sha256": "c86494ec965657e80991cafa6215289f7c1c3f06c34a1e35a3535cd8838195b7",
++    "bytes": 1213847
+   },
+   "gates": {
+     "validate": "pass",
+@@ -28,7 +28,7 @@
+     "truncated": false
+   },
+   "visualReview": "not-requested",
+-  "durationMs": 2252,
++  "durationMs": 2424,
+   "browserCheck": {
+     "requested": true,
+     "ran": true
+diff --git a/docs/assets/architecture/maxwell/maxwell--faculties.html b/docs/assets/architecture/maxwell/maxwell--faculties.html
+index 2844789..997e0eb 100644
+--- a/docs/assets/architecture/maxwell/maxwell--faculties.html
++++ b/docs/assets/architecture/maxwell/maxwell--faculties.html
+@@ -7659,53 +7659,71 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
+         </g>
+ 
+         <!-- Components -->
+-        <g id="node-core" data-node-id="core" data-node-label="🔮 Maxwell" tabindex="0" role="button" aria-label="聚焦🔮 Maxwell，本我 · 调度核心（主会话）, Maxwell 熵减引擎" aria-pressed="false" data-node-kind="backend" data-node-sublabel="本我 · 调度核心（主会话）" data-node-tag="正交分解" data-node-context="Maxwell 熵减引擎" data-node-card="">
+-          <title>🔮 Maxwell · 本我 · 调度核心（主会话） · Maxwell 熵减引擎 · 正交分解</title>
++        <g id="node-core" data-node-id="core" data-node-label="Maxwell" tabindex="0" role="button" aria-label="聚焦Maxwell，本我 · 调度核心（主会话）, Maxwell 熵减引擎" aria-pressed="false" data-node-kind="backend" data-node-sublabel="本我 · 调度核心（主会话）" data-node-tag="正交分解" data-node-context="Maxwell 熵减引擎" data-node-card="">
++          <title>Maxwell · 本我 · 调度核心（主会话） · Maxwell 熵减引擎 · 正交分解</title>
+           <rect x="352" y="44" width="196" height="80" rx="8" class="c-mask"/>
+           <rect x="352" y="44" width="196" height="80" rx="8" class="c-backend" data-animate="node" style="--step:0" stroke-width="1.5"/>
+-          <text data-node-label="" data-detail-anchor="stack" x="364" y="72" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="178">🔮 Maxwell</text>
+-          <text data-detail="context" data-detail-anchor="stack" x="364" y="88.5" class="t-muted" font-size="9" text-anchor="start" data-card-width="178">本我 · 调度核心（主会话）</text>
+-          <text data-detail="fine" x="364" y="103" class="t-backend" font-size="10" text-anchor="start" data-card-width="178">正交分解</text>
++          <g aria-hidden="true" data-semantic-sigil="ai" class="semantic-sigil s-backend" transform="translate(361 78) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++            <path d="M6.5 3.5C7.1 7.1 8.4 8.4 12 9c-3.6.6-4.9 1.9-5.5 5.5C5.9 10.9 4.6 9.6 1 9c3.6-.6 4.9-1.9 5.5-5.5ZM12.5 1.5v4m-2-2h4"/>
++          </g>
++          <text data-node-label="" data-detail-anchor="stack" x="381" y="72" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="161">Maxwell</text>
++          <text data-detail="context" data-detail-anchor="stack" x="381" y="88.5" class="t-muted" font-size="9" text-anchor="start" data-card-width="161">本我 · 调度核心（主会话）</text>
++          <text data-detail="fine" x="381" y="103" class="t-backend" font-size="10" text-anchor="start" data-card-width="161">正交分解</text>
+         </g>
+ 
+-        <g id="node-perception" data-node-id="perception" data-node-label="👁️ 慧眼 · 感知" tabindex="0" role="button" aria-label="聚焦👁️ 慧眼 · 感知，perception, Maxwell 熵减引擎" aria-pressed="false" data-node-kind="backend" data-node-sublabel="perception" data-node-context="Maxwell 熵减引擎" data-node-card="">
+-          <title>👁️ 慧眼 · 感知 · perception · Maxwell 熵减引擎</title>
++        <g id="node-perception" data-node-id="perception" data-node-label="慧眼 · 感知" tabindex="0" role="button" aria-label="聚焦慧眼 · 感知，perception, Maxwell 熵减引擎" aria-pressed="false" data-node-kind="backend" data-node-sublabel="perception" data-node-context="Maxwell 熵减引擎" data-node-card="">
++          <title>慧眼 · 感知 · perception · Maxwell 熵减引擎</title>
+           <rect x="34" y="196" width="152" height="80" rx="8" class="c-mask"/>
+           <rect x="34" y="196" width="152" height="80" rx="8" class="c-backend" data-animate="node" style="--step:1" stroke-width="1.5"/>
+-          <text data-node-label="" data-detail-anchor="" x="46" y="231.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="134">👁️ 慧眼 · 感知</text>
+-          <text data-detail="context" x="46" y="248" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="134">perception</text>
++          <g aria-hidden="true" data-semantic-sigil="eye" class="semantic-sigil s-backend" transform="translate(43 230) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++            <path d="M1 8s2.6-4.8 7-4.8S15 8 15 8s-2.6 4.8-7 4.8S1 8 1 8Z"/><circle cx="8" cy="8" r="2"/>
++          </g>
++          <text data-node-label="" data-detail-anchor="" x="63" y="231.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="117">慧眼 · 感知</text>
++          <text data-detail="context" x="63" y="248" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="117">perception</text>
+         </g>
+ 
+-        <g id="node-internalization" data-node-id="internalization" data-node-label="💎 本心 · 内化" tabindex="0" role="button" aria-label="聚焦💎 本心 · 内化，internalization, Maxwell 熵减引擎" aria-pressed="false" data-node-kind="backend" data-node-sublabel="internalization" data-node-context="Maxwell 熵减引擎" data-node-card="">
+-          <title>💎 本心 · 内化 · internalization · Maxwell 熵减引擎</title>
++        <g id="node-internalization" data-node-id="internalization" data-node-label="本心 · 内化" tabindex="0" role="button" aria-label="聚焦本心 · 内化，internalization, Maxwell 熵减引擎" aria-pressed="false" data-node-kind="backend" data-node-sublabel="internalization" data-node-context="Maxwell 熵减引擎" data-node-card="">
++          <title>本心 · 内化 · internalization · Maxwell 熵减引擎</title>
+           <rect x="204" y="196" width="152" height="80" rx="8" class="c-mask"/>
+           <rect x="204" y="196" width="152" height="80" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
+-          <text data-node-label="" data-detail-anchor="" x="216" y="231.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="134">💎 本心 · 内化</text>
+-          <text data-detail="context" x="216" y="248" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="134">internalization</text>
++          <g aria-hidden="true" data-semantic-sigil="bookmark" class="semantic-sigil s-backend" transform="translate(213 230) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++            <path d="M3.3 14.4V3.5a1.8 1.8 0 0 1 1.8-1.8h5.8a1.8 1.8 0 0 1 1.8 1.8v10.9L8 11.3Z"/>
++          </g>
++          <text data-node-label="" data-detail-anchor="" x="233" y="231.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="117">本心 · 内化</text>
++          <text data-detail="context" x="233" y="248" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="117">internalization</text>
+         </g>
+ 
+-        <g id="node-contemplation" data-node-id="contemplation" data-node-label="🧠 元神 · 坐照" tabindex="0" role="button" aria-label="聚焦🧠 元神 · 坐照，contemplation, Maxwell 熵减引擎" aria-pressed="false" data-node-kind="backend" data-node-sublabel="contemplation" data-node-context="Maxwell 熵减引擎" data-node-card="">
+-          <title>🧠 元神 · 坐照 · contemplation · Maxwell 熵减引擎</title>
++        <g id="node-contemplation" data-node-id="contemplation" data-node-label="元神 · 坐照" tabindex="0" role="button" aria-label="聚焦元神 · 坐照，contemplation, Maxwell 熵减引擎" aria-pressed="false" data-node-kind="backend" data-node-sublabel="contemplation" data-node-context="Maxwell 熵减引擎" data-node-card="">
++          <title>元神 · 坐照 · contemplation · Maxwell 熵减引擎</title>
+           <rect x="374" y="196" width="152" height="80" rx="8" class="c-mask"/>
+           <rect x="374" y="196" width="152" height="80" rx="8" class="c-backend" data-animate="node" style="--step:3" stroke-width="1.5"/>
+-          <text data-node-label="" data-detail-anchor="" x="386" y="231.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="134">🧠 元神 · 坐照</text>
+-          <text data-detail="context" x="386" y="248" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="134">contemplation</text>
++          <g aria-hidden="true" data-semantic-sigil="star" class="semantic-sigil s-backend" transform="translate(383 230) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++            <path d="m8 1.5 2 4.1 4.6.7-3.3 3.2.8 4.5L8 11.9 3.9 14l.8-4.5-3.3-3.2L6 5.6Z"/>
++          </g>
++          <text data-node-label="" data-detail-anchor="" x="403" y="231.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="117">元神 · 坐照</text>
++          <text data-detail="context" x="403" y="248" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="117">contemplation</text>
+         </g>
+ 
+-        <g id="node-action" data-node-id="action" data-node-label="✋ 妙手 · 知行" tabindex="0" role="button" aria-label="聚焦✋ 妙手 · 知行，action, Maxwell 熵减引擎" aria-pressed="false" data-node-kind="backend" data-node-sublabel="action" data-node-context="Maxwell 熵减引擎" data-node-card="">
+-          <title>✋ 妙手 · 知行 · action · Maxwell 熵减引擎</title>
++        <g id="node-action" data-node-id="action" data-node-label="妙手 · 知行" tabindex="0" role="button" aria-label="聚焦妙手 · 知行，action, Maxwell 熵减引擎" aria-pressed="false" data-node-kind="backend" data-node-sublabel="action" data-node-context="Maxwell 熵减引擎" data-node-card="">
++          <title>妙手 · 知行 · action · Maxwell 熵减引擎</title>
+           <rect x="544" y="196" width="152" height="80" rx="8" class="c-mask"/>
+           <rect x="544" y="196" width="152" height="80" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
+-          <text data-node-label="" data-detail-anchor="" x="556" y="231.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="134">✋ 妙手 · 知行</text>
+-          <text data-detail="context" x="556" y="248" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="134">action</text>
++          <g aria-hidden="true" data-semantic-sigil="tool" class="semantic-sigil s-backend" transform="translate(553 230) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++            <path d="M9.1 9.6 4.7 14a1.9 1.9 0 0 1-2.7-2.7l4.4-4.4a4.2 4.2 0 0 1 5-5.3L8.8 4.2l3 3 2.6-2.6a4.2 4.2 0 0 1-5.3 5Z"/>
++          </g>
++          <text data-node-label="" data-detail-anchor="" x="573" y="231.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="117">妙手 · 知行</text>
++          <text data-detail="context" x="573" y="248" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="117">action</text>
+         </g>
+ 
+-        <g id="node-influence" data-node-id="influence" data-node-label="🗣️ 喉舌 · 影响" tabindex="0" role="button" aria-label="聚焦🗣️ 喉舌 · 影响，influence, Maxwell 熵减引擎" aria-pressed="false" data-node-kind="backend" data-node-sublabel="influence" data-node-context="Maxwell 熵减引擎" data-node-card="">
+-          <title>🗣️ 喉舌 · 影响 · influence · Maxwell 熵减引擎</title>
++        <g id="node-influence" data-node-id="influence" data-node-label="喉舌 · 影响" tabindex="0" role="button" aria-label="聚焦喉舌 · 影响，influence, Maxwell 熵减引擎" aria-pressed="false" data-node-kind="backend" data-node-sublabel="influence" data-node-context="Maxwell 熵减引擎" data-node-card="">
++          <title>喉舌 · 影响 · influence · Maxwell 熵减引擎</title>
+           <rect x="714" y="196" width="152" height="80" rx="8" class="c-mask"/>
+           <rect x="714" y="196" width="152" height="80" rx="8" class="c-backend" data-animate="node" style="--step:5" stroke-width="1.5"/>
+-          <text data-node-label="" data-detail-anchor="" x="726" y="231.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="134">🗣️ 喉舌 · 影响</text>
+-          <text data-detail="context" x="726" y="248" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="134">influence</text>
++          <g aria-hidden="true" data-semantic-sigil="globe" class="semantic-sigil s-backend" transform="translate(723 230) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++            <circle cx="8" cy="8" r="6.5"/><ellipse cx="8" cy="8" rx="2.7" ry="6.5"/><path d="M1.5 8h13"/>
++          </g>
++          <text data-node-label="" data-detail-anchor="" x="743" y="231.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="117">喉舌 · 影响</text>
++          <text data-detail="context" x="743" y="248" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="117">influence</text>
+         </g>
+ 
+         <g id="node-overload" data-node-id="overload" data-node-label="信息过载" tabindex="0" role="button" aria-label="聚焦信息过载，噪音淹没信号, 架构组件" aria-pressed="false" data-node-kind="external" data-node-sublabel="噪音淹没信号" data-node-context="架构组件" data-node-card="">
+diff --git a/docs/assets/architecture/maxwell/maxwell--framework.finalize-summary.json b/docs/assets/architecture/maxwell/maxwell--framework.finalize-summary.json
+index d1313aa..c7b77ab 100644
+--- a/docs/assets/architecture/maxwell/maxwell--framework.finalize-summary.json
++++ b/docs/assets/architecture/maxwell/maxwell--framework.finalize-summary.json
+@@ -7,13 +7,13 @@
+   "quality": "showcase",
+   "specification": {
+     "path": "docs/diagrams/maxwell--framework/maxwell--framework.json",
+-    "sha256": "51f83f9003a4e440b05fbb5c505d757d303ead9a8788a917ed647420ad9201d5",
+-    "bytes": 8649
++    "sha256": "e160627f0dbca6972d612c79052f36be5c6cb8e9d50e1c7f9c86bbf3c01c0b3e",
++    "bytes": 8607
+   },
+   "artifact": {
+     "path": "docs/assets/architecture/maxwell/maxwell--framework.html",
+-    "sha256": "a682cbc53b010e7c286890c9cfd5d42dc5aab85eb1901228339881987a42172d",
+-    "bytes": 1231284
++    "sha256": "615f62b378eb69618aecdb90f7b746689046f1b602c8e9944320811e5edcfb0b",
++    "bytes": 1234094
+   },
+   "gates": {
+     "validate": "pass",
+@@ -28,7 +28,7 @@
+     "truncated": false
+   },
+   "visualReview": "not-requested",
+-  "durationMs": 2260,
++  "durationMs": 2076,
+   "browserCheck": {
+     "requested": true,
+     "ran": true
+diff --git a/docs/assets/architecture/maxwell/maxwell--framework.html b/docs/assets/architecture/maxwell/maxwell--framework.html
+index 31c6de7..c26ad53 100644
+--- a/docs/assets/architecture/maxwell/maxwell--framework.html
++++ b/docs/assets/architecture/maxwell/maxwell--framework.html
+@@ -7623,66 +7623,66 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
+         <!-- Boundaries (behind everything) -->
+         <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="会话：化身，散了不丢东西" x="6" y="142" width="860" height="304" rx="12" class="c-region" stroke-width="1"/>
+ 
+-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="1" data-composition-frame-label="一件活一个，拿一个主技能" x="16" y="180" width="156" height="266" rx="12" class="c-region" stroke-width="1"/>
++        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="1" data-composition-frame-label="一件活一个，拿一个主技能" x="16" y="180" width="164" height="266" rx="12" class="c-region" stroke-width="1"/>
+ 
+         <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="2" data-composition-frame-label="本体" x="16" y="488" width="840" height="164" rx="12" class="c-region" stroke-width="1"/>
+ 
+         <!-- Connection paths (before components for correct z-order) -->
+         <g data-graph-role="automatic-crossover" style="--step:0">
+-          <path data-graph-role="automatic-crossover-underlay" d="M 487.9 82 L 487.9 172" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+-          <path data-edge-from="you" data-edge-to="main" data-edge-label="1 提需求" data-edge-key="0" data-edge-id="ask" data-composition-points="487.9,82;487.9,172" data-composition-crossover="halo" data-composition-independent="true" d="M 487.9 82 L 487.9 172" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
++          <path data-graph-role="automatic-crossover-underlay" d="M 491.9 82 L 491.9 172" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
++          <path data-edge-from="you" data-edge-to="main" data-edge-label="1 提需求" data-edge-key="0" data-edge-id="ask" data-composition-points="491.9,82;491.9,172" data-composition-crossover="halo" data-composition-independent="true" d="M 491.9 82 L 491.9 172" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+         </g>
+         <g data-graph-role="automatic-crossover" style="--step:1">
+-          <path data-graph-role="automatic-crossover-underlay" d="M 412 198.9 L 292 198.9" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+-          <path data-edge-from="main" data-edge-to="worker" data-edge-label="2 派活：说明＋主技能" data-edge-key="1" data-edge-id="dispatch" data-composition-points="412,198.9;292,198.9" data-composition-crossover="halo" data-composition-independent="true" d="M 412 198.9 L 292 198.9" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
++          <path data-graph-role="automatic-crossover-underlay" d="M 416 198.9 L 300 198.9" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
++          <path data-edge-from="main" data-edge-to="worker" data-edge-label="2 派活：说明＋主技能" data-edge-key="1" data-edge-id="dispatch" data-composition-points="416,198.9;300,198.9" data-composition-crossover="halo" data-composition-independent="true" d="M 416 198.9 L 300 198.9" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+         </g>
+         <g data-graph-role="automatic-crossover" style="--step:2">
+-          <path data-graph-role="automatic-crossover-underlay" d="M 292 215 L 412 215" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+-          <path data-edge-from="worker" data-edge-to="main" data-edge-label="3 交活" data-edge-key="2" data-edge-id="handin" data-composition-points="292,215;412,215" data-composition-crossover="halo" data-composition-independent="true" d="M 292 215 L 412 215" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
++          <path data-graph-role="automatic-crossover-underlay" d="M 300 215 L 416 215" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
++          <path data-edge-from="worker" data-edge-to="main" data-edge-label="3 交活" data-edge-key="2" data-edge-id="handin" data-composition-points="300,215;416,215" data-composition-crossover="halo" data-composition-independent="true" d="M 300 215 L 416 215" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+         </g>
+         <g data-graph-role="automatic-crossover" style="--step:3">
+-          <path data-graph-role="automatic-crossover-underlay" d="M 234 172 L 234 82" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+-          <path data-edge-from="worker" data-edge-to="repo" data-edge-label="3 开 PR" data-edge-key="3" data-edge-id="pr" data-composition-points="234,172;234,82" data-composition-crossover="halo" data-composition-independent="true" d="M 234 172 L 234 82" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
++          <path data-graph-role="automatic-crossover-underlay" d="M 242 172 L 242 82" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
++          <path data-edge-from="worker" data-edge-to="repo" data-edge-label="3 开 PR" data-edge-key="3" data-edge-id="pr" data-composition-points="242,172;242,82" data-composition-crossover="halo" data-composition-independent="true" d="M 242 172 L 242 82" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+         </g>
+         <g data-graph-role="automatic-crossover" style="--step:4">
+-          <path data-graph-role="automatic-crossover-underlay" d="M 582 198.9 L 696 198.9" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+-          <path data-edge-from="main" data-edge-to="reviewer" data-edge-label="4 送审：目标和改动" data-edge-key="4" data-edge-id="review" data-composition-points="582,198.9;696,198.9" data-composition-crossover="halo" data-composition-independent="true" d="M 582 198.9 L 696 198.9" class="a-emphasis" data-animate="edge" style="--step:4" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
++          <path data-graph-role="automatic-crossover-underlay" d="M 586 198.9 L 696 198.9" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
++          <path data-edge-from="main" data-edge-to="reviewer" data-edge-label="4 送审：目标和改动" data-edge-key="4" data-edge-id="review" data-composition-points="586,198.9;696,198.9" data-composition-crossover="halo" data-composition-independent="true" d="M 586 198.9 L 696 198.9" class="a-emphasis" data-animate="edge" style="--step:4" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+         </g>
+         <g data-graph-role="automatic-crossover" style="--step:5">
+-          <path data-graph-role="automatic-crossover-underlay" d="M 696 228 L 582 228" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+-          <path data-edge-from="reviewer" data-edge-to="main" data-edge-label="分数和证据" data-edge-key="5" data-edge-id="score" data-composition-points="696,228;582,228" data-composition-crossover="halo" data-composition-independent="true" d="M 696 228 L 582 228" class="a-emphasis" data-animate="edge" style="--step:5" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
++          <path data-graph-role="automatic-crossover-underlay" d="M 696 228 L 586 228" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
++          <path data-edge-from="reviewer" data-edge-to="main" data-edge-label="分数和证据" data-edge-key="5" data-edge-id="score" data-composition-points="696,228;586,228" data-composition-crossover="halo" data-composition-independent="true" d="M 696 228 L 586 228" class="a-emphasis" data-animate="edge" style="--step:5" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+         </g>
+         <g data-graph-role="automatic-crossover" style="--step:6">
+-          <path data-graph-role="automatic-crossover-underlay" d="M 504 172 L 504 82" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+-          <path data-edge-from="main" data-edge-to="you" data-edge-label="5 审过了，问你合不合" data-edge-key="6" data-edge-id="back" data-composition-points="504,172;504,82" data-composition-crossover="halo" data-composition-independent="true" d="M 504 172 L 504 82" class="a-emphasis" data-animate="edge" style="--step:6" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
++          <path data-graph-role="automatic-crossover-underlay" d="M 508 172 L 508 82" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
++          <path data-edge-from="main" data-edge-to="you" data-edge-label="5 审过了，问你合不合" data-edge-key="6" data-edge-id="back" data-composition-points="508,172;508,82" data-composition-crossover="halo" data-composition-independent="true" d="M 508 172 L 508 82" class="a-emphasis" data-animate="edge" style="--step:6" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+         </g>
+         <g data-graph-role="automatic-crossover" style="--step:7">
+-          <path data-graph-role="automatic-crossover-underlay" d="M 412 54 L 329 54" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+-          <path data-edge-from="you" data-edge-to="repo" data-edge-label="6 点头才合" data-edge-key="7" data-edge-id="merge" data-composition-points="412,54;329,54" data-composition-crossover="halo" data-composition-independent="true" d="M 412 54 L 329 54" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
++          <path data-graph-role="automatic-crossover-underlay" d="M 416 54 L 337 54" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
++          <path data-edge-from="you" data-edge-to="repo" data-edge-label="6 点头才合" data-edge-key="7" data-edge-id="merge" data-composition-points="416,54;337,54" data-composition-crossover="halo" data-composition-independent="true" d="M 416 54 L 337 54" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+         </g>
+         <g data-graph-role="automatic-crossover" style="--step:8">
+-          <path data-graph-role="automatic-crossover-underlay" d="M 234 512 L 234 426" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+-          <path data-edge-from="home" data-edge-to="worker" data-edge-label="按任务说明读主技能" data-edge-key="8" data-edge-id="use_worker" data-composition-points="234,512;234,426" data-composition-crossover="halo" data-composition-independent="true" d="M 234 512 L 234 426" class="a-emphasis" data-animate="edge" style="--step:8" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
++          <path data-graph-role="automatic-crossover-underlay" d="M 242 512 L 242 426" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
++          <path data-edge-from="home" data-edge-to="worker" data-edge-label="按任务说明读主技能" data-edge-key="8" data-edge-id="use_worker" data-composition-points="242,512;242,426" data-composition-crossover="halo" data-composition-independent="true" d="M 242 512 L 242 426" class="a-emphasis" data-animate="edge" style="--step:8" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+         </g>
+         <g data-graph-role="automatic-crossover" style="--step:9">
+-          <path data-graph-role="automatic-crossover-underlay" d="M 505.05 512 L 505.05 244" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+-          <path data-edge-from="home" data-edge-to="main" data-edge-label="开在家目录：规矩、技能、记忆自动带上" data-edge-key="9" data-edge-id="use_main" data-composition-points="505.05,512;505.05,244" data-composition-crossover="halo" data-composition-independent="true" d="M 505.05 512 L 505.05 244" class="a-emphasis" data-animate="edge" style="--step:9" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
++          <path data-graph-role="automatic-crossover-underlay" d="M 509.05 512 L 509.05 244" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
++          <path data-edge-from="home" data-edge-to="main" data-edge-label="开在家目录：规矩、技能、记忆自动带上" data-edge-key="9" data-edge-id="use_main" data-composition-points="509.05,512;509.05,244" data-composition-crossover="halo" data-composition-independent="true" d="M 509.05 512 L 509.05 244" class="a-emphasis" data-animate="edge" style="--step:9" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+         </g>
+         <g data-graph-role="automatic-crossover" style="--step:10">
+           <path data-graph-role="automatic-crossover-underlay" d="M 749.9 512 L 749.9 244" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+           <path data-edge-from="home" data-edge-to="reviewer" data-edge-label="照角色卡" data-edge-key="10" data-edge-id="use_reviewer" data-composition-points="749.9,512;749.9,244" data-composition-crossover="halo" data-composition-independent="true" d="M 749.9 512 L 749.9 244" class="a-emphasis" data-animate="edge" style="--step:10" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+         </g>
+         <g data-graph-role="automatic-crossover" style="--step:11">
+-          <path data-graph-role="automatic-crossover-underlay" d="M 614.05 512 L 614.05 426" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+-          <path data-edge-from="home" data-edge-to="timed" data-edge-label="同样自动带上" data-edge-key="11" data-edge-id="use_timed" data-composition-points="614.05,512;614.05,426" data-composition-crossover="halo" data-composition-independent="true" d="M 614.05 512 L 614.05 426" class="a-emphasis" data-animate="edge" style="--step:11" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
++          <path data-graph-role="automatic-crossover-underlay" d="M 618.05 512 L 618.05 426" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
++          <path data-edge-from="home" data-edge-to="timed" data-edge-label="同样自动带上" data-edge-key="11" data-edge-id="use_timed" data-composition-points="618.05,512;618.05,426" data-composition-crossover="halo" data-composition-independent="true" d="M 618.05 512 L 618.05 426" class="a-emphasis" data-animate="edge" style="--step:11" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+         </g>
+         <g data-graph-role="automatic-crossover" style="--step:12">
+-          <path data-graph-role="automatic-crossover-underlay" d="M 490 244 L 490 512" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+-          <path data-edge-from="main" data-edge-to="home" data-edge-label="收工写回：知识、教训、账本" data-edge-key="12" data-edge-id="save" data-composition-points="490,244;490,512" data-composition-crossover="halo" data-composition-independent="true" d="M 490 244 L 490 512" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
++          <path data-graph-role="automatic-crossover-underlay" d="M 494 244 L 494 512" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
++          <path data-edge-from="main" data-edge-to="home" data-edge-label="收工写回：知识、教训、账本" data-edge-key="12" data-edge-id="save" data-composition-points="494,244;494,512" data-composition-crossover="halo" data-composition-independent="true" d="M 494 244 L 494 512" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+         </g>
+         <g data-graph-role="automatic-crossover" style="--step:13">
+-          <path data-graph-role="automatic-crossover-underlay" d="M 599 426 L 599 512" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+-          <path data-edge-from="timed" data-edge-to="home" data-edge-label="写回" data-edge-key="13" data-edge-id="save_timed" data-composition-points="599,426;599,512" data-composition-crossover="halo" data-composition-independent="true" d="M 599 426 L 599 512" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
++          <path data-graph-role="automatic-crossover-underlay" d="M 603 426 L 603 512" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
++          <path data-edge-from="timed" data-edge-to="home" data-edge-label="写回" data-edge-key="13" data-edge-id="save_timed" data-composition-points="603,426;603,512" data-composition-crossover="halo" data-composition-independent="true" d="M 603 426 L 603 512" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+         </g>
+         <g data-graph-role="automatic-crossover" style="--step:14">
+           <path data-graph-role="automatic-crossover-underlay" d="M 36 534 L 23.52 534 Q 12 534 12 545.52 L 12 725 Q 12 737 24 737 L 298 737" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+@@ -7696,95 +7696,120 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
+         <!-- Components -->
+         <g id="node-repo" data-node-id="repo" data-node-label="要改的仓库" tabindex="0" role="button" aria-label="聚焦要改的仓库，个人仓库，maxwell 也算, 架构组件" aria-pressed="false" data-node-kind="external" data-node-sublabel="个人仓库，maxwell 也算" data-node-context="架构组件" data-node-card="">
+           <title>要改的仓库 · 个人仓库，maxwell 也算 · 架构组件</title>
+-          <rect x="139" y="26" width="190" height="56" rx="8" class="c-mask"/>
+-          <rect x="139" y="26" width="190" height="56" rx="8" class="c-external" data-animate="node" style="--step:4" stroke-width="1.5"/>
+-          <text data-node-label="" data-detail-anchor="" x="151" y="49.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="172">要改的仓库</text>
+-          <text data-detail="context" x="151" y="66" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="172">个人仓库，maxwell 也算</text>
++          <rect x="147" y="26" width="190" height="56" rx="8" class="c-mask"/>
++          <rect x="147" y="26" width="190" height="56" rx="8" class="c-external" data-animate="node" style="--step:4" stroke-width="1.5"/>
++          <text data-node-label="" data-detail-anchor="" x="159" y="49.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="172">要改的仓库</text>
++          <text data-detail="context" x="159" y="66" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="172">个人仓库，maxwell 也算</text>
+         </g>
+ 
+         <g id="node-you" data-node-id="you" data-node-label="你" tabindex="0" role="button" aria-label="聚焦你，提需求，拍板合不合, 架构组件" aria-pressed="false" data-node-kind="external" data-node-sublabel="提需求，拍板合不合" data-node-context="架构组件" data-emphasis="" data-node-card="">
+           <title>你 · 提需求，拍板合不合 · 架构组件</title>
+-          <rect x="412" y="26" width="170" height="56" rx="8" class="c-mask"/>
+-          <rect x="412" y="26" width="170" height="56" rx="8" class="c-external" data-animate="node" style="--step:0" stroke-width="1.5"/>
+-          <g aria-hidden="true" data-semantic-sigil="person" class="semantic-sigil s-external" transform="translate(421 48) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++          <rect x="416" y="26" width="170" height="56" rx="8" class="c-mask"/>
++          <rect x="416" y="26" width="170" height="56" rx="8" class="c-external" data-animate="node" style="--step:0" stroke-width="1.5"/>
++          <g aria-hidden="true" data-semantic-sigil="person" class="semantic-sigil s-external" transform="translate(425 48) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
+             <circle cx="8" cy="4.5" r="2.5"/><path d="M3 14v-2a5 5 0 0 1 10 0v2"/>
+           </g>
+-          <text data-node-label="" data-detail-anchor="" x="441" y="49.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="135">你</text>
+-          <text data-detail="context" x="441" y="66" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="135">提需求，拍板合不合</text>
++          <text data-node-label="" data-detail-anchor="" x="445" y="49.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="135">你</text>
++          <text data-detail="context" x="445" y="66" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="135">提需求，拍板合不合</text>
+         </g>
+ 
+-        <g id="node-r_perception" data-node-id="r_perception" data-node-label="👁️ 慧眼 · 感知" tabindex="0" role="button" aria-label="聚焦👁️ 慧眼 · 感知，perception, 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" aria-pressed="false" data-node-kind="backend" data-node-sublabel="perception" data-node-context="会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" data-node-card="">
+-          <title>👁️ 慧眼 · 感知 · perception · 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能</title>
+-          <rect x="36" y="204" width="116" height="38" rx="8" class="c-mask"/>
+-          <rect x="36" y="204" width="116" height="38" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
+-          <text data-node-label="" data-detail-anchor="" x="48" y="218.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="98">👁️ 慧眼 · 感知</text>
+-          <text data-detail="context" x="48" y="235" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="98">perception</text>
++        <g id="node-r_perception" data-node-id="r_perception" data-node-label="慧眼 · 感知" tabindex="0" role="button" aria-label="聚焦慧眼 · 感知，perception, 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" aria-pressed="false" data-node-kind="backend" data-node-sublabel="perception" data-node-context="会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" data-node-card="">
++          <title>慧眼 · 感知 · perception · 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能</title>
++          <rect x="36" y="204" width="124" height="38" rx="8" class="c-mask"/>
++          <rect x="36" y="204" width="124" height="38" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
++          <g aria-hidden="true" data-semantic-sigil="eye" class="semantic-sigil s-backend" transform="translate(46.333333333333336 216.33333333333334) scale(0.8333333333333334)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++            <path d="M1 8s2.6-4.8 7-4.8S15 8 15 8s-2.6 4.8-7 4.8S1 8 1 8Z"/><circle cx="8" cy="8" r="2"/>
++          </g>
++          <text data-node-label="" data-detail-anchor="" x="67" y="218.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="87">慧眼 · 感知</text>
++          <text data-detail="context" x="67" y="235" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="87">perception</text>
+         </g>
+ 
+-        <g id="node-r_internalization" data-node-id="r_internalization" data-node-label="💎 本心 · 内化" tabindex="0" role="button" aria-label="聚焦💎 本心 · 内化，internalization, 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" aria-pressed="false" data-node-kind="backend" data-node-sublabel="internalization" data-node-context="会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" data-node-card="">
+-          <title>💎 本心 · 内化 · internalization · 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能</title>
+-          <rect x="36" y="250" width="116" height="38" rx="8" class="c-mask"/>
+-          <rect x="36" y="250" width="116" height="38" rx="8" class="c-backend" data-animate="node" style="--step:3" stroke-width="1.5"/>
+-          <text data-node-label="" data-detail-anchor="" x="48" y="264.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="98">💎 本心 · 内化</text>
+-          <text data-detail="context" x="48" y="281" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="98">internalization</text>
++        <g id="node-r_internalization" data-node-id="r_internalization" data-node-label="本心 · 内化" tabindex="0" role="button" aria-label="聚焦本心 · 内化，internalization, 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" aria-pressed="false" data-node-kind="backend" data-node-sublabel="internalization" data-node-context="会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" data-node-card="">
++          <title>本心 · 内化 · internalization · 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能</title>
++          <rect x="36" y="250" width="124" height="38" rx="8" class="c-mask"/>
++          <rect x="36" y="250" width="124" height="38" rx="8" class="c-backend" data-animate="node" style="--step:3" stroke-width="1.5"/>
++          <g aria-hidden="true" data-semantic-sigil="bookmark" class="semantic-sigil s-backend" transform="translate(46.333333333333336 262.3333333333333) scale(0.8333333333333334)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++            <path d="M3.3 14.4V3.5a1.8 1.8 0 0 1 1.8-1.8h5.8a1.8 1.8 0 0 1 1.8 1.8v10.9L8 11.3Z"/>
++          </g>
++          <text data-node-label="" data-detail-anchor="" x="67" y="264.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="87">本心 · 内化</text>
++          <text data-detail="context" x="67" y="281" class="t-muted" font-size="9.5" text-anchor="start" data-card-width="87">internalization</text>
+         </g>
+ 
+-        <g id="node-r_contemplation" data-node-id="r_contemplation" data-node-label="🧠 元神 · 坐照" tabindex="0" role="button" aria-label="聚焦🧠 元神 · 坐照，contemplation, 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" aria-pressed="false" data-node-kind="backend" data-node-sublabel="contemplation" data-node-context="会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" data-node-card="">
+-          <title>🧠 元神 · 坐照 · contemplation · 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能</title>
+-          <rect x="36" y="296" width="116" height="38" rx="8" class="c-mask"/>
+-          <rect x="36" y="296" width="116" height="38" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
+-          <text data-node-label="" data-detail-anchor="" x="48" y="310.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="98">🧠 元神 · 坐照</text>
+-          <text data-detail="context" x="48" y="327" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="98">contemplation</text>
++        <g id="node-r_contemplation" data-node-id="r_contemplation" data-node-label="元神 · 坐照" tabindex="0" role="button" aria-label="聚焦元神 · 坐照，contemplation, 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" aria-pressed="false" data-node-kind="backend" data-node-sublabel="contemplation" data-node-context="会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" data-node-card="">
++          <title>元神 · 坐照 · contemplation · 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能</title>
++          <rect x="36" y="296" width="124" height="38" rx="8" class="c-mask"/>
++          <rect x="36" y="296" width="124" height="38" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
++          <g aria-hidden="true" data-semantic-sigil="star" class="semantic-sigil s-backend" transform="translate(46.333333333333336 308.3333333333333) scale(0.8333333333333334)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++            <path d="m8 1.5 2 4.1 4.6.7-3.3 3.2.8 4.5L8 11.9 3.9 14l.8-4.5-3.3-3.2L6 5.6Z"/>
++          </g>
++          <text data-node-label="" data-detail-anchor="" x="67" y="310.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="87">元神 · 坐照</text>
++          <text data-detail="context" x="67" y="327" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="87">contemplation</text>
+         </g>
+ 
+-        <g id="node-r_action" data-node-id="r_action" data-node-label="✋ 妙手 · 知行" tabindex="0" role="button" aria-label="聚焦✋ 妙手 · 知行，action, 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" aria-pressed="false" data-node-kind="backend" data-node-sublabel="action" data-node-context="会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" data-node-card="">
+-          <title>✋ 妙手 · 知行 · action · 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能</title>
+-          <rect x="36" y="342" width="116" height="38" rx="8" class="c-mask"/>
+-          <rect x="36" y="342" width="116" height="38" rx="8" class="c-backend" data-animate="node" style="--step:5" stroke-width="1.5"/>
+-          <text data-node-label="" data-detail-anchor="" x="48" y="356.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="98">✋ 妙手 · 知行</text>
+-          <text data-detail="context" x="48" y="373" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="98">action</text>
++        <g id="node-r_action" data-node-id="r_action" data-node-label="妙手 · 知行" tabindex="0" role="button" aria-label="聚焦妙手 · 知行，action, 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" aria-pressed="false" data-node-kind="backend" data-node-sublabel="action" data-node-context="会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" data-node-card="">
++          <title>妙手 · 知行 · action · 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能</title>
++          <rect x="36" y="342" width="124" height="38" rx="8" class="c-mask"/>
++          <rect x="36" y="342" width="124" height="38" rx="8" class="c-backend" data-animate="node" style="--step:5" stroke-width="1.5"/>
++          <g aria-hidden="true" data-semantic-sigil="tool" class="semantic-sigil s-backend" transform="translate(46.333333333333336 354.3333333333333) scale(0.8333333333333334)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++            <path d="M9.1 9.6 4.7 14a1.9 1.9 0 0 1-2.7-2.7l4.4-4.4a4.2 4.2 0 0 1 5-5.3L8.8 4.2l3 3 2.6-2.6a4.2 4.2 0 0 1-5.3 5Z"/>
++          </g>
++          <text data-node-label="" data-detail-anchor="" x="67" y="356.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="87">妙手 · 知行</text>
++          <text data-detail="context" x="67" y="373" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="87">action</text>
+         </g>
+ 
+-        <g id="node-r_influence" data-node-id="r_influence" data-node-label="🗣️ 喉舌 · 影响" tabindex="0" role="button" aria-label="聚焦🗣️ 喉舌 · 影响，influence, 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" aria-pressed="false" data-node-kind="backend" data-node-sublabel="influence" data-node-context="会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" data-node-card="">
+-          <title>🗣️ 喉舌 · 影响 · influence · 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能</title>
+-          <rect x="36" y="388" width="116" height="38" rx="8" class="c-mask"/>
+-          <rect x="36" y="388" width="116" height="38" rx="8" class="c-backend" data-animate="node" style="--step:6" stroke-width="1.5"/>
+-          <text data-node-label="" data-detail-anchor="" x="48" y="402.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="98">🗣️ 喉舌 · 影响</text>
+-          <text data-detail="context" x="48" y="419" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="98">influence</text>
++        <g id="node-r_influence" data-node-id="r_influence" data-node-label="喉舌 · 影响" tabindex="0" role="button" aria-label="聚焦喉舌 · 影响，influence, 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" aria-pressed="false" data-node-kind="backend" data-node-sublabel="influence" data-node-context="会话：化身，散了不丢东西 › 一件活一个，拿一个主技能" data-node-card="">
++          <title>喉舌 · 影响 · influence · 会话：化身，散了不丢东西 › 一件活一个，拿一个主技能</title>
++          <rect x="36" y="388" width="124" height="38" rx="8" class="c-mask"/>
++          <rect x="36" y="388" width="124" height="38" rx="8" class="c-backend" data-animate="node" style="--step:6" stroke-width="1.5"/>
++          <g aria-hidden="true" data-semantic-sigil="globe" class="semantic-sigil s-backend" transform="translate(46.333333333333336 400.3333333333333) scale(0.8333333333333334)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++            <circle cx="8" cy="8" r="6.5"/><ellipse cx="8" cy="8" rx="2.7" ry="6.5"/><path d="M1.5 8h13"/>
++          </g>
++          <text data-node-label="" data-detail-anchor="" x="67" y="402.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="87">喉舌 · 影响</text>
++          <text data-detail="context" x="67" y="419" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="87">influence</text>
+         </g>
+ 
+         <g id="node-worker" data-node-id="worker" data-node-label="干活的 worker" tabindex="0" role="button" aria-label="聚焦干活的 worker，会话：化身，散了不丢东西" aria-pressed="false" data-node-kind="backend" data-node-context="会话：化身，散了不丢东西" data-node-card="">
+           <title>干活的 worker · 会话：化身，散了不丢东西</title>
+-          <rect x="176" y="172" width="116" height="254" rx="8" class="c-mask"/>
+-          <rect x="176" y="172" width="116" height="254" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
+-          <text data-node-label="" x="188" y="303" class="t-primary" font-size="13.2" font-weight="600" text-anchor="start" data-card-width="98">干活的 worker</text>
++          <rect x="184" y="172" width="116" height="254" rx="8" class="c-mask"/>
++          <rect x="184" y="172" width="116" height="254" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
++          <text data-node-label="" x="196" y="303" class="t-primary" font-size="13.2" font-weight="600" text-anchor="start" data-card-width="98">干活的 worker</text>
+         </g>
+ 
+-        <g id="node-main" data-node-id="main" data-node-label="🔮 本我 · 调度核心" tabindex="0" role="button" aria-label="聚焦🔮 本我 · 调度核心，主会话，跟你说话的窗口, 会话：化身，散了不丢东西" aria-pressed="false" data-node-kind="backend" data-node-sublabel="主会话，跟你说话的窗口" data-node-tag="分析、派活、审、问你" data-node-context="会话：化身，散了不丢东西" data-node-card="">
+-          <title>🔮 本我 · 调度核心 · 主会话，跟你说话的窗口 · 会话：化身，散了不丢东西 · 分析、派活、审、问你</title>
+-          <rect x="412" y="172" width="170" height="72" rx="8" class="c-mask"/>
+-          <rect x="412" y="172" width="170" height="72" rx="8" class="c-backend" data-animate="node" style="--step:1" stroke-width="1.5"/>
+-          <text data-node-label="" data-detail-anchor="stack" x="424" y="196" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="152">🔮 本我 · 调度核心</text>
+-          <text data-detail="context" data-detail-anchor="stack" x="424" y="212.5" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="152">主会话，跟你说话的窗口</text>
+-          <text data-detail="fine" x="424" y="227" class="t-backend" font-size="10" text-anchor="start" data-card-width="152">分析、派活、审、问你</text>
++        <g id="node-main" data-node-id="main" data-node-label="本我 · 调度核心" tabindex="0" role="button" aria-label="聚焦本我 · 调度核心，主会话，跟你说话的窗口, 会话：化身，散了不丢东西" aria-pressed="false" data-node-kind="backend" data-node-sublabel="主会话，跟你说话的窗口" data-node-tag="分析、派活、审、问你" data-node-context="会话：化身，散了不丢东西" data-node-card="">
++          <title>本我 · 调度核心 · 主会话，跟你说话的窗口 · 会话：化身，散了不丢东西 · 分析、派活、审、问你</title>
++          <rect x="416" y="172" width="170" height="72" rx="8" class="c-mask"/>
++          <rect x="416" y="172" width="170" height="72" rx="8" class="c-backend" data-animate="node" style="--step:1" stroke-width="1.5"/>
++          <g aria-hidden="true" data-semantic-sigil="ai" class="semantic-sigil s-backend" transform="translate(425 202) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++            <path d="M6.5 3.5C7.1 7.1 8.4 8.4 12 9c-3.6.6-4.9 1.9-5.5 5.5C5.9 10.9 4.6 9.6 1 9c3.6-.6 4.9-1.9 5.5-5.5ZM12.5 1.5v4m-2-2h4"/>
++          </g>
++          <text data-node-label="" data-detail-anchor="stack" x="445" y="196" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="135">本我 · 调度核心</text>
++          <text data-detail="context" data-detail-anchor="stack" x="445" y="212.5" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="135">主会话，跟你说话的窗口</text>
++          <text data-detail="fine" x="445" y="227" class="t-backend" font-size="10" text-anchor="start" data-card-width="135">分析、派活、审、问你</text>
+         </g>
+ 
+-        <g id="node-timed" data-node-id="timed" data-node-label="定时的固定对话" tabindex="0" role="button" aria-label="聚焦定时的固定对话，🌊 听潮亭 · 简报（daily-brief）, 会话：化身，散了不丢东西" aria-pressed="false" data-node-kind="backend" data-node-sublabel="🌊 听潮亭 · 简报（daily-brief）" data-node-tag="每周例行" data-node-context="会话：化身，散了不丢东西" data-node-card="">
+-          <title>定时的固定对话 · 🌊 听潮亭 · 简报（daily-brief） · 会话：化身，散了不丢东西 · 每周例行</title>
+-          <rect x="516" y="370" width="180" height="56" rx="8" class="c-mask"/>
+-          <rect x="516" y="370" width="180" height="56" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+-          <text data-node-label="" data-detail-anchor="stack" x="528" y="386" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="162">定时的固定对话</text>
+-          <text data-detail="context" data-detail-anchor="stack" x="528" y="402.5" class="t-muted" font-size="9" text-anchor="start" data-card-width="162">🌊 听潮亭 · 简报（daily-brief）</text>
+-          <text data-detail="fine" x="528" y="417" class="t-backend" font-size="10" text-anchor="start" data-card-width="162">每周例行</text>
++        <g id="node-timed" data-node-id="timed" data-node-label="定时的固定对话" tabindex="0" role="button" aria-label="聚焦定时的固定对话，听潮亭 · 简报（daily-brief）, 会话：化身，散了不丢东西" aria-pressed="false" data-node-kind="backend" data-node-sublabel="听潮亭 · 简报（daily-brief）" data-node-tag="每周例行" data-node-context="会话：化身，散了不丢东西" data-node-card="">
++          <title>定时的固定对话 · 听潮亭 · 简报（daily-brief） · 会话：化身，散了不丢东西 · 每周例行</title>
++          <rect x="520" y="370" width="180" height="56" rx="8" class="c-mask"/>
++          <rect x="520" y="370" width="180" height="56" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
++          <g aria-hidden="true" data-semantic-sigil="bell" class="semantic-sigil s-backend" transform="translate(529 392) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++            <path d="M8 1.5v1M2.2 11.5c1.3-1.4 1.6-2.6 1.6-4.7a4.2 4.2 0 1 1 8.4 0c0 2.1.3 3.3 1.6 4.7ZM6.5 14a2.5 2.5 0 0 0 3 0"/>
++          </g>
++          <text data-node-label="" data-detail-anchor="stack" x="549" y="386" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="145">定时的固定对话</text>
++          <text data-detail="context" data-detail-anchor="stack" x="549" y="402.5" class="t-muted" font-size="9" text-anchor="start" data-card-width="145">听潮亭 · 简报（daily-brief）</text>
++          <text data-detail="fine" x="549" y="417" class="t-backend" font-size="10" text-anchor="start" data-card-width="145">每周例行</text>
+         </g>
+ 
+-        <g id="node-reviewer" data-node-id="reviewer" data-node-label="🛡️ 护道人 · 评审" tabindex="0" role="button" aria-label="聚焦🛡️ 护道人 · 评审，worker：每轮新开，只读, 会话：化身，散了不丢东西" aria-pressed="false" data-node-kind="backend" data-node-sublabel="worker：每轮新开，只读" data-node-tag="reviewer 角色卡" data-node-context="会话：化身，散了不丢东西" data-node-card="">
+-          <title>🛡️ 护道人 · 评审 · worker：每轮新开，只读 · 会话：化身，散了不丢东西 · reviewer 角色卡</title>
++        <g id="node-reviewer" data-node-id="reviewer" data-node-label="护道人 · 评审" tabindex="0" role="button" aria-label="聚焦护道人 · 评审，worker：每轮新开，只读, 会话：化身，散了不丢东西" aria-pressed="false" data-node-kind="backend" data-node-sublabel="worker：每轮新开，只读" data-node-tag="reviewer 角色卡" data-node-context="会话：化身，散了不丢东西" data-node-card="">
++          <title>护道人 · 评审 · worker：每轮新开，只读 · 会话：化身，散了不丢东西 · reviewer 角色卡</title>
+           <rect x="696" y="172" width="140" height="72" rx="8" class="c-mask"/>
+           <rect x="696" y="172" width="140" height="72" rx="8" class="c-backend" data-animate="node" style="--step:5" stroke-width="1.5"/>
+-          <text data-node-label="" data-detail-anchor="stack" x="708" y="196" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="122">🛡️ 护道人 · 评审</text>
+-          <text data-detail="context" data-detail-anchor="stack" x="708" y="212.5" class="t-muted" font-size="10.1" text-anchor="start" data-card-width="122">worker：每轮新开，只读</text>
+-          <text data-detail="fine" x="708" y="227" class="t-backend" font-size="10" text-anchor="start" data-card-width="122">reviewer 角色卡</text>
++          <g data-sigil-anchor="" data-detail-anchor="stack"><g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-backend" transform="translate(705 186) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
++            <path d="m5.8 8 1.5 1.5 3-3"/>
++          </g></g>
++          <text data-node-label="" data-detail-anchor="stack" x="725" y="196" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="105">护道人 · 评审</text>
++          <text data-detail="context" data-detail-anchor="stack" x="702" y="212.5" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="128">worker：每轮新开，只读</text>
++          <text data-detail="fine" x="702" y="227" class="t-backend" font-size="10" text-anchor="start" data-card-width="128">reviewer 角色卡</text>
+         </g>
+ 
+         <g id="node-home" data-node-id="home" data-node-label="家目录，一直在" tabindex="0" role="button" aria-label="聚焦家目录，一直在，改了这里，之后开的会话都照新的来, 本体" aria-pressed="false" data-node-kind="database" data-node-sublabel="改了这里，之后开的会话都照新的来" data-node-context="本体" data-node-card="">
+@@ -7850,60 +7875,60 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
+ 
+         <!-- Connection labels -->
+         <g data-detail="context" data-edge-from="you" data-edge-to="main" data-edge-label="1 提需求" data-edge-key="0" data-edge-id="ask">
+-          <rect x="433.5" y="120" width="48.4" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+-          <text x="457.7" y="130" class="t-edge-emphasis" font-size="9.8" font-weight="500" text-anchor="middle">1 提需求</text>
++          <rect x="437.5" y="120" width="48.4" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
++          <text x="461.7" y="130" class="t-edge-emphasis" font-size="9.8" font-weight="500" text-anchor="middle">1 提需求</text>
+         </g>
+         <g data-detail="context" data-edge-from="main" data-edge-to="worker" data-edge-label="2 派活：说明＋主技能" data-edge-key="1" data-edge-id="dispatch">
+-          <rect x="299" y="178.9" width="106" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+-          <text x="352" y="188.9" class="t-edge-emphasis" font-size="9.1" font-weight="500" text-anchor="middle">2 派活：说明＋主技能</text>
++          <rect x="305" y="178.9" width="106" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
++          <text x="358" y="188.9" class="t-edge-emphasis" font-size="9.1" font-weight="500" text-anchor="middle">2 派活：说明＋主技能</text>
+         </g>
+         <g data-detail="context" data-edge-from="worker" data-edge-to="main" data-edge-label="3 交活" data-edge-key="2" data-edge-id="handin">
+-          <rect x="332.6" y="225" width="38.8" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+-          <text x="352" y="235" class="t-edge-emphasis" font-size="10" font-weight="500" text-anchor="middle">3 交活</text>
++          <rect x="338.6" y="225" width="38.8" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
++          <text x="358" y="235" class="t-edge-emphasis" font-size="10" font-weight="500" text-anchor="middle">3 交活</text>
+         </g>
+         <g data-detail="context" data-edge-from="worker" data-edge-to="repo" data-edge-label="3 开 PR" data-edge-key="3" data-edge-id="pr">
+-          <rect x="212.2" y="152" width="43.6" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+-          <text x="234" y="162" class="t-edge-emphasis" font-size="9.6" font-weight="500" text-anchor="middle">3 开 PR</text>
++          <rect x="220.2" y="152" width="43.6" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
++          <text x="242" y="162" class="t-edge-emphasis" font-size="9.6" font-weight="500" text-anchor="middle">3 开 PR</text>
+         </g>
+         <g data-detail="context" data-edge-from="main" data-edge-to="reviewer" data-edge-label="4 送审：目标和改动" data-edge-key="4" data-edge-id="review">
+-          <rect x="590.8" y="178.9" width="96.39999999999999" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+-          <text x="639" y="188.9" class="t-edge-emphasis" font-size="9.2" font-weight="500" text-anchor="middle">4 送审：目标和改动</text>
++          <rect x="592.8" y="178.9" width="96.39999999999999" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
++          <text x="641" y="188.9" class="t-edge-emphasis" font-size="9.2" font-weight="500" text-anchor="middle">4 送审：目标和改动</text>
+         </g>
+         <g data-detail="context" data-edge-from="reviewer" data-edge-to="main" data-edge-label="分数和证据" data-edge-key="5" data-edge-id="score">
+-          <rect x="610" y="213" width="58" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+-          <text x="639" y="223" class="t-edge-emphasis" font-size="9.8" font-weight="500" text-anchor="middle">分数和证据</text>
++          <rect x="612" y="213" width="58" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
++          <text x="641" y="223" class="t-edge-emphasis" font-size="9.8" font-weight="500" text-anchor="middle">分数和证据</text>
+         </g>
+         <g data-detail="context" data-edge-from="main" data-edge-to="you" data-edge-label="5 审过了，问你合不合" data-edge-key="6" data-edge-id="back">
+-          <rect x="510" y="120" width="106" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+-          <text x="563" y="130" class="t-edge-emphasis" font-size="9.1" font-weight="500" text-anchor="middle">5 审过了，问你合不合</text>
++          <rect x="514" y="120" width="106" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
++          <text x="567" y="130" class="t-edge-emphasis" font-size="9.1" font-weight="500" text-anchor="middle">5 审过了，问你合不合</text>
+         </g>
+         <g data-detail="context" data-edge-from="you" data-edge-to="repo" data-edge-label="6 点头才合" data-edge-key="7" data-edge-id="merge">
+-          <rect x="341.5" y="34" width="58" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
+-          <text x="370.5" y="44" class="t-edge-default" font-size="9.6" font-weight="500" text-anchor="middle">6 点头才合</text>
++          <rect x="347.5" y="34" width="58" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
++          <text x="376.5" y="44" class="t-edge-default" font-size="9.6" font-weight="500" text-anchor="middle">6 点头才合</text>
+         </g>
+         <g data-detail="context" data-edge-from="home" data-edge-to="worker" data-edge-label="按任务说明读主技能" data-edge-key="8" data-edge-id="use_worker">
+-          <rect x="185.8" y="492" width="96.39999999999999" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+-          <text x="234" y="502" class="t-edge-emphasis" font-size="9.3" font-weight="500" text-anchor="middle">按任务说明读主技能</text>
++          <rect x="193.8" y="492" width="96.39999999999999" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
++          <text x="242" y="502" class="t-edge-emphasis" font-size="9.3" font-weight="500" text-anchor="middle">按任务说明读主技能</text>
+         </g>
+         <g data-detail="context" data-edge-from="home" data-edge-to="main" data-edge-label="开在家目录：规矩、技能、记忆自动带上" data-edge-key="9" data-edge-id="use_main">
+-          <rect x="506.41158940397145" y="352.4736842105269" width="182.79999999999998" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+-          <text x="597.8115894039714" y="362.4736842105269" class="t-edge-emphasis" font-size="9" font-weight="500" text-anchor="middle">开在家目录：规矩、技能、记忆自动带上</text>
++          <rect x="510.41158940397145" y="352.4736842105269" width="182.79999999999998" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
++          <text x="601.8115894039714" y="362.4736842105269" class="t-edge-emphasis" font-size="9" font-weight="500" text-anchor="middle">开在家目录：规矩、技能、记忆自动带上</text>
+         </g>
+         <g data-detail="context" data-edge-from="home" data-edge-to="reviewer" data-edge-label="照角色卡" data-edge-key="10" data-edge-id="use_reviewer">
+           <rect x="725.6999999999999" y="492" width="48.4" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+           <text x="749.9" y="502" class="t-edge-emphasis" font-size="10" font-weight="500" text-anchor="middle">照角色卡</text>
+         </g>
+         <g data-detail="context" data-edge-from="home" data-edge-to="timed" data-edge-label="同样自动带上" data-edge-key="11" data-edge-id="use_timed">
+-          <rect x="620.05" y="462" width="67.6" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+-          <text x="653.8499999999999" y="472" class="t-edge-emphasis" font-size="9.6" font-weight="500" text-anchor="middle">同样自动带上</text>
++          <rect x="624.05" y="462" width="67.6" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
++          <text x="657.8499999999999" y="472" class="t-edge-emphasis" font-size="9.6" font-weight="500" text-anchor="middle">同样自动带上</text>
+         </g>
+         <g data-detail="context" data-edge-from="main" data-edge-to="home" data-edge-label="收工写回：知识、教训、账本" data-edge-key="12" data-edge-id="save">
+-          <rect x="349.20000000000005" y="304" width="134.8" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
+-          <text x="416.6" y="314" class="t-edge-default" font-size="9.1" font-weight="500" text-anchor="middle">收工写回：知识、教训、账本</text>
++          <rect x="353.20000000000005" y="304" width="134.8" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
++          <text x="420.6" y="314" class="t-edge-default" font-size="9.1" font-weight="500" text-anchor="middle">收工写回：知识、教训、账本</text>
+         </g>
+         <g data-detail="context" data-edge-from="timed" data-edge-to="home" data-edge-label="写回" data-edge-key="13" data-edge-id="save_timed">
+-          <rect x="563" y="462" width="30" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
+-          <text x="578" y="472" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">写回</text>
++          <rect x="567" y="462" width="30" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
++          <text x="582" y="472" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">写回</text>
+         </g>
+         <g data-detail="context" data-edge-from="home" data-edge-to="github" data-edge-label="推：能公开的部分" data-edge-key="14" data-edge-id="push">
+           <rect x="18" y="679.25" width="86.8" height="14" rx="7" class="c-mask c-pill c-pill-dashed"/>
+diff --git a/docs/assets/mermaid/maxwell/maxwell--faculties.mmd b/docs/assets/mermaid/maxwell/maxwell--faculties.mmd
+index 461569d..8839fa8 100644
+--- a/docs/assets/mermaid/maxwell/maxwell--faculties.mmd
++++ b/docs/assets/mermaid/maxwell/maxwell--faculties.mmd
+@@ -5,12 +5,12 @@
+ %% 副标题：名字和分工沿用一核五翼，做法换了：技能公用，一件活由一个 worker 拿一个主技能做到底
+ flowchart TB
+     subgraph engine["Maxwell 熵减引擎"]
+-        core["🔮 Maxwell<br/>本我 · 调度核心（主会话）<br/>正交分解"]
+-        p["👁️ 慧眼 · 感知<br/>perception"]
+-        i["💎 本心 · 内化<br/>internalization"]
+-        c["🧠 元神 · 坐照<br/>contemplation"]
+-        a["✋ 妙手 · 知行<br/>action"]
+-        v["🗣️ 喉舌 · 影响<br/>influence"]
++        core["Maxwell<br/>本我 · 调度核心（主会话）<br/>正交分解"]
++        p["慧眼 · 感知<br/>perception"]
++        i["本心 · 内化<br/>internalization"]
++        c["元神 · 坐照<br/>contemplation"]
++        a["妙手 · 知行<br/>action"]
++        v["喉舌 · 影响<br/>influence"]
+     end
+     overload["信息过载<br/>噪音淹没信号"]
+     forgetting["遗忘<br/>知识碎片化"]
+diff --git a/docs/assets/mermaid/maxwell/maxwell--framework.mmd b/docs/assets/mermaid/maxwell/maxwell--framework.mmd
+index b8063b0..6ade2a2 100644
+--- a/docs/assets/mermaid/maxwell/maxwell--framework.mmd
++++ b/docs/assets/mermaid/maxwell/maxwell--framework.mmd
+@@ -8,16 +8,16 @@ flowchart TB
+     you["你<br/>提需求，拍板合不合"]
+     subgraph sessions["会话：化身，散了不丢东西"]
+         subgraph roles["一件活一个，拿一个主技能"]
+-            r_perception["👁️ 慧眼 · 感知<br/>perception"]
+-            r_internalization["💎 本心 · 内化<br/>internalization"]
+-            r_contemplation["🧠 元神 · 坐照<br/>contemplation"]
+-            r_action["✋ 妙手 · 知行<br/>action"]
+-            r_influence["🗣️ 喉舌 · 影响<br/>influence"]
++            r_perception["慧眼 · 感知<br/>perception"]
++            r_internalization["本心 · 内化<br/>internalization"]
++            r_contemplation["元神 · 坐照<br/>contemplation"]
++            r_action["妙手 · 知行<br/>action"]
++            r_influence["喉舌 · 影响<br/>influence"]
+         end
+         worker["干活的 worker"]
+-        main["🔮 本我 · 调度核心<br/>主会话，跟你说话的窗口<br/>分析、派活、审、问你"]
+-        timed["定时的固定对话<br/>🌊 听潮亭 · 简报（daily-brief）<br/>每周例行"]
+-        reviewer["🛡️ 护道人 · 评审<br/>worker：每轮新开，只读<br/>reviewer 角色卡"]
++        main["本我 · 调度核心<br/>主会话，跟你说话的窗口<br/>分析、派活、审、问你"]
++        timed["定时的固定对话<br/>听潮亭 · 简报（daily-brief）<br/>每周例行"]
++        reviewer["护道人 · 评审<br/>worker：每轮新开，只读<br/>reviewer 角色卡"]
+     end
+     subgraph core["本体"]
+         home["家目录，一直在<br/>改了这里，之后开的会话都照新的来"]
+diff --git a/docs/concepts/framework.md b/docs/concepts/framework.md
+index 12b8130..ae771e2 100644
+--- a/docs/concepts/framework.md
++++ b/docs/concepts/framework.md
+@@ -35,22 +35,22 @@ Maxwell 替你把散的信息变成查得到的知识、讲得清的内容、验
+ 
+ ![Maxwell 一核五翼图：本我（主会话，正交分解）向五个系部派活，慧眼·感知对抗信息过载，本心·内化对抗遗忘，元神·坐照对抗肤浅，妙手·知行对抗虚谈，喉舌·影响对抗晦涩](../assets/architecture/maxwell/maxwell--faculties-dark.png)
+ 
+-图最上面是 🔮 本我 · 调度核心，也就是主会话：分析、派活、审、问你合不合，一步能做完的自己做。中间五个系部叫五翼，各带一个技能，对应图下排各自对抗的熵增。这些名字是比喻，不涉及宗教；worker 拿了哪个主技能，这一件就按哪个系部叫它，比如拿 `action` 的就是这一件的 ✋ 妙手 · 知行。跟前身的对照见下面「[从一核五翼到现在](#从一核五翼到现在)」。
++图最上面是 ![](../../data/brand/faculties/core.svg) 本我 · 调度核心，也就是主会话：分析、派活、审、问你合不合，一步能做完的自己做。中间五个系部叫五翼，各带一个技能，对应图下排各自对抗的熵增。这些名字是比喻，不涉及宗教；worker 拿了哪个主技能，这一件就按哪个系部叫它，比如拿 `action` 的就是这一件的 ![](../../data/brand/faculties/action.svg) 妙手 · 知行。跟前身的对照见下面「[从一核五翼到现在](#从一核五翼到现在)」。
+ 
+ | 系部 | 主技能 | 对抗目标 | 核心职责 | 平时管什么 |
+ |---|---|---|---|---|
+-| 👁️ 慧眼 · 感知 | `perception` | 信息过载 | 广域扫描、噪音过滤、多源交叉验证 | 查资料、核实说法、问语料库 |
+-| 💎 本心 · 内化 | `internalization` | 遗忘 | 知识结构化、长期记忆管理、一致性维护 | 收录、精读、记住 |
+-| 🧠 元神 · 坐照 | `contemplation` | 肤浅 | 二阶思维、策略规划、错误根因分析 | 选型、出方案、找根因 |
+-| ✋ 妙手 · 知行 | `action` | 虚谈 | 精准执行、代码生成、安全变更 | 改代码、跑长任务、建定时 |
+-| 🗣️ 喉舌 · 影响 | `influence` | 晦涩 | 价值传递、格式适配、说服与教育 | 报告、配图、视频、翻译、发布 |
++| ![](../../data/brand/faculties/perception.svg) 慧眼 · 感知 | `perception` | 信息过载 | 广域扫描、噪音过滤、多源交叉验证 | 查资料、核实说法、问语料库 |
++| ![](../../data/brand/faculties/internalization.svg) 本心 · 内化 | `internalization` | 遗忘 | 知识结构化、长期记忆管理、一致性维护 | 收录、精读、记住 |
++| ![](../../data/brand/faculties/contemplation.svg) 元神 · 坐照 | `contemplation` | 肤浅 | 二阶思维、策略规划、错误根因分析 | 选型、出方案、找根因 |
++| ![](../../data/brand/faculties/action.svg) 妙手 · 知行 | `action` | 虚谈 | 精准执行、代码生成、安全变更 | 改代码、跑长任务、建定时 |
++| ![](../../data/brand/faculties/influence.svg) 喉舌 · 影响 | `influence` | 晦涩 | 价值传递、格式适配、说服与教育 | 报告、配图、视频、翻译、发布 |
+ 
+ 五翼之外还有两个角色：
+ 
+ | 角色 | 主技能 | 管什么 |
+ |---|---|---|
+-| 🌊 听潮亭 · 简报（定时的固定对话） | `daily-brief` | 每日简报和近期讨论 |
+-| 🛡️ 护道人 · 评审 | 不拿主技能，照角色卡 [reviewer.md](../../.claude/agents/reviewer.md) | 只读，看这一轮改动 |
++| ![](../../data/brand/faculties/daily-brief.svg) 听潮亭 · 简报（定时的固定对话） | `daily-brief` | 每日简报和近期讨论 |
++| ![](../../data/brand/faculties/reviewer.svg) 护道人 · 评审 | 不拿主技能，照角色卡 [reviewer.md](../../.claude/agents/reviewer.md) | 只读，看这一轮改动 |
+ 
+ 主会话读 `SOUL.md`：它是谁、什么话走哪个技能、哪些事能直接做。能让程序判的就交给脚本：引用对原文、长任务的验收、公开前扫描、PDF 逐页核对。
+ 
+diff --git a/docs/concepts/subsystems/040-routine-multi-agent-faculty.md b/docs/concepts/subsystems/040-routine-multi-agent-faculty.md
+index 61c5659..97b438c 100644
+--- a/docs/concepts/subsystems/040-routine-multi-agent-faculty.md
++++ b/docs/concepts/subsystems/040-routine-multi-agent-faculty.md
+@@ -12,10 +12,10 @@ sidebar_position: 4
+ 
+ | 角色 | 做什么 | 拿到什么 | 技能或角色卡 |
+ |---|---|---|---|
+-| 主会话（🔮 本我 · 调度核心） | 分析、派活、审，问你合不合 | 你的需求和全部上下文 | 照 `SOUL.md` 的路由表加载技能；派活、审、问你合不合照 [action 的 lead.md](../../../skills/action/references/lead.md) 里「派 worker」「审 PR」「请主人定」三节 |
++| 主会话（![](../../../data/brand/faculties/core.svg) 本我 · 调度核心） | 分析、派活、审，问你合不合 | 你的需求和全部上下文 | 照 `SOUL.md` 的路由表加载技能；派活、审、问你合不合照 [action 的 lead.md](../../../skills/action/references/lead.md) 里「派 worker」「审 PR」「请主人定」三节 |
+ | 干活的 worker | 查原因、落地、验过、开好 PR | 目标、不做什么、验收命令、不能动的文件、主技能 | 一个主技能，对照见 [角色对照](../framework.md#角色对照)，缺什么再读别的 |
+-| 评审 worker（🛡️ 护道人 · 评审） | 只读，看这一轮改动，限时 15 分钟 | 目标、改动补丁、验收输出 | 不拿主技能，照角色卡 [reviewer.md](../../../.claude/agents/reviewer.md) |
+-| 查资料的 worker（👁️ 慧眼 · 感知派出去的化身） | 只读，一个子问题一个，交一份一两千 token 的摘要 | 单个子问题 | 工具只有 `WebSearch`、`WebFetch`，照角色卡 [scout.md](../../../.claude/agents/scout.md) |
++| 评审 worker（![](../../../data/brand/faculties/reviewer.svg) 护道人 · 评审） | 只读，看这一轮改动，限时 15 分钟 | 目标、改动补丁、验收输出 | 不拿主技能，照角色卡 [reviewer.md](../../../.claude/agents/reviewer.md) |
++| 查资料的 worker（![](../../../data/brand/faculties/perception.svg) 慧眼 · 感知派出去的化身） | 只读，一个子问题一个，交一份一两千 token 的摘要 | 单个子问题 | 工具只有 `WebSearch`、`WebFetch`，照角色卡 [scout.md](../../../.claude/agents/scout.md) |
+ 
+ 五个系部不是常驻的 Agent：干活的 worker 按任务说明拿其中一个主技能，做完会话就散。系部和技能的对照见 [角色对照](../framework.md#角色对照)。
+ 
+diff --git a/docs/concepts/user-guide/overview.md b/docs/concepts/user-guide/overview.md
+index 56103a8..3b2bbbb 100644
+--- a/docs/concepts/user-guide/overview.md
++++ b/docs/concepts/user-guide/overview.md
+@@ -32,12 +32,12 @@ Maxwell 是一个跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bo
+ 
+ | 谁上场 | 技能 | 你大概会怎么说 | 交什么 |
+ |---|---|---|---|
+-| 👁️ 慧眼 · 感知 | `perception` | 查一下、核实一下、我收过的资料怎么说 | 每条关键事实都点得回原文的答复 |
+-| 💎 本心 · 内化 | `internalization` | 收一下这篇、精读、记住 | 用平时的问法搜得到的材料和记忆 |
+-| 🧠 元神 · 坐照 | `contemplation` | 怎么选、出个方案、为什么会这样 | 能直接拍板的结论 |
+-| ✋ 妙手 · 知行 | `action` | 修一下、实现、每周跑一次 | 验收过、等你合并的 PR |
+-| 🗣️ 喉舌 · 影响 | `influence` | 写份报告、画张图、翻成中文、发布 | 成品，公开前扫过密钥和自定义的词 |
+-| 🌊 听潮亭 · 简报 | `daily-brief` | 今天有什么新闻、近 30 天大家怎么说 | 最多 10 条、每条带一手链接的简报 |
++| ![](../../../data/brand/faculties/perception.svg) 慧眼 · 感知 | `perception` | 查一下、核实一下、我收过的资料怎么说 | 每条关键事实都点得回原文的答复 |
++| ![](../../../data/brand/faculties/internalization.svg) 本心 · 内化 | `internalization` | 收一下这篇、精读、记住 | 用平时的问法搜得到的材料和记忆 |
++| ![](../../../data/brand/faculties/contemplation.svg) 元神 · 坐照 | `contemplation` | 怎么选、出个方案、为什么会这样 | 能直接拍板的结论 |
++| ![](../../../data/brand/faculties/action.svg) 妙手 · 知行 | `action` | 修一下、实现、每周跑一次 | 验收过、等你合并的 PR |
++| ![](../../../data/brand/faculties/influence.svg) 喉舌 · 影响 | `influence` | 写份报告、画张图、翻成中文、发布 | 成品，公开前扫过密钥和自定义的词 |
++| ![](../../../data/brand/faculties/daily-brief.svg) 听潮亭 · 简报 | `daily-brief` | 今天有什么新闻、近 30 天大家怎么说 | 最多 10 条、每条带一手链接的简报 |
+ 
+ 也可以直接按名字叫它，比如「让慧眼查一下」「叫妙手修一下」。这些名字沿用前身的一核五翼：本我是跟你说话的主会话，五个系部各拿一个技能；名字只是比喻，不涉及宗教，分工对照见 [整体架构](../framework.md#角色对照)。每个技能什么时候用、什么时候不用，见 [六个技能速查](skills-basics.md)。
+ 
+diff --git a/docs/concepts/user-guide/skills-basics.md b/docs/concepts/user-guide/skills-basics.md
+index 441f858..aee6f6d 100644
+--- a/docs/concepts/user-guide/skills-basics.md
++++ b/docs/concepts/user-guide/skills-basics.md
+@@ -19,7 +19,7 @@ sidebar_position: 4
+ | `influence` | 喉舌 · 影响 | 做成品 | 查资料 → `perception`；出方案 → `contemplation`；每日简报 → `daily-brief` |
+ | `daily-brief` | 听潮亭 · 简报 | 每日简报 | 深度调研报告 → `perception` 和 `influence`；改代码 → `action` |
+ 
+-## 👁️ 慧眼 · 感知（perception）：查资料和核实
++## ![](../../../data/brand/faculties/perception.svg)&nbsp;慧眼 · 感知（perception）：查资料和核实
+ 
+ - **你怎么说**：「查一下」「有没有依据」「我收过的资料里怎么说」「最近有哪些论文」。
+ - **交什么**：一份答复，结论在前，每条关键事实点得回原文，没查到和没读到的点名。
+@@ -28,7 +28,7 @@ sidebar_position: 4
+ 
+ 步骤见 [perception](../../../skills/perception/SKILL.md)，查哪里、怎么取见 [sources.md](../../../skills/perception/references/sources.md)。
+ 
+-## 💎 本心 · 内化（internalization）：收录、精读、记住
++## ![](../../../data/brand/faculties/internalization.svg)&nbsp;本心 · 内化（internalization）：收录、精读、记住
+ 
+ - **你怎么说**：「收一下这篇」「精读」「记住」「以后都这样」，或者直接纠正它。
+ - **交什么**：用你平时的问法搜得到的材料，或一条写好并能查回来的记忆。
+@@ -37,7 +37,7 @@ sidebar_position: 4
+ 
+ 步骤见 [internalization](../../../skills/internalization/SKILL.md)，实际用法见 [收资料、问资料、精读](knowledge-management.md) 和 [让它记住](memory-basics.md)。
+ 
+-## 🧠 元神 · 坐照（contemplation）：选型、出方案、找根因
++## ![](../../../data/brand/faculties/contemplation.svg)&nbsp;元神 · 坐照（contemplation）：选型、出方案、找根因
+ 
+ - **你怎么说**：「怎么选」「出个方案」「为什么会这样」「这个设计有什么问题」。三步以上、动手前要先定做法时也走它。诊股、复盘上次的建议、看持仓该不该加仓时，点名外部技能 `vibe-stock`。
+ - **交什么**：能拍板的结论：推荐什么、代价是什么、出现什么情况该改主意。诊股的台账和报告留在家目录外（`~/.vibe-stock/`），不进仓库。
+@@ -46,7 +46,7 @@ sidebar_position: 4
+ 
+ 步骤见 [contemplation](../../../skills/contemplation/SKILL.md)。
+ 
+-## ✋ 妙手 · 知行（action）：改代码和长任务
++## ![](../../../data/brand/faculties/action.svg)&nbsp;妙手 · 知行（action）：改代码和长任务
+ 
+ - **你怎么说**：「修一下」「实现」「跑到测试全过」「每周跑一次」，或方案已经点头要动手。
+ - **交什么**：验收过、等你合并的 PR。
+@@ -55,7 +55,7 @@ sidebar_position: 4
+ 
+ 主会话照 [lead.md](../../../skills/action/references/lead.md) 派活、审、问你合不合，worker 照 [SKILL.md](../../../skills/action/SKILL.md)；五类常见活见 [改代码和五类常见活](routine-presets.md)。
+ 
+-## 🗣️ 喉舌 · 影响（influence）：做成品
++## ![](../../../data/brand/faculties/influence.svg)&nbsp;喉舌 · 影响（influence）：做成品
+ 
+ - **你怎么说**：「写份报告」「画张图」「做成视频」「翻成中文」「发布」「帮我拟条消息」。
+ - **交什么**：报告、图、视频、译文等成品；离开这台电脑的先过扫描。消息和帖子只出草稿，你自己发。
+@@ -64,7 +64,7 @@ sidebar_position: 4
+ 
+ 步骤见 [influence](../../../skills/influence/SKILL.md)，用法见 [报告、配图、视频、翻译、发布](reports-and-publishing.md)。
+ 
+-## 🌊 听潮亭 · 简报（daily-brief）：每日简报
++## ![](../../../data/brand/faculties/daily-brief.svg)&nbsp;听潮亭 · 简报（daily-brief）：每日简报
+ 
+ - **你怎么说**：工作日早上定时触发，或者问「近 30 天大家怎么说 `<话题>`」。
+ - **交什么**：最多 10 条、每条带一手链接的简报。
+diff --git a/docs/diagrams/maxwell--faculties/maxwell--faculties.json b/docs/diagrams/maxwell--faculties/maxwell--faculties.json
+index 19f25d5..3acd3a4 100644
+--- a/docs/diagrams/maxwell--faculties/maxwell--faculties.json
++++ b/docs/diagrams/maxwell--faculties/maxwell--faculties.json
+@@ -19,7 +19,7 @@
+     {
+       "id": "core",
+       "type": "backend",
+-      "label": "🔮 Maxwell",
++      "label": "Maxwell",
+       "sublabel": "本我 · 调度核心（主会话）",
+       "tag": "正交分解",
+       "pos": [
+@@ -30,12 +30,12 @@
+         196,
+         80
+       ],
+-      "icon": "none"
++      "icon": "ai"
+     },
+     {
+       "id": "perception",
+       "type": "backend",
+-      "label": "👁️ 慧眼 · 感知",
++      "label": "慧眼 · 感知",
+       "sublabel": "perception",
+       "pos": [
+         34,
+@@ -45,12 +45,12 @@
+         152,
+         80
+       ],
+-      "icon": "none"
++      "icon": "eye"
+     },
+     {
+       "id": "internalization",
+       "type": "backend",
+-      "label": "💎 本心 · 内化",
++      "label": "本心 · 内化",
+       "sublabel": "internalization",
+       "pos": [
+         204,
+@@ -60,12 +60,12 @@
+         152,
+         80
+       ],
+-      "icon": "none"
++      "icon": "bookmark"
+     },
+     {
+       "id": "contemplation",
+       "type": "backend",
+-      "label": "🧠 元神 · 坐照",
++      "label": "元神 · 坐照",
+       "sublabel": "contemplation",
+       "pos": [
+         374,
+@@ -75,12 +75,12 @@
+         152,
+         80
+       ],
+-      "icon": "none"
++      "icon": "star"
+     },
+     {
+       "id": "action",
+       "type": "backend",
+-      "label": "✋ 妙手 · 知行",
++      "label": "妙手 · 知行",
+       "sublabel": "action",
+       "pos": [
+         544,
+@@ -90,12 +90,12 @@
+         152,
+         80
+       ],
+-      "icon": "none"
++      "icon": "tool"
+     },
+     {
+       "id": "influence",
+       "type": "backend",
+-      "label": "🗣️ 喉舌 · 影响",
++      "label": "喉舌 · 影响",
+       "sublabel": "influence",
+       "pos": [
+         714,
+@@ -105,7 +105,7 @@
+         152,
+         80
+       ],
+-      "icon": "none"
++      "icon": "globe"
+     },
+     {
+       "id": "overload",
+diff --git a/docs/diagrams/maxwell--framework/maxwell--framework.json b/docs/diagrams/maxwell--framework/maxwell--framework.json
+index a438310..aca2a7c 100644
+--- a/docs/diagrams/maxwell--framework/maxwell--framework.json
++++ b/docs/diagrams/maxwell--framework/maxwell--framework.json
+@@ -21,7 +21,7 @@
+       "type": "external",
+       "label": "要改的仓库",
+       "pos": [
+-        139,
++        147,
+         26
+       ],
+       "size": [
+@@ -36,7 +36,7 @@
+       "type": "external",
+       "label": "你",
+       "pos": [
+-        412,
++        416,
+         26
+       ],
+       "size": [
+@@ -50,84 +50,84 @@
+     {
+       "id": "r_perception",
+       "type": "backend",
+-      "label": "👁️ 慧眼 · 感知",
++      "label": "慧眼 · 感知",
+       "pos": [
+         36,
+         204
+       ],
+       "size": [
+-        116,
++        124,
+         38
+       ],
+       "sublabel": "perception",
+-      "icon": "none"
++      "icon": "eye"
+     },
+     {
+       "id": "r_internalization",
+       "type": "backend",
+-      "label": "💎 本心 · 内化",
++      "label": "本心 · 内化",
+       "pos": [
+         36,
+         250
+       ],
+       "size": [
+-        116,
++        124,
+         38
+       ],
+       "sublabel": "internalization",
+-      "icon": "none"
++      "icon": "bookmark"
+     },
+     {
+       "id": "r_contemplation",
+       "type": "backend",
+-      "label": "🧠 元神 · 坐照",
++      "label": "元神 · 坐照",
+       "pos": [
+         36,
+         296
+       ],
+       "size": [
+-        116,
++        124,
+         38
+       ],
+       "sublabel": "contemplation",
+-      "icon": "none"
++      "icon": "star"
+     },
+     {
+       "id": "r_action",
+       "type": "backend",
+-      "label": "✋ 妙手 · 知行",
++      "label": "妙手 · 知行",
+       "pos": [
+         36,
+         342
+       ],
+       "size": [
+-        116,
++        124,
+         38
+       ],
+       "sublabel": "action",
+-      "icon": "none"
++      "icon": "tool"
+     },
+     {
+       "id": "r_influence",
+       "type": "backend",
+-      "label": "🗣️ 喉舌 · 影响",
++      "label": "喉舌 · 影响",
+       "pos": [
+         36,
+         388
+       ],
+       "size": [
+-        116,
++        124,
+         38
+       ],
+       "sublabel": "influence",
+-      "icon": "none"
++      "icon": "globe"
+     },
+     {
+       "id": "worker",
+       "type": "backend",
+       "label": "干活的 worker",
+       "pos": [
+-        176,
++        184,
+         172
+       ],
+       "size": [
+@@ -139,9 +139,9 @@
+     {
+       "id": "main",
+       "type": "backend",
+-      "label": "🔮 本我 · 调度核心",
++      "label": "本我 · 调度核心",
+       "pos": [
+-        412,
++        416,
+         172
+       ],
+       "size": [
+@@ -150,28 +150,28 @@
+       ],
+       "sublabel": "主会话，跟你说话的窗口",
+       "tag": "分析、派活、审、问你",
+-      "icon": "none"
++      "icon": "ai"
+     },
+     {
+       "id": "timed",
+       "type": "backend",
+       "label": "定时的固定对话",
+       "pos": [
+-        516,
++        520,
+         370
+       ],
+       "size": [
+         180,
+         56
+       ],
+-      "sublabel": "🌊 听潮亭 · 简报（daily-brief）",
++      "sublabel": "听潮亭 · 简报（daily-brief）",
+       "tag": "每周例行",
+-      "icon": "none"
++      "icon": "bell"
+     },
+     {
+       "id": "reviewer",
+       "type": "backend",
+-      "label": "🛡️ 护道人 · 评审",
++      "label": "护道人 · 评审",
+       "pos": [
+         696,
+         172
+@@ -182,7 +182,7 @@
+       ],
+       "sublabel": "worker：每轮新开，只读",
+       "tag": "reviewer 角色卡",
+-      "icon": "none"
++      "icon": "security"
+     },
+     {
+       "id": "home",
+二进制文件，内容不列：docs/assets/architecture/maxwell/maxwell--faculties-dark.png
+二进制文件，内容不列：docs/assets/architecture/maxwell/maxwell--faculties-light.png
+二进制文件，内容不列：docs/assets/architecture/maxwell/maxwell--framework-dark.png
+二进制文件，内容不列：docs/assets/architecture/maxwell/maxwell--framework-light.png

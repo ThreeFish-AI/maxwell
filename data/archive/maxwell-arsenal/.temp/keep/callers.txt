@@ -1,0 +1,11 @@
+== 喂 origin/main 的文件树
+留底收的（home.files）：老 141，新 141，一样
+查语法（home.scripts）：老 1，新 1，一样
+不推的（repo.never）：老 0，新 0，一样
+对不上的命令（memo.stale）：老 0，新 0，一样
+== 喂 HEAD 的文件树
+留底收的（home.files）：老 610，新 583，只有老的有 27：['skills/arsenal/guided-learn/assets/architecture/dual-agent-adversarial-protocol-dark.png', 'skills/arsenal/guided-learn/assets/architecture/dual-agent-adversarial-protocol-light.png', 'skills/arsenal/guided-learn/assets/architecture/dual-agent-adversarial-protocol.html']；只有新的有 0：[]
+查语法（home.scripts）：老 1，新 1，一样
+不推的（repo.never）：老 7，新 0，只有老的有 7：['skills/arsenal/guided-learn/docs/.agents/knowledge-map.md', 'skills/arsenal/vibe-stock/docs/.agents/issue.md', 'skills/arsenal/vibe-stock/docs/.agents/knowledge-map.md']；只有新的有 0：[]
+对不上的命令（memo.stale）：老 0，新 0，一样
+python3 -B .temp/keep/tools/callers.py "$PWD" "$T"  5.52s user 6.90s system 30% cpu 41.211 total

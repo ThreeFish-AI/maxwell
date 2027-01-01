@@ -1,0 +1,5 @@
+feat(Influence): videos.py 的 SERIES 加上 claude-code-viral，收成片时认得新系列;
+
+🤖 Generated with [Claude Code](https://github.com/claude), [CodeX](https://openai.com), [Gemini](https://github.com/apps/gemini-code-assist)
+Co-Authored-By: Aurelius Huang<threefish.ai@gmail.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

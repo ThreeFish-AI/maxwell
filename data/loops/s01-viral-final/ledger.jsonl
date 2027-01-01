@@ -1,0 +1,6 @@
+{"at": "2026-12-30T11:16:25", "kind": "baseline", "round": 0, "result": "不通过", "exit": 1, "changed": 0, "commit": "ec9a2c56e535", "why": null, "extra": "data/videos/source/series.json", "seal": 1}
+{"at": "2026-12-30T11:19:23", "kind": "recheck", "why": "第 8 条把集目录的路径拼在工作区根上，配音数到 0 个，场景改了也查不到；协调者改成传集目录，正常时过、拿旧提交当基准时红，两头都验过", "files": ["/Users/cm.huang/.orca/bots/attention/data/checks/s01-viral-final/check.py", "/Users/cm.huang/.orca/bots/attention/data/checks/s01-viral-final/mutate.log", "/Users/cm.huang/.orca/bots/attention/data/checks/s01-viral-final/report.md"], "allow": [], "before": {}, "after": {}, "old": "769b9123b326", "new": "9f678c253724", "seal": 1}
+{"at": "2026-12-30T11:19:24", "kind": "judge", "round": 1, "result": "作废", "why": "契约被改过", "seal": 1}
+{"at": "2026-12-30T11:21:00", "kind": "baseline", "round": 0, "result": "不通过", "exit": 1, "changed": 0, "commit": "ec9a2c56e535", "why": null, "extra": "data/videos/source/series.json", "seal": 1}
+{"at": "2026-12-30T13:33:05", "kind": "baseline", "round": 0, "result": "通过", "exit": 0, "changed": 0, "commit": "b637e253ff96", "why": null, "extra": "data/videos/source/series.json", "seal": 1}
+{"at": "2026-12-30T13:33:13", "kind": "cost", "total": 12.09, "messages": 176, "source": "会话记录", "seal": 1}

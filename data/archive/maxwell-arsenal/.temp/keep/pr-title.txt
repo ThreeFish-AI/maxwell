@@ -1,0 +1,1 @@
+feat(Arsenal): vibe-video、vibe-tts、guided-learn、vibe-stock 连历史搬进 skills/arsenal/，跟 Maxwell 走同一个 PR 改

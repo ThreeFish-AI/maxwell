@@ -1,0 +1,44 @@
+--- a/video/src/components/ChapterRule.tsx
++++ b/video/src/components/ChapterRule.tsx
+@@ -35,7 +35,7 @@
+   const css = [
+     `${FILL} { top: auto !important; bottom: 0 !important; height: ${h}px !important; }`,
+     // 裁切层里的深色章节名：细线盖不到字的时候藏起来，免得露出字母的下伸部分
+-    `${FILL} > div:last-child { color: ${h > LINE_H ? theme.bg : 'transparent'} !important; }`,
++    `${FILL} > div:last-child { top: auto !important; bottom: 0 !important; color: ${h > LINE_H ? theme.bg : 'transparent'} !important; }`,
+   ].join('\n');
+   return <style>{css}</style>;
+ };
+--- a/video/src/components/stage.tsx
++++ b/video/src/components/stage.tsx
+@@ -355,7 +355,7 @@
+       ))}
+       <span style={{marginLeft: 12, fontFamily: theme.mono, fontSize: 22, color: theme.dim}}>{title}</span>
+     </div>
+-    <div style={{position: 'absolute', left: 0, right: 0, top: 56, bottom: 0, padding: pad, fontFamily: theme.mono, fontSize, lineHeight: 1.45}}>
++    <div style={{position: 'absolute', left: 0, right: 0, top: 56, bottom: 0, padding: pad, fontFamily: theme.mono, fontSize, lineHeight: 1.45, color: theme.text}}>
+       {children}
+     </div>
+   </div>
+--- a/video/src/scenes/P1NoHands.tsx
++++ b/video/src/scenes/P1NoHands.tsx
+@@ -185,7 +185,7 @@
+           x={0}
+           y={0}
+           glow={cardGlow}
+-          accent={cardIsText ? theme.panelBorder : theme.result}
++          accent={cardIsText ? theme.dim : theme.result}
+           label={<L zh={cardIsText ? '只是文字' : '一条正确的命令'} en={cardIsText ? 'only text' : 'a correct command'} />}
+         />
+       </div>
+--- a/video/src/scenes/P2LoopSignals.tsx
++++ b/video/src/scenes/P2LoopSignals.tsx
+@@ -240,7 +240,7 @@
+   const cardB = useEnter('rise', {at: tNoCall - 22, springPreset: 'settle', dist: 70});
+   const leg4 = useProgress(tNoCall + 6, 22, 'decelerate');
+   const noGlow = useImpulse({at: tNoCall + 16, dur: DUR.f6});
+-  const leg5 = useProgress(tExit - 20, 24, 'decelerate');
++  const leg5 = useProgress(Math.max(tExit - 20, tNoCall + 19), 24, 'decelerate');
+   const exitGlow = useImpulse({at: tExit, dur: DUR.f6});
+ 
+   const {p: dp, on} = dotOn([

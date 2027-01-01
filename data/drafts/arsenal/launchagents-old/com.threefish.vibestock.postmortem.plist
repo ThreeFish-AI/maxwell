@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- vibe-stock 18:05 postmortem 槽本地安装件（2026-11-10 issue #37 补装）。
+     在 batch/postmortem/com.threefish.vibestock.postmortem.plist 模板基础上串联
+     scripts/agent_postmortem.py（agent: 前缀独立画像——其 docstring 承诺「与 18:05 槽串联、
+     plist 串联命令见 batch/postmortem/ README」但 vibe-stock 侧 README/串联模板未物化，
+     属跨仓缺口，登记于产品仓 docs/.agents/issue.md；模板本体不改动）。
+     串联语义：两段独立台账（ledger.json 族 / ledger.agent.json），用 ; 分隔互不阻断。
+     其余属性（错峰 18:05、RunAtLoad=false、ThrottleInterval=600、周一至五）沿模板原义。 -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+        "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.threefish.vibestock.postmortem</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/zsh</string>
+        <string>-c</string>
+        <string>/Users/cm.huang/.local/bin/uv run --no-project --with 'akshare==1.20.*' --with efinance --with yfinance /Users/cm.huang/Documents/projects/aurelius/vibe-stock/scripts/postmortem.py; /Users/cm.huang/.local/bin/uv run --no-project --with 'akshare==1.20.*' --with efinance --with yfinance /Users/cm.huang/Documents/projects/aurelius/vibe-stock/scripts/agent_postmortem.py</string>
+    </array>
+    <key>RunAtLoad</key>
+    <false/>
+    <key>StandardErrorPath</key>
+    <string>/Users/cm.huang/.vibe-stock/postmortem/logs/postmortem.err.log</string>
+    <key>StandardOutPath</key>
+    <string>/Users/cm.huang/.vibe-stock/postmortem/logs/postmortem.out.log</string>
+    <key>StartCalendarInterval</key>
+    <array>
+        <dict><key>Hour</key><integer>18</integer><key>Minute</key><integer>5</integer><key>Weekday</key><integer>1</integer></dict>
+        <dict><key>Hour</key><integer>18</integer><key>Minute</key><integer>5</integer><key>Weekday</key><integer>2</integer></dict>
+        <dict><key>Hour</key><integer>18</integer><key>Minute</key><integer>5</integer><key>Weekday</key><integer>3</integer></dict>
+        <dict><key>Hour</key><integer>18</integer><key>Minute</key><integer>5</integer><key>Weekday</key><integer>4</integer></dict>
+        <dict><key>Hour</key><integer>18</integer><key>Minute</key><integer>5</integer><key>Weekday</key><integer>5</integer></dict>
+    </array>
+    <key>ThrottleInterval</key>
+    <integer>600</integer>
+</dict>
+</plist>
