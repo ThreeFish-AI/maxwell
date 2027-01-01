@@ -92,7 +92,7 @@ python3 $A/look.py pin s01-agent-loop v3
 ## 内容修改守则
 
 - **动手前先看锁单**：`look.lock.json` 里 `pinned` 写着版本号就是锁着，先 `python3 $A/look.py unpin s01-agent-loop`；不解开就改，检查会点名哪个文件动过。改完重新配音、渲染、交付，再锁成新版本。
-- **中文改哪句只重配哪句。** 改 `narration.md` 里那一句，`build`，再 `tts --lang zh --plan` 看一眼要配的是不是只有它，然后实跑、重跑 `voice-onsets.py`。只嫌某句念得不好，在 `narration.cues.toml` 的 `[take]` 给它换一条；一行两句的写法见 [VOICE-CLONING §4.6](../../../../../../skills/arsenal/vibe-video/references/VOICE-CLONING.md)。
+- **中文改哪句只重配哪句。** 改 `narration.md` 里那一句，`build`，再 `tts --lang zh --plan` 看一眼要配的是不是只有它，然后实跑、重跑 `voice-onsets.py`，最后照旧 `render --lang zh`：`pipeline.toml` 里开着 `reuse`，只渲变了的那几段，别的用段库里的。只嫌某句念得不好，在 `narration.cues.toml` 的 `[take]` 给它换一条；一行两句的写法见 [VOICE-CLONING §4.6](../../../../../../skills/arsenal/vibe-video/references/VOICE-CLONING.md)。
 - 逐字稿只改 `script/narration.md`；`narration.json` 和 `manifest.json` 是派生物。
 - 改了中文主稿要同步英文译稿，再跑 `build --lang en`，失配的句会被点名。改完配音要重跑 `voice-onsets.py`。
 - 时序常数只在 `video/src/timing.json`（timing.ts 和 Python 侧的 timeline.py 共读）。
