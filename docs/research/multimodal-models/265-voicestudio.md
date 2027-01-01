@@ -136,7 +136,7 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯�
 
 毛病出在第 4 步只看最响的一下。第三个实验拿两句话试：一句平稳，一句有个字喊得特别响。找平以后平均都是 -20 分贝；做完第 4 步，平稳的一句 -5.3 分贝，另一句 -11.8 分贝，差 6 分贝多（实测，只抄了轻压缩和第 2、4 步）。平稳的一句离 -2 还远，能抬很多；另一句最响处本来就高，抬得就少。「最响处一样高」的几句话，听起来仍会一响一轻。想自己调，声音预设选 raw（原样），几步全跳过 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/api/routers/generation.py#L916-L956)。配长稿的故事页（Stories）和有声书页（Audiobook）不走这几步，声音直接接上；统一响度的选项默认关着 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/specs/longform/28-two-pass-acx-mastering.md#L13-L28)。
 
-存盘之前，外壳还加一个听不见的标记：16 个 0 和 1 排成的一串数，表明声音出自 VoiceStudio，用的是 Meta 的模型 AudioSeal [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L4-L7)。标记默认开着，配音时可以关；模型得另外下载，没装好时，声音照常给你，只是没有标记 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L521-L576)。
+存盘之前，外壳还加一个听不见的标记：16 个 0 和 1 排成的一串数，表明声音出自 VoiceStudio，用的是 Meta 的模型 AudioSeal [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L4-L7)。标记默认开着，配音时可以关；这个模型没装好时，声音照常给你，只是没有标记 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L521-L576)。
 
 同一句话配了两遍，第二遍末尾多了一声很响的咳嗽。哪一遍说话的声音更轻？
 
@@ -190,7 +190,7 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯�
 
 ## 4. 三条规律能带走，水印该不该默认开还没谈拢
 
-规律 1（能力）：外壳能把事办顺，不能把嗓子变好。它一键安装的 IndexTTS 2.5，用的就是原作者公开的同一份代码 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/sidecar_install.py#L610-L634)，多给的是界面、切块和存档，声音的底子一样（推断）。例外是音量和高低音，单独生成时会改。
+规律 1（能力）：外壳能把事办顺，不能把嗓子变好。它一键安装的 IndexTTS 2.5，用的就是原作者公开的同一份代码 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/sidecar_install.py#L610-L634)，多给的是界面、切块和存档，声音的底子一样（推断）。例外是单独生成时，默认会调音量、提一点低音和高音。
 
 规律 2（可信）：软件报告的状态和真正发生的事，中间隔着一段代码。设备报告、recognized 标签、水印开关，三处都见过对不上。要紧的一项，就直接去量结果。
 
