@@ -1,0 +1,5 @@
+docs(Issue): 登记 I-301、I-302：status 的配音行报输入已更新不等于要重配，按帧号抽帧取帧正中间会错一帧;
+
+🤖 Generated with [Claude Code](https://github.com/claude), [CodeX](https://openai.com), [Gemini](https://github.com/apps/gemini-code-assist)
+Co-Authored-By: Aurelius Huang<threefish.ai@gmail.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

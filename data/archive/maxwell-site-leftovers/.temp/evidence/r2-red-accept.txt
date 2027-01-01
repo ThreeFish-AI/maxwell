@@ -1,0 +1,82 @@
+Done in 3.6s using pnpm v12.30.1
+Downloading pygments (1.2MiB)
+ Downloaded pygments
+Installed 13 packages in 45ms
+.......................................                                  [100%]
+39 passed in 2.92s
+
+ RUN  v4.1.6 /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/site-leftovers.CpgcM5/clean-red/apps/wiki
+
+ ❯ tests/components/MarkdownRenderer.test.tsx (43 tests | 3 failed) 358ms
+       × 夹在句子里的公式，每个不能折行的整块各自能滑，字不变 65ms
+       × 独占一行的公式整个一起滑，编号跟在公式后面，不压在上面 35ms
+       × 作者栏里整串的邮箱能折行 16ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 手机不晃 > 夹在句子里的公式，每个不能折行的整块各自能滑，字不变
+AssertionError: expected [ 'katex-html', 3 ] to deeply equal [ 'wiki-math-scroll', 1 ]
+
+- Expected
++ Received
+
+  [
+-   "wiki-math-scroll",
+-   1,
++   "katex-html",
++   3,
+  ]
+
+ ❯ tests/components/MarkdownRenderer.test.tsx:257:56
+    255|         const box = block.parentElement!;
+    256|         const { overflowX, maxWidth, display } = getComputedStyle(box);
+    257|         expect([box.className, box.childNodes.length]).toEqual(["wiki-…
+       |                                                        ^
+    258|         // inline-flex 换成 inline-block，公式会往上跳。
+    259|         expect({ overflowX, maxWidth, display }).toEqual({ overflowX: …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 手机不晃 > 独占一行的公式整个一起滑，编号跟在公式后面，不压在上面
+AssertionError: expected '' to be 'auto' // Object.is equality
+
+- Expected
++ Received
+
+- auto
+
+ ❯ tests/components/MarkdownRenderer.test.tsx:265:95
+    263|     it("独占一行的公式整个一起滑，编号跟在公式后面，不压在上面", () => {
+    264|       const { container } = render(<MarkdownRenderer content={"$$\na+b…
+    265|       expect(getComputedStyle(container.querySelector(".katex-display …
+       |                                                                                               ^
+    266|       expect(getComputedStyle(container.querySelector(".katex-tag")!).…
+    267|       expect(container.querySelector(".wiki-math-scroll")).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 手机不晃 > 作者栏里整串的邮箱能折行
+AssertionError: expected '' to be 'anywhere' // Object.is equality
+
+- Expected
++ Received
+
+- anywhere
+
+ ❯ tests/components/MarkdownRenderer.test.tsx:272:96
+    270|     it("作者栏里整串的邮箱能折行", () => {
+    271|       const { container } = render(<WikiArticleMeta authorName="{zhang…
+    272|       expect(getComputedStyle(container.firstElementChild!).getPropert…
+       |                                                                                                ^
+    273|     });
+    274|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  3 failed | 88 passed (91)
+   Start at  08:16:00
+   Duration  17.83s (transform 699ms, setup 0ms, import 31.20s, tests 1.51s, environment 18.99s)
+
+退出码 1

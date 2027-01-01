@@ -1,0 +1,28 @@
+== deliver --lang zh 11:53:58
+
+$ uv run --no-project /Users/cm.huang/Documents/projects/aurelius/vibe-video/scripts/deliver.py --project /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop --lang zh
+>> deliver  /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop/out/final.mp4
+   系列 'claude-code-viral' · 标题 'AI 会写代码，为什么还要你替它按回车？' · 根来源 env:VIBE_VIDEO_DELIVER_ROOT
+   → /Users/cm.huang/Documents/video/claude-code-viral/AI 会写代码，为什么还要你替它按回车？ v1.mp4（v1；目录内既有 0 版）
+   字幕 → AI 会写代码，为什么还要你替它按回车？ v1.srt
+   字幕 → AI 会写代码，为什么还要你替它按回车？ v1.vtt
+   字幕已带出 AI 会写代码，为什么还要你替它按回车？ v1.srt（copy2 保留源 mtime）
+   字幕已带出 AI 会写代码，为什么还要你替它按回车？ v1.vtt（copy2 保留源 mtime）
+>> 已交付 /Users/cm.huang/Documents/video/claude-code-viral/AI 会写代码，为什么还要你替它按回车？ v1.mp4（v1；copy2 保留源 mtime）
+
+>> deliver 完成（0.1s，退出码 0）
+退出码 0
+== deliver --lang en 11:53:59
+
+$ uv run --no-project /Users/cm.huang/Documents/projects/aurelius/vibe-video/scripts/deliver.py --project /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop --lang en
+>> deliver  /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop/out/final.en.mp4
+   系列 'claude-code-viral' · 标题 'AI 会写代码，为什么还要你替它按回车？' · 根来源 env:VIBE_VIDEO_DELIVER_ROOT
+   → /Users/cm.huang/Documents/video/claude-code-viral/AI 会写代码，为什么还要你替它按回车？ v1.en.mp4（v1；目录内既有 0 版）
+   字幕 → AI 会写代码，为什么还要你替它按回车？ v1.en.srt
+   字幕 → AI 会写代码，为什么还要你替它按回车？ v1.en.vtt
+   字幕已带出 AI 会写代码，为什么还要你替它按回车？ v1.en.srt（copy2 保留源 mtime）
+   字幕已带出 AI 会写代码，为什么还要你替它按回车？ v1.en.vtt（copy2 保留源 mtime）
+>> 已交付 /Users/cm.huang/Documents/video/claude-code-viral/AI 会写代码，为什么还要你替它按回车？ v1.en.mp4（v1；copy2 保留源 mtime）
+
+>> deliver 完成（0.1s，退出码 0）
+退出码 0

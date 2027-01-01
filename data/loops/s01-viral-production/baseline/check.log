@@ -1,0 +1,17 @@
+❌ pipeline.py check：退出码 1；❌ 缺少分集配置: /Users/cm.huang/Documents/projects/aurelius/maxwell/data/videos/source/episodes/claude-code-viral/s01-agent-loop/pipeline.toml（字段表见 references/PIPELINE.md）
+   
+❌ 逐字稿派生物：[Errno 2] No such file or directory: '/Users/cm.huang/Documents/projects/aurelius/maxwell/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/narration.json'
+❌ ④⑤ 核验表在位：0/4 份
+❌ ④A 真实性：RISKY/REWRITE []
+❌ ④C 译文保真：RISKY/REWRITE []
+❌ ④B 易懂性：REWRITE 找不到 句
+❌ ⑤ 成文评审：没找到 REWRITE 0 处
+✅ 核验表逐句行：没有判 RISKY / REWRITE 的行
+✅ check_series.py：这一集 FAIL 0 条（全工作区 FAIL 0 条，退出码 1）
+✅ verify_skeleton.py：提到这一集 0 行
+❌ 署源位登记：narration_ids=None scene_stems=None
+❌ 草渲 zh：没有 data/videos/source/episodes/claude-code-viral/s01-agent-loop/out/draft.mp4
+❌ 草渲 en：没有 data/videos/source/episodes/claude-code-viral/s01-agent-loop/out/draft.en.mp4
+❌ tsc --noEmit：退出码 127：[Errno 2] No such file or directory: PosixPath('/Users/cm.huang/Documents/projects/aurelius/maxwell/data/videos/source/episodes/claude-code-viral/s01-agent-loop/video')
+
+没过 11 项：pipeline.py check、逐字稿派生物、④⑤ 核验表在位、④A 真实性、④C 译文保真、④B 易懂性、⑤ 成文评审、署源位登记、草渲 zh、草渲 en、tsc --noEmit

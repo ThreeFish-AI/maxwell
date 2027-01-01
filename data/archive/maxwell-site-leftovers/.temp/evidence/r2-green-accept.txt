@@ -1,0 +1,12 @@
+.......................................                                  [100%]
+39 passed in 0.73s
+
+ RUN  v4.1.6 /Users/cm.huang/orca/workspaces/maxwell/site-leftovers/apps/wiki
+
+
+ Test Files  3 passed (3)
+      Tests  91 passed (91)
+   Start at  08:27:22
+   Duration  3.20s (transform 468ms, setup 0ms, import 4.78s, tests 1.39s, environment 2.48s)
+
+exit 0

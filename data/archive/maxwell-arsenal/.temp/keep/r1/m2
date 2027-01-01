@@ -1,0 +1,5 @@
+fix(Arsenal): 家里的法器没了、主目录链接还指着它，自检点名;
+
+名单从目录现数，整个目录没了或 SKILL.md 没了的数不到，自检照样报好。数完再从链接反过来看一眼：四处放链接的地方，指进家里 skills/arsenal/ 又读不到 SKILL.md 的都点名。指到别处的断链不归它管。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

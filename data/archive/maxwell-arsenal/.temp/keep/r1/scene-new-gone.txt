@@ -1,0 +1,5 @@
+【改之后】gone
+ 四个都在：(True, '法器 4 个都链着，指的是家里这一份')
+ 只删 vibe-tts 的 SKILL.md：(False, '法器 2 处要看：vibe-tts 在主目录的 .claude/skills 指着 …/home/skills/arsenal/vibe-tts，那里读不到 SKILL.md，看是不是没从 GitHub 拿全，或者法器撤了、链接没删；vibe-tts 在主目录的 .agents/skills 指着 …/home/skills/arsenal/vibe-tts，那里读不到 SKILL.md，看是不是没从 GitHub 拿全，或者法器撤了、链接没删')
+ 整个 vibe-tts 目录没了：(False, '法器 2 处要看：vibe-tts 在主目录的 .claude/skills 指着 …/home/skills/arsenal/vibe-tts，那里读不到 SKILL.md，看是不是没从 GitHub 拿全，或者法器撤了、链接没删；vibe-tts 在主目录的 .agents/skills 指着 …/home/skills/arsenal/vibe-tts，那里读不到 SKILL.md，看是不是没从 GitHub 拿全，或者法器撤了、链接没删')
+  （3 秒）

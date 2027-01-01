@@ -238,5 +238,185 @@
  {
   "url": "github.com/thisnick/agent-wechat",
   "date": "2026-12-29"
+ },
+ {
+  "url": "blog.google/innovation-and-ai/technology/safety-security/unauthorized-exfiltration-testing-environment",
+  "date": "2026-12-30"
+ },
+ {
+  "url": "wakefield.co/research/glibc-local-privilege-escalation",
+  "date": "2026-12-30"
+ },
+ {
+  "url": "openwall.com/lists/oss-security/2026/12/08/8",
+  "date": "2026-12-30"
+ },
+ {
+  "url": "openwall.com/lists/oss-security/2026/12/29/9",
+  "date": "2026-12-30"
+ },
+ {
+  "url": "github.com/constantterm/gln",
+  "date": "2026-12-30"
+ },
+ {
+  "url": "math.mit.edu/~drew/gln",
+  "date": "2026-12-30"
+ },
+ {
+  "url": "scientificamerican.com/article/was-maths-grand-unified-theory-just-solved-by-ai",
+  "date": "2026-12-30"
+ },
+ {
+  "url": "github.com/hkuds/vibe-trading",
+  "date": "2026-12-30"
+ },
+ {
+  "url": "github.com/mattpocock/skills",
+  "date": "2026-12-30"
+ },
+ {
+  "url": "github.com/pbakaus/impeccable",
+  "date": "2026-12-30"
+ },
+ {
+  "url": "github.com/nousresearch/hermes-agent",
+  "date": "2026-12-30"
+ },
+ {
+  "url": "github.com/shinyobjectz/raea",
+  "date": "2026-12-30"
+ },
+ {
+  "url": "csrc.nist.gov/projects/crypto-transitions",
+  "date": "2026-12-31"
+ },
+ {
+  "url": "docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent",
+  "date": "2026-12-31"
+ },
+ {
+  "url": "nextgov.com/cybersecurity/2026/12/us-officials-detail-cryptography-most-risk-recent-ai-labs-discoveries/418028",
+  "date": "2026-12-31"
+ },
+ {
+  "url": "x.com/georgelubaretsi/status/2138044288638337072",
+  "date": "2026-12-31"
+ },
+ {
+  "url": "anthropic.com/document/claude-opus-5-6-sonnet-5-6-system-card",
+  "date": "2026-12-31"
+ },
+ {
+  "url": "github.com/stablyai/orca/releases/tag/v1.4.328",
+  "date": "2026-12-31"
+ },
+ {
+  "url": "nytimes.com/2026/12/30/technology/ai-elon-musk-spacex-anthropic-openai.html",
+  "date": "2026-12-31"
+ },
+ {
+  "url": "math.mit.edu/~drew/gln",
+  "date": "2026-12-31"
+ },
+ {
+  "url": "help.aliyun.com/zh/model-studio/newly-released-models",
+  "date": "2026-12-31"
+ },
+ {
+  "url": "help.aliyun.com/zh/model-studio/non-realtime-tts-user-guide",
+  "date": "2026-12-31"
+ },
+ {
+  "url": "github.com/thisnick/agent-wechat",
+  "date": "2026-12-31"
+ },
+ {
+  "url": "jonathanlhuang.com/llms",
+  "date": "2026-12-31"
+ },
+ {
+  "url": "news.ycombinator.com/item?id=51120884",
+  "date": "2026-12-31"
+ },
+ {
+  "url": "github.com/openbmb/voxcpm",
+  "date": "2026-12-31"
+ },
+ {
+  "url": "github.com/obra/superpowers",
+  "date": "2026-12-31"
+ },
+ {
+  "url": "mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "x.com/thsottiaux/status/2138705110570336332",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "github.com/davidbellamy/claude-sift-beacon-evidence",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "tomshardware.com/tech-industry/cyber-security/claude-desktop-sent-plaintext-chat-titles-to-third-party-tracker-sift-through-a-cloaked-subdomain-telemetry-included-hardware-details-timestamps-and-chat-urls-with-zero-exemptions-for-enterprise-customers",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "awfulaitools.com/blog",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "github.com/threefish-ai/coding-proxy/blob/master/src/coding/proxy/vendors/native_anthropic.py",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "leginfo.legislature.ca.gov/faces/billtextclient.xhtml?bill_id=202520260ab853",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "leginfo.legislature.ca.gov/faces/billtextclient.xhtml?bill_id=202520260ab1609",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "spacexsi.com/news/grok-5",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "artificialanalysis.ai/articles/grok-5",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "river.ai/river-1-base",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "huggingface.co/riverai-org/river-1-base",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "wwws.nightwatchcybersecurity.com/2026/12/31/good-enough-local-inference-on-mac",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "github.com/incoai/splash",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "news.ycombinator.com/item?id=51132881",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "github.com/stablyai/orca/releases/tag/v1.4.329",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "github.com/openbmb/minicpm-o",
+  "date": "2027-01-01"
+ },
+ {
+  "url": "github.com/bytedance/deer-flow",
+  "date": "2027-01-01"
  }
 ]

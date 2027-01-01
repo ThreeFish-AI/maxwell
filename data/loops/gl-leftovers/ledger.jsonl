@@ -1,0 +1,4 @@
+{"at": "2026-12-30T20:19:17", "kind": "baseline", "round": 0, "result": "不通过", "exit": 1, "changed": 0, "commit": "ae7735f83af5", "why": null, "seal": 1}
+{"at": "2026-12-30T20:35:27", "kind": "cost", "total": 2.56, "messages": 12, "source": "会话记录", "seal": 1}
+{"at": "2026-12-30T20:40:28", "kind": "judge", "round": 1, "result": "通过", "exit": 0, "changed": 2, "commit": "d5071a470a20", "why": null, "worktree": "/Users/cm.huang/orca/workspaces/guided-learn/fix-dead-link", "base": "ae7735f83af52fab4dfd0b25606bda8148725768", "tree": "ca639683d7c1f839cbacf8c1f260aae74e7498b0", "state": "a9651b1b3da26a4a99e04f86523e6623a486dae8691a1e63b3a90525ba14ce2d", "seal": 1}
+{"at": "2026-12-30T20:40:33", "kind": "cost", "total": 3.57, "messages": 24, "source": "会话记录", "seal": 1}

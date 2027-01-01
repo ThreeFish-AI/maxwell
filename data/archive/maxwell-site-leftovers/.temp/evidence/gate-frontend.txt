@@ -1,0 +1,76 @@
+## ZoomableImage 离谱的输入
+  {"src":"a.png","width":"-5"} → class - tabindex 0 width -5 style.width -
+  {"src":"a.png","width":"1e9"} → class - tabindex 0 width 1e9 style.width -
+  {"src":"a.png","width":"32px"} → class - tabindex 0 width 32px style.width -
+  {"src":"a.png","width":0} → class - tabindex 0 width 0 style.width -
+  {"src":"a.png","width":"ａｂｃ"} → class - tabindex 0 width ａｂｃ style.width -
+  {"src":"","width":"32"} → class - tabindex null width null style.width -
+  {} → class - tabindex null width null style.width -
+  {"src":"/assets/repo/data/brand/faculties/core.svg","width":"900"} → class wiki-inline-icon tabindex null width 900 style.width -
+  {"src":"/ASSETS/REPO/DATA/BRAND/FACULTIES/CORE.SVG"} → class - tabindex 0 width null style.width -
+  {"src":"https://x.test/?p=/data/brand/faculties/"} → class wiki-inline-icon tabindex null width null style.width -
+  {"src":"/assets/repo/data/brand/faculties.png"} → class - tabindex 0 width null style.width -
+## ZoomableImage 每种状态遇每种事件（关着 / 开着 × 点、Enter、空格、Esc、别的键、图加载失败）
+  普通图 关着 点 → 开
+  普通图 关着 Enter → 开
+  普通图 关着 空格 → 开
+  普通图 关着 Escape → 关
+  普通图 关着 a → 关
+  普通图 关着 error → 关
+  普通图 开着 点 → 关
+  普通图 开着 Enter → 开
+  普通图 开着 空格 → 开
+  普通图 开着 Escape → 关
+  普通图 开着 a → 开
+  普通图 开着 error → 开
+  角色图标 关着 点 → 关
+  角色图标 关着 Enter → 关
+  角色图标 关着 空格 → 关
+  角色图标 关着 Escape → 关
+  角色图标 关着 a → 关
+  角色图标 关着 error → 关
+## CodeBlock 离谱的 className
+  没有 → 标签 [] code 的 class 
+   → 标签 [] code 的 class 
+  hljs → 标签 [] code 的 class hljs
+  hljs language- → 标签 [] code 的 class hljs language-
+  language-bash → 标签 ["bash"] code 的 class language-bash
+  hljs language-bash → 标签 ["bash"] code 的 class hljs language-bash
+  language-bash hljs → 标签 ["bash"] code 的 class language-bash hljs
+  hljs language-c++ → 标签 ["c++"] code 的 class hljs language-c++
+  hljs  language-objective-c extra → 标签 ["objective-c"] code 的 class hljs  language-objective-c extra
+  xlanguage-bash → 标签 [] code 的 class xlanguage-bash
+  hljs language-hljs → 标签 ["hljs"] code 的 class hljs language-hljs
+## extractHeadings 离谱的输入
+   → 目录 [] 正文 id [] 对得上
+   
+	 → 目录 [] 正文 id [] 对得上
+  ## → 目录 [] 正文 id [""] 对得上
+  ##  → 目录 [] 正文 id [""] 对得上
+  ## &nbsp; → 目录 [] 正文 id [""] 对得上
+  ## ![](a.png) → 目录 [] 正文 id [""] 对得上
+  ## ![](a.png)&nbsp;字 → 目录 [["字","字"]] 正文 id ["字"] 对得上
+  ##  　字　 → 目录 [["字","字"]] 正文 id ["字"] 对得上
+  ## <!-- 注释 --> 字 → 目录 [["字","-字"]] 正文 id ["-字"] 对得上
+  ## <b>字</b> 和 `<img>` → 目录 [["字 和 <img>","字-和-img"]] 正文 id ["字-和-img"] 对得上
+  ## <br> → 目录 [] 正文 id [""] 对得上
+  ## [字](x) ![图](y) → 目录 [["字","字-"]] 正文 id ["字-"] 对得上
+  字
+-- → 目录 [["字","字"]] 正文 id ["字"] 对得上
+  > ## 引用里的 → 目录 [["引用里的","引用里的"]] 正文 id ["引用里的"] 对得上
+  - ## 列表里的 → 目录 [["列表里的","列表里的"]] 正文 id ["列表里的"] 对得上
+  ```
+## 代码里的
+``` → 目录 [] 正文 id [] 对得上
+  ## 字
+## 字
+ → 目录 [["字","字"],["字","字-1"]] 正文 id ["字","字-1"] 对得上
+  ## 字[^1]
+
+[^1]: 注 → 目录 [["字","字"]] 正文 id ["字1","user-content-footnote-label"] ★对不上
+  ## $x$ 字 → 目录 [["$x$ 字","x-字"]] 正文 id ["xxx-字"] ★对不上
+  <h2>字</h2>
+
+## 字 → 目录 [["字","字"]] 正文 id ["字","字-1"] 对得上
+## extractHeadings 重复调用、体量
+  5000 个标题两次结果一样 true 最后一个 {"depth":2,"slug":"用法-1-714","text":"用法 1"} 共 166 ms

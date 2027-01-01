@@ -1,0 +1,24 @@
+gate_regression.git_head | 状态×事件 | 后一笔没动它：报动过它的那一笔，不报 HEAD | 动过它的那一笔
+gate_regression.git_head | 离谱输入 | 不在 Git 仓库里 | 'unknown'
+gate_regression.git_head | 某一步报错 | .git 坏了 | 'unknown'
+gate_regression.git_head | 某一步报错 | git 超时 | 'unknown (TimeoutExpired)'
+lint_skill.run_lint | 状态×事件 | 后一笔没动它：报动过它的那一笔，不报 HEAD | 动过它的那一笔
+lint_skill.run_lint | 离谱输入 | 不在 Git 仓库里 | None
+lint_skill.run_lint | 某一步报错 | .git 坏了 | None
+lint_skill.run_lint | 某一步报错 | git 超时 | None
+run_trigger_eval.prepare_context | 状态×事件 | 后一笔没动它：报动过它的那一笔，不报 HEAD | 动过它的那一笔
+run_trigger_eval.prepare_context | 离谱输入 | 不在 Git 仓库里 | None
+run_trigger_eval.prepare_context | 某一步报错 | .git 坏了 | None
+run_trigger_eval.prepare_context | 某一步报错 | git 超时 | None
+_md_files | 状态×事件 | 没有 .git：照目录找 | ['SKILL.md', 'docs/.agents/knowledge-map.md', 'references/带 空格.md']
+_md_files | 状态×事件 | 有 .git、一份都没 add：也照目录找 | ['SKILL.md', 'docs/.agents/knowledge-map.md', 'references/带 空格.md']
+_md_files | 状态×事件 | 有 .git、加了三份：名字带中文和空格的不走样 | ['SKILL.md', 'docs/.agents/knowledge-map.md', 'references/带 空格.md']
+_md_files | 某一步报错 | .git 坏了：照目录找 | ['SKILL.md', 'docs/.agents/knowledge-map.md', 'references/带 空格.md']
+_md_files | 某一步报错 | 机器上没装 git：报错退出，跟以前一样，不会当成 0 份混过去 | FileNotFoundError: [Errno 2] No such file or directory: 'git'
+memo.stale | 状态×事件 | 系部和法器各有好命令；乙里有一条坏的；两份不在技能里的说明也写了 | ['skills/README.md:1 skills/README.md/scripts/a.py 没有这个脚本', 'skills/arsenal/README.md:1 skills/arsenal/README.md/scripts/a.py 没有这个脚本', 'skills/arsenal/乙/references/深/r.md:2 skills/arsenal/乙/scripts/b.py 没有这个脚本']
+memo.stale | 离谱输入 | 家里什么都没有 | []
+run.py | 状态×事件 | 过了、写了两行，一行不是法器的 | (0, '法器 x 没跑整套\n1 项，0 项没过，0 秒\n')
+run.py | 状态×事件 | 没换行就完了 | (0, '法器 x 没跑整套.\n1 项，0 项没过，0 秒\n')
+run.py | 状态×事件 | 一行都没写 | (0, '1 项，0 项没过，0 秒\n')
+run.py | 状态×事件 | 打完就没过 | (1, '法器 x 跑了整套\n没过  test_x.py A.test_a\n法器 x 跑了整套\nF\n======================================================================\nFAIL: test_a (__main__.A.test_a)\n-')
+python3 -B $W/tools/gates5.py "$PWD"  1.12s user 0.66s system 35% cpu 5.053 total

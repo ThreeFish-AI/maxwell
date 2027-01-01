@@ -1,0 +1,9 @@
+== approve draft 开始 19:16:59
+✅ 记下了：用户看过草渲，同意出终版，「v1 查出的四处画面瑕疵修不修、出不出 v2？ → 修 4 行并直接重渲交付 v2」（记在 script/approvals.json）
+
+>> approve 完成（0.0s，退出码 0）
+== approve draft --lang zh (527a931) 退出码 0
+✅ 记下了：用户看过草渲，同意出终版，「v1 查出的四处画面瑕疵修不修、出不出 v2？ → 修 4 行并直接重渲交付 v2」（记在 script/approvals.en.json）
+
+>> approve 完成（0.0s，退出码 0）
+== approve draft --lang en (527a931) 退出码 0

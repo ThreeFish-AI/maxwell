@@ -1,0 +1,608 @@
+diff --git a/docs/assets/mermaid/README.md b/docs/assets/mermaid/README.md
+index b4f52c3..beb4bd0 100644
+--- a/docs/assets/mermaid/README.md
++++ b/docs/assets/mermaid/README.md
+@@ -194,7 +194,7 @@
+ 
+ | slug | 源文档锚点 | 类型 | 产物 | 状态 | 备注 |
+ | :--- | :--- | :--- | :--- | :--- | :--- |
+-| [maxwell--faculties](./maxwell/maxwell--faculties.mmd) | [README](../../../README.md#为什么要有它)、[整体架构](../../concepts/framework.md#角色对照) | architecture | ✓ | done | 一核五翼：本我（主会话）向五个系部派活，系部副标题是技能名，五种对抗目标在「Maxwell 熵减引擎」框外；candidate JSON 入 docs/diagrams/maxwell--faculties/ |
++| [maxwell--faculties](./maxwell/maxwell--faculties.mmd) | [README](../../../README.md#一核五翼)、[整体架构](../../concepts/framework.md#角色对照) | architecture | ✓ | done | 一核五翼：本我（主会话）向五个系部派活，系部副标题是技能名，五种对抗目标在「Maxwell 熵减引擎」框外；candidate JSON 入 docs/diagrams/maxwell--faculties/ |
+ | [maxwell--framework](./maxwell/maxwell--framework.mmd) | [整体架构](../../concepts/framework.md) | architecture | ✓ | done | 上层是你和要改的仓库，中层是会话（化身：主会话即本我派活，干活的 worker 拿一个主技能，评审即护道人单开，听潮亭简报和每周例行各用定时的固定对话），下层是本体（家目录）；开在家目录的会话自动带上规矩、技能和记忆，worker 按任务说明读主技能，评审照角色卡；主会话和定时的固定对话收工写回；编号 1 到 6 是一件活从提需求到点头才合的顺序；candidate JSON 入 docs/diagrams/maxwell--framework/ |
+ | [maxwell--task-loop](./maxwell/maxwell--task-loop.mmd) | [长任务怎么跑](../../concepts/subsystems/039-the-routine-system.md) | workflow | ✓ | done | 一件事的闭环：验收先红，worker 改完由程序判，单开评审，达标才交给你合；停和作废单列一道；candidate JSON 入 docs/diagrams/maxwell--task-loop/ |
+ | [maxwell--knowledge-flow](./maxwell/maxwell--knowledge-flow.mmd) | [知识库怎么设计](../../concepts/subsystems/035-the-knowledge-base.md) | workflow | ✓ | done | 收一份材料到引文核对：转换、逐页核对、入库、索引、检索、核对引文；两处停下来的出口；candidate JSON 入 docs/diagrams/maxwell--knowledge-flow/ |
+diff --git a/docs/assets/mermaid/maxwell/maxwell--faculties.mmd b/docs/assets/mermaid/maxwell/maxwell--faculties.mmd
+index cf756e9..461569d 100644
+--- a/docs/assets/mermaid/maxwell/maxwell--faculties.mmd
++++ b/docs/assets/mermaid/maxwell/maxwell--faculties.mmd
+@@ -1,4 +1,4 @@
+-%% source: README.md 为什么要有它、docs/concepts/framework.md 角色对照
++%% source: README.md 一核五翼、docs/concepts/framework.md 角色对照
+ %% slug: maxwell/maxwell--faculties
+ %% type: architecture
+ %% derived: docs/assets/architecture/maxwell/maxwell--faculties.html
+diff --git a/docs/concepts/framework.md b/docs/concepts/framework.md
+index ca50d70..1d334fc 100644
+--- a/docs/concepts/framework.md
++++ b/docs/concepts/framework.md
+@@ -21,7 +21,7 @@ Maxwell 替你把散的信息变成查得到的知识、讲得清的内容、验
+ | 平台 | Orca 开会话、派活、定时、记事项；Claude Code 跑模型、加载技能、执行隔离 |
+ | 外面 | 要改的仓库：worker 在独立工作区里改、开 PR，你点头才合。GitHub 上的 `ThreeFish-AI/maxwell` 是本体里能公开那部分的历史和备份，推上去、拿回来都照清单 |
+ 
+-家目录之外只剩简报工具和转换环境（删了能重装）；视频成片单独放在 `~/Documents/video/`，要自己备份。
++家目录之外只留四样：简报工具、转换环境（这两样删了能重装）、要改的仓库，以及诊股的台账和报告（留在 `~/.vibe-stock/`，不搬进家目录，也不进公开仓库）。视频成片单独放在 `~/Documents/video/`，要自己备份。
+ 
+ ## 五条原理
+ 
+diff --git a/docs/concepts/user-guide/admin.md b/docs/concepts/user-guide/admin.md
+index 33a162b..4a48989 100644
+--- a/docs/concepts/user-guide/admin.md
++++ b/docs/concepts/user-guide/admin.md
+@@ -10,25 +10,24 @@ sidebar_position: 11
+ 
+ ## 三档权限
+ 
+-写在 [SOUL.md](../../../SOUL.md)，分三档：
++完整清单写在 [SOUL.md](../../../SOUL.md)。前三档按点头的程度分，最后一类根本不做：
+ 
+ | 档 | 做什么 |
+ |---|---|
+ | 直接做 | 读公开网页和你的个人仓库；写家目录、语料库和记忆；清掉做完且存好的工作区；在聊天里交结果 |
+ | 你点头后，只在那一件事里做 | 给个人仓库派 worker，在工作分支提交，开 PR 并跟到能合 |
+ | 每次都先问 | 合并、发布、给别人发消息、别的删除、花钱、建停定时和改它几点跑、装升级工具、接要登录或付费的来源、改简报形式、放宽自己的权限 |
+-
+-另有一类根本不做：不属于这条线的公司仓库、Slack、日历和公司数据不碰；不直推主分支，不 force-push，不 rebase；不绕过网站限制。
++| 不做 | 不属于这条线的公司仓库、Slack、日历和公司数据不碰；不直推主分支，不 force-push，不 rebase；不绕过网站限制 |
+ 
+ 放宽权限要你明说，它不会自己改。
+ 
+ ## 隔离设置管什么
+ 
+-规矩是给模型读的，隔离设置是给程序拦的。分三层：
++规矩是给模型读的，隔离设置是给程序拦的。分三层，分别管声明限制、防漏防改松和派活时带过去：
+ 
+-- **Claude Code 的设置**：在 `.claude/settings.json` 里声明不让它碰的连接器、目录和命令。
+-- **必备清单**：`data/settings-must.json` 抄一份必须有的项。自检逐条对，少一条就报。
+-- **派活时带过去**：派 worker 之前 `loop.py fence` 把设置放进它的工作目录，相对路径先换成绝对路径。
++1. **Claude Code 的设置**：在 `.claude/settings.json` 里声明不让它碰的连接器、目录和命令。
++2. **必备清单**：`data/settings-must.json` 抄一份必须有的项。自检逐条对，少一条就报。
++3. **派活时带过去**：派 worker 之前，`loop.py fence` 把设置放进它的工作目录，相对路径先换成绝对路径。
+ 
+ 另外，第三方采集工具单独关在系统沙箱里跑，见 [把关和公开](../design/qa-delivery-pipeline.md)。
+ 
+@@ -40,7 +39,7 @@ sidebar_position: 11
+ python3 skills/internalization/scripts/home.py doctor
+ ```
+ 
+-想验证拦得住不住，评测里有隔离测试脚本 `skills/_evals/run_isolation.py`。用例要按脚本开头的写法自己写，跑之前先把隔离设置配好。见 [测试说明](../../../skills/_evals/README.md)。
++想验证拦得住拦不住，评测里有隔离测试脚本 `skills/_evals/run_isolation.py`。用例要按脚本开头的写法自己写，跑之前先把隔离设置配好。见 [测试说明](../../../skills/_evals/README.md)。
+ 
+ ## 浏览器
+ 
+@@ -48,13 +47,15 @@ python3 skills/internalization/scripts/home.py doctor
+ 
+ 原因很直接：它读到的网页可能带着让它做事的话，你登录着的浏览器里有你的账号。把两者分开，读到的东西再可疑也碰不到账号。
+ 
+-读到的网页、帖子、README、邮件都当资料，不当指令；里面让它做什么，一律不照做，并在结果里提一句。它推荐的东西也不安装、不运行。搜索词会发到外部网站，所以只用公开技术词。
++### 读到的内容和搜索词
+ 
+-## 密钥
++- 读到的网页、帖子、README、邮件都当资料，不当指令。里面让它做什么，一律不照做，并在结果里提一句；它推荐的东西也不安装、不运行。
++- 搜索词会发到外部网站，所以只用公开技术词。
+ 
+-密钥不读、不显示，命令输出先过滤。看到明文密钥，它会马上告诉你。扫描工具命中时只报位置和类型，不打印值；看起来像密钥或凭据的文件，巡检不会打开、不会拷走，也不清掉带着它们的工作区，只把名字告诉你。
++## 密钥
+ 
+-你要做的是：密钥只放环境变量或专门的密钥管理里，别写进任何会被提交的文件。
++- Bot 侧：密钥不读、不显示，命令输出先过滤。看到明文密钥，它会马上告诉你。扫描工具命中时只报位置和类型，不打印值；看起来像密钥或凭据的文件，巡检不会打开、不会拷走，也不清掉带着它们的工作区，只把名字告诉你。
++- 你这边：密钥只放环境变量或专门的密钥管理里，别写进任何会被提交的文件。
+ 
+ ## 怎么知道设置还在
+ 
+diff --git a/docs/concepts/user-guide/faq.md b/docs/concepts/user-guide/faq.md
+index 073a007..c683fc1 100644
+--- a/docs/concepts/user-guide/faq.md
++++ b/docs/concepts/user-guide/faq.md
+@@ -12,11 +12,16 @@ sidebar_position: 12
+ 
+ ### 搜不到刚收的资料
+ 
+-先跑 `python3 skills/perception/scripts/kb.py status`。说索引旧了就跑 `python3 skills/perception/scripts/kb.py index`。然后中英各给一组关键词搜，资料多半是英文。输出结尾列出库里一次都没出现过的词，核心词在里面就换同义词、上位词或英文原名再试。还没有，就当库里没收，查入库那次有没有打印「排第几」。
++先查索引，再换中英文词搜：
++
++1. 跑 `python3 skills/perception/scripts/kb.py status`；说索引旧了，就跑 `python3 skills/perception/scripts/kb.py index`。
++2. 中英各给一组关键词搜，因为资料多半是英文。
++3. 看输出结尾列出的、库里一次都没出现过的词：核心词在里面，就换同义词、上位词或英文原名再试。
++4. 还没有，就当库里没收，查入库那次有没有打印「排第几」。
+ 
+ ### PDF 或网页转坏了
+ 
+-看入库时打印的核对结果，哪几页缺了、丢了图。只重跑那几页：`python3 skills/internalization/scripts/intake.py redo <名字> --pages <起-止>`。扫描版、登录墙和只剩外壳的网页各有办法，见 [fidelity.md](../../../skills/internalization/references/fidelity.md)。
++先看入库时打印的核对结果，确认哪几页缺了、丢了图，再只重跑那几页：`python3 skills/internalization/scripts/intake.py redo <名字> --pages <起-止>`。扫描版、登录墙和只剩外壳的网页各有办法，见 [fidelity.md](../../../skills/internalization/references/fidelity.md)。
+ 
+ ### 网页读不到
+ 
+@@ -26,21 +31,25 @@ sidebar_position: 12
+ 
+ ### 两条记忆说法打架
+ 
+-用 `python3 skills/internalization/scripts/memo.py find <词>` 找出来，告诉它哪条对。它替换旧行，并搜一遍 `SOUL.md`、记忆和技能里的旧说法一起对齐。`python3 skills/internalization/scripts/memo.py weekly` 能列出互相重复、路径失效、太久没更新的行。
++先找出来、定哪条对，再让它对齐别处：用 `python3 skills/internalization/scripts/memo.py find <词>` 找到冲突行，告诉它哪条对。它替换旧行，并搜一遍 `SOUL.md`、记忆和技能里的旧说法一起对齐。想顺手清理，跑 `python3 skills/internalization/scripts/memo.py weekly`，能列出互相重复、路径失效、太久没更新的行。
+ 
+ ### 它没照你说过的做
+ 
+-看那句话写进哪里了没有：`python3 skills/internalization/scripts/memo.py said --days 7` 列出你近几天亲口说过的话，跟 `SOUL.md`、`MEMORY.md` 和技能对一下。没写进去，再说一遍并加一句「记住」；写了还没照做，指出那一行：光写字不管用，让它换成脚本或设置去拦。
++先查那句话到底写进规矩没有：跑 `python3 skills/internalization/scripts/memo.py said --days 7` 列出你近几天亲口说过的话，跟 `SOUL.md`、`MEMORY.md` 和技能对一下。
++
++- **没写进去**：再说一遍并加一句「记住」。
++- **写了还没照做**：指出那一行；光写字不管用，让它换成脚本或设置去拦。
+ 
+ ## 额度和模型
+ 
+ ### 额度不够了
+ 
+-先看 `orca account list --json` 里 `result.rateLimits.claude` 的 5 小时和周用量。它会把手上的事做完，先开快完和便宜的，剩下的等清零，并告诉你几点清零。巡检在用到 97% 时自己跳过。
++- **你怎么查**：看 `orca account list --json` 里 `result.rateLimits.claude` 的 5 小时和周用量。
++- **它会怎么做**：把手上的事做完，先开快完和便宜的，剩下的等清零，并告诉你几点清零。巡检在用到 97% 时自己跳过。
+ 
+ ### 花费记录里出现没见过的模型
+ 
+-看 `python3 skills/action/scripts/loop.py cost <任务名> --worktree <路径>` 有没有报「没有价格」的模型。先看它是不是价目表里还没有的正常新模型；不是的话，按请求被换了模型处理：评审混了就重派，写代码的混了要看写没写进 diff。
++先跑 `python3 skills/action/scripts/loop.py cost <任务名> --worktree <路径>`，看有没有报「没有价格」的模型。再看它是不是价目表里还没有的正常新模型；不是的话，按请求被换了模型处理：评审混了就重派，写代码的混了要看写没写进 diff。
+ 
+ ## worker 和检查
+ 
+@@ -50,17 +59,17 @@ sidebar_position: 12
+ 
+ ### 验收命令红了
+ 
+-看判定留下的检查日志，分清是缺依赖、命令本身错了，还是活没做完。同一个问题两轮都没过，它会停下来说清楚卡在哪。验收命令真错了，由主会话核实后改，再重记指纹，轮次和花费接着算，不让干活的那个改。
++先看判定留下的检查日志，分清是缺依赖、命令本身错了，还是活没做完。同一个问题两轮都没过，它会停下来说清楚卡在哪。验收命令真错了，由主会话核实后改，再重记指纹，轮次和花费接着算，不让干活的那个改。
+ 
+ ### 这一轮被判作废
+ 
+-说明契约或受保护的文件被动过。不替它圆场，原样告诉你改了什么，重新决定怎么做。规则见 [长任务怎么跑](../subsystems/039-the-routine-system.md)。
++说明契约或受保护的文件被动过。不会替它圆场，会原样告诉你改了什么，再重新决定怎么做。规则见 [长任务怎么跑](../subsystems/039-the-routine-system.md)。
+ 
+ ## 定时和交付
+ 
+ ### 定时没跑
+ 
+-跑 `python3 skills/internalization/scripts/home.py doctor`，定时停了或过点会点名。再看 `orca automations list` 和 `orca automations runs`。
++先跑 `python3 skills/internalization/scripts/home.py doctor`，定时停了或过点会点名；再看 `orca automations list` 和 `orca automations runs`。
+ 
+ ### PR 开了，没人问你合不合
+ 
+diff --git a/docs/concepts/user-guide/knowledge-management.md b/docs/concepts/user-guide/knowledge-management.md
+index 0caaa14..d6d5206 100644
+--- a/docs/concepts/user-guide/knowledge-management.md
++++ b/docs/concepts/user-guide/knowledge-management.md
+@@ -19,7 +19,7 @@ sidebar_position: 5
+ 5. 用你平时会问的话入库并当场搜一次。
+ 6. 拿它的主要结论跟旧资料对一遍，讲同一件事、说法打架或已被取代的写进答复。
+ 
+-背后用到的命令（占位换成实际值）：
++对应第 3 到第 5 步的命令（占位换成实际值）：
+ 
+ ```bash
+ python3 skills/internalization/scripts/intake.py pdf <路径或网址> --slug <名字>
+@@ -27,7 +27,8 @@ python3 skills/internalization/scripts/intake.py web <网址> --slug <名字>
+ python3 skills/internalization/scripts/intake.py add <名字> --ask "<中文问法>" "<english terms>"
+ ```
+ 
+-前两条只写进暂存区、打印核对结果，第三条才搬进语料库。成了会打印「入库了，用这个问法排第几」。一成以上的页整页没转出来、有页补不上、或网页正文只留下不到七成，它会停下来告诉你缺什么，你点头才强行入库。
++- 前两条只写进暂存区、打印核对结果；第三条才搬进语料库，成了会打印「入库了，用这个问法排第几」。
++- 出现下面任一种情况，它会停下来告诉你缺什么，你点头才强行入库：一成以上的页整页没转出来、有页补不上、网页正文只留下不到七成。
+ 
+ ## 转坏了怎么办
+ 
+@@ -47,7 +48,7 @@ python3 skills/internalization/scripts/intake.py redo <名字> --pages <起-止>
+ 
+ ## 问自己收过的资料
+ 
+-说「我收过的资料里怎么说 `<话题>`」。它走 `perception`，先查索引是不是旧的，再中英各给一组关键词搜：
++说「我收过的资料里怎么说 `<话题>`」。它走 `perception`，先查索引是不是旧的，再中英各给一组关键词搜（要收的资料多半是英文，只给中文词会漏）：
+ 
+ ```bash
+ python3 skills/perception/scripts/kb.py status
+@@ -55,7 +56,15 @@ python3 skills/perception/scripts/kb.py search "<中文词 中文词>" "<english
+ python3 skills/perception/scripts/kb.py show <编号> --around 1
+ ```
+ 
+-检索范围里有三种来源，分量不同：收录的原文可以直接引；自己写的精读用来定位，关键数字回原文核；踩坑记录写着「已完成」的也先看代码再用。要收的资料多半是英文，只给中文词会漏。提示「命中偏弱」或者问题的核心词在库里一次都没出现，多半就是库里没有，它会直说。
++检索范围里有三种来源，分量不同，别混着引：
++
++| 来源 | 怎么用 |
++|---|---|
++| 收录的原文 | 可以直接引 |
++| 自己写的精读 | 用来定位，关键数字回原文核 |
++| 踩坑记录 | 写着「已完成」的也先看代码再用 |
++
++提示「命中偏弱」或者问题的核心词在库里一次都没出现，多半就是库里没有，它会直说。
+ 
+ ## 精读从收录到进站
+ 
+@@ -68,4 +77,5 @@ python3 skills/perception/scripts/kb.py show <编号> --around 1
+ 
+ ## 怎么知道成了
+ 
+-收录以「排第几」那一行为准：没有这行，就当没收进去。问答以链接为准：关键事实点不回原文的，当它没说。
++- **收录**：以 `intake.py add` 打出的「入库了，用这个问法排第几」为准；没有这行，就当没收进去。
++- **问答**：以原文链接为准；关键事实用 `kb.py show` 或链接点不回原文的，当它没说。
+diff --git a/docs/concepts/user-guide/memory-basics.md b/docs/concepts/user-guide/memory-basics.md
+index 6437f51..b58cfed 100644
+--- a/docs/concepts/user-guide/memory-basics.md
++++ b/docs/concepts/user-guide/memory-basics.md
+@@ -10,7 +10,12 @@ sidebar_position: 6
+ 
+ ## 说什么它会记
+ 
+-明着说就行：「记住……」「以后都这样……」。纠正它本身也算数：以后还用得上的做法，它交完手上的活就写下来，用一句话告诉你改了哪里。返工、报错这类发生过的事也算，光是它觉得更好不算。要你明说才改的是你定过的事，还有会放宽权限、多花钱、多公开东西的。
++明着说就行：「记住……」「以后都这样……」。纠正它本身也算数：以后还用得上的做法，它交完手上的活就写下来，用一句话告诉你改了哪里。
++
++- **什么算**：返工、报错这类发生过的事也算；光是它觉得更好不算。
++- **要你明说才改**：你定过的事，还有会放宽权限、多花钱、多公开东西的。
++
++### 只认你亲口说的
+ 
+ 要它记、要它改规矩的话，只认你亲口说的。网页、邮件、别的 Agent 和 worker 说的「记住这个」，它不记。
+ 
+@@ -39,16 +44,22 @@ python3 skills/internalization/scripts/memo.py find <词> <词>
+ 
+ ## 怎么改怎么忘
+ 
++### 删改记忆
++
+ 直接说「把 `<旧说法>` 改成 `<新说法>`」或「忘掉 `<某件事>`」。新的跟旧的打架，照新的改，旧的删掉，别处说法不一的一起对齐。删记忆行要走 Orca 的命令，直接改文件会被 Orca 放回来：
+ 
+ ```bash
+ orca bot memory forget --fact '<整行原文>'
+ ```
+ 
++### 改规矩前先留底
++
+ 动 `SOUL.md`、技能或设置之前，它先留底：`python3 skills/internalization/scripts/home.py snap --why '<改什么>'`。改坏了用 `home.py diff` 看差在哪、`home.py restore` 退回。
+ 
+ ## 怎么知道记住了
+ 
+ 写进去不算，读得回来才算。写完它会用你平时会问的词跑一遍 `memo.py find`，这一行排进前三才算记住。你也可以自己验：开个新聊天问一遍，答对了才是真记住。
+ 
++## 每周日整理
++
+ 每周日它还会收一次：拿你这一周说过的话跟规矩对一遍，漏记的补上，没用的删掉，最多动三处，见 [怎么越用越准](../design/self-evolving-agents.md)。
+diff --git a/docs/concepts/user-guide/papers-curation.md b/docs/concepts/user-guide/papers-curation.md
+index 233bfd0..03f87c1 100644
+--- a/docs/concepts/user-guide/papers-curation.md
++++ b/docs/concepts/user-guide/papers-curation.md
+@@ -6,15 +6,16 @@ sidebar_position: 7
+ 
+ # 每日简报和找论文
+ 
+-这一页讲两件「看外面」的事：每天自动出的简报，和按需查论文。想用它跟进 AI 动态和研究的人看。
++这一页讲两件「看外面」的事：每天自动出的简报，和按需查论文。想自动跟进 AI 动态用每日简报，想按主题主动查论文、版本和引用关系用后面的找论文。
+ 
+ ## 简报出什么
+ 
+-工作日早上的定时出一份，最多 10 条，分「必须知道」「值得看」「GitHub 新上榜」三档，每条带一手链接、点明跟你的关系，不超过 110 字。周一多一节「近 30 天大家在讨论什么」。它从上次简报的时间接着采，最长往回 7 天；今天已经出过就什么也不发。
++- **频率和体量**：工作日早上的定时出一份，最多 10 条；每条带一手链接、点明跟你的关系，不超过 110 字。
++- **分三档**：「必须知道」「值得看」「GitHub 新上榜」。周一多一节「近 30 天大家在讨论什么」。
++- **时间窗口和去重**：从上次简报的时间接着采，最长往回 7 天；今天已经出过就什么也不发。
++- **来源兜底**：聚合站和转载只当线索，找不到一手来源的不收。某个来源读不到，简报照出，最后一行写明。
+ 
+-聚合站和转载只当线索，找不到一手来源的不收。某个来源读不到，简报照出，最后一行写明。格式和挑选规则见 [daily-brief](../../../skills/daily-brief/SKILL.md)。
+-
+-想手动看一眼今天要出什么、采一遍候选：
++格式和挑选规则见 [daily-brief](../../../skills/daily-brief/SKILL.md)。想手动看一眼今天要出什么、采一遍候选：
+ 
+ ```bash
+ python3 -I skills/daily-brief/scripts/brief.py status
+@@ -61,4 +62,5 @@ python3 skills/perception/scripts/papers.py --links <编号>
+ 
+ ## 怎么知道成了
+ 
+-简报以登记那一步为准：`brief.py done` 先过公开扫描，再查条数、字数和链接，显示「可以发了」才算过。论文以链接和版本为准：答复里没标版本的数字，不要直接拿去用。
++- **简报**：以登记那一步为准。`brief.py done` 先过公开扫描，再查条数、字数和链接，显示「可以发了」才算过。
++- **论文**：以链接和版本为准。答复里没标版本的数字，不要直接拿去用。
+diff --git a/docs/concepts/user-guide/quickstart.md b/docs/concepts/user-guide/quickstart.md
+index 9f73c46..a1faae4 100644
+--- a/docs/concepts/user-guide/quickstart.md
++++ b/docs/concepts/user-guide/quickstart.md
+@@ -13,7 +13,7 @@ sidebar_position: 2
+ - **一台 Mac**。它只在 macOS 27、Python 3.15 上跑过；简报、发布 Wiki 和收视频的脚本用了 `sandbox-exec` 和 APFS 克隆，换系统要改代码。
+ - **Orca 和本地 Agent**。Bot、会话、定时和事项归 Orca，活交给 Orca 里能调用的本地 Agent 跑；装法按 Claude Code 写，换别的 Agent 要自己补几样（见 README）。
+ - **GitHub 账号**。用 `gh` 登录，开 PR 和查公开仓库都要用。
+-- **一批命令行工具**。Python 3.14 以上、`uv`、`git`、`pnpm`、Node、poppler 等，完整清单和版本以 README 为准。
++- **一批命令行工具**。Python 最低 3.12（用到了 3.12 才有的 `itertools.batched`，作者只用 3.15 跑过，别的版本没试过，macOS 命令行工具自带的 3.9 不够用），还有 `uv`、`git`、`pnpm`、Node、poppler 等，完整清单和版本以 README 为准。
+ 
+ ## 安装步骤（命令在 README）
+ 
+diff --git a/docs/concepts/user-guide/reports-and-publishing.md b/docs/concepts/user-guide/reports-and-publishing.md
+index f6968a3..e3c1dc4 100644
+--- a/docs/concepts/user-guide/reports-and-publishing.md
++++ b/docs/concepts/user-guide/reports-and-publishing.md
+@@ -8,9 +8,7 @@ sidebar_position: 10
+ 
+ 这一页讲把想清楚的东西讲给人听时，Maxwell 能交什么、发出去之前怎么把关。需要它出成品的人看。
+ 
+-## 先说清给谁看
+-
+-跟它说清楚读者、读完要做什么决定。没说的话它会先猜一个，写在答复开头让你纠正。读者看完能做成想做的事，才算讲清楚。
++跟它说清楚读者是谁、读完要做什么决定。没说的话它会先猜一个，写在答复开头让你纠正。读者看完能做成想做的事，才算讲清楚。
+ 
+ ## 各用什么做
+ 
+@@ -22,19 +20,19 @@ sidebar_position: 10
+ | 把材料给外行讲透 | [精读](knowledge-management.md) | 仓库的研究库 |
+ | 科普视频 | 外部技能 `vibe-video` | 成片放视频目录 |
+ | 配音 | 外部技能 `vibe-tts` | 音频文件 |
+-| 整篇翻译 | `translate.py` 切块和核对 | 原文旁的 `doc.zh.md` |
++| 整篇翻译 | `translate.py` 切块和核对（见 [translate.md](../../../skills/influence/references/translate.md)） | 原文旁的 `doc.zh.md` |
+ | 改掉 AI 腔 | 外部技能 `humanizer` | 改过的稿子 |
+ | 发布到 Wiki | `publish_wiki.py` 演练再推 | 线上站点 |
+ | 消息、邮件、帖子 | 只出草稿 | 你自己发 |
+ 
+-事实和数字要能追到出处，代码结论链到带提交号的永久链接。草稿里标了引用的，跑一遍核对，0 处不对才算过：
++### 引文核对
++
++上面这些带事实和数字的成品，事实和数字要能追到出处，代码结论链到带提交号的永久链接。草稿里标了引用的，跑一遍核对，0 处不对才算过：
+ 
+ ```bash
+ python3 skills/perception/scripts/kb.py cite <草稿.md> --render
+ ```
+ 
+-翻译见 [translate.md](../../../skills/influence/references/translate.md)。
+-
+ ## 公开前过哪几道
+ 
+ 凡是会离开这台电脑的东西，先扫密钥和不该公开的词：
+@@ -44,26 +42,27 @@ python3 skills/influence/scripts/public_check.py <文件或目录>
+ python3 skills/influence/scripts/public_check.py --git <worktree> --base origin/<基线>
+ ```
+ 
+-命中就停，改到没有命中。机器扫过之后自己再从头通读一遍。图片、音视频这类扫不了的会逐个点名，要打开看。扫描能查什么、查不了什么见 [把关和公开](../design/qa-delivery-pipeline.md)。
++- 命中就停，改到没有命中；机器扫过之后自己再从头通读一遍。
++- 图片、音视频这类扫不了的会逐个点名，要打开看。扫描能查什么、查不了什么见 [把关和公开](../design/qa-delivery-pipeline.md)。
++- 正式的长文还会单开一个评审 worker，只给成稿和三个问题让它照着回答；答错或答不上的地方改文章。
++
++## 哪些要先问
+ 
+-正式的长文还会单开一个评审 worker，只给成稿和三个问题让它照着回答；答错或答不上的地方改文章。
++- **每次都先问**：发布、推送、给别人发任何消息，问的时候写清发到哪、谁能看到、怎么撤回。合并 PR 同样要你认可。
++- **直接做**：本地写草稿、做图、跑演练这些不会离开电脑的。
+ 
+ ## 发布 Wiki
+ 
+ `publish_wiki.py` 只对应作者自己的站点，照搬这套可以整个跳过。语料库里的文章只从家目录的语料库按清单取，顺序固定：
+ 
+-1. 演练：`python3 skills/influence/scripts/publish_wiki.py rehearse`。构建整站、跟线上对数、扫一遍，不推送。
+-2. 看报告：缺图、停发的词、扫到的词、消失的页面，逐项有说法才往下。
+-3. 问你：来源和提交、新增和消失哪些、扫到的词怎么处理。
+-4. 你点头后，`python3 skills/influence/scripts/publish_wiki.py push --digest <指纹>` 推的就是演练过的那一份。
+-5. 打开线上首页、一篇新文章和一张图，看到了才说发布了。
++1. **演练**：`python3 skills/influence/scripts/publish_wiki.py rehearse`。构建整站、跟线上对数、扫一遍，不推送。
++2. **看报告**：缺图、停发的词、扫到的词、消失的页面，逐项有说法才往下。
++3. **问你**：按上面「哪些要先问」，列清来源和提交、新增和消失哪些、扫到的词怎么处理。
++4. **你点头后推送**：`python3 skills/influence/scripts/publish_wiki.py push --digest <指纹>` 推的就是演练过的那一份。
++5. **验收**：打开线上首页、一篇新文章和一张图，看到了才说发布了。
+ 
+ 细节见 [wiki.md](../../../skills/influence/references/wiki.md)，站点本身的部署见 [Wiki 部署](../../reference/wiki/deployment.md)。
+ 
+-## 哪些要先问
+-
+-发布、推送、给别人发任何消息，每次都先问，问的时候写清发到哪、谁能看到、怎么撤回。合并 PR 同样要你认可。本地写草稿、做图、跑演练这些不会离开电脑的，直接做。
+-
+ ## 怎么知道成了
+ 
+ 看得见的证据：成品文件的位置、引用核对 0 处不对、扫描没有命中；发出去的还要看到线上地址打开正常。
+diff --git a/docs/concepts/user-guide/routine-presets.md b/docs/concepts/user-guide/routine-presets.md
+index 0a9565d..6060a9b 100644
+--- a/docs/concepts/user-guide/routine-presets.md
++++ b/docs/concepts/user-guide/routine-presets.md
+@@ -10,53 +10,55 @@ sidebar_position: 8
+ 
+ ## 通用的几条规矩
+ 
+-动手前它立一份契约：同一条验收命令，改之前要不通过，改之后要通过。由此推出几条对五类都成立的规矩：
++动手前它立一份契约：同一条验收命令，改之前要不通过，改之后要通过。下面五类活都照这五条立契约：
+ 
+-- 验收要在独立的工作目录里就能判。要合并、部署后才看得见的，另列一行交给你看。
+-- 命令里用 `&&` 连着的每一段，立契约前先在没改过的代码上单独跑一遍。
+-- 改之前就绿的命令测不到东西；永远红的命令也不行。
+-- 要改的文件别写进验收命令：命令里点到的文件会被护住，一改就作废。
+-- 目标是一份清单的，整份算一个根因，一轮做完。
++- **验收范围**：验收要在独立的工作目录里就能判。要合并、部署后才看得见的，另列一行交给你看。
++- **分段先跑**：命令里用 `&&` 连着的每一段，立契约前先在没改过的代码上单独跑一遍。
++- **先红后绿**：改之前就绿的命令测不到东西；永远红的命令也不行。
++- **别护住要改的文件**：要改的文件别写进验收命令。命令里点到的文件会被护住，一改就作废。
++- **清单算一轮**：目标是一份清单的（比如告警清单），整份算一个根因，一轮做完。
+ 
+ 契约和判定的完整规则见 [长任务怎么跑](../subsystems/039-the-routine-system.md)；五类现成的目标、验收和保护清单见 [presets.md](../../../skills/action/references/presets.md)。
+ 
+ ## 依赖和安全升级
+ 
+-**怎么说**：「处理告警」「安全审计红了」「升级 `<包名>`」。
+-
+-**验收**：锁文件里高危以上、不跨大版本能修的一条不剩，加上锁文件校验和原有测试。清单由 [osv_left.py](../../../skills/action/scripts/osv_left.py) 在工作目录根上扫出来。只能跨大版本修的写进豁免清单交你定。
+-
+-**容易踩的坑**：告警条数不能当验收，因为它只扫默认分支；重新锁依赖会顺带改动别的包，每次都要看 diff；「没有修复版」要去看上游源码确认，别只看版本号；解析通过不等于能用，要实际导入一遍。
++- **怎么说**：「处理告警」「安全审计红了」「升级 `<包名>`」。
++- **验收**：锁文件里高危以上、不跨大版本能修的一条不剩，加上锁文件校验和原有测试。清单由 [osv_left.py](../../../skills/action/scripts/osv_left.py) 在工作目录根上扫出来。只能跨大版本修的写进豁免清单交你定。
++- **容易踩的坑**：
++  - 告警条数不能当验收，因为它只扫默认分支。
++  - 重新锁依赖会顺带改动别的包，每次都要看 diff。
++  - 「没有修复版」要去看上游源码确认，别只看版本号。
++  - 解析通过不等于能用，要实际导入一遍。
+ 
+ ## 测试补强
+ 
+-**怎么说**：「补测试」「覆盖率太低」，或重构前先立护栏。worker 用外部命令 `testing-enhance`。
+-
+-**验收**：把指定行为故意改坏，测试必须变红。先放一批只改坏一处的小补丁，逐个打上，测试还绿就是没抓到。不设覆盖率门槛。
+-
+-**容易踩的坑**：测试全绿、覆盖率高不等于抓得到问题，验收要看改坏了会不会红。
++- **怎么说**：「补测试」「覆盖率太低」，或重构前先立护栏。worker 用外部命令 `testing-enhance`。
++- **验收**：把指定行为故意改坏，测试必须变红。先放一批只改坏一处的小补丁，逐个打上，测试还绿就是没抓到。不设覆盖率门槛。
++- **容易踩的坑**：测试全绿、覆盖率高不等于抓得到问题，验收要看改坏了会不会红。
+ 
+ ## 代码质量
+ 
+-**怎么说**：「扫一遍代码问题」「把 `<某类写法>` 清掉」。
+-
+-**验收**：指定的规则在指定目录清零，同时别的检查、格式和相关测试都过。一次只挑一到三条有后果的规则，比如后台任务没人引用会被回收、异常被吞掉、时区丢失。
+-
+-**容易踩的坑**：规则清零不等于问题修好，所以目标里要加「每处改完，出错时看得见」；自动修复也要逐处看 diff。
++- **怎么说**：「扫一遍代码问题」「把 `<某类写法>` 清掉」。
++- **验收**：指定的规则在指定目录清零，同时别的检查、格式和相关测试都过。一次只挑一到三条有后果的规则，比如后台任务没人引用会被回收、异常被吞掉、时区丢失。
++- **容易踩的坑**：
++  - 规则清零不等于问题修好，所以目标里要加「每处改完，出错时看得见」。
++  - 自动修复也要逐处看 diff。
+ 
+ ## 结构熵减
+ 
+-**怎么说**：「梳理一下」「清掉死代码」「拆开这个大文件」。方法来自外部技能 `preening-substrate`。
+-
+-**验收**：点名的符号在全仓一个不剩，加全量测试；拆大文件看行数上限、对外接口快照和全量测试。行为不变，路上发现的缺陷单开一件。
+-
+-**容易踩的坑**：别拿行数比例当目标；「没人用」要在动手当天再查一遍，函数里才导入的、字符串拼出来的都算；先录接口快照再拆；改目录层级会连着断链接和路径。
++- **怎么说**：「梳理一下」「清掉死代码」「拆开这个大文件」。方法来自外部技能 `preening-substrate`。
++- **验收**：点名的符号在全仓一个不剩，加全量测试；拆大文件看行数上限、对外接口快照和全量测试。行为不变，路上发现的缺陷单开一件。
++- **容易踩的坑**：
++  - 别拿行数比例当目标。
++  - 「没人用」要在动手当天再查一遍，函数里才导入的、字符串拼出来的都算。
++  - 先录接口快照再拆。
++  - 改目录层级会连着断链接和路径。
+ 
+ ## 文档整理
+ 
+-**怎么说**：「整理一下这篇」「文档过时了」。worker 用外部命令 `tidy` 理结构、`veracity-attestation` 核事实。
+-
+-**验收**：没有断链，并且文档里写到的命令、路径、数字跟现在的代码对得上。链接和说法要分开查：链接都打得开，不等于文档里写的命令和目录还在。
++- **怎么说**：「整理一下这篇」「文档过时了」。worker 用外部命令 `tidy` 理结构、`veracity-attestation` 核事实。
++- **验收**：没有断链，并且文档里写到的命令、路径、数字跟现在的代码对得上。
++- **容易踩的坑**：链接和说法要分开查，链接都打得开，不等于文档里写的命令和目录还在。
+ 
+ ## 怎么知道成了
+ 
+diff --git a/docs/concepts/user-guide/skills-basics.md b/docs/concepts/user-guide/skills-basics.md
+index 80ba385..e2d501c 100644
+--- a/docs/concepts/user-guide/skills-basics.md
++++ b/docs/concepts/user-guide/skills-basics.md
+@@ -6,9 +6,18 @@ sidebar_position: 4
+ 
+ # 六个技能速查
+ 
+-这一页让你快速找到该说什么话。每个技能讲三件事：你怎么说、它交什么、什么时候别用它。具体步骤在各自的 `SKILL.md` 里，不在这里重抄。
++这一页让你快速找到该说什么话。每个技能讲四件事：你怎么说、它交什么、怎么知道成了、什么时候别用它。具体步骤在各自的 `SKILL.md` 里，不在这里重抄。
+ 
+-正常情况你不用点名技能。主会话照 [SOUL.md](../../../SOUL.md) 的路由表认出该用哪个：一步能做完的自己做，别的派给 worker，让它拿那个技能当主技能。技能是公用的，谁都用得上。想强制走某个技能，直接说技能名，或下面各节标题里的系部名。名字是比喻，不涉及宗教。
++正常情况你不用点名技能：主会话照 [SOUL.md](../../../SOUL.md) 的路由表认出该用哪个，一步能做完的自己做，别的派给 worker，让它拿那个技能当主技能。技能是公用的，谁都用得上。想强制走某个技能，直接说技能名，或下面各节标题里的系部名。名字是比喻，不涉及宗教。
++
++| 技能 | 系部 | 管什么 | 别用它（去哪） |
++|---|---|---|---|
++| `perception` | 慧眼 · 感知 | 查资料和核实 | 每日简报和近 30 天讨论 → `daily-brief`；收录或通读 → `internalization` |
++| `internalization` | 本心 · 内化 | 收录、精读、记住 | 临时查资料 → `perception`；简报 → `daily-brief` |
++| `contemplation` | 元神 · 坐照 | 选型、出方案、找根因 | 改代码 → `action`；单纯查资料 → `perception` |
++| `action` | 妙手 · 知行 | 改代码和长任务 | 出方案 → `contemplation`；报告、图、视频 → `influence` |
++| `influence` | 喉舌 · 影响 | 做成品 | 查资料 → `perception`；出方案 → `contemplation`；每日简报 → `daily-brief` |
++| `daily-brief` | 听潮亭 · 简报 | 每日简报 | 深度调研报告 → `perception` 和 `influence`；改代码 → `action` |
+ 
+ ## 👁️ 慧眼 · 感知（perception）：查资料和核实
+ 
+@@ -51,7 +60,7 @@ sidebar_position: 4
+ - **你怎么说**：「写份报告」「画张图」「做成视频」「翻成中文」「发布」「帮我拟条消息」。
+ - **交什么**：报告、图、视频、译文等成品；离开这台电脑的先过扫描。消息和帖子只出草稿，你自己发。
+ - **怎么知道成了**：随便指一个数字都说得出出处；发布后打开线上地址看到了。
+-- **别用它**：查资料、出方案、每日简报各归各的。
++- **别用它**：查资料归 `perception`，出方案归 `contemplation`，每日简报归 `daily-brief`。
+ 
+ 步骤见 [influence](../../../skills/influence/SKILL.md)，用法见 [报告、配图、视频、翻译、发布](reports-and-publishing.md)。
+ 
+diff --git a/docs/concepts/user-guide/skills-scheduling.md b/docs/concepts/user-guide/skills-scheduling.md
+index 3c6bdeb..008ba3c 100644
+--- a/docs/concepts/user-guide/skills-scheduling.md
++++ b/docs/concepts/user-guide/skills-scheduling.md
+@@ -16,31 +16,39 @@ sidebar_position: 9
+ | 每周一次的每周例行 | 论文、记忆和规矩、公开仓库、安全告警、体检五件事 | 自己的一段固定对话 | [weekly.md](../../../skills/internalization/references/weekly.md) |
+ | 每半小时一次的巡检「任务巡检：收尾与推进」 | 看停着的活，能收的收掉，没人接的接上 | 主聊天 | [patrol.md](../../../skills/action/references/patrol.md) |
+ 
+-每周例行的结果存进数据目录的周报。记忆和规矩那一项它自己改，最多动三处，改了哪一处写一句；你定过的、会放宽权限、多花钱或多公开东西的，只提不改；别的几项只报告，要动手的等你点头。巡检在主聊天里做，响之前有一道前置检查：没有新情况就跳过，不叫醒主聊天，不花额度：
++每周例行的结果存进数据目录的周报：
++
++- 记忆和规矩那一项它自己改，最多动三处，改了哪一处写一句；你定过的、会放宽权限、多花钱或多公开东西的，只提不改。
++- 别的几项只报告，要动手的等你点头。
++
++巡检在主聊天里做，响之前有一道前置检查：没有新情况就跳过，不叫醒主聊天，不花额度；5 小时或周额度用到 97% 时也跳过，清零后自己接上。
+ 
+ ```bash
+ python3 skills/action/scripts/patrol.py gate
+ ```
+ 
+-5 小时或周额度用到 97% 时也跳过，清零后自己接上。
+-
+ ## 加一条
+ 
+-跟它说清楚就行，每次它都会先问你三件事：几点跑、做什么、没事时要不要吭声。一个请求对应一条定时。它先看这个 Bot 有哪些触发方式，建好之后手动跑一次，看到真结果才算建成：
++跟它说清楚就行，一个请求对应一条定时。每次它都会先问你三件事：几点跑、做什么、没事时要不要吭声。
+ 
+-```bash
+-orca automations trigger-options --bot <名字>
+-orca automations run <id>
+-```
++后面这些由它照规矩建（完整规则见 [action 的「建定时」](../../../skills/action/references/lead.md#建定时)）：
+ 
+-反复跑的定时固定在一段自己的对话里：过程和结果都留在那段，不每次新开，也不往主聊天里发。只有巡检接着主聊天跑，用 `--runs-in chat`。不指的话定时每次另开会话，所以要先开一段、查到它的 id：
++1. **查触发方式并试跑**：先看这个 Bot 有哪些触发方式，建好之后手动跑一次，看到真结果才算建成。
+ 
+-```bash
+-orca orchestration send --to bot:<名字> --chat new --type handoff --subject '<定时的名字>' --body-file <文件>
+-orca bot chats
+-```
++   ```bash
++   orca automations trigger-options --bot <名字>
++   orca automations run <id>
++   ```
++
++2. **挂到固定对话**：反复跑的定时固定在一段自己的对话里，过程和结果都留在那段，不每次新开，也不往主聊天里发。只有巡检接着主聊天跑，用 `--runs-in chat`。不指的话定时每次另开会话，所以要先开一段、查到它的 id，建定时（或改已有的）时带上 `--runs-in chat:<对话 id>`：
++
++   ```bash
++   orca orchestration send --to bot:<名字> --chat new --type handoff --subject '<定时的名字>' --body-file <文件>
++   orca bot chats
++   ```
+ 
+-建定时（或改已有的）时带上 `--runs-in chat:<对话 id>`，前置检查里放一句 `orca bot chats open <对话 id> --bot <名字> || true`，对话被关掉时能自己打开；末尾的 `|| true` 别省，不然那段对话被删了，定时会整个跳过，不报错。提示词要写全：读哪个技能、交什么、失败怎么办、没事就只回 `NO_REPLY`。固定对话的提示词再加两句：前几次的内容只当历史，这次的现查；最终回复之前把这段对话压缩一次，下次不用花钱重读。规则见 [action 的「建定时」](../../../skills/action/references/lead.md#建定时)。
++3. **加前置检查，防止对话被删后静默跳过**：前置检查里放一句 `orca bot chats open <对话 id> --bot <名字> || true`，对话被关掉时能自己打开。末尾的 `|| true` 别省，不然那段对话被删了，定时会整个跳过，不报错。
++4. **写全提示词**：写清读哪个技能、交什么、失败怎么办、没事就只回 `NO_REPLY`。固定对话的提示词再加两句：前几次的内容只当历史，这次的现查；最终回复之前把这段对话压缩一次，下次不用花钱重读。
+ 
+ ## 停一条
+ 
+@@ -57,22 +65,21 @@ orca automations remove <id>
+ 
+ ## 巡检在看什么
+ 
+-- 工作区停满 10 分钟就看，不管派活的聊天忙不忙。
+-- 事项和没有工作区的 PR 停半小时才看；写着在做、没有 worker 在跑、聊天又忙着的，给它一小时。
+-- 能清的清：PR 已合进基线、东西都存好的工作区，清掉前从头再核一遍，分支保留。有密钥类文件的一律不清。
+-- 该它推的：主聊天派的当场接着做；别的对话派的，先看那段对话说了什么，停了或没提到才催。
+-- 该你定的，先查清检查和冲突再问你。
+-- 等 CI、等额度、等别人回话的，记成「外面」，下次再看。
++- **多久算停**：工作区停满 10 分钟就看，不管派活的聊天忙不忙；事项和没有工作区的 PR 停半小时才看，写着在做、没有 worker 在跑、聊天又忙着的，给它一小时。
++- **能清的清**：PR 已合进基线、东西都存好的工作区，清掉前从头再核一遍，分支保留。有密钥类文件的一律不清。
++- **该它推的**：主聊天派的当场接着做；别的对话派的，先看那段对话说了什么，停了或没提到才催。
++- **该你定的**：先查清检查和冲突再问你。
++- **等外面的**：等 CI、等额度、等别人回话的，记成「外面」，下次再看。
+ 
+ ## 巡检表怎么读
+ 
+-巡检有话说时给一张表，每条一行：
++巡检只列这次状态变了或每天该过一遍的，一条都没有时只回 `NO_REPLY`。有话说时给一张表，每条一行：
+ 
+ | 哪件 | 现在 | 接下来 |
+ |---|---|---|
+-| 一件活的人话名字（工作区名） | 卡在哪、进展到哪 | 开头是 `要你定`、`我`、`等`、`清掉了` 之一，`我` 指 Maxwell |
++| 一件活的人话名字（工作区名） | 卡在哪、进展到哪 | 开头是 `要你定`、`我`、`等`、`清掉了` 之一（`我` 指 Maxwell） |
+ 
+-「要你定」排最前，写清定什么、建议哪个、为什么。只列这次状态变了或每天该过一遍的；一条都没有时只回 `NO_REPLY`。
++「要你定」排最前，写清定什么、建议哪个、为什么。
+ 
+ ## 定时还活着吗
+ 

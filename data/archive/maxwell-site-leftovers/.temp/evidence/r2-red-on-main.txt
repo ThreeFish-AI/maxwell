@@ -1,0 +1,854 @@
+...........FFFFFFFFFFFF................                                  [100%]
+=================================== FAILURES ===================================
+___________ test_code_is_left_alone[\u4e09\u4e2a\u53cd\u5f15\u53f7] ____________
+
+markdown = '```\n[x](y)\n![alt](src)\n[Exp 1]: z\n```\n'
+
+    @pytest.mark.parametrize(
+        "markdown",
+        [
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n```\n", id="三个反引号"),
+            pytest.param("```md\n[x](y)\n\n![alt](src)\n\n[Exp 1]: z\n```\n", id="写了语言、中间有空行"),
+            pytest.param("~~~\n[x](y)\n![alt](src)\n[Exp 1]: z\n~~~\n", id="波浪线"),
+            pytest.param("````\n```\n[x](y)\n```\n![alt](src)\n[Exp 1]: z\n````\n", id="四个反引号包着三个"),
+            pytest.param("1. 一步\n\n   ```\n   [x](y)\n   ![alt](src)\n   [Exp 1]: z\n   ```\n", id="套在列表里"),
+            pytest.param("- ```\n  [x](y)\n  ![alt](src)\n  [Exp 1]: z\n  ```\n", id="紧跟在列表符号后面"),
+            pytest.param("> ```\n> [x](y)\n> ![alt](src)\n> [Exp 1]: z\n> ```\n", id="套在引用里"),
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n", id="没写结尾"),
+            pytest.param("写成 `[x](y)`、`![alt](src)` 或 ``[Exp 1]: `z` ``。\n", id="行内代码"),
+            pytest.param("写成 `看\n[x](y)、![alt](src)\n[Exp 1]: z` 这样。\n", id="行内代码折了行"),
+        ],
+    )
+    def test_code_is_left_alone(markdown: str):
+        """清单 8：代码里长得像链接、图和引用式定义的，一个字不变。"""
+>       assert _rewrite(markdown) == markdown
+E       AssertionError: assert '```\n[x](htt...epts/z\n```\n' == '```\n[x](y)\... 1]: z\n```\n'
+E         
+E           ```
+E         - [x](y)
+E         - ![alt](src)
+E         - [Exp 1]: z
+E         + [x](https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/y)
+E         + ![alt](https://raw.githubusercontent.com/ThreeFish-AI/maxwell/master/docs/concepts/src)
+E         + [Exp 1]: https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/z
+E           ```
+
+apps/wiki/tests/exporter/test_wiki_docs_ingest.py:246: AssertionError
+_ test_code_is_left_alone[\u5199\u4e86\u8bed\u8a00\u3001\u4e2d\u95f4\u6709\u7a7a\u884c] _
+
+markdown = '```md\n[x](y)\n\n![alt](src)\n\n[Exp 1]: z\n```\n'
+
+    @pytest.mark.parametrize(
+        "markdown",
+        [
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n```\n", id="三个反引号"),
+            pytest.param("```md\n[x](y)\n\n![alt](src)\n\n[Exp 1]: z\n```\n", id="写了语言、中间有空行"),
+            pytest.param("~~~\n[x](y)\n![alt](src)\n[Exp 1]: z\n~~~\n", id="波浪线"),
+            pytest.param("````\n```\n[x](y)\n```\n![alt](src)\n[Exp 1]: z\n````\n", id="四个反引号包着三个"),
+            pytest.param("1. 一步\n\n   ```\n   [x](y)\n   ![alt](src)\n   [Exp 1]: z\n   ```\n", id="套在列表里"),
+            pytest.param("- ```\n  [x](y)\n  ![alt](src)\n  [Exp 1]: z\n  ```\n", id="紧跟在列表符号后面"),
+            pytest.param("> ```\n> [x](y)\n> ![alt](src)\n> [Exp 1]: z\n> ```\n", id="套在引用里"),
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n", id="没写结尾"),
+            pytest.param("写成 `[x](y)`、`![alt](src)` 或 ``[Exp 1]: `z` ``。\n", id="行内代码"),
+            pytest.param("写成 `看\n[x](y)、![alt](src)\n[Exp 1]: z` 这样。\n", id="行内代码折了行"),
+        ],
+    )
+    def test_code_is_left_alone(markdown: str):
+        """清单 8：代码里长得像链接、图和引用式定义的，一个字不变。"""
+>       assert _rewrite(markdown) == markdown
+E       AssertionError: assert '```md\n[x](h...epts/z\n```\n' == '```md\n[x](y... 1]: z\n```\n'
+E         
+E           ```md
+E         - [x](y)
+E         + [x](https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/y)
+E           
+E         - ![alt](src)
+E         + ![alt](https://raw.githubusercontent.com/ThreeFish-AI/maxwell/master/docs/concepts/src)...
+E         
+E         ...Full output truncated (4 lines hidden), use '-vv' to show
+
+apps/wiki/tests/exporter/test_wiki_docs_ingest.py:246: AssertionError
+_________________ test_code_is_left_alone[\u6ce2\u6d6a\u7ebf] __________________
+
+markdown = '~~~\n[x](y)\n![alt](src)\n[Exp 1]: z\n~~~\n'
+
+    @pytest.mark.parametrize(
+        "markdown",
+        [
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n```\n", id="三个反引号"),
+            pytest.param("```md\n[x](y)\n\n![alt](src)\n\n[Exp 1]: z\n```\n", id="写了语言、中间有空行"),
+            pytest.param("~~~\n[x](y)\n![alt](src)\n[Exp 1]: z\n~~~\n", id="波浪线"),
+            pytest.param("````\n```\n[x](y)\n```\n![alt](src)\n[Exp 1]: z\n````\n", id="四个反引号包着三个"),
+            pytest.param("1. 一步\n\n   ```\n   [x](y)\n   ![alt](src)\n   [Exp 1]: z\n   ```\n", id="套在列表里"),
+            pytest.param("- ```\n  [x](y)\n  ![alt](src)\n  [Exp 1]: z\n  ```\n", id="紧跟在列表符号后面"),
+            pytest.param("> ```\n> [x](y)\n> ![alt](src)\n> [Exp 1]: z\n> ```\n", id="套在引用里"),
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n", id="没写结尾"),
+            pytest.param("写成 `[x](y)`、`![alt](src)` 或 ``[Exp 1]: `z` ``。\n", id="行内代码"),
+            pytest.param("写成 `看\n[x](y)、![alt](src)\n[Exp 1]: z` 这样。\n", id="行内代码折了行"),
+        ],
+    )
+    def test_code_is_left_alone(markdown: str):
+        """清单 8：代码里长得像链接、图和引用式定义的，一个字不变。"""
+>       assert _rewrite(markdown) == markdown
+E       AssertionError: assert '~~~\n[x](htt...epts/z\n~~~\n' == '~~~\n[x](y)\... 1]: z\n~~~\n'
+E         
+E           ~~~
+E         - [x](y)
+E         - ![alt](src)
+E         - [Exp 1]: z
+E         + [x](https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/y)
+E         + ![alt](https://raw.githubusercontent.com/ThreeFish-AI/maxwell/master/docs/concepts/src)
+E         + [Exp 1]: https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/z
+E           ~~~
+
+apps/wiki/tests/exporter/test_wiki_docs_ingest.py:246: AssertionError
+_ test_code_is_left_alone[\u56db\u4e2a\u53cd\u5f15\u53f7\u5305\u7740\u4e09\u4e2a] _
+
+markdown = '````\n```\n[x](y)\n```\n![alt](src)\n[Exp 1]: z\n````\n'
+
+    @pytest.mark.parametrize(
+        "markdown",
+        [
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n```\n", id="三个反引号"),
+            pytest.param("```md\n[x](y)\n\n![alt](src)\n\n[Exp 1]: z\n```\n", id="写了语言、中间有空行"),
+            pytest.param("~~~\n[x](y)\n![alt](src)\n[Exp 1]: z\n~~~\n", id="波浪线"),
+            pytest.param("````\n```\n[x](y)\n```\n![alt](src)\n[Exp 1]: z\n````\n", id="四个反引号包着三个"),
+            pytest.param("1. 一步\n\n   ```\n   [x](y)\n   ![alt](src)\n   [Exp 1]: z\n   ```\n", id="套在列表里"),
+            pytest.param("- ```\n  [x](y)\n  ![alt](src)\n  [Exp 1]: z\n  ```\n", id="紧跟在列表符号后面"),
+            pytest.param("> ```\n> [x](y)\n> ![alt](src)\n> [Exp 1]: z\n> ```\n", id="套在引用里"),
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n", id="没写结尾"),
+            pytest.param("写成 `[x](y)`、`![alt](src)` 或 ``[Exp 1]: `z` ``。\n", id="行内代码"),
+            pytest.param("写成 `看\n[x](y)、![alt](src)\n[Exp 1]: z` 这样。\n", id="行内代码折了行"),
+        ],
+    )
+    def test_code_is_left_alone(markdown: str):
+        """清单 8：代码里长得像链接、图和引用式定义的，一个字不变。"""
+>       assert _rewrite(markdown) == markdown
+E       AssertionError: assert '````\n```\n[...pts/z\n````\n' == '````\n```\n[...1]: z\n````\n'
+E         
+E           ````
+E           ```
+E         - [x](y)
+E         + [x](https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/y)
+E           ```
+E         - ![alt](src)...
+E         
+E         ...Full output truncated (4 lines hidden), use '-vv' to show
+
+apps/wiki/tests/exporter/test_wiki_docs_ingest.py:246: AssertionError
+___________ test_code_is_left_alone[\u5957\u5728\u5217\u8868\u91cc] ____________
+
+markdown = '1. 一步\n\n   ```\n   [x](y)\n   ![alt](src)\n   [Exp 1]: z\n   ```\n'
+
+    @pytest.mark.parametrize(
+        "markdown",
+        [
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n```\n", id="三个反引号"),
+            pytest.param("```md\n[x](y)\n\n![alt](src)\n\n[Exp 1]: z\n```\n", id="写了语言、中间有空行"),
+            pytest.param("~~~\n[x](y)\n![alt](src)\n[Exp 1]: z\n~~~\n", id="波浪线"),
+            pytest.param("````\n```\n[x](y)\n```\n![alt](src)\n[Exp 1]: z\n````\n", id="四个反引号包着三个"),
+            pytest.param("1. 一步\n\n   ```\n   [x](y)\n   ![alt](src)\n   [Exp 1]: z\n   ```\n", id="套在列表里"),
+            pytest.param("- ```\n  [x](y)\n  ![alt](src)\n  [Exp 1]: z\n  ```\n", id="紧跟在列表符号后面"),
+            pytest.param("> ```\n> [x](y)\n> ![alt](src)\n> [Exp 1]: z\n> ```\n", id="套在引用里"),
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n", id="没写结尾"),
+            pytest.param("写成 `[x](y)`、`![alt](src)` 或 ``[Exp 1]: `z` ``。\n", id="行内代码"),
+            pytest.param("写成 `看\n[x](y)、![alt](src)\n[Exp 1]: z` 这样。\n", id="行内代码折了行"),
+        ],
+    )
+    def test_code_is_left_alone(markdown: str):
+        """清单 8：代码里长得像链接、图和引用式定义的，一个字不变。"""
+>       assert _rewrite(markdown) == markdown
+E       AssertionError: assert '1. 一步\n\n   ...s/z\n   ```\n' == '1. 一步\n\n   ...: z\n   ```\n'
+E         
+E           1. 一步
+E           
+E              ```
+E         -    [x](y)
+E         -    ![alt](src)
+E         -    [Exp 1]: z...
+E         
+E         ...Full output truncated (4 lines hidden), use '-vv' to show
+
+apps/wiki/tests/exporter/test_wiki_docs_ingest.py:246: AssertionError
+_ test_code_is_left_alone[\u7d27\u8ddf\u5728\u5217\u8868\u7b26\u53f7\u540e\u9762] _
+
+markdown = '- ```\n  [x](y)\n  ![alt](src)\n  [Exp 1]: z\n  ```\n'
+
+    @pytest.mark.parametrize(
+        "markdown",
+        [
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n```\n", id="三个反引号"),
+            pytest.param("```md\n[x](y)\n\n![alt](src)\n\n[Exp 1]: z\n```\n", id="写了语言、中间有空行"),
+            pytest.param("~~~\n[x](y)\n![alt](src)\n[Exp 1]: z\n~~~\n", id="波浪线"),
+            pytest.param("````\n```\n[x](y)\n```\n![alt](src)\n[Exp 1]: z\n````\n", id="四个反引号包着三个"),
+            pytest.param("1. 一步\n\n   ```\n   [x](y)\n   ![alt](src)\n   [Exp 1]: z\n   ```\n", id="套在列表里"),
+            pytest.param("- ```\n  [x](y)\n  ![alt](src)\n  [Exp 1]: z\n  ```\n", id="紧跟在列表符号后面"),
+            pytest.param("> ```\n> [x](y)\n> ![alt](src)\n> [Exp 1]: z\n> ```\n", id="套在引用里"),
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n", id="没写结尾"),
+            pytest.param("写成 `[x](y)`、`![alt](src)` 或 ``[Exp 1]: `z` ``。\n", id="行内代码"),
+            pytest.param("写成 `看\n[x](y)、![alt](src)\n[Exp 1]: z` 这样。\n", id="行内代码折了行"),
+        ],
+    )
+    def test_code_is_left_alone(markdown: str):
+        """清单 8：代码里长得像链接、图和引用式定义的，一个字不变。"""
+>       assert _rewrite(markdown) == markdown
+E       AssertionError: assert '- ```\n  [x]...ts/z\n  ```\n' == '- ```\n  [x]...]: z\n  ```\n'
+E         
+E           - ```
+E         -   [x](y)
+E         -   ![alt](src)
+E         -   [Exp 1]: z
+E         +   [x](https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/y)
+E         +   ![alt](https://raw.githubusercontent.com/ThreeFish-AI/maxwell/master/docs/concepts/src)
+E         +   [Exp 1]: https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/z
+E             ```
+
+apps/wiki/tests/exporter/test_wiki_docs_ingest.py:246: AssertionError
+___________ test_code_is_left_alone[\u5957\u5728\u5f15\u7528\u91cc] ____________
+
+markdown = '> ```\n> [x](y)\n> ![alt](src)\n> [Exp 1]: z\n> ```\n'
+
+    @pytest.mark.parametrize(
+        "markdown",
+        [
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n```\n", id="三个反引号"),
+            pytest.param("```md\n[x](y)\n\n![alt](src)\n\n[Exp 1]: z\n```\n", id="写了语言、中间有空行"),
+            pytest.param("~~~\n[x](y)\n![alt](src)\n[Exp 1]: z\n~~~\n", id="波浪线"),
+            pytest.param("````\n```\n[x](y)\n```\n![alt](src)\n[Exp 1]: z\n````\n", id="四个反引号包着三个"),
+            pytest.param("1. 一步\n\n   ```\n   [x](y)\n   ![alt](src)\n   [Exp 1]: z\n   ```\n", id="套在列表里"),
+            pytest.param("- ```\n  [x](y)\n  ![alt](src)\n  [Exp 1]: z\n  ```\n", id="紧跟在列表符号后面"),
+            pytest.param("> ```\n> [x](y)\n> ![alt](src)\n> [Exp 1]: z\n> ```\n", id="套在引用里"),
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n", id="没写结尾"),
+            pytest.param("写成 `[x](y)`、`![alt](src)` 或 ``[Exp 1]: `z` ``。\n", id="行内代码"),
+            pytest.param("写成 `看\n[x](y)、![alt](src)\n[Exp 1]: z` 这样。\n", id="行内代码折了行"),
+        ],
+    )
+    def test_code_is_left_alone(markdown: str):
+        """清单 8：代码里长得像链接、图和引用式定义的，一个字不变。"""
+>       assert _rewrite(markdown) == markdown
+E       AssertionError: assert '> ```\n> [x]...]: z\n> ```\n' == '> ```\n> [x]...]: z\n> ```\n'
+E         
+E           > ```
+E         - > [x](y)
+E         - > ![alt](src)
+E         + > [x](https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/y)
+E         + > ![alt](https://raw.githubusercontent.com/ThreeFish-AI/maxwell/master/docs/concepts/src)
+E           > [Exp 1]: z
+E           > ```
+
+apps/wiki/tests/exporter/test_wiki_docs_ingest.py:246: AssertionError
+______________ test_code_is_left_alone[\u6ca1\u5199\u7ed3\u5c3e] _______________
+
+markdown = '```\n[x](y)\n![alt](src)\n[Exp 1]: z\n'
+
+    @pytest.mark.parametrize(
+        "markdown",
+        [
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n```\n", id="三个反引号"),
+            pytest.param("```md\n[x](y)\n\n![alt](src)\n\n[Exp 1]: z\n```\n", id="写了语言、中间有空行"),
+            pytest.param("~~~\n[x](y)\n![alt](src)\n[Exp 1]: z\n~~~\n", id="波浪线"),
+            pytest.param("````\n```\n[x](y)\n```\n![alt](src)\n[Exp 1]: z\n````\n", id="四个反引号包着三个"),
+            pytest.param("1. 一步\n\n   ```\n   [x](y)\n   ![alt](src)\n   [Exp 1]: z\n   ```\n", id="套在列表里"),
+            pytest.param("- ```\n  [x](y)\n  ![alt](src)\n  [Exp 1]: z\n  ```\n", id="紧跟在列表符号后面"),
+            pytest.param("> ```\n> [x](y)\n> ![alt](src)\n> [Exp 1]: z\n> ```\n", id="套在引用里"),
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n", id="没写结尾"),
+            pytest.param("写成 `[x](y)`、`![alt](src)` 或 ``[Exp 1]: `z` ``。\n", id="行内代码"),
+            pytest.param("写成 `看\n[x](y)、![alt](src)\n[Exp 1]: z` 这样。\n", id="行内代码折了行"),
+        ],
+    )
+    def test_code_is_left_alone(markdown: str):
+        """清单 8：代码里长得像链接、图和引用式定义的，一个字不变。"""
+>       assert _rewrite(markdown) == markdown
+E       AssertionError: assert '```\n[x](htt.../concepts/z\n' == '```\n[x](y)\...n[Exp 1]: z\n'
+E         
+E           ```
+E         - [x](y)
+E         - ![alt](src)
+E         - [Exp 1]: z
+E         + [x](https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/y)
+E         + ![alt](https://raw.githubusercontent.com/ThreeFish-AI/maxwell/master/docs/concepts/src)
+E         + [Exp 1]: https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/z
+
+apps/wiki/tests/exporter/test_wiki_docs_ingest.py:246: AssertionError
+______________ test_code_is_left_alone[\u884c\u5185\u4ee3\u7801] _______________
+
+markdown = '写成 `[x](y)`、`![alt](src)` 或 ``[Exp 1]: `z` ``。\n'
+
+    @pytest.mark.parametrize(
+        "markdown",
+        [
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n```\n", id="三个反引号"),
+            pytest.param("```md\n[x](y)\n\n![alt](src)\n\n[Exp 1]: z\n```\n", id="写了语言、中间有空行"),
+            pytest.param("~~~\n[x](y)\n![alt](src)\n[Exp 1]: z\n~~~\n", id="波浪线"),
+            pytest.param("````\n```\n[x](y)\n```\n![alt](src)\n[Exp 1]: z\n````\n", id="四个反引号包着三个"),
+            pytest.param("1. 一步\n\n   ```\n   [x](y)\n   ![alt](src)\n   [Exp 1]: z\n   ```\n", id="套在列表里"),
+            pytest.param("- ```\n  [x](y)\n  ![alt](src)\n  [Exp 1]: z\n  ```\n", id="紧跟在列表符号后面"),
+            pytest.param("> ```\n> [x](y)\n> ![alt](src)\n> [Exp 1]: z\n> ```\n", id="套在引用里"),
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n", id="没写结尾"),
+            pytest.param("写成 `[x](y)`、`![alt](src)` 或 ``[Exp 1]: `z` ``。\n", id="行内代码"),
+            pytest.param("写成 `看\n[x](y)、![alt](src)\n[Exp 1]: z` 这样。\n", id="行内代码折了行"),
+        ],
+    )
+    def test_code_is_left_alone(markdown: str):
+        """清单 8：代码里长得像链接、图和引用式定义的，一个字不变。"""
+>       assert _rewrite(markdown) == markdown
+E       AssertionError: assert '写成 `[x](http...1]: `z` ``。\n' == '写成 `[x](y)`、...1]: `z` ``。\n'
+E         
+E         - 写成 `[x](y)`、`![alt](src)` 或 ``[Exp 1]: `z` ``。
+E         + 写成 `[x](https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/y)`、`![alt](https://raw.githubusercontent.com/ThreeFish-AI/maxwell/master/docs/concepts/src)` 或 ``[Exp 1]: `z` ``。
+
+apps/wiki/tests/exporter/test_wiki_docs_ingest.py:246: AssertionError
+_____ test_code_is_left_alone[\u884c\u5185\u4ee3\u7801\u6298\u4e86\u884c] ______
+
+markdown = '写成 `看\n[x](y)、![alt](src)\n[Exp 1]: z` 这样。\n'
+
+    @pytest.mark.parametrize(
+        "markdown",
+        [
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n```\n", id="三个反引号"),
+            pytest.param("```md\n[x](y)\n\n![alt](src)\n\n[Exp 1]: z\n```\n", id="写了语言、中间有空行"),
+            pytest.param("~~~\n[x](y)\n![alt](src)\n[Exp 1]: z\n~~~\n", id="波浪线"),
+            pytest.param("````\n```\n[x](y)\n```\n![alt](src)\n[Exp 1]: z\n````\n", id="四个反引号包着三个"),
+            pytest.param("1. 一步\n\n   ```\n   [x](y)\n   ![alt](src)\n   [Exp 1]: z\n   ```\n", id="套在列表里"),
+            pytest.param("- ```\n  [x](y)\n  ![alt](src)\n  [Exp 1]: z\n  ```\n", id="紧跟在列表符号后面"),
+            pytest.param("> ```\n> [x](y)\n> ![alt](src)\n> [Exp 1]: z\n> ```\n", id="套在引用里"),
+            pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n", id="没写结尾"),
+            pytest.param("写成 `[x](y)`、`![alt](src)` 或 ``[Exp 1]: `z` ``。\n", id="行内代码"),
+            pytest.param("写成 `看\n[x](y)、![alt](src)\n[Exp 1]: z` 这样。\n", id="行内代码折了行"),
+        ],
+    )
+    def test_code_is_left_alone(markdown: str):
+        """清单 8：代码里长得像链接、图和引用式定义的，一个字不变。"""
+>       assert _rewrite(markdown) == markdown
+E       AssertionError: assert '写成 `看\n[x](h...epts/z` 这样。\n' == '写成 `看\n[x](y... 1]: z` 这样。\n'
+E         
+E           写成 `看
+E         - [x](y)、![alt](src)
+E         - [Exp 1]: z` 这样。
+E         + [x](https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/y)、![alt](https://raw.githubusercontent.com/ThreeFish-AI/maxwell/master/docs/concepts/src)
+E         + [Exp 1]: https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/z` 这样。
+
+apps/wiki/tests/exporter/test_wiki_docs_ingest.py:246: AssertionError
+__________________ test_links_around_code_are_still_rewritten __________________
+
+    def test_links_around_code_are_still_rewritten():
+        """清单 9：同一篇里代码外的链接、图和引用式定义照旧改写，链接文字里带行内代码的也算。"""
+        raw = "https://raw.githubusercontent.com/ThreeFish-AI/maxwell/master"
+        blob = "https://github.com/ThreeFish-AI/maxwell/blob/master"
+        before = """\
+    见[框架](./framework.md#11-x)，写法是 `[x](y)`，图是 ![图](../assets/a.png "说明")。
+    
+    ```
+    [x](y)
+    ```
+    
+    源码在 [`app/[id]/route.ts`](../../apps/x/app/[id]/route.ts)，另见 [`[x](y)` 怎么写](<./framework.md>)。
+    
+    ~~~
+    [Exp 1]: z
+    ~~~
+    
+    [Exp 1]: ../../apps/x/src/x.py "说明"
+    """
+        after = f"""\
+    见[框架](/maxwell/concepts/framework#11-x)，写法是 `[x](y)`，图是 ![图]({raw}/docs/assets/a.png "说明")。
+    
+    ```
+    [x](y)
+    ```
+    
+    源码在 [`app/[id]/route.ts`]({blob}/apps/x/app/[id]/route.ts)，另见 [`[x](y)` 怎么写](/maxwell/concepts/framework)。
+    
+    ~~~
+    [Exp 1]: z
+    ~~~
+    
+    [Exp 1]: {blob}/apps/x/src/x.py "说明"
+    """
+>       assert _rewrite(before) == after
+E       assert '见[框架](/maxwe...c/x.py "说明"\n' == '见[框架](/maxwe...c/x.py "说明"\n'
+E         
+E         Skipping 39 identical leading characters in diff, use -v to show
+E         - ，写法是 `[x](y)`，图是 ![图](https://raw.githubusercontent.com/ThreeFish-AI/maxwell/master/docs/assets/a.png "说明")。
+E         + ，写法是 `[x](https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/y)`，图是 ![图](https://raw.githubusercontent.com/ThreeFish-AI/maxwell/master/docs/assets/a.png "说明")。
+E         ?           ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+E           
+E           ```...
+E         
+E         ...Full output truncated (12 lines hidden), use '-vv' to show
+
+apps/wiki/tests/exporter/test_wiki_docs_ingest.py:283: AssertionError
+_ test_links_next_to_odd_backticks_are_still_rewritten[\u884c\u9996\u4e09\u4e2a\u53cd\u5f15\u53f7\u7684\u884c\u5185\u4ee3\u7801] _
+
+markdown = '```[x](y)``` 写在行首，见[框架](./framework.md)。\n\n下一段[框架](./framework.md)。\n'
+
+    @pytest.mark.parametrize(
+        "markdown",
+        [
+            pytest.param("```[x](y)``` 写在行首，见[框架](./framework.md)。\n\n下一段[框架](./framework.md)。\n", id="行首三个反引号的行内代码"),
+            pytest.param("`一\n二`，见[框架](./framework.md)和 `三`。\n", id="折了行的行内代码后面"),
+            pytest.param("开头是 \\`，见[框架](./framework.md)，结尾是 `。\n", id="转义的反引号"),
+            pytest.param("- 开头是 `\n- 见[框架](./framework.md)\n- 结尾是 `\n", id="落单的反引号在别的列表项里"),
+            pytest.param("开头是 `\n\n见[框架](./framework.md)，结尾是 `。\n", id="落单的反引号在上一段"),
+        ],
+    )
+    def test_links_next_to_odd_backticks_are_still_rewritten(markdown: str):
+        """清单 9：反引号写得怪，也不能把旁边、后面的链接当成代码漏掉。"""
+>       assert _rewrite(markdown) == markdown.replace("./framework.md", "/maxwell/concepts/framework")
+E       AssertionError: assert '```[x](https...framework)。\n' == '```[x](y)```...framework)。\n'
+E         
+E         - ```[x](y)``` 写在行首，见[框架](/maxwell/concepts/framework)。
+E         + ```[x](https://github.com/ThreeFish-AI/maxwell/blob/master/docs/concepts/y)``` 写在行首，见[框架](/maxwell/concepts/framework)。
+E           
+E           下一段[框架](/maxwell/concepts/framework)。
+
+apps/wiki/tests/exporter/test_wiki_docs_ingest.py:298: AssertionError
+=========================== short test summary info ============================
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u4e09\u4e2a\u53cd\u5f15\u53f7]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u5199\u4e86\u8bed\u8a00\u3001\u4e2d\u95f4\u6709\u7a7a\u884c]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u6ce2\u6d6a\u7ebf]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u56db\u4e2a\u53cd\u5f15\u53f7\u5305\u7740\u4e09\u4e2a]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u5957\u5728\u5217\u8868\u91cc]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u7d27\u8ddf\u5728\u5217\u8868\u7b26\u53f7\u540e\u9762]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u5957\u5728\u5f15\u7528\u91cc]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u6ca1\u5199\u7ed3\u5c3e]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u884c\u5185\u4ee3\u7801]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_code_is_left_alone[\u884c\u5185\u4ee3\u7801\u6298\u4e86\u884c]
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_links_around_code_are_still_rewritten
+FAILED apps/wiki/tests/exporter/test_wiki_docs_ingest.py::test_links_next_to_odd_backticks_are_still_rewritten[\u884c\u9996\u4e09\u4e2a\u53cd\u5f15\u53f7\u7684\u884c\u5185\u4ee3\u7801]
+12 failed, 27 passed in 0.67s
+导出退出码 1
+
+ RUN  v4.1.6 /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/site-leftovers.CpgcM5/clean-main/apps/wiki
+
+ ❯ tests/components/MarkdownRenderer.test.tsx (43 tests | 8 failed) 309ms
+       × 清单 1：论文里宽 32 的 img_7_14：是普通图，点得开，能用 Tab 走到 4ms
+       × 清单 1：论文里宽 32 的 img_7_2：是普通图，点得开，能用 Tab 走到 2ms
+       × 写了语言 4ms
+       × 语言名里有符号 3ms
+       × 不认识的语言 2ms
+       × 夹在句子里的公式，每个不能折行的整块各自能滑，字不变 51ms
+       × 独占一行的公式整个一起滑，编号跟在公式后面，不压在上面 23ms
+       × 作者栏里整串的邮箱能折行 14ms
+ ❯ tests/lib/markdown-headings.test.ts (36 tests | 5 failed) 347ms
+     × 清单 5：标题开头放图，markdown 写的，后面跟普通空格 20ms
+     × 清单 5：标题开头放图，带替代文字的，后面跟普通空格 1ms
+     × 清单 5：标题开头放图，用 <img> 写的，后面跟普通空格 1ms
+     × 清单 5：标题开头放图，用 <img> 写、带替代文字的，后面跟普通空格 1ms
+     × 清单 6：只有图没有字的标题不进目录，后面的标题和两个一样的标题照样对得上 1ms
+ ❯ tests/components/skip-link.test.tsx (12 tests | 12 failed) 523ms
+     × 清单 4：首页，跳得到正文 35ms
+     × 清单 4：文章，跳得到正文 304ms
+     × 清单 4：目录，跳得到正文 16ms
+     × 清单 4：一组文章的首页，跳得到正文 20ms
+     × 清单 4：图谱，跳得到正文 13ms
+     × 清单 4：没有图谱的图谱页，跳得到正文 7ms
+     × 清单 4：没找到：文档，跳得到正文 5ms
+     × 清单 4：没找到：已失效的文档，跳得到正文 4ms
+     × 清单 4：没找到：一组文章，跳得到正文 2ms
+     × 清单 4：没找到：图谱，跳得到正文 2ms
+     × 清单 4：没找到：404，跳得到正文 0ms
+     × 焦点在正文上时开搜索再关掉：焦点回到正文，页面不跟着滚 115ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 25 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 行内小图 > 清单 1：论文里宽 32 的 img_7_14：是普通图，点得开，能用 Tab 走到
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 行内小图 > 清单 1：论文里宽 32 的 img_7_2：是普通图，点得开，能用 Tab 走到
+AssertionError: expected 'wiki-inline-icon' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ wiki-inline-icon
+
+ ❯ tests/components/MarkdownRenderer.test.tsx:130:31
+    128|       try {
+    129|         const img = show(md);
+    130|         expect(img.className).toBe("");
+       |                               ^
+    131|         expect(img.tabIndex).toBe(0);
+    132|         expect(img.style.cursor).toBe("zoom-in");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/25]⎯
+
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 代码块的语言标签 > 写了语言
+AssertionError: expected [ 'hljs bash' ] to deeply equal [ 'bash' ]
+
+- Expected
++ Received
+
+  [
+-   "bash",
++   "hljs bash",
+  ]
+
+ ❯ tests/components/MarkdownRenderer.test.tsx:223:97
+    221|       const { container } = render(<MarkdownRenderer content={md} />);
+    222|       expect(container.querySelectorAll(".wiki-code-block")).toHaveLen…
+    223|       expect(Array.from(container.querySelectorAll(".wiki-code-lang"),…
+       |                                                                                                 ^
+    224|     });
+    225|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/25]⎯
+
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 代码块的语言标签 > 语言名里有符号
+AssertionError: expected [ 'hljs c++' ] to deeply equal [ 'c++' ]
+
+- Expected
++ Received
+
+  [
+-   "c++",
++   "hljs c++",
+  ]
+
+ ❯ tests/components/MarkdownRenderer.test.tsx:223:97
+    221|       const { container } = render(<MarkdownRenderer content={md} />);
+    222|       expect(container.querySelectorAll(".wiki-code-block")).toHaveLen…
+    223|       expect(Array.from(container.querySelectorAll(".wiki-code-lang"),…
+       |                                                                                                 ^
+    224|     });
+    225|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/25]⎯
+
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 代码块的语言标签 > 不认识的语言
+AssertionError: expected [ 'hljs foolang' ] to deeply equal [ 'foolang' ]
+
+- Expected
++ Received
+
+  [
+-   "foolang",
++   "hljs foolang",
+  ]
+
+ ❯ tests/components/MarkdownRenderer.test.tsx:223:97
+    221|       const { container } = render(<MarkdownRenderer content={md} />);
+    222|       expect(container.querySelectorAll(".wiki-code-block")).toHaveLen…
+    223|       expect(Array.from(container.querySelectorAll(".wiki-code-lang"),…
+       |                                                                                                 ^
+    224|     });
+    225|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/25]⎯
+
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 手机不晃 > 夹在句子里的公式，每个不能折行的整块各自能滑，字不变
+AssertionError: expected [ 'katex-html', 3 ] to deeply equal [ 'wiki-math-scroll', 1 ]
+
+- Expected
++ Received
+
+  [
+-   "wiki-math-scroll",
+-   1,
++   "katex-html",
++   3,
+  ]
+
+ ❯ tests/components/MarkdownRenderer.test.tsx:257:56
+    255|         const box = block.parentElement!;
+    256|         const { overflowX, maxWidth, display } = getComputedStyle(box);
+    257|         expect([box.className, box.childNodes.length]).toEqual(["wiki-…
+       |                                                        ^
+    258|         // inline-flex 换成 inline-block，公式会往上跳。
+    259|         expect({ overflowX, maxWidth, display }).toEqual({ overflowX: …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/25]⎯
+
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 手机不晃 > 独占一行的公式整个一起滑，编号跟在公式后面，不压在上面
+AssertionError: expected '' to be 'auto' // Object.is equality
+
+- Expected
++ Received
+
+- auto
+
+ ❯ tests/components/MarkdownRenderer.test.tsx:265:95
+    263|     it("独占一行的公式整个一起滑，编号跟在公式后面，不压在上面", () => {
+    264|       const { container } = render(<MarkdownRenderer content={"$$\na+b…
+    265|       expect(getComputedStyle(container.querySelector(".katex-display …
+       |                                                                                               ^
+    266|       expect(getComputedStyle(container.querySelector(".katex-tag")!).…
+    267|       expect(container.querySelector(".wiki-math-scroll")).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/25]⎯
+
+ FAIL  tests/components/MarkdownRenderer.test.tsx > MarkdownRenderer > 手机不晃 > 作者栏里整串的邮箱能折行
+AssertionError: expected '' to be 'anywhere' // Object.is equality
+
+- Expected
++ Received
+
+- anywhere
+
+ ❯ tests/components/MarkdownRenderer.test.tsx:272:96
+    270|     it("作者栏里整串的邮箱能折行", () => {
+    271|       const { container } = render(<WikiArticleMeta authorName="{zhang…
+    272|       expect(getComputedStyle(container.firstElementChild!).getPropert…
+       |                                                                                                ^
+    273|     });
+    274|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/25]⎯
+
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：首页，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：文章，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：目录，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：一组文章的首页，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：图谱，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：没有图谱的图谱页，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：没找到：文档，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：没找到：已失效的文档，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：没找到：一组文章，跳得到正文
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：没找到：图谱，跳得到正文
+AssertionError: expected  to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ tests/components/skip-link.test.tsx:78:21
+     76|     expect(document.querySelector(".skip-link")?.getAttribute("href"))…
+     77|     const targets = document.querySelectorAll<HTMLElement>('[id="wiki-…
+     78|     expect(targets).toHaveLength(1);
+       |                     ^
+     79|     const [main] = targets;
+     80|     expect(main.tagName).toBe("MAIN");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/25]⎯
+
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 清单 4：没找到：404，跳得到正文
+AssertionError: 没有 src/app/not-found.tsx：404 页用的是 Next 自带的，里面没有 <main>: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ notFound tests/components/skip-link.test.tsx:48:89
+     46| const notFound = async () => {
+     47|   const file = path.resolve(testDir, "../../src/app/not-found.tsx");
+     48|   expect(fs.existsSync(file), "没有 src/app/not-found.tsx：404 页用的是 Next …
+       |                                                                                         ^
+     49|   const { default: NotFound } = await import(/* @vite-ignore */ file);
+     50|   return <NotFound />;
+ ❯ tests/components/skip-link.test.tsx:73:58
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/25]⎯
+
+ FAIL  tests/components/skip-link.test.tsx > 「跳到主要内容」 > 焦点在正文上时开搜索再关掉：焦点回到正文，页面不跟着滚
+AssertionError: expected <body style><div>…(3)</div></body> to be <main class="wiki-main"></main> // Object.is equality
+
+- Expected
++ Received
+
++ <body
++   style=""
++ >
++   <div>
++     <button
++       aria-label="打开导航菜单"
++       class="wiki-mobile-hamburger"
++     >
++       <svg
++         fill="none"
++         height="20"
++         stroke="currentColor"
++         stroke-linecap="round"
++         stroke-width="2"
++         viewBox="0 0 24 24"
++         width="20"
++       >
++         <line
++           x1="3"
++           x2="21"
++           y1="6"
++           y2="6"
++         />
++         <line
++           x1="3"
++           x2="21"
++           y1="12"
++           y2="12"
++         />
++         <line
++           x1="3"
++           x2="21"
++           y1="18"
++           y2="18"
++         />
++       </svg>
++     </button>
++     <aside
++       aria-label="导航菜单"
++       class="wiki-mobile-drawer"
++       role="dialog"
++     >
++       <div
++         class="wiki-mobile-drawer-header"
++       >
++         <button
++           aria-label="关闭导航菜单"
++           class="wiki-mobile-drawer-close"
++         >
++           ✕
++         </button>
++       </div>
++     </aside>
++     <div
++       class="wiki-layout"
++       data-toc="none"
++     >
++       <aside
++         class="wiki-sidebar"
++       />
+        <main
+          class="wiki-main"
+        >
+          正文
+        </main>
++     </div>
++   </div>
++ </body>
+
+ ❯ tests/components/skip-link.test.tsx:104:36
+    102|     fireEvent.keyDown(search, { key: "Escape" });
+    103|
+    104|     expect(document.activeElement).toBe(main);
+       |                                    ^
+    105|     expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    106|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/25]⎯
+
+ FAIL  tests/lib/markdown-headings.test.ts > 目录锚点跟正文标题的 id 对得上 > 清单 5：标题开头放图，markdown 写的，后面跟普通空格
+AssertionError: expected [ '慧眼--感知', '怎么用' ] to deeply equal [ '-慧眼--感知', '-怎么用-' ]
+
+- Expected
++ Received
+
+  [
+-   "-慧眼--感知",
+-   "-怎么用-",
++   "慧眼--感知",
++   "怎么用",
+  ]
+
+ ❯ tests/lib/markdown-headings.test.ts:82:36
+     80|     const toc = extractHeadings(md);
+     81|     expect(toc.map((h) => h.text)).toEqual(["慧眼 · 感知", "怎么用"]);
+     82|     expect(toc.map((h) => h.slug)).toEqual(bodyIds(md));
+       |                                    ^
+     83|   });
+     84|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/25]⎯
+
+ FAIL  tests/lib/markdown-headings.test.ts > 目录锚点跟正文标题的 id 对得上 > 清单 5：标题开头放图，带替代文字的，后面跟普通空格
+AssertionError: expected [ '慧眼的图标 慧眼 · 感知', '慧眼的图标 怎么用 慧眼的图标' ] to deeply equal [ '慧眼 · 感知', '怎么用' ]
+
+- Expected
++ Received
+
+  [
+-   "慧眼 · 感知",
+-   "怎么用",
++   "慧眼的图标 慧眼 · 感知",
++   "慧眼的图标 怎么用 慧眼的图标",
+  ]
+
+ ❯ tests/lib/markdown-headings.test.ts:81:36
+     79|     const md = `## ${image} 慧眼 · 感知\n\n### ${image} 怎么用 ${image}\n`;
+     80|     const toc = extractHeadings(md);
+     81|     expect(toc.map((h) => h.text)).toEqual(["慧眼 · 感知", "怎么用"]);
+       |                                    ^
+     82|     expect(toc.map((h) => h.slug)).toEqual(bodyIds(md));
+     83|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/25]⎯
+
+ FAIL  tests/lib/markdown-headings.test.ts > 目录锚点跟正文标题的 id 对得上 > 清单 5：标题开头放图，用 <img> 写的，后面跟普通空格
+AssertionError: expected [ …(2) ] to deeply equal [ '慧眼 · 感知', '怎么用' ]
+
+- Expected
++ Received
+
+  [
+-   "慧眼 · 感知",
+-   "怎么用",
++   "<img src=\"/assets/repo/data/brand/faculties/perception.svg\" width=\"20\"> 慧眼 · 感知",
++   "<img src=\"/assets/repo/data/brand/faculties/perception.svg\" width=\"20\"> 怎么用 <img src=\"/assets/repo/data/brand/faculties/perception.svg\" width=\"20\">",
+  ]
+
+ ❯ tests/lib/markdown-headings.test.ts:81:36
+     79|     const md = `## ${image} 慧眼 · 感知\n\n### ${image} 怎么用 ${image}\n`;
+     80|     const toc = extractHeadings(md);
+     81|     expect(toc.map((h) => h.text)).toEqual(["慧眼 · 感知", "怎么用"]);
+       |                                    ^
+     82|     expect(toc.map((h) => h.slug)).toEqual(bodyIds(md));
+     83|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/25]⎯
+
+ FAIL  tests/lib/markdown-headings.test.ts > 目录锚点跟正文标题的 id 对得上 > 清单 5：标题开头放图，用 <img> 写、带替代文字的，后面跟普通空格
+AssertionError: expected [ …(2) ] to deeply equal [ '慧眼 · 感知', '怎么用' ]
+
+- Expected
++ Received
+
+  [
+-   "慧眼 · 感知",
+-   "怎么用",
++   "<img src=\"/assets/repo/data/brand/faculties/perception.svg\" alt=\"慧眼的图标\"> 慧眼 · 感知",
++   "<img src=\"/assets/repo/data/brand/faculties/perception.svg\" alt=\"慧眼的图标\"> 怎么用 <img src=\"/assets/repo/data/brand/faculties/perception.svg\" alt=\"慧眼的图标\">",
+  ]
+
+ ❯ tests/lib/markdown-headings.test.ts:81:36
+     79|     const md = `## ${image} 慧眼 · 感知\n\n### ${image} 怎么用 ${image}\n`;
+     80|     const toc = extractHeadings(md);
+     81|     expect(toc.map((h) => h.text)).toEqual(["慧眼 · 感知", "怎么用"]);
+       |                                    ^
+     82|     expect(toc.map((h) => h.slug)).toEqual(bodyIds(md));
+     83|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/25]⎯
+
+ FAIL  tests/lib/markdown-headings.test.ts > 目录锚点跟正文标题的 id 对得上 > 清单 6：只有图没有字的标题不进目录，后面的标题和两个一样的标题照样对得上
+AssertionError: expected [ '图标', …(6) ] to deeply equal [ '图标', '用法', '用法', '用法', '用法' ]
+
+- Expected
++ Received
+
+  [
+    "图标",
+-   "用法",
++   "<img src=\"/assets/repo/data/brand/faculties/perception.svg\">",
++   "图标",
+    "用法",
++   "用法 用法",
+    "用法",
+    "用法",
+  ]
+
+ ❯ tests/lib/markdown-headings.test.ts:98:36
+     96|     ].join("\n\n");
+     97|     const toc = extractHeadings(md);
+     98|     expect(toc.map((h) => h.text)).toEqual(["图标", "用法", "用法", "用法", "用…
+       |                                    ^
+     99|     expect(toc.map((h) => h.slug)).toEqual(bodyIds(md));
+    100|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/25]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  25 failed | 66 passed (91)
+   Start at  08:16:45
+   Duration  10.73s (transform 633ms, setup 0ms, import 17.75s, tests 1.18s, environment 11.76s)
+
+页面退出码 1

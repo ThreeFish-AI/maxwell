@@ -1,0 +1,44 @@
+
+$ uv run --no-project /Users/cm.huang/Documents/projects/aurelius/vibe-video/scripts/check_script.py --project /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop --lang zh
+  估算口径：1134 字 ÷ 269 字/分 = 4.2 分钟（目标 3.0–5.0）
+  实测口径：manifest 57 句，含时距总长 = 4.5 分钟
+  读法陷阱：57 句扫描，命中 0 处
+  字幕宽度：57 句扫描，超限 0 处
+>> 内容门 · s01-agent-loop · 57 句 / 37 镜
+  WARN 镜 0-A：区间 p0-01..p0-03 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 1-A：区间 p1-01..p1-03 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 1-B：区间 p1-04..p1-08 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 1-C：区间 p1-09..p1-10 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 2-A：区间 p2-01..p2-02 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 2-B：区间 p2-03..p2-05 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 2-C：区间 p2-06..p2-09 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 2-D：区间 p2-10..p2-13 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 2-E：区间 p2-14..p2-19 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 2-F：区间 p2-20..p2-23 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 3-A：区间 p3-01..p3-04 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 3-B：区间 p3-05..p3-06 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 3-C：区间 p3-07..p3-08 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 3-D：区间 p3-09..p3-12 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 3-E：区间 p3-13..p3-15 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 4-A：区间 p4-01..p4-02 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 4-B：区间 p4-03..p4-05 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 4-C：区间 p4-06 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+  WARN 镜 3-D：区间 p3-09..p3-12 与前镜重叠（若为标题卡压前句尾的刻意设计，请在句区间后标注「尾」）
+>> FAIL 0 · WARN 19
+
+>> check 完成（zh，0.1s）
+
+$ uv run --no-project /Users/cm.huang/Documents/projects/aurelius/vibe-video/scripts/check_script.py --project /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop --lang en
+  语言无关门（覆盖性/淡入/场景互比/动效互比）在主稿执法——en 模式跳过
+  译稿文本门：57 句扫描（汉字 0 · 无拉丁 0 · 全角 0 · 超长 0）
+  估算口径：740 词 ÷ 180 词/分 = 4.1 分钟（目标 3.0–5.0）
+  实测口径：manifest 57 句，含时距总长 = 4.2 分钟
+>> 内容门 · s01-agent-loop · 57 句 · lang=en
+>> FAIL 0 · WARN 0
+
+>> check 完成（en，0.1s）
+
+$ uv run --no-project /Users/cm.huang/Documents/projects/aurelius/vibe-video/scripts/check_archify_coverage.py --project /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop
+>> archify 覆盖门 · s01-agent-loop · 无 archify 资产，跳过
+
+>> check 完成（0.2s，退出码 0）

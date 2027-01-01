@@ -1,0 +1,16 @@
+提醒：这个工作目录没有 fence 的记录，.claude/settings.local.json 不在，没法核对它变没变
+基线：不通过（退出码 1）。看一眼失败的原因是不是要修的那件事，不是就先修环境或命令。
+验的是 /Users/cm.huang/Documents/projects/aurelius/maxwell 的 8c304de4f
+没过 1 还没搬：skills/arsenal/ 下没有 vibe-video、vibe-tts、guided-learn、vibe-stock（的 SKILL.md）（0 秒）
+没过 2 还没搬：skills/arsenal/ 下没有 vibe-video、vibe-tts、guided-learn、vibe-stock（的 SKILL.md）（0 秒）
+没过 3 还没搬：skills/arsenal/ 下没有 vibe-video、vibe-tts、guided-learn、vibe-stock（的 SKILL.md）（0 秒）
+没过 4 还没搬：skills/arsenal/ 下没有 vibe-video、vibe-tts、guided-learn、vibe-stock（的 SKILL.md）（0 秒）
+没过 5 还没搬：skills/arsenal/ 下没有 vibe-video、vibe-tts、guided-learn、vibe-stock（的 SKILL.md）（0 秒）
+没过 6 还没搬：skills/arsenal/ 下没有 vibe-video、vibe-tts、guided-learn、vibe-stock（的 SKILL.md）（0 秒）
+没过 7 还没搬：skills/arsenal/ 下没有 vibe-video、vibe-tts、guided-learn、vibe-stock（的 SKILL.md）（0 秒）
+没过 8 还没搬：skills/arsenal/ 下没有 vibe-video、vibe-tts、guided-learn、vibe-stock（的 SKILL.md）（0 秒）
+没过 9 还没搬：skills/arsenal/ 下没有 vibe-video、vibe-tts、guided-learn、vibe-stock（的 SKILL.md）（0 秒）
+没过 10 还没搬：skills/arsenal/ 下没有 vibe-video、vibe-tts、guided-learn、vibe-stock（的 SKILL.md）（0 秒）
+10 条，10 条没过：1、2、3、4、5、6、7、8、9、10，0 秒
+默认这遍没跑的（加 --full）：vibe-video 整套里不受搬家影响的那些；清单 8 里 vibe-video 的测试换成了同名空壳
+基线退出码 1

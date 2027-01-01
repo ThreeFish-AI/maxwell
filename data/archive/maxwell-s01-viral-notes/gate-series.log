@@ -1,0 +1,302 @@
+  INFO 规则4：self-evolution 已用色：#2DD4BF #4A9EFF #4ADE80 #7DD3FC #A3E635 #B78CFF #F5C542 #FF6EC7 #FF9F45 #FFE3B3
+  INFO 规则4：context-layer 已用色：#3DDC97 #5B8DC9 #5CBFB0 #7ED321 #8C9EFF #C9A0FF #E8C06A #F5A623 #FF6F91
+  INFO 规则4：agent-infra 已用色：#1BB5D1 #6D8BFF #A6F750 #A88BE8 #E0E25A #E860E4 #F2B33D #FF6A3D
+  INFO 规则4：claude-code-chapters 已用色：#38BDF8 #3B82F6 #3EB6E8 #3FA4C4 #4E9DF5 #4E9EFF #4E9FFF #4EA8DE #56C8FF #58A6FF #58B7FF #5B8DEF #5CA8FF #5FA8E0 #64C4C0 #6C8CFF #6E9BFF #7C6BE8 #7C6FF0 #7C9EFF #7D91FF #7E77E8 #8B7CF6 #8B7EC8 #8B93F8 #9074EE #9B8AFB #9B8CFF #A78BFA #A855F7 #B48CF2 #B48EF5 #C084FC #C15AE8 #C792EA #D946EF #D97757 #E879F9 #EF6461 #EFB13C
+  FAIL 规则5：data/videos/source/episodes/agent-infra/agent-skills/README.md 死链 ../../../../../docs/research/agent-infra/230-agent-skills-standard.md
+  WARN 规则5：data/videos/source/episodes/agent-infra/agent-skills/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/agent-infra/agent-skills/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-infra/agent-skills--disclosure-lifecycle-dark.png
+  FAIL 规则5：data/videos/source/episodes/agent-infra/agent-skills/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-infra/agent-skills--governance-layers-dark.png
+  FAIL 规则5：data/videos/source/episodes/agent-infra/agent-skills/research/gl-notes.md 死链 ../../../../../../docs/research/mapping-negentropy.md
+  WARN 规则5：data/videos/source/episodes/agent-infra/jev-decision-model/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  WARN 规则5：data/videos/source/episodes/agent-infra/skills-supply-chain/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/agent-infra/skills-supply-chain/research/narrative-anchors.md 死链 ../../../../../../docs/research/agent-infra/220-skills-supply-chain.md
+  FAIL 规则5：data/videos/source/episodes/agent-infra/skills-supply-chain/research/narrative-anchors.md 死链 ../../../../../../docs/research/mapping-negentropy.md
+  FAIL 规则5：data/videos/source/episodes/agent-infra/skills-supply-chain/research/narrative-anchors.md 死链 ../../../../../../docs/research/agent-infra/220-skills-supply-chain.md
+  FAIL 规则5：data/videos/source/episodes/agent-infra/skills-supply-chain/research/narrative-anchors.md 死链 ../../../../../../docs/research/mapping-negentropy.md
+  FAIL 规则5：data/videos/source/episodes/agent-infra/skills-supply-chain/research/narrative-anchors.md 死链 ../../../../../../docs/research/agent-infra/230-agent-skills-standard.md
+  FAIL 规则5：data/videos/source/episodes/agent-infra/skills-supply-chain/script/planning.md 死链 ../../../../../../docs/research/agent-infra/220-skills-supply-chain.md
+  WARN 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/171-claude-code-tooling-execution.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-tooling--loop-simple.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-01-loop/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama-light.png
+  WARN 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/171-claude-code-tooling-execution.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-tooling--loop-simple.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-02-tooluse/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama-light.png
+  WARN 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/171-claude-code-tooling-execution.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-tooling--loop-simple.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-03-permission/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama-light.png
+  WARN 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/171-claude-code-tooling-execution.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-tooling--loop-simple.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-simple-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-full-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-tools-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--loop-with-gates-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-04-hooks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-tooling--panorama-light.png
+  WARN 规则5：data/videos/source/episodes/claude-code-harness/chapters-05-todowrite/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-05-todowrite/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/172-claude-code-planning-coordination.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-05-todowrite/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-planning--panorama.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-05-todowrite/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/assets/lcc_planning_lab.py
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-05-todowrite/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-05-todowrite/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-05-todowrite/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-05-todowrite/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama-light.png
+  WARN 规则5：data/videos/source/episodes/claude-code-harness/chapters-06-subagent/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-06-subagent/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/172-claude-code-planning-coordination.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-06-subagent/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-planning--panorama.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-06-subagent/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/assets/lcc_planning_lab.py
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-06-subagent/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-06-subagent/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-06-subagent/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-06-subagent/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama-light.png
+  WARN 规则5：data/videos/source/episodes/claude-code-harness/chapters-07-skillloading/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-07-skillloading/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/172-claude-code-planning-coordination.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-07-skillloading/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-planning--panorama.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-07-skillloading/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/assets/lcc_planning_lab.py
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-07-skillloading/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-07-skillloading/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-07-skillloading/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-07-skillloading/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama-light.png
+  WARN 规则5：data/videos/source/episodes/claude-code-harness/chapters-08-contextcompact/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-08-contextcompact/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/173-claude-code-memory-management.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-08-contextcompact/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-memory--panorama.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-08-contextcompact/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-memory--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-08-contextcompact/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-memory--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-08-contextcompact/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-memory--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-08-contextcompact/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-memory--panorama-light.png
+  WARN 规则5：data/videos/source/episodes/claude-code-harness/chapters-09-memory/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-09-memory/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/173-claude-code-memory-management.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-09-memory/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-memory--panorama.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-09-memory/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-memory--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-09-memory/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-memory--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-09-memory/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-memory--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-09-memory/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-memory--panorama-light.png
+  WARN 规则5：data/videos/source/episodes/claude-code-harness/chapters-10-systemprompt/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-10-systemprompt/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/172-claude-code-planning-coordination.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-10-systemprompt/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-planning--panorama.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-10-systemprompt/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/assets/lcc_planning_lab.py
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-10-systemprompt/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-10-systemprompt/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-10-systemprompt/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-10-systemprompt/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama-light.png
+  WARN 规则5：data/videos/source/episodes/claude-code-harness/chapters-11-errorrecovery/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-11-errorrecovery/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/172-claude-code-planning-coordination.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-11-errorrecovery/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-planning--panorama.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-11-errorrecovery/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/assets/lcc_planning_lab.py
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-11-errorrecovery/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-11-errorrecovery/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-11-errorrecovery/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-11-errorrecovery/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-planning--panorama-light.png
+  WARN 规则5：data/videos/source/episodes/claude-code-harness/chapters-12-tasksystem/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-12-tasksystem/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/175-claude-code-multi-agent-platform.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-12-tasksystem/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-multiagent--panorama.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-12-tasksystem/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-12-tasksystem/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-12-tasksystem/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-12-tasksystem/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-light.png
+  WARN 规则5：data/videos/source/episodes/claude-code-harness/chapters-13-backgroundtasks/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-13-backgroundtasks/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/176-claude-code-concurrency-relearn.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-13-backgroundtasks/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/174-claude-code-concurrency.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-13-backgroundtasks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/claude-code-bg-tasks--placeholder-notification-loop-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-13-backgroundtasks/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/claude-code-bg-tasks--placeholder-notification-loop.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-13-backgroundtasks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/claude-code-bg-tasks--placeholder-notification-loop.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-13-backgroundtasks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/claude-code-cron--four-layer-decoupling-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-13-backgroundtasks/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/claude-code-cron--four-layer-decoupling.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-13-backgroundtasks/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/claude-code-cron--four-layer-decoupling.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-14-cronscheduler/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/176-claude-code-concurrency-relearn.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-14-cronscheduler/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/174-claude-code-concurrency.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-14-cronscheduler/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/claude-code-bg-tasks--placeholder-notification-loop-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-14-cronscheduler/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/claude-code-bg-tasks--placeholder-notification-loop.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-14-cronscheduler/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/claude-code-bg-tasks--placeholder-notification-loop.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-14-cronscheduler/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/claude-code-cron--four-layer-decoupling-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-14-cronscheduler/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/claude-code-cron--four-layer-decoupling.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-14-cronscheduler/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/claude-code-cron--four-layer-decoupling.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-15-agentteams/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/175-claude-code-multi-agent-platform.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-15-agentteams/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-multiagent--panorama.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-15-agentteams/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-15-agentteams/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-15-agentteams/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-15-agentteams/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-16-teamprotocols/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/175-claude-code-multi-agent-platform.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-16-teamprotocols/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-multiagent--panorama.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-16-teamprotocols/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-16-teamprotocols/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-16-teamprotocols/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-16-teamprotocols/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-17-autonomousagents/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/175-claude-code-multi-agent-platform.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-17-autonomousagents/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-multiagent--panorama.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-17-autonomousagents/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-17-autonomousagents/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-17-autonomousagents/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-17-autonomousagents/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-18-worktreeisolation/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/175-claude-code-multi-agent-platform.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-18-worktreeisolation/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-multiagent--panorama.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-18-worktreeisolation/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-18-worktreeisolation/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-18-worktreeisolation/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-18-worktreeisolation/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-19-mcpplugin/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/175-claude-code-multi-agent-platform.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-19-mcpplugin/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-multiagent--panorama.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-19-mcpplugin/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-19-mcpplugin/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-19-mcpplugin/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-19-mcpplugin/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-light.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-20-comprehensive/research/gl-notes.md 死链 ../../../../../../docs/research/agent-harness/175-claude-code-multi-agent-platform.md
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-20-comprehensive/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/agent-harness/lcc-multiagent--panorama.mmd
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-20-comprehensive/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-20-comprehensive/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama.html
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-20-comprehensive/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/claude-code-harness/chapters-20-comprehensive/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/agent-harness/lcc-multiagent--panorama-light.png
+  WARN 规则5：data/videos/source/episodes/context-layer/context-layer/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/context-layer/context-layer/script/narration.md 死链 ../../../../../../docs/research/cognitive-context/013-context-layer-blueprint.md
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/research/cognitive-context/013-context-layer-blueprint.md
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--problem-to-mechanisms-dark.png
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/cognitive-context/horizon-context--problem-to-mechanisms.mmd
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--problem-to-mechanisms.html
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--declaration-execution-dark.png
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/cognitive-context/horizon-context--declaration-execution.mmd
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--declaration-execution.html
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--row-column-policy-dark.png
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/cognitive-context/horizon-context--row-column-policy.mmd
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--row-column-policy.html
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--engine-governance-dark.png
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/cognitive-context/horizon-context--engine-governance.mmd
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--engine-governance.html
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--resolve-activation-dark.png
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/cognitive-context/horizon-context--resolve-activation.mmd
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--resolve-activation.html
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--lineage-ledger-dark.png
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/cognitive-context/horizon-context--lineage-ledger.mmd
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--lineage-ledger.html
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--agent-identity-dark.png
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/cognitive-context/horizon-context--agent-identity.mmd
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--agent-identity.html
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--classification-tagging-dark.png
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/cognitive-context/horizon-context--classification-tagging.mmd
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--classification-tagging.html
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--three-stage-governance-dark.png
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/cognitive-context/horizon-context--three-stage-governance.mmd
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--three-stage-governance.html
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--collect-enrich-activate-dark.png
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/cognitive-context/horizon-context--collect-enrich-activate.mmd
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--collect-enrich-activate.html
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--autopilot-loop-dark.png
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/cognitive-context/horizon-context--autopilot-loop.mmd
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--autopilot-loop.html
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--four-factor-ranking-dark.png
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/cognitive-context/horizon-context--four-factor-ranking.mmd
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--four-factor-ranking.html
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--open-interop-dark.png
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/cognitive-context/horizon-context--open-interop.mmd
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--open-interop.html
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--component-panorama-dark.png
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/cognitive-context/horizon-context--component-panorama.mmd
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--component-panorama.html
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--evolution-timeline-dark.png
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/mermaid/cognitive-context/horizon-context--evolution-timeline.mmd
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/assets/architecture/cognitive-context/horizon-context--evolution-timeline.html
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/research/cognitive-context/013-context-layer-blueprint.md
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/research/cognitive-context/assets/horizon_context_lab.py
+  FAIL 规则5：data/videos/source/episodes/context-layer/horizon-context/research/gl-notes.md 死链 ../../../../../../docs/research/cognitive-context/assets/horizon_context_mcp.py
+  FAIL 规则5：data/videos/source/episodes/context-layer/openviking/README.md 死链 ../../../../../docs/research/cognitive-context/014-openviking.md
+  FAIL 规则5：data/videos/source/episodes/context-layer/openviking/README.md 死链 ../../../../../docs/research/mapping-negentropy.md
+  FAIL 规则5：data/videos/source/episodes/context-layer/openviking/README.md 死链 ../../../../../docs/research/cognitive-context/assets/openviking_lab.py
+  WARN 规则5：data/videos/source/episodes/context-layer/openviking/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  WARN 规则5：data/videos/source/episodes/context-layer/openviking/research/source-archive/README.md 目标未入库 ./348d879/（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/context-layer/openviking/research/source-notes.md 死链 ../../../../../../docs/research/cognitive-context/014-openviking.md
+  WARN 规则5：data/videos/source/episodes/context-layer/openviking/research/source-notes.md 目标未入库 ./source-archive/348d879/（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/context-layer/openviking/research/source-notes.md 死链 ../../../../../../docs/research/mapping-negentropy.md
+  FAIL 规则5：data/videos/source/episodes/context-layer/openviking/research/source-notes.md 死链 ../../../../../../docs/research/cognitive-context/assets/openviking_lab.py
+  WARN 规则5：data/videos/source/episodes/context-layer/openviking/research/veracity-report.md 目标未入库 ./source-archive/348d879/（留盘假绿：净 clone 即死链）
+  WARN 规则5：data/videos/source/episodes/context-layer/openviking/script/storyboard.md 目标未入库 ../video/public/archify/views/（留盘假绿：净 clone 即死链）
+  WARN 规则5：data/videos/source/episodes/self-evolution/dream-rsi/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/self-evolution/dream-rsi/research/paper-notes.md 死链 ../../../../../../docs/research/self-evolution/144-dream-rsi.md
+  FAIL 规则5：data/videos/source/episodes/self-evolution/dream-rsi/research/paper-notes.md 死链 ../../../../../../docs/research/self-evolution/assets/dream_rsi_lab.py
+  FAIL 规则5：data/videos/source/episodes/self-evolution/dream-rsi/script/planning.md 死链 ../../../../../../docs/research/self-evolution/144-dream-rsi.md
+  WARN 规则5：data/videos/source/episodes/self-evolution/dream-rsi/script/planning.md 目标未入库 ../../../../series.json（留盘假绿：净 clone 即死链）
+  WARN 规则5：data/videos/source/episodes/self-evolution/experience-era-agents/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/episodes/self-evolution/experience-era-agents/research/paper-notes.md 死链 ../../../../../../docs/research/self-evolution/140-experience-era-self-improvement.md
+  WARN 规则5：data/videos/source/episodes/self-evolution/experience-era-agents/research/paper-notes.md 目标未入库 ../../../../series.json（留盘假绿：净 clone 即死链）
+  WARN 规则5：data/videos/source/episodes/self-evolution/experience-era-agents/script/planning.md 目标未入库 ../../../../series.json（留盘假绿：净 clone 即死链）
+  WARN 规则5：data/videos/source/episodes/self-evolution/self-evolving-coding-agents/README.md 目标未入库 ../../../series.json（留盘假绿：净 clone 即死链）
+  WARN 规则5：data/videos/source/episodes/self-evolution/self-evolving-coding-agents/research/paper-notes.md 目标未入库 ../../../../series.json（留盘假绿：净 clone 即死链）
+  WARN 规则5：data/videos/source/episodes/self-evolution/self-evolving-coding-agents/script/planning.md 目标未入库 ../../../../series.json（留盘假绿：净 clone 即死链）
+  WARN 规则5：data/videos/source/live/apple-watch-ultra-4-unboxing/research/craft-notes.md 目标未入库 ../production/（留盘假绿：净 clone 即死链）
+  WARN 规则5：data/videos/source/series.md 目标未入库 ./series.json（留盘假绿：净 clone 即死链）
+  WARN 规则5：data/videos/source/source-map/claude-code-chapters.md 目标未入库 ../series.json（留盘假绿：净 clone 即死链）
+  FAIL 规则5：data/videos/source/source-map/claude-code-chapters.md 死链 ../../../docs/research/agent-harness/
+>> 系列一致性 · 5 系列 / 31 集 · 受检 1210 文件 · FAIL 264 · WARN 33

@@ -1,0 +1,17 @@
+ThreeFish-AI/vibe-video 的 rsi-11-fixes，984cb4e，基线 99b9ab5：16 个提交，32 个文件
+✅ 1 没有分镜也能查术语密度：没有分镜，退出码 0，「术语密度：首现 1 个术语 · beat 1 段 · 幕 1 处（beat ≤2 · 幕 ≤8）」；完整内容门照旧要分镜
+✅ 2 02 不再只认 Mermaid：「5. **生产管线图**：文档层→配音层→视觉层，标注单一事实源节点。写成三行的表就够（层 | 读什么 | 产出什么），要画图就用 archify 出图；不写 mermaid 代码块：策划案是给人看的，没有渲染器的地方只…」
+✅ 3 新集一出生规则 5 FAIL 0：Remotion 和 HyperFrames 两种骨架各一集：刚建出来 FAIL 0、WARN 0，挪进系列子文件夹以后 FAIL 0、WARN 0
+✅ 4 Remotion 升级或写明钉版：升到 4.0.552；照新锁文件装得上，tsc 过，用本机 Chrome 真渲了一帧（整片的渲染回归没跑）
+✅ 5 渲染产物和音频真的被忽略：被忽略的产物：工具新建的工作区 8/8，工具新建的工作区（HyperFrames） 8/8，没有那份忽略规则的老工作区 8/8，没有那份忽略规则的老工作区（HyperFrames） 8/8
+✅ 6 单行字幕不误折：真组件、真 React 在无头 Chrome 里量了 57 句：该一行的 45 句折了 0 句，该两行的 11 句断错 0 句；src 换回基线，test_balance_does_not_wipe_the_nowrap_of_single_line_subtitles 会红
+✅ 7 未翻译扫描认两种锚：位置参数（单双引号）和 {zh, en} 键值都不报，真没翻译的照报
+✅ 8 不写 --lang 只跑主语言：tts、render、deliver 不写 --lang 都只跑 zh，写 --lang en 都只跑 en（假配音、假渲染）；pipeline.py 换回基线，test_lang_default_policy_split_by_cost 会红
+✅ 9 --project 只查一个集：两集的工作区里只查点到的那集，不带 --project 照旧查全部；点一个不存在的集，退出码 verify_skeleton 1、check_series 1；verify_skeleton.py 换回基线，test_project_reports_only_that_episode 会红；check_series.py 换回基线，test_project_reports_only_that_episode 会红
+✅ 10 目录链接不报未入库：有入库文件的目录，带不带斜杠都不报；没入库的文件照报；空目录照报；check_series.py 换回基线，test_link_to_a_directory_with_tracked_files_is_quiet 会红
+✅ 11 零抽帧要报错：三种零抽帧都报错退出，抽到帧的照旧退出码 0；qa_frames.py 换回基线，test_default_qa_fails_when_no_frame_was_extracted 会红
+✅ 13 测试和公开扫描：测试 1699 条，过 1663、跳过 21、预期失败 15；公开扫描退出码 0（扫了 53 份，没有命中）
+（用时 236 秒）
+只跑了第 1、2、3、4、5、6、7、8、9、10、11、13 条，这几条过了
+python3 -B  1 2 3 4 5 6 7 8 9 10 11 13  360.44s user 139.95s system 211% cpu 3:56.15 total
+rc 0

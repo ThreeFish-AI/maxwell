@@ -1,0 +1,585 @@
+diff --git a/.gitignore b/.gitignore
+index 43aebf0..3e5eb89 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -10,6 +10,7 @@
+ !/data/
+ !/docs/
+ !/apps/
++!/tests/
+ !/corpus/
+ !/.claude/
+ /.claude/*
+@@ -37,6 +38,25 @@
+ /corpus/agentic-design-patterns/*
+ !/corpus/agentic-design-patterns/meta.json
+ !/corpus/agentic-design-patterns/summary.md
++# 音视频不进仓库
++*.mp3
++*.mp4
++*.m4a
++*.m4v
++*.wav
++*.webm
++*.mov
++*.avi
++*.mkv
++*.flac
++*.ogg
++*.oga
++*.opus
++*.aac
++*.wma
++*.wmv
++*.aif
++*.aiff
+ # 压缩包、会话记录（手写的评测题和自己的账本除外）
+ *.zip
+ *.tar
+diff --git a/data/checks/external-skills/report.md b/data/checks/external-skills/report.md
+index 3329986..103c184 100644
+--- a/data/checks/external-skills/report.md
++++ b/data/checks/external-skills/report.md
+@@ -1,6 +1,6 @@
+ # 外部技能接入的报告
+ 
+-九个外部技能和全局规约 `agents.md` 现在只链接、不拷贝地接进了 Maxwell：清单、规矩、自检和两份实跑记录都在这个 PR 里，验收命令 12 项全过，全套脚本测试 646 项全过。PR 是 [#25](https://github.com/ThreeFish-AI/maxwell/pull/25)，它上面「公开扫描」那一格是红的，只因为那段 mp3 扫不了，见「没把握的地方」。评审（82 分）查出三处，改法见「评审后改的三处」。中途我出过两次错，把两处改动写进了 Bot 的家目录，已经退回并核对过，写在「我出的错」里。
++九个外部技能和全局规约 `agents.md` 现在只链接、不拷贝地接进了 Maxwell：清单、规矩、自检和两份实跑记录都在这个 PR 里，验收命令 12 项全过，全套脚本测试 646 项全过。PR 是 [#25](https://github.com/ThreeFish-AI/maxwell/pull/25)，它上面「公开扫描」那一格是红的，只因为那段 mp3 扫不了，见「没把握的地方」。评审（82 分）查出三处，改法见「评审后改的三处」。中途我出过两次错，把两处改动写进了 Bot 的家目录，已经退回并核对过，写在「我出的错」里。（追记：样音已从公开仓库移出，仅留本机 `~/.orca/bots/attention/data/checks/external-skills/vibe-tts-edge.mp3`。）
+ 
+ ## 改了什么、为什么
+ 
+@@ -15,7 +15,7 @@
+ | 自检多一样 | `skills/internalization/scripts/home.py` | `doctor` 多查「外部技能」，一共 13 样，这一样单独跑 0.12 秒。`Home` 多 6 项用例 |
+ | 说明跟着对齐 | `docs/concepts/operations/maintenance.md`、`docs/concepts/user-guide/quickstart.md`、`docs/concepts/subsystems/040-routine-multi-agent-faculty.md` | 自检表多一行；quickstart 不再写「外部技能它不查」；多 Agent 那份说明补上检验例外 |
+ | 模型 | `SOUL.md`、`skills/action/references/lead.md`、`worker.md` 和上面两份说明 | worker 默认改回 Opus 5.6 加 max，主人 12-29 23:02 定的；家目录那份 23:07 已经改了，这次把仓库里的对齐。主人 12-30 00:07 又纠正了一句，Maxwell 不绑 Claude Code，Orca 里能调用的本地 Agent 都能派：`SOUL.md`、`lead.md`、`maintenance.md` 和 `040-routine-multi-agent-faculty.md` 四处逐字改成「默认 Claude Code 加 Opus 5.6 加 max，别的本地 Agent 也能派」；`worker.md` 两行命令里的 `--model claude-opus-5-6` 没动 |
+-| 证据 | `data/checks/external-skills/` | mp3、review-once 记录、这份报告 |
++| 证据 | `data/checks/external-skills/` | mp3（追记：样音已从公开仓库移出，仅留本机）、review-once 记录、这份报告 |
+ 
+ 提交按根因分了五笔，证据和这份报告另算，模型的改动单独一笔，所以前四笔里 `SOUL.md`、`worker.md` 等文件还是旧说法。踩坑记录多一条 I-281，见「我出的错」。
+ 
+@@ -130,7 +130,7 @@ uv run --no-project --with edge-tts --with mutagen <vibe-tts 的克隆>/scripts/
+ | `python3 -I skills/_evals/test_scripts.py Place` | 通过 |
+ | `python3 -I -X cpu_count=5 skills/_evals/run.py`，全套，同时 5 个进程 | 第一遍 646 项、1 项没过、507 秒，没过的是 `Place.test_家目录外只碰说好的几处`；改掉以后第二遍 646 项全过、599 秒；证据和这份报告提交以后，在 `e2ec73e` 上第三遍 646 项全过、884 秒；四处说法改了以后，在 `674b802` 上第四遍 646 项全过、578 秒；评审改的三处提交以后，在 `53e9345` 上第五遍 646 项全过、595 秒。跳过 2 项，是 `Older` 那两条，要家目录的同步仓库才跑得了 |
+ | `python3 -B skills/influence/scripts/public_check.py` 扫改过的 14 个文件 | 报「扫了 20 份，没有命中」；推送前按 Git 模式对 `origin/main` 再扫一遍（它一个提交一个提交地看，份数跟着提交数变），文本都没有命中。两遍都只有 mp3 扫不了（音视频），所以退出码 1 |
+-| PR 上的自动检查，第一次跑在 `6a93122` 上 | 「改了哪块」过。「公开扫描」没过，日志是「扫了 28 份，没有命中」「有 1 份没扫：`data/checks/external-skills/vibe-tts-edge.mp3`」，退出码 1；照 CI 的做法在本地复现，输出一样。「脚本」在 macOS 上排队 15 分钟被取消，第二次（`2479a36`）同样被取消；第三次（`674b802`）排到了机器，「脚本」过，日志是「646 项，0 项没过，666 秒」，「公开扫描」还是只因为 mp3 没过，「全部通过」跟着红。之后的提交（规矩里的三处说法、评审改的三处和这份报告）只动文档和记录，它们的检查结果以 PR 的检查页为准 |
++| PR 上的自动检查，第一次跑在 `6a93122` 上 | 「改了哪块」过。「公开扫描」没过，日志是「扫了 28 份，没有命中」「有 1 份没扫：`data/checks/external-skills/vibe-tts-edge.mp3`」，退出码 1；照 CI 的做法在本地复现，输出一样。「脚本」在 macOS 上排队 15 分钟被取消，第二次（`2479a36`）同样被取消；第三次（`674b802`）排到了机器，「脚本」过，日志是「646 项，0 项没过，666 秒」，「公开扫描」还是只因为 mp3 没过，「全部通过」跟着红。之后的提交（规矩里的三处说法、评审改的三处和这份报告）只动文档和记录，它们的检查结果以 PR 的检查页为准。（追记：样音已从公开仓库移出，仅留本机。） |
+ | `git grep -n -i sonnet` | 规矩里只剩 `skills/action/scripts/loop.py` 的价目表和 `skills/_evals/test_scripts.py` 测署名的夹具；其余见下一节 |
+ 
+ 本地跑全套用了 `-X cpu_count=5`，是为了同时不超过四五个进程，CI 用的是 6。
+diff --git a/skills/_evals/test_scripts.py b/skills/_evals/test_scripts.py
+index d2b1484..a67404f 100644
+--- a/skills/_evals/test_scripts.py
++++ b/skills/_evals/test_scripts.py
+@@ -799,6 +799,42 @@ class Home(unittest.TestCase):
+             with unittest.mock.patch.object(home, "external", fake), unittest.mock.patch.object(home, "CHECKS", [fake]): code, out = quiet(home.doctor)
+             self.assertEqual(code, 0 if ok else 1); self.assertIn(("好    " if ok else "要看  ") + "外部技能", out); self.assertIn(f"1 样，{0 if ok else 1} 样要看", out)
+ 
++    def test_外部技能_指到同仓库别的文件也报要看(self):
++        real, got, listed, put = self.outside(); put()
++        skills_repo = self.d / "clones/pair"
++        for n in ("one", "two"):
++            p = skills_repo / "skills" / n / "SKILL.md"; p.parent.mkdir(parents=True); p.write_text(f"---\nname: {n}\n---\n")
++        sh(skills_repo, "git", "init", "-q", "-b", "main"); sh(skills_repo, "git", "add", "-A"); sh(skills_repo, "git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qm", "x")
++        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=skills_repo, capture_output=True, text=True).stdout.strip()[:9]
++        (real / ".claude/skills/one").symlink_to(skills_repo / "skills/two")
++        (real / ".claude/skills/two").symlink_to(skills_repo / "skills/two")
++        listed["skills"] += [{"name": "one", "pinned": head}, {"name": "two", "pinned": head}]; put()
++        (real / ".agents/docs/a.md").unlink(); (real / ".agents/docs/a.md").symlink_to(got["rules"][0] / "docs/b.md")
++        ok, text = home.external()
++        self.assertFalse(ok)
++        self.assertIn("one 链接指到了 two", text)
++        self.assertIn("规约文档 a.md 链接指到了 b.md", text)
++        (real / ".codex/AGENTS.md").unlink(); (real / ".codex/AGENTS.md").symlink_to(got["rules"][0] / "docs/a.md")
++        ok, text = home.external()
++        self.assertFalse(ok)
++        self.assertIn("agents.md 链接指到了 a.md", text)
++
++    def test_本机克隆_干净_未提交_未推送(self):
++        self.assertIn(home.clone, home.CHECKS)
++        real, keep = self.d / "real-clone", home.real_home
++        home.real_home = lambda: real
++        self.addCleanup(setattr, home, "real_home", keep)
++        up = self.d / "up.git"; up.mkdir(); sh(up, "git", "init", "-q", "--bare", "-b", "main")
++        seed = self.d / "seed"; seed.mkdir(); (seed / "a.txt").write_text("1")
++        sh(seed, "git", "init", "-q", "-b", "main"); sh(seed, "git", "add", "-A"); sh(seed, "git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qm", "init"); sh(seed, "git", "push", "-q", str(up), "main")
++        at = real.joinpath(*home.CLONE_REL); at.parent.mkdir(parents=True)
++        sh(self.d, "git", "clone", "-q", str(up), str(at))
++        self.assertTrue(home.clone()[0])
++        (at / "a.txt").write_text("dirty")
++        ok, text = home.clone(); self.assertFalse(ok); self.assertIn("未提交", text)
++        sh(at, "git", "add", "-A"); sh(at, "git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-qm", "ahead")
++        ok, text = home.clone(); self.assertFalse(ok); self.assertIn("未推送", text)
++
+ 
+ class Repo(unittest.TestCase):
+     """推到公开仓库：除了排除的都带，扫过才推，平时不碰 main，别人改过就停。推哪些、拿回家、远端被动过在 test_sync.py。"""
+@@ -884,8 +920,8 @@ class Repo(unittest.TestCase):
+         with unittest.mock.patch.object(repo.public_check, "BIG", 9):  # 语料库里超过上限的照样读进来扫，别处超过上限的照旧点名
+             code, out = self.push(); self.assertEqual(code, 1, out); self.assertIn("skills/a/big.md  没扫  太大", out); self.assertNotIn("corpus/", out.split("先别推")[1])
+         (self.h / "skills/a/big.md").unlink(); self.assertEqual(self.push()[0], 0); self.assertIn("corpus/x/source.pdf", self.names())
+-        self.put("corpus/x/a.zip", "x"); self.assertEqual(self.push("corpus")[0], 0); self.assertNotIn("corpus/x/a.zip", self.names()); (self.h / "corpus/x/a.zip").unlink()  # 压缩包根本不带
+-        for name, text, says in (("corpus/x/a.mp3", "x", "corpus/x/a.mp3  没扫"), ("corpus/x/source.pdf", Scan.PDF.format(""), "抽不出字"), ("corpus/x/source.pdf", Scan.PDF.format("sk-ant-" + "a1" * 20), "Anthropic"), ("skills/a/b.png", "x", "skills/a/b.png  没扫")):
++        self.put("corpus/x/a.zip", "x"); self.put("corpus/x/a.mp3", "x"); self.assertEqual(self.push("corpus")[0], 0); self.assertNotIn("corpus/x/a.zip", self.names()); self.assertNotIn("corpus/x/a.mp3", self.names()); (self.h / "corpus/x/a.zip").unlink(); (self.h / "corpus/x/a.mp3").unlink()  # 压缩包和音视频根本不带
++        for name, text, says in (("corpus/x/source.pdf", Scan.PDF.format(""), "抽不出字"), ("corpus/x/source.pdf", Scan.PDF.format("sk-ant-" + "a1" * 20), "Anthropic"), ("skills/a/b.png", "x", "skills/a/b.png  没扫")):
+             f = self.h / name; keep = f.read_text() if f.exists() else None; self.put(name, text); code, out = self.push("corpus", "skills")
+             self.assertEqual(code, 1, name); self.assertIn(says, out); self.put(name, keep) if keep is not None else f.unlink()
+ 
+diff --git a/skills/_evals/test_sync.py b/skills/_evals/test_sync.py
+index e64e789..50f72bd 100644
+--- a/skills/_evals/test_sync.py
++++ b/skills/_evals/test_sync.py
+@@ -235,12 +235,13 @@ class Push(Sync):
+             done.update({repo.hashed([n])[n][1]: "看过" for n in names}); self.put("data/private-cleared.json", json.dumps(done, ensure_ascii=False))
+         self.settled()
+         self.put("data/drafts/a.png", PNG); self.put("data/drafts/a.pdf", PDF.format("clean")); self.put("data/drafts/a.mp4", b"\0\1\2" * 99)
+-        out = self.stop(self.push("data"), "data/drafts/a.png  没扫", "data/drafts/a.pdf  没扫", "data/drafts/a.mp4  没扫")
++        out = self.stop(self.push("data"), "data/drafts/a.png  没扫", "data/drafts/a.pdf  没扫")
++        self.assertNotIn("a.mp4", out)
+         self.assertNotIn("放行", out)
+         clear("data/drafts/a.png", "data/drafts/a.pdf", "data/drafts/a.mp4")
+-        self.ok(self.push("data")); self.assertIn("data/drafts/a.png", self.names(self.mine()))
++        self.ok(self.push("data")); self.assertIn("data/drafts/a.png", self.names(self.mine())); self.assertNotIn("data/drafts/a.mp4", self.names(self.mine()))
+         self.put("data/drafts/a.png", PNG + b"changed"); self.stop(self.push("data"), "data/drafts/a.png  没扫")
+-        clear("data/drafts/a.png", "data/drafts/a.pdf", "data/drafts/a.mp4"); self.ok(self.push("data"))
++        clear("data/drafts/a.png", "data/drafts/a.pdf"); self.ok(self.push("data"))
+         self.put("data/drafts/b.pdf", PDF.format(KEY)); clear("data/drafts/b.pdf"); self.stop(self.push("data"), "data/drafts/b.pdf:1  Anthropic")
+         (self.h / "data/drafts/b.pdf").unlink(); self.put("data/drafts/c.png", KEY); clear("data/drafts/c.png"); self.stop(self.push("data"), "data/drafts/c.png:1  Anthropic")
+         (self.h / "data/drafts/c.png").unlink()
+diff --git a/skills/action/references/worker.md b/skills/action/references/worker.md
+index 4ee8bf1..749aeb8 100644
+--- a/skills/action/references/worker.md
++++ b/skills/action/references/worker.md
+@@ -55,7 +55,7 @@ orca orchestration send --to dispatch:<id> --subject '<标题>' --body-file <文
+ 这一件你是 Maxwell 的 <角色：照上表填，例如 ✋ 妙手 · 知行>。
+ 主技能：<名字>。开工先用 Skill 工具加载它，照它做；缺别的技能再加载。加载不了的按路径读 <我的家目录>/skills/<名字>/SKILL.md。要开 PR 的，主技能不是 action 也照 action 做。
+ 技能里派活、单开 worker、审、问主人那几步归主会话，你不做，要问的写进报告。技能里的 data/…、corpus/… 都在家目录 <我的家目录>；在别的仓库里干活时，草稿放工作目录的 .temp/。
+-改技能、规矩和脚本，写仓库里的 skills/…。工作区里 .claude/skills/ 是链到 Bot 家目录的，只拿来读，往里写就改到了家里正在用的规矩。
++改技能、规矩和脚本，写仓库里的 skills/…。工作区里 .claude/skills/ 是链到 Bot 家目录的，fence 放的拦截规则拦不住经这条软链的写入（Shell 写入照样改得到家目录）：它只拿来读，改东西一律写仓库里的 skills/…，往里写就改到了家里正在用的规矩。
+ 仓库 ThreeFish-AI/<名字>，你在 worktree <路径>，分支从 origin/<基线> 切出。
+ 背景：<两三句，为什么要改；相关文件和行号，钉提交号>。
+ 踩坑记录里跟这次有关的：<I-NNN，一句话>。
+diff --git a/skills/contemplation/SKILL.md b/skills/contemplation/SKILL.md
+index e941f9f..dcabc20 100644
+--- a/skills/contemplation/SKILL.md
++++ b/skills/contemplation/SKILL.md
+@@ -47,7 +47,7 @@ description: 选型、出方案、找根因、挑毛病，交一份主人看完
+ 
+ ## 挑毛病
+ 
+-- 代码改动：要「改到没问题为止」就加载 `review-once`，否则评一轮，改到的每个函数过完四关才算完：离谱的输入、任何一步报错、每种状态遇每种事件、缓存键缺什么。
++- 代码改动：要「改到没问题为止」就加载 `review-once`（证据要带命令的原句输出，不只写结论），否则评一轮，改到的每个函数过完四关才算完：离谱的输入、任何一步报错、每种状态遇每种事件、缓存键缺什么。
+ - 设计、方案、文章：单开评审 worker，给原文和要求。
+ - 每条先核实再报，核不了的标出来。
+ 
+diff --git a/skills/influence/SKILL.md b/skills/influence/SKILL.md
+index 053a0f9..8aa8172 100644
+--- a/skills/influence/SKILL.md
++++ b/skills/influence/SKILL.md
+@@ -62,6 +62,8 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/public_check.py" --published <仓库>   # 
+ python3 "${CLAUDE_SKILL_DIR}/scripts/public_check.py" --history <账号>[/<仓库>]   # 整段提交历史，分支、tag 和 PR 里的都算，不看 Issue 和留言，慢，放后台跑；停了再跑接着来，换了词表、自配写法、项目清单或脚本自动从头扫，--again 手动从头
+ ```
+ 
++音视频不进公开仓库 maxwell。图片，正文引用的可以进，进之前协调者逐张看过，看过的内容哈希登记在本机 `data/private-cleared.json`（不进仓库）。
++
+ 命中就停，改到没有命中。机器扫过之后，自己再从头通读一遍。点名「没扫」的逐个打开看，「不能打开的文件」请主人看。
+ 
+ ## 6. 交付
+diff --git a/skills/influence/scripts/public_check.py b/skills/influence/scripts/public_check.py
+index 21a712a..adff6fd 100644
+--- a/skills/influence/scripts/public_check.py
++++ b/skills/influence/scripts/public_check.py
+@@ -25,6 +25,7 @@ NOTES = HOME / "data/private-notes.md"  # 只在本机；里面列的公司项
+ SEEN = HOME / "data/index/public-refs.json"  # 每个公开仓库的分支、tag 和 PR 上次看到哪个提交
+ TALK = HOME / "data/index/public-talk.json"  # 每个公开仓库的 Issue、PR 和留言看到什么时候
+ HISTORY = HOME / "data/index/public-history.json"  # --history 扫到哪了：账号/仓库 → 当时的分支和 tag、累计命中数、用的规则指纹
++CLEARED = HOME / "data/private-cleared.json"  # 只在本机：协调者逐张看过的图片 {"blob 号": "是什么"}，只认内容哈希，音视频登记也不放行
+ NAMED = "名字像密钥的值"
+ SECRETS = {
+     "Anthropic 或 OpenAI key": r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}",
+@@ -62,7 +63,10 @@ LONGEST = 1000  # 自己配的一处命中超过这么长（贪婪的写法套
+ EMBED = re.compile(r'(?i)data:imag[e]/|"imag[e]/(?:png|jpe?g|gif|webp)"\s*:\s*\[?\s*"[a-z0-9+/]{64}')  # 嵌在字里的图，和笔记本的输出图。放进方括号，免得点到这份脚本自己
+ BIG = 5_000_000
+ SKIP = {".git", "node_modules", ".venv", "__pycache__", ".next"}  # 依赖、缓存和 git 自己的目录，不进去，只点名
+-BINARY = re.compile(r"(?i)\.(?:png|jpe?g|gif|webp|avif|heic|bmp|tiff?|ico|icns|woff2?|ttf|otf|eot|mp[34]|m4a|wav|mov|webm|zip|gz|tgz|bz2|xz|7z|rar|wasm)$")
++AUDIO_VIDEO = re.compile(r"(?i)\.(?:mp[34]|m4[av]|wav|webm|mov|avi|mkv|flac|ogg|oga|opus|aac|wma|wmv|aiff?)$")
++PICTURE = re.compile(r"(?i)\.(?:png|jpe?g|gif|webp|avif|heic|bmp|tiff?|ico|icns)$")
++HEADS = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")
++BINARY = re.compile(r"(?i)\.(?:png|jpe?g|gif|webp|avif|heic|bmp|tiff?|ico|icns|woff2?|ttf|otf|eot|mp[34]|m4[av]|wav|mov|webm|avi|mkv|flac|ogg|oga|opus|aac|wma|wmv|aiff?|zip|gz|tgz|bz2|xz|7z|rar|wasm)$")
+ UNREAD, MEDIA = "  没扫  ", "图片、音视频、字体或压缩包"
+ USUAL = re.compile(r"[\t\n\r -~\u2010-\u2027\u3000-\u303f\u4e00-\u9fff\uff00-\uffef\ufeff]")  # 中英文正文里常见的字
+ 
+@@ -308,10 +312,34 @@ def reads(raw):
+     return got, why or part or ("里面嵌了图，图没看" if any(map(EMBED.search, got)) else "")
+ 
+ 
+-def entry(name, size, get):
++def is_picture_bytes(raw):
++    """按文件头认是不是常见图片；扩展名是图、内容不是图的不能放行，要当文字扫。"""
++    return raw.startswith(HEADS) or raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
++
++
++def cleared_blobs():
++    """读取本机看过的图片名单 data/private-cleared.json，只认 40 位 git blob 号，不认路径。"""
++    try: data = json.loads(CLEARED.read_text())
++    except FileNotFoundError: return set()
++    except (OSError, ValueError): sys.exit(f"{CLEARED} 读不了（要写成 JSON 对象），停")
++    if not isinstance(data, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in data.items()):
++        sys.exit(f'{CLEARED} 要写成 {{"blob 号": "一句话"}}，停')
++    return {k for k in data if re.fullmatch(r"[0-9a-f]{40}", k)}
++
++
++def entry(name, size, get, check_cleared=False):
+     """一份文件要扫的几段：(位置, 字)。不许打开的、太大的、读不了的都点名。get() 才去取内容。"""
+     if LOCKED.search(name): yield name, None
+-    elif BINARY.search(name): yield name, Unread(MEDIA)
++    elif AUDIO_VIDEO.search(name): yield name, Unread(MEDIA)
++    elif BINARY.search(name):
++        if check_cleared and PICTURE.search(name) and size < BIG and (cleared := cleared_blobs()):
++            raw = get(); sha = hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
++            if sha in cleared:
++                if is_picture_bytes(raw): return
++                got, why = reads(raw); yield from ((name, x) for x in got)
++                if why: yield name, Unread(why)
++                return
++        yield name, Unread(MEDIA)
+     elif size >= BIG: yield name, Unread("太大")
+     else:
+         got, why = reads(get()); yield from ((name, x) for x in got)
+@@ -337,12 +365,20 @@ def from_git(repo, base):
+     if not commits: sys.exit("没有要推的提交，没扫" + (f"。还有没提交的改动：{'、'.join(dirty[:20])}" if dirty else ""))
+     yield "分支名", git(repo, "branch", "--show-current")
+     yield from ((n, Unread("改动还没提交")) for n in dirty)
+-    yield from pushed(repo, commits)
++    tree_out = git(repo, "ls-tree", "-r", "-z", start)
++    known_blobs = frozenset(
++        meta.split()[2]
++        for row in tree_out.split("\0")
++        if row and (meta := row.split("\t", 1)[0]).split()[1] == "blob"
++    )
++    yield from pushed(repo, commits, known_blobs=known_blobs)
+ 
+ 
+-def pushed(repo, commits, others=False):
++def pushed(repo, commits, others=False, known_blobs=frozenset()):
+     """这些提交各自新增的行、文件名、提交说明和提交人，先旧后新。同一个提交里只是挪了地方的行不算新增。
+-    others：里面有别人推进来的（查已经公开的仓库），PDF 不交给解析程序。"""
++    others：里面有别人推进来的（查已经公开的仓库），PDF 不交给解析程序。
++    音视频一律不放行；图片只按内容哈希认本机 private-cleared.json 或 known_blobs（远端基线已有），任一笔没看过都拦。"""
++    pushed.remote = pushed.cleared = 0
+     if not commits: return
+     log = lambda *a: git(repo, "log", "--no-walk=unsorted", "--stdin", "--root", "--no-show-signature", *a, feed="\n".join(commits))
+     yield "提交说明", log("--format=%B")
+@@ -358,30 +394,64 @@ def pushed(repo, commits, others=False):
+             mine.append((next(cells), ids[:-1], ids[-1]))
+     names = sorted({name for mine in rows.values() for name, _, new in mine if new})
+     yield "文件名", "\n".join(names)
+-    yield from ((n, None) if LOCKED.search(n) else (n, Unread(MEDIA)) for n in names if LOCKED.search(n) or BINARY.search(n))
+-    rows = {c: [r for r in mine if not LOCKED.search(r[0]) and not BINARY.search(r[0])] for c, mine in rows.items()}
+-    rows = {c: mine for c, mine in rows.items() if any(new for _, _, new in mine)}
+-    want = {i for mine in rows.values() for _, old, new in mine for i in (*old, new)} - {""}
++    cleared = cleared_blobs()
++    want_check = {new for mine in rows.values() for name, _, new in mine if new and not LOCKED.search(name) and not AUDIO_VIDEO.search(name) and PICTURE.search(name) and (new in cleared or new in known_blobs)}
++    text_rows = {c: [r for r in mine if not LOCKED.search(r[0]) and not BINARY.search(r[0])] for c, mine in rows.items()}
++    want = {i for mine in text_rows.values() for _, old, new in mine for i in (*old, new)} | want_check
++    want.discard("")
+     if want and "promisor" in git(repo, "config", "--list", "--name-only"):
+         # 克隆时没带文件内容，要用的一次取齐；不取的话 git 会一个一个地要，又慢又容易断
+         git(repo, "-c", "fetch.negotiationAlgorithm=noop", "fetch", "-q", "origin", "--no-tags", "--no-write-fetch-head", "--filter=blob:none", "--stdin", feed="\n".join(want))
+     with subprocess.Popen(["git", "-C", str(repo), "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as p:
+         @functools.lru_cache(256)
+-        def lines(i):
+-            """几种读法，每种一行一行的；没读全的再带上原因。"""
+-            if not i: return [], ""
++        def raw_of(i):
++            if not i: return b""
+             p.stdin.write(f"{i}\n".encode()); p.stdin.flush(); head = p.stdout.readline().split()
+             if len(head) != 3: sys.exit(f"取不到 {i}，没扫完")
+             size = int(head[2])
+             if size >= BIG:
+                 for left in range(size + 1, 0, -BIG): p.stdout.read(min(left, BIG))  # 读掉才轮得到下一个
+-                return [], "太大"
+-            raw = p.stdout.read(size + 1)[:-1]
++                return None
++            return p.stdout.read(size + 1)[:-1]
++
++        @functools.lru_cache(256)
++        def lines(i):
++            """几种读法，每种一行一行的；没读全的再带上原因。"""
++            if not i: return [], ""
++            raw = raw_of(i)
++            if raw is None: return [], "太大"
+             if others and raw[:5] == b"%PDF-": return [], "PDF，这种查法不打开"
+             got, why = reads(raw); return [x.split("\n") for x in got], why
+ 
+-        seen = {}
++        reported, remote_pics, cleared_pics, fake_pics = set(), set(), set(), {}
+         for commit, mine in rows.items():
++            for name, old, new in mine:
++                if not new: continue
++                if LOCKED.search(name):
++                    if name not in reported: reported.add(name); yield name, None
++                elif AUDIO_VIDEO.search(name):
++                    if name not in reported: reported.add(name); yield name, Unread(MEDIA)
++                elif PICTURE.search(name):
++                    if new in cleared or new in known_blobs:
++                        raw = raw_of(new)
++                        if raw is not None and is_picture_bytes(raw):
++                            if new in known_blobs: remote_pics.add((name, new))
++                            else: cleared_pics.add((name, new))
++                        elif raw is None:
++                            if (name, new) not in reported: reported.add((name, new)); yield name, Unread("太大")
++                        else:
++                            fake_pics.setdefault(commit, []).append((name, old, new))
++                    else:
++                        if name not in reported: reported.add(name); yield name, Unread(MEDIA)
++                elif BINARY.search(name):
++                    if name not in reported: reported.add(name); yield name, Unread(MEDIA)
++        pushed.remote, pushed.cleared = len(remote_pics), len(cleared_pics)
++        for commit, extra in fake_pics.items():
++            text_rows.setdefault(commit, []).extend(extra)
++        text_rows = {c: mine for c, mine in text_rows.items() if any(new for _, _, new in mine)}
++
++        seen = {}
++        for commit, mine in text_rows.items():
+             was = {x for _, old, _ in mine for i in old for one in lines(i)[0] for x in one}
+             for name, _, new in mine:
+                 had, where, (got, why) = seen.setdefault(name, set()), At(f"{name}@{commit[:9]}"), lines(new)
+@@ -391,6 +461,9 @@ def pushed(repo, commits, others=False):
+                 if new and why: yield where, Unread(why)
+ 
+ 
++pushed.remote = pushed.cleared = 0
++
++
+ def shut(url):
+     """停用的仓库取不到内容，跳过。"""
+     try: urllib.request.urlopen(f"{url}/info/refs?service=git-upload-pack", timeout=20).close()
+@@ -549,7 +622,7 @@ def published(repo):
+ 
+ 
+ def files(paths):
+-    one = lambda f: entry(str(f), f.stat().st_size, f.read_bytes) if f.is_file() else [(str(f), Unread("链接指到的不是文件"))]
++    one = lambda f: entry(str(f), f.stat().st_size, f.read_bytes, check_cleared=True) if f.is_file() else [(str(f), Unread("链接指到的不是文件"))]
+     seen = []  # 文件名也要扫，从给的那一层往下算，外面的路径不会跟着公开
+     for p in map(pathlib.Path, paths):
+         if not p.exists():
+@@ -586,6 +659,8 @@ if __name__ == "__main__":
+         every = a.all or a.recent or a.history  # 巡查和整段历史打印完就往前记，截断了后面的就永远看不到
+         show(hits, len(hits) if every else 60)
+         if not hits: print(f"扫了 {n - len(left)} 份，没有命中")
++        if pushed.remote: print(f"远端已有的图片 {pushed.remote} 份，只报个数")
++        if pushed.cleared: print(f"看过名单里的图片 {pushed.cleared} 份，放行")
+         if left:
+             pics = sum(MEDIA in h for h in left) if out and not a.all else 0  # 已经公开的仓库里图片成百上千，只报个数
+             print(f"有 {len(left)} 份没扫" + (f"，其中{MEDIA} {pics} 份" if pics else "") + "：" * (len(left) > pics)); show([h for h in left if not pics or MEDIA not in h], len(left) if every else 60)
+@@ -603,6 +678,7 @@ if __name__ == "__main__":
+         if before := [f"{n}（{k} 处）" for n in recent.repos if (k := earlier.get(n, recent.done.get(f"{owner}/{n}", {}).get("hits", 0)))]:
+             print(f"以前有命中的：{'、'.join(before)}，那些提交这次没有重看。要再看加 --again")
+         sys.exit(1 if found or before or recent.bad else 0)
++    pushed.remote = pushed.cleared = 0
+     n, hits, left = sift(from_git(a.git, a.base) if a.git else published(a.published) if a.published else online() if a.recent else files(a.paths))
+     if not n and not a.recent: sys.exit("一份能看的都没有，没扫")
+     report(n, hits, left)
+diff --git a/skills/internalization/scripts/home.py b/skills/internalization/scripts/home.py
+index aa97744..25f7082 100644
+--- a/skills/internalization/scripts/home.py
++++ b/skills/internalization/scripts/home.py
+@@ -227,7 +227,7 @@ def real_home():
+ 
+ 
+ def external():
+-    """外部技能和全局规约只链接、不拷贝，有几个、钉在哪一版都以清单为准：链接都在、指得到，清单钉的版本跟克隆此刻的 HEAD 对得上，规约文档都有链接、读得通。不联网。"""
++    """外部技能和全局规约只链接、不拷贝，有几个、钉在哪一版都以清单为准：链接都在、指得到对的那一份，清单钉的版本跟克隆此刻的 HEAD 对得上，规约文档都有链接、读得通。不联网。"""
+     def git(at, *args):
+         try: return subprocess.run(["git", *args], cwd=at, capture_output=True, text=True, timeout=10).stdout.strip()
+         except (OSError, subprocess.TimeoutExpired): return ""
+@@ -236,22 +236,37 @@ def external():
+         if not link.is_symlink(): return None, "没有链接，重新链接" if not link.exists() else "是拷进来的，不是链接，换成链接"
+         at = pathlib.Path(os.path.realpath(link))
+         return (at, "") if at.exists() else (None, "链接断了，重新链接")
++    def frontmatter_name(skill_md):
++        try: lines = skill_md.read_text(encoding="utf-8", errors="replace").splitlines()
++        except OSError: return ""
++        if not lines or lines[0].strip() != "---": return ""
++        for line in lines[1:]:
++            if line.strip() == "---": break
++            if m := re.match(r"^name:\s*(.+?)\s*$", line): return m[1].strip("\"'")
++        return ""
+     home, bad = real_home(), []
+     try: listed = json.loads(MANIFEST.read_text())
+     except (OSError, ValueError): return False, f"外部技能的清单 {MANIFEST.name} 读不了，它在 skills/action/references/ 里，告诉主人"
+     if not isinstance(listed, dict) or not isinstance(listed.get("skills"), list): return False, "外部技能的清单里没有 skills 列表，告诉主人"
+ 
+-    def check(item, link):
++    def check(item, link, is_skill=False):
+         """清单的一条：回链接指到的目录，坏处记进 bad。"""
+-        at, why = pointed(link)
++        target, why = pointed(link)
+         if why: bad.append(f"{link.relative_to(home)} {why}"); return None
+-        at = at if at.is_dir() else at.parent
++        at = target if target.is_dir() else target.parent
+         now = git(at, "rev-parse", "--verify", "HEAD")[:9]
+         if not now: bad.append(f"{item['name']} 链到的不是 Git 仓库，重新链接"); return None
++        if is_skill:
++            skill_md = target / "SKILL.md" if target.is_dir() else None
++            fm = frontmatter_name(skill_md) if skill_md and skill_md.is_file() else ""
++            if not target.is_dir() or target.name != item["name"] or (fm and fm != item["name"]):
++                bad.append(f"{item['name']} 链接指到了 {target.name}，应该指到 {item['name']}，重新链接"); return None
++        elif target.is_dir() or target.name != "AGENTS.md":
++            bad.append(f"{item['name']} 链接指到了 {target.name}，应该指到 AGENTS.md，重新链接"); return None
+         if now != item.get("pinned"): bad.append(f"{item['name']} 清单钉的是 {item.get('pinned')}，克隆现在是 {now}，更新清单里的 pinned")
+         return at
+     skills = [x for x in listed["skills"] if isinstance(x, dict) and x.get("name")]
+-    for item in skills: check(item, home / ".claude/skills" / item["name"])
++    for item in skills: check(item, home / ".claude/skills" / item["name"], is_skill=True)
+     if len(skills) < len(listed["skills"]): bad.append(f"清单 skills 里有 {len(listed['skills']) - len(skills)} 项没有名字，没法查，告诉主人")
+     rules = [x for x in listed.get("rules") or [] if isinstance(x, dict) and x.get("name") == "agents.md"]
+     repo = check(rules[0], home / ".codex/AGENTS.md") if rules else None
+@@ -261,6 +276,8 @@ def external():
+     if repo and not docs: bad.append("agents.md 的仓库里找不到 docs/ 下的 .md，告诉主人")
+     for doc in docs:
+         at, why = pointed(home / ".agents/docs" / doc.name)
++        if not why and at != pathlib.Path(os.path.realpath(doc)):
++            why = f"链接指到了 {at.name}，应该指到 {doc.name}，重新链接"
+         if not why:
+             try: at.open("rb").close()
+             except OSError: why = "读不通，看链接指到的那份文件"
+@@ -269,7 +286,31 @@ def external():
+     return False, f"外部技能 {len(bad)} 处要看：" + "；".join(bad)
+ 
+ 
+-CHECKS = [disk, index, memory, scripts, fence, tools, brief, github, quota, jobs, leftovers, backup, external]
++CLONE_REL = ("Documents", "projects", "aurelius", "maxwell")
++
++
++def clone():
++    """本机克隆有没有未提交的改动，或者没推到远端的提交。路径从真实主目录算。"""
++    at = real_home().joinpath(*CLONE_REL)
++    if not (at / ".git").exists():
++        return False, f"本机克隆不在 {'/'.join(CLONE_REL)}"
++    def git(*args):
++        try: return subprocess.run(["git", *args], cwd=at, capture_output=True, text=True, timeout=10)
++        except (OSError, subprocess.TimeoutExpired) as e: return subprocess.CompletedProcess(args, 127, "", str(e))
++    st = git("--no-optional-locks", "status", "--porcelain")
++    lg = git("log", "--branches", "--not", "--remotes", "--oneline")
++    if st.returncode or lg.returncode:
++        err = (st.stderr + lg.stderr).strip() or "git 命令没走通"
++        return False, f"本机克隆查不了：{err[:120]}"
++    dirty = [x for x in st.stdout.splitlines() if x.strip()]
++    ahead = [x for x in lg.stdout.splitlines() if x.strip()]
++    if not dirty and not ahead:
++        return True, "本机克隆干净，没有未提交的改动，也没有未推送的提交"
++    parts = ([f"{len(dirty)} 个文件有未提交的改动"] if dirty else []) + ([f"{len(ahead)} 笔提交未推送"] if ahead else [])
++    return False, "本机克隆：" + "，".join(parts)
++
++
++CHECKS = [disk, index, memory, scripts, fence, tools, brief, github, quota, jobs, leftovers, backup, external, clone]
+ 
+ 
+ def doctor():
+diff --git a/skills/internalization/scripts/repo.py b/skills/internalization/scripts/repo.py
+index 7184389..01a4420 100644
+--- a/skills/internalization/scripts/repo.py
++++ b/skills/internalization/scripts/repo.py
+@@ -12,7 +12,7 @@
+ 
+ 推哪些：PUBLIC 里的除了排除的都推。三层有一层挡住就不推：
+   1. 写死的目录和文件名（NEVER，外加 home.SKIP 的密钥类文件名），软链；在售的书只带 ONLY 里那两样。
+-     data/brief/sandbox/（采集工具的原始数据）不推。.jsonl 是会话记录，不推；评测题（TESTSETS）和自己的账本（LEDGERS）除外
++     data/brief/sandbox/（采集工具的原始数据）不推。.jsonl 是会话记录，不推；评测题（TESTSETS）和自己的账本（LEDGERS）除外。音视频一律不推，pull 也不删家里已有的。
+   2. data/private-hold.json（只在本机）：{"路径": "为什么扣下"}，目录管它里面的全部。理由从不打印。文件不在就停，一个都不扣也要写 {}；名单里有家里找不到的路径也停。
+      扣下过的内容记在 data/private-held.json：改名或复制出来、一字不差、main 上又没公开着的照样停。要放行：名单里拿掉，原文件留在原处
+   3. .gitignore 忽略、又没推过没拿过的
+@@ -24,7 +24,7 @@ data/、memory/、MEMORY.md 另过一道清点名单 LIST（每行「blob 号<Ta
+ 
+ 扫描：上次推上去的提交里原样的文件不再扫；扫描规则、词表、在售书的原文、放行名单或这份脚本一变就全部重扫。命中的照旧拦下。跟 main 上公开着的一字不差的文件里的命中收不回，只逐行打出来，不挡推送。
+ 看不了的（图、PDF 里的图、5 MB 以上等）点名拦下，只有三种放行：语料库里按文件头认得出的图片，和抽出了字、没有附件、链接以外的批注、表单和追加保存旧版本的 PDF
+-（用 PDFKit 和 poppler 查，查不成算没过；书签和链接批注里的字照扫）；main 上已经公开着的原样文件；data/private-cleared.json 里记了的（{"blob 号": "是什么"}，内容一变 blob 号就变，得重看）。
++（用 PDFKit 和 poppler 查，查不成算没过；书签和链接批注里的字照扫）；main 上已经公开着的原样文件；data/private-cleared.json 里记了的（{"blob 号": "是什么"}，内容一变 blob 号就变，得重看；音视频登记也不放行）。
+ 这份放行名单只有主人看过、点过头才能往里加。放行的只是看不了的部分，抽得出字的照扫；扩展名是图、内容不是图的当文字扫。
+ 在售的书另加一道：本机有它们的 source.txt、doc.md 时，要推的文本跟书里连着 WINDOW 个字（只数字母、数字和汉字）以上一样的有 TIMES 处就停，一段抄得越长算的处数越多。两份 summary.md 除外。
+ 看过没问题的命中记在 data/public-ok.txt：只有主人看过、点过头的行才能记进去。照抄打出来的整行，只认「自己配的写法」，文件一变就对不上了，放行时一行一行打出来。
+@@ -48,7 +48,7 @@ from stat import S_ISREG  # stat 这个名字让下面按改动数报数的那
+ 
+ NAME = "ThreeFish-AI/maxwell"
+ URL = f"https://github.com/{NAME}.git"
+-PUBLIC = [".gitignore", "LICENSE", "README.md", "SOUL.md", "MEMORY.md", "skills", ".claude/agents", "corpus", "data", "memory", "docs", "apps"]
++PUBLIC = [".gitignore", "LICENSE", "README.md", "SOUL.md", "MEMORY.md", "skills", ".claude/agents", "corpus", "data", "memory", "docs", "apps", "tests"]
+ NEEDED = [".gitignore", "LICENSE", "README.md", "SOUL.md", "MEMORY.md", "skills", ".claude/agents", "corpus", "data/brand/icon-7c.svg"]  # 少一样就停
+ NEVER = re.compile(r"""(?ix)
+       ^data/ (private- | public-ok\.txt$ | settings-must\.json$)
+@@ -58,6 +58,7 @@ NEVER = re.compile(r"""(?ix)
+     | ^data/drafts/maxwell/data-releasable\.tsv$                                             # 清点名单自己
+     | ^data/archive/backup-
+     | \. (zip|tar|tgz|gz|bz2|tbz2?|xz|txz|zst|lz4|lzma|7z|rar|jar|whl|dmg|iso|jsonl) (/|$)    # 压缩包和会话原始记录（jsonl）
++    | \. (mp[34]|m4[av]|wav|webm|mov|avi|mkv|flac|ogg|oga|opus|aac|wma|wmv|aiff?) $            # 音视频不进仓库
+     | ^ (?!docs/) (.*/)? \.agents (/|$)                                                   # docs/ 下的 .agents/ 是仓库自己的文档目录，放行
+     | (^|/) (\.claude/settings[^/]*\.json | \.git | AGENTS\.md | CLAUDE\.md | bot\.json | __pycache__ | \.DS_Store | node_modules | \.next | \.venv) (/|$)
+ """)
+@@ -618,7 +619,7 @@ def scan(new, why, kept=frozenset(), public={}):
+         where, corpus, start = public_check.At(name), name.startswith("corpus/"), len(todo); where.blob = i
+         published = public.get(name, ("", ""))[1] == i  # main 上本来就公开着的原样文件
+         if published: stuck.add((name, i))
+-        seen_ok = i in cleared or published
++        seen_ok = (i in cleared or published) and not public_check.AUDIO_VIDEO.search(name)
+         for at, text in public_check.entry(where, 0 if corpus or seen_ok else size if size is not None else len(blob(i)), lambda: blob(i)):
+             unread = isinstance(text, public_check.Unread)
+             if (corpus or seen_ok) and unread and text == public_check.MEDIA and PICTURE.search(at):
+diff --git a/tests/test_routes.py b/tests/test_routes.py
+new file mode 100644
+index 0000000..949f5dc
+--- /dev/null
++++ b/tests/test_routes.py
+@@ -0,0 +1,51 @@
++"""离线核对 SOUL.md 路由表：诊股、复盘、加仓三类请求走 contemplation 并点名 vibe-stock。"""
++import pathlib
++import re
++import unittest
++
++SOUL = pathlib.Path(__file__).resolve().parents[1] / "SOUL.md"
++
++
++def parse_routes(text):
++    """解析 SOUL.md 路由表中的 (触发词, 加载说明) 行。"""
++    rows = []
++    for line in text.splitlines():
++        if not line.startswith("|") or line.startswith("|---") or "你说的事" in line:
++            continue
++        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
++        if len(cells) >= 2:
++            rows.append((cells[0], cells[1]))
++    return rows
++
++
++class StockRoutingTest(unittest.TestCase):
++    """盯住 SOUL.md 的诊股路由行，改坏触发词、技能名或点名都会红。"""
++
++    def setUp(self):
++        self.routes = parse_routes(SOUL.read_text(encoding="utf-8"))
++
++    def assert_routed_to_stock(self, sample, keyword):
++        matched = [
++            load
++            for trigger, load in self.routes
++            if keyword in trigger
++            and re.search(r"`contemplation`", load)
++            and re.search(r"点名\s*`?vibe-stock`?", load)
++        ]
++        self.assertTrue(
++            matched,
++            f"请求「{sample}」没在 SOUL.md 路由表里命中带「{keyword}」、加载 contemplation 且点名 vibe-stock 的行",
++        )
++
++    def test_诊股请求走contemplation并点名vibe_stock(self):
++        self.assert_routed_to_stock("帮我诊股 600519", "诊股")
++
++    def test_复盘请求走contemplation并点名vibe_stock(self):
++        self.assert_routed_to_stock("复盘上次的建议", "复盘")
++
++    def test_加仓请求走contemplation并点名vibe_stock(self):
++        self.assert_routed_to_stock("持仓该不该加仓", "加仓")
++
++
++if __name__ == "__main__":
++    unittest.main()
+二进制文件，内容不列：data/checks/external-skills/vibe-tts-edge.mp3

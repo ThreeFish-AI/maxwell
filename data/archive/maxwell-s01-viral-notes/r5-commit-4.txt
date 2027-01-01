@@ -1,0 +1,5 @@
+docs(Issue): 登记 I-303、I-304：数据点抢在判断翻面之前走、终端字没设颜色成了黑字，补 I-296、I-301、I-302;
+
+🤖 Generated with [Claude Code](https://github.com/claude), [CodeX](https://openai.com), [Gemini](https://github.com/apps/gemini-code-assist)
+Co-Authored-By: Aurelius Huang<threefish.ai@gmail.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

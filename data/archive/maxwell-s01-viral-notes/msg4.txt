@@ -1,0 +1,7 @@
+docs(Video): 集 README 和分镜表里指向目录的两处链接改指文件，系列检查这一集归零;
+
+check_series 规则 5 把指向目录的链接判成「目标未入库」（净 clone 里目录不是可跟踪的对象），这一集因此多 2 条 WARN。两处都改指 stage.tsx，这一集 FAIL 0、WARN 0；全工作区回到 FAIL 264、WARN 33，都是旧集的。
+
+🤖 Generated with [Claude Code](https://github.com/claude), [CodeX](https://openai.com), [Gemini](https://github.com/apps/gemini-code-assist)
+Co-Authored-By: Aurelius Huang<threefish.ai@gmail.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

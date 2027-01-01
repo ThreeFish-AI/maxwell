@@ -1,0 +1,56 @@
+{
+  "goal_met": false,
+  "score": 84,
+  "findings": [
+    {
+      "level": "必改",
+      "where": "skills/_evals/test_arsenal.py:151",
+      "what": "改到了哪个法器，哪个反而少查：one() 里快检只给没改到的跑，改到的只跑它自己的整套。vibe-stock 自己的 9 条自检不查站内链接、不查 SKILL.md 的 name，也碰不到 batch/ 下的 digest.py 这类脚本。谁在 PR 里写断一条链接、改错 name、写出语法错，「脚本」那格照样绿，合进 main；之后每个改到 skills/ 却没碰 vibe-stock 的 PR 都会红，点的是别人弄坏的东西。改法：改没改到都先跑 quick()，改到的再加整套，多出来几秒。",
+      "proof": "跑出来的",
+      "evidence": "临时克隆里把 origin/main 指到 fbcb5faf，给 vibe-stock/README.md 加一条断链、给 batch/digest.py 加一处语法错，提交后跑 python3 -I -B skills/_evals/test_arsenal.py Arsenal.test_清单4_vibe_stock：打出「法器 vibe-stock 改到了，跑了整套：9 条自检都过，10 秒」OK。把 origin/main 挪到这一笔当作合并，再只改根目录 README.md，跑同一条：「AssertionError: 法器 vibe-stock 没过：README.md 里的链接断了：references/没有这一份.md / batch/digest.py:61 语法错」FAILED。只把 name 改成 vibestock，同一个 PR 里也是「9 条自检都过」OK。",
+      "same": "四个法器走的都是这一个分支。同样的断链和语法错放进 vibe-tts、guided-learn 试过，它们自己的整套会红；vibe-video 自带查链接和 name 的测试（tests/test_skill_spec.py），读出来的，没试。真正漏的是 vibe-stock"
+    },
+    {
+      "level": "可不改",
+      "where": "skills/_evals/test_arsenal.py:127",
+      "what": "只改 vibe-tts 时，vibe-video 只补跑两份测试（test_vibe_tts_delegation、test_tts_resolve），别的靠 vibe-tts 的测试没跑。有人在 vibe-tts 里换默认音色，自己的测试跟着改好，PR 全绿；vibe-video 的 langs.py 还是老音色，下一个碰 vibe-video 的 PR 才红。把 tests/test_tts_*.py 一起列进去就能当场看到。",
+      "proof": "跑出来的",
+      "evidence": "临时克隆里把 vibe-tts 的 zh-CN-YunxiNeural 全换成 zh-CN-XiaoxiaoNeural（脚本、测试、文档 6 份）：「法器 vibe-tts 改到了，跑了整套：过 271 条」OK，「法器 vibe-video 这次没改到，没跑整套，只跑了快检」OK。换过音色的状态当作 main，再给 vibe-video/README.md 加一个空行，跑 VibeVideo.test_清单4_第22摞：「tests/test_tts_lang_mirror.py 退出码 1 … zh: edge 音色镜像漂移」FAILED。",
+      "same": "test_tts_main_contract.py 在同一处改动下也红（单独跑过）。别的法器之间没有这种代码依赖"
+    },
+    {
+      "level": "可不改",
+      "where": "skills/_evals/test_arsenal.py:51",
+      "what": "在 CI 上手动触发（workflow_dispatch）时，检出的是分支头，不是合并结果，HEAD^1 只是上一笔提交。分支里前几笔弄坏了某个法器、最后一笔没碰它，这格就显示绿，还打「这次没改到」。checks.yml 的「改了哪块」对手动触发是全部都跑，这里跟它不一致。PR 自己触发的那次不受影响。改法：不是 pull_request 或 push 触发的，当都改到了。",
+      "proof": "跑出来的",
+      "evidence": "临时克隆里第一笔把 vibe-stock/scripts/lens.py 的 selftest 弄坏，第二笔只改 README.md。GITHUB_ACTIONS=true 跑 Arsenal.test_清单4_vibe_stock：「法器 vibe-stock 这次没改到，没跑整套，只跑了快检，3 秒」OK；去掉这个变量跑：「scripts/lens.py --selftest 退出码 1」FAILED。",
+      "same": "无"
+    },
+    {
+      "level": "可不改",
+      "where": "skills/internalization/scripts/home.py:307",
+      "what": "家里某个法器整个目录没了，或者 SKILL.md 没了，主目录里那条链接就断着，敲 /vibe-tts 找不到，home.arsenal() 却报好，只是数字从 4 变成 3。名单从目录现数是约定好的，不用改；可以反过来再看一眼：四处放链接的地方，凡是指进家里 skills/arsenal/ 又指不到东西的，点名。",
+      "proof": "跑出来的",
+      "evidence": "临时家里摆四个法器、四条链接都对，删掉 skills/arsenal/vibe-tts 再调 home.arsenal()，回 (True, '法器 3 个都链着，指的是家里这一份')，同时 .claude/skills/vibe-tts 是链接、exists() 是 False。只删 SKILL.md 结果一样。",
+      "same": "无。external() 的名单来自清单文件，没有这个问题"
+    },
+    {
+      "level": "可不改",
+      "where": "skills/arsenal/vibe-video/CHANGELOG.md:11",
+      "what": "0.1.1 这一条写「工作区和分集不用动；两套骨架和工作区脚本一个字没改」，可是标题插在 [Unreleased] 下面，原来攒着的条目全归进了 0.1.1，里面就有骨架的 Remotion 从 4.0.529 升到 4.0.552、旧集没点头记录会被拦。从 0.1.0 升上来的人照第一条不动，verify_skeleton --strict 会报 STALE。这次两套骨架的 README.md.tmpl 也各改了两行链接，不是一个字没改。写成「搬家这一笔没动骨架脚本，下面几条要适配」就对了。",
+      "proof": "读出来的",
+      "evidence": "同一个 [0.1.1] 下第 24 行：「骨架的 Remotion 从 4.0.529 升到 4.0.552 … 老集对着新骨架，verify_skeleton --strict 会对 video/package.json 和 Subtitle.tsx 各报一处 STALE」。git diff --stat 714e949a..fbcb5faf -- skills/arsenal/vibe-video/assets 列出 hyperframes-skeleton/README.md.tmpl、video-skeleton/README.md.tmpl 各 4 行。",
+      "same": "skills/arsenal/vibe-tts/CHANGELOG.md:11 写「缓存和数据目录不用动」，同一个 0.1.1 里又写「数据目录与缓存盐同步更名」；首版条目也归进了 0.1.1，没有 0.1.0 这一节。vibe-stock 对得上，guided-learn 没有版本号和 CHANGELOG"
+    },
+    {
+      "level": "原来就有",
+      "where": "skills/arsenal/vibe-video/.pre-commit-config.yaml:2",
+      "what": "照这里写的命令跑，会顺手把 3 份没碰过的文件重新排版：scripts/landing_anchor_check.py、tests/test_landing_anchor_check.py、tests/test_skill_spec.py。改别的东西的人会多出一堆无关改动。这 3 份跟老仓库一字不差，是老仓库里就没排过。",
+      "proof": "跑出来的",
+      "evidence": "临时克隆的 skills/arsenal/vibe-video 里跑 uvx pre-commit run --all-files --config .pre-commit-config.yaml：「ruff format (vibe-video) Failed … 3 files reformatted, 110 files left unchanged」。vibe-tts 同一条命令两项都 Passed。",
+      "same": "无"
+    }
+  ],
+  "evidence": "check.log 末尾「10 条，0 条没过，148 秒」；其中清单 4 默认只跑了 vibe-video 的 14 份测试、271 条，剩下 52 份看的是 CI：PR #47 的「脚本」那格在 fbcb5faf 上「752 项，0 项没过，615 秒」。拆摞没漏用例：本地收到 1,700 条，加两份整份跳过的，等于过 1,664、跳过 23、标明会失败 15 的合计。四个 SKILL.md 里「在 Maxwell 派的 worker 里跑」一节跟 714e949a 的 differs 逐条对过，没漏没反；触发的那句「你是 Maxwell 的」跟 worker.md 第 59 行的模板对得上。主人直接敲和外人单独装，四个技能的脚本只改了提示文字、注释和取提交号的写法，name、description、allowed-tools 跟老仓库一样。home.scripts()、memo.stale() 在导出的副本上跑过，没有误报。清单 8 里弄坏测试会红，这一条是过的；漏的是弄坏链接、name 和没被自检碰到的脚本。没测到：真的用 npx skills add 装一遍，只读了 skills 1.13.1 的说明，它会往 skills/ 下找三层。",
+  "lesson": "「改到的跑整套、没改到的跑快检」不能二选一：快检查的东西整套里不一定有，要先跑快检再加整套。验这类开关，把同一处毛病在「弄坏它的那个 PR」和「合并后的下一个 PR」里各跑一遍"
+}

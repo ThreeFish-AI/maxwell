@@ -1,0 +1,36 @@
+home.walk | 离谱输入 | 目录不存在 | []
+home.walk | 离谱输入 | 给的是文件 | []
+home.walk | 状态×事件 | skills/ 下有 .venv、.temp、图 | ['skills/arsenal/a/SKILL.md', 'skills/arsenal/a/docs/.agents/issue.md', 'skills/arsenal/a/x.png']
+home.walk | 某一步报错 | 一个目录没有读的权限：跳过它，别的照列（改之前的 rglob 也这样） | ['skills/arsenal/a/SKILL.md', 'skills/arsenal/a/docs/.agents/issue.md', 'skills/arsenal/a/x.png']
+home.files | 状态×事件 | 留底收哪几份：图不收，文字收 | ['SOUL.md', 'skills/arsenal/a/SKILL.md', 'skills/arsenal/a/docs/.agents/issue.md']
+home.frontmatter_name | 离谱输入 | 空文件 | ''
+home.frontmatter_name | 离谱输入 | 没有开头那段 | ''
+home.frontmatter_name | 离谱输入 | name 加引号 | 'a'
+home.frontmatter_name | 离谱输入 | name 写在正文里 | ''
+home.frontmatter_name | 离谱输入 | 二进制 | ''
+home.frontmatter_name | 某一步报错 | 文件不存在 | ''
+home.arsenal | 状态×事件 | 没有链接 | (False, '法器 1 处要看：a 在主目录的 .claude/skills 没有链接，该指到 …/家/skills/arsenal/a')
+home.arsenal | 状态×事件 | 链接对 | (True, '法器 1 个都链着，指的是家里这一份')
+home.arsenal | 状态×事件 | 多了一个 .agents/skills 目录、里面没链 | (False, '法器 1 处要看：a 在主目录的 .agents/skills 没有链接，该指到 …/家/skills/arsenal/a')
+home.arsenal | 状态×事件 | 指着已经删掉的老克隆 | (False, '法器 1 处要看：a 在主目录的 .claude/skills 链接断了，指着 …/老克隆，该指到 …/家/skills/arsenal/a')
+home.arsenal | 离谱输入 | 链接指着自己 | (False, '法器 1 处要看：a 在主目录的 .claude/skills 链接断了，指着 …/用户/.claude/skills/a，该指到 …/家/skills/arsenal/a')
+home.arsenal | 某一步报错 | 放链接的目录没有权限 | (False, '法器 1 处要看：a 在主目录的 .claude/skills 没有链接，该指到 …/家/skills/arsenal/a')
+home.arsenal | 离谱输入 | skills/arsenal 整个没有 | (False, '法器一个都没有：skills/arsenal/ 下找不到 SKILL.md，看是不是没从 GitHub 拿全')
+repo.never | 状态×事件 | 'skills/arsenal/a/docs/.agents/issue.md' | 带
+repo.never | 状态×事件 | 'skills/arsenal/a/.agents/x' | 不带
+repo.never | 状态×事件 | 'skills/arsenal/a/b/docs/.agents/x' | 不带
+repo.never | 状态×事件 | 'docs/.agents/issue.md' | 带
+repo.never | 状态×事件 | 'skills/a/docs/.agents/x' | 不带
+repo.never | 状态×事件 | 'skills/arsenal/a/AGENTS.md' | 不带
+repo.never | 状态×事件 | 'skills/arsenal/a/.venv/x.py' | 不带
+repo.never | 状态×事件 | 'skills/arsenal/a/out/x.md' | 不带
+repo.never | 状态×事件 | 'skills/arsenal/a/scripts/out.py' | 带
+repo.never | 离谱输入 | '' | 带
+touched | 状态×事件 | 什么都没改 | (set(), '')
+touched | 状态×事件 | 多了一份没 add 的、名字带空格 | ({'x'}, '')
+touched | 离谱输入 | CI 上检出的不是合并提交（没有第一父提交） | ({'x', 'y'}, '（比不出改了什么，当都改到了）')
+touched | 某一步报错 | .git 坏了 | ({'x', 'y'}, '（这里不是 Git 仓库，当都改到了）')
+piles | 离谱输入 | 一份测试都没有 | 24 摞，都是空的：True
+ran | 离谱输入 | 命令不存在 | FileNotFoundError: [Errno 2] No such file or directory: '没有这个命令'
+ran | 某一步报错 | 跑不完，2 秒后掐 | (124, '开始\n\n到点了还没跑完，掐了')
+ran | 缓存或状态被改脏 | 期限已经过了：还给 1 秒，不会一上来就当没跑完 | (0, '1\n')

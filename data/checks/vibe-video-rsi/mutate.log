@@ -1,0 +1,96 @@
+变异试跑：先在临时克隆里做一份十一处都改对、带测试的参考改法（叠在 main 的 99b9ab5 上），再一次只弄坏一处，跑 check.py 里对应的那几条。
+21 例，全部符合预期，4 例一起跑，共 106 秒。
+
+正例｜什么也不弄坏（没有新提交）
+正例｜✅ 1 没有分镜也能查术语密度：没有分镜，退出码 0，「术语密度：首现 1 个术语 · beat 1 段 · 幕 1 处（beat ≤2 · 幕 ≤8）」；完整内容门照旧要分镜
+正例｜✅ 2 02 不再只认 Mermaid：「5. **生产管线图**：文档层→配音层→视觉层，标注单一事实源节点。画法跟所在工作区的文档规约走（Archify 图或表格），给人看的文档不新加 mermaid 代码块。」
+正例｜✅ 3 新集一出生规则 5 FAIL 0：Remotion 和 HyperFrames 两种骨架各一集：刚建出来 FAIL 0、WARN 0，挪进系列子文件夹以后 FAIL 0、WARN 0
+正例｜✅ 5 渲染产物和音频真的被忽略：被忽略的产物：工具新建的工作区 8/8，工具新建的工作区（HyperFrames） 8/8，没有那份忽略规则的老工作区 8/8，没有那份忽略规则的老工作区（HyperFrames） 8/8
+正例｜✅ 6 单行字幕不误折：真组件、真 React 在无头 Chrome 里量了 57 句：该一行的 45 句折了 0 句，该两行的 11 句断错 0 句；src 换回基线，test_subtitle_never_writes_an_empty_textwrap 会红
+正例｜✅ 7 未翻译扫描认两种锚：位置参数（单双引号）和 {zh, en} 键值都不报，真没翻译的照报
+正例｜✅ 8 不写 --lang 只跑主语言：tts、render、deliver 不写 --lang 都只跑 zh，写 --lang en 都只跑 en（假配音、假渲染）；pipeline.py 换回基线，test_lang_default_policy_split_by_cost 会红
+正例｜✅ 9 --project 只查一个集：两集的工作区里只查点到的那集，不带 --project 照旧查全部；点一个不存在的集，退出码 verify_skeleton 1、check_series 1；verify_skeleton.py 换回基线，test_project_flag_checks_one_episode_only 会红；check_series.py 换回基线，test_project_flag_reports_one_episode_only 会红
+正例｜✅ 10 目录链接不报未入库：有入库文件的目录，带不带斜杠都不报；没入库的文件照报；空目录不报；check_series.py 换回基线，test_directory_link_is_not_reported_as_untracked 会红
+正例｜✅ 11 零抽帧要报错：三种零抽帧都报错退出，抽到帧的照旧退出码 0；qa_frames.py 换回基线，test_check_with_zero_frames_fails 会红
+正例｜退出码 0，57 秒，符合预期
+
+3a｜README 模板还留着那条链接，只换了链接文字（2 files changed, 2 insertions(+), 2 deletions(-)）
+3a｜❌ 3 新集一出生规则 5 FAIL 0：挪进系列子文件夹以后，规则 5 对新集 FAIL 2：FAIL 规则5：episodes/demo/bornhf/README.md 死链 ../../series.json；FAIL 规则5：episodes/demo/bornrm/README.md 死链 ../../series.json
+3a｜退出码 1，10 秒，符合预期
+
+3b｜只改了 Remotion 那份模板，HyperFrames 那份还是原来的链接（1 file changed, 1 insertion(+), 1 deletion(-)）
+3b｜❌ 3 新集一出生规则 5 FAIL 0：挪进系列子文件夹以后，规则 5 对新集 FAIL 1：FAIL 规则5：episodes/demo/bornhf/README.md 死链 ../../series.json
+3b｜退出码 1，10 秒，符合预期
+
+3c｜链接改成 ../../../series.json：挪进系列子文件夹以后对，刚建出来是错的（2 files changed, 2 insertions(+), 2 deletions(-)）
+3c｜❌ 3 新集一出生规则 5 FAIL 0：刚建出来，规则 5 对新集 FAIL 2：FAIL 规则5：episodes/bornhf/README.md 死链 ../../../series.json；FAIL 规则5：episodes/bornrm/README.md 死链 ../../../series.json
+3c｜退出码 1，10 秒，符合预期
+
+6a｜textWrap 的空值从 undefined 换成 null，看着改了，照样抹掉 nowrap（1 file changed, 1 insertion(+), 1 deletion(-)）
+6a｜❌ 6 单行字幕不误折：一行放得下的 45 句里有 20 句折行（中文 35 到 49 字的 15 句，英文 16 到 20 词的 5 句），算出来的 white-space 是 normal
+6a｜退出码 1，36 秒，符合预期
+
+6b｜条件写反：单行给了 balance，两行没给（1 file changed, 1 insertion(+), 1 deletion(-)）
+6b｜❌ 6 单行字幕不误折：一行放得下的 45 句里有 20 句折行（中文 35 到 49 字的 15 句，英文 16 到 20 词的 5 句），算出来的 white-space 是 normal；一行放不下的 11 句英文里有 11 句没按两行均衡断（2 行，text-wrap-style auto）
+6b｜退出码 1，37 秒，符合预期
+
+6c｜单行改对了，两行的 balance 一起删了（1 file changed, 1 insertion(+), 1 deletion(-)）
+6c｜❌ 6 单行字幕不误折：一行放不下的 11 句英文里有 11 句没按两行均衡断（2 行，text-wrap-style auto）
+6c｜退出码 1，36 秒，符合预期
+
+6d｜代码改对了，没加测试（1 file changed, 5 deletions(-)）
+6d｜❌ 6 单行字幕不误折：把 assets/video-skeleton/video/src/ 换回基线，改动过的 10 条测试红了 0 条，没有一条是盯这一处的
+6d｜退出码 1，28 秒，符合预期
+
+6e｜代码改对了，加的测试不盯这一处（2 files changed, 2 insertions(+), 5 deletions(-)）
+6e｜❌ 6 单行字幕不误折：把 assets/video-skeleton/video/src/ 换回基线，改动过的 11 条测试红了 0 条，没有一条是盯这一处的
+6e｜退出码 1，28 秒，符合预期
+
+6f｜这一例该绿：测试不写 pytest，写成 node 跑的 .test.ts（2 files changed, 8 insertions(+), 5 deletions(-)）
+6f｜✅ 6 单行字幕不误折：真组件、真 React 在无头 Chrome 里量了 57 句：该一行的 45 句折了 0 句，该两行的 11 句断错 0 句；src 换回基线，subtitle.test.ts 会红
+6f｜退出码 0，28 秒，符合预期
+
+10a｜只放行带尾斜杠的目录链接（1 file changed, 1 insertion(+), 1 deletion(-)）
+10a｜❌ 10 目录链接不报未入库：指向目录的链接还在报：WARN 规则5：episodes/demo/ep1/README.md 目标未入库 ./video/src/scenes（留盘假绿：净 clone 即死链）
+10a｜退出码 1，11 秒，符合预期
+
+10b｜把「目标未入库」整条提醒关掉（1 file changed, 1 insertion(+), 1 deletion(-)）
+10b｜❌ 10 目录链接不报未入库：没入库的文件 ./local.md 也不报了，留盘假绿没人拦
+10b｜退出码 1，5 秒，符合预期
+
+10c｜代码改对了，没给目录链接加测试；第 9 条给同一个文件加的测试还在，不能拿来顶数（1 file changed, 9 deletions(-)）
+10c｜✅ 9 --project 只查一个集：两集的工作区里只查点到的那集，不带 --project 照旧查全部；点一个不存在的集，退出码 verify_skeleton 1、check_series 1；verify_skeleton.py 换回基线，test_project_flag_checks_one_episode_only 会红；check_series.py 换回基线，test_project_flag_reports_one_episode_only 会红
+10c｜❌ 10 目录链接不报未入库：把 scripts/check_series.py 换回基线，改动过的 10 条测试红了 1 条，没有一条是盯这一处的
+10c｜退出码 1，17 秒，符合预期
+
+5a｜.gitignore 少写音频那行（*.mp3 还在，manifest.json 和 .sha 漏出来）（2 files changed, 2 deletions(-)）
+5a｜❌ 5 渲染产物和音频真的被忽略：没有那份忽略规则的老工作区里建的集，产物没被忽略，git status 里看得见 2/8 件：video/public/audio/manifest.json、video/public/audio/p0-01.sha
+5a｜退出码 1，6 秒，符合预期
+
+5b｜.gitignore 写过头，整个 video/ 都忽略（2 files changed, 2 insertions(+), 2 deletions(-)）
+5b｜❌ 5 渲染产物和音频真的被忽略：没有那份忽略规则的老工作区里脚手架建的文件也被忽略了，进不了库：video/pnpm-lock.yaml、video/.gitignore、video/package.json、video/pnpm-workspace.yaml
+5b｜退出码 1，6 秒，符合预期
+
+1｜没有分镜时退出码 0，可什么也没查（1 file changed, 2 deletions(-)）
+1｜❌ 1 没有分镜也能查术语密度：没有 storyboard.md 的新集上跑 check_script.py --term-density，退出码 0：>> FAIL 0 · WARN 0
+1｜退出码 1，5 秒，符合预期
+
+4｜package.json 升了，锁文件没跟着重算（1 file changed, 354 insertions(+), 356 deletions(-)）
+4｜❌ 4 Remotion 升级或写明钉版：探针没跑下来：照模板的锁文件装不上依赖（退出码 1）：ched: - @remotion/cli (lockfile: 4.0.529, manifest: 4.0.552) - @remotion/layout-utils (lockfile: 4.0.529, manifest: 4.0.552) - @remotion/media (lockfile: 4.0.529, manifest: 4.0.552) - @remotion/paths (lockfile: 4.0.529, manifest: 4.0.552) - remotion (lockfile: 4.0.529, manifest: 4.0.552)
+4｜退出码 1，5 秒，符合预期
+
+7｜只认单引号的位置参数（1 file changed, 1 insertion(+), 1 deletion(-)）
+7｜❌ 7 未翻译扫描认两种锚：有英文的锚还被报成没翻译：`const a2 = a.word("p0-02", "收尾标记", "stop marker");`
+7｜退出码 1，4 秒，符合预期
+
+8｜不写 --lang 时改成全语言都跑（1 file changed, 1 insertion(+), 1 deletion(-)）
+8｜❌ 8 不写 --lang 只跑主语言：tts 不写 --lang：退出码 0，跑了 en、zh，该只跑 zh；tts --lang en：退出码 0，一种语言都没跑，该只跑 en；render 不写 --lang：退出码 0，跑了 en、zh，该只跑 zh；deliver 不写 --lang：退出码 0，跑了 en、zh，该只跑 zh
+8｜退出码 1，10 秒，符合预期
+
+9｜check_series.py 收下 --project 却不用（1 file changed, 1 insertion(+), 1 deletion(-)）
+9｜❌ 9 --project 只查一个集：check_series.py --project ep-a 退出码 1，报的是另一集：FAIL 规则5：episodes/demo/ep-z/README.md 死链 ./nope.md
+9｜退出码 1，5 秒，符合预期
+
+11｜只拦句 id 不认识，没有这一幕照样报全过（1 file changed, 1 insertion(+), 1 deletion(-)）
+11｜❌ 11 零抽帧要报错：没有这一幕，一帧没抽，退出码 0：「跳过无匹配句的幕: P9」「>> 自动体检 · FAIL 0 · WARN 0」
+11｜退出码 1，5 秒，符合预期

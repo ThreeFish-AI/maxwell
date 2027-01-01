@@ -1,0 +1,7 @@
+docs(Issue): 登记制作层九处踩坑，从字幕折行被抹到末幕留白;
+
+I-286 到 I-294：骨架 Subtitle 的 textWrap 空值抹掉 nowrap（带无头 Chrome 最小复现）、分镜表只有镜头表首格能写镜号、验收命令没先在基线试跑、SVG path 数字粘连、heredoc 中文要 PYTHONUTF8、渲染产物忽略规则和 render 必须显式 --lang、en 未翻译扫描与锚词写法、transform 包裹层接管绝对定位、末幕 Sequence 不含片尾留白。I-284 补同日后续。
+
+🤖 Generated with [Claude Code](https://github.com/claude), [CodeX](https://openai.com), [Gemini](https://github.com/apps/gemini-code-assist)
+Co-Authored-By: Aurelius Huang<threefish.ai@gmail.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

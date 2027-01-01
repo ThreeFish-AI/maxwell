@@ -1,0 +1,23 @@
+第 3 轮给评审的材料写好了，验收还在跑：/Users/cm.huang/.orca/bots/attention/data/loops/arsenal/round-03/diff.patch
+改动跟第 2 轮判的一样，评过了，沿用那次评审
+验收途中冒出来、没进提交的：.temp/review-changes-1.patch
+主人点头才放行的文件动过，先亲眼看 diff：skills/arsenal/vibe-tts/tests/conftest.py、skills/arsenal/vibe-video/tests/conftest.py
+这些配置也左右得了验收，先亲眼看 diff：skills/arsenal/vibe-tts/pyproject.toml、skills/arsenal/vibe-video/pyproject.toml
+第 3 轮：通过（退出码 0，改动 497 个文件）
+验收输出：/Users/cm.huang/.orca/bots/attention/data/loops/arsenal/round-03/check.log
+    一个都没改到：16 秒
+    都改到、没弄坏：32 秒（vibe-video 的测试换成了同名空壳，真的在 --full 里跑）
+过 9 数得出的外部技能都是 5 个，没有把这四个当外部技能的地方，站内链接没有新断的（3 秒）
+    SOUL.md、MEMORY.md 归协调者改，不算没过，这 2 处要跟着改：
+    MEMORY.md:6 把 vibe-stock 当外部技能、数的是 九 个「在干活的 worker 会话里跑，PR 的评审照旧单开 worker；`vibe-stock` 归我管。 · from: another agent」
+    SOUL.md:59 数的是 九 个「九个外部技能和全局规约 `agents.md` 源头在各自的仓库，我只链接、不拷贝，清单在 `skills/acti」
+    搬之前就断着的 2 处，不算没过：skills/arsenal/vibe-video/evals/PROTOCOL.md → ../docs/research/core-goal-and-evaluability.md#712-基线试点现行--规格的检出率、skills/arsenal/vibe-video/evals/prereg/S0-FREEZE.md → ../../docs/research/core-goal-and-evaluability.md#712-基线试点现行--规格的检出率
+    四个技能里还有 10 行指着老仓库（钉了提交号的、CHANGELOG、踩坑记录、调研和测试不算），看一眼该不该换：skills/arsenal/vibe-video/RSI.md:42、skills/arsenal/vibe-video/assets/hyperframes-skeleton/scripts/build_narration.py:38、skills/arsenal/vibe-video/assets/hyperframes-skeleton/scripts/qa_frames.py:38、skills/arsenal/vibe-video/assets/hyperframes-skeleton/scripts/tts.py:38、skills/arsenal/vibe-video/assets/video-skeleton/scripts/build_narration.py:38、skills/arsenal/vibe-video/assets/video-skeleton/scripts/qa_frames.py:38、skills/arsenal/vibe-video/assets/video-skeleton/scripts/tts.py:38、skills/arsenal/vibe-video/assets/workspace/scripts/check_series.py.tmpl:34、skills/arsenal/vibe-video/assets/workspace/scripts/pipeline.py.tmpl:34、skills/arsenal/vibe-tts/README.md:5
+过 10 照抄每个 README 的命令都装得上，取下来的比整个仓库小得多（6 秒）
+    vibe-video 第 1 段装得上，取下来 23.9 MB（整个仓库 531 MB），2 秒
+    vibe-tts 第 1 段装得上，取下来 1.5 MB（整个仓库 531 MB），1 秒
+    guided-learn 第 1 段装得上，取下来 8.8 MB（整个仓库 531 MB），2 秒
+    vibe-stock 第 1 段装得上，取下来 3.0 MB（整个仓库 531 MB），2 秒
+10 条，0 条没过，194 秒
+默认这遍没跑的（加 --full）：vibe-video 整套里不受搬家影响的那些；清单 8 里 vibe-video 的测试换成了同名空壳
+现在这份退出码 0

@@ -1,0 +1,15 @@
+验的是 /Users/cm.huang/orca/workspaces/maxwell/arsenal 的 fbcb5faf4
+过 4 没有 .git 的家里，四个技能自带的测试和自检都过，vibe-video 找得到 vibe-tts（720 秒）
+    vibe-video 跑了 66 份测试、1694 条
+    tests/test_engine_dispatch.py 老仓库里也一样：过了 45 条、跳过 0 条、没过 0 条，老仓库里过 60 条
+    tests/test_source_ledger.py 老仓库里也一样：过了 34 条、跳过 3 条、没过 0 条，老仓库里过 37 条
+    tests/test_source_map.py 老仓库里也一样：过了 0 条、跳过 12 条、没过 0 条，老仓库里过 12 条
+    tests/test_tempo_audio.py 老仓库里也一样：过了 73 条、跳过 1 条、没过 0 条，老仓库里过 74 条
+过 6 留底和同步都不带跑出来的东西，留底多出来不到 3.5 MB，四个技能的每份文件推得出、拉得回，拉完马上 look 要推 0 份（153 秒）
+    留底从 0.46 MB 到 3.24 MB，四个技能多出来 2.78 MB
+    合并以后头一次拉要跑两遍 repo.py pull：第一遍用的是家里老的 repo.py 和 .gitignore，漏 7 份（guided-learn/docs/.agents/knowledge-map.md、vibe-stock/docs/.agents/issue.md、vibe-stock/docs/.agents/knowledge-map.md 等 7 个），第二遍拿全了
+    假 main 上四个技能共 468 份，拉回来 468 份一字不差
+2 条，0 条没过，720 秒
+没验全，不能当验收过：清单 1、2、3、5、7、8、9、10 没跑
+env ARSENAL_SLOTS=2 python3 -B  --full --only 4,6 --partial-ok  429.81s user 134.58s system 78% cpu 12:03.57 total
+退出码 0
