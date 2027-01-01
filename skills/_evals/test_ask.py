@@ -144,7 +144,10 @@ class Asks(unittest.TestCase):
         for said, *args in (("一起写", "--pr", "57"), ("一起写", "--head", HEAD), ("一起写", *GATE, "--pr", "58"), ("至少 7 位", "--pr", "57", "--head", ""), ("至少 7 位", "--pr", "57", "--head", HEAD[:6]), ("至少 7 位", "--pr", "57", "--head", "main"),
                             ("号或网址", "--pr", "五七", "--head", HEAD), ("号或网址", "--pr", "https://x.com/o/r/pull/57", "--head", HEAD), ("对不上", "--pr", "58", "--head", HEAD), ("没写内容", "--head", HEAD, "--pr")):
             with self.subTest(args): self.holds(said, args=(), talk=(*TALK, *args), gh=[GREEN]); self.assertEqual(self.times, 0)
-        self.holds("Could not resolve", gh=["GraphQL: Could not resolve to a PullRequest with the number of 57. (repository.pullRequest)"]); self.assertEqual(self.times, 1)  # 没有这个 PR
+        for x in ("GraphQL: Could not resolve to a PullRequest with the number of 57. (repository.pullRequest)", "To get started with GitHub CLI, please run:  gh auth login"): self.holds(x, gh=[x]); self.assertEqual(self.times, 1)  # 没有这个 PR、没登录，等也没用
+        ask, patrol = mod("action/scripts/ask.py"), mod("action/scripts/patrol.py")
+        with unittest.mock.patch.object(patrol, "HOME", self.d / "没有这个目录"), unittest.mock.patch.dict(os.environ, ASK_EVERY="0.01", ASK_LIMIT="1"): no, _ = quiet(ask.wait, "57", HEAD)  # 本机起不来 gh 也一样，没装的报错是同一句
+        self.assertIn("No such file", no); self.assertNotIn("等满", no)
         for state, said in (("MERGED", "已经合了"), ("CLOSED", "关了")): self.holds(said, gh=[{**GREEN, "state": state, "mergeable": "UNKNOWN"}])  # 合了的 PR 一直是 UNKNOWN，不拦就等满 30 分钟
         for x in ("#57", "https://github.com/ThreeFish-AI/maxwell/pull/57/files?a=1#b"): self.sends("--pr", x, "--head", HEAD, gh=[GREEN])
 

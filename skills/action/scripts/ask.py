@@ -39,7 +39,7 @@ NUMBER = re.compile(r"(?i)(?:(?<![a-z])PR\s*(?=\d++(?!\s*[个条件轮次天]))|
 # 在问合不合。合适、结合这类词不是；「先不合」「合完」「合了以后」「合之前」问的是别的事，也不是
 MERGE = re.compile(r"(?i)(?<![结符配综混融组联场适整契吻集聚复重巧贴凑别])(?<![先暂]不)合(?![适理计集作规格完]|同(?!时)|法(?!器)|并?成|(?:并|进去|进 ?\w{1,8}?)?了?\s*[以之]?[后前])|(?<![a-z])merge(?!d)")
 GREEN, RUNNING = ("SUCCESS", "NEUTRAL", "SKIPPED"), ("PENDING", "EXPECTED")
-HOPELESS = re.compile(r"Could not resolve to a|gh auth login|No such file or directory: 'gh'")  # 没这个 PR、没登录、没装 gh，再等也没用
+HOPELESS = re.compile(r"Could not resolve to a|gh auth login|No such file or directory")  # 没这个 PR、没登录、没装 gh，再等也没用
 
 
 def apart(args, fed=None):
