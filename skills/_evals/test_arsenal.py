@@ -30,7 +30,7 @@ SLOW = {"approvals": 445, "tempo_audio": 143, "check_series": 93, "skeleton": 57
 PILES = 24
 LEAN = r"tests/test_(tts_[^/]*|vibe_tts_delegation)\.py"  # vibe-video 里靠 vibe-tts 的几份：只改了 vibe-tts 也要跑。靠 import 带进去的没列，坏了快检会先红
 OWN = {  # 不用 pytest 的两个：自带的自检，一行一条命令。{tmp} 是临时目录
-    "guided-learn": ["evals/scripts/lint_skill.py --repo .", "evals/scripts/lint_skill.py --selftest", "evals/scripts/stats.py --selftest", *(f"evals/scripts/{n}.py --self-test" for n in ("reader_probe", "judge_pairwise", "checker_injection", "run_trigger_eval")),
+    "guided-learn": ["evals/scripts/lint_skill.py --repo .", "evals/scripts/lint_skill.py --selftest", "evals/scripts/stats.py --selftest", "evals/scripts/source_packet.py --selftest", *(f"evals/scripts/{n}.py --self-test" for n in ("reader_probe", "judge_pairwise", "checker_injection", "run_trigger_eval")),
                      *(f"evals/scripts/gate_regression.py {n} --out {{tmp}}/gates" for n in ("extract", "build-fixtures", "sr06-unit"))],
     "vibe-stock": [f"{n}.py --selftest" for n in ("scripts/adjudicate", "scripts/diagnose", "scripts/postmortem", "scripts/lens", "scripts/addon", "scripts/outlook", "scripts/agent_postmortem", "batch/monitor/rules", "batch/monitor/watch")]}
 START = {"vibe-video": ["pipeline", "scaffold", "check_script", "tts"], "vibe-tts": ["vibe_tts"], "guided-learn": [], "vibe-stock": ["fetch", "adjudicate", "postmortem", "outlook"]}  # 快检时带 --help 起一遍的入口脚本
