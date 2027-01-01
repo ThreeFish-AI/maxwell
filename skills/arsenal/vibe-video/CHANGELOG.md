@@ -8,6 +8,11 @@ All notable changes to this project will be documented in this file.
 
 - **一次写一整个系列的做法**：[03](references/03-narration.md#一次写一整个系列) 多一节：先定主线和「每集交出去哪件活」的表，再一集一集写；信源和官方文档不一样的地方先查再写；每四集派没写过稿的人核一遍；最后各集连着念，用脚本数套话。来路是 16 集一起写的那一回，见 maxwell 的 [I-330](https://github.com/ThreeFish-AI/maxwell/blob/main/docs/.agents/issue.md#I-330)。
 - **改一句只渲一句**：`render` 认 `pipeline.toml` 的 `[render] reuse = true`，也认 `--reuse`、`--no-reuse`。没变的段用上次渲好的，变了的才渲，接起来跟从头渲的一样，断了接着渲，见 [10「改一句只渲一句」](references/10-final-render.md#改一句只渲一句)。新集的模板里开着；老集不写这一项，渲染命令一个字没变。画面代码会报指纹的系列才用得上，眼下只有 claude-code-viral；别的集开着也照旧整片渲，会说一声。渲之前还会点名要闪的帧（同一帧换个次序算就不一样，[I-164](docs/.agents/issue.md#I-164)）。段库在 `~/Library/Application Support/vibe-video/render-store`，环境变量 `VIBE_VIDEO_RENDER_STORE` 可以换地方。
+- **快片**：`render --quick` 出一版灯少、尺寸小的整片，走位、时间、字幕、声音跟草渲一样，先看内容和节奏，见 [09「快片」](references/09-render-qa.md#快片出草渲之前先看一版)。出在 `out/quick.mp4`，右上角一直写着「快片」，不记草渲的账。画面代码里有 `look/quick.json` 的集才有，眼下只有 claude-code-viral。
+
+### Changed
+
+- **只改画面时声音不重混**：`reuse` 开着时，改场景、改道具用上次混好的声音，省一分多钟。换配音、改句间停顿、改管全片的代码照旧重混。
 
 ## [0.1.2] - 2026-12-31
 
