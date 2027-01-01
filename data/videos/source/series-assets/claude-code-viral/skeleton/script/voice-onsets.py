@@ -30,8 +30,13 @@ MIN_SILENCE_SEC = 0.06
 
 
 def ffmpeg() -> list[str]:
-    exe = shutil.which("ffmpeg")
-    return [exe] if exe else [str(VIDEO / "node_modules" / ".bin" / "remotion"), "ffmpeg"]
+    if exe := shutil.which("ffmpeg"):
+        return [exe]
+    # Remotion 自带的那份直接调，库就在它旁边；经 remotion ffmpeg 转一道，一条要多等两三秒
+    own = next(VIDEO.glob("node_modules/.pnpm/@remotion+compositor-*/node_modules/@remotion/compositor-*/ffmpeg"), None)
+    if own:
+        return ["env", *(f"{x}_LIBRARY_PATH={own.parent}" for x in ("DYLD", "LD")), str(own)]
+    return [str(VIDEO / "node_modules/.bin/remotion"), "ffmpeg"]
 
 
 def measure(mp3: Path) -> dict[str, float]:
