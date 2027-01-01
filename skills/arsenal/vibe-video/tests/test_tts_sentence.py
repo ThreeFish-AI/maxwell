@@ -725,6 +725,8 @@ def edited(how: str) -> list[list[str]]:
         a[3] = "换你上。"
     elif how == "插一句，旁边那句也改了几个字":
         a[1:2] = ["你先别急。", "它回你一条命令，接着就停了。"]
+    elif how == "两句对调，有一句改了几个字":
+        a[1:3] = [a[2], "它回你一条命令，接着就停了。"]
     elif how == "删一句，旁边那句也改了几个字":
         a[1:3] = ["命令没写错。可它自己跑不了，也看不到结果。"]
     return acts
@@ -744,6 +746,11 @@ def edited(how: str) -> list[list[str]]:
             "插一句，旁边那句也改了几个字",
             ["你先别急。", "它回你一条命令，接着就停了。"],
             {1: ACTS[1][1]},
+        ),
+        (
+            "两句对调，有一句改了几个字",
+            ["它回你一条命令，接着就停了。"],
+            {0: ACTS[1][1]},
         ),
         (
             "删一句，旁边那句也改了几个字",
@@ -847,6 +854,30 @@ def test_hand_renumbered_cues_are_left_alone(script):
     now = script.build()
     assert now.pop("你先别急。") == ({"emo": "calm:0.5,happy:0.5"}, None)
     assert now == first
+
+
+def test_take_without_a_mood_follows_too(script):
+    """清单 3：只写了 [take]、没写情绪的句子，也跟着走。"""
+    script.write(ACTS)
+    script.cues.write_text("[take]\np1-03 = [0, 2]\n", encoding="utf-8")
+    first = script.build()
+    script.dub()
+    script.write(edited("中间插一句"))
+    now = script.build()
+    assert script.dub() == ["你先别急。"]
+    assert {k: v for k, v in now.items() if k in first} == first
+
+
+def test_new_cue_before_build_says_what_to_do(script, capsys):
+    """刚插一句就给它写情绪，编号跟还没顺延的那条撞上：报错里说先跑一次 build。"""
+    script.write(edited("中间插一句"))
+    mine = '\n[block.p1-02]\nemo = "calm:1"\n'
+    script.cues.write_text(CUES + mine, encoding="utf-8")
+    with pytest.raises(SystemExit):
+        script.build()
+    err = capsys.readouterr().err
+    if "先跑一次 build" not in err:
+        pytest.fail(f"没过：没说怎么办 {err}")
 
 
 def test_english_cues_follow_too(ep):
