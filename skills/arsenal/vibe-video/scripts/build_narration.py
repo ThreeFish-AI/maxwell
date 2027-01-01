@@ -217,7 +217,7 @@ CUES_PUNCT_RE = re.compile(r"[，。！？…、；：;!?.,:—]+")
 #: 台本认得的表与 [block.<句id>] 的键；其余一律拒收——拼错（[blocks]、alhpa）会让
 #: cue/take 静默失效，--plan 显示无块待重录，写稿人却以为已生效
 CUES_TABLES = ("block", "say", "take")
-CUES_BLOCK_KEYS = ("emo", "alpha")
+CUES_BLOCK_KEYS = ("emo", "alpha", "pause")
 
 
 def _strip_punct(s: str) -> str:
@@ -305,6 +305,18 @@ def apply_cues(
                 )
                 continue
             cue["alpha"] = float(a)
+        rest = spec.get("pause")
+        if rest is not None:
+            if (
+                isinstance(rest, bool)
+                or not isinstance(rest, int | float)
+                or not 0 <= rest <= 3
+            ):
+                errors.append(
+                    f"{cues_path.name}: block.{sid} pause 须为 0–3 秒（这一行念完多停多久）"
+                )
+                continue
+            cue["pause"] = float(rest)
         by_id[sid]["blockStart"] = True
         by_id[sid]["cue"] = cue
         n_block += 1
@@ -343,10 +355,17 @@ def apply_cues(
         if sid not in by_id:
             errors.append(f"{cues_path.name}: take.{sid} 不是本稿句 id")
             continue
-        # take 序号（块种子偏移）；bool 是 int 子类，须单独排除
-        if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= 999:
+        # take 序号（块种子偏移）；bool 是 int 子类，须单独排除。按句配的一行里有几句就可以写
+        # 几个数（[0, 2]＝只换第二句），句数对不对由 tts.py 查：切句归它
+        each = n if isinstance(n, list) else [n]
+        if (
+            any(isinstance(x, bool) or not isinstance(x, int) for x in each)
+            or not all((0 if n is each else 1) <= x <= 999 for x in each)
+            or not any(each)
+        ):
             errors.append(
-                f"{cues_path.name}: take.{sid} 须为 1–999 的整数（take 序号）"
+                f"{cues_path.name}: take.{sid} 须为 1–999 的整数（take 序号），"
+                "按句配可以写一行几个，如 [0, 2]"
             )
             continue
         by_id[sid]["take"] = n

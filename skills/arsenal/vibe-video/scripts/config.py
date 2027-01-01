@@ -44,6 +44,8 @@ import langs
 
 #: render.engine 取值域（默认值仍只住 SCHEMA；分派实现见 engines.py）
 RENDER_ENGINES = ("remotion", "hyperframes")
+#: tts.unit 取值域，同 tts.py --unit
+TTS_UNITS = ("sentence",)
 
 #: (点分键路径, 类型, 默认值, 必填条件, 说明)
 #: 必填条件：True = 恒必填；str = 条件表达式（当前只支持 "engine==indextts"）；False = 可选
@@ -117,6 +119,14 @@ SCHEMA: tuple[tuple[str, type, object, object, str], ...] = (
         "本集语速校准（0.5–2.0，>1 变慢；仅 engine=indextts 生效）：缺省 None＝沿用 "
         "tts.style 预设的 df；显式值进缓存摘要（改值＝整集重配，tts.py "
         "--duration-factor 同域）。逐语言覆写表不收——语速按整集时长硬窗校准，双语继承",
+    ),
+    (
+        "tts.unit",
+        str,
+        None,
+        False,
+        "按什么配（仅 engine=indextts 生效）：sentence＝一句话一次请求、按内容存，改一句只重配一句；"
+        "不写＝照风格预设，story 按块、其余按行。中途换＝整集重录",
     ),
     ("tts.lang", str, "ZH", False, "机制常数"),
     (
@@ -515,6 +525,11 @@ def validate(
     eng = _get(cfg, "render.engine") if in_scope("render.x") else None
     if isinstance(eng, str) and eng not in RENDER_ENGINES:
         fails.append(f"render.engine 应为 {' | '.join(RENDER_ENGINES)}，实际 {eng!r}")
+    unit = _get(cfg, "tts.unit") if in_scope("tts.x") else None
+    if isinstance(unit, str) and unit not in TTS_UNITS:
+        fails.append(
+            f"tts.unit 应为 {' | '.join(TTS_UNITS)}（不写＝照风格预设），实际 {unit!r}"
+        )
     sha = _get(cfg, "tts.ref_sha1") if in_scope("tts.x") else None
     if isinstance(sha, str) and len(sha) != 12:
         fails.append(f"tts.ref_sha1 应为 12 位（同 tts.py 口径），实际 {len(sha)} 位")
