@@ -30,7 +30,7 @@
     { "id": "pick", "lane": "shell", "col": 0, "type": "backend", "label": "挑引擎和设备", "sublabel": "报告的不一定是真用的" },
     { "id": "prep", "lane": "shell", "col": 1, "type": "backend", "label": "改写、切块", "sublabel": "中文每块最多 320 字" },
     { "id": "gen", "lane": "model", "col": 1, "type": "cloud", "label": "模型出声", "sublabel": "默认 OmniVoice" },
-    { "id": "level", "lane": "shell", "col": 2, "type": "backend", "label": "调音量", "sublabel": "故事页默认不做" },
+    { "id": "level", "lane": "shell", "col": 2, "type": "backend", "label": "调音量", "sublabel": "故事页和有声书不做" },
     { "id": "mark", "lane": "shell", "col": 3, "type": "security", "label": "加听不见的标记", "sublabel": "默认开，可以关" },
     { "id": "nomark", "lane": "ex", "col": 3, "type": "security", "label": "没有标记", "sublabel": "声音照常给你" },
     { "id": "store", "lane": "shell", "col": 4, "type": "database", "label": "存录音", "sublabel": "故事页按内容认行" },
