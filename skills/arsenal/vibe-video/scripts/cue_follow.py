@@ -9,6 +9,7 @@
   分不清      不猜，把这一条和候选的句子都报出来，台本和 narration.json 都不动。
 
 一行里有几句的，[take] 的几个数也跟着自己那句走：对调、添一句、删一句，换过的那条录音还是它的。
+人自己把 take 改过了的（跟上次 build 记的不一样），照人写的来。
 
 没有 said 的（刚手写的）按行号认。只改 said、行号、take 和删掉的条目，注释和别的键一个字不碰。
 """
@@ -267,11 +268,13 @@ def sync(
     ids: dict[str, str | None] = {x: lines[n][0] for x, n in found.items()}
     ids |= dict.fromkeys(gone)
     said = {lines[n][0]: lines[n][1] for n in sorted(found.values())}
+    had = {(r["id"], r["text"]): r.get("take") for r in last}
     takes = {
         x: now
         for x, n in found.items()
         if isinstance(t := tables["take"].get(x), int | list)
         and told.get(x, lines[n][1]) != lines[n][1]
+        and had.get((x, told[x]), t) == t  # 跟上次 build 不一样，就是人改好了，不再动
         and (now := retake(told[x], lines[n][1], t)) != t
     }
     tables["take"] = {

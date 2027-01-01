@@ -1055,7 +1055,12 @@ def test_take_stays_with_its_sentence(script, how, line, asks, take):
     [
         ("take 也跟着对调好了", "[0, 2]", "[2, 0]", []),
         ("对调时新写的", "", "[1, 0]", ["可它自己跑不了，也看不见结果。"]),
-        ("对调时换了数", "[0, 2]", "[0, 3]", ["命令没写错。"]),
+        (
+            "对调时两句都换了",
+            "[0, 2]",
+            "[1, 3]",
+            ["可它自己跑不了，也看不见结果。", "命令没写错。"],
+        ),
     ],
 )
 def test_take_changed_by_hand_is_left_alone(script, how, before, after, asks):
