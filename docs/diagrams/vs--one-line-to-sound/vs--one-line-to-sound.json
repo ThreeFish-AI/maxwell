@@ -33,7 +33,7 @@
     { "id": "level", "lane": "shell", "col": 2, "type": "backend", "label": "调音量", "sublabel": "最响处拉到 -2 分贝" },
     { "id": "mark", "lane": "shell", "col": 3, "type": "security", "label": "加听不见的标记", "sublabel": "默认开，可以关" },
     { "id": "nomark", "lane": "ex", "col": 3, "type": "security", "label": "没有标记", "sublabel": "声音照常给你" },
-    { "id": "store", "lane": "shell", "col": 4, "type": "database", "label": "存录音", "sublabel": "有声书按内容认行" },
+    { "id": "store", "lane": "shell", "col": 4, "type": "database", "label": "存录音", "sublabel": "故事页按内容认行" },
     { "id": "out", "lane": "you", "col": 4, "type": "external", "label": "成品声音" },
     { "id": "align", "lane": "shell", "col": 5, "type": "backend", "label": "听写一遍，对时间", "sublabel": "要字幕才做" }
   ],
@@ -53,6 +53,6 @@
   "cards": [
     { "dot": "cyan", "title": "只有一步归模型", "items": ["出声之前：挑设备、改写、切块", "出声之后：调音量、加标记、存档、对时间", "声音像不像，主要看模型（推断）"] },
     { "dot": "rose", "title": "两处容易信错", "items": ["报告写着 CPU，引擎可能在用苹果显卡", "标记默认开着，它的模型没装上就没有"] },
-    { "dot": "emerald", "title": "省掉重做", "items": ["有声书里改一行，只重做一行", "换一段录音，每一行都重做"] }
+    { "dot": "emerald", "title": "省掉重做", "items": ["故事页里改一行，只重做一行", "换一段录音，每一行都重做"] }
   ]
 }

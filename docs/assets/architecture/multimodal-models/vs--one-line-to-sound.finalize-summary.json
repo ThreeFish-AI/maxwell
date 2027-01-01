@@ -7,12 +7,12 @@
   "quality": "showcase",
   "specification": {
     "path": "docs/diagrams/vs--one-line-to-sound/vs--one-line-to-sound.json",
-    "sha256": "97c24551cbc2dc78f86302119ab3e24aaa80ded44a8860a5373eee1c9854bf29",
+    "sha256": "7cf198d08c94df405d88ef887ea94937c94d113f8987362d91d387a18da2309c",
     "bytes": 4052
   },
   "artifact": {
     "path": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
-    "sha256": "9361d40ed9ede7b84c5346c801ce20371cd5b83d33de9cb4da9d04809b96ab07",
+    "sha256": "b5da11d0d1272f7e4bc8fe2f696e8c51d577d5f1cb1ef57c0de406e32281d374",
     "bytes": 1223595
   },
   "gates": {
@@ -51,7 +51,7 @@
     "eventKey": "archify@sha256:beaf5f36a6d929fcc8bde223c71ead1480236e4d7345e633d905bf366fa7d1cc"
   },
   "visualReview": "not-requested",
-  "durationMs": 3543,
+  "durationMs": 2576,
   "browserCheck": {
     "requested": true,
     "ran": true

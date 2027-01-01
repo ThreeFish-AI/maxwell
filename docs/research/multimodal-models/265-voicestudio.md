@@ -167,20 +167,20 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯�
 
 </details>
 
-### 3.3 改一行只重做一行，靠一把按内容算的钥匙
+### 3.3 故事页里改一行只重做一行，靠一把按内容算的钥匙
 
-五句都配完了，你想把「煮三分钟。」改成「煮四分钟。」。只重配这一行，外壳得认得出哪几行没变。它给每行录音取的文件名，就是用内容算出来的一把钥匙（代码里叫 key）[[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/longform_render.py#L438-L479)。
+五句都配完了，你想把「煮三分钟。」改成「煮四分钟。」。只重配这一行，外壳得认得出哪几行没变。在故事页（Stories）里，一行至少单独算一段 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/electron/src/shared/utils/storyToSpans.js#L37-L61)，每段存一个文件，文件名就是用内容算出来的一把钥匙 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/longform_render.py#L438-L479)。
 
-1. 外壳把这行的文字、引擎、声音签名、语速、采样率（每秒存几个数）等排成一串，算出 20 个字符当文件名。内容一样，结果就一样；改一个字就全变，所以看钥匙就知道内容变没变。
+1. 外壳把这行的文字、引擎、声音签名、语速等排成一串，算出 20 个字符当文件名。内容一样，结果就一样；改一个字就全变。
 2. 头一遍，五把钥匙都找不到文件，五行全配，配完一行存一行。
 3. 把「三」改成「四」再配，四行的钥匙没变，直接读文件；改过的那行钥匙变了，只配它。
 4. 换一段录音再配，五行都要重配，因为声音签名里有录音文件的路径、文字稿和随机种子（决定模型每次怎么猜的一个数），五把钥匙全变 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/api/routers/audiobook.py#L818-L819)。
 
 第五个实验把声音签名从钥匙里拿掉。头一遍和改一行都看不出毛病；换了录音以后，本该重配的 5 行一行也没重配，听到的全是旧嗓子（实测）。
 
-这把钥匙用在有声书和故事里 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/api/routers/audiobook.py#L937-L941)；平时单配一句不查它，点一次就重新配一次（推断）。
+有声书页（Audiobook）也用这种钥匙，切法不同：整份稿子一起送，碰到换章、换声音、停顿这类标记才断开 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/longform_parser.py#L134-L147)。同样五句，一副嗓子、不加标记，合成一段，改一个字，五句全重配；句子之间加停顿标记，每句才各成一段（实测）。平时单配一句不查钥匙，点一次就重配一次（推断）。
 
-五行里有两行一字不差，嗓子也一样。头一遍要配几行？
+故事页的五行里有两行一字不差，嗓子也一样。头一遍要配几行？
 
 <details><summary>答案与解析</summary>
 

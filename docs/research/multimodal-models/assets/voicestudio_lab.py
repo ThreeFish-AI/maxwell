@@ -243,7 +243,16 @@ def spoken(first=5, syllable=0.2, pause=0.8):
     return [(c, round(i * syllable + (pause if i >= first else 0), 3)) for i, c in enumerate(chars)]
 
 
-# ── 6. 按内容存（backend/services/longform_render.py）───────────────────────
+# ── 6. 按内容存（backend/services/longform_parser.py 分段，longform_render.py 认段）──
+MARK = re.compile(r"\[(?:voice:[^\[\]]*|pause[^\[\]]*)\]")
+
+
+def pieces(lines, page):
+    """一段存一个文件。故事页一行一行送，一行至少一段；有声书页整份送，碰到换声音、停顿这类标记才断开。"""
+    bodies = lines if page == "故事页" else ["\n".join(lines)]
+    return [p.strip() for body in bodies for p in MARK.split(body) if p.strip()]
+
+
 def segment_key(text, voice, engine="omnivoice", speed=None, skip=()):
     """会改变声音的每一项都进钥匙。voice 是这副声音的签名：录音|文字稿|说明|种子。"""
     fields = {"engine": engine, "text": text, "speed": speed, "voice_sig": voice, "sr": 24000}
@@ -252,22 +261,23 @@ def segment_key(text, voice, engine="omnivoice", speed=None, skip=()):
 
 
 class Cache:
-    def __init__(self, skip=()):
-        self.store, self.skip, self.made = {}, skip, 0
+    def __init__(self, page="故事页", skip=()):
+        self.store, self.page, self.skip, self.made = {}, page, skip, 0
 
     def render(self, lines, voice):
-        """返回每一行听到的是哪副声音念的哪句话，顺便数这次重做了几行。"""
-        self.made, heard = 0, []
-        for line in lines:
-            key = segment_key(line, voice, skip=self.skip)
+        """一段配一次。返回这一遍里还在用旧声音的有几行，顺便数重做了几行。"""
+        self.made = stale = 0
+        for piece in pieces(lines, self.page):
+            size, key = piece.count("\n") + 1, segment_key(piece, voice, skip=self.skip)
             if key not in self.store:
-                self.store[key] = f"{voice.split('|')[0]} 念「{line}」"
-                self.made += 1
-            heard.append(self.store[key])
-        return heard
+                self.store[key] = voice
+                self.made += size
+            stale += size * (self.store[key] != voice)
+        return stale
 
 
 LINES = ["水先烧开。", "面条下锅。", "煮三分钟。", "放一把青菜。", "关火出锅。"]
+EDITED = LINES[:2] + ["煮四分钟。"] + LINES[3:]
 OLD_VOICE, NEW_VOICE = "旧录音.wav|文字稿甲||7", "新录音.wav|文字稿乙||7"
 
 
@@ -296,6 +306,8 @@ def selftest():
         ("英文按词对上", align("Add eggs now.", [("add", 0.1, 0.4), ("eggs", 0.9, 1.2), ("now", 1.3, 1.6)], (0.1, 1.6))[3] == ("e", 0.9)),
         ("同样内容同样的钥匙", segment_key("好", OLD_VOICE) == segment_key("好", OLD_VOICE)),
         ("换了录音，钥匙就变", segment_key("好", OLD_VOICE) != segment_key("好", NEW_VOICE)),
+        ("故事页五行是五段；有声书页不加标记，五行合成一段", (len(pieces(LINES, "故事页")), len(pieces(LINES, "有声书页"))) == (5, 1)),
+        ("有声书页在行与行之间加停顿标记，又是五段", pieces(["[pause 0.2s]".join(LINES)], "有声书页") == LINES),
     ]
     for name, ok in checks:
         print(("通过  " if ok else "不通过  ") + name)
@@ -352,17 +364,13 @@ def experiments():
         print(f"  {label}：差得最多的是「{worst[1]}」，排在 {worst[2]:.2f} 秒，其实 {worst[3]:.2f} 秒开口，差 {worst[0]:.2f} 秒"
               if worst[0] > 1e-9 else f"  {label}：{len(errors)} 个字全对，差 0.00 秒")
 
-    print("\nE5 存录音的钥匙漏了声音这一项")
-    for label, skip in (("原版", ()), ("漏了声音", ("voice_sig",))):
-        cache = Cache(skip)
-        cache.render(LINES, OLD_VOICE)
-        first = cache.made
-        edited = LINES[:2] + ["煮四分钟。"] + LINES[3:]
-        cache.render(edited, OLD_VOICE)
-        second = cache.made
-        heard = cache.render(edited, NEW_VOICE)
-        stale = sum(h.startswith("旧录音") for h in heard)
-        print(f"  {label}：头一遍做 {first} 行，改一行重做 {second} 行，换录音重做 {cache.made} 行，还在用旧声音的有 {stale} 行")
+    print("\nE5 存录音的钥匙漏了声音这一项；同样五行，放在有声书页")
+    for label, page, skip in (("故事页，原版", "故事页", ()), ("故事页，漏了声音", "故事页", ("voice_sig",)), ("有声书页，不加标记", "有声书页", ())):
+        cache, counts = Cache(page, skip), []
+        for lines, voice in ((LINES, OLD_VOICE), (EDITED, OLD_VOICE), (EDITED, NEW_VOICE)):
+            stale = cache.render(lines, voice)
+            counts.append(cache.made)
+        print(f"  {label}：{len(pieces(LINES, page))} 段，头一遍做 {counts[0]} 行，改一行重做 {counts[1]} 行，换录音重做 {counts[2]} 行，还在用旧声音的有 {stale} 行")
 
 
 if __name__ == "__main__":
