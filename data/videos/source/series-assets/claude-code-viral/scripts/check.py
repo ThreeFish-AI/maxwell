@@ -4,10 +4,11 @@
   python3 check.py [--material 材料目录] [s02 s03 …]
 
 单集查：格式、字数、长短句、问题多早问出口、有没有点别的集、画面上的英文、分镜和出处对不对得上句子。
-全系列查：各集连着念，套话有没有超、有没有整串重复的话。点了集号就只报那几集，全系列这几条照样拿全部的稿子算。
+英文口播（narration.en.md）查：句号跟中文一对一、词数、长句、中文和破折号、套话、点别的集、片尾那句。还没有英文稿的集跳过，说一声。
+全系列查：各集连着念，套话有没有超、有没有整串重复的话，英文有没有老用同一个开头。点了集号就只报那几集，这几条照样拿全部的稿子算。
 
 稿子自己找：这个目录的 sNN-*/，加上搬走以后的 episodes/<系列>/sNN-*/script/，同一集两处都有就报。
-旁边没有 directing.md 的（第一集）只算进全系列那几条。narration.en.md 不看。
+旁边没有 directing.md 的（第一集）只算进全系列那几条。
 
 材料是课程和官方文档的拷贝，不进仓库。给了 --material 才查出处里的原话搜不搜得到、course-words.txt 里的词是不是真有。
 有一处要改就退出 1。
@@ -43,6 +44,14 @@ BAD = [
     (r"在线", "「在线」会听成上网，写「那圈线上」「循环外面」"),
 ]
 
+EN_CREDIT = "This episode draws on the open-source course Learn Claude Code."
+EN_BAD = [
+    (r"[一-鿿]", "里有中文"),
+    (r"—|–|--", "里有破折号"),
+    (r"\blet's dive\b|\bgame.?changer\b|\bseamless|\bin this video\b|\bbuckle up\b|\bunlock(?:s|ing)? (?:the|your|new|its|full)\b|\bdelve\b|\bleverag|\brobust\b|\bsupercharg|\bmagic\b", "有套话"),
+    (r"\b(?:last|next|previous|first|second|third|fourth) episode\b|\bepisode \d|\blast time\b|\bnext time\b|\bin the next\b|\bstay tuned\b", "点了别的集"),
+]
+
 
 def norm(s: str) -> str:
     s = unicodedata.normalize("NFKC", s)
@@ -61,6 +70,10 @@ def size(t: str) -> int:
 def plain(t: str) -> int:
     """不算标点的字数，一句长不长看它。"""
     return len(re.sub(r"[\s，。、：；？！,.?!:;「」《》]", "", t))
+
+
+def en_words(t: str) -> list[str]:
+    return re.findall(r"[A-Za-z0-9][A-Za-z0-9'’./_-]*", t)
 
 
 def cells(r: str) -> list[str]:
@@ -273,6 +286,46 @@ def check_episode(d: Path, words: dict[str, tuple[str, str]], mat: Material) -> 
     return F, W, {"rows": rows, "total": total, "beats": len(beats)}
 
 
+def check_english(txt: str, zh: list[tuple[str, str]]) -> tuple[list[str], str]:
+    """英文口播跟中文一句对一句。返回要改的和一行小结。"""
+    F, en = [], sentences(txt)
+    a, b = [i for i, _ in zh], [i for i, _ in en]
+    if set(a) != set(b):
+        F.append(f"句号跟中文对不上：少 {sorted(set(a) - set(b))}，多 {sorted(set(b) - set(a))}")
+    elif a != b:
+        F.append("句号的次序跟中文不一样，或者有重的")
+    words, chars = sum(len(en_words(t)) for _, t in en), sum(size(t) for _, t in zh)
+    ratio, avg = words / max(chars, 1), words / max(len(en), 1)
+    if not 0.48 <= ratio <= 0.68:
+        F.append(f"{words} 词配 {chars} 字，每字 {ratio:.2f} 词，该在 0.48 到 0.68（第一集 0.58）")
+    if avg > 16:
+        F.append(f"平均一句 {avg:.1f} 词，最多 16")
+    for i, t in en:
+        if len(en_words(t)) > 30:
+            F.append(f"{i} 有 {len(en_words(t))} 个词，最多 30：{t}")
+        F += [f"{i} {why}「{m[0]}」：{t}" for p, why in EN_BAD if (m := re.search(p, t, re.I))]
+    if not en or en[-1][1] != EN_CREDIT:
+        F.append("最后一句不是那句署源原话")
+    if not re.search(r"^# English narration: \S", txt, re.M):
+        F.append("第一行要写「# English narration: 标题」")
+    return F, f"英文 {words} 词，每字 {ratio:.2f} 词"
+
+
+def check_openings(text: dict[str, list[tuple[str, str]]]) -> int:
+    """英文各集连着念：开头五个词一样的，最多 4 集。片尾那句不算。"""
+    seen: dict[str, dict[str, str]] = {}
+    for ep, rows in text.items():
+        for i, t in rows[:-1]:
+            if len(w := en_words(t)) >= 5:
+                seen.setdefault(" ".join(w[:5]).lower(), {}).setdefault(ep, i)
+    most = max((len(x) for x in seen.values()), default=0)
+    over = {h: x for h, x in seen.items() if len(x) > 4}
+    print(f"{'✗' if over else '✓'} 英文开头五个词一样的：最多 {most} 集，上限 4 集")
+    for h, x in over.items():
+        print(f"     「{h}」 {' '.join(f'{ep} {i}' for ep, i in x.items())}")
+    return len(over)
+
+
 def check_series(text: dict[str, list[tuple[str, str]]]) -> int:
     """各集连着念：一种说法用了几集、挨没挨着，有没有整串一样的话。返回超了几条。"""
     bad = 0
@@ -334,7 +387,7 @@ def main(argv: list[str]) -> int:
     eps, bad_lines = find()
     if gone := [e for e in args.episodes if e not in eps]:
         ap.error(f"没有这几集：{' '.join(gone)}，现有 {' '.join(eps) or '（一集也没有）'}")
-    mat, words, text, first = Material(args.material), read_words(), {}, []
+    mat, words, text, english, first = Material(args.material), read_words(), {}, {}, []
     if args.material:
         bad_lines += check_words(words, mat)
     for x in bad_lines:
@@ -344,15 +397,21 @@ def main(argv: list[str]) -> int:
         draft = (d / "directing.md").is_file() or d.parent == HERE
         if (d / "narration.md").is_file():
             text[ep] = sentences((d / "narration.md").read_text(encoding="utf-8"))
+        en = (d / "narration.en.md").read_text(encoding="utf-8") if (d / "narration.en.md").is_file() else None
+        if en is not None:
+            english[ep] = sentences(en)
         if args.episodes and ep not in args.episodes:
             continue
         if not draft:
             print(f"· {ep} 没有 directing.md，只算进全系列那几条")
             continue
         F, W, got = check_episode(d, words, mat)
+        rows, brief = got.get("rows", []), "英文稿还没有，跳过"
+        if en is not None:
+            more, brief = check_english(en, text.get(ep, []))
+            F += [f"英文 {x}" for x in more]
         bad += len(F)
-        rows = got.get("rows", [])
-        print(f"{'✗' if F else '✓'} {(d if d.parent == HERE else d.parent).name} {got.get('total', '-')} 字 {len(rows) or '-'} 句 {got.get('beats', '-')} 拍")
+        print(f"{'✗' if F else '✓'} {(d if d.parent == HERE else d.parent).name} {got.get('total', '-')} 字 {len(rows) or '-'} 句 {got.get('beats', '-')} 拍｜{brief}")
         for x in F:
             print("   FAIL", x)
         for x in W:
@@ -361,6 +420,7 @@ def main(argv: list[str]) -> int:
             first.append(f"  {ep} 首 {rows[0][1]}\n      尾 {rows[-2][1]}")
     print(f"\n== {len(text)} 集连着念")
     bad += check_series(text)
+    bad += check_openings(english)
     print("\n== 开头和收尾放在一起看", *first, sep="\n")
     if not args.material:
         print("\n跳过了：没给 --material，出处里的原话搜不搜得到、course-words.txt 里的词是不是真有，这两样没查")

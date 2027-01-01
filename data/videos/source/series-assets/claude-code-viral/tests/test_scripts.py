@@ -1,4 +1,4 @@
-"""文案的检查：现在的稿子过；套话、问句、点别的集、画面上的英文，弄坏一处就红。
+"""文案的检查：现在的稿子过；套话、问句、点别的集、画面上的英文、英文口播，弄坏一处就红。
 
 稿子拷到临时目录里弄坏，仓库里那份不动。材料不进仓库，--material 那一条用稿子自己的出处拼一份假的。
 """
@@ -54,7 +54,7 @@ class Broken(unittest.TestCase):
         for ep, d in check.find()[0].items():
             to = top / d.relative_to(HOME.parents[1])
             to.mkdir(parents=True)
-            for name in ("narration.md", "directing.md"):
+            for name in ("narration.md", "directing.md", "narration.en.md"):
                 if (d / name).is_file():
                     shutil.copy(d / name, to)
             self.eps[ep] = to
@@ -118,11 +118,26 @@ class Broken(unittest.TestCase):
                 self.edit(ep, r" `FooBarBaz`", "", name)
         self.green()
 
-    def test_english_narration_ignored(self) -> None:
-        for d in self.drafts.values():
-            (d / "narration.en.md").write_text("- [p9-99] 上一集 `FooBarBaz`\n", encoding="utf-8")
-        (self.home / "onscreen-en.md").write_text("上一集 `FooBarBaz`\n", encoding="utf-8")
-        self.green()
+    def english(self) -> str:
+        """找一集有英文稿的。"""
+        ep = next((ep for ep, d in self.drafts.items() if (d / "narration.en.md").is_file()), None)
+        return ep or self.skipTest("还没有英文稿")
+
+    def test_english_sentence_missing(self) -> None:
+        ep = self.english()
+        self.edit(ep, r"^- \[p1-02\] .*\n", "", "narration.en.md")
+        self.red("英文 句号跟中文对不上：少 ['p1-02']，多 []")
+
+    def test_english_with_chinese(self) -> None:
+        ep = self.english()
+        self.edit(ep, r"^(- \[p1-02\] .*)$", r"\1 托盘", "narration.en.md")
+        self.red("英文 p1-02 里有中文「托」")
+
+    def test_english_absent(self) -> None:
+        """还没写英文的集跳过，说一声，不算错。"""
+        ep = self.english()
+        (self.eps[ep] / "narration.en.md").unlink()
+        self.assertRegex(self.green(), rf"✓ {ep}-.*英文稿还没有，跳过")
 
     def test_moved_episode(self) -> None:
         """照 README 搬走一集，还查得到，跟隔壁那集撞了也数得出；两处都留就红。"""
