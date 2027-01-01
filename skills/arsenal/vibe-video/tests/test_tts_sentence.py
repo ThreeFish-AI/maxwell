@@ -333,20 +333,42 @@ def test_where_a_sentence_ends(ep, line, want):
     assert ep.said() == want
 
 
-def test_english_lines_split_the_same_way(ep, monkeypatch):
-    """清单 5：英文句点后面空一格才算完，缩写和小数不算。"""
-    line = "It took 3.5 hours, e.g. on a Mac. Dr. Lee saw it at 5 a.m. today. Done?"
+@pytest.mark.parametrize(
+    ("line", "want"),
+    [
+        (
+            "It took 3.5 hours, e.g. on a Mac. Dr. Lee saw it at 5 a.m. today. Done?",
+            [
+                "It took 3.5 hours, e.g. on a Mac.",
+                "Dr. Lee saw it at 5 a.m. today.",
+                "Done?",
+            ],
+        ),
+        # 前一句拿文件名收尾
+        ("Open notes.txt. Then run it.", ["Open notes.txt.", "Then run it."]),
+        ("It reads main.c. Nothing else.", ["It reads main.c.", "Nothing else."]),
+        # 前一句拿单个字母收尾；人名里的缩写还是一句
+        ("Pick option A. Then run it.", ["Pick option A.", "Then run it."]),
+        ("Type y. It starts.", ["Type y.", "It starts."]),
+        ("Ask George W. Bush. He knows.", ["Ask George W. Bush.", "He knows."]),
+        ("It was Roe v. Wade. Yes.", ["It was Roe v. Wade.", "Yes."]),
+        ("Dr. Who left at 5 p.m. Then?", ["Dr. Who left at 5 p.m.", "Then?"]),
+        # 后一句小写开头
+        ("Open notes.txt. python runs it.", ["Open notes.txt.", "python runs it."]),
+        ("Use the shell. ls comes first.", ["Use the shell.", "ls comes first."]),
+        ("It took approx. five hours. OK.", ["It took approx. five hours.", "OK."]),
+        ("Files, tools, etc. and a loop.", ["Files, tools, etc. and a loop."]),
+    ],
+)
+def test_english_lines_split_the_same_way(ep, line, want):
+    """清单 5：英文句点后面空一格才算完，缩写、小数和人名里的单个字母不算；文件名收尾算。"""
     ep.write("占位。")
     for name in ("narration.json", "approvals.json"):
         text = (ep.root / "script" / name).read_text(encoding="utf-8")
         out = ep.root / "script" / name.replace(".json", ".en.json")
         out.write_text(text.replace("占位。", line), encoding="utf-8")
     approve_as_is(ep.root, "en")
-    assert ep.said("--narration-lang", "en") == [
-        "It took 3.5 hours, e.g. on a Mac.",
-        "Dr. Lee saw it at 5 a.m. today.",
-        "Done?",
-    ]
+    assert ep.said("--narration-lang", "en") == want
 
 
 # ---------------- 拼回一行 ----------------
