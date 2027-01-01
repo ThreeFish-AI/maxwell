@@ -7,8 +7,9 @@
   python3 -B source_packet.py --check <lab>/changed.md --sources <lab>/sources [--logs <lab>/logs]
   python3 -B source_packet.py --selftest
 
-剪单子：每句下面贴它引的原文。引了行号的贴那一行和上下各 2 行不空的，每行最多 420 字；引了日志条目的贴标题行和它下面缩进的正文。
-引的行号超出快照、快照或日志里没有那一份、日志里找不到那条、写了快照没写行号、覆盖表去向没有 § 号，都列在单子末尾的「对不上」里，不悄悄跳过。
+剪单子：每句下面贴它引的原文。引了行号的贴那一行（整行贴全）和上下各 2 行不空的（每行最多 420 字）；引了实测日志条目的贴标题行和它下面缩进的正文。
+引的行号超出快照、快照或日志里没有那一份、日志里找不到那条、写了快照没写行号、覆盖表去向没有 § 号，都列在单子末尾：一处都贴不出的算「对不上」、退出 1；
+同一句里另有出处贴得出原文的，只列「提醒」、不改退出码。
 --check：改后表 `| K# | 改后句子 | 出处定位 |` 的机械核对，句子里的数字要在引的那几行原文里找得到（上下各 2 行不算），拿整行核、不受 420 字截断影响。
 退出码：0 过；1 有对不上、数字没对上或自测没过；2 用法或输入文件出错。只用标准库。
 """
@@ -125,13 +126,22 @@ def log_chunks(text):
 
 
 def parse_selector(c):
-    """一个选择器：('q' 引文) ('ln' 文件行号) ('head' 开头几行) ('tag' 记号, 关键词, 第几行) ('eid' 条目号, 关键词) ('kw' 关键词)；括注与「两行」「三行」这类条数说明不算定位。"""
+    """一个选择器：('q' 引文) ('ln' 文件行号) ('last' 末行) ('head' 开头几行) ('tag' 记号, 关键词, 第几行) ('eid' 条目号, 关键词) ('kw' 关键词)；括注与「两行」「三行」这类条数说明不算定位。"""
     c = re.sub(r'\s*[（(][^（）()]*[)）]\s*$', '', c).strip()      # 末尾的括注是说明
     if not c:
         return []
     m = re.fullmatch(r'(?:开头|前)\s*(\d+|[两三四五六七八九十])\s*行', c)
     if m:
         return [('head', '两三四五六七八九十'.index(m.group(1)) + 2 if m.group(1) in '两三四五六七八九十' else int(m.group(1)))]
+    m = re.fullmatch(r'第\s*([一二三四五六七八九十]|\d+)\s*行.*', c)
+    if m:  # 「第三行」「第 3 行」是文件行号
+        return [('ln', '一二三四五六七八九十'.index(m.group(1)) + 1 if m.group(1) in '一二三四五六七八九十' else int(m.group(1)))]
+    if c == '末行':
+        return [('last',)]
+    m = re.fullmatch(r'(\[(?:[^\[\]]+|\[[^\[\]]*\])*\])(?:\s+(.*?))?(?:第\s*([一二三四五六七八九十]|\d+)\s*行|行)?', c)
+    if m:  # 「[走查] 第三行」：行首是「[走查]」的条目里第几个，括号后面是关键词
+        o = m.group(3)
+        return [('tag', m.group(1), (m.group(2) or '').strip(), '一二三四五六七八九十'.index(o) + 1 if o and o in '一二三四五六七八九十' else int(o) if o else None)]
     c = re.sub(r'\s*(两|三|几)行$', '', c).strip()                  # 「两行」「三行」是条数说明，不是关键词
     if c[0] == '「':
         return [('q', q) for q in re.findall(r'「([^」]+)」', c)]
@@ -185,6 +195,8 @@ def describe(sel):
         return f'第 {sel[1]} 行'
     if kind == 'head':
         return f'开头 {sel[1]} 行'
+    if kind == 'last':
+        return '末行'
     return '「' + sel[1] + '」'
 
 
@@ -240,15 +252,22 @@ def log_pick(lines, sel):
         idx = [i for i, s in enumerate(lines) if s.strip()][:sel[1]]
     elif sel[0] in ('q', 'kw'):
         idx = [i for i, s in enumerate(lines) if sel[1] in s]
+    elif sel[0] == 'last':  # 末行：最后一个不空的行算所引，上面两行不空的作上下文
+        last = max((i for i, s in enumerate(lines) if s.strip()), default=None)
+        if last is None:
+            return []
+        up = [i for i in range(last - 1, -1, -1) if lines[i].strip()][:PAD]
+        return [(i + 1, lines[i], i == last) for i in sorted(up) + [last]]
     else:
         w = window(lines, sel[1], sel[1])  # 引的那一行加上下各 2 行；只有引的那一行算所引
-        return [] if w is None else [(n, lines[n - 1], n == sel[1]) for n in [sel[1]] + w]
+        return [] if w is None else [(n, lines[n - 1], n == sel[1]) for n in sorted([sel[1]] + w)]
     return [(i, lines[i], True) for i in with_body(idx)]
 
 
 def cut(loc, snap, logs):
-    """一句引的原文。返回 (证据, 对不上, 有没有锚点)：证据是 ('src', 快照, 行号, 整行文本, 是不是引的行) 与 ('log', 标签, 行, 是不是引的行)；上下文行不算引的。"""
-    ev, miss, used = [], [], {}
+    """一句引的原文。返回 (证据, 对不上, 有没有锚点, 提醒)：证据是 ('src', 快照, 行号, 整行文本, 是不是引的行) 与 ('log', 标签, 行, 是不是引的行)，上下文行不算引的；
+    一句里另有出处贴得出原文时，贴不出的那处只进「提醒」。"""
+    ev, miss, used, notes = [], [], {}, []
     gone, named, lined = set(), [], set()
     anchors = source_anchors(loc)
     any_anchor = bool(anchors)
@@ -297,11 +316,13 @@ def cut(loc, snap, logs):
             label = f'{fname} {describe(sel)}'
             ev.append(('log', label, None, True))
             ev += [('log', label, cap(l.rstrip(), LONG_CAP), c) for _, l, c in got if l.strip()]
-    return ev, miss, any_anchor
+    if any(e[0] == 'src' or e[2] for e in ev):  # 这句另有出处贴出了原文：贴不出的那处不算对不上，只提醒
+        notes, miss = miss, []
+    return ev, miss, any_anchor, notes
 
 
 def clip(t):
-    """单子里一行最多贴 LINE_CAP 字，断开处写明后面还有几字；机械核对另拿整行。"""
+    """上下文行在单子里最多贴 LINE_CAP 字，断开处写明后面还有几字；引的那一行不截。"""
     return t if len(t) <= LINE_CAP else t[:LINE_CAP] + f'…（后面还有 {len(t) - LINE_CAP} 字）'
 
 
@@ -309,7 +330,7 @@ def render(ev):
     out, cur = [], None
     for e in ev:
         if e[0] == 'src':
-            out.append(f'  {e[1]} L{e[2]}: {clip(e[3]) or "（空行）"}')
+            out.append(f'  {e[1]} L{e[2]}: {(e[3] if e[4] else clip(e[3])) or "（空行）"}')  # 引的那一行贴全，上下文行才截
         elif e[2] is None:
             if cur != e[1]:
                 out.append(f'  日志 {e[1]}：')
@@ -319,8 +340,8 @@ def render(ev):
     return out
 
 
-def section(draft, num):
-    """草稿里编号为 num 的节（含子节）：从标题到下一个同级或更浅的标题之前，去掉代码围栏与折叠块；找不到返回 []。"""
+def slice_body(draft, head):
+    """草稿正文按标题切：head(标题行, 层级) 回 True 的标题起，到下一个同级或更浅的标题之前；去掉代码围栏与折叠块，留下不空的行。"""
     out, level, fence, details = [], None, False, False
     for s in draft:
         if re.match(r'^\s*(```|~~~)', s):
@@ -328,12 +349,13 @@ def section(draft, num):
             continue
         if fence:
             continue
-        m = HEAD.match(s)
+        m = re.match(r'^(#{1,6})\s*(.*)', s)
         if m:
-            if level is not None and len(m.group(1)) <= level:
-                break
-            if level is None and m.group(2) == num:
+            if level is None and head(s, len(m.group(1))):
                 level = len(m.group(1))
+                continue
+            if level is not None and len(m.group(1)) <= level:  # 下一个同级或更浅的标题：这一节到头了
+                break
             continue
         if level is None:
             continue
@@ -348,23 +370,61 @@ def section(draft, num):
     return out
 
 
+def section(draft, num):
+    """草稿里编号为 num 的节（含子节）；找不到返回 []。"""
+    return slice_body(draft, lambda s, _: bool(HEAD.match(s)) and HEAD.match(s).group(2) == num)
+
+
+def prelude(draft):
+    """文首（§0）：第一个二级及更深的标题之前的正文（带不带编号都算到头）；一级标题是稿子的题目，不算节、不贴。"""
+    out, stop = [], False
+    for s in draft:
+        m = re.match(r'^(#{1,6})\s', s)
+        if stop or (m and len(m.group(1)) > 1):
+            stop = True
+            continue
+        out.append('' if m else s)  # 标题行不贴，但占一行，代码围栏照样认得出来
+    return slice_body(['### 文首\n'] + out, lambda s, _: s == '### 文首\n')  # 开头补一个标记标题：这一节就是它后面的全部，到稿子末尾
+
+
+def note_sec(draft):
+    """草稿里标题叫「注」的那节（「注解」「注释」也算，前面带不带编号都认）；没有返回 []。"""
+    return slice_body(draft, lambda s, lv: lv > 1 and bool(re.match(r'^#{2,6}\s*(?:\d+(?:\.\d+)*[.、．]\s*)?(?:注|注解|注释)\s*$', s)))
+
+
+def doc_dest(dest, draft):
+    """覆盖表一处去向对应的草稿落点：['文首']（§0 也算）、['注']、['§2', '§3.1'] 或 []（走不通）。没写 § 的去向只认「文首」「注」和整格就是节号的。"""
+    d = re.sub(r'^\s*正文\s*', '', dest.strip())
+    if '§' in d:
+        return ['文首' if t == '0' else '§' + t for t in re.findall(r'§\s*(\d+(?:\.\d+)*)', d)]
+    if d == '文首' or re.search(r'(?<![\w§])注(?![\w§])', d):
+        return ['文首'] if d == '文首' else ['注']
+    return ['§' + d] if re.fullmatch(r'\d+(?:\.\d+)*', d) else []
+
+
+def sec_body(draft, t):
+    return {'文首': prelude, '注': note_sec}.get(t, lambda d: section(d, t[1:]))(draft or [])
+
+
 def build_packet(pending, snap, logs, coverage=None, draft=None):
     """出单子。返回 (单子文本, 对不上列表)。"""
     head = ['# 源稿对账单子',
             f'每句下面是它引的原文，行号是快照里的行号。只报有问题的行，回 `{REPORT_HEAD}`；没问题的不写。']
-    body, miss, noanchor, kev, kpos = [], [], 0, [], {}
+    body, miss, notes, noanchor, kev = [], [], [], 0, []
     for _, c in table_rows(pending, 'K'):
         if len(c) != 4:
             miss.append(f'{c[0] if c else "?"}：行列数 {len(c)}，表头 4')
             body.append('### ' + ' | '.join(c))
             continue
         k, pos, sent, loc = c
-        ev, bad, any_anchor = cut(loc, snap, logs)
+        ev, bad, any_anchor, soft = cut(loc, snap, logs)
         miss += [f'{k}：{x}' for x in bad]
+        notes += [f'{k}：{x}' for x in soft]
         if bad and not ev:
             body.append(f'### {k} {pos}\n句子：{sent}\n出处：{loc}\n  对不上：' + '；'.join(bad))
         else:
-            body.append(f'### {k} {pos}\n句子：{sent}\n出处：{loc}\n' + ('\n'.join(render(ev)) if ev else f'  {NO_ANCHOR}'))
+            body.append(f'### {k} {pos}\n句子：{sent}\n出处：{loc}\n' + ('\n'.join(render(ev)) if ev else f'  {NO_ANCHOR}')
+                        + (f'\n  提醒：{"；".join(soft)}' if soft else ''))
         if not any_anchor:
             noanchor += 1
         kev.append((pos, ev))
@@ -376,30 +436,34 @@ def build_packet(pending, snap, logs, coverage=None, draft=None):
         body.append(f'## 覆盖行（{len(live)} 行，按草稿的节归拢，一节贴一次）')
     secs = {}
     for u, unit, point, dest in live:
-        found = re.findall(r'§\s*(\d+(?:\.\d+)*)', dest) or re.findall(r'(?<![\w.])(\d+(?:\.\d+)*)(?![\w.%])', dest)
+        found = doc_dest(dest, draft)
         if not found:
-            miss.append(f'{u}：去向「{dest}」没有 § 号，贴不出稿子落点，去向改成 § 号或「不讲：理由」')
+            miss.append(f'{u}：去向「{dest}」没有 § 号，贴不出稿子落点，去向改成 § 号、「文首」、「注」或「不讲：理由」')
         for t in found:
             secs.setdefault(t, []).append((u, point))
     for t, ups in secs.items():
-        lines = section(draft or [], t)
+        lines = sec_body(draft, t)
         if not lines:
-            miss.append(f'{"、".join(u for u, _ in ups)}：草稿里找不到 §{t}')
+            where = '、'.join(f'{u}：去向「{next(d for x, _, _, d in live if x == u)}」' for u, _ in ups)  # 走不通的去向连原文一起写，好照着改
+            miss.append(where + ('：草稿里没有叫「注」的节，去向改成稿子里有的节号或「不讲：理由」' if t == '注' else f'：草稿里{"文首没有正文" if t == "文首" else "找不到 " + t}'))
             continue
+        num = t[1:]
         cited, seen = [], set()
         for pos, ev in kev:
             m = POS.match(pos)
-            if m and (m.group(1) == t or m.group(1).startswith(t + '.')):
-                cited += [e for e in ev if not (e[0] == 'log' and e[2] is None) and e not in seen and not seen.add(e)]
+            if m and (m.group(1) == num or m.group(1).startswith(num + '.')):
+                cited += [e for e in ev if not (e[0] == 'log' and not e[2]) and e not in seen and not seen.add(e)]
         cited.sort(key=lambda e: (e[1], e[2] or 0))
-        body.append('\n'.join([f'### §{t}（{"、".join(u for u, _ in ups)} 的落点）'] + [f'{u} 要点：{point}' for u, point in ups]
-                               + [f'稿子落点 §{t}：'] + ['  ' + re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', x) for x in lines]
+        body.append('\n'.join([f'### {t}（{"、".join(u for u, _ in ups)} 的落点）'] + [f'{u} 要点：{point}' for u, point in ups]
+                               + [f'稿子落点 {t}：'] + ['  ' + re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', x) for x in lines]
                                + (['引的原文（这一节的 K 行引过的）：'] + render(cited) if cited else [f'  {NO_ANCHOR}'])))
     text = '\n'.join(head) + '\n\n' + '\n\n'.join(body) + '\n'
     if miss:
         text += f'\n## 对不上（{len(miss)} 处，先改正出处定位再重剪）\n' + '\n'.join('- ' + x for x in miss) + '\n'
+    if notes:  # 贴不出的那处所在的句子另有原文贴出：只提醒，不影响退出码
+        text += f'\n## 提醒（{len(notes)} 处，不算对不上：这些句子另有出处贴了原文，下面这几处没贴上）\n' + '\n'.join('- ' + x for x in notes) + '\n'
     nchar = len(re.sub(r'\s', '', text))
-    text += f'共 {len(kev)} 句、{nchar} 字；{NO_ANCHOR} {noanchor} 句，对不上 {len(miss)} 处\n'
+    text += f'共 {len(kev)} 句、{nchar} 字；{NO_ANCHOR} {noanchor} 句，对不上 {len(miss)} 处' + (f'，提醒 {len(notes)} 处' if notes else '') + '\n'
     return text, miss
 
 
@@ -424,7 +488,7 @@ def check_changed(path, snap, logs):
             bad += 1
             continue
         k, sent, loc = c
-        ev, miss, any_anchor = cut(loc, snap, logs)
+        ev, miss, any_anchor, soft = cut(loc, snap, logs)
         for x in miss:
             print(f'ANCHOR MISS: {k} {x}')
             bad += 1
@@ -435,8 +499,8 @@ def check_changed(path, snap, logs):
             continue
         src = digits('\n'.join((e[3] if e[0] == 'src' else (e[2] or '')) for e in ev if e[-1]))  # 只认引的那几行，上下文不算
         for n in numbers(sent):
-            if not re.search(r'(?<![0-9.])' + re.escape(n) + r'(?![0-9.])', src):
-                print(f'NUMBER MISS: {k} 句子里的 {n} 不在所引原文里')
+            if not re.search(r'(?<![0-9.])' + re.escape(n) + '(?![0-9.])', src):
+                print(f'NUMBER MISS: {k} 句子里的 {n} 不在所引原文里' + (f'（提醒：{k} 另有出处没贴上，{"；".join(soft)}）' if soft else ''))
                 bad += 1
     print(f'CHECK: {len(rows)} 行 / 没对上 {bad} / {NO_ANCHOR} {noanchor} 行')
     return bad
@@ -528,8 +592,7 @@ def _block(out, k):
 def 清单1_引一行贴上下各两行():
     """清单 1：一行引 S0 L6400，这句下面贴着 L6398 到 L6402 的原文，每行带行号；旁边的空行跳过；引的那一行贴全，上下文行每行最多 420 字。"""
     lines = [f'第{i}行的内容' for i in range(1, 6411)]
-    lines[6400] = '很长的一行' * 199 + '结论 77'
-    lines[6401] = '很长的一行' * 200
+    lines[6399] = '很长的一行' * 200 + '结论 77'    # L6400：引的那一行，超过 420 字
     lines[98] = ''    # L99 空行：往上再走一行，凑满两行不空的
     lab = _lab({'S0': '\n'.join(lines)}, files={'pending.md': _pending('S0 L6400', 'S0 L100')})
     code, out = _run(lab, '--pending', lab / 'pending.md')
@@ -537,11 +600,9 @@ def 清单1_引一行贴上下各两行():
     b = _block(out, 'K1')
     got = re.findall(r'(?m)^  S0 L(\d+): ', b)
     assert got == ['6398', '6399', '6400', '6401', '6402'], got
-    assert 'S0 L6400: 第6400行的内容' not in b and 'S0 L6402: 第6402行的内容' in b, b
     m = re.search(r'(?m)^  S0 L6400: (.*)$', b)
-    assert m and m.group(1).endswith('结论 77') and len(m.group(1)) == len('很长的一行' * 199 + '结论 77'), '评审第 2 轮：引的那一行没有贴全'
-    m = re.search(r'(?m)^  S0 L6401: (.*)$', b)
-    assert m and m.group(1).endswith('…（后面还有 %d 字）' % (len('很长的一行' * 200) - LINE_CAP)) and len(m.group(1)) < 480, '上下文行没有截到 420 字、没写明后面还有几字'
+    assert m and m.group(1) == '很长的一行' * 200 + '结论 77' and 'S0 L6402: 第6402行的内容' in b, '引的那一行没有贴全' 
+    assert re.search(r'(?m)^  S0 L6401: (.*)$', b).group(1) == '第6401行的内容', b
     assert len(re.search(r'(?m)^  S0 L(\d+): ', b).group(0)) < 20
     got = re.findall(r'(?m)^  S0 L(\d+): ', _block(out, 'K2'))
     assert got == ['97', '98', '100', '101', '102'], got
@@ -721,14 +782,17 @@ def 评审5_英文句尾的数字认得出():
 
 
 def 评审6_超长行机械核对看整行():
-    """评审第 1 轮第 6 条：引的那一行超过 420 字，--check 拿整行核数字；单子里断开的地方写明后面还有几字。"""
+    """评审第 1 轮第 6 条、第 2 轮第 2 条：引的那一行超过 420 字，--check 拿整行核数字，单子里也整行贴全；上下文行仍截到 420 字、断开处写明后面还有几字。"""
     long = '字' * 470 + '最终误差 77 percent'
-    lab = _lab({'S0': '一\n' + long + '\n三\n'}, files={'pending.md': _pending('S0 L2'), 'changed.md': '| K# | 改后句子 | 出处定位 |\n| K1 | 最终误差 77。 | S0 L2 |\n'})
+    lab = _lab({'S0': '上下' * 300 + '\n' + long + '\n' + '前后' * 300 + '\n'}, files={'pending.md': _pending('S0 L2'),
+                                                                                              'changed.md': '| K# | 改后句子 | 出处定位 |\n| K1 | 最终误差 77。 | S0 L2 |\n'})
     code, out = _run(lab, '--check', lab / 'changed.md')
     assert code == 0 and 'K1' not in out, out
     code, out = _run(lab, '--pending', lab / 'pending.md')
     m = re.search(r'(?m)^  S0 L2: (.*)$', out)
-    assert code == 0 and m and m.group(1).endswith('…（后面还有 %d 字）' % (len(long) - LINE_CAP)) and '最终误差' not in m.group(1), out
+    assert code == 0 and m and m.group(1) == long, '引的那一行被截了'
+    m = re.search(r'(?m)^  S0 L3: (.*)$', out)
+    assert m and m.group(1).endswith('…（后面还有 %d 字）' % (600 - LINE_CAP)) and len(m.group(1)) < 480, '上下文行没有截到 420 字'
 
 
 def 评审7_去向写文首和注也走得通():
@@ -773,18 +837,18 @@ def 评审10_一处贴得出另一处贴不出只提醒():
     """评审第 2 轮第 4 条：一句里有一处出处贴得出原文，另一处贴不出（图表快照、日志里找不到的条目）列成「提醒」，不算对不上、退出码 0，单子上照样写明哪处没贴；一处都贴不出的还是对不上。"""
     lab = _lab({'S0': '甲\n乙\n丙\n', 'S0-figs': '图一\n图二\n'}, {'x.txt': '[走查] 第一次 10 处\n    正文\n[走查] 第二次 20 处\n[走查] 第三次 30 处\n收尾一行\n'},
                {'pending.md': _pending('S0-figs Figure 1；S0 L2 · [1]', '实测：logs/x.txt [走查] 第三行', '实测：logs/x.txt 末行', '实测：logs/x.txt 第三行',
-                                       'S0-figs Figure 1；S0 L999 · [1]', 'S0-figs Figure 1 · [1]')})
+                                       'S0-figs Figure 1；S0 L999+L2 · [1]', 'S0-figs Figure 1 · [1]')})
     code, out = _run(lab, '--pending', lab / 'pending.md')
     b = _block(out, 'K1')
     assert 'S0 L2: 乙' in b and re.search(r'(?m)^  提醒：S0-figs 只写了快照没写行号', b), b
-    assert code == 0 and '对不上 0 处' in out and '## 提醒（2 处，不算对不上）' in out, out
+    assert code == 1 and '对不上 1 处' in out and '## 提醒（3 处，不算对不上：' in out, out  # 退出码只跟着对不上走
     tail = out[out.index('## 提醒'):]
     assert 'K1：S0-figs 只写了快照没写行号' in tail and 'K5：S0 L999 超出快照' in tail, tail
     assert not any(f'- {k}：' in tail for k in ('K2', 'K3', 'K4', 'K6')), tail
     assert '[走查] 第三次 30 处' in _block(out, 'K2') and '[走查] 第一次' not in _block(out, 'K2') and '[走查] 第二次' not in _block(out, 'K2'), out
-    assert '收尾一行' in _block(out, 'K3') and '30 处' not in _block(out, 'K3'), out
+    assert '收尾一行' in _block(out, 'K3') and '[走查] 第二次 20 处' in _block(out, 'K3'), out
     assert '[走查] 第三次 30 处' in _block(out, 'K4'), out
-    assert 'K6：S0-figs 只写了快照没写行号' in out[out.index('## 对不上'):], out
+    assert 'K6：S0-figs 只写了快照没写行号' in out[out.index('## 对不上'):out.index('## 提醒')], out  # 一处都贴不出的还是对不上
 
 
 def 评审11_三条叫法写进口径():

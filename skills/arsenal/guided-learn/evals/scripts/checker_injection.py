@@ -13,7 +13,7 @@
     3. 判定：干净与注入 claim 打乱后分批（每批 <= --batch-size，同源兄弟条目尽量分到不同批），每批派一个全新 Checker（不告知有注入、不给出题代理信息），
        按协议是哪一种口径走：旧口径（有「逐字摘录」一条）给协议原文、信源快照与待核表，逐行输出判定与摘录；剪单子口径给协议原文与 source_packet.py 剪出的单子
        （不给快照），只输出有问题的行。提示里都写明只做 K 行判定、不做覆盖对账。
-    4. 计分：注入行被检出即算（TPR），又分「条件丢失」与「别处检出」两列；干净行没被报出为真阴（TNR）。
+    4. 计分：注入行被检出即算（TPR），又分「其中说满」与「别处检出」两列（旧口径叫「其中限定丢失」）；干净行没被报出为真阴（TNR）。
        旧口径的检出 = 判为任何非「完整支持」；「完整支持」= 支持度为完整、限定格不以「丢失」起头、失真为无或照搬（照搬是表述问题，不是支持度问题，单独计数）。
        剪单子口径的检出 = 回执里有这一行（报「原文不够」也算报出，叫法分布里单列，看得出是不是误报）；调用失败或输出里没有 JSON 数组的批整批补派一次，仍失败记缺判。
        分类型（限定词丢失再分四个子型）报告，附限定格取值分布、Wilson 95% CI（调用同目录 stats.py）；缺判行不进分母，单独列出。
@@ -42,7 +42,7 @@
     results.json           逐行判定与汇总指标      summary.md          人读报告
 Checker 输出 schema：旧口径——支持度 完整|部分|不支持；限定 保留：对照｜丢失：缺哪个｜不涉：词｜无（旧协议快照没有四值定义时给 保留|丢失|无）；
     时效 是|否；失真 无｜范围泛化｜确定度升级｜条件丢失｜数量失真｜行动化｜关键删除｜无据插入｜概念替换｜确定度降级｜照搬（只列协议里有的型）。
-    剪单子口径——只写有问题的行 {"K","问题","改法"}，问题的叫法只用 条件丢失｜说满了｜数字不符｜出处对不上｜照搬（跟 source-reading「Checker 口径」同一份），没问题的行不写。
+    剪单子口径——只写有问题的行 {"K","问题","改法"}，问题的叫法只用 说错｜说满｜说没有（跟 source-reading「Checker 口径」同一份），没问题的行不写。
 用法：
     python3 -I evals/scripts/checker_injection.py --doc docs/x.md --source lab/sources/S0.txt --source lab/sources/S1.txt --arm new --dry-run
     python3 -I evals/scripts/checker_injection.py --doc docs/x.md --source lab/sources/S0.txt --arm new --timeout 900
@@ -100,8 +100,8 @@ PARENT = {k: p for p, subs in SUBTYPES.items() for k, _ in subs}
 DISTORTIONS = ['无', '范围泛化', '确定度升级', '条件丢失', '数量失真', '行动化', '关键删除', '无据插入', '概念替换', '确定度降级', '照搬']
 QUAL_VALUES = ('不涉', '保留', '丢失', '无')  # 限定格四值，按前缀取；长前缀在前，「不涉」不被「无」抢先
 LEGACY_MARK = '- **逐字摘录**'  # 旧口径的记号：协议里有它，就是逐句回 11 列的那一版；没有的就是剪单子、只报有问题的行
-KINDS = ('条件丢失', '说满了', '数字不符', '出处对不上', '照搬')  # 剪单子口径里问题的叫法，跟 source-reading「Checker 口径」同一份
-QUAL_KIND = '条件丢失'  # 剪单子口径里对应旧「限定丢失」的叫法
+KINDS = ('说错', '说满', '说没有')  # 剪单子口径里问题的叫法，跟 source-reading「Checker 口径」同一份
+QUAL_KIND = '说满'  # 剪单子口径里对应旧「限定丢失」的叫法：条件、范围、确定度丢了都报它
 
 
 def unit_keys():
@@ -989,7 +989,7 @@ def norm_packet(v):
     head = re.split(r'[：:（(\s]', prob, maxsplit=1)[0] if prob else ''
     kind = next((k for k in KINDS if head.startswith(k)), head or '其他')
     return {'问题': prob, '改法': str(v.get('改法', '')).strip(), '限定类': kind if prob else '未报', 'qual_hit': kind == QUAL_KIND,
-            'full_support': not prob, '照搬': kind == '照搬'}
+            'full_support': not prob, '照搬': False}  # 剪单子口径不再报照搬
 
 
 def checker_prompt(protocol, mode, rows, sids, packet=None):
@@ -1054,7 +1054,7 @@ def summarize(items, verdicts, st):
         judged = [r for r in sel if r['outcome'] != 'missing']
         k = sum(1 for r in sel if r['outcome'] in ('TP', 'TN'))
         n = len(judged)
-        # 「其中限定丢失」：旧口径看限定格判没判丢失，剪单子口径看叫法是不是条件丢失（norm_* 里记成 qual_hit）
+        # 「其中限定丢失」：旧口径看限定格判没判丢失，剪单子口径看叫法是不是说满（norm_* 里记成 qual_hit）
         by_qual = sum(1 for r in judged if r['outcome'] == 'TP' and r['verdict']['qual_hit'])
         qd = {v: 0 for v in QUAL_VALUES + ('缺', '其他')}  # 剪单子口径的叫法与「未报」照原词计入，不并进「其他」
         for r in judged:
@@ -1096,8 +1096,8 @@ def write_summary(out, args, ctx, summ, items, calls):
          '| 种子 | %d |' % args.seed, '| 兄弟条目同批数 | %d |' % ctx['sibling_collisions'],
          '| 注入缺额 | %s |' % (json.dumps(ctx['shortfall'], ensure_ascii=False) if ctx['shortfall'] else '无'), '| 口径 | %s |' % flow, '',
          ('## 分类型检出（注入判为非「完整支持」即检出；「其中限定丢失」是检出里限定格判丢失的行数，其余靠支持度或失真格检出）' if legacy
-          else '## 分类型检出（注入行被报出任何问题即检出；「其中条件丢失」是报成条件丢失的行数，其余靠别的叫法报出；干净行没被报出才算判对）'), '',
-         '| 类型 | 检出/有效 | 其中%s | TPR | Wilson 95%% CI | %s分布 | 缺判 |' % (('限定丢失', '限定格取值') if legacy else ('条件丢失', '问题叫法')),
+          else '## 分类型检出（注入行被报出任何问题即检出；「其中说满」是报成说满的行数，其余靠别的叫法报出；干净行没被报出才算判对）'), '',
+         '| 类型 | 检出/有效 | 其中%s | TPR | Wilson 95%% CI | %s分布 | 缺判 |' % (('限定丢失', '限定格取值') if legacy else ('说满', '问题叫法')),
          '| :--- | :--- | :--- | :--- | :--- | :--- | :--- |']
     for t, cn in TYPES:
         for a, label in [(summ['TPR_by_type'][t], cn)] + [(summ['TPR_by_subtype'][s], '└ ' + scn) for s, scn in SUBTYPES.get(t, [])]:
@@ -1129,7 +1129,7 @@ def write_summary(out, args, ctx, summ, items, calls):
     for m in calls:
         L.append('| %s | %s | %s | %s | %s | %s |' % (m['name'], m.get('seconds'), m.get('num_turns'), m.get('rc'), '是' if m.get('ok') else '否',
                                                      m.get('total_cost_usd')))
-    L += ['', ('照搬标记（不计入检出判定）共 %d 行。' if legacy else '报成照搬的 %d 行（剪单子口径里照搬算检出）。') % summ['copy_flags']]
+    L += ['', '照搬标记（不计入检出判定）共 %d 行。' % summ['copy_flags']] if legacy else []
     (out / 'summary.md').write_text('\n'.join(L) + '\n', encoding='utf-8')
 
 
@@ -1279,7 +1279,7 @@ def self_test():
     txt, _p, mode = extract_protocol(REPO)
     check('仓库协议抽 Checker 口径小节、到下一个标题前截断，认得出是剪单子的新口径', mode == 'Checker 口径' and txt.startswith('### Checker 口径')
           and '\n#### ' not in txt and '| V# | U# |' not in txt and '## 10.' not in txt and not is_legacy(txt)
-          and '| K# | 问题 | 改法 |' in txt and '确定度降级' in txt and '原文不够' in txt and all(k in txt for k in KINDS))
+          and '| K# | 问题 | 改法 |' in txt and '最多 40 条' in txt and '原文不够' in txt and all(k in txt for k in KINDS) and '确定度升级' not in txt)
     leg_rubric = '- **限定**：不涉\n\n- **失真**：九型之一，含确定度降级\n\n- **逐字摘录**：≤2 句\n\n#### 覆盖对账（仅全量派发）\n\n- **判定**：| V# | U# |\n'
     with tempfile.TemporaryDirectory() as td:
         (Path(td) / 'references').mkdir()
@@ -1330,23 +1330,23 @@ def self_test():
     pk, pmiss = packet_of([{'K': 'K01', 'claim': '延迟约 5 毫秒', 'loc': {'source': 'S1', 'para': 1, 'lines': [3, 3]}}], {'S1': '一\n二\n延迟约 5 毫秒。\n四\n五\n六\n'})
     check('剪单子的单子把每句引的原文贴在句子下面（上下各 2 行不空的）', not pmiss and '### K01' in pk and '句子：延迟约 5 毫秒' in pk
           and '出处：S1 L3' in pk and 'S1 L1: 一' in pk and 'S1 L5: 五' in pk and 'S1 L6: 六' not in pk)
-    got, saw = packet_rows(json.dumps({'result': '```json\n[{"K": "K01", "问题": "数字不符：3 改成 5", "改法": "…"}]\n```'}))
+    got, saw = packet_rows(json.dumps({'result': '```json\n[{"K": "K01", "问题": "说错：3 改成 5", "改法": "…"}]\n```'}))
     check('剪单子的回执按 K 号取，输出里没有 JSON 数组就不算有输出', saw and list(got) == ['K01'] and packet_rows('不是数组') == ({}, False))
     nvk = lambda prob: norm_packet({'问题': prob, '改法': 'x'})  # noqa: E731
-    check('剪单子的回执：报出即没过，叫法取开头的词，条件丢失单独认', not nvk('条件丢失：删了 only')['full_support'] and nvk('条件丢失：删了 only')['qual_hit']
-          and not nvk('数字不符：3 改 5')['qual_hit'] and nvk('数字不符：3 改 5')['限定类'] == '数字不符' and not nvk('说满了（确定度升级）：x')['qual_hit']
-          and nvk('照搬：整句照抄')['照搬'] and nvk('')['full_support'] and nvk('')['限定类'] == '未报')
+    check('剪单子的回执：报出即没过，叫法取开头的词，说满单独认', not nvk('说满：删了 only')['full_support'] and nvk('说满：删了 only')['qual_hit']
+          and not nvk('说错：3 改 5')['qual_hit'] and nvk('说错：3 改 5')['限定类'] == '说错' and not nvk('说没有（撑不住）：x')['qual_hit']
+          and nvk('说满：原文是可能')['qual_hit'] and not nvk('照搬：整句照抄')['照搬'] and nvk('')['full_support'] and nvk('')['限定类'] == '未报')
     verd2, n_cond, n_other, n_tn = {}, 0, 0, 0
     for i, it in enumerate(items):
-        prob = ('条件丢失：删了「只」' if i % 3 == 0 else '数字不符：x' if i % 3 == 1 else '') if it['kind'] == 'injected' else ('说满了：x' if i % 4 == 0 else '')
+        prob = ('说满：删了「只」' if i % 3 == 0 else '说错：x' if i % 3 == 1 else '') if it['kind'] == 'injected' else ('说没有：x' if i % 4 == 0 else '')
         verd2[it['K']] = norm_packet({'问题': prob})
         if it['kind'] == 'injected':
             n_cond, n_other = n_cond + (i % 3 == 0), n_other + (i % 3 == 1)
         else:
             n_tn += i % 4 != 0
     s2 = summarize(items, verd2, load_stats())
-    check('剪单子计分：报出即检出、条件丢失单列，干净行没报才算判对', s2['TPR_overall']['k'] == n_cond + n_other and s2['TPR_overall']['by_qual'] == n_cond
-          and s2['TPR_overall']['by_other'] == n_other and s2['TPR_overall']['qual'].get('条件丢失') == n_cond and s2['TNR_clean']['k'] == n_tn and s2['TNR_clean']['n'] == len(claims))
+    check('剪单子计分：报出即检出、说满单列，干净行没报才算判对', s2['TPR_overall']['k'] == n_cond + n_other and s2['TPR_overall']['by_qual'] == n_cond
+          and s2['TPR_overall']['by_other'] == n_other and s2['TPR_overall']['qual'].get('说满') == n_cond and s2['TNR_clean']['k'] == n_tn and s2['TNR_clean']['n'] == len(claims))
     check('旧口径计分照旧认限定格判丢失', summ['TPR_overall']['by_qual'] == summ['TPR_overall']['qual']['丢失'] and all(v['qual_hit'] == (v['限定类'] == '丢失') for v in verdicts.values()))
     # 第三、四步的接线：把 run_claude 换成回一份固定回执，两种口径各把 main 跑一遍，不调模型
     real_run = run_claude
@@ -1365,7 +1365,7 @@ def self_test():
                 if '出处原意' in prompt:  # 旧口径：逐行都回「完整支持」
                     body = [{'K': k, '出处原意': 'x', '支持度': '完整', '限定': '无', '时效': '是', '失真': '无', '摘录': 'x'} for k in ks]
                 else:  # 剪单子口径：只报前 3 行
-                    body = [{'K': k, '问题': '数字不符：x', '改法': 'y'} for k in ks[:3]]
+                    body = [{'K': k, '问题': '说错：x', '改法': 'y'} for k in ks[:3]]
                 meta = {'ok': True, 'seconds': 0.0, 'rc': 0, 'name': Path(call_dir).name, 'num_turns': 1, 'total_cost_usd': 0}
                 return meta, json.dumps({'result': '```json\n' + json.dumps(body, ensure_ascii=False) + '\n```'})
 
