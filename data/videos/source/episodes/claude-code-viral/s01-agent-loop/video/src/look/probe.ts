@@ -1,4 +1,4 @@
-/** 体检：这一帧每块字多大、在哪、停稳没有、看不看得见，图标在哪、有没有被拉歪，接下来几帧每样东西怎么走。不打灯，跑得快；判断在 frames.py。 */
+/** 体检：这一帧每块字多大、在哪、停稳没有、看不看得见，图标在哪、有没有被拉歪，接下来几帧每样东西怎么走，同一帧渲两次一不一样。不打灯，跑得快；判断在 frames.py。 */
 import * as THREE from 'three';
 import {proj, solve} from './camera';
 import type {Cam} from './camera';
@@ -78,14 +78,44 @@ export const probe = (scene: THREE.Scene, pose: (t: number) => Cam, f: number): 
   }
   return report;
 };
+/** 看得见的每个网格现在什么样：在哪、落不落影子、多浓、什么颜色、贴图走到哪、上面写着什么。 */
+const state = (scene: THREE.Scene) =>
+  visible(scene).map((m): [THREE.Mesh, string] => {
+    const s = m.material as THREE.MeshStandardMaterial;
+    const words = (m.userData.page as Page | undefined)?.words.map((w) => w.s);
+    return [m, JSON.stringify([m.matrixWorld.elements.map((x) => Math.round(x * 1e4)), m.castShadow, Math.round(s.opacity * 1e3), s.color?.getHex(), s.map && Math.round(s.map.offset.x * 1e4), words])];
+  });
+/** 桌上这件东西叫什么：上面头一行字，没有字就看有没有图标。 */
+const nameOf = (o: THREE.Object3D) => {
+  const words: string[] = [];
+  o.traverse((x) => words.push(...((x.userData.page as Page | undefined)?.words.map((w) => w.s) ?? []), ...(x.userData.icon ? ['图标'] : [])));
+  return words[0] ?? '没有字的一件';
+};
+/** 先去这一镜别的时刻转一圈再回到第 f 帧，哪几件变了样。有变的，就是有个状态只在某些帧里写过：几个页面轮着渲，
+ *  它会一帧有一帧没有地闪，改哪里只渲哪里也会认错。show 收帧号，把那一帧摆好。 */
+export const fickle = (scene: THREE.Scene, show: (f: number) => void, f: number, detour: number[]): string[] => {
+  const look = () => (show(f), new Map(state(scene)));
+  const was = look();
+  const bad = new Set<string>();
+  for (const x of detour) {
+    show(x);
+    const now = look();
+    for (const m of new Set([...was.keys(), ...now.keys()])) {
+      if (was.get(m) !== now.get(m)) {
+        let top: THREE.Object3D = m;
+        while (top.parent && top.parent !== scene) {
+          top = top.parent;
+        }
+        bad.add(nameOf(top));
+      }
+    }
+  }
+  return [...bad];
+};
 /** 桌上每样东西从第 a 帧到第 b 帧各在画面哪里，看不见的那几帧是 null。走位是时刻的函数，不用真放一遍。 */
 export type Track = [name: string, at: (UV | null)[]];
 export const tracks = (scene: THREE.Scene, pose: (t: number) => Cam, a: number, b: number): Track[] => {
-  const all = scene.children.map((o): [THREE.Object3D, Track] => {
-    const words: string[] = [];
-    o.traverse((x) => words.push(...((x.userData.page as Page | undefined)?.words.map((w) => w.s) ?? []), ...(x.userData.icon ? ['图标'] : [])));
-    return [o, [words[0] ?? '没有字的一件', []]];
-  });
+  const all = scene.children.map((o): [THREE.Object3D, Track] => [o, [nameOf(o), []]]);
   for (let f = a; f < b; f++) {
     const c = pose(f + 0.25);
     all.forEach(([o, [, at]]) => at.push(o.visible && o.scale.x > 0.02 ? (proj(c, o.position.toArray() as P3).map(Math.round) as UV) : null));

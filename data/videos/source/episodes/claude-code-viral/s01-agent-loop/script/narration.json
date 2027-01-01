@@ -3,237 +3,454 @@
     "id": "p0-01",
     "scene": "P0",
     "text": "这是你用 AI 写代码时最烦的一步：它给命令，你复制、粘贴、回车，再把结果贴回去。",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "melancholic:0.5,angry:0.3,surprised:0.2",
+      "alpha": 0.32,
+      "pause": 0.3
+    }
   },
   {
     "id": "p0-02",
     "scene": "P0",
-    "text": "换成 Claude Code，你说一句话，来回搬的活就不用你了。"
+    "text": "换成 Claude Code，你说一句话，来回搬的活就不用你了。",
+    "ttsText": "换成 <Claude|K L AO1 D> <Code|K OW1 D>，你说一句话，来回搬的活就不用你了。",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.8,calm:0.2"
+    }
   },
   {
     "id": "p0-03",
     "scene": "P0",
-    "text": "模型还是聊天窗口里那个 Claude，为什么这回就能自己跑完？"
+    "text": "模型还是聊天窗口里那个 Claude，为什么这回就能自己跑完？",
+    "ttsText": "模型还是聊天窗口里那个 <Claude|K L AO1 D>，为什么这回就能自己跑完？",
+    "blockStart": true,
+    "cue": {
+      "emo": "surprised:1",
+      "pause": 0.4
+    },
+    "take": 1
   },
   {
     "id": "p0-04",
     "scene": "P0",
     "text": "差别全在模型外面那一整套东西，行话叫 Harness。",
-    "ttsText": "差别全在模型外面那一整套东西，<行|HANG2>话叫 Harness。"
+    "ttsText": "差别全在模型外面那一整套东西，<行|HANG2>话叫 <Harness|HH AA1 R N AH0 S>。",
+    "blockStart": true,
+    "cue": {
+      "emo": "surprised:0.5,happy:0.5",
+      "pause": 0.35
+    }
   },
   {
     "id": "p1-01",
     "scene": "P1",
     "text": "先把那一套拿掉，看看光有模型会怎样。",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.7,surprised:0.3"
+    }
   },
   {
     "id": "p1-02",
     "scene": "P1",
-    "text": "你说：看看文件夹里有什么，再把里面的程序跑一遍。"
+    "text": "你说：看看文件夹里有什么，再把里面的程序跑一遍。",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.5,calm:0.5"
+    }
   },
   {
     "id": "p1-03",
     "scene": "P1",
-    "text": "它回你一条命令，然后就停了。"
+    "text": "它回你一条命令，然后就停了。",
+    "blockStart": true,
+    "cue": {
+      "emo": "melancholic:0.6,surprised:0.4",
+      "pause": 0.3
+    }
   },
   {
     "id": "p1-04",
     "scene": "P1",
-    "text": "命令没写错。可光有模型，它只会回文字，自己跑不了，也看不见结果。"
+    "text": "命令没写错。可光有模型，它只会回文字，自己跑不了，也看不见结果。",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.6,melancholic:0.4",
+      "pause": 0.36
+    }
   },
   {
     "id": "p1-05",
     "scene": "P1",
     "text": "只好你来：去电脑的终端里跑一遍，再把结果贴给它。",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "melancholic:0.8,calm:0.2"
+    }
   },
   {
     "id": "p1-06",
     "scene": "P1",
-    "text": "它看见里面有个 Python 文件，才写得出下一条命令：运行它。"
+    "text": "它看见里面有个 Python 文件，才写得出下一条命令：运行它。",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.5,surprised:0.5"
+    }
   },
   {
     "id": "p1-07",
     "scene": "P1",
-    "text": "你再跑一遍，再贴一遍。"
+    "text": "你再跑一遍，再贴一遍。",
+    "blockStart": true,
+    "cue": {
+      "emo": "melancholic:1"
+    }
   },
   {
     "id": "p1-08",
     "scene": "P1",
-    "text": "每一个来回，你都在当中间人。"
+    "text": "每一个来回，你都在当中间人。",
+    "blockStart": true,
+    "cue": {
+      "emo": "melancholic:0.5,angry:0.3,calm:0.2",
+      "pause": 0.3
+    }
   },
   {
     "id": "p2-01",
     "scene": "P2",
     "text": "现在，把中间人换成程序。",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.6,surprised:0.4",
+      "pause": 0.3
+    }
   },
   {
     "id": "p2-02",
     "scene": "P2",
-    "text": "Claude 放在正中间，它是模型，只管想，只管拿主意。"
+    "text": "Claude 放在正中间，它是模型，只管想，只管拿主意。",
+    "ttsText": "<Claude|K L AO1 D> 放在正中间，它是模型，只管想，只管拿主意。",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:1"
+    }
   },
   {
     "id": "p2-03",
     "scene": "P2",
-    "text": "围着它的这一整套，管四件事。"
+    "text": "围着它的这一整套，管四件事。",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.5,happy:0.5",
+      "pause": 0.3
+    }
   },
   {
     "id": "p2-04",
     "scene": "P2",
     "text": "第一，给它看什么：你说过的话，跑出来的结果。",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.8,happy:0.2"
+    }
   },
   {
     "id": "p2-05",
     "scene": "P2",
-    "text": "第二，让它能动什么：你的文件，你的终端。"
+    "text": "第二，让它能动什么：你的文件，你的终端。",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.5,calm:0.5"
+    }
   },
   {
     "id": "p2-06",
     "scene": "P2",
-    "text": "第三，哪些事能直接做，哪些得先问你。"
+    "text": "第三，哪些事能直接做，哪些得先问你。",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.7,afraid:0.3"
+    }
   },
   {
     "id": "p2-07",
     "scene": "P2",
-    "text": "第四，什么时候接着干，什么时候停。"
+    "text": "第四，什么时候接着干，什么时候停。",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.6,surprised:0.4",
+      "pause": 0.38
+    }
   },
   {
     "id": "p2-08",
     "scene": "P2",
     "text": "这四件合起来，就是 Harness。",
-    "beatStart": true
+    "beatStart": true,
+    "ttsText": "这四件合起来，就是 <Harness|HH AA1 R N AH0 S>。",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.6,surprised:0.4",
+      "pause": 0.28
+    }
   },
   {
     "id": "p2-09",
     "scene": "P2",
-    "text": "Claude Code 就是一套 Harness，Claude 是里面的模型。"
+    "text": "Claude Code 就是一套 Harness，Claude 是里面的模型。",
+    "ttsText": "<Claude|K L AO1 D> <Code|K OW1 D> 就是一套 <Harness|HH AA1 R N AH0 S>，<Claude|K L AO1 D> 是里面的模型。",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:1"
+    },
+    "take": 1
   },
   {
     "id": "p2-10",
     "scene": "P2",
-    "text": "两样合在一起，才是一个能干活的 Agent。"
+    "text": "两样合在一起，才是一个能干活的 Agent。",
+    "ttsText": "两样合在一起，才是一个能干活的 <Agent|EY1 JH AH0 N T>。",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.7,calm:0.3"
+    }
   },
   {
     "id": "p2-11",
     "scene": "P2",
-    "text": "模型还是那个模型，只是这下看得见、动得了，也管得住了。"
+    "text": "模型还是那个模型，只是这下看得见、动得了，也管得住了。",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:1",
+      "pause": 0.3
+    }
   },
   {
     "id": "p3-01",
     "scene": "P3",
     "text": "这一整套，最里面是一个循环，三十多行代码就够。",
     "beatStart": true,
-    "ttsText": "这一整套，最里面是一个循环，三十多<行|HANG2>代码就够。"
+    "ttsText": "这一整套，最里面是一个循环，三十多<行|HANG2>代码就够。",
+    "blockStart": true,
+    "cue": {
+      "emo": "surprised:0.7,happy:0.3"
+    }
   },
   {
     "id": "p3-02",
     "scene": "P3",
-    "text": "还是刚才那句话，看它怎么转。"
+    "text": "还是刚才那句话，看它怎么转。",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.6,calm:0.4",
+      "pause": 0.34
+    }
   },
   {
     "id": "p3-03",
     "scene": "P3",
     "text": "第一圈，程序把整份对话交给模型，再附一张单子，写着它能用什么工具。",
-    "beatStart": true
+    "beatStart": true,
+    "ttsText": "第一<圈|QVAN1>，程序把整份对话交给模型，再附一张单子，写着它能用什么工具。",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:1"
+    }
   },
   {
     "id": "p3-04",
     "scene": "P3",
-    "text": "它还不知道文件夹里有什么，先回一个工具调用：请替我跑这条命令。"
+    "text": "它还不知道文件夹里有什么，先回一个工具调用：请替我跑这条命令。",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.5,surprised:0.5"
+    }
   },
   {
     "id": "p3-05",
     "scene": "P3",
-    "text": "程序替你按下回车，等命令跑完，把结果写回对话。"
+    "text": "程序替你按下回车，等命令跑完，把结果写回对话。",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.5,calm:0.5",
+      "pause": 0.34
+    }
   },
   {
     "id": "p3-06",
     "scene": "P3",
     "text": "第二圈，对话长了一截，还是整份交过去，因为模型自己不记得上一圈。",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.6,melancholic:0.4"
+    }
   },
   {
     "id": "p3-07",
     "scene": "P3",
-    "text": "这回它看见了那个 Python 文件，就要求运行它。"
+    "text": "这回它看见了那个 Python 文件，就要求运行它。",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.7,surprised:0.3"
+    }
   },
   {
     "id": "p3-08",
     "scene": "P3",
-    "text": "要是没把结果送回来，它连该跑哪个文件都不知道。"
+    "text": "要是没把结果送回来，它连该跑哪个文件都不知道。",
+    "blockStart": true,
+    "cue": {
+      "emo": "afraid:0.5,melancholic:0.5",
+      "pause": 0.28
+    }
   },
   {
     "id": "p3-09",
     "scene": "P3",
     "text": "程序又按了一次回车，屏幕上跳出一行 Hello World。",
-    "ttsText": "程序又按了一次回车，屏幕上跳出一<行|HANG2> Hello World。"
+    "ttsText": "程序又按了一次回车，屏幕上跳出一<行|HANG2> <Hello|HH AH0 L OW1> <World|W ER1 L D>。",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.6,surprised:0.4",
+      "pause": 0.4
+    }
   },
   {
     "id": "p3-10",
     "scene": "P3",
     "text": "第三圈，模型没再要工具，只回了你一句话：跑通了。",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.8,calm:0.2"
+    }
   },
   {
     "id": "p3-11",
     "scene": "P3",
-    "text": "程序的规矩就一条：有工具调用，接着转；没有，就停。"
+    "text": "程序的规矩就一条：有工具调用，接着转；没有，就停。",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:1",
+      "pause": 0.38
+    }
   },
   {
     "id": "p3-12",
     "scene": "P3",
     "text": "这是最小的一版：只有一个工具，不先问你，只拦几条最明显的危险命令。",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.6,afraid:0.4"
+    }
   },
   {
     "id": "p3-13",
     "scene": "P3",
-    "text": "想自己跑，找个临时文件夹，再把要紧的东西备份好：它也动得了文件夹外面的文件。"
+    "text": "想自己跑，找个临时文件夹，再把要紧的东西备份好：它也动得了文件夹外面的文件。",
+    "blockStart": true,
+    "cue": {
+      "emo": "afraid:0.7,calm:0.3",
+      "pause": 0.3
+    }
   },
   {
     "id": "p4-01",
     "scene": "P4",
     "text": "想让它更能干，这个循环不用改，往外面加就行。",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.7,calm:0.3"
+    }
   },
   {
     "id": "p4-02",
     "scene": "P4",
-    "text": "多几样工具，多几道关卡，再加一份记忆。"
+    "text": "多几样工具，多几道关卡，再加一份记忆。",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.5,surprised:0.5"
+    }
   },
   {
     "id": "p4-03",
     "scene": "P4",
-    "text": "这门手艺，叫 Harness 工程。"
+    "text": "这门手艺，叫 Harness 工程。",
+    "ttsText": "这门手艺，叫 <Harness|HH AA1 R N AH0 S> 工程。",
+    "blockStart": true,
+    "cue": {
+      "emo": "surprised:0.5,happy:0.5",
+      "pause": 0.3
+    },
+    "take": 1
   },
   {
     "id": "p4-04",
     "scene": "P4",
-    "text": "训练 Claude 这样的模型是少数公司的事，大多数人做 Agent，造的就是外面这一套。"
+    "text": "训练 Claude 这样的模型是少数公司的事，大多数人做 Agent，造的就是外面这一套。",
+    "ttsText": "训练 <Claude|K L AO1 D> 这样的模型是少数公司的事，大多数人做 <Agent|EY1 JH AH0 N T>，造的就是外面这一套。",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.7,happy:0.3",
+      "pause": 0.4
+    },
+    "take": 1
   },
   {
     "id": "p4-05",
     "scene": "P4",
     "text": "那你呢？回车不用你按了，你可以看着，也可以走开，随时能插一句话。",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "surprised:0.5,happy:0.5"
+    }
   },
   {
     "id": "p4-06",
     "scene": "P4",
-    "text": "手上留两样。一样是点头：要紧的事，记得设成先问过你。"
+    "text": "手上留两样。一样是点头：要紧的事，记得设成先问过你。",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:1"
+    },
+    "take": [
+      1,
+      0
+    ]
   },
   {
     "id": "p4-07",
     "scene": "P4",
-    "text": "一样是 Esc：它跑偏了，按一下就停，换个方向再来。"
+    "text": "一样是 Esc：它跑偏了，按一下就停，换个方向再来。",
+    "ttsText": "一样是 <Esc|IY1 EH1 S S IY1>：它跑偏了，按一下就停，换个方向再来。",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.5,happy:0.5",
+      "pause": 0.42
+    }
   },
   {
     "id": "p4-08",
     "scene": "P4",
     "text": "内容整理自开源课程 Learn Claude Code。",
-    "beatStart": true
+    "beatStart": true,
+    "ttsText": "内容整理自开源课程 <Learn|L ER1 N> <Claude|K L AO1 D> <Code|K OW1 D>。",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:1",
+      "alpha": 0.2
+    }
   }
 ]

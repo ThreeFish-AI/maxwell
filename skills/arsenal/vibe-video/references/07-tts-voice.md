@@ -23,7 +23,7 @@
 1. **样本就位？** `uv run --no-project $T/scripts/refs.py list` → 缺失则 `refs.py rebuild --name <样本>`（源录音是本人私有文件，路径记录在 `voices/refs.toml`）。
 2. **指纹一致？** `refs.py verify --name <样本>` 必须全绿——sha1 与清单不符说明源文件/裁剪参数变了，**勿在未核验音色上烧 10 小时**；新样本须先过闸 3 试听再回填清单。
 3. **风格定档？** 终声档锚点建集已声明（默认 **`story` 段落演绎**，[VOICE-CLONING §4.5](VOICE-CLONING.md)）；**升档前试听定档**：`tts_sample.py --ref <样本> --style story --play`。写稿阶段应已同产 `script/narration.cues.toml`（[references/03](./03-narration.md) 台本规约；无台本也能跑——自动分块 + 预设情绪，但块间情绪对比会打折）；**开篇块（`p0-01` 所在）宜在台本中显式定块、配与钩子匹配的情绪**——自动分块沿用预设情绪向量，开篇值得显式选型（[references/03](./03-narration.md) 开篇钩子铁律的声音通道）。**边听边记读错字**到 [PRON-GLOSSARY.md](PRON-GLOSSARY.md)，用 `<字|读音>` 标注修（写稿规约见 [references/03](./03-narration.md)）。**句尾英文词不赌采样、直接 CMU 标注**（采样层缺陷率约 50%；配方见 [VOICE-CLONING §5.4](VOICE-CLONING.md) take 验收节）。听完 `--cleanup` 或 `pipeline.py clean-samples`（生物特征）。
-4. **排期对账？** `pipeline.py tts --plan`（纯本地）：story 档按**块**统计（块=缓存单位，改一句重录整块）+ 墙钟估算。ETA 与预期差 >15% 先查机器负载。
+4. **排期对账？** `pipeline.py tts --plan`（纯本地）：story 档按**块**统计（块=缓存单位，改一句重录整块）+ 墙钟估算；写了 `tts.unit = "sentence"` 的集一句一条列出来（[VOICE-CLONING §4.6](VOICE-CLONING.md)）。ETA 与预期差 >15% 先查机器负载。
    束宽代价**不是无条件线性**：MPS 上近乎免费（整集 1→3 束实测 +4%），CUDA 上近线性——
    `--plan` 的 3 束常量刻意保守，见 [ADVANCED §6.2](INDEXTTS-2.5-ADVANCED.md)。
 5. **做任何参数 A/B 前先固定 `--seed`**：上游 `do_sample` 恒 True 且全链路无种子，同句每次
@@ -66,7 +66,7 @@
 
 ## 迭代与定稿
 
-I-034 起**草声档就是最快的迭代载体**：改稿频繁期停在 edge（整集秒级重合成，真 manifest 校时间轴与分镜），多轮评审与整体效果试听全用草声；字节冻结 + 评审通过后，**待用户显式要求**（agent 不主动提议）按「重配」节一次性升档 story——升档后即锁定为交付音色；**不点名＝以 edge 草声直接终渲交付**（合法路径，见两档生命周期）。sunny 两遍法（逐句缓存省机器）仅剩存量 indextts 集的意义；story 块缓存改一句重录整块，见 VOICE-CLONING §六。
+I-034 起**草声档就是最快的迭代载体**：改稿频繁期停在 edge（整集秒级重合成，真 manifest 校时间轴与分镜），多轮评审与整体效果试听全用草声；字节冻结 + 评审通过后，**待用户显式要求**（agent 不主动提议）按「重配」节一次性升档 story——升档后即锁定为交付音色；**不点名＝以 edge 草声直接终渲交付**（合法路径，见两档生命周期）。sunny 两遍法（逐句缓存省机器）仅剩存量 indextts 集的意义；story 块缓存改一句重录整块，见 VOICE-CLONING §六；定稿后还要一句一句地改，用 `tts.unit = "sentence"`（§4.6），改哪句只重配哪句。
 
 ## 调用形态
 

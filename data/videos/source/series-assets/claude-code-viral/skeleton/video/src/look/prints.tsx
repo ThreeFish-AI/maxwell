@@ -4,10 +4,10 @@
 import React from 'react';
 import * as THREE from 'three';
 import {LangProvider} from '../i18n';
+import type {Lang} from '../i18n';
 import type {SceneRange, TimedSentence} from '../types';
 import type {Cam} from './camera';
-import type {Clock} from './clock';
-import type {Build, Show} from './Film';
+import type {Shot, Show} from './Film';
 import {beat, strike} from './studio';
 import {look} from './tokens';
 import {steady} from './steady';
@@ -261,43 +261,46 @@ export const plain = () => {
     return get.call(this, kind, kind === '2d' ? {...how, willReadFrequently: true} : how);
   } as typeof HTMLCanvasElement.prototype.getContext;
 };
-type Film = {clock: Clock; timed: TimedSentence[]; scenes: SceneRange[]; lamps: number; build: (f: number) => Build; over: (show: Show, eye: Cam, f: number) => React.ReactNode; markup: (x: React.ReactNode) => string};
+/** 帧号都从片头算起，布景收的时刻从这一镜的头一帧 zero 算起。 */
+type Film = {total: number; lang: Lang; timed: TimedSentence[]; scenes: SceneRange[]; lamps: number; shotAt: (f: number) => Shot; over: (show: Show, eye: Cam, f: number, zero: number) => React.ReactNode; markup: (x: React.ReactNode) => string};
 /** 几个页面轮着渲一整片：算指纹时也照这个次序走一遍。 */
 const TURNS = 3;
 /** 分几份一起算，第 part 份在这一页算，算完报到控制台。两样活：
  *  一段（句子和镜头切开的）一份指纹，布景新搭、从段头一帧挨着算到尾，跟单独渲这一段时走的一样；
  *  一镜再分三趟，每隔三帧算一次，跟三个页面轮着渲整片时走的一样，只看头一盏灯，快。两边对不上的那几帧，就是画成什么样要看上一帧渲的是谁。 */
-export const tell = ({clock, timed, lamps, build, over, markup}: Film, part: number, parts: number) => {
-  const cuts = Array.from({length: clock.total}, (_, f) => f).filter((f) => !f || build(f) !== build(f - 1));
+export const tell = ({total, lang, timed, lamps, shotAt, over, markup}: Film, part: number, parts: number) => {
+  const cuts = Array.from({length: total}, (_, f) => f).filter((f) => !f || shotAt(f) !== shotAt(f - 1));
   const last = timed[timed.length - 1];
-  const marks = [...new Set([...cuts, ...timed.map((s) => s.from), last ? last.from + last.durationInFrames : 0])].filter((f) => f < clock.total).sort((a, b) => a - b);
-  const spans = (at: number[]) => at.map((a, i): [number, number] => [a, at[i + 1] ?? clock.total]);
+  const marks = [...new Set([...cuts, ...timed.map((s) => s.from), last ? last.from + last.durationInFrames : 0])].filter((f) => f < total).sort((a, b) => a - b);
+  const spans = (at: number[]) => at.map((a, i): [number, number] => [a, at[i + 1] ?? total]);
   const segment = ([a, b]: [number, number]) => {
-    const show = build(a)(clock);
+    const {zero, build, clock} = shotAt(a);
+    const show = build(clock);
     const [rows, solo]: [Print[], number[]] = [[], []];
     for (let f = a; f < b; f++) {
-      show.shape?.(f);
-      const eye = show.pose(f + 0.25);
-      const html = markup(<LangProvider lang={clock.lang}>{over(show, eye, f)}</LangProvider>);
-      const [cam, things, rough] = shoot(show, f, lamps);
+      show.shape?.(f - zero);
+      const eye = show.pose(f - zero + 0.25);
+      const html = markup(<LangProvider lang={lang}>{over(show, eye, f, zero)}</LangProvider>);
+      const [cam, things, rough] = shoot(show, f - zero, lamps);
       rows.push([cam, things, words(html)].map(hex) as Print);
       solo.push(rough);
     }
     // 当中那一帧单独再算一次：跟挨着算的一样，才能拿它单独重渲来比
     const mid = (a + b) >> 1;
-    const fresh = build(a)(clock);
-    fresh.shape?.(mid);
-    const [cam, things] = shoot(fresh, mid, lamps);
+    const fresh = build(clock);
+    fresh.shape?.(mid - zero);
+    const [cam, things] = shoot(fresh, mid - zero, lamps);
     const alone = [cam, things].map(hex).join();
     console.log(`PRINT ${JSON.stringify({from: a, rows, solo, firm: alone === rows[mid - a].slice(0, 2).join()})}`);
     [show, fresh].forEach((x) => strike(x.scene));
   };
   const turn = ([a, b]: [number, number], k: number) => {
-    const show = build(a)(clock);
+    const {zero, build, clock} = shotAt(a);
+    const show = build(clock);
     const solo: number[] = [];
     for (let f = a + k; f < b; f += TURNS) {
-      show.shape?.(f);
-      solo.push(shoot(show, f, 1)[2]);
+      show.shape?.(f - zero);
+      solo.push(shoot(show, f - zero, 1)[2]);
     }
     console.log(`PRINT ${JSON.stringify({turn: a + k, step: TURNS, solo})}`);
     strike(show.scene);
@@ -313,6 +316,6 @@ export const tell = ({clock, timed, lamps, build, over, markup}: Film, part: num
     k === part && go();
   }
   if (!part) {
-    console.log(`PRINT ${JSON.stringify({total: clock.total, cuts, lines: timed.map((s) => [s.id, s.from, s.durationInFrames])})}`);
+    console.log(`PRINT ${JSON.stringify({total, cuts, lines: timed.map((s) => [s.id, s.from, s.durationInFrames])})}`);
   }
 };

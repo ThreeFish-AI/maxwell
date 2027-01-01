@@ -31,11 +31,10 @@ uv run --no-project $T/scripts/source_ledger.py --project $P verify
 uv run --no-project $T/scripts/pipeline.py --project $P build
 uv run --no-project $T/scripts/pipeline.py --project $P check --check-scenes --check-motion
 
-# ③ 主人点头以后配音，再量落点。--said 写主人原话，照抄占位符会被拒收
+# ③ 主人点头以后配音，配完会自己跑 voice-onsets.py，只重量刚配的那种语言的落点。--said 写主人原话，照抄占位符会被拒收
 uv run --no-project $T/scripts/pipeline.py --project $P approve script --lang zh --said '<用户原话>'
 uv run --no-project $T/scripts/pipeline.py --project $P tts --lang zh
 uv run --no-project $T/scripts/pipeline.py --project $P tts --lang en
-uv run --no-project python $P/script/voice-onsets.py
 
 # ④ 场景：画风没走样、类型检查，先出几分钟一版的快片 out/quick.mp4 看内容和节奏，再出草渲并体检。英文版把 zh 换成 en，文件名换成 draft.en.mp4
 python3 $A/look.py check {{SLUG}}
@@ -59,7 +58,7 @@ python3 $A/look.py pin {{SLUG}} v1
 ## 内容修改守则
 
 - 逐字稿只改 `script/narration.md`；`narration.json` 和 `manifest.json` 是派生物。改了中文主稿要同步英文译稿，再跑 `build --lang en`，对不上的句会被点名。
-- 改完配音要重跑 `voice-onsets.py`，不然画面的落点还按旧配音算。
+- 配音只走 `pipeline.py tts`，它配完会重量落点；绕开它换了 mp3，要自己跑一次 `voice-onsets.py`，不然画面的落点还按旧配音算。
 - 场景里不写帧号，时间从句子编号取；颜色、字体、材质也不自己写，都从 `../look` 引。
 - 托盘、机位、气泡怎么飞、批准卡几时落，都在共用的 `bench` 里，这一集只写时刻表，写法见[手册](../../../series-assets/claude-code-viral/README.md)第 2 节。
 - **口播永不出现他集标题与集数序号**，顺序只在视觉层和 `series.json`（`check_series.py` 执法）。

@@ -875,3 +875,86 @@ def test_picture_only_change_keeps_the_sound(rr, episode, tmp_path):
         path.write_bytes(path.read_bytes() + b"\n")
         assert cam.sound_key() != sound, path
         sound = cam.sound_key()
+
+
+@real
+def test_quick_film_settings_do_not_void_the_approval(episode, capsys):
+    """看过草渲、点了头，再调快片的灯数或者换角上那句话：终渲照放，不用再请人点一次头。
+    点头时记的账里已经有这两份文件的也一样。正片的灯光代码动了，照旧拦。"""
+    import approvals
+
+    video, _ = episode
+    root, look = video.parent, video / "src/look"
+    (root / "out").mkdir()
+    (root / "out/draft.mp4").write_bytes(b"draft")
+    assert approvals.render_draft(root, "zh", lambda: 0) == 0
+    approvals.approve_draft(root, "zh", "可以，出终版")
+    (look / "quick.json").write_text('{"lamps": 12, "res": 0.25}', encoding="utf-8")
+    (look / "quick.tsx").write_text("// 换了句话\n", encoding="utf-8")
+    ok = approvals.require_draft(root, "zh", "edge") == 0
+    assert ok, f"没过：只动了快片，点过的头就作废了\n{capsys.readouterr().out}"
+    rec = approvals.load(root, "zh")
+    rec["draft"]["files"] |= {"video/src/look/quick.json": "旧", "video/src/look/quick.tsx": "旧"}  # fmt: skip
+    approvals._save(root, "zh", rec)
+    assert approvals.require_draft(root, "zh", "edge") == 0
+    (look / "studio.ts").write_text("// 换了灯\n", encoding="utf-8")
+    assert approvals.require_draft(root, "zh", "edge") == 1
+    told = capsys.readouterr().out
+    assert "look/studio.ts" in told and "look/quick" not in told
+    for junk in ("[]", "null", "{"):  # 草渲旁边那份来源记录坏了：拦下来说清楚，不是崩掉
+        approvals.draft_stamp(root, "zh").write_text(junk, encoding="utf-8")
+        with pytest.raises(approvals.Refused, match="认不出|比来源旧"):
+            approvals.approve_draft(root, "zh", "行")
+
+
+@real
+def test_only_the_quick_film_carries_the_mark(episode):
+    """角上那句话只在 quick 打开时画，正片上没有；快片每一帧都有，中英都写了。"""
+    look = episode[0] / "src/look"
+    main = (episode[0] / "src/Main.tsx").read_text(encoding="utf-8")
+    assert main.count("<QuickMark") == 1
+    assert "{quick ? <QuickMark /> : null}" in main and "quick = false" in main
+    mark = (look / "quick.tsx").read_text(encoding="utf-8")
+    assert "useCurrentFrame" not in mark and "{quick.mark[useLang()]}" in mark
+    words = json.loads((look / "quick.json").read_text(encoding="utf-8"))["mark"]
+    assert "快片" in words["zh"] and "Quick look" in words["en"]
+
+
+@real
+def test_qa_measures_the_quick_film_at_its_own_size(episode):
+    """拿快片跑体检，按它自己的尺寸折算；草渲、终渲照旧。"""
+    import pipeline
+
+    video, _ = episode
+    cfg = {"render": {"draft_scale": 1.0}}
+    (video / "src/look/quick.json").write_text('{"lamps": 8, "res": 0.4}')
+    size = lambda name: pipeline.qa_scale(video.parent, cfg, f"out/{name}")  # noqa: E731
+    got = [size("quick.mp4"), size("quick.en.mp4")]
+    assert got == [0.4, 0.4], "没过：快片还按全尺寸体检"
+    assert [size("draft.mp4"), size("final.mp4")] == [1.0, None]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '{"lamps": 8, "res": 0.5,}',
+        '{"lamps": 8}',
+        '{"lamps": 8, "res": 0}',
+        '{"lamps": "8", "res": 0.5}',
+        "[]",
+        "",
+    ],
+)
+def test_broken_quick_settings_name_the_file(quick, text):
+    """quick.json 手写坏了：点名是哪个文件，什么都不渲。"""
+    root, ran, go = quick
+    (root / "video/src/look/quick.json").write_text(text, encoding="utf-8")
+    try:
+        go("zh")
+        why = "没有报错"
+    except SystemExit as e:
+        why = str(e.code)
+    except Exception as e:  # noqa: BLE001 - 旧代码直接抛 JSON、KeyError，不说是哪个文件
+        why = repr(e)
+    assert "look/quick.json 写坏了" in why, f"没过：{why}"
+    assert ran == []

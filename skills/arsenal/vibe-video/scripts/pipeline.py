@@ -329,10 +329,8 @@ def stale_inputs(target: Path, *deps: Path) -> list[str]:
 
 
 def narration_inputs(root: Path, lang: str) -> list[Path]:
-    """→ narration.<lang>.json 的派生输入（唯一定义处）：本语言的 narration.<lang>.md；
-    主稿另含配音台本 cues.toml（build_narration.apply_cues 只在主稿消费，译稿构建不读）。"""
-    cues = [root / "script" / "narration.cues.toml"] if lang == langs.PRIMARY else []
-    return [langs.narration_md(root, lang), *cues]
+    """→ narration.<lang>.json 的派生输入（唯一定义处）：本语言的稿子和本语言的配音台本。"""
+    return [langs.narration_md(root, lang), langs.cues(root, lang)]
 
 
 def _status_lang(root: Path, lang: str, multi: bool, engine: str) -> None:
@@ -831,6 +829,7 @@ def cmd_tts(
                     )
                 return rc
         tts, engine = tts_view(cfg, lang), tts_engine(cfg, lang)
+        unit = tts.get("unit") if engine == "indextts" else None
         cmd = [
             "uv",
             "run",
@@ -841,6 +840,8 @@ def cmd_tts(
             *(["--with", "edge-tts"] if engine == "edge" else []),
             "--with",
             "mutagen",
+            # 按句配要在本机拼声音；别的配法只收服务端编好的 mp3，用不着
+            *(["--with", "numpy", "--with", "soundfile"] if unit else []),
             str(root / "scripts" / "tts.py"),  # 工程内薄包装（注入 --project）
             "--engine",
             engine,
@@ -857,6 +858,8 @@ def cmd_tts(
             # 故直取而不编造兜底档名——凭空的 "sunny-steady" 会盖住配置缺失。
             # --style CLI 覆写对两语言同传（现状语义）。
             cmd += ["--style", style or tts["style"]]
+            if unit:
+                cmd += ["--unit", unit]
             if tts.get("duration_factor") is not None:
                 # 本集语速校准（I-044）：键缺省不加 token ⇒ 命令字节与通道落地前
                 # 一致 ⇒ 摘要不变，存量集零重合成；显式值进缓存摘要（改值＝整集重配）。
@@ -881,9 +884,25 @@ def cmd_tts(
             # flag 即可审计的意图声明。刻意不按 engine 过滤——edge + 该 flag 交给
             # tts.py clone_only 族硬失败（漏改 toml 引擎的 typo 检测同款）。
             cmd.append("--final-voice")
-        return run(cmd, cwd=root)
+        return run(cmd, cwd=root) or (0 if plan else measure_onsets(root, lang))
 
     return per_lang("tts", langs or declared_langs(cfg), per)
+
+
+def measure_onsets(root: Path, lang: str) -> int:
+    """配完音重量落点：集里有 script/voice-onsets.py 就跑一次，只量刚配的这种语言。
+
+    画面上的词几时出来，查的是它写的表。靠人记着重跑会忘，忘了词就早或晚最多一秒，检查也不一定报。"""
+    script = root / "script" / "voice-onsets.py"
+    if not script.is_file():
+        return 0
+    rc = run(["uv", "run", "--no-project", "python", str(script), lang], cwd=root)
+    if rc:
+        print(
+            "\n❌ 音配好了，落点没量成，画面上的词还按旧配音出来。"
+            "照上面的报错修好，重跑这条 tts 就行，配好的不会重配。"
+        )
+    return rc
 
 
 def cmd_captions(root: Path, _cfg: dict, langs: list[str] | None = None) -> int:
@@ -1107,6 +1126,21 @@ def no_quick(what: str) -> int:
     return 2
 
 
+def quick_spec(root: Path) -> dict | None:
+    """→ 快片的灯数和尺寸（look/quick.json）；这一集没有快片是 None。写坏了就点名是哪个文件，不往下走。"""
+    path = root / "video/src/look/quick.json"
+    if not path.is_file():
+        return None
+    try:
+        got = json.loads(path.read_text(encoding="utf-8"))
+        if got["lamps"] >= 1 and 0 < got["res"] <= 1:
+            return got
+        why = "lamps 至少是 1，res 要大于 0、不超过 1"
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        why = f"少了 {e}" if isinstance(e, KeyError) else str(e)
+    sys.exit(f"❌ {path} 写坏了：{why}")
+
+
 def render_ready(root: Path, lang: str) -> int:
     """Remotion 集渲染前的两步：非主语言查骨架，没装依赖先装。"""
     if lang != LANG_PRIMARY and (rc := check_skeleton_for_lang(root, lang)):
@@ -1126,17 +1160,14 @@ def render_quick(root: Path, lang: str) -> int:
     """快片：灯少、尺寸小，几分钟一版，先看内容、节奏、字幕和声音。
 
     灯数、尺寸和角上那句话由画面代码自己定（look/quick.json）。出在 out/quick.mp4，不记草渲的账，点头还得看草渲。"""
-    video = root / "video"
-    spec = video / "src/look/quick.json"
-    if not spec.is_file():
+    if not (spec := quick_spec(root)):
         return no_quick("这一集的画面代码")
     if rc := render_ready(root, lang):
         return rc
     props = {"quick": True, **({} if lang == LANG_PRIMARY else {"lang": lang})}
-    res = json.loads(spec.read_text(encoding="utf-8"))["res"]
     cmd = ["./node_modules/.bin/remotion", "render", "Main"]
-    cmd += [f"../out/quick{lang_suffix(lang)}.mp4", "--scale", str(res)]
-    return run([*cmd, "--props", json.dumps(props)], cwd=video)
+    cmd += [f"../out/quick{lang_suffix(lang)}.mp4", "--scale", str(spec["res"])]
+    return run([*cmd, "--props", json.dumps(props)], cwd=root / "video")
 
 
 def reuse_on(cfg: dict, flag: bool | None) -> bool:
@@ -1234,7 +1265,7 @@ def cmd_qa(
         if eff is not None:
             cmd += ["--scale", str(eff)]
         else:
-            print("  ⚠️  未指定 --scale 且产物非 draft.mp4：按全分辨率（1.0）体检")
+            print("  ⚠️  未指定 --scale，文件名也不是 draft、quick 开头：按全分辨率（1.0）体检")
     if video:
         cmd.append(video)
     cmd += ids
@@ -1246,10 +1277,13 @@ def qa_scale(root: Path, cfg: dict, video: str | Path | None) -> float | None:
 
     字幕带/亮块间隔是全分辨率像素常数：草渲（0.5x）不折算则带高×2、间隔×2，侵入判据
     双向失真。引擎的草渲不降采样时取事实表的固定值（HF 恒 1.0）；Remotion 的 draft 产物取
-    render.draft_scale。"""
+    render.draft_scale，快片取它自己的 res。"""
     if (fixed := engines.spec(root).qa_scale) is not None:
         return fixed
-    if video and Path(video).name.startswith("draft"):
+    name = Path(video).name if video else ""
+    if name.startswith("quick") and (spec := quick_spec(root)):
+        return spec["res"]
+    if name.startswith("draft"):
         return cfg.get("render", {}).get(
             "draft_scale", config.default("render.draft_scale")
         )
@@ -1614,7 +1648,7 @@ def main() -> None:
     p.add_argument(
         "--scale",
         type=float,
-        help="产物缩放系数（草渲不传时按 draft.mp4 自动取 pipeline.toml 的 draft_scale）",
+        help="产物缩放系数（不传时按文件名取：draft 取 pipeline.toml 的 draft_scale，quick 取 look/quick.json 的 res）",
     )
     p.add_argument("ids", nargs="*")
     sub.add_parser(

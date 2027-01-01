@@ -50,6 +50,7 @@ const carried: Build = (c) => {
     says: [{b: new Bubble(ask(c)), how: 'hand', a: drop}, {b: L, how: 'log', a: go1}, {b: R, how: 'log', a: go1 + quick * 2}, {b: N, how: 'log', a: go2 + 6}],
     runs: [{cmd: LS, rows: [FILES], type: go1 + 2, hit: go1 + 12, out: go1 + 18}, {cmd: PY, rows: [HELLO], type: go2 + 12, hit: go2 + 30, out: go2 + 36}],
     live: (t) => soft(t, go1 - 10, 12),
+    next: c.at('p1-01'),
     nod: (t) => nods(t, go1 - 14, go2 - 6, same + 10),
     view: (t) => travel(t, A - 14, EYE.whole, [[same - 10, same + 34, EYE.tile], [D - 10, D + 34, EYE.whole]], 0.00014),
     sign: {o: new Sign(['Harness']), a: name + 4},

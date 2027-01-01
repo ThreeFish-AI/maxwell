@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""要看画面才查得了的几条：只有图标是橙色、字够大、字够清楚、没有空帧和闪帧、东西不跳、图标没变形。
+"""要看画面才查得了的几条：只有图标是橙色、字够大、字够清楚、没有空帧和闪帧、东西不跳、图标没变形、同一帧渲几次都一样。
 
   uv run --no-project --with numpy --with pillow --with av python frames.py <集> <zh|en> <成片.mp4>
 
@@ -144,6 +144,11 @@ def jumps(row: dict, cuts: set[int], least: float = 10) -> list[Bad]:
     return bad
 
 
+def unsure(row: dict) -> list[Bad]:
+    """去别的时刻转一圈再回来就变了样的东西。几个页面轮着渲，它会一帧有一帧没有地闪，整片看不一定看得出是哪一帧。"""
+    return [(row["f"], f"「{x}」同一帧渲两次不一样，有个状态只在别的帧里写过") for x in row.get("unsure", [])]
+
+
 def big_enough(w: dict, look: dict) -> bool:
     return w["px"] >= look["type"]["min"][w["kind"]] - 0.5
 
@@ -238,7 +243,7 @@ def judge(look: dict, rows: list[dict], frame: Callable[[int], np.ndarray], thum
     with ThreadPoolExecutor(6) as pool:
         seen = pool.map(lambda r: [(r["f"], x) for x in judge_row(frame(r["f"]), r, look, read, rows)], rows)
         bad = [x for part in seen for x in part]
-    return sorted(bad + [x for r in rows for x in jumps(r, cuts)] + flashes(thumbs, cuts) + blanks(look, rows, thumbs))
+    return sorted(bad + [x for r in rows for x in [*jumps(r, cuts), *unsure(r)]] + flashes(thumbs, cuts) + blanks(look, rows, thumbs))
 
 
 def tell(bad: list[Bad], fps: int = 30) -> Iterator[str]:

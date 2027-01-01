@@ -726,7 +726,7 @@
       "id": "claude-code-viral",
       "title": "Claude Code 爆款科普",
       "sourceKind": "course",
-      "rule": "各集独立成片，口播互不引用：不出现其他集标题、集数序号或「上一集/下一集/第 N 集/本系列」等顺序词（vibe-video check_series 规则 1 跨系列全局生效，与 claude-code-chapters 等既有系列同样互不引用）。每集冷开场：首句用「这是 XXX」破题，不带系列片头、不设下期钩子；只讲不超过 3 个要点，成片 3 到 5 分钟；中英双语（zh 主稿是唯一事实源，en 译稿按句 id 1:1 对齐）。信源是课程钉死的提交和 Claude Code 官方文档，登记在各集 research/sources.toml 台账；对 Claude Code 源码的说法属三级证据，口播带归属句，行数、star、章节数这类活数据不进口播。画风全系列共用一份，在 series-assets/claude-code-viral/，动手前先读里面的手册；各集不自定颜色，也不登记 accents。",
+      "rule": "各集独立成片，口播互不引用：不出现其他集标题、集数序号或「上一集/下一集/第 N 集/本系列」等顺序词（vibe-video check_series 规则 1 跨系列全局生效，与 claude-code-chapters 等既有系列同样互不引用）。每集冷开场：首句用「这是 XXX」破题，不带系列片头；结尾停在这一集留下的新麻烦上，不点名别的集；只讲不超过 3 个要点，成片 3 到 5 分钟；中英双语（zh 主稿是唯一事实源，en 译稿按句 id 1:1 对齐）。信源是课程钉死的提交和 Claude Code 官方文档，登记在各集 research/sources.toml 台账；对 Claude Code 源码的说法属三级证据，口播带归属句，行数、star、章节数这类活数据不进口播。画风全系列共用一份，在 series-assets/claude-code-viral/，动手前先读里面的手册；各集不自定颜色，也不登记 accents。",
       "episodes": [
         {
           "episode": 1,
@@ -744,8 +744,8 @@
             "accessed": "2027-01-01"
           },
           "status": "delivered",
-          "statusNote": "v3 已交付（2027-01-01）：口播照主人点头的新稿重写、重配（中英各 44 句），画面照系列共用的画风（series-assets/claude-code-viral/）整套重做，成片归档 ~/Documents/video/claude-code-viral/（中文 7234 帧 241.13 秒，md5 ce453425add10ded4c7c6a40fc7197fb；英文 6518 帧 217.27 秒，md5 e79e6d6dd825facf4ce0875006189352）。v2 于 2026-12-30 交付，留在同一个目录（中文 268.84 秒，md5 de2c975bf54fec59c2d0bfe7006c70f9；英文 254.19 秒，md5 4037edc6b3831f9f16d0e7c1ec9c7b79）；v1 留作历史（中文 md5 c74532e5802f1c9451fc00ce88fe3b61，英文 md5 48b0aeffc5bbed52f859af894b6c83d9）。集标题沿用暂定的 T1，不补封面。",
-          "voice": "edge 预置音色（zh、en 各 44 句）"
+          "statusNote": "中英两版 v4 都已交付（2027-01-01），成片归档 ~/Documents/video/claude-code-viral/，锁单锁在 v4。稿子一个字没改，中英都换成主人本人的克隆声音，一句话配一次，画面照新的落点重渲，交付的就是点过头的那份草渲：中文 6720 帧 224.0 秒，md5 8aabbc570165356e0efb54340935a0f1；英文 7868 帧 262.27 秒，md5 c643faccd7188b8fcbcb7bb52b8b781d。留在同一个目录的旧版：v3（中文 7234 帧 241.13 秒，md5 ce453425add10ded4c7c6a40fc7197fb；英文 6518 帧 217.27 秒，md5 e79e6d6dd825facf4ce0875006189352），v2 于 2026-12-30 交付（中文 268.84 秒，md5 de2c975bf54fec59c2d0bfe7006c70f9；英文 254.19 秒，md5 4037edc6b3831f9f16d0e7c1ec9c7b79）；v1 留作历史（中文 md5 c74532e5802f1c9451fc00ce88fe3b61，英文 md5 48b0aeffc5bbed52f859af894b6c83d9）。集标题沿用暂定的 T1，不补封面。",
+          "voice": "中英都是主人本人的克隆声音（me-bright，story 风格，按句配，各 44 行）"
         }
       ]
     }

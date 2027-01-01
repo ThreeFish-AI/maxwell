@@ -21,6 +21,13 @@
 |---|---|---|---|---|
 | Context | K AA1 N T EH2 K S T | `<Context\|K AA1 N T EH2 K S T>` | horizon-context-video p0-10 | 2026-09-21 |
 | 行（表格/量词语境） | háng | `<行\|HANG2>` | jev-decision-model-video v1 人耳证实（negentropy 37692b45d，26 处）→ 修复 8974c2f3f（经 negentropy#1176 合入，27 处） | 2026-09-27 |
+| Claude | K L AO1 D | `<Claude\|K L AO1 D>` | claude-code-viral s01（本人声音）：标了以后转写听成 Cloud，是同一个音 | 2027-01-01 |
+| Claude Code | K L AO1 D · K OW1 D | `<Claude\|K L AO1 D> <Code\|K OW1 D>` | 同上，p0-02 句尾 | 2027-01-01 |
+| Harness | HH AA1 R N AH0 S | `<Harness\|HH AA1 R N AH0 S>` | 同上，句尾都标 | 2027-01-01 |
+| Agent | EY1 JH AH0 N T | `<Agent\|EY1 JH AH0 N T>` | 同上，p2-10 句尾、p4-04 | 2027-01-01 |
+| Hello World | HH AH0 L OW1 · W ER1 L D | `<Hello\|HH AH0 L OW1> <World\|W ER1 L D>` | 同上，p3-09 句尾 | 2027-01-01 |
+| Esc | 按字母念 E-S-C | `<Esc\|IY1 EH1 S S IY1>` | 同上，p4-07：不标时转写听成 SC | 2027-01-01 |
+| 圈（第一圈） | quān | `<圈\|QVAN1>` | 同上，p3-03：不标时换过两条，转写都听成「第一拳」 | 2027-01-01 |
 
 ## 语义规则速查（高危多音字，写稿阶段就标注）
 

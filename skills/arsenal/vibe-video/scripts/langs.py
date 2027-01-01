@@ -97,6 +97,11 @@ def narration_json(root: Path, lang: str) -> Path:
     return root / "script" / f"narration{suffix(lang)}.json"
 
 
+def cues(root: Path, lang: str) -> Path:
+    """配音台本（可选），各语言各写各的。"""
+    return root / "script" / f"narration{suffix(lang)}.cues.toml"
+
+
 def lock(root: Path, lang: str) -> Path:
     """译稿基线锁：翻译时主稿句文本的 digest 快照（gettext msgid 同构）。
     仅非主语言有意义——主稿自身没有「对齐对象」。"""

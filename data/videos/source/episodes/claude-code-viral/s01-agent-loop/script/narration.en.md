@@ -9,8 +9,8 @@
 > Frame: Close-up of the Enter key. Your pointer drags the command into the terminal, presses the key, and drags the result back to the chat window. When Claude Code is named, a tray with a low rim slides in and carries everything on it, with you outside the rim. The Claude mark never changes.
 
 - [p0-01] This is the most tedious step of coding with AI: it hands you a command, and you copy, paste, press Enter, then paste the output back.
-- [p0-02] With Claude Code, you say one sentence, and all that back and forth is off your hands.
-- [p0-03] The model is still the Claude from the chat window. So why can it now finish the job by itself?
+- [p0-02] With <Claude|K L AO1 D> Code, you say one sentence, and all that back and forth is off your hands.
+- [p0-03] The model is still the <Claude|K L AO1 D> from the chat window. So why can it now finish the job by itself?
 - [p0-04] The difference is everything around the model. It's called the harness.
 
 ## P1 The Model Alone
@@ -32,7 +32,7 @@
 > Frame: The plug goes in, the cord closes into a loop, and the tray slides in with Claude standing in the center. One push-in for each of the four jobs: the conversation, the terminal, the approval card, the arrows on the cord. Pull back to the whole tray, and hang the Harness plate on its front rim.
 
 - [p2-01] Now, let a program be the middleman.
-- [p2-02] Claude goes in the center. It's the model, and all it does is reason and decide.
+- [p2-02] <Claude|K L AO1 D> goes in the center. It's the model, and all it does is reason and decide.
 - [p2-03] Everything around it handles four things.
 
 - [p2-04] First, what it gets to see: your messages, and the results that come back.
@@ -41,7 +41,7 @@
 - [p2-07] Fourth, when to keep going, and when to stop.
 
 - [p2-08] Put those four together, and you have a harness.
-- [p2-09] Claude Code is a harness, and Claude is the model inside it.
+- [p2-09] <Claude|K L AO1 D> Code is a harness, and <Claude|K L AO1 D> is the model inside it.
 - [p2-10] It takes both to make an agent that gets work done.
 - [p2-11] It's still the same model. But now it can see, it can act, and it can be kept in check.
 
@@ -74,10 +74,10 @@
 - [p4-01] Want it to do more? Leave the loop as it is, and build around it.
 - [p4-02] A few more tools, a few more permission checks, and some memory.
 - [p4-03] This craft is called harness engineering.
-- [p4-04] Only a few companies train models like Claude. When most people build an agent, what they build is the harness.
+- [p4-04] Only a few companies train models like <Claude|K L AO1 D>. When most people build an agent, what they build is the harness.
 
 - [p4-05] And you? You don't press Enter anymore. You can watch, step away, or jump in at any time.
 - [p4-06] Two things stay in your hands. One is your approval: for anything that matters, set it to ask you first.
 - [p4-07] The other is Escape: if it goes off track, press once to stop it, then steer it in a new direction.
 
-- [p4-08] This episode draws on the open-source course Learn Claude Code.
+- [p4-08] This episode draws on the open-source course Learn <Claude|K L AO1 D> Code.

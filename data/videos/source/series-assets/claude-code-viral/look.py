@@ -54,7 +54,7 @@ def digest(path: Path, rel: str) -> str:
 
 def shared() -> dict[str, str]:
     """共用那份现在有哪些文件，各是什么指纹。"""
-    files = {p.relative_to(SKELETON).as_posix(): p for p in sorted(SKELETON.rglob("*")) if p.is_file() and p.name != ".DS_Store"}
+    files = {p.relative_to(SKELETON).as_posix(): p for p in sorted(SKELETON.rglob("*")) if p.is_file() and p.name != ".DS_Store" and p.parent.name != "__pycache__"}
     return {rel: digest(p, rel) for rel, p in files.items() if rel not in SEEDS}
 
 

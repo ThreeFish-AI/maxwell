@@ -65,8 +65,6 @@ export type Run = {cmd: string; rows: string[]; type: number; hit: number; out: 
 export type Leg = 'ask' | 'run' | 'back';
 export type Plan = {
   view: (t: number) => Cam;
-  /** 箭头、线皮上的代码、光标从哪一帧走起，写本镜头一句的 c.at(…)：前面的句子变长，这一镜就不用重渲。接着上一镜拍的写上一镜的，切过去箭头不跳。不写从片头算。 */
-  from?: number;
   says: Say[];
   runs?: Run[];
   /** 终端里垫亮哪几个字。 */
@@ -89,6 +87,8 @@ export type Plan = {
   live?: (t: number) => number;
   /** 箭头停下，又几时接着走。 */
   halt?: [stop: number, again?: number];
+  /** 下一镜几时从同一个画面接着拍。它的箭头从 0 起步，这一镜最后一秒半就悄悄走到整格上，切过去看不出来。 */
+  next?: number;
   /** 前面那段线印代码的时候；印什么，不写就是 agent_loop 那几句。 */
   code?: (t: number) => boolean;
   printed?: string;
@@ -142,7 +142,7 @@ export const roster = (c: Clock, rows = 1, w = 8.2, tools = KIT) => {
 };
 
 export const bench = (c: Clock, plan: Plan): Show => {
-  const {view, from = 0, says, runs = [], low = false, slide = () => [0, 0, 0], tile: off = () => [0, 0, 0], joined = () => 1, nod = () => 0, gate: lift = () => 0, allow = [], go = [], live = () => 0, halt: [stop, again = Infinity] = [Infinity], code, sign, you, tags = [], bump = [], more = []} = plan;
+  const {view, says, runs = [], low = false, slide = () => [0, 0, 0], tile: off = () => [0, 0, 0], joined = () => 1, nod = () => 0, gate: lift = () => 0, allow = [], go = [], live = () => 0, halt: [stop, again = Infinity] = [Infinity], next = Infinity, code, sign, you, tags = [], bump = [], more = []} = plan;
   const scene = stage();
   /** 托盘和里面不自己动的东西，一起挪；会自己动的直接放在桌上，体检才看得见它们怎么走。 */
   const kit = new THREE.Group();
@@ -178,6 +178,8 @@ export const bench = (c: Clock, plan: Plan): Show => {
     }
     return -1;
   };
+  /** 走到 next 那一刻，离最近的整格还差多少。 */
+  const even = (len: number) => (next < Infinity ? (Math.round((0.2 * next) / len) - (0.2 * next) / len) * len : 0);
   const glow = (leg: Leg, t: number) => go.reduce((s, {leg: g, a, d, stay = 0, hold}) => (g === leg ? s + soft(t, a - 4, 6) * (1 - soft(t, a + d + stay + (hold ? hold[1] - a - hold[0] * d : 0), 14)) : s), 0);
 
   return {
@@ -206,7 +208,7 @@ export const bench = (c: Clock, plan: Plan): Show => {
       }
       if (!rows.length) {
         rows.push('$');
-        caret = blink(f - from) ? [2, 0] : undefined;
+        caret = blink(f) ? [2, 0] : undefined;
       }
       const all = low ? [...Array(5).fill(''), ...rows].slice(-5) : rows.slice(-5);
       lap.show(all, caret && [caret[0], all.length - 1], plan.lit?.(f));
@@ -290,14 +292,14 @@ export const bench = (c: Clock, plan: Plan): Show => {
       more.forEach((x) => x.at(t, v));
 
       const still = t > stop && t < again;
-      const dist = 0.2 * ((t <= stop ? t : still ? stop + 10 * (1 - Math.exp((stop - t) / 10)) : stop + 10 + t - again) - from);
+      const dist = 0.2 * (t <= stop ? t : still ? stop + 10 * (1 - Math.exp((stop - t) / 10)) : stop + 10 + t - again);
       const all = live(t) * (1 - 0.72 * soft(t, stop + 6, 22) * (1 - soft(t, again, 8)));
-      (Object.keys(cord) as Leg[]).forEach((x) => cord[x].flow(dist, clamp(all + glow(x, t))));
+      (Object.keys(cord) as Leg[]).forEach((x) => cord[x].flow(dist + even(cord[x].len) * soft(t, next - 45, 45), clamp(all + glow(x, t))));
       if (coded) {
         const now = code!(t);
         coded.g.visible = now;
         cord.back.g.visible = !now;
-        coded.flow((from - t) * 0.11, 1);
+        coded.flow(-t * 0.11, 1);
       }
       return v;
     },
