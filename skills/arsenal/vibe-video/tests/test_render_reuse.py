@@ -621,3 +621,21 @@ def test_frames_that_depend_on_the_last_one_are_called_out(shop):
     assert "p0-02 第 55 到 60 帧画成什么样要看上一帧渲的是谁" in said
     assert asked == [6]  # 只有片头那一段能单独抽
     assert "这次没抽查" in shop(tweak=shaky([]))[2]
+
+
+def test_sound_that_fails_stops_the_delivery(rr, shop):
+    """声音没混成：不交片，上一版原样留着；渲好的画面照样入库，再跑一段都不用重渲。"""
+    shop()
+    before = shop.out.read_bytes()
+
+    def mute(cam):
+        def sound(out: Path) -> None:
+            raise rr.Stop("磁盘满了")
+
+        cam.sound = sound
+
+    longer = edit(long={"p2-01": 50})
+    with pytest.raises(rr.Stop, match="声音没混成：磁盘满了"):
+        shop(longer, mute)
+    assert shop.out.read_bytes() == before
+    assert shop(longer)[0].calls == []

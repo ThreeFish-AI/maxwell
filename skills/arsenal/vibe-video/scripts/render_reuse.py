@@ -318,7 +318,7 @@ def wobbly(loose: list[int], segs: list[Seg]) -> list[str]:
 
 
 def reuse(cam: Camera, store: Store, out: Path, say=print) -> dict:
-    """→ 这次的账：{'segs', 'made', 'why', 'seconds'}。任何一步不对都抛 Stop，out 不动。"""
+    """→ 这次的账：切成哪些段、渲了哪几段、各是为什么。任何一步不对都抛 Stop，out 不动。"""
     began = time.monotonic()
     film, key, last = cam.film(), cam.key(), store.last(out.stem)
     segs, fps = split(film, key), film["size"][2]
@@ -356,7 +356,7 @@ def reuse(cam: Camera, store: Store, out: Path, say=print) -> dict:
         try:
             cam.render(s.a, s.b, tmp)
             return store.put(s.name, tmp, s.n)
-        except (OSError, ValueError, subprocess.SubprocessError) as e:
+        except (Stop, OSError, ValueError, subprocess.SubprocessError) as e:
             raise Stop(f"{s.label} 没渲成：{e}") from e
         finally:
             tmp.unlink(missing_ok=True)
@@ -366,31 +366,32 @@ def reuse(cam: Camera, store: Store, out: Path, say=print) -> dict:
         try:
             cam.sound(tmp)
             return store.put(name, tmp, None)
-        except (OSError, ValueError, subprocess.SubprocessError) as e:
+        except (Stop, OSError, ValueError, subprocess.SubprocessError) as e:
             raise Stop(f"声音没混成：{e}") from e
         finally:
             tmp.unlink(missing_ok=True)
 
-    with ThreadPoolExecutor(WORKERS + 1) as pool:
+    rate = last.get("rate")
+    with ThreadPoolExecutor(1) as side, ThreadPoolExecutor(WORKERS) as pool:
         # 声音只费处理器，跟画面一起跑；长的段先渲，最后不会只剩一段在渲
-        ear = None if tune else pool.submit(voice)
-        jobs = {
-            pool.submit(one, s): s
-            for s, _ in sorted(todo.values(), key=lambda x: -x[0].n)
-        }
+        ear = None if tune else side.submit(voice)
+        order = sorted((s for s, _ in todo.values()), key=lambda s: -s.n)
+        jobs = {pool.submit(one, s): s for s in order}
         done = 0
         try:
             for job in as_completed(jobs):
                 s = jobs[job]
                 have[s.name] = job.result()
                 done += s.n
-                left = (need - done) * (time.monotonic() - spent) / done / 60
+                pace = done / (time.monotonic() - spent)
+                left = (need - done) / pace / 60
                 say(f"  好了 {s.label}，{done}/{need} 帧，大约还要 {left:.1f} 分钟")
+            if need >= 200:  # 太少的话，大半时间在开页面，算不准
+                rate = pace
             tune = tune or ear.result()
         except BaseException:
             pool.shutdown(cancel_futures=True)  # 正在渲的让它渲完入库，下次接着用
             raise
-    rate = need / (time.monotonic() - spent) if need >= 200 else last.get("rate")
 
     part = out.with_name(f".{out.stem}.{os.getpid()}.part.mp4")
     out.parent.mkdir(parents=True, exist_ok=True)
