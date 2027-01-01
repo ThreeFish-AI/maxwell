@@ -187,43 +187,232 @@ def describe(sel):
 # ---- 剪原文 ----
 
 def window(lines, a, b, pad=PAD):
-    raise NotImplementedError('还没实现')
+    """L a 到 L b 上下各 pad 行不空的行号；越界返回 None。"""
+    if a < 1 or b > len(lines) or a > b:
+        return None
+    out, k, c = [], a - 1, 0
+    while k >= 1 and c < pad:
+        if lines[k - 1].strip():
+            out.append(k)
+            c += 1
+        k -= 1
+    out.reverse()
+    k, c = b + 1, 0
+    while k <= len(lines) and c < pad:
+        if lines[k - 1].strip():
+            out.append(k)
+            c += 1
+        k += 1
+    return out
 
 
 def cap(t, n):
-    raise NotImplementedError('还没实现')
+    return t if len(t) <= n else t[:n] + '…'
 
 
 def log_pick(lines, sel):
-    raise NotImplementedError('还没实现')
+    """日志里按选择器取行：[(行号, 行)]。条目认行首的条目号，正文认它下面缩进的行，一起带上。"""
+    ind = lambda s: s[:1] in (' ', '\t')
+
+    def heads(p):
+        return [i for i, s in enumerate(lines) if s.strip() and not ind(s) and p(s)]
+
+    def with_body(idx):
+        out = []
+        for i in idx:
+            out.append(i)
+            j = i + 1
+            while j < len(lines) and (ind(lines[j]) or not lines[j].strip()):
+                out.append(j)
+                j += 1
+        return out
+    if sel[0] == 'eid':
+        idx = heads(lambda s: s.split()[0] == sel[1] and (not sel[2] or sel[2] in s))
+    elif sel[0] == 'tag':
+        idx = heads(lambda s: s.split()[0] == sel[1] and (not sel[2] or sel[2] in s[len(sel[1]):]))
+        if sel[3]:
+            idx = idx[sel[3] - 1: sel[3]]
+    elif sel[0] == 'head':
+        idx = [i for i, s in enumerate(lines) if s.strip()][:sel[1]]
+    elif sel[0] in ('q', 'kw'):
+        idx = [i for i, s in enumerate(lines) if sel[1] in s]
+    else:
+        if not 1 <= sel[1] <= len(lines):
+            return []
+        return [(i, lines[i]) for i in window(lines, sel[1], sel[1])]
+    return [(i, lines[i]) for i in with_body(idx)]
 
 
 def cut(loc, snap, logs):
-    raise NotImplementedError('还没实现')
+    """一句引的原文。返回 (证据, 对不上, 有没有锚点)：证据是 ('src', 快照, 行号, 行文本) 与 ('log', 标签, 行)。"""
+    ev, miss, used, any_anchor = [], [], {}, False
+    gone = set()
+    for name, a, b in source_anchors(loc):
+        any_anchor = True
+        if name not in snap:
+            if name not in gone:
+                gone.add(name)
+                miss.append(f'{name} 快照里没有这份（sources/{name}.txt）')
+            continue
+        if a is None:
+            continue
+        w = window(snap[name], a, b)
+        if w is None:
+            miss.append(f'{name} L{a}' + (f' 到 L{b}' if b != a else '') + f' 超出快照（{name}.txt 共 {len(snap[name])} 行）')
+            continue
+        d = used.setdefault(name, [set(), set()])
+        d[0].update(range(a, b + 1))
+        d[1].update(w)
+    for name, (cited, ctx) in used.items():
+        for n in sorted(cited | ctx):
+            ev.append(('src', name, n, cap(snap[name][n - 1].strip(), LINE_CAP)))
+    for fname, sels in log_selectors(loc):
+        any_anchor = True
+        lines = logs(fname)
+        for sel in sels:
+            if lines is None:
+                miss.append(f'日志 {fname} 不存在')
+                break
+            got = log_pick(lines, sel)
+            if not got:
+                miss.append(f'日志 {fname} 里找不到 {describe(sel)}')
+                continue
+            ev.append(('log', f'{fname} {describe(sel)}', None))
+            ev += [('log', f'{fname} {describe(sel)}', cap(l.rstrip(), LONG_CAP)) for _, l in got if l.strip()]
+    return ev, miss, any_anchor
 
 
 def render(ev):
-    raise NotImplementedError('还没实现')
+    out, cur = [], None
+    for e in ev:
+        if e[0] == 'src':
+            out.append(f'  {e[1]} L{e[2]}: {e[3] or "（空行）"}')
+        elif e[2] is None:
+            if cur != e[1]:
+                out.append(f'  日志 {e[1]}：')
+                cur = e[1]
+        else:
+            out.append('    ' + e[2])
+    return out
 
 
 def section(draft, num):
-    raise NotImplementedError('还没实现')
+    """草稿里编号为 num 的节（含子节）：从标题到下一个同级或更浅的标题之前，去掉代码围栏与折叠块；找不到返回 []。"""
+    out, level, fence, details = [], None, False, False
+    for s in draft:
+        if re.match(r'^\s*(```|~~~)', s):
+            fence = not fence
+            continue
+        if fence:
+            continue
+        m = HEAD.match(s)
+        if m:
+            if level is not None and len(m.group(1)) <= level:
+                break
+            if level is None and m.group(2) == num:
+                level = len(m.group(1))
+            continue
+        if level is None:
+            continue
+        if '<details' in s:
+            details = True
+        if details:
+            if '</details>' in s:
+                details = False
+            continue
+        if s.strip():
+            out.append(cap(s.strip(), LONG_CAP))
+    return out
 
 
 def build_packet(pending, snap, logs, coverage=None, draft=None):
-    raise NotImplementedError('还没实现')
+    """出单子。返回 (单子文本, 对不上列表)。"""
+    head = ['# 源稿对账单子',
+            f'每句下面是它引的原文，行号是快照里的行号。只报有问题的行，回 `{REPORT_HEAD}`；没问题的不写。']
+    body, miss, noanchor, kev, kpos = [], [], 0, [], {}
+    for _, c in table_rows(pending, 'K'):
+        if len(c) != 4:
+            miss.append(f'{c[0] if c else "?"}：行列数 {len(c)}，表头 4')
+            body.append('### ' + ' | '.join(c))
+            continue
+        k, pos, sent, loc = c
+        ev, bad, any_anchor = cut(loc, snap, logs)
+        miss += [f'{k}：{x}' for x in bad]
+        if bad and not ev:
+            body.append(f'### {k} {pos}\n句子：{sent}\n出处：{loc}\n  对不上：' + '；'.join(bad))
+        else:
+            body.append(f'### {k} {pos}\n句子：{sent}\n出处：{loc}\n' + ('\n'.join(render(ev)) if ev else f'  {NO_ANCHOR}'))
+        if not any_anchor:
+            noanchor += 1
+        kev.append((pos, ev))
+    urows = table_rows(coverage, 'U') if coverage else []
+    miss += [f'{c[0] if c else "?"}：行列数 {len(c)}，表头 4' for _, c in urows if len(c) != 4]
+    rows = [c for _, c in urows if len(c) == 4]
+    live = [c for c in rows if not (c[3].startswith('不讲') or c[3].startswith('折叠'))]
+    if live:
+        body.append(f'## 覆盖行（{len(live)} 行，按草稿的节归拢，一节贴一次）')
+    secs = {}
+    for u, unit, point, dest in live:
+        for t in re.findall(r'§\s*(\d+(?:\.\d+)*)', dest) or re.findall(r'(?<![\w.])(\d+(?:\.\d+)*)(?![\w.%])', dest):
+            secs.setdefault(t, []).append((u, point))
+    for t, ups in secs.items():
+        lines = section(draft or [], t)
+        if not lines:
+            miss.append(f'{"、".join(u for u, _ in ups)}：草稿里找不到 §{t}')
+            continue
+        cited, seen = [], set()
+        for pos, ev in kev:
+            m = POS.match(pos)
+            if m and (m.group(1) == t or m.group(1).startswith(t + '.')):
+                cited += [e for e in ev if not (e[0] == 'log' and e[2] is None) and e not in seen and not seen.add(e)]
+        cited.sort(key=lambda e: (e[1], e[2] or 0))
+        body.append('\n'.join([f'### §{t}（{"、".join(u for u, _ in ups)} 的落点）'] + [f'{u} 要点：{point}' for u, point in ups]
+                               + [f'稿子落点 §{t}：'] + ['  ' + re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', x) for x in lines]
+                               + (['引的原文（这一节的 K 行引过的）：'] + render(cited) if cited else [f'  {NO_ANCHOR}'])))
+    text = '\n'.join(head) + '\n\n' + '\n\n'.join(body) + '\n'
+    if miss:
+        text += f'\n## 对不上（{len(miss)} 处，先改正出处定位再重剪）\n' + '\n'.join('- ' + x for x in miss) + '\n'
+    nchar = len(re.sub(r'\s', '', text))
+    text += f'共 {len(kev)} 句、{nchar} 字；{NO_ANCHOR} {noanchor} 句，对不上 {len(miss)} 处\n'
+    return text, miss
 
 
 def digits(t):
-    raise NotImplementedError('还没实现')
+    return re.sub(r'(?<=[0-9])_(?=[0-9])', '', re.sub(r'(?<=[0-9]),(?=[0-9])', '', t))
 
 
 def numbers(text):
-    raise NotImplementedError('还没实现')
+    """句子里的数字：去掉参考号、「截至」后面的日期和「第 n」序数词，千分位逗号与数字组间下划线先并掉。"""
+    t = re.sub(r'\[[0-9][0-9, -]*\]', '', text)
+    t = re.sub(r'截至\s*[0-9]{4}(-[0-9]{2}){0,2}', '', t)
+    return re.findall(r'\d+(?:\.\d+)?', re.sub(r'第\s*[0-9]+\s*(?=[章节步条个位行列类种])', '', digits(t)))
 
 
 def check_changed(path, snap, logs):
-    raise NotImplementedError('还没实现')
+    """改后表的机械核对：出处定位都对得上，句子里的数字都在所引原文里。返回没对上的处数。"""
+    rows, bad, noanchor = table_rows(path, 'K'), 0, 0
+    for _, c in rows:
+        if len(c) != 3:
+            print(f'CHECK MISS: {c[0] if c else "?"} 行列数 {len(c)}，表头 3')
+            bad += 1
+            continue
+        k, sent, loc = c
+        ev, miss, any_anchor = cut(loc, snap, logs)
+        for x in miss:
+            print(f'ANCHOR MISS: {k} {x}')
+            bad += 1
+        if not any_anchor:
+            noanchor += 1
+            continue
+        if miss:
+            continue
+        src = digits('\n'.join(e[3] if e[0] == 'src' else (e[2] or '') for e in ev))
+        for n in numbers(sent):
+            if not re.search(r'(?<![0-9.])' + re.escape(n) + r'(?![0-9.])', src):
+                print(f'NUMBER MISS: {k} 句子里的 {n} 不在所引原文里')
+                bad += 1
+    print(f'CHECK: {len(rows)} 行 / 没对上 {bad} / {NO_ANCHOR} {noanchor} 行')
+    return bad
 
 
 # ---- 命令行 ----
