@@ -1,0 +1,35 @@
+%% source: docs/research/multimodal-models/265-voicestudio.md §1 全程（信源：debpalash/VoiceStudio v0.6.3，commit ff65067；backend/services/engine_routing.py、chunked_tts.py、audio_dsp.py、watermark.py、speech_alignment.py、longform_render.py，backend/api/routers/generation.py）
+%% slug: multimodal-models/vs--one-line-to-sound
+%% type: workflow
+%% derived: docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html
+flowchart LR
+    subgraph YOU["你"]
+        TEXT["要念的文字"]
+        VOICE["几秒录音<br/>附对得上的文字稿"]
+        OUT["成品声音"]
+    end
+    subgraph SHELL["外壳 VoiceStudio"]
+        PICK["挑引擎和设备<br/>报告的不一定是真用的"]
+        PREP["改写、切块<br/>中文每块最多 320 字"]
+        LEVEL["调音量<br/>故事页和有声书不做"]
+        MARK["加听不见的标记<br/>默认开，可以关"]
+        STORE["存录音<br/>故事页按内容认行"]
+        ALIGN["听写一遍，对时间<br/>要字幕才做"]
+    end
+    subgraph MODEL["别人的模型"]
+        GEN["模型出声<br/>默认 OmniVoice"]
+    end
+    subgraph EX["例外"]
+        NOMARK["没有标记<br/>声音照常给你"]
+    end
+    TEXT -->|交给外壳| PICK
+    PICK -->|定好在哪算| PREP
+    PREP -->|一块一块送| GEN
+    VOICE -->|当嗓子的样本| GEN
+    GEN -->|交回声音| LEVEL
+    LEVEL -->|音量调好| MARK
+    MARK -->|盖好| STORE
+    STORE -->|取用| OUT
+    MARK -.->|标记模型没装上| NOMARK
+    NOMARK -.->|照样存| STORE
+    OUT -.->|要字幕| ALIGN
