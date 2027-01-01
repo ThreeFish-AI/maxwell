@@ -10,7 +10,9 @@ import copy
 import hashlib
 import json
 import os
+import shutil
 import struct
+import subprocess
 import time
 from pathlib import Path
 
@@ -18,6 +20,18 @@ import pytest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 FPS = 30
+#: 会算指纹的那份共用画风。技能单独装在别处时旁边没有它，用到真目录的几条就跳过。
+LOOK = next(
+    (
+        d
+        for p in SCRIPTS.parents
+        if (
+            d := p / "data/videos/source/series-assets/claude-code-viral/skeleton/video"
+        ).is_dir()
+    ),
+    None,
+)
+real = pytest.mark.skipif(LOOK is None, reason="旁边没有 claude-code-viral 的画风骨架")
 
 
 @pytest.fixture
@@ -639,3 +653,133 @@ def test_sound_that_fails_stops_the_delivery(rr, shop):
         shop(longer, mute)
     assert shop.out.read_bytes() == before
     assert shop(longer)[0].calls == []
+
+
+# ── 真目录：哪些文件管全片，屏幕上的字怎么算 ─────────────────────────
+
+
+@pytest.fixture
+def episode(rr, tmp_path):
+    """→ (集里的 video/src, 现在的 key())。通用骨架盖上画风骨架，跟真建出来的一集一样；依赖只摆版本号。"""
+    video = tmp_path / "ep/video"
+    for src in (SCRIPTS.parent / "assets/video-skeleton/video", LOOK):
+        shutil.copytree(
+            src,
+            video,
+            dirs_exist_ok=True,
+            ignore=shutil.ignore_patterns("node_modules", "public"),
+        )
+    for name in json.loads((video / "package.json").read_text())["dependencies"]:
+        home = video / "node_modules" / name
+        home.mkdir(parents=True)
+        (home / "package.json").write_text('{"version": "1.0.0"}')
+    cam = rr.Remotion(video.parent, "zh", 1.0, 90, tmp_path)
+    cam.got = {"size": [1920, 1080, FPS]}
+    return video, cam.key
+
+
+@real
+@pytest.mark.parametrize(
+    "rel", ["design/voice.ts", "chapters.json", "series-layers.json", "timing.json"]
+)
+def test_files_rewritten_after_a_new_take_do_not_drop_the_film(episode, rel):
+    """清单 2：改稿、重配音以后脚本会自动重写这几份（build 写章节名和系列身份，voice-onsets.py 写落点，
+    文件头还带当天日期），它们一变就整片重渲的话，改一句配音等于白做。真的 key() 不许跟着变。"""
+    video, key = episode
+    before = key()
+    path = video / "src" / rel
+    path.parent.mkdir(exist_ok=True)
+    path.write_text("// 2027-01-02 重新量的\n", encoding="utf-8")
+    assert key() == before
+
+
+@real
+@pytest.mark.parametrize(
+    "rel",
+    [
+        "src/look/look.json",
+        "src/look/studio.ts",
+        "src/look/Film.tsx",
+        "src/look/prints.tsx",
+        "src/Main.tsx",
+        "remotion.config.ts",
+        "node_modules/three/package.json",
+        "node_modules/remotion/package.json",
+    ],
+)
+def test_real_key_moves_with_light_colour_and_versions(episode, rel):
+    """清单 5：真的 key()，灯光代码、颜色表、算指纹的代码、依赖版本，动了哪一样都得变。"""
+    video, key = episode
+    before = key()
+    path = video / rel
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace("1.0.0", "1.0.1") + "\n", encoding="utf-8")
+    assert key() != before
+
+
+@real
+def test_numbers_on_screen_are_never_rounded_away(rr):
+    """清单 4：屏幕上只改一个小数，指纹也得变；标签里的小数（位置、透明度）差在浮点尾数上才算没变。"""
+    node = shutil.which("node")
+    assert node, "这一条要 node 22.18 以上（直接跑 .ts），不要 node_modules"
+    page = '<div style="opacity:{};left:12.25px">{}</div>'
+    pages = [
+        page.format(o, text)
+        for o, text in [
+            ("0.5", "每次 0.0003 美元"),
+            ("0.5", "每次 0.0004 美元"),
+            ("0.5", "3.1415"),
+            ("0.5", "3.1416"),
+            ("0.5", "4.10 版"),
+            ("0.5", "4.1 版"),
+            ("0.50000001", "4.1 版"),
+            ("0.6", "4.1 版"),
+        ]
+    ]
+    code = (
+        "const {steady} = await import(process.argv[1]);"
+        "console.log(JSON.stringify(JSON.parse(process.argv[2]).map(steady)))"
+    )
+    url = (LOOK / "src/look/steady.ts").as_uri()
+    run = subprocess.run(
+        [
+            node,
+            "--no-warnings",
+            "--input-type=module",
+            "-e",
+            code,
+            url,
+            json.dumps(pages),
+        ],  # fmt: skip
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert run.returncode == 0, run.stderr[-800:]
+    *texts, tail, far = json.loads(run.stdout)
+    assert len(set(texts)) == 6, "屏幕上的字改了，指纹没变"
+    assert tail == texts[-1] and far != texts[-1]
+
+
+def test_hyperframes_says_it_renders_the_whole_film(rr, monkeypatch, tmp_path, capsys):
+    """HyperFrames 的集还不会算指纹：开着开关照旧整片渲，得说一声。"""
+    import hf_compile
+    import pipeline
+
+    (tmp_path / "video/node_modules").mkdir(parents=True)
+    (tmp_path / "pipeline.toml").write_text('[render]\nengine = "hyperframes"\n')
+    ran = []
+    monkeypatch.setattr(
+        pipeline, "run", lambda cmd, cwd=None, env=None: ran.append(cmd) or 0
+    )
+    monkeypatch.setattr(pipeline, "hf_env", dict)
+    monkeypatch.setattr(hf_compile, "write_index", lambda root: 0)
+    for cfg, flag, told in [
+        ({}, True, True),
+        ({"render": {"reuse": True}}, None, True),
+        ({}, None, False),
+    ]:
+        pipeline.cmd_render(tmp_path, cfg, False, ["zh"], flag)
+        assert ("照旧整片渲" in capsys.readouterr().out) is told
+    assert "render" in ran[-1]
