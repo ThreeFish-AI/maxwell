@@ -445,10 +445,9 @@ def test_switch_off_is_byte_for_byte_the_same(ep, style):
     assert ep.run(style=style, unit=None) == []
 
 
-def command(tmp_path, monkeypatch, extra: str) -> list[str]:
-    """pipeline.py tts 实际起的那条命令。"""
+def episode(tmp_path, monkeypatch, extra: str) -> tuple[Path, dict]:
+    """只有 pipeline.toml 的一集 → (集目录, 配置)。"""
     import config
-    import pipeline
 
     root = tmp_path / "ep"
     root.mkdir()
@@ -460,12 +459,49 @@ def command(tmp_path, monkeypatch, extra: str) -> list[str]:
     )
     (tmp_path / ".vibe-video-root").touch()
     monkeypatch.setenv("VIBE_VIDEO_WORKSPACE", str(tmp_path))
+    return root, config.load(root, required=True)[0]
+
+
+def command(tmp_path, monkeypatch, extra: str) -> list[str]:
+    """pipeline.py tts 实际起的那条命令。"""
+    import pipeline
+
+    root, cfg = episode(tmp_path, monkeypatch, extra)
     got: list[list[str]] = []
     monkeypatch.setattr(pipeline, "run", lambda cmd, cwd=None: got.append(cmd) or 0)
-    cfg, _, _, _ = config.load(root, required=True)
     args = (root, cfg, False, False, None, None)
     assert pipeline.cmd_tts(*args, skip_pre_tts=True, final_voice=True) == 0
     return [str(x) for x in got[0]]
+
+
+@pytest.mark.parametrize(
+    "how, codes, want",
+    [
+        ("配完了", [0, 0], (0, ["tts.py", "voice-onsets.py"])),
+        ("只对账", [0], (0, ["tts.py"])),
+        ("没配成", [3], (3, ["tts.py"])),
+        ("没量成", [0, 1], (1, ["tts.py", "voice-onsets.py"])),
+    ],
+)
+def test_dubbing_measures_the_beats(tmp_path, monkeypatch, capsys, how, codes, want):
+    """配完音自己重量落点，只量刚配的这种语言；对账、没配成不量，没量成要说清楚。"""
+    import pipeline
+
+    root, cfg = episode(tmp_path, monkeypatch, "")
+    (root / "script").mkdir()
+    (root / "script/voice-onsets.py").touch()
+    left, ran = list(codes), []
+    monkeypatch.setattr(
+        pipeline, "run", lambda cmd, cwd=None: ran.append(cmd) or left.pop(0)
+    )
+    args = (root, cfg, how == "只对账", False, None, None)
+    rc = pipeline.cmd_tts(*args, skip_pre_tts=True, final_voice=True, langs=["en"])
+    names = [Path(next(x for x in cmd if x.endswith(".py"))).name for cmd in ran]
+    if (rc, names) != want:
+        pytest.fail(f"没过：{how}，退出码 {rc}，跑了 {names}")
+    if len(ran) == 2:
+        assert ran[1][-1] == "en"
+    assert ("落点没量成" in capsys.readouterr().out) == (how == "没量成")
 
 
 def test_the_switch_lives_in_pipeline_toml(tmp_path, monkeypatch):
