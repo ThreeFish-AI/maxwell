@@ -519,21 +519,21 @@ def 清单1_引一行贴上下各两行():
 
 def 清单2_引日志条目贴标题行和缩进正文():
     """清单 2：一行引实测日志的第 3c 条，贴的是标题行加它下面缩进的正文，前后别的条目不带。"""
-    log = '3b 别的条目：0 处\n    3b 的正文\n3c 长句自动切分处有没有给长度：3 处\n    非实时 534 控制类标签。\n\n    实时 971 控制类标签。\n    最佳实践 13591 服务端自动分句。\n3d 下一条：1 处\n    3d 的正文\n'
+    log = '3b 别的条目：0 处\n    3b 的正文\n3c 超时重试一共分几档：3 档\n    流式 534 第一档的规则。\n\n    非流式 971 第二档的规则。\n    最佳做法 13591 第三档的规则。\n3d 下一条：1 处\n    3d 的正文\n'
     lab = _lab({'S0': '一\n二\n三\n'}, {'facts_check.txt': log},
                {'pending.md': _pending('实测：logs/facts_check.txt 3c 行', '实测：logs/facts_check.txt 3g 行')})
     (lab / 'more.md').write_text(_pending('实测：logs/facts_check.txt 3c 两行（3+0=3）', '实测：logs/facts_check.txt 3c 三行', '实测：logs/facts_check.txt 开头两行'), encoding='utf-8')
     code, out = _run(lab, '--pending', lab / 'pending.md')
     assert code == 1, out
     b = _block(out, 'K1')
-    for want in ('3c 长句自动切分处有没有给长度：3 处', '非实时 534 控制类标签。', '实时 971 控制类标签。', '最佳实践 13591 服务端自动分句。'):
+    for want in ('3c 超时重试一共分几档：3 档', '流式 534 第一档的规则。', '非流式 971 第二档的规则。', '最佳做法 13591 第三档的规则。'):
         assert want in b, (want, b)
     for no in ('3b', '3d'):
         assert no not in b, b
     assert 'K2：日志 facts_check.txt 里找不到 3g' in out, out
     code, out = _run(lab, '--pending', lab / 'more.md')
     assert code == 0, out
-    assert '3c 长句自动切分处有没有给长度：3 处' in _block(out, 'K1') and '3c 长句自动切分处有没有给长度：3 处' in _block(out, 'K2'), out
+    assert '3c 超时重试一共分几档：3 档' in _block(out, 'K1') and '3c 超时重试一共分几档：3 档' in _block(out, 'K2'), out
     assert '3b 别的条目：0 处' in _block(out, 'K3') and '3d 下一条：1 处' not in _block(out, 'K3'), out
 
 
@@ -592,11 +592,11 @@ def 清单6_154行都在单子里():
 
 def 改后表_数字要在所引原文里():
     """--check：改后句子里的数字在所引原文里找得到才过；找不到、出处对不上各报一行，退出码不是 0。"""
-    lab = _lab({'S0': '一\n服务端自动切分，3 处，上限 1,000 个字符\n三\n'}, {'facts_check.txt': '3c 切分处：3 处\n    非实时 534 一句。\n'},
-               {'changed.md': '| K# | 改后句子 | 出处定位 |\n| :--- | :--- | :--- |\n| K1 | 长句自动切分有 3 处 [1]。 | S0 L2 |\n'
-                              '| K2 | 长句自动切分有 99 处。 | S0 L2 |\n| K3 | 上限 1000 个字符。 | S0 L2 |\n'
+    lab = _lab({'S0': '一\n超时重试有 3 档，上限 1,000 个字符\n三\n'}, {'facts_check.txt': '3c 重试档位：3 档\n    流式 534 一句。\n'},
+               {'changed.md': '| K# | 改后句子 | 出处定位 |\n| :--- | :--- | :--- |\n| K1 | 超时重试有 3 档 [1]。 | S0 L2 |\n'
+                              '| K2 | 超时重试有 99 档。 | S0 L2 |\n| K3 | 上限 1000 个字符。 | S0 L2 |\n'
                               '| K4 | 写死了。 | S0 L999 |\n| K5 | 推断出来有 7 处。 | 推断：由前两句得出 |\n'
-                              '| K6 | 日志记的是 3 处、534。 | 实测：logs/facts_check.txt 3c 行 |\n'})
+                              '| K6 | 日志记的是 3 档、534。 | 实测：logs/facts_check.txt 3c 行 |\n'})
     code, out = _run(lab, '--check', lab / 'changed.md')
     assert code == 1, out
     assert 'NUMBER MISS: K2 句子里的 99 不在所引原文里' in out, out
