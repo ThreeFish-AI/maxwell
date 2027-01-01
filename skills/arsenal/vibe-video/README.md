@@ -102,7 +102,7 @@ npx skills add ThreeFish-AI/maxwell --skill vibe-video vibe-tts   # 交互选择
 ### 更新与卸载
 
 - 更新：`git -C ~/projects/maxwell pull`（软链自动生效），或 `npx skills update`。
-- 卸载：`rm -r ~/.claude/skills/vibe-video`（软链形态只删软链、clone 保留；--copy 形态删的是副本目录），可选清理 `~/Library/Application Support/vibe-video/tts-store` 缓存。
+- 卸载：`rm -r ~/.claude/skills/vibe-video`（软链形态只删软链、clone 保留；--copy 形态删的是副本目录），可选清理 `~/Library/Application Support/vibe-video/` 下的两个库：`tts-store` 是配音，`render-store` 是渲好的段。
 
 ## 四、快速上手（Quickstart）
 

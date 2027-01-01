@@ -230,7 +230,7 @@ Motion Blur 只在场景明确 opt-in 时启用；本规格不新增依赖、不
 **整片三维的做法**（Remotion 4.0.552、three 0.188，第一集量出来的）：
 
 - **自己管 three 的渲染，不套 `@remotion/three`**。软影子、景深、动态模糊靠同一帧叠着拍 128 遍，每遍换一盏灯、一个快门时刻、镜片上的一个点；`ThreeCanvas` 一帧只画一遍。画完要 `gl.readPixels` 读一个像素再放行，不然截到的是上一帧。
-- **位置都写成时刻的函数**。同一帧怎么渲都一样，改了哪几镜就只重渲那几段。长片按 240 帧一段分开渲，最后用 `@remotion/renderer` 的 `combineChunks` 拼起来，断了接着渲，不从头来。
+- **位置都写成时刻的函数**。同一帧怎么渲都一样，改了哪几镜就只重渲那几段，断了接着渲，见 [10「改一句只渲一句」](./10-final-render.md#改一句只渲一句)。系列要用它，画面代码得会报每一帧的指纹，照 [prints.tsx](https://github.com/ThreeFish-AI/maxwell/blob/main/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/prints.tsx) 的样子写。
 - **`Config.setColorSpace('bt709')` 要写明**。不写时按 bt601 编、文件里也不标，播放器遇到高清画面默认按 bt709 解，`#d97757` 放出来成了 `#e27f54` 左右。深底片子不容易看出来，要认官方颜色的图标一眼就偏了。
 - **大字标题写在画面这一层**，别放进三维。透视会把一行大字的两头往两边掰，字越大越歪。
 - **并发先开 3**。叠 128 遍时显卡是瓶颈，第一集开 3 个，一帧 0.34 到 0.45 秒，开更多没量过；换了机器先跑 `remotion benchmark`。

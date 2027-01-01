@@ -37,6 +37,7 @@ V=$W/voices                   # 音色样本目录（整目录 gitignored，生�
 | `VIBE_VIDEO_HOME` | skill 根（包装器解析首位；其后依次 `~/.claude/skills/vibe-video` → `~/.agents/skills/vibe-video`，未命中即大声退出） | 无（靠软链命中） |
 | `VIBE_VIDEO_WORKSPACE` | 工作区根显式指派（目录须含哨兵，防拼错静默锚错；工作区级包装器会用自身位置硬性覆写它） | 自 CWD 向上搜索哨兵 |
 | `VIBE_VIDEO_TTS_STORE` | TTS 音频版本库根 | `~/Library/Application Support/vibe-video/tts-store` |
+| `VIBE_VIDEO_RENDER_STORE` | 段库的位置：渲好的段都存在这里（[render_reuse.py](../scripts/render_reuse.py)），见 [10「改一句只渲一句」](./10-final-render.md#改一句只渲一句) | `~/Library/Application Support/vibe-video/render-store` |
 | `VIBE_VIDEO_INDEX_TTS_ROOT` | IndexTTS 服务仓（`tts_resume` 冷重启与 `tts_bench` 的运行环境；服务脚本本身住 [vibe-tts](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-tts)，其 `VIBE_TTS_INDEX_TTS_ROOT` 同义、各读各的） | `~/tools/index-tts` |
 | `VIBE_TTS_HOME` | vibe-tts skill 根（TTS 机制原语的 SSOT；`tts.py` 定位顺序 `VIBE_TTS_HOME` → `~/.claude/skills/vibe-tts` → `~/.agents/skills/vibe-tts`，缺位即大声退出，不降级到内联副本） | 无（靠软链命中） |
 | `INDEXTTS_SERVER` | IndexTTS 服务地址，覆盖 `pipeline.toml` 的 `tts.server`（见下方字段表） | 无（回落 `tts.server` 缺省 `http://127.0.0.1:8766`） |
@@ -139,6 +140,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P     {status|doctor|build
 | [scripts/approvals.py](../scripts/approvals.py) | 用户点头的记录与两道门：文案没点头不配音，草渲没点头不终渲；哪几句、哪个文件变了按句、按文件比，数字变没变问 [numerals.py](../scripts/numerals.py) | `approve` 子命令记；`tts.py`、`tts_resume.py`、`render --final` 自动查 |
 | [scripts/timeline.py](../scripts/timeline.py) | 时间轴 Python 侧实现（与 timing.ts 同构，直读 timing.json） | 被 qa_frames/captions/check_script/hf_compile 复用 |
 | [scripts/engines.py](../scripts/engines.py) | 渲染引擎事实表（单一分派点）：`ENGINES` 每引擎一行（骨架模板、场景目录、字幕组件、主题文件、内置 ffmpeg CLI、QA 缩放、语言与时长前提、still 能力），分集引擎判定（读 `render.engine`）、`pick` 分派、ffmpeg 与 ffprobe 直调前缀（Remotion 集用内置 ffmpeg，HF 集读 `VIBE_VIDEO_FFMPEG`）、planning 引擎声明门；调用方不写引擎名分支，由 AST 守卫测试执法 | 库，被 scaffold、verify_skeleton、pipeline、qa_frames、tempo_audio、check_script、record_archify、archify_lead 复用 |
+| [scripts/render_reuse.py](../scripts/render_reuse.py) | 改哪里只渲哪里：逐帧算指纹（[frame_prints.mjs](../scripts/frame_prints.mjs) 收），照镜头和句子切段，段库里有的直接用，没有的才渲，接好以后核总帧数、时刻、字节和声音（[mp4.py](../scripts/mp4.py) 读样本表），再抽几帧旧段重渲来比 | `render` 子命令在 `render.reuse` 打开时自动调用 |
 | [scripts/series_look.py](../scripts/series_look.py) | 系列自带的画风：认锁单 `look.lock.json`，告诉别的脚本哪些文件归它管、`look.json` 在哪、该跑哪个 `look.py`；没有锁单的集一律给空 | 库，被 scaffold、verify_skeleton、pipeline、qa_frames 复用 |
 | [scripts/hf_compile.py](../scripts/hf_compile.py) | HyperFrames 集的时间轴编译：manifest 经 timeline.py 算帧号 → 生成根 `video/index.html`（幕宿主、字幕与音频的 `data-start`/`data-duration`，句级帧号注入 `window.__VV__`）；同时执法场景契约（幕文件缺失、`data-composition-id` 不符、直写系统字体族名即 FAIL）。只给 `render.engine = "hyperframes"` 的集用，场景写法见 [08b](./08b-hyperframes-implementation.md) | `render` 子命令自动调用；单跑 `uv run --no-project $T/scripts/hf_compile.py --project $P` |
 | [scripts/storyboard.py](../scripts/storyboard.py) | 分镜表行文法唯一实现（镜号/句区间/画面三列行集 + beat 区间解析，纯函数库、无 IO） | 被 check_script/check_archify_coverage/qa_frames 复用 |
@@ -188,6 +190,7 @@ schema、默认值与校验的单一事实源是 [scripts/config.py](../scripts/
 | `render.draft_scale`            |                 | `0.5`                   | 机制常数（`qa --scale` 推断依赖它）                                                                                            |
 | `render.draft_jpeg_quality`     |                 | `60`                    | 机制常数                                                                                                                       |
 | `render.engine`                 |                 | `"remotion"`            | **策略声明**：渲染引擎 `remotion` \| `hyperframes`；建集预判、② 策划定案（[ENGINE-ROUTING.md](./ENGINE-ROUTING.md)），系列内固定，缺键即 Remotion（存量集零改动） |
+| `render.reuse`                  |                 | `false`                 | 改哪里只渲哪里，没变的段用上次渲好的。建集模板写 `true`，老集不写就照旧整片渲；命令行 `--reuse` / `--no-reuse` 压过它。见 [10「改一句只渲一句」](./10-final-render.md#改一句只渲一句) |
 | `qa.max_dark_sec`               |                 | `8.0`                   | 机制常数（I-020 纯底色段门：qa_frames `--check` 内容区无内容像素持续 ≥ 此秒数 FAIL；0 = 关闭）                                                              |
 | `archify.min_diagrams`          |                 | `1`                     | 丰富度地板：views 图数下限；目标值由本集 toml 覆写（策略声明）                                                                 |
 | `archify.min_cues`              |                 | `2`                     | cue 总数下限；同上                                                                                                             |

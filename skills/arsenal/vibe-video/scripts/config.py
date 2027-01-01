@@ -146,6 +146,13 @@ SCHEMA: tuple[tuple[str, type, object, object, str], ...] = (
     ("render.draft_scale", float, 0.5, False, "机制常数；qa --scale 推断依赖它"),
     ("render.draft_jpeg_quality", int, 60, False, "机制常数"),
     (
+        "render.reuse",
+        bool,
+        False,
+        False,
+        "改哪里只渲哪里，没变的段用上次渲好的（render_reuse.py）；新集的模板写 true，老集不写就照旧整片渲",
+    ),
+    (
         "render.engine",
         str,
         "remotion",

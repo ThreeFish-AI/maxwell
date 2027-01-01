@@ -41,3 +41,5 @@ engine = "remotion"
 # 三维多灯叠拍一版要渲半个多小时，两样参数一致，主人点头以后草渲就能直接当终片，不用再渲一遍。
 draft_scale = 1.0
 draft_jpeg_quality = 90
+# 改一句话只重渲这一句牵动的段，没变的用上次渲好的；要从头渲一整版，加 --no-reuse。
+reuse = true
