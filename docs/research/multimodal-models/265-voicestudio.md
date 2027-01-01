@@ -9,12 +9,12 @@ last_update:
 
 # VoiceStudio 精读与通俗拆解
 
-> [1] debpalash and contributors, "VoiceStudio," v0.6.3, commit ff65067, Dec. 24, 2026. https://github.com/debpalash/VoiceStudio/tree/ff6506738292e7e176636712f827606db72f66bd 截至 2027-01-01，所据版本即最新发布版（开发中的 main 上另有尚未发布的改动）。
+> [1] debpalash and contributors, "VoiceStudio," v0.6.3, commit ff65067, Dec. 24, 2026. https://github.com/debpalash/VoiceStudio/tree/ff6506738292e7e176636712f827606db72f66bd 截至 2027-01-01，所据版本即最新发布版。
 
 VoiceStudio 是装在自己电脑上的配音软件：给它几秒录音和一段文字，它就用录音里那副嗓子把文字念出来 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/README.md#L6-L8)。
 
 > [!TIP] 白话主线
-> 会照着录音学嗓子的语音模型已经不少，它们交给你的主要是声音。长文怎么切、音量怎么齐、每个字几秒开口、改一句要不要全部重来，多半还得有人管。VoiceStudio 就是套在这些模型外面的一层壳，下文叫外壳。出声之前，它备好引擎、录音和文字稿，把要念的文字改写、切块；出声之后，它调音量、加听不见的标记、按需对时间、存文件。所以有两件事外壳管不了，要看里面那个模型：声音像不像（推断），能不能商用（看它的许可）。本文的机制都是读代码和文档得来的，没有安装实跑；能脱离模型验证的规则，用小程序复刻，再逐处改动，看结果怎么变。
+> 会照着录音学嗓子的语音模型已经不少，它们交给你的主要是声音。长文怎么切、音量怎么齐、每个字几秒开口、改一句要不要全部重来，多半还得有人管。VoiceStudio 就是套在这些模型外面的一层壳，下文叫外壳。出声之前，它备好引擎、录音和文字稿，把要念的文字改写、切块；出声之后，它调音量、加听不见的标记、按需对时间、存文件。所以有两件事外壳管不了，要看里面那个模型：声音像不像（推断），能不能商用（看它的许可）。本文的机制读自代码和文档，没有安装实跑；不靠模型也能验的规则，用小程序复刻，再逐处改动着试。
 
 语音模型是输入文字、输出声音的程序；它内部的一大堆数叫权重，是听大量录音调出来的，别人公开给你下载的就是它。外壳把一个模型连同启动它的代码叫引擎。跑模型要做海量的乘法和加法，电脑的主处理器（CPU）能做，显卡通常快得多。音量用分贝记，0 是文件能存的最响，负得越多越轻。
 
@@ -22,7 +22,7 @@ VoiceStudio 是装在自己电脑上的配音软件：给它几秒录音和一�
 
 假设你想用自己的声音，给家里人录一份下面条的做法，一共五句，中间还要改一句。直接用语音模型，就得自己装环境、写代码、拼声音；外壳接手的就是这些杂活。后面都拿它当例子。
 
-图 1 是一句话走过的全程：出声那一步归别人的模型，前后的活大多归外壳。
+一句话走过的全程见图 1。
 
 ![一句话从输入到成品的流程](../../assets/architecture/multimodal-models/vs--one-line-to-sound-dark.png)
 
@@ -30,7 +30,7 @@ VoiceStudio 是装在自己电脑上的配音软件：给它几秒录音和一�
 
 v0.6.3 登记了 25 个引擎编号，其中 4 个跑的都是 OmniVoice [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/tts_backend.py#L4630-L4761)；你不挑，外壳就用它 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/tts_backend.py#L5483-L5487)。
 
-许可跟着分两层。外壳的代码按 AGPL-3.0 开源，可以免费商用，公司内部用也行，想嵌进不公开代码的产品得另买许可；下载来的模型权重它没有重新授权，各守各的条款 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/LICENSE-NOTICE.md#L11-L56)。OmniVoice 出自 Han Zhu 等人，模型卡（发布页上的说明书）写着权重按 CC-BY-NC 发布，NC 就是不许商用 [[2]](https://huggingface.co/k2-fsa/OmniVoice)。拿它做商用配音，外壳自带的许可表标的是 restricted（受限）；配出来的声音能不能商用，标的是 unknown（不清楚） [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/config/model_licenses.json#L7-L26)。所以软件能商用，推不出声音也能商用，要看引擎。
+许可跟着分两层。外壳的代码按 AGPL-3.0 开源，可以免费商用，想嵌进不公开代码的产品得另买许可；下载来的模型权重它没有重新授权，各守各的条款 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/LICENSE-NOTICE.md#L11-L56)。OmniVoice 出自 Han Zhu 等人，模型卡（发布页上的说明书）写着权重按 CC-BY-NC 发布，NC 就是不许商用 [[2]](https://huggingface.co/k2-fsa/OmniVoice)。拿它做商用配音，外壳自带的许可表标的是 restricted（受限）；配出来的声音能不能商用，标的是 unknown（不清楚） [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/config/model_licenses.json#L7-L26)。所以软件能商用，推不出声音也能商用，要看引擎。
 
 ## 2. 开口之前：在哪块芯片上算、学谁的嗓子、文字怎么切
 
@@ -58,7 +58,7 @@ v0.6.3 登记了 25 个引擎编号，其中 4 个跑的都是 OmniVoice [[1]](h
 | Confucius4 | CPU，苹果显卡更慢 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/engines/confucius4/main.py#L196-L197) | Apache-2.0 |
 | Ming-TTS | 用不了，只认英伟达 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/engines/ming_tts/__init__.py#L16-L22) | MIT |
 
-登记表跟实际对不上的，就是刚走过的两个。写着 Apache-2.0 或 MIT 的有四个，这两种许可本身允许商用；可外壳的许可表把四个都标成「未复核」，商用一栏填的也是否 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/config/model_licenses.json#L170-L3050)。
+写着 Apache-2.0 或 MIT 的有四个，这两种许可本身允许商用；可外壳的许可表把四个都标成「未复核」，商用一栏填的也是否 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/config/model_licenses.json#L170-L3050)。
 
 本文把这套规则抄进了小程序 [voicestudio_lab.py](./assets/voicestudio_lab.py)。运行 `python3 voicestudio_lab.py --selftest --experiments`，就能得到本文标着「实测」的每个数。
 
@@ -76,7 +76,7 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯�
 
 设备定了，接着要让模型学你的嗓子。默认的 OmniVoice 不改动模型里的任何一个数，只把你的录音摆在要念的句子前面，让它照着往下接。声音按每秒 25 格切开 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/engines/omnivoice_mlx/backend.py#L342)，每格记成几个编号；编号能换回声音，所以念一句话就等于写出一排编号。
 
-为什么接出来的还是你的嗓子？这个模型当初训练时做的就是这种题：一段录音留着开头，后面随机盖住一些格，让它猜回来 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/omnivoice/data/processor.py#L136-L149)。一段录音要是从头到尾都是同一个人在说，想猜得准，就得让后面跟前面一致（推断）。
+为什么接出来的还是你的嗓子？这个模型当初训练时做的就是这种题：一段录音留着开头，后面随机盖住一些格，让它猜回来 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/omnivoice/data/processor.py#L136-L149)。一段录音从头到尾都是同一个人在说，想猜得准，就得让后面跟前面一致（推断）。
 
 拿做法里的两句走一遍。你录了 6 秒，念的是「大锅里先倒半锅水开大火烧，水一开就把面条全部放进去。」，共 24 个字；现在要它念「煮三分钟以后放青菜和鸡蛋。」，共 12 个字。
 
@@ -102,16 +102,16 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯�
 
 嗓子备好了，长文却不能整段塞进去：一次念得太长，模型会重复、漏念、念错 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/chunked_tts.py#L31-L102)。所以外壳先改写文字，再切成块。默认的 OmniVoice 自己还有一道：估出来超过 30 秒，就再分成每段 15 秒左右 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/omnivoice/models/omnivoice.py#L190-L217)。
 
-改写有固定的先后：先规整数字、缩写这类写法（中日韩文字里的数字不动），再查读法词典。词典存的是换个写法，比如把 GIF 换成 jiff。停顿写成 `[pause]`，默认停 350 毫秒，最长 10 秒；外壳直接插一段静音，所以每个引擎都能用。放慢、加快、强调、拼读也有专门的标记，不会念出来；其余的方括号标记，引擎不认就会当成字念出来 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/expressive-speech.md#L60-L169)。
+改写有固定的先后：先规整数字、缩写这类写法（中日韩文字里的数字不动），再查读法词典。词典存的是换个写法，比如把 GIF 换成 jiff。停顿写成 `[pause]`，默认停 350 毫秒，最长 10 秒；外壳直接插一段静音，所以每个引擎都能用。放慢、强调这类也有专门的标记；其余的方括号标记，引擎不认就会当成字念出来 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/expressive-speech.md#L60-L169)。
 
 假设这份做法写得很细，共 720 字，每句 30 字：
 
-1. 先数中日韩文字占几成。占到三成，每块的上限就从 800 个字符降到 320（除以 2.5）。一个汉字差不多就是一个音节，比一个英文字母念得久得多，800 个汉字大约要念 4 到 5 分钟。
+1. 先数中日韩文字占几成。占到三成，每块的上限就从 800 个字符降到 320（除以 2.5）。一个汉字差不多就是一个音节，比一个英文字母念得久得多；源码注释估计，800 个汉字要念 4 到 5 分钟。
 2. 在前 320 字里找最后一个句末标点。第 10 句正好停在第 300 字，就从那里切开。
 3. 剩下 420 字，照样切走 300 字；再剩 120 字，没到上限，不用切。结果是 300、300、120 三块（实测）。
 4. 每块单独交给模型，念完再拼，接头处默认让前后两块重叠 50 毫秒，声音才不会突然断开。
 
-第二个实验去掉「降到 320」，720 字就成了一整块，约 4 分钟（实测，按 800 字 4.5 分钟折算），引擎自己不切的话，又回到容易漏念的长度。上限该跟着「念多久」走，不能只数字符。
+第二个实验去掉「降到 320」，720 字就成了一整块（实测），按源码注释折算约 4 分钟，照上一节那段录音的语速也要将近 3 分钟。引擎自己不切的话，又回到容易漏念的长度。上限该跟着「念多久」走，不能只数字符。
 
 找切点时先找句末标点，再找英文的逗号、分号、冒号和破折号（后面要有空格），再找空格，都没有就在上限处硬切 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/chunked_tts.py#L170-L473)，中文逗号不在里面。一段 400 字的中文，只有逗号、没有句号，第一刀就硬切在第 320 字（实测）。照录音念的时候，哪一块没念出声，外壳会重试一次；还不行，就告诉你丢了几块，因为成品听起来正常，只是短了一截 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/chunked_tts.py#L544-L636)。
 
@@ -127,14 +127,14 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯�
 
 ### 3.1 音量刚找平，最后一步又按最响的一下拉开
 
-五句话分开念，有的轻有的响，拼起来忽大忽小。外壳默认的处理主要有四步 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L63-L77)：
+五句话分开念，有的轻有的响，拼起来忽大忽小。外壳默认先做一道轻压缩，把超过 -15 分贝的部分压掉三分之一 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L153-L156)，VoxCPM2 这类自带处理的引擎不做这一道；接着主要有四步：
 
 1. 滤掉 80 赫兹以下嗡嗡的低音。
-2. 找平：以 0.4 秒为一段看平均音量，轻的抬、响的压，往整句说话的平均挪七成，最多动 8 分贝，再把整句的平均靠到 -20 分贝 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L73)。
+2. 找平：以 0.4 秒为一段看平均音量，轻的抬、响的压，往整句说话的平均挪七成，最多动 8 分贝，再把整句的平均靠到 -20 分贝 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L63-L77)。
 3. 提一点低音和高音，再压住过响的尖峰。
 4. 把整条最响的一下拉到 -2 分贝，其余按同样的倍数跟着变；整条都低于 -50 分贝就不拉，免得把底噪放成沙沙声 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L173-L192)。
 
-毛病出在第 4 步只看最响的一下。第三个实验拿两句话试：一句平稳，一句有一个字喊得特别响。找平以后，两句的平均音量只差 0.1 分贝；做完第 4 步，平稳的一句平均 -5.0 分贝，另一句 -12.5 分贝，差到 7 分贝以上（实测，只抄了第 2、4 步）。因为平稳的一句离 -2 还远，能整体抬很多；另一句最响处本来就高，能抬的只有前一句的一半左右。「最响处一样高」的几句话，听起来仍会一响一轻。想自己调，就把声音预设选成 raw（原样），这几步全部跳过 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/api/routers/generation.py#L942-L956)。
+毛病出在第 4 步只看最响的一下。第三个实验拿两句话试：一句平稳，一句有一个字喊得特别响。找平以后，两句平均都是 -20 分贝；做完第 4 步，平稳的一句平均 -5.3 分贝，另一句 -11.8 分贝，差到 6 分贝以上（实测，只抄了轻压缩和第 2、4 步）。因为平稳的一句离 -2 还远，能整体抬很多；另一句最响处本来就高，能抬的只比前一句的一半多一点。「最响处一样高」的几句话，听起来仍会一响一轻。想自己调，就把声音预设选成 raw（原样），这几步全跳过 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/api/routers/generation.py#L916-L956)。
 
 存盘之前，外壳默认还加一个听不见的标记：16 个 0 和 1 排成的一串数，表明声音出自 VoiceStudio，用的是 Meta 的模型 AudioSeal [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L4-L7)。标记默认开着，配音时可以关；这个模型得另外下载，装不上或加载失败时，声音照常给你，只是没有标记 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L521-L576)。
 
@@ -206,7 +206,7 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯�
 2. 「官方有速度表。」表是有，里面一行数据都还没有 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/benchmarks.md#L31)。OmniVoice 的模型卡自称最快比实时快 40 倍（1 秒算出 40 秒的声音） [[2]](https://huggingface.co/k2-fsa/OmniVoice)；论文用英伟达 H20 显卡测，拿 3 秒录音念 10 秒，一次一句、猜 16 轮，约 31 倍（由 0.0319 折算） [[6]](https://arxiv.org/html/2604.00688v3#S4.T8)。外壳的文档里散着几个数，比如默认引擎在 32 GB 内存的苹果电脑上，同一句话头一次要 15.7 到 21.6 秒，第二次 2.5 秒，差在加载模型 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/perf/baseline.md#L99-L118)。
 3. 「在自己电脑上跑，就不联网。」默认时，接口（给别的程序用的入口）只有本机能连 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/main.py#L2811-L2817)，使用统计关着 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/core/analytics.py#L138-L145)。但模型要先从网上下载，桌面应用还会每 6 小时查一次更新 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/electron/src/main/index.ts#L771-L776)。
 
-它做不到的有三件：给不准中文的逐字时间；替你拿不到模型的商用许可；也保证不了学得像，那主要看模型（推断）。桌面专业版每人每年 99 美元，或每人一次付清 199 美元，卖的是远程算力和共享显卡；免费版保留不限量的本机配音 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/specs/desktop-pro-page.md#L3-L5)。
+它做不到的有三件：带时间的配音接口给不准中文的逐字时间；替你拿不到模型的商用许可；也保证不了学得像，那主要看模型（推断）。
 
 ## 6. 用户自测与费曼研讨套件
 

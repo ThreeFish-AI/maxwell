@@ -123,7 +123,7 @@ def split_text(text, max_chars=MAX_CHARS, dense_rule=True):
     return out + ([(rest, "收尾")] if rest else [])
 
 
-# ── 4. 调音量（backend/services/audio_dsp.py，没带上压缩、均衡和限幅）─────────
+# ── 4. 调音量（backend/services/audio_dsp.py，没带上滤低音、均衡和限幅）───────
 def db(x):
     return 20 * math.log10(x)
 
@@ -145,6 +145,17 @@ def box_mean(values, width):
     last = len(values)
     spans = [(max(0, i - width // 2), min(last, i + width - width // 2)) for i in range(last)]
     return [(total[b] - total[a]) / (b - a) for a, b in spans]
+
+
+def compress(samples, threshold=-15.0, ratio=1.5, attack=2.0, release=100.0, rate=24000):
+    """找平之前的轻压缩：跟着音量走的一条线超过 -15 分贝，多出来的压到三分之二。线升得快（2 毫秒）、降得慢（100 毫秒）。"""
+    up, down = (math.exp(-2 * math.pi * 1000 / rate / ms) for ms in (attack, release))
+    line, edge, out = 0.0, 10 ** (threshold / 20), []
+    for x in samples:
+        now = abs(x)
+        line = now + (up if now > line else down) * (line - now)
+        out.append(x * (line / edge) ** (1 / ratio - 1) if line >= edge else x)
+    return out
 
 
 def level(samples, target=-20.0, amount=0.7, max_gain=8.0, rate=24000):
@@ -301,6 +312,8 @@ def selftest():
         ("Dr. 后面的点不当句末", cut_point("Ask Dr. Smith about it. Then go", 31)[0] == 22),
         ("方括号标记不被切断", all(p.count("[") == p.count("]") for p, _ in split_text("好" * 318 + "[pause 2s]" + "好" * 9))),
         ("最响处拉到 -2 分贝", abs(db(peak(peak_normalize(tone(0.3)))) + 2) < 1e-9),
+        ("轻压缩：-10.5 分贝的长音压到 -12 分贝，-20 分贝的不动",
+         abs(db(peak(compress([10 ** (-10.5 / 20)] * 24000)[-9:])) + 12) < 1e-3 and compress([0.1] * 99) == [0.1] * 99),
         ("近乎无声的不放大", peak_normalize(tone(0.001)) == level(tone(0.001)) == tone(0.001)),
         ("找平以后，两句的平均音量都落在 -20 分贝上下 1 分贝", all(abs(db(average(level(t))) + 20) < 1 for t in TAKES.values())),
         ("英文按词对上", align("Add eggs now.", [("add", 0.1, 0.4), ("eggs", 0.9, 1.2), ("now", 1.3, 1.6)], (0.1, 1.6))[3] == ("e", 0.9)),
@@ -343,12 +356,15 @@ def experiments():
         sizes = [len(p) for p, _ in split_text(text, dense_rule=rule)]
         print(f"  {label}：{len(sizes)} 块 {sizes}，最长一块约 {max(sizes) / 800 * 4.5:.1f} 分钟的声音")
     print("  分钟数照源码注释折算：800 个汉字约 4 到 5 分钟，取中间 4.5")
+    print(f"  换成 6 秒念 24 个字的那段录音来估，{len(text)} 字（里面 {len(re.findall('[，。]', text))} 个是标点，一个只算半份）是 {room(text, REF_FULL, 6) / 60:.1f} 分钟")
 
     print("\nE3 找平以后，再按最响的一下拉一遍")
-    for label, last_step in (("原版，找平以后把最响处拉到 -2 分贝", True), ("改后，到找平为止", False)):
+    for label, squeeze, last_step in (("原版，轻压缩、找平、把最响处拉到 -2 分贝", True, True), ("改后，到找平为止", True, False),
+                                      ("不算轻压缩，找平、把最响处拉到 -2 分贝", False, True)):
         levels = []
         for name, take in TAKES.items():
-            done = peak_normalize(level(take)) if last_step else level(take)
+            done = level(compress(take) if squeeze else take)
+            done = peak_normalize(done) if last_step else done
             levels.append(db(average(done)))
             print(f"  {label}：{name}，最响处 {db(peak(done)):.1f} 分贝，平均 {levels[-1]:.1f} 分贝")
         print(f"    两句的平均音量差 {abs(levels[0] - levels[1]):.1f} 分贝")
