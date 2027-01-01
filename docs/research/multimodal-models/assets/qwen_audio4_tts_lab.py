@@ -307,7 +307,7 @@ def experiments():
     long = "[sad]照片里的小狗看起来很像我们丢的那只，可它脖子上的花纹不一样，叫它的名字也没有反应，原来我又认错了，只好把寻狗的告示再贴一遍。"
     pieces = cut_long(long)
     lost, kept = moods(pieces), moods(pieces, repeat=True)
-    print(f"E2 标签  {len(long) - 5} 个字的长句切成 {len(pieces)} 段（每段不超过 {LIMIT} 字，自定），"
+    print(f"E2 标签  {len(long) - 5} 个字的长句切成 {len(pieces)} 段（每段不超过 {LIMIT} 字，自定），头一段 {len(pieces[0]) - 5} 个字，"
           f"带着 [sad] 念的占 {100 * covered(lost):.1f}%；每段都补一遍标签占 {100 * covered(kept):.1f}%")
 
     shop = "他走进{典当行|dian3 dang4 hang2}，{停 1500ms}停了一下。"
