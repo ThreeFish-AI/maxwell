@@ -815,6 +815,135 @@ def test_one_command_for_the_whole_episode(ep, monkeypatch):
     assert pipeline.cmd_all(ep.root, cfg) == 2, "一键链不该顺手花钱配音"
 
 
+#: 爆款系列的说明，在同一个仓库的内容工作区里；技能单独拿出去用的时候没有它
+GUIDE = next(
+    (
+        d / "data/videos/source/series.md"
+        for d in Path(__file__).resolve().parents
+        if (d / "data/videos/source/series.md").is_file()
+    ),
+    None,
+)
+ZH = """# 逐字稿：试一集
+
+## P0 开头
+
+- [p0-01] 第二集也用同一个声音。
+- [p0-02] 照着说明换几行，就能配。
+
+## P1 结尾
+
+- [p1-01] 中文配完，接着配英文。
+"""
+EN = """# Script: a trial episode
+
+## P0 Opening
+
+- [p0-01] Episode two keeps the same voice.
+- [p0-02] Change a few lines, and it just works.
+
+## P1 Ending
+
+- [p1-01] Chinese first, then English.
+"""
+
+
+def table(text: str, name: str) -> str:
+    """toml 里的一整段，从 [name] 到下一段之前。"""
+    found = re.search(rf"(?ms)^\[{re.escape(name)}\]\n.*?(?=^\[|\Z)", text)
+    return found[0].rstrip() + "\n\n" if found else ""
+
+
+@pytest.mark.skipif(GUIDE is None, reason="旁边没有内容工作区 data/videos/source")
+def test_new_episode_by_the_series_guide(ep, monkeypatch):
+    """清单 1：照 series.md 新建一集，换上它给的那几行，跑它给的那条命令，中英一次配完。
+
+    没换之前跑，停下来的那句话两个引擎都写着，不把人只指到 indextts。"""
+    import pipeline
+
+    guide = GUIDE.read_text("utf-8").split("## Claude Code 爆款科普")[1]
+    lines = re.search(r"(?ms)^```toml\n(\[tts\]\n.*?)^```", guide)
+    line = re.search(r"pipeline\.py (--project \$P tts [^\"\n]+)", guide)
+    if not (lines and line):
+        pytest.fail(
+            "没过：series.md 没写第 2 集起要往 pipeline.toml 里换哪几行、跑哪条命令"
+        )
+    how = re.search(r"`scaffold\.py <slug> ([^`]+)`", guide)[1].split()
+
+    ws, series = ep.tmp / "ws", "claude-code-viral"
+    skip = shutil.ignore_patterns("tests", "scripts", "node_modules", "__pycache__")
+    home = GUIDE.parent / "series-assets" / series
+    shutil.copytree(home, ws / "series-assets" / series, ignore=skip)
+    (ws / ".vibe-video-root").touch()
+    monkeypatch.setenv("VIBE_VIDEO_WORKSPACE", str(ws))
+    tool = Path(pipeline.__file__).with_name("scaffold.py")
+    cmd = [sys.executable, tool, "s02-trial", "--title", "试一集", *how]
+    r = subprocess.run(cmd, cwd=ws, capture_output=True, text=True, timeout=LIMIT)
+    assert r.returncode == 0, r.stdout + r.stderr
+    root = ws / "episodes" / series / "s02-trial"
+    (root / "script" / "narration.md").write_text(ZH, encoding="utf-8")
+    (root / "script" / "narration.en.md").write_text(EN, encoding="utf-8")
+
+    def here(cmd: list) -> list[str]:
+        """uv run … 某脚本 → 就用这里的 python 跑，不联网装东西。"""
+        at = next(k for k, x in enumerate(cmd) if str(x).endswith(".py"))
+        return [sys.executable, *map(str, cmd[at:])]
+
+    def run(cmd: list, cwd: Path | None = None, env: dict | None = None) -> int:
+        cmd = here(cmd)
+        if cmd[1].endswith("voice-onsets.py") and not shutil.which("ffmpeg"):
+            return 0
+        if cmd[1] != str(root / "scripts" / "tts.py"):
+            return subprocess.run(cmd, cwd=cwd, env=env, timeout=LIMIT).returncode
+        # 薄包装只补一个 --project；在这个进程里跑，请求才到得了假接口
+        argv = ["tts.py", "--project", str(root), *cmd[2:]]
+        monkeypatch.setattr(sys, "argv", argv)
+        try:
+            asyncio.run(asyncio.wait_for(tts.main(), LIMIT))
+        except SystemExit as e:
+            print(e.code)
+            return 1
+        return 0
+
+    real = pipeline.run_capture
+    monkeypatch.setattr(pipeline, "run", run)
+    monkeypatch.setattr(pipeline, "run_capture", lambda c, cwd=None: real(here(c), cwd))
+
+    def do(args: str) -> tuple[int, str]:
+        argv = ["pipeline.py", *args.replace("$P", str(root)).split()]
+        monkeypatch.setattr(sys, "argv", argv)
+        with pytest.raises(SystemExit) as e:
+            pipeline.main()
+        return e.value.code or 0, ep.heard()
+
+    # 别的几段照第一集抄，时长按本集填；[tts] 先留着脚手架给的
+    toml = root / "pipeline.toml"
+    made = toml.read_text("utf-8")
+    first = (GUIDE.parent / "episodes" / series / "s01-agent-loop/pipeline.toml").read_text("utf-8")  # fmt: skip
+    rest = "".join(table(first, x) for x in ("narration", "narration.en", "render"))
+    rest = re.sub(r"(?m)^(chars|words)_per_min.*\n", "", rest)
+    rest = re.sub(r"target_minutes = .*", "target_minutes = [0.01, 5.0]", rest)
+    toml.write_text(table(made, "episode") + rest + table(made, "tts"), "utf-8")
+    code, said = do("--project $P build")
+    assert code == 0, said
+    for lang in ("zh", "en"):
+        approve_as_is(root, lang)
+    code, said = do(line[1])
+    why = said.split("error:")[-1]  # 前面是用法说明，那里什么引擎都列着
+    assert code and "indextts" in why and "qwenaudio" in why, said
+    assert ep.ali.asked == []
+
+    toml.write_text(table(made, "episode") + rest + lines[1], "utf-8")
+    code, said = do(line[1])
+    assert code == 0, said
+    assert len(ep.ali.said()) == 6
+    audio = root / "video" / "public" / "audio"
+    for where in (audio, audio / "en"):
+        for sid in ("p0-01", "p0-02", "p1-01"):
+            assert (where / f"{sid}.mp3").stat().st_size
+            assert json.loads((where / f"{sid}.words.json").read_text("utf-8"))["words"]
+
+
 def test_draft_gate_knows_the_voice(ep):
     """清单 5：音频是阿里配的，终渲那道门按本人的声音算，不当成草声放过去。"""
     import approvals
