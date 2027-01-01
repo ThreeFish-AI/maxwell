@@ -726,7 +726,7 @@
       "id": "claude-code-viral",
       "title": "Claude Code 爆款科普",
       "sourceKind": "course",
-      "rule": "各集独立成片，口播互不引用：不出现其他集标题、集数序号或「上一集/下一集/第 N 集/本系列」等顺序词（vibe-video check_series 规则 1 跨系列全局生效，与 claude-code-chapters 等既有系列同样互不引用）。每集冷开场：首句用「这是 XXX」破题，不带系列片头、不设下期钩子；只讲不超过 3 个要点，成片 3 到 5 分钟；中英双语（zh 主稿是唯一事实源，en 译稿按句 id 1:1 对齐）。信源是课程钉死的提交和 Claude Code 官方文档，登记在各集 research/sources.toml 台账；对 Claude Code 源码的说法属三级证据，口播带归属句，行数、star、章节数这类活数据不进口播。画风全系列共用一份，在 series-assets/claude-code-viral/，动手前先读里面的手册；各集不自定颜色，也不登记 accents。",
+      "rule": "各集独立成片，口播互不引用：不出现其他集标题、集数序号或「上一集/下一集/第 N 集/本系列」等顺序词（vibe-video check_series 规则 1 跨系列全局生效，与 claude-code-chapters 等既有系列同样互不引用）。每集冷开场：首句用「这是 XXX」破题，不带系列片头；结尾停在这一集留下的新麻烦上，不点名别的集；只讲不超过 3 个要点，成片 3 到 5 分钟；中英双语（zh 主稿是唯一事实源，en 译稿按句 id 1:1 对齐）。信源是课程钉死的提交和 Claude Code 官方文档，登记在各集 research/sources.toml 台账；对 Claude Code 源码的说法属三级证据，口播带归属句，行数、star、章节数这类活数据不进口播。画风全系列共用一份，在 series-assets/claude-code-viral/，动手前先读里面的手册；各集不自定颜色，也不登记 accents。",
       "episodes": [
         {
           "episode": 1,
