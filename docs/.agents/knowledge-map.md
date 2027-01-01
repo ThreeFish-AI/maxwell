@@ -161,6 +161,7 @@
 - [视觉生成能否扩展多模态模型的知识](../research/multimodal-models/240-visual-generation-knowledge-transfer.md)：从画图里学到的知识能不能用文字答出来。研究多模态知识迁移时看。
 - [全模态嵌入综述精读](../research/multimodal-models/253-omnimodal-embeddings-survey.md)：能力阶梯与三条统一路径。做多模态检索时看。
 - [IndexTTS 2.5 与 Breeze TTS 2 对比](../research/multimodal-models/255-index-tts-vs-breeze-tts.md)：级联可控与单模型实时两条语音合成路线。选 TTS 模型时看。
+- [Qwen-Audio-4-TTS 精读](../research/multimodal-models/264-qwen-audio-4-tts.md)：云端语音合成怎么计费、怎么切句，读音和停顿怎么标，每个字几毫秒开口。挑云端 TTS 服务时看。
 - [VoiceStudio 精读](../research/multimodal-models/265-voicestudio.md)：套在别人语音模型外面的配音外壳，怎样挑设备、切长文、调音量、对时间、存录音，哪几处显示的和真正发生的对不上。想用现成软件批量配音时看。
 
 ### 模型架构
