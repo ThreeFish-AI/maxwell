@@ -1,0 +1,58 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "VoiceStudio：一句话怎样变成声音",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "external": { "label": "你给的和拿到的" },
+        "backend": { "label": "外壳的活" },
+        "cloud": { "label": "别人的模型" },
+        "database": { "label": "存下来的录音" },
+        "security": { "label": "合成标记" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "you", "label": "你" },
+    { "id": "shell", "label": "外壳 VoiceStudio" },
+    { "id": "model", "label": "别人的模型" },
+    { "id": "ex", "label": "例外", "variant": "exception" }
+  ],
+  "mainPath": ["text", "pick", "prep", "gen", "level", "mark", "store", "out"],
+  "nodes": [
+    { "id": "text", "lane": "you", "col": 0, "type": "external", "label": "要念的文字" },
+    { "id": "voice", "lane": "you", "col": 2, "type": "external", "label": "几秒录音", "sublabel": "附对得上的文字稿" },
+    { "id": "pick", "lane": "shell", "col": 0, "type": "backend", "label": "挑引擎和设备", "sublabel": "报告的不一定是真用的" },
+    { "id": "prep", "lane": "shell", "col": 1, "type": "backend", "label": "改写、切块", "sublabel": "中文每块最多 320 字" },
+    { "id": "gen", "lane": "model", "col": 1, "type": "cloud", "label": "模型出声", "sublabel": "默认 OmniVoice" },
+    { "id": "level", "lane": "shell", "col": 2, "type": "backend", "label": "调音量", "sublabel": "故事页和有声书不做" },
+    { "id": "mark", "lane": "shell", "col": 3, "type": "security", "label": "加听不见的标记", "sublabel": "默认开，可以关" },
+    { "id": "nomark", "lane": "ex", "col": 3, "type": "security", "label": "没有标记", "sublabel": "声音照常给你" },
+    { "id": "store", "lane": "shell", "col": 4, "type": "database", "label": "存录音", "sublabel": "故事页按内容认行" },
+    { "id": "out", "lane": "you", "col": 4, "type": "external", "label": "成品声音" },
+    { "id": "align", "lane": "shell", "col": 5, "type": "backend", "label": "听写一遍，对时间", "sublabel": "要字幕才做" }
+  ],
+  "edges": [
+    { "id": "text-pick", "from": "text", "to": "pick", "label": "交给外壳", "variant": "emphasis" },
+    { "id": "pick-prep", "from": "pick", "to": "prep", "label": "定好在哪算", "variant": "emphasis" },
+    { "id": "prep-gen", "from": "prep", "to": "gen", "label": "一块一块送", "variant": "emphasis" },
+    { "id": "voice-gen", "from": "voice", "to": "gen", "label": "当嗓子的样本" },
+    { "id": "gen-level", "from": "gen", "to": "level", "label": "交回声音", "variant": "emphasis" },
+    { "id": "level-mark", "from": "level", "to": "mark", "label": "音量调好", "variant": "emphasis" },
+    { "id": "mark-store", "from": "mark", "to": "store", "label": "盖好", "variant": "emphasis" },
+    { "id": "store-out", "from": "store", "to": "out", "label": "取用", "variant": "emphasis" },
+    { "id": "mark-nomark", "from": "mark", "to": "nomark", "label": "标记模型没装上", "variant": "security", "role": "error" },
+    { "id": "nomark-store", "from": "nomark", "to": "store", "label": "照样存", "variant": "dashed" },
+    { "id": "out-align", "from": "out", "to": "align", "label": "要字幕", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "只有一步归模型", "items": ["出声之前：挑设备、改写、切块", "出声之后：调音量、加标记、存档、对时间", "声音像不像，主要看模型（推断）"] },
+    { "dot": "rose", "title": "两处容易信错", "items": ["报告写着 CPU，引擎可能在用苹果显卡", "标记默认开着，它的模型没装上就没有"] },
+    { "dot": "emerald", "title": "省掉重做", "items": ["故事页里改一行，只重做一行", "换一段录音，每一行都重做"] }
+  ]
+}
