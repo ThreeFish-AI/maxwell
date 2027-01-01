@@ -2,8 +2,9 @@
 """这个系列的画风：共用的只有 skeleton/ 一份，每集带一份拷贝，加一张锁单 look.lock.json。
 
   python3 look.py sync [集 …]       把共用那份盖到集上，更新锁单；不写集就是全部带锁单的，锁过的跳过
+                                    集里有自己写过、改过的同名文件就点名、不盖；确定不要了，加 --force
   python3 look.py check [集 …]      查有没有走样，有一条不过就退出 1
-  python3 look.py pin <集> <版本>   发布了，锁住：以后共用的怎么改都不动它，它自己的场景和稿子也不许再动
+  python3 look.py pin <集> <版本>   发布了，锁住：以后共用的怎么改都不动它，它自己的场景、稿子和通用骨架那几个文件也不许再动
   python3 look.py unpin <集>        要重做，解开
 
 集写目录名或者路径。只用标准库。要渲画面才查得了的四条（橙色、字号、对比度、闪帧）在 frames.py。
@@ -66,6 +67,13 @@ def authored(ep: Path, lock: dict) -> dict[str, str]:
     return {rel: digest(ep / rel, rel) for rel in rels if rel not in lock["files"]}
 
 
+def generic(ep: Path, lock: dict) -> dict[str, str]:
+    """通用骨架铺到集里的那几个文件。这个系列不改它们，锁住的时候也记，谁动了都认得出。"""
+    files = [*(ep / "video/src" / x for x in GENERIC), *(p for x in AROUND for p in ep.glob(x))]
+    rels = (p.relative_to(ep).as_posix() for p in sorted(files) if p.is_file())
+    return {rel: digest(ep / rel, rel) for rel in rels if rel not in lock["files"]}
+
+
 def read_lock(ep: Path) -> dict | None:
     path = ep / LOCK
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
@@ -81,14 +89,17 @@ def lesson(ep: Path) -> str:
     return m[0] if m else ""
 
 
-def sync(ep: Path) -> str:
+def sync(ep: Path, force: bool = False) -> str:
+    """盖共用件、写锁单。集里有跟共用那份不一样、也不是上次盖过去的文件，就是有人写过的：点名，不盖，除非 force。"""
     lock = read_lock(ep) or {"look": SERIES, "pinned": None, "files": {}}
     if lock["pinned"]:
         return f"{ep.name} 锁在 {lock['pinned']}，没动"
     now, old = shared(), lock["files"]
-    touched = [r for r in old if (ep / r).is_file() and digest(ep / r, r) not in (old[r], now.get(r))]
-    if touched:
-        raise Stop(f"{ep.name} 里有人改过共用件：{'、'.join(touched)}。要留的改动搬进 {SERIES}/skeleton/，不要的删掉集里这个文件，再 sync")
+    touched = [r for r in sorted(now.keys() | old.keys()) if (ep / r).is_file() and digest(ep / r, r) not in (old.get(r), now.get(r))]
+    if touched and not force:
+        edited, mine = [r for r in touched if r in old], [r for r in touched if r not in old]
+        said = [f"{what}：{'、'.join(rs)}" for what, rs in (("里有人改过共用件", edited), ("里有自己写的，跟共用件重名", mine)) if rs]
+        raise Stop(f"{ep.name} {'；'.join(said)}。没盖。要留的改动搬进 {SERIES}/skeleton/，不要的加上 --force 再 sync，集里这几份就没了")
     changed = 0
     for rel in now:
         src, dst = SKELETON / rel, ep / rel
@@ -111,17 +122,20 @@ def sync(ep: Path) -> str:
             (ep / rel).parent.mkdir(parents=True, exist_ok=True)
             (ep / rel).write_text((SKELETON / rel).read_text(encoding="utf-8").replace("{{LESSON}}", lesson(ep) or "课号"), encoding="utf-8")
     write_lock(ep, lock | {"files": now})
-    return f"{ep.name} 换了 {changed} 个文件" if changed else f"{ep.name} 本来就是最新的"
+    over = f"，盖掉了集里原来的 {'、'.join(touched)}" if touched else ""
+    return f"{ep.name} 换了 {changed} 个文件{over}" if changed else f"{ep.name} 本来就是最新的"
 
 
 # ── 扫代码 ───────────────────────────────────────────────────────────
 
-#: 通用骨架带来的件，这个系列不用，但也不改，所以不扫，锁的时候也不记。写死确切的名字，别的一律扫。
+#: 通用骨架带来的件，这个系列不用，也不改，所以不扫。写死确切的名字，别的一律扫。
 GENERIC = {
     *("index.ts", "Root.tsx", "types.ts", "timing.ts", "i18n.tsx", "Main.tsx", "design/theme.ts", "visual/index.ts"),
     *(f"components/{x}.tsx" for x in ("NarrationAudio", "Subtitle", "SceneFade", "ChapterProgress", "cards", "VisualLayer", "motifs")),
     *(f"motion/{x}" for x in ("tokens.ts", "window.ts", "schedule.ts", "hooks.ts", "index.ts", "gallery.tsx")),
 }
+#: 通用骨架铺在 src 外面的。
+AROUND = ("scripts/*.py", "video/tsconfig.json", "video/pnpm-workspace.yaml", "video/scripts/*.ts", "video/tests/unit/*.ts")
 CODE = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".css"}
 NAMED = set(
     "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split()
@@ -311,6 +325,8 @@ def check(ep: Path) -> list[str]:
         if was is None:
             bad.append(f"{LOCK}  锁的时候没记这一集自己的文件，先 look.py unpin {ep.name}，再锁一次")
         else:
+            if "generic" in lock:  # 第一集 v3 锁的时候还没记这一项，没记过的不比
+                now, was = now | generic(ep, lock), was | lock["generic"]
             for rel in sorted(r for r in now.keys() | was.keys() if now.get(r) != was.get(r)):
                 bad.append(f"{rel}  锁住以后{'不见了' if rel not in now else '多出来的' if rel not in was else '改过'}；这一集锁在 {lock['pinned']}，要改先 look.py unpin {ep.name}")
     else:
@@ -351,6 +367,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     for cmd in ("sync", "check"):
         sub.add_parser(cmd).add_argument("episodes", nargs="*")
+    sub.choices["sync"].add_argument("--force", action="store_true", help="集里自己写过、改过的同名文件也盖掉")
     pin = sub.add_parser("pin")
     pin.add_argument("episode")
     pin.add_argument("version")
@@ -358,9 +375,14 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     try:
         if a.cmd == "sync":
+            stuck = 0
             for ep in find(a.episodes, every=False):
-                print(sync(ep))
-            return 0
+                try:
+                    print(sync(ep, a.force))
+                except Stop as e:  # 一集盖不了，别的照盖
+                    stuck += 1
+                    print(f"✗ {e}", file=sys.stderr)
+            return 1 if stuck else 0
         if a.cmd == "check":
             own = check_book() + [f"skeleton/video/src/look/{x}" for x in check_icon(SKELETON / "video/src/look")]
             results = [("共用那份", own)] + [(ep.name, check(ep)) for ep in find(a.episodes, every=True)]
@@ -378,11 +400,11 @@ def main(argv: list[str] | None = None) -> int:
         if a.cmd == "pin":
             if bad := check(ep):
                 raise Stop(f"{ep.name} 还没查过，不能锁：\n    " + "\n    ".join(bad))
-            mine = authored(ep, lock)
-            write_lock(ep, lock | {"pinned": a.version, "own": mine})
-            print(f"{ep.name} 锁在 {a.version}，以后共用的怎么改都不动它；它自己的 {len(mine)} 个文件也记下了，再动就红")
+            mine, bones = authored(ep, lock), generic(ep, lock)
+            write_lock(ep, lock | {"pinned": a.version, "own": mine, "generic": bones})
+            print(f"{ep.name} 锁在 {a.version}，以后共用的怎么改都不动它；它自己的 {len(mine)} 个文件、通用骨架的 {len(bones)} 个也记下了，再动就红")
         else:
-            write_lock(ep, {k: v for k, v in lock.items() if k != "own"} | {"pinned": None})
+            write_lock(ep, {k: v for k, v in lock.items() if k not in ("own", "generic")} | {"pinned": None})
             print(f"{ep.name} 解开了，跑一次 sync 换成最新的")
         return 0
     except Stop as e:

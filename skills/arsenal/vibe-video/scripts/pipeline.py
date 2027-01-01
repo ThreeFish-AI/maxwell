@@ -1221,6 +1221,7 @@ def qa_scale(root: Path, cfg: dict, video: str | Path | None) -> float | None:
 
 def cmd_all(root: Path, cfg: dict, langs: list[str] | None = None) -> int:
     """build → check → tts → captions → render --draft → qa 抽帧（含自动体检）。
+    系列说了不要字幕文件的，captions 那一步不跑。
 
     语言语义：all 属昂贵命令，缺省只跑主语言，别的语言须显式 --lang；
     显式多值时逐语言跑完整链（每语言一条独立产物链，语言完成行由各步分打）。"""
@@ -1237,6 +1238,7 @@ def cmd_all(root: Path, cfg: dict, langs: list[str] | None = None) -> int:
                 "（跨会话整集重配＝新的一次显式要求；流程见 references/07-tts-voice.md「重配」）"
             )
             return 2
+    beside = series_look.captions(root)
     for lang in lang_list:
         t0 = time.time()
         for step in (
@@ -1253,7 +1255,7 @@ def cmd_all(root: Path, cfg: dict, langs: list[str] | None = None) -> int:
                 style=None,
                 langs=[lang],
             ),
-            lambda: cmd_captions(root, cfg, [lang]),
+            lambda: cmd_captions(root, cfg, [lang]) if beside else 0,
             lambda: cmd_render(root, cfg, final=False, langs=[lang]),
         ):
             if rc := step():

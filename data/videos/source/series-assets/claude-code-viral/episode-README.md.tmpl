@@ -1,0 +1,68 @@
+# 《{{TITLE}}》科普视频工程
+
+> 交付状态：**脚手架已生成，内容待撰写**。发布顺序登记在工作区根的 [series.json](../../../series.json)，怎么拍照[系列手册](../../../series-assets/claude-code-viral/README.md)，动手前先读。
+
+## 目录结构
+
+| 路径 | 说明 |
+|---|---|
+| `research/` | Stage ① 取证产物，口播里每句说法都要能查回这里 |
+| `script/planning.md` | Stage ② 策划案；开头指向手册的那行链接留着，检查要认 |
+| `script/narration.md` | Stage ③ 逐字稿，**★单一事实源**；英文译稿是 `narration.en.md`，句 id 一对一对齐 |
+| `script/storyboard.md` | Stage ⑥ 分镜表，镜号 ↔ 句 id 区间 ↔ 画面 ↔ 动效 |
+| `script/voice-onsets.py` | 量配音落点，生成 `video/src/design/voice.ts` |
+| `video/src/scenes/` | 场景，一幕一个文件，登记在 `index.ts`。画面上只有这个目录是这一集自己写的 |
+| `video/src/look/` | 画风：灯光、镜头、角色、道具、布景。全系列共用，这里是拷过来的，要改去[共用那份](../../../series-assets/claude-code-viral/skeleton/video/src/look/index.ts)改 |
+| `look.lock.json` | 锁单，记着这一集用的是哪一份画风；`look.py` 写，别手改 |
+| `pipeline.toml` | 本集可执行参数的唯一来源，字段表见 [vibe-video 的 references/PIPELINE.md](https://github.com/ThreeFish-AI/maxwell/blob/main/skills/arsenal/vibe-video/references/PIPELINE.md)。`[narration]` 和 `[render]` 照[第一集](../s01-agent-loop/pipeline.toml)填：中英两版，草渲就出全尺寸 |
+| `out/`、`video/public/audio/` | 渲染产物和配音，不入库 |
+
+## 复现流水线
+
+```bash
+# 在工作区内执行。$T/$W 的定义见 vibe-video 的 references/PIPELINE.md 路径变量约定；A 是系列共用那份画风的目录
+P=$W/episodes/claude-code-viral/{{SLUG}}
+A=$W/series-assets/claude-code-viral
+
+# ① 信源核验
+uv run --no-project $T/scripts/source_ledger.py --project $P verify
+
+# ② 逐字稿派生 + 内容门，中英各查各的
+uv run --no-project $T/scripts/pipeline.py --project $P build
+uv run --no-project $T/scripts/pipeline.py --project $P check --check-scenes --check-motion
+
+# ③ 主人点头以后配音，再量落点。--said 写主人原话，照抄占位符会被拒收
+uv run --no-project $T/scripts/pipeline.py --project $P approve script --lang zh --said '<用户原话>'
+uv run --no-project $T/scripts/pipeline.py --project $P tts --lang zh
+uv run --no-project $T/scripts/pipeline.py --project $P tts --lang en
+uv run --no-project python $P/script/voice-onsets.py
+
+# ④ 场景：画风没走样、类型检查，再出草渲并体检。英文版把 zh 换成 en，文件名换成 draft.en.mp4
+python3 $A/look.py check {{SLUG}}
+cd $P/video && pnpm install && ./node_modules/.bin/tsc --noEmit
+cd - && uv run --no-project $T/scripts/pipeline.py --project $P render --lang zh &&
+  uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.mp4 --check --last-n 6 --lang zh &&
+  uv run --no-project --with numpy --with pillow --with av python $A/frames.py $P zh $P/out/draft.mp4
+
+# ⑤ 主人看过草渲点了头，出终片、交付，中英各一次。草渲和终渲的画质写成一样的，这一步一段都不用再渲
+uv run --no-project $T/scripts/pipeline.py --project $P approve draft --lang zh --said '<用户原话>'
+uv run --no-project $T/scripts/pipeline.py --project $P render --final --lang zh &&
+  uv run --no-project $T/scripts/pipeline.py --project $P deliver --lang zh
+
+# ⑥ 两版都交付了再锁：以后共用的画风怎么改都不动这一集，它自己的场景和稿子也不许再动
+python3 $A/look.py pin {{SLUG}} v1
+```
+
+`video/` 装依赖要 pnpm 12 以上。
+
+## 内容修改守则
+
+- 逐字稿只改 `script/narration.md`；`narration.json` 和 `manifest.json` 是派生物。改了中文主稿要同步英文译稿，再跑 `build --lang en`，对不上的句会被点名。
+- 改完配音要重跑 `voice-onsets.py`，不然画面的落点还按旧配音算。
+- 场景里不写帧号，时间从句子编号取；颜色、字体、材质也不自己写，都从 `../look` 引。
+- 托盘、机位、气泡怎么飞、批准卡几时落，都在共用的 `bench` 里，这一集只写时刻表，写法见[手册](../../../series-assets/claude-code-viral/README.md)第 2 节。
+- **口播永不出现他集标题与集数序号**，顺序只在视觉层和 `series.json`（`check_series.py` 执法）。
+
+## 许可
+
+信源版权归原作者；画面和口播文本为原创。

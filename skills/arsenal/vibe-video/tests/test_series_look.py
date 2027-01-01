@@ -176,6 +176,116 @@ def test_real_series_passes_its_own_check(tmp_path):
     assert all((ep / rel).read_bytes() == (skel / rel).read_bytes() for rel in same)
 
 
+def test_series_can_bring_its_own_readme(tmp_path):
+    """系列给了 README 模板，新集的 README 照它写，别的文件不受影响。"""
+    ws = workspace(tmp_path, "demo")
+    (ws / "series-assets/demo/episode-README.md.tmpl").write_text(
+        "# {{TITLE}}\nP=$W/episodes/demo/{{SLUG}}\n", encoding="utf-8"
+    )
+    r = scaffold(ws, "s02-x", "--series", "demo")
+    assert r.returncode == 0, r.stdout + r.stderr
+    got = tree(ws / "episodes/demo/s02-x")
+    del got["look.lock.json"]
+    want = from_template("remotion", "s02-x")
+    want |= {rel: text.encode("utf-8") for rel, text in SHARED.items()}
+    assert got == {**want, "README.md": "# 标题\nP=$W/episodes/demo/s02-x\n".encode()}
+
+
+# ── 成片旁边不放字幕文件 ──────────────────────────────────────────────
+
+
+def film(ws: Path, ep: str) -> Path:
+    """→ 集的工程根，out/ 里有一版成片，也有导出过的字幕。"""
+    out = ws / "episodes" / ep / "out"
+    out.mkdir(parents=True, exist_ok=True)
+    for name in ("captions.srt", "captions.vtt", "final.mp4"):
+        (out / name).write_bytes(name.encode())
+    return out.parent
+
+
+def archived(ws: Path) -> list[str]:
+    return sorted(p.name for p in (ws / "done").rglob("*") if p.is_file())
+
+
+@pytest.fixture()
+def quiet(tmp_path) -> Path:
+    """→ 工作区：demo 说了不要字幕文件，loud 没说；各一集，都套了画风，都有成片。"""
+    ws = workspace(tmp_path, "demo", "loud")
+    (ws / "series-assets/demo/series.toml").write_text("captions = false\n")
+    for series in ("demo", "loud"):
+        r = scaffold(ws, "ep", "--series", series)
+        assert r.returncode == 0, r.stdout + r.stderr
+        film(ws, f"{series}/ep")
+    register(ws, demo=["ep"], loud=["ep"])
+    return ws
+
+
+@pytest.mark.parametrize("dry", [(), ("--dry-run",)], ids=["real", "dry"])
+def test_deliver_ships_the_film_alone(quiet, dry):
+    """out/ 里有字幕也不带、不补、不提醒；同一版再跑一次、换一版再跑，都一样。"""
+    args = ("--project", "episodes/demo/ep", "--root", "done", *dry)
+    for version in (1, 1, 2):
+        (quiet / "episodes/demo/ep/out/final.mp4").write_bytes(b"v%d" % version)
+        r = run("deliver.py", *args, ws=quiet)
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert "字幕" not in r.stdout and "captions" not in r.stdout, r.stdout
+    assert archived(quiet) == ([] if dry else ["ep v1.mp4", "ep v2.mp4"])
+
+
+def test_other_series_still_get_captions(quiet):
+    """没说不要的系列，还有没套画风的集，照旧带字幕。"""
+    run("deliver.py", "--project", "episodes/loud/ep", "--root", "done", ws=quiet)
+    assert archived(quiet) == ["ep v1.mp4", "ep v1.srt", "ep v1.vtt"]
+    film(quiet, "demo/bare")  # 在 demo 下面，没有锁单
+    register(quiet, demo=["bare"])
+    run("deliver.py", "--project", "episodes/demo/bare", "--root", "done", ws=quiet)
+    assert "bare v1.srt" in archived(quiet)
+
+
+@pytest.mark.parametrize("series, runs", [("demo", False), ("loud", True)])
+def test_all_skips_captions(quiet, monkeypatch, series, runs):
+    """pipeline.py all：不要字幕文件的系列跳过 captions，别的系列照跑，其余几步都在。"""
+    pipeline = mod("pipeline")
+    monkeypatch.setenv("VIBE_VIDEO_WORKSPACE", str(quiet))
+    did = []
+    for step in ("build", "check", "tts", "captions", "render"):
+        monkeypatch.setattr(
+            pipeline, f"cmd_{step}", lambda *a, _s=step, **k: did.append(_s) or 0
+        )
+    assert pipeline.cmd_all(quiet / f"episodes/{series}/ep", {}, ["zh"]) == 0
+    want = ["build", "check", "tts", "captions", "render"]
+    assert did == [s for s in want if runs or s != "captions"]
+
+
+@pytest.mark.parametrize("text", ["captions = ", 'captions = "no"'])
+def test_broken_series_settings_stop_the_delivery(quiet, text):
+    """开关写坏了就停下说清楚，不猜，也不先把成片放过去。"""
+    (quiet / "series-assets/demo/series.toml").write_text(text)
+    args = ("--project", "episodes/demo/ep", "--root", "done")
+    r = run("deliver.py", *args, ws=quiet)
+    assert r.returncode != 0 and "series.toml" in r.stderr, r.stdout + r.stderr
+    assert "Traceback" not in r.stderr and archived(quiet) == []
+
+
+@real
+def test_real_series_ships_the_film_alone(tmp_path):
+    """真的那个系列：新集的 README 一个字不提字幕文件，路径照着就能用，交付只有成片。"""
+    ws = workspace(tmp_path)
+    skip = shutil.ignore_patterns("tests", "node_modules", "__pycache__")
+    home = WS / "series-assets" / SERIES
+    shutil.copytree(home, ws / "series-assets" / SERIES, ignore=skip)
+    r = scaffold(ws, "s02-tool-use", "--series", SERIES)
+    assert r.returncode == 0, r.stdout + r.stderr
+    readme = (film(ws, f"{SERIES}/s02-tool-use") / "README.md").read_text("utf-8")
+    assert not re.search(r"字幕|srt|vtt|caption", readme, re.I)
+    home_of = re.search(r"^P=\$W/(\S+)$", readme, re.M)[1]
+    assert (ws / home_of / "pipeline.toml").is_file()
+    register(ws, **{SERIES: ["s02-tool-use"]})
+    r = run("deliver.py", "--project", home_of, "--root", "done", ws=ws)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert archived(ws) == ["s02-tool-use v1.mp4"]
+
+
 @pytest.mark.parametrize("engine", TEMPLATES)
 def test_without_series_nothing_changes_but_one_line(tmp_path, engine):
     """清单 1：不带 --series，建出来的逐字节是模板那份；有自带画风的系列时，只在末尾多一行点名。"""

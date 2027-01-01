@@ -41,6 +41,7 @@ tests/test_config.py::test_machine_property_never_in_toml）——~/Documents/vi
     字幕更新随成片下一版本进档，版本快照语义与成片一致；dry-run 全程
     零写入，跳过分支的补档也只打计划行。升版和补档都只带成片念的那一版字幕：
     成片之后又改过稿、配过音的，或者字幕比配音清单、timing.json 旧的，不带，打印原因。
+  - 系列说了不要字幕文件的（series_look.captions），上面这条整个不走：不带、不补、不提醒。
 
 用法：
   uv run --no-project $T/scripts/deliver.py --project $P [--lang zh|en]
@@ -64,6 +65,7 @@ from typing import NamedTuple
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import langs  # noqa: E402 - 后缀/命名规则的单一事实源（pipeline.py 家族）
 import paths  # noqa: E402 - 导入边界见 paths.py 文件头（pipeline.py 家族）
+import series_look  # noqa: E402 - 系列自带的画风，和它要不要字幕文件
 
 #: 持久统一配置渠道（机器属性注册处 = references/PIPELINE.md「环境变量」节，同 VIBE_VIDEO_TTS_STORE）。
 ENV_ROOT = "VIBE_VIDEO_DELIVER_ROOT"
@@ -482,12 +484,15 @@ def main() -> int:
     title = checked_name("集标题", ep["title"])
     dest_dir = root / sid
     warn_if_inside_workspace(root)
+    beside = series_look.captions(project)
 
     versions = list_versions(dest_dir, title, sfx)
     try:
         if versions and sha1_of(dest_dir / versions[-1][1]) == sha1_of(src_mp4):
             latest = dest_dir / versions[-1][1]
             print(f">> 与最新版本字节一致，跳过（{latest.name}）——内容变化才会升号")
+            if not beside:
+                return 0
             # 跳过不豁免字幕补档：首投时字幕尚未产出、后补 captions 的集在此补齐
             # （dry-run 只打补档计划行，零写入——「不写入」契约不因跳过分支豁免）。
             s_plan, s_missing = caption_sidecars(project, args.lang, latest)
@@ -532,7 +537,9 @@ def main() -> int:
     # 字幕目的地同款覆写守卫：升号后的新版本号不应有既存字幕，dry-run 即拦
     # （「计划必须真实可落地」与成片守卫同一原则）。
     cap_plan, cap_missing = caption_sidecars(project, args.lang, dest)
-    if why := film_outdated(project, args.lang, src_mp4):
+    if not beside:
+        cap_plan, cap_missing, why = [], [], ""
+    elif why := film_outdated(project, args.lang, src_mp4):
         cap_plan, cap_missing = [], []  # 这时重跑 captions 出来的也不是成片念的那一版
     else:
         cap_plan, why = drop_old_captions(project, args.lang, cap_plan)

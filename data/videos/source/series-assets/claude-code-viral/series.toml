@@ -1,0 +1,4 @@
+# 全系列的开关，vibe-video 的 series_look.py 读。
+
+# 成片旁边不放 srt、vtt：字幕已经画在片子里，播放器会自动加载同名的那份，叠出第二层，还可能是乱码（I-329）。
+captions = false
