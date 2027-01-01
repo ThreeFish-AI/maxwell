@@ -16,7 +16,7 @@ import type {Card, Name} from './overlay';
 import {overlay, probe, tracks} from './probe';
 import {strike, Studio} from './studio';
 import {look} from './tokens';
-import type {P3} from './tokens';
+import type {Ink, P3} from './tokens';
 
 /** 一套布景和它的走位。时刻 t 从片头算起，都要写成 t 的纯函数。 */
 export type Show = {
@@ -29,6 +29,8 @@ export type Show = {
   card?: (t: number) => Card;
   /** 章节点的浓淡，不写就不出现。 */
   chapter?: (t: number) => number;
+  /** 字幕底下是什么颜色，字边上的柔光就用什么颜色；不写就是桌面。 */
+  halo?: (t: number) => Ink;
   /** 影子要盖住多大一块，和它的中心。 */
   reach?: number;
   focus?: P3;
@@ -121,7 +123,7 @@ export const Film: React.FC<{manifest: ManifestItem[]; acts: Acts} & FilmProps> 
           <Chapter scenes={scenes} f={f} o={show.chapter?.(t) ?? 0} />
           <Names names={show.names?.(t) ?? []} eye={eye} />
           {show.card ? <Cards card={show.card(t)} /> : null}
-          <Subtitle timed={timed} f={f} />
+          <Subtitle timed={timed} f={f} halo={show.halo?.(t)} />
         </>
       ) : null}
       <AbsoluteFill style={{background: look.ground, opacity: soft(f, clock.total - 24, 18)}} />

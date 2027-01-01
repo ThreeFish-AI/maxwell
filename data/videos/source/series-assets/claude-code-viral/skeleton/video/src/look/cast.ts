@@ -1,4 +1,4 @@
-/** 固定角色，17 集都是这几样：Claude 牌子、聊天窗口、气泡、笔记本、线、插头插座、鼠标指针、小牌子。
+/** 固定角色，17 集都是这几样：Claude 牌子、聊天窗口、气泡、笔记本、线、插头插座、托盘、批准卡、鼠标指针、小牌子。
  *  官方图标只平印：不加厚、不改色、不改比例，四周留空。 */
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -50,7 +50,7 @@ export const claude = (size = 12, depth = 2.1) => {
 
 /** 谁说的：你、Claude、电脑交回来的结果。code 不写就是：你说人话用宋体，另两种用等宽。
  *  bars 是几条色块的长度，内容不重要的长结果用它示意，不编字。 */
-export type Msg = {from: 'you' | 'claude' | 'pc'; lines?: string[]; code?: boolean; bars?: number[]};
+export type Msg = {from: 'you' | 'claude' | 'pc'; lines?: string[]; code?: boolean; bars?: number[]; size?: number};
 /** 窗口里两条消息隔多远。 */
 const GAP = 0.66;
 /** 气泡：前脸在 z = 0，中心在原点。从 Claude 来的左边带一个小图标。 */
@@ -62,7 +62,7 @@ export class Bubble {
   private font: Face;
   private fs: number;
   private lines: string[];
-  constructor(public m: Msg, private size = 0.97, badge = m.from === 'claude') {
+  constructor(public m: Msg, private size = m.size ?? 0.97, badge = m.from === 'claude') {
     this.font = (m.code ?? m.from !== 'you') ? 'code' : 'text';
     this.fs = this.font === 'text' ? size * 1.12 : size;
     this.lines = m.lines ?? [];
@@ -100,6 +100,22 @@ export class Bubble {
       });
     });
   }
+  /** 把句子里的几个字垫亮，返回那块垫子，浓淡由场景用大小来管。两处垫同一个颜色，一眼看出是同一样东西。 */
+  lit(word: string) {
+    const {font, fs, size, lines} = this;
+    const i = lines.findIndex((l) => l.includes(word));
+    if (i < 0) {
+      throw new Error(`气泡里没有「${word}」`);
+    }
+    const [w, h] = [wide(word, fs, font), fs * 1.42];
+    const g = new THREE.Group();
+    const face = print(w + fs * 0.5, h, (q) => text(q, word, fs * 0.25, h / 2 + fs * 0.33, fs, {font}), 140);
+    face.position.z = 0.012;
+    g.add(extrude(plate(w + fs * 0.5, h, fs * 0.36), 0.16, 0.05, 'mark', 0.7), face);
+    g.position.set(-this.w / 2 + size * 0.9 + wide(lines[i].slice(0, lines[i].indexOf(word)), fs, font) + w / 2, this.h / 2 - size * (0.475 + 1.42 * (i + 0.5)), 0.17);
+    this.g.add(g);
+    return g;
+  }
 }
 /** 聊天窗口：白板、标题、一条细线。高度是固定的，会满。 */
 export class Chat {
@@ -109,7 +125,7 @@ export class Chat {
     const b = extrude(plate(w, h, 1.35), 1.1, 0.22, 'white', 0.55);
     b.position.y = h / 2;
     this.cap = print(w, 2.3, (q) => {
-      text(q, title, w / 2, 1.52, 1.12, {align: 'center'});
+      text(q, title, w / 2, 1.57, 1.27, {align: 'center'});
       bar(q, 0.9, 2.24, w - 1.8, 0.06, 'line');
     });
     this.cap.position.set(0, h - 1.15, 0.012);
@@ -213,9 +229,9 @@ export class Laptop {
   press(v: number) {
     this.key.position.y = this.at.y - v * 0.17;
   }
-  /** 终端里现在是哪几行，caret 是光标在第几个字、第几行。写数字的那行画一条色块，表示一行不用读的输出。 */
-  show(rows: (string | number)[], caret?: [number, number]) {
-    this.scr.draw(rows.join('\n') + '|' + (caret ?? ''), (q) => {
+  /** 终端里现在是哪几行，caret 是光标在第几个字、第几行，lit 是要垫亮的几个字。写数字的那行画一条色块，表示一行不用读的输出。 */
+  show(rows: (string | number)[], caret?: [number, number], lit = '') {
+    this.scr.draw([rows.join('\n'), caret ?? '', lit].join('|'), (q) => {
       q.fillStyle = hex('mute');
       [0, 1, 2].forEach((i) => {
         q.beginPath();
@@ -226,6 +242,12 @@ export class Laptop {
       rows.forEach((r, i) => {
         const y = 2.9 + i * ROW;
         typeof r === 'number' ? bar(q, 0.9, y - TERM * 0.52, r, TERM * 0.36, 'mute') : text(q, r, 0.9, y, TERM, {font: 'code', color: 'light'});
+        const at = lit && typeof r === 'string' ? r.indexOf(lit) : -1;
+        if (at >= 0) {
+          const x = 0.9 + wide(String(r).slice(0, at), TERM, 'code');
+          bar(q, x - TERM * 0.22, y - TERM * 0.96, wide(lit, TERM, 'code') + TERM * 0.44, TERM * 1.3, 'mark');
+          text(q, lit, x, y, TERM, {font: 'code'});
+        }
       });
       if (caret) {
         bar(q, 0.9 + caret[0] * TERM * 0.6, 2.9 + caret[1] * ROW - TERM * 0.82, TERM * 0.55, TERM * 1.06, 'light');
@@ -287,8 +309,8 @@ export class Cord {
   private len: number;
   private ends: THREE.Mesh[] = [];
   private key = '';
-  /** r 是半径，boots 是两头要不要护套，pitch 把箭头间距拉长几倍。 */
-  constructor(private r = 0.4, code = '', boots: [boolean, boolean] = [true, true], pitch = 1, private n = 260) {
+  /** r 是半径，boots 是两头要不要护套，pitch 把箭头间距拉长几倍，n 是分几段，cuff 是护套比线粗几倍。 */
+  constructor(private r = 0.4, code = '', boots: [boolean, boolean] = [true, true], pitch = 1, private n = 260, cuff = 1.7) {
     const p = code ? printed(code, r) : arrows();
     this.len = p.len * pitch;
     this.tex = texture(p.c);
@@ -314,7 +336,7 @@ export class Cord {
     base.frustumCulled = skin.frustumCulled = false;
     this.g.add(base, skin);
     boots.forEach((b) => {
-      const s = lathe([[0, -0.2, 0], [r * 1.7, -0.2, 0.02], [r * 1.7, 0.45, 0.12], [r * 1.42, 1.15, 0.1], [r * 1.02, 1.4, 0.05], [r, 1.42, 0], [0, 1.42, 0]], 'cord', 48);
+      const s = lathe([[0, -0.2, 0], [r * cuff, -0.2, 0.02], [r * cuff, 0.45, 0.12], [r * (0.4 + 0.6 * cuff), 1.15, 0.1], [r * 1.02, 1.4, 0.05], [r, 1.42, 0], [0, 1.42, 0]], 'cord', 48);
       s.visible = b;
       this.ends.push(s);
       this.g.add(s);
@@ -395,6 +417,85 @@ export const socket = (s = 1) => {
   g.scale.setScalar(s);
   return g;
 };
+
+// ── Harness：托盘、批准卡、挂在边上的牌子 ───────────────────────────
+
+/** 托盘有多大、盘底多高、边沿多高。东西都放在盘底那个高度上。 */
+export const TRAY = {w: 59, d: 26, floor: 0.55, rim: 1.9};
+/** 托盘就是整套 Harness：四边立起一圈浅边，里外由这圈边说了算。边里面除了 Claude 都算 Harness，你在边外。原点在底面中心。 */
+export const tray = ({w, d, floor, rim} = TRAY) => {
+  const g = new THREE.Group();
+  const flat = (s: THREE.Shape, h: number, bevel: number, rough: number) => {
+    const m = extrude(s, h, bevel, 'you', rough);
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = h;
+    g.add(m);
+  };
+  const T = 0.9;
+  flat(plate(w - 0.6, d - 0.6, 2.4), floor, 0.1, 0.85);
+  const edge = plate(w, d, 2.6);
+  edge.holes.push(new THREE.Path(plate(w - T * 2, d - T * 2, 1.9).getPoints(28).reverse()));
+  flat(edge, rim, 0.3, 0.8);
+  return g;
+};
+/** 批准卡：手机上天天见的那种，问一句，两个按钮。它串在线上，要紧的命令走到这里先停下问你。原点在底边中心。 */
+export class Ask {
+  g = new THREE.Group();
+  private keys: THREE.Group[] = [];
+  private bw: number;
+  constructor(q1: string, no: string, yes: string, public w = 8.7, public h = 6.6) {
+    const b = extrude(plate(w, h, 1.1), 0.9, 0.2, 'white', 0.55);
+    b.position.y = h / 2;
+    const face = print(w, h, (q) => {
+      const fs = Math.min(1.33, (w - 1.3) / wide(q1, 1));
+      text(q, q1, w / 2 + (/[？！。]$/.test(q1) ? fs * 0.24 : 0), 2.34, fs, {align: 'center'}); // 全角标点右半边是空的，按看得见的字居中
+      bar(q, 0.7, 3.58, w - 1.4, 0.06, 'line');
+    }, 128);
+    face.position.set(0, h / 2, 0.012);
+    this.g.add(b, face);
+    const bw = (this.bw = (w - 1.5) / 2);
+    [no, yes].forEach((s, i) => {
+      const k = new THREE.Group();
+      const t = print(bw, 2.1, (q) => text(q, s, bw / 2, 1.47, 1.2, {color: i ? 'light' : 'ink', align: 'center'}), 128);
+      t.position.z = 0.015;
+      k.add(extrude(plate(bw, 2.1, 0.66), 0.42, 0.12, i ? 'ink' : 'line', 0.5), t);
+      this.keys.push(k);
+      this.g.add(k);
+    });
+    this.press(0);
+  }
+  /** 按下几成：yes 是「允许」，no 是「拒绝」。 */
+  press(yes: number, no = 0) {
+    [no, yes].forEach((v, i) => this.keys[i].position.set((i ? 1 : -1) * (this.bw / 2 + 0.16), 1.74, 0.36 - v * 0.3));
+  }
+  /** 「允许」那个按钮在卡上的位置。 */
+  yes(): P3 {
+    return [this.bw / 2 + 0.16, 1.74, 0.4];
+  }
+}
+/** 挂在托盘前沿的牌子，墨底象牙字，两面都能写。原点在牌子正中，turn 是翻过去几成。 */
+export class Sign {
+  g = new THREE.Group();
+  w: number;
+  h: number;
+  constructor(sides: [string] | [string, string], size = 1.75) {
+    const w = (this.w = Math.max(...sides.map((s) => wide(s, size))) + size * 1.5);
+    const h = (this.h = size * 1.72);
+    const d = 0.8;
+    const b = extrude(plate(w, h, 0.42), d, 0.14, 'ink', 0.45);
+    b.position.z = d / 2;
+    this.g.add(b);
+    sides.forEach((s, i) => {
+      const t = print(w, h, (q) => text(q, s, w / 2, h / 2 + size * 0.34, size, {color: 'light', align: 'center'}), 128);
+      t.position.z = (i ? -1 : 1) * (d / 2 + 0.012);
+      t.rotation.x = i ? Math.PI : 0;
+      this.g.add(t);
+    });
+  }
+  turn(v: number) {
+    this.g.rotation.x = Math.PI * v;
+  }
+}
 
 // ── 你、小牌子 ───────────────────────────────────────────────────────
 

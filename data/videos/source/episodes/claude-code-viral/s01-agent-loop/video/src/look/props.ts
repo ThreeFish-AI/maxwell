@@ -1,4 +1,4 @@
-/** 道具：吊牌、翻牌计数器、回车键帽、废纸篓、剧本、纸、放大镜、纸箱、配电箱、线上的保护装置。前脸一律在 z = 0。
+/** 道具：吊牌、翻牌计数器、键帽、废纸篓、剧本、纸、放大镜、纸箱、配电箱、线上的保护装置。前脸一律在 z = 0。
  *  新一集要添道具，先看这里有没有；没有就用 kit.ts 里的工具在集里做，用到第二集再搬进来。 */
 import * as THREE from 'three';
 import type {Face} from './fonts';
@@ -134,10 +134,10 @@ export class Flip {
   }
 }
 
-// ── 回车键帽 ─────────────────────────────────────────────────────────
+// ── 键帽 ─────────────────────────────────────────────────────────────
 
-/** 键帽：四壁内收、顶面微凹。 */
-const keycap = (size: number, h: number) => {
+/** 键帽的壳：四壁内收、顶面微凹。 */
+const shell = (size: number, h: number) => {
   const layers: P3[] = [[0, size * 0.5, 0.9]];
   const [top, base, n] = [size * 0.4, size * 0.5, 10];
   for (let i = 0; i <= n; i++) {
@@ -177,17 +177,21 @@ const keycap = (size: number, h: number) => {
   g.computeVertexNormals();
   return mesh(g, 'cord', 0, 0, 0, 0.5);
 };
-/** 一颗回车键帽，平放。原点在底面中心；at 是符号中心在顶面的几成，s 是符号多大。 */
-export const enter = (size: number, h: number, at = 0.5, s = 0.5, px = 160) => {
+/** 一颗键帽，平放，顶面印什么由 draw 画，(0, 0) 在左上角，边长 5。原点在底面中心。 */
+const cap = (size: number, h: number, draw: (q: Pen) => void, px: number) => {
   const g = new THREE.Group();
   const k = size / 7.2;
-  const top = print(5, 5, (q) => hook(q, 5 * at, 5 * at, 5 * s), px);
+  const top = print(5, 5, draw, px);
   top.rotation.x = -Math.PI / 2;
   top.position.y = h / k - 0.1;
-  g.add(keycap(7.2, h / k), top);
+  g.add(shell(7.2, h / k), top);
   g.scale.setScalar(k);
   return g;
 };
+/** 回车键帽：at 是符号中心在顶面的几成，s 是符号多大。 */
+export const enter = (size: number, h: number, at = 0.5, s = 0.5, px = 160) => cap(size, h, (q) => hook(q, 5 * at, 5 * at, 5 * s), px);
+/** 印着字的键帽，比如 Esc：fs 是字高占顶面的几成。 */
+export const keycap = (label: string, size: number, h: number, fs = 0.33, px = 180) => cap(size, h, (q) => text(q, label, 2.5, 2.5 + 5 * fs * 0.34, 5 * fs, {font: 'code', color: 'light', align: 'center'}), px);
 
 // ── 桌上的东西 ───────────────────────────────────────────────────────
 

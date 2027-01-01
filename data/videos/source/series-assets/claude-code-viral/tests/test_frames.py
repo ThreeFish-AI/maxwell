@@ -105,6 +105,10 @@ class Judge(unittest.TestCase):
         self.assertEqual(self.judge([row(0, px=10, ok=False)], big, thumbs), [])
         self.assertEqual(self.judge([row(0), row(15, px=20)], big, thumbs), [])
         self.assertEqual(len(self.judge([row(0, px=20), row(15)], big, thumbs)), 1)
+        half = row(15, px=20)
+        half["words"][0]["s"] = WORD[:3]  # 敲到一半的字，整个词前面读过
+        self.assertEqual(self.judge([row(0), half], big, thumbs), [])
+        self.assertEqual(len(self.judge([half, row(30)], big | {30: big[0]}, thumbs)), 1)
         dots = row(0, px=10)
         dots["words"][0]["s"] = "    …"
         self.assertEqual(self.judge([dots], big, thumbs), [])

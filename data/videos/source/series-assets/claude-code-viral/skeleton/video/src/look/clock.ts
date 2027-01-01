@@ -12,8 +12,8 @@ export type Clock = {
   at: (id: string) => number;
   /** 从 a 句到 b 句的起止帧；镜头表里的句区间跟它一一对应。 */
   w: (a: string, b?: string) => [number, number];
-  /** 某个词开口的那一帧。中英各写各的词，找不到就报错。 */
-  word: (id: string, w: Pair) => number;
+  /** 某个词开口的那一帧。中英各写各的词，找不到就报错。写 word(句, '中文', 'English') 或 word(句, {zh, en}) 都行。 */
+  word: (id: string, ...w: [Pair] | [zh: string, en: string]) => number;
   /** 按当前语言取字。 */
   t: (p: Pair) => string;
 };
@@ -35,11 +35,12 @@ export const makeClock = (timed: TimedSentence[], total: number, lang: Lang): Cl
     total,
     at: (id) => find(id).from,
     w: (a, b = a) => [find(a).from, find(b).from + find(b).durationInFrames],
-    word: (id, w) => {
+    word: (id, ...w) => {
       const s = find(id);
-      const i = s.text.indexOf(w[lang]);
+      const said = w.length === 1 ? w[0][lang] : w[lang === 'zh' ? 0 : 1];
+      const i = s.text.indexOf(said);
       if (i < 0) {
-        throw new Error(`${id} 里没有「${w[lang]}」`);
+        throw new Error(`${id} 里没有「${said}」`);
       }
       return spoken(s, lang, i);
     },

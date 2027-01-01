@@ -17,10 +17,10 @@ const {type: T, margin, band, size} = look;
 const line = (px: number, color: Ink = 'ink', code = false): React.CSSProperties => ({fontFamily: code ? MONO : SERIF, fontWeight: code ? 500 : 600, fontSize: px, lineHeight: 1.3, fontVariationSettings: code ? undefined : "'opsz' 60", color: hex(color), whiteSpace: 'nowrap'});
 const at = (left: number, top: number, how = 'translate(-50%,-50%)'): React.CSSProperties => ({position: 'absolute', left, top, transform: how});
 
-/** 字边上一圈底色的柔光：桌面上看不见，镜头推近、深色的线从字底下滑过时才显出来，字还读得清。 */
-const glow = [3, 8, 14].map((r) => `0 0 ${r}px ${look.ground}`).join(', ');
-/** 字幕：48 像素，直接压在桌面上，没有底框。 */
-export const Subtitle: React.FC<{timed: TimedSentence[]; f: number}> = ({timed, f}) => {
+/** 字边上一圈底色的柔光：平时看不见，镜头推近、深色的线从字底下滑过时才显出来，字还读得清。 */
+const glow = (c: Ink) => [2, 3, 5, 9, 15].map((r) => `0 0 ${r}px ${hex(c)}`).join(', ');
+/** 字幕：48 像素，直接压在画面上，没有底框。halo 是柔光的颜色，字底下是桌面就用桌面的绿，是托盘就用托盘的米色。 */
+export const Subtitle: React.FC<{timed: TimedSentence[]; f: number; halo?: Ink}> = ({timed, f, halo = 'mark'}) => {
   const lang = useLang();
   const s = timed.find((x) => f >= x.from && f < x.from + x.durationInFrames);
   if (!s) {
@@ -30,7 +30,7 @@ export const Subtitle: React.FC<{timed: TimedSentence[]; f: number}> = ({timed, 
   const start = all.map((x) => (x.i ? Math.round(spoken(s, lang, x.i)) - 3 : s.from));
   const n = start.filter((a) => f >= a).length - 1;
   return (
-    <div data-look="subtitle" style={{...at(size[0] / 2, (band.subtitle[0] + band.subtitle[1]) / 2), ...line(T.subtitle), textShadow: glow, opacity: clamp((f - start[n] + 1) / 4)}}>
+    <div data-look="subtitle" style={{...at(size[0] / 2, (band.subtitle[0] + band.subtitle[1]) / 2), ...line(T.subtitle), textShadow: glow(halo), opacity: clamp((f - start[n] + 1) / 4)}}>
       {all[n].t.trim()}
     </div>
   );
@@ -75,7 +75,7 @@ export const Cards: React.FC<{card: Card}> = ({card: {rows, x = 'left', y, o = 1
   return o > 0.01 ? (
     <div style={{...(x === 'left' ? at(margin, y, 'none') : at(x === 'center' ? size[0] / 2 : x, y, 'translateX(-50%)')), textAlign: x === 'left' ? 'left' : 'center', opacity: o}}>
       {rows.map((r, i) => (
-        <div key={i} data-look={r.as} style={{...line(px[r.as], r.as === 'note' ? 'soft' : 'ink', r.as === 'code'), marginTop: r.gap ?? 0}}>
+        <div key={i} data-look={r.as} style={{...line(px[r.as], r.as === 'note' ? 'soft' : 'ink', r.as === 'code'), width: 'fit-content', margin: `${r.gap ?? 0}px ${x === 'left' ? 0 : 'auto'} 0`}}>
           {r.t}
         </div>
       ))}

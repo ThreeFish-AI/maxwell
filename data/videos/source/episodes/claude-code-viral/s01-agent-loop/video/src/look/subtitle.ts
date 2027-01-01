@@ -4,10 +4,10 @@ import type {Lang} from '../i18n';
 /** 上屏的字：中文去掉句末的「。」，英文去掉句末那一个句点，别的不动。 */
 export const shown = (s: string, lang: Lang) => (lang === 'zh' ? s.replace(/。+$/, '') : s.replace(/(?<!\.)\.$/, ''));
 
-/** 断句的地方，前面的优先：冒号分号，逗号顿号，英文的连词前，最后是任意空格。 */
+/** 断句的地方，前面的优先：句末，冒号分号，逗号顿号，英文的连词前，最后是任意空格。 */
 const BREAKS: Record<Lang, RegExp[]> = {
-  zh: [/[：；]/g, /[，、]/g],
-  en: [/[:;] /g, /, /g, / (?=(?:and|but|then|so|when|that|which|because|with|to|for) )/g, / /g],
+  zh: [/[。？！]/g, /[：；]/g, /[，、]/g],
+  en: [/[.?!] /g, /[:;] /g, /, /g, / (?=(?:and|but|then|so|when|that|which|because|with|to|for) )/g, / /g],
 };
 export type Screen = {t: string; i: number};
 /** 分几屏，i 是这一屏从第几个字开始。fits 量一段字放不放得下。 */

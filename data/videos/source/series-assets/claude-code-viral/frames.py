@@ -166,7 +166,8 @@ def judge_row(img: np.ndarray, row: dict, look: dict, read: dict[tuple[str, str]
     for w in row["words"]:
         if last or not w["ok"] or not re.search(r"\w", w["s"]):  # 光是标点的不算字
             continue
-        if not big_enough(w, look) and read.get((w["kind"], w["s"]), math.inf) > row["f"]:
+        # 正敲着的半行，整行前面读过就算读过
+        if not big_enough(w, look) and not any(k == w["kind"] and s.startswith(w["s"]) and f <= row["f"] for (k, s), f in read.items()):
             bad.append(f"「{w['s']}」只有 {w['px']:g} 像素，最小 {least[w['kind']]}")
         want = need["large"] if w["px"] >= need["largePx"] else need["text"]
         if (c := contrast(img, w["box"])) < want:
