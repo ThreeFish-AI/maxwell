@@ -927,6 +927,42 @@ def test_take_without_a_mood_follows_too(script):
     assert {k: v for k, v in now.items() if k in first} == first
 
 
+@pytest.mark.parametrize(
+    "how, line, asks, take",
+    [
+        ("两句对调", "可它自己跑不了，也看不见结果。命令没写错。", 0, [2, 0]),
+        ("删了前一句", "可它自己跑不了，也看不见结果。", 0, 2),
+        ("删了换过的那句", "命令没写错。", 0, None),
+        (
+            "前面添一句",
+            "你看。命令没写错。可它自己跑不了，也看不见结果。",
+            1,
+            [0, 0, 2],
+        ),
+        ("换过的那句改了字", "命令没写错。可它自己跑不了，也看不到结果。", 1, [0, 2]),
+        ("对调又改了字", "可它自己跑不了，也看不见结果。命令没有错。", 1, [2, 0]),
+    ],
+)
+def test_take_stays_with_its_sentence(script, how, line, asks, take):
+    """清单 1、3：一行里的句子换了先后、多了少了，换过的那条录音还跟着自己那句话。"""
+    script.write(ACTS)
+    script.cues.write_text(CUES, encoding="utf-8")
+    script.build()
+    script.dub()
+    acts = [list(x) for x in ACTS]
+    acts[1][2] = line
+    script.write(acts)
+    try:
+        now = script.build()[line][1]
+        said = script.dub()
+    except (Exception, SystemExit) as e:
+        pytest.fail(f"没过：{how}，走不下去 {e}")
+    if (len(said), now) != (asks, take):
+        pytest.fail(f"没过：{how}，重配了 {said}，take 成了 {now}")
+    if take and "# 后半句念坏了" not in script.cues.read_text(encoding="utf-8"):
+        pytest.fail("没过：那一行的注释丢了")
+
+
 def test_added_entries_come_in_script_order(script):
     """台本里补上的几条照稿子的先后写，同一份输入每次写出来都一样。"""
     script.write(ACTS)
