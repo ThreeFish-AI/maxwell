@@ -72,6 +72,17 @@ class Asks(unittest.TestCase):
         for x in said: self.assertIn(x, out)
         return out
 
+    def clocked(self, *replies):
+        """时钟是假的，睡多久走多久：间隔和上限用平时的，不真等。回 (不能发的原因, 每次睡几秒, 一共走了几秒)。"""
+        ask, patrol, now, naps, left = mod("action/scripts/ask.py"), mod("action/scripts/patrol.py"), [0.0], [], list(replies)
+        def nap(s): naps.append(s); now[0] += s; self.assertLess(len(naps), 200, "到点了还在等")
+        def gh(*_):
+            if isinstance(x := left.pop(0) if left[1:] else left[0], str): raise patrol.Blind(x)
+            return x
+        with unittest.mock.patch.dict(os.environ), unittest.mock.patch.object(ask.time, "sleep", nap), unittest.mock.patch.object(ask.time, "monotonic", lambda: now[0]), unittest.mock.patch.object(patrol, "gh", gh):
+            for k in ("ASK_EVERY", "ASK_LIMIT"): os.environ.pop(k, None)
+            return quiet(ask.wait, "57", HEAD)[0], naps, now[0]
+
     def test_清单1_第三次全绿_只发一次_说等了多久(self):
         out = self.sends(*GATE, gh=[RUNS, RUNS, GREEN]); self.assertRegex(out, r"等了 \d+ 秒"); self.assertIn("发出去了", out); self.assertEqual(out.count("还在跑：脚本"), 1, out)  # 没变化的不反复打
         for gh, code, n in (([RUNS, GREEN], 0, 1), ([RED], 1, 0)):  # 从命令行真跑一遍
@@ -89,7 +100,8 @@ class Asks(unittest.TestCase):
         out = self.sends(*GATE, gh=[RUNS, LOST, b"<html>502</html>", GREEN]); self.assertIn("error connecting", out)
         for x in (b"", b"null", b"[]", b"{}", b"\xff\xfe"):  # 空的、少字段的、不是文字的，都当没连上
             with self.subTest(x): self.sends(*GATE, gh=[x, GREEN])
-        self.holds("脚本", "error connecting", gh=[RUNS, LOST], limit=1)  # 到点那次也没连上，还说得出哪几项没完
+        no, *_ = self.clocked(RUNS, LOST)  # 到点那次也没连上，还说得出哪几项没完
+        for x in ("等满 30 分钟", "脚本", "error connecting"): self.assertIn(x, no)
 
     def test_清单4_头提交对不上_两个都打出来_短的也认(self):
         self.holds(HEAD, OTHER, args=("--pr", "57", "--head", OTHER), gh=[GREEN]); self.holds(HEAD, OTHER[:7], args=("--pr", "57", "--head", OTHER[:7]), gh=[GREEN])
@@ -112,12 +124,7 @@ class Asks(unittest.TestCase):
         out = self.holds("等满", "脚本", "全部通过", gh=[pr(SCAN, check("脚本", "IN_PROGRESS"), check("全部通过", "QUEUED"))], limit=0.3); self.assertNotIn("公开扫描", out)
 
     def test_清单7_平时_20_秒一次_最多_30_分钟(self):
-        ask, now, naps = mod("action/scripts/ask.py"), [0.0], []
-        def nap(s): naps.append(s); now[0] += s
-        with unittest.mock.patch.dict(os.environ), unittest.mock.patch.object(ask.time, "sleep", nap), unittest.mock.patch.object(ask.time, "monotonic", lambda: now[0]), unittest.mock.patch.object(mod("action/scripts/patrol.py"), "gh", lambda *a: RUNS):
-            for k in ("ASK_EVERY", "ASK_LIMIT"): os.environ.pop(k, None)
-            no, _ = quiet(ask.wait, "57", HEAD)
-        self.assertEqual((set(naps), now[0]), ({20.0}, 1800.0)); self.assertIn("等满 30 分钟", no); self.assertIn("脚本", no)
+        no, naps, gone = self.clocked(RUNS); self.assertEqual((set(naps), gone), ({20.0}, 1800.0)); self.assertIn("等满 30 分钟", no); self.assertIn("脚本", no)
 
     # 都带着 PR 号，左边在问合不合，右边不是
     MERGING = """PR #57 合吗？ | PR #57 现在合吗？ | PR#57合不合？ | pr 57 合并吗？ | 把#57合了行吗？ | 合并 PR #57 吗？ | PR #57 合进 main 吗？ | 见 https://github.com/o/r/pull/57，合吗？ | PR #49 的检查全绿以后就合，行吗？ | PR #57 行不行，合？
