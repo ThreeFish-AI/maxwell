@@ -53,6 +53,7 @@ import deliver  # noqa: E402 - 归档现状
 import engines  # noqa: E402 - 渲染引擎分派（render/qa/doctor 的 HF 分支）
 import langs  # noqa: E402 - 语言注册表与选择解析的唯一事实源
 import paths  # noqa: E402 - WORKSPACE/PROJECT 惰性解析，stages 子命令不依赖工作区
+import render_reuse  # noqa: E402 - 改哪里只渲哪里
 import series_look  # noqa: E402 - 系列自带的画风
 
 # cmd_* 的语言列表关键字参数名叫 langs（契约签名），会遮蔽上面的模块名——
@@ -1063,12 +1064,24 @@ def render_hyperframes(root: Path, final: bool, lang: str) -> int:
 
 
 def cmd_render(
-    root: Path, cfg: dict, final: bool, langs: list[str] | None = None
+    root: Path,
+    cfg: dict,
+    final: bool,
+    langs: list[str] | None = None,
+    reuse: bool | None = None,
 ) -> int:
+    def whole(lang: str) -> int:
+        if reuse_on(cfg, reuse):
+            print(
+                "ℹ️  HyperFrames 的集还不会算指纹，认不出哪里变了，照旧整片渲",
+                flush=True,
+            )
+        return render_hyperframes(root, final, lang)
+
     per = engines.pick(
         engines.engine_of(root),
-        remotion=lambda lang: render_remotion(root, cfg, final, lang),
-        hyperframes=lambda lang: render_hyperframes(root, final, lang),
+        remotion=lambda lang: render_remotion(root, cfg, final, lang, reuse),
+        hyperframes=whole,
     )
 
     def step(lang: str) -> int:
@@ -1080,8 +1093,19 @@ def cmd_render(
     return per_lang("render", langs or declared_langs(cfg), step)
 
 
-def render_remotion(root: Path, cfg: dict, final: bool, lang: str) -> int:
-    """Remotion 集渲染：草渲按 render.draft_scale 降采样，非主语言注入语言 props。"""
+def reuse_on(cfg: dict, flag: bool | None) -> bool:
+    """这次要不要只渲变了的段：命令行写了听命令行的，没写看 render.reuse。"""
+    if flag is not None:
+        return flag
+    return cfg.get("render", {}).get("reuse", config.default("render.reuse"))
+
+
+def render_remotion(
+    root: Path, cfg: dict, final: bool, lang: str, reuse: bool | None = None
+) -> int:
+    """Remotion 集渲染：草渲按 render.draft_scale 降采样，非主语言注入语言 props。
+
+    reuse 是命令行的 --reuse / --no-reuse，没写就看 render.reuse：开着时只渲变了的段（render_reuse.py）。"""
     if lang != LANG_PRIMARY and (rc := check_skeleton_for_lang(root, lang)):
         return rc
     video = root / "video"
@@ -1097,9 +1121,9 @@ def render_remotion(root: Path, cfg: dict, final: bool, lang: str) -> int:
     r = cfg.get("render", {})
     sfx = lang_suffix(lang)
     out = f"../out/{'final' if final else 'draft'}{sfx}.mp4"
-    cmd = ["./node_modules/.bin/remotion", "render", "Main", out]
+    size = []
     if not final:
-        cmd += [
+        size = [
             "--scale",
             str(r.get("draft_scale", config.default("render.draft_scale"))),
             "--jpeg-quality",
@@ -1110,9 +1134,20 @@ def render_remotion(root: Path, cfg: dict, final: bool, lang: str) -> int:
                 )
             ),
         ]
+    cmd = ["./node_modules/.bin/remotion", "render", "Main", out, *size]
     if lang != LANG_PRIMARY:
         # 仅非主语言注入语言 props——zh 命令 token 序列与单语言时代逐字一致
         cmd += ["--props", f'{{"lang":"{lang}"}}']
+    if reuse_on(cfg, reuse):
+        if render_reuse.supports(video):
+            cmd = ["uv", "run", "--no-project", "--with", "pillow", "--with", "numpy"]
+            cmd += [str(SCRIPTS / "render_reuse.py"), "--project", str(root)]
+            cmd += ["--lang", lang, "--out", str(video / out), *size]
+        else:
+            print(
+                f"ℹ️  这一集的画面代码还不会算指纹（没有 video/src/{render_reuse.SEEN}），"
+                "认不出哪里变了，照旧整片渲"
+            )
     if final:
         return run(cmd, cwd=video)
     return approvals.render_draft(root, lang, lambda: run(cmd, cwd=video))
@@ -1489,6 +1524,12 @@ def main() -> None:
         action="store_true",
         help="终渲（默认草渲；沿用既有音轨，不触发 TTS）",
     )
+    p.add_argument(
+        "--reuse",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="只渲变了的段，没变的用上次渲好的；没写就看 pipeline.toml 的 render.reuse",
+    )
     p = sub.add_parser("qa", parents=[lang_flag], help="⑨ 抽帧 QA（恒单语言）")
     p.add_argument(
         "--video",
@@ -1605,7 +1646,7 @@ def main() -> None:
         ),
         "captions": lambda: cmd_captions(root, cfg, lang_list),
         "deliver": lambda: cmd_deliver(root, cfg, args.root, args.dry_run, lang_list),
-        "render": lambda: cmd_render(root, cfg, args.final, lang_list),
+        "render": lambda: cmd_render(root, cfg, args.final, lang_list, args.reuse),
         "qa": lambda: cmd_qa(
             root,
             cfg,

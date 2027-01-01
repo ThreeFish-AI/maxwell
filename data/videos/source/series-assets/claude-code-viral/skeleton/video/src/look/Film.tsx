@@ -13,6 +13,7 @@ import {loadFonts} from './fonts';
 import {soft} from './move';
 import {Cards, Chapter, Names, Subtitle} from './overlay';
 import type {Card, Name} from './overlay';
+import {plain, tell, tick} from './prints';
 import {overlay, probe, tracks} from './probe';
 import {strike, Studio} from './studio';
 import {look} from './tokens';
@@ -49,23 +50,29 @@ export type FilmProps = {
   res?: number;
   /** 体检：不打灯，每这么多帧把字、图标和走位报到控制台一次。 */
   report?: number;
+  /** 算指纹：不打灯，全片分成这么多份，第几帧就算第几份，报到控制台。 */
+  prints?: number;
+  /** 只要声音：画面什么都不画。 */
+  sound?: boolean;
 };
 
-export const Film: React.FC<{manifest: ManifestItem[]; acts: Acts} & FilmProps> = ({manifest, acts, lamps = look.shoot.lamps, res = 1, report = 0}) => {
+export const Film: React.FC<{manifest: ManifestItem[]; acts: Acts} & FilmProps> = ({manifest, acts, lamps = look.shoot.lamps, res = 1, report = 0, prints = 0, sound = false}) => {
   const f = useCurrentFrame();
   const lang = useLang();
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const studio = useRef<Studio | null>(null);
   const set = useRef<{build: Build; show: Show} | null>(null);
+  const markup = useRef<(x: React.ReactNode) => string>(() => '');
   const [ready, setReady] = useState(false);
   const [boot] = useState(() => delayRender('装字体和图标', {timeoutInMilliseconds: 120000}));
   useEffect(() => {
-    void Promise.all([loadFonts(), loadIcon()]).then(() => setReady(true));
-  }, []);
+    const page = prints ? import('react-dom/server').then((x) => (markup.current = x.renderToStaticMarkup)) : null;
+    void Promise.all(sound ? [] : [loadFonts(), loadIcon(), page]).then(() => setReady(true));
+  }, [prints, sound]);
   const {timed, scenes, clock, shots} = useMemo(() => {
     const {timed, scenes, totalDurationInFrames} = computeTimeline(manifest);
-    const clock = makeClock(timed, totalDurationInFrames, lang);
+    const clock = makeClock(timed, totalDurationInFrames, lang, prints ? tick : undefined);
     const shots = scenes.flatMap((s) => {
       if (!acts[s.scene]) {
         throw new Error(`scenes/index.ts 里没有 ${s.scene} 这一幕`);
@@ -73,14 +80,15 @@ export const Film: React.FC<{manifest: ManifestItem[]; acts: Acts} & FilmProps> 
       return acts[s.scene](clock);
     });
     return {timed, scenes, clock, shots};
-  }, [manifest, acts, lang]);
+  }, [manifest, acts, lang, prints]);
 
+  const buildAt = (f: number) => (shots.filter(([[a]]) => f >= a).pop() ?? shots[0])[1];
   /** 这一帧用哪套布景；换了就搭新的，旧的拆掉。 */
   const stageFor = (): Show | null => {
-    if (!ready || !shots.length) {
+    if (!ready || !shots.length || prints || sound) {
       return null;
     }
-    const build = (shots.filter(([[a]]) => f >= a).pop() ?? shots[0])[1];
+    const build = buildAt(f);
     if (set.current?.build !== build) {
       const old = set.current?.show.scene;
       set.current = {build, show: build(clock)};
@@ -93,7 +101,27 @@ export const Film: React.FC<{manifest: ManifestItem[]; acts: Acts} & FilmProps> 
   show?.shape?.(f);
   const eye = show?.pose(t);
 
+  /** 三维上面盖的那一层：章节、名字、大字、字幕，片尾淡到底色。 */
+  const over = (show: Show | null, eye: Cam | undefined, f: number) => (
+    <>
+      {show && eye ? (
+        <>
+          <Chapter scenes={scenes} f={f} o={show.chapter?.(f + 0.25) ?? 0} />
+          <Names names={show.names?.(f + 0.25) ?? []} eye={eye} />
+          {show.card ? <Cards card={show.card(f + 0.25)} /> : null}
+          <Subtitle timed={timed} f={f} halo={show.halo?.(f + 0.25)} />
+        </>
+      ) : null}
+      <AbsoluteFill style={{background: look.ground, opacity: soft(f, clock.total - 24, 18)}} />
+    </>
+  );
+
   useLayoutEffect(() => {
+    if (prints && ready && shots.length) {
+      plain();
+      tell({clock, timed, scenes, lamps, build: buildAt, over, markup: markup.current}, f, prints);
+      return;
+    }
     if (!show) {
       return;
     }
@@ -118,15 +146,7 @@ export const Film: React.FC<{manifest: ManifestItem[]; acts: Acts} & FilmProps> 
   return (
     <AbsoluteFill ref={root} style={{background: look.ground}}>
       <canvas ref={canvas} style={{width: look.size[0], height: look.size[1]}} />
-      {show && eye ? (
-        <>
-          <Chapter scenes={scenes} f={f} o={show.chapter?.(t) ?? 0} />
-          <Names names={show.names?.(t) ?? []} eye={eye} />
-          {show.card ? <Cards card={show.card(t)} /> : null}
-          <Subtitle timed={timed} f={f} halo={show.halo?.(t)} />
-        </>
-      ) : null}
-      <AbsoluteFill style={{background: look.ground, opacity: soft(f, clock.total - 24, 18)}} />
+      {over(show, eye, f)}
     </AbsoluteFill>
   );
 };

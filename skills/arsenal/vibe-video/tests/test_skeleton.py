@@ -306,7 +306,9 @@ def test_all_remotion_workspace_prints_no_engine_lines(tmp_path):
         assert scaffold_into(skill, ws, slug).returncode == 0
     toml = ws / "episodes" / PROBE_B / "pipeline.toml"
     toml.write_text(
-        toml.read_text(encoding="utf-8") + '\n[render]\nengine = "remotion"\n',
+        toml.read_text(encoding="utf-8").replace(
+            "[render]\n", '[render]\nengine = "remotion"\n'
+        ),
         encoding="utf-8",
     )
     write_series(ws, [("s", [PROBE_A, PROBE_B])])
