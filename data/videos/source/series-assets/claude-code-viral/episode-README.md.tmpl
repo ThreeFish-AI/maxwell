@@ -37,10 +37,11 @@ uv run --no-project $T/scripts/pipeline.py --project $P tts --lang zh
 uv run --no-project $T/scripts/pipeline.py --project $P tts --lang en
 uv run --no-project python $P/script/voice-onsets.py
 
-# ④ 场景：画风没走样、类型检查，再出草渲并体检。英文版把 zh 换成 en，文件名换成 draft.en.mp4
+# ④ 场景：画风没走样、类型检查，先出几分钟一版的快片 out/quick.mp4 看内容和节奏，再出草渲并体检。英文版把 zh 换成 en，文件名换成 draft.en.mp4
 python3 $A/look.py check {{SLUG}}
 cd $P/video && pnpm install && ./node_modules/.bin/tsc --noEmit
-cd - && uv run --no-project $T/scripts/pipeline.py --project $P render --lang zh &&
+cd - && uv run --no-project $T/scripts/pipeline.py --project $P render --quick --lang zh
+uv run --no-project $T/scripts/pipeline.py --project $P render --lang zh &&
   uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.mp4 --check --last-n 6 --lang zh &&
   uv run --no-project --with numpy --with pillow --with av python $A/frames.py $P zh $P/out/draft.mp4
 

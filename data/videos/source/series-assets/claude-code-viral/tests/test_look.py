@@ -305,6 +305,50 @@ BAD = [
     ("(o.material as THREE.MeshStandardMaterial).metalness = 1;", ".metalness ="),
     ("const m = o.material; m.roughness *= 0.5;", ".roughness *="),
     ("Object.assign(o.material, {roughness: 0.1});", "roughness:"),
+    # 不换颜色对象，在它上面改
+    ("o.material.color.multiplyScalar(0.3);", ".color.multiplyScalar("),
+    ("(o.material as THREE.MeshStandardMaterial).color.multiplyScalar(dim);", ".color.multiplyScalar("),
+    ("o.material.color.offsetHSL(0.5, 0, 0);", ".offsetHSL("),
+    ("c.offsetHSL(a, b, d);", ".offsetHSL("),
+    ("m.emissive.addScalar(0.2);", ".emissive.addScalar("),
+    ("m.sheenColor.set(x);", ".sheenColor.set("),
+    ("const c = m.color; c.multiplyScalar(0.5);", "c.multiplyScalar("),
+    ("const {color} = m; color.multiplyScalar(0.5);", "color.multiplyScalar("),
+    ("m.color = m.color.clone().multiplyScalar(0.5);", ".color.clone().multiplyScalar("),
+    # 取属性换个写法
+    ("o['color'].set(tint);", "['color'].set("),
+    ('o.material["color"].copy(tint);', '["color"].copy('),
+    ("o.material['color']['r'] = 1;", "['color']['r'] ="),
+    ("o?.color?.set(x);", ".color?.set("),
+    ("o.material['roughness'] = 0.1;", "['roughness'] ="),
+    ("q['fillStyle'] = 'white';", "['fillStyle'] = '"),
+    ("const s = {'background': 'white'};", "'background': 'white'"),
+    # 颜色函数里全是变量
+    ("const pen = `rgb(${r}, ${g}, ${b})`;", "rgb(${r}, ${g}, ${b})"),
+    ("const wash = `rgba(${r}, ${g}, ${b}, ${k})`;", "rgba(${r}"),
+    ("const s = 'rgb(' + [r, g, b].join() + ')';", "rgb("),
+    ("const s = `hsl(${h} ${k} ${l})`;", "hsl(${h}"),
+    ("const s = `color-mix(in srgb, ${a}, ${b})`;", "color-mix(in"),
+    # 渐变里还写着别的词
+    ("const s = {backgroundImage: 'radial-gradient(closest-side, red, transparent)'};", "radial-gradient(closest-side"),
+    ("const s = {backgroundImage: 'conic-gradient(in oklch longer hue, red, blue)'};", "conic-gradient(in oklch"),
+    ("const s = 'repeating-linear-gradient(45deg in oklch, red, blue 10px)';", "repeating-linear-gradient(45deg"),
+    ("const s = 'conic-gradient(from 45deg, white, black)';", "conic-gradient(from"),
+    ("g.addColorStop(0, 'white');", ".addColorStop(0, '"),
+    # 整数当颜色
+    ("const skin = {color: 16711680};", "color: 16711680"),
+    ("const wall = {at: 1, 'color': 65280};", "'color': 65280"),
+    ("m.color = on ? 16711680 : 255;", "color = on ? 16711680"),
+    ("const skin = {emissive: 0xff};", "emissive: 0xff"),
+    ("const c = 0XFF_88_00;", "0XFF_88_00"),
+    # 三四位全是数字的井号，挂在颜色的名字底下，或者旁边有线宽，就是颜色；#333 这样重复的也是
+    ("const s = {color: '#133'};", "color: '#133'"),
+    ("const s = {color: on ? 'ink' : '#133'};", "#133"),
+    ("const BG = '#369';", "#369"),
+    ("const EDGE = '1px solid #133';", "1px solid #133"),
+    ("const c = '#333';", "#333"),
+    ("const s = {color: 'Gold'};", "color: 'Gold'"),
+    ("const lineColor = on ? 'Gold' : x;", "Gold"),
 ]
 #: 看着像、其实没问题的写法，不能误报。
 FINE = """
@@ -325,6 +369,31 @@ const says = c.t({zh: '橙子', en: 'orange'});
 const line = ['Claude is orange', '把 red 改成 blue', './red', 'to the right'];
 const ink = {color: hot ? 'white' : 'ink', font: big ? 'text' : 'code'};
 q.fillStyle = look.color[hot ? 'ink' : 'mute'];
+const lesson = '#133'; // 课号、PR 号
+text(q, c.t({zh: '第 #133 课', en: 'Lesson #133'}), 1, 2, 1.2);
+const row = {color: 'ink', no: '#254', list: ['#546', 'Issue #1234']};
+export const LIST = ['red.txt', 'gold.png', 'red/blue.txt'];
+text(q, 'Gold', 1, 2, 1.2);
+text(q, 'orange', 1, 2, 1.2);
+const tiers = [{name: 'Gold'}, {name: 'Silver'}];
+type Light = 'red' | 'green';
+type Shown = {
+  color:
+    | 'red'
+    | 'green';
+};
+const lamp = (light: 'red' | 'green') => (light === 'red' ? 1 : 'green' !== light ? 2 : 3);
+switch (light) { case 'red': break; }
+o.material.transparent = true;
+(o.material as THREE.Material)['transparent'] = true;
+const away = new THREE.Vector3(1, 0, 0).multiplyScalar(2).add(b);
+g.scale.multiplyScalar(0.8);
+const at = {color: inks[on ? 1 : 0], ratio: 0.5, total: 16711680};
+const shade = look['color'];
+const was = m.color.getHexString();
+v.addColorStop(0, 'transparent');
+v.addColorStop(1, `${hex('pc')}33`);
+const told = '颜色函数写 rgb()。 color.set 在第 3 节';
 """
 
 
@@ -338,6 +407,12 @@ class Scan(Space):
 
     def test_fine_samples_pass(self) -> None:
         self.assertEqual(look.scan(FINE, INKS, ROLES), [])
+
+    def test_line_numbers_survive_odd_layout(self) -> None:
+        """一串点号拆成几行写、方括号里有空格、前面垫一大段注释，报的还是原来那一行、原来那句话。"""
+        src = f"/* {'字 ' * 4000}\n */\no.material\n  .color\n  .multiplyScalar(0.3);\nq\n  [ 'fillStyle' ] = 'white';\nconst s = {{\n  ['background']: 'gold',\n}};\n"
+        hits = [(line, what) for line, what, _ in look.scan(src, INKS, ROLES)]
+        self.assertEqual(hits, [(4, ".color .multiplyScalar("), (7, "[ 'fillStyle' ] = '"), (9, "['background']: 'gold'")])
 
     def test_shared_code_defines_every_rule_target(self) -> None:
         """固定角色的名单是从 cast.ts 现读的，读空了这条规则就白写了。"""

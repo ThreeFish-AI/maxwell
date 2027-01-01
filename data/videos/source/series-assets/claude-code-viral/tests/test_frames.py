@@ -26,8 +26,8 @@ ICON = [60, 120, 120, 180]
 WORD = "Learn"
 
 
-def draw(*, ground: str = GROUND, icon: str | None = ORANGE, blob: str | None = None, ink: str = INK, desk: bool = True) -> np.ndarray:
-    """一张桌子：左边图标，中间一块深色东西，右边一个词。"""
+def draw(*, ground: str = GROUND, icon: str | None = ORANGE, blob: str | None = None, ink: str = INK, desk: bool = True, line: tuple[int, ...] = ()) -> np.ndarray:
+    """一张桌子：左边图标，中间一块深色东西，右边一个词，要的话词旁边再画一条细深线。"""
     img = Image.new("RGB", SIZE, ground)
     d = ImageDraw.Draw(img)
     if not desk:
@@ -38,6 +38,8 @@ def draw(*, ground: str = GROUND, icon: str | None = ORANGE, blob: str | None = 
     d.text((440, 130), WORD, font=ImageFont.load_default(44), fill=ink)
     if blob:
         d.rectangle((260, 110, 300, 130), fill=blob)
+    if line:
+        d.line(line, fill=INK, width=4)
     return np.asarray(img)
 
 
@@ -96,6 +98,24 @@ class Judge(unittest.TestCase):
         """清单 6：字色太浅。"""
         self.red(f"第 0.0 秒  「{WORD}」的对比度只有", self.judge(*film((30, draw(ink="#8fa8a0")))))
 
+    def test_thin_line_does_not_stand_in_for_pale_words(self) -> None:
+        """浅字旁边有一条细深线，竖的、横的、斜着擦过去的，照样报字太浅；字够深的，有没有线都不报。"""
+        lines = {"竖": (549, 130, 549, 180), "横": (436, 173, 556, 173), "斜": (436, 176, 556, 168), "一左一右": (442, 130, 442, 180, 442, 176, 549, 176)}
+        for way, line in lines.items():
+            with self.subTest(way):
+                self.assertEqual(self.judge(*film((30, draw(line=line)))), [])
+                if way != "一左一右":  # 横竖都有线的认不出来，见 frames.contrast
+                    self.red("的对比度只有 1", self.judge(*film((30, draw(ink="#93aaa2", line=line)))))
+
+    def test_word_of_one_stroke(self) -> None:
+        """「一」只占两三行，剩下的行都是空的，不能当成没有字。"""
+        for ink, want in ((INK, True), ("#93aaa2", False)):
+            img = draw(ground=GROUND, desk=False).copy()
+            img[150:154, 445:480] = [int(ink[i : i + 2], 16) for i in (1, 3, 5)]
+            self.assertEqual(frames.contrast(img, [440, 130, 485, 176]) > 4.5, want)
+        self.assertEqual(frames.contrast(draw(desk=False), [440, 130, 485, 176]), 1.0)
+        self.assertEqual(frames.contrast(draw(), [700, 400, 720, 420]), 1.0)  # 框在画面外头
+
     def test_small_words(self) -> None:
         """清单 6：字号低于下限。还在动的字不算，光是标点的不算，前面放大给人读过的也不算。"""
         rows, big, thumbs = film((30, draw()))
@@ -112,6 +132,30 @@ class Judge(unittest.TestCase):
         dots = row(0, px=10)
         dots["words"][0]["s"] = "    …"
         self.assertEqual(self.judge([dots], big, thumbs), [])
+
+    def test_small_label_is_not_a_line_being_typed(self) -> None:
+        """整行前面读过，也只放过正敲着的半行：同一个地方后来敲全了，或者刚才是全的、正在删。另一处写一块小字，碰巧是那行的开头，照样报。"""
+        whole, place = "python hello.py", [440, 134, 552, 176]
+
+        def shot(*words: tuple[str, float, list[int]]) -> dict:
+            r = row(px=44)
+            r["words"] = [{"s": s, "kind": "read", "px": px, "box": box, "ok": True} for s, px, box in words]
+            return r
+
+        def small(*rows: dict) -> list[str]:
+            _, big, thumbs = film((15 * len(rows), draw()))
+            return [x for x in self.judge([r | {"f": i * 15} for i, r in enumerate(rows)], big, thumbs) if "像素，最小" in x]
+
+        said = (whole, 44, place)
+        there = [300, 134, 340, 160]
+        label = ("python", 20, there)
+        self.red("「python」只有 20 像素", small(shot(said), shot(said, label), shot(said, label)))  # 整行也在画面上
+        self.red("「python」只有 20 像素", small(shot(said), shot(label), shot(label)))  # 整行早就过去了
+        self.red("「python」只有 20 像素", small(shot(said), shot(label), shot(("python3 -V", 44, there))))  # 换成了别的一行
+        for n in ((6, 9, 15), (15, 9, 6), (6, 6, 15)):  # 敲着、删着、敲到一半停了一下；字一边多一边挪两个像素
+            typed = [shot((whole[:k], 20, [300 + 2 * i, 134, 340, 160])) for i, k in enumerate(n)]
+            self.assertEqual(small(shot(said), *typed), [])
+        self.red("「pyth」只有 20 像素", small(shot(("pyth", 20, there)), shot((whole, 20, there)), shot(said)))  # 整行还没读过
 
     def test_icon_stretched_or_recoloured(self) -> None:
         """清单 5：上场时宽高不等比，或者颜色不是官方那个。"""
@@ -160,6 +204,26 @@ class Judge(unittest.TestCase):
         base = np.asarray(Image.fromarray(draw()).resize((960, 540)))
         thumbs = np.stack([np.asarray(Image.fromarray(base[i * 9 : i * 9 + 270, i * 16 : i * 16 + 480]).resize(frames.THUMB)) for i in range(30)])
         self.assertEqual(frames.flashes(thumbs, set()), [])
+
+    def test_blank_frame_while_camera_flies(self) -> None:
+        """镜头横着飞、推近的时候，帧帧都差很多；夹在里头的空帧照样点名是第几帧，空了几帧都只报一次。没有空帧的不报。"""
+        wide = Image.new("RGB", (2400, 1080), GROUND)
+        d = ImageDraw.Draw(wide)
+        for i in range(0, 2400, 120):
+            d.rectangle((i, 0, i + 62, 1080), fill=("#30302e", "#fbfaf6", "#3a3936")[i // 120 % 3])
+        across = [(40 + i * 34, 100, 1000 + i * 34, 640) for i in range(34)]
+        closer = [(1200 - 1000 / 1.06**i, 540 - 506 / 1.06**i, 1200 + 1000 / 1.06**i, 540 + 506 / 1.06**i) for i in range(34)]
+        for way, boxes in (("横着飞", across), ("推近", closer)):
+            thumbs = np.stack([np.asarray(wide.crop([round(x) for x in box]).resize(frames.THUMB)) for box in boxes])
+            rows = [row(f) for f in range(0, len(boxes), frames.STEP)]
+            big = {r["f"]: draw() for r in rows}
+            for n in (0, 1, 3, 6):
+                with self.subTest(way, n=n):
+                    shown = thumbs.copy()
+                    shown[20 : 20 + n] = np.asarray(Image.new("RGB", frames.THUMB, GROUND))
+                    bad = frames.judge(LOOK, rows, big.__getitem__, shown)
+                    self.assertEqual([f for f, what in bad if what.startswith("空帧")], [20] if n else [], bad)
+                    self.assertTrue(n or not bad, bad)
 
 
 if __name__ == "__main__":

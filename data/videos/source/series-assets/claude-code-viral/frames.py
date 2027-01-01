@@ -15,8 +15,9 @@ import re
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from itertools import groupby
 from pathlib import Path
 
 import numpy as np
@@ -75,15 +76,19 @@ def light(rgb: np.ndarray) -> np.ndarray:
 
 
 def contrast(img: np.ndarray, box: Box) -> float:
-    """框里的字跟它的底差多少。大多数像素是底，离底最远的那 3% 当字。"""
-    y = light(crop(img, box)).ravel()
+    """框里的字跟它的底差多少。大多数像素是底。字在大半的行和列里都露得出来，旁边的细线只占几行或者几列，
+    所以每行、每列各取最清楚的一点，从高往低数到四分之一处，横着竖着两个数取小的。"""
+    y = light(crop(img, box))
     if not y.size:
         return 1.0
     ground = np.median(y)
-    far = np.sort(np.abs(y - ground))[-max(1, y.size * 3 // 100) :].min()
-    ink = np.median(y[np.abs(y - ground) >= far])
-    hi, lo = max(ground, ink), min(ground, ink)
-    return float((hi + 0.05) / (lo + 0.05))
+    clear = (np.maximum(y, ground) + 0.05) / (np.minimum(y, ground) + 0.05)
+    found = []
+    for way in (0, 1):
+        peak = clear.max(way)
+        peak = np.sort(peak[peak > 1.1])[::-1]  # 没有笔画的不数，「一」就占那么两三行
+        found.append(peak[len(peak) // 4] if len(peak) else 1.0)
+    return float(min(found))
 
 
 def empty(img: np.ndarray, look: dict) -> bool:
@@ -153,8 +158,22 @@ def first_read(rows: list[dict], look: dict) -> dict[tuple[str, str], int]:
     return seen
 
 
-def judge_row(img: np.ndarray, row: dict, look: dict, read: dict[tuple[str, str], int]) -> list[str]:
-    """细看一帧。row 是 look-probe.mjs 报的那一行，read 是每行字头一回读得清的帧。"""
+def typing(w: dict, f: int, read: dict[tuple[str, str], int], rows: Sequence[dict]) -> bool:
+    """这几个字是正敲着的半行：整行前面读过，前后几次细看，同一个地方就是它多敲几个字的样子。停在那里不变的，是另外写的一块小字。"""
+    lines = [s for (kind, s), at in read.items() if kind == w["kind"] and at <= f and s.startswith(w["s"])]
+    for side in ([r for r in reversed(rows) if r["f"] < f], [r for r in rows if r["f"] > f]):
+        for r in side:
+            here = [x["s"] for x in r["words"] if x["kind"] == w["kind"] and math.dist(x["box"][:2], w["box"][:2]) <= w["px"]]
+            if w["s"] in here:
+                continue
+            if any(s.startswith(w["s"]) and any(x.startswith(s) for x in lines) for s in here):
+                return True
+            break
+    return False
+
+
+def judge_row(img: np.ndarray, row: dict, look: dict, read: dict[tuple[str, str], int], rows: Sequence[dict] = ()) -> list[str]:
+    """细看一帧。row 是 look-probe.mjs 报的那一行，read 是每行字头一回读得清的帧，rows 是整部片子的各行。"""
     bad = []
     least, need, last = look["type"]["min"], look["contrast"], row["f"] >= row["total"] - FADE
     if (n := strays(img, row["icons"])) > look["icon"]["stray"]:
@@ -167,8 +186,7 @@ def judge_row(img: np.ndarray, row: dict, look: dict, read: dict[tuple[str, str]
     for w in row["words"]:
         if last or not w["ok"] or not re.search(r"\w", w["s"]):  # 光是标点的不算字
             continue
-        # 正敲着的半行，整行前面读过就算读过
-        if not big_enough(w, look) and not any(k == w["kind"] and s.startswith(w["s"]) and f <= row["f"] for (k, s), f in read.items()):
+        if not big_enough(w, look) and read.get((w["kind"], w["s"]), math.inf) > row["f"] and not typing(w, row["f"], read, rows):
             bad.append(f"「{w['s']}」只有 {w['px']:g} 像素，最小 {least[w['kind']]}")
         want = need["large"] if w["px"] >= need["largePx"] else need["text"]
         if (c := contrast(img, w["box"])) < want:
@@ -178,14 +196,25 @@ def judge_row(img: np.ndarray, row: dict, look: dict, read: dict[tuple[str, str]
     return bad
 
 
+def blanks(look: dict, rows: list[dict], thumbs: np.ndarray) -> list[Bad]:
+    """两次细看中间夹着的空帧。镜头快的时候前后帧本来就差很多，从帧间差看不出来，得一张张看画面。"""
+    bad, seen = [], {r["f"] for r in rows}  # 细看过的那几帧，judge_row 已经报了
+    end = min([len(thumbs), *(r["total"] - FADE for r in rows)])
+    for void, part in groupby(range(end), lambda i: empty(thumbs[i], look)):
+        run = list(part)
+        if void and seen.isdisjoint(run):
+            bad.append((run[0], "空帧，桌上什么都没有"))
+    return bad
+
+
 def judge(look: dict, rows: list[dict], frame: Callable[[int], np.ndarray], thumbs: np.ndarray) -> list[Bad]:
     """整部片子。frame(f) 给第 f 帧的画面，thumbs 是每一帧的小图。"""
     # 布景里自己切的那几刀，只有放到那一镜时才报，所以要把各行的合起来；切点照念到的词算，会落在两帧中间，从后一帧起换
     cuts, read = {math.ceil(c) for r in rows for c in r["cuts"]}, first_read(rows, look)
     with ThreadPoolExecutor(6) as pool:
-        seen = pool.map(lambda r: [(r["f"], x) for x in judge_row(frame(r["f"]), r, look, read)], rows)
+        seen = pool.map(lambda r: [(r["f"], x) for x in judge_row(frame(r["f"]), r, look, read, rows)], rows)
         bad = [x for part in seen for x in part]
-    return sorted(bad + [x for r in rows for x in jumps(r, cuts)] + flashes(thumbs, cuts))
+    return sorted(bad + [x for r in rows for x in jumps(r, cuts)] + flashes(thumbs, cuts) + blanks(look, rows, thumbs))
 
 
 def tell(bad: list[Bad], fps: int = 30) -> Iterator[str]:
