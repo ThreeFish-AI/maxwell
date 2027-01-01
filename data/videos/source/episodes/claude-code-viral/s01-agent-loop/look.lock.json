@@ -2,7 +2,6 @@
   "look": "claude-code-viral",
   "pinned": null,
   "files": {
-    "script/__pycache__/voice-onsets.cpython-314.pyc": "492e7db68ad89c36",
     "script/voice-onsets.py": "75a124232ccb6494",
     "video/package.json": "d3b7a943da5a687b",
     "video/pnpm-lock.yaml": "f1846c99f0d9d2cd",

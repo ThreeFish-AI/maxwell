@@ -112,7 +112,8 @@ class InStep(unittest.TestCase):
         for path in (EP / "script/voice-onsets.py", HOME / "skeleton/script/voice-onsets.py"):
             spec = importlib.util.spec_from_file_location("onsets", path)
             onsets = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(onsets)
+            with mock.patch.object(sys, "dont_write_bytecode", True):  # 别在共用那份里留下 .pyc
+                spec.loader.exec_module(onsets)
             with mock.patch.object(onsets, "ffmpeg", return_value=["ffmpeg"]), mock.patch.object(onsets.subprocess, "run", return_value=mock.Mock(stderr=PADDED)):
                 got = onsets.measure(Path("p0-01.mp3"))
             self.assertAlmostEqual(got["dur"] - got["tail"], 7.738, 2, f"没过：{path.parts[-4]} 的 voice-onsets.py 没认出句末的静音")
