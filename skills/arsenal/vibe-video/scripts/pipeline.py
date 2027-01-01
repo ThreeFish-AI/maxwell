@@ -1072,6 +1072,7 @@ def cmd_render(
     final: bool,
     langs: list[str] | None = None,
     reuse: bool | None = None,
+    quick: bool = False,
 ) -> int:
     def whole(lang: str) -> int:
         if reuse_on(cfg, reuse):
@@ -1087,6 +1088,14 @@ def cmd_render(
         hyperframes=whole,
     )
 
+    if quick:
+        step = engines.pick(
+            engines.engine_of(root),
+            remotion=lambda lang: render_quick(root, lang),
+            hyperframes=lambda lang: no_quick("HyperFrames 的集"),
+        )
+        return per_lang("render", langs or declared_langs(cfg), step)
+
     def step(lang: str) -> int:
         # 终渲的门先于依赖安装与骨架预检：没点头就什么都不用做
         if final and approvals.require_draft(root, lang, tts_engine(cfg, lang)):
@@ -1094,6 +1103,43 @@ def cmd_render(
         return per(lang)
 
     return per_lang("render", langs or declared_langs(cfg), step)
+
+
+def no_quick(what: str) -> int:
+    print(f"❌ {what}没有快片这一档，直接出草渲看：去掉 --quick")
+    return 2
+
+
+def render_ready(root: Path, lang: str) -> int:
+    """Remotion 集渲染前的两步：非主语言查骨架，没装依赖先装。"""
+    if lang != LANG_PRIMARY and (rc := check_skeleton_for_lang(root, lang)):
+        return rc
+    video = root / "video"
+    if (video / "node_modules").is_dir():
+        return 0
+    print("先安装依赖（嵌套 workspace 自锚隔离）…")
+    # 裸 install：pnpm ≥12 加 --ignore-workspace 会把工程自身 pnpm-workspace.yaml
+    # 的 allowBuilds 一并忽略 ⇒ ERR_PNPM_IGNORED_BUILDS 非零退出、node_modules
+    # 半残；对根 workspace 的隔离由 video/pnpm-workspace.yaml（packages:[] 自锚）
+    # 真正兜住——「能装」≠「装全」，见源仓 ISSUE-175 的结论反转。
+    return run(["pnpm", "install"], cwd=video)
+
+
+def render_quick(root: Path, lang: str) -> int:
+    """快片：灯少、尺寸小，几分钟一版，先看内容、节奏、字幕和声音。
+
+    灯数、尺寸和角上那句话由画面代码自己定（look/quick.json）。出在 out/quick.mp4，不记草渲的账，点头还得看草渲。"""
+    video = root / "video"
+    spec = video / "src/look/quick.json"
+    if not spec.is_file():
+        return no_quick("这一集的画面代码")
+    if rc := render_ready(root, lang):
+        return rc
+    props = {"quick": True, **({} if lang == LANG_PRIMARY else {"lang": lang})}
+    res = json.loads(spec.read_text(encoding="utf-8"))["res"]
+    cmd = ["./node_modules/.bin/remotion", "render", "Main"]
+    cmd += [f"../out/quick{lang_suffix(lang)}.mp4", "--scale", str(res)]
+    return run([*cmd, "--props", json.dumps(props)], cwd=video)
 
 
 def reuse_on(cfg: dict, flag: bool | None) -> bool:
@@ -1109,18 +1155,9 @@ def render_remotion(
     """Remotion 集渲染：草渲按 render.draft_scale 降采样，非主语言注入语言 props。
 
     reuse 是命令行的 --reuse / --no-reuse，没写就看 render.reuse：开着时只渲变了的段（render_reuse.py）。"""
-    if lang != LANG_PRIMARY and (rc := check_skeleton_for_lang(root, lang)):
+    if rc := render_ready(root, lang):
         return rc
     video = root / "video"
-    if not (video / "node_modules").is_dir():
-        print("先安装依赖（嵌套 workspace 自锚隔离）…")
-        # 裸 install：pnpm ≥12 加 --ignore-workspace 会把工程自身 pnpm-workspace.yaml
-        # 的 allowBuilds 一并忽略 ⇒ ERR_PNPM_IGNORED_BUILDS 非零退出、node_modules
-        # 半残；对根 workspace 的隔离由 video/pnpm-workspace.yaml（packages:[] 自锚）
-        # 真正兜住——「能装」≠「装全」，见源仓 ISSUE-175 的结论反转。
-        rc = run(["pnpm", "install"], cwd=video)
-        if rc:
-            return rc
     r = cfg.get("render", {})
     sfx = lang_suffix(lang)
     out = f"../out/{'final' if final else 'draft'}{sfx}.mp4"
@@ -1522,10 +1559,16 @@ def main() -> None:
     )
     p.add_argument("--lang", metavar="zh|en", help="一次一种语言，缺省主语言")
     p = sub.add_parser("render", parents=[lang_flag], help="⑨⑩ 渲染")
-    p.add_argument(
+    which = p.add_mutually_exclusive_group()
+    which.add_argument(
         "--final",
         action="store_true",
         help="终渲（默认草渲；沿用既有音轨，不触发 TTS）",
+    )
+    which.add_argument(
+        "--quick",
+        action="store_true",
+        help="快片：灯少、尺寸小，几分钟一版，先看内容和节奏，出在 out/quick.mp4；点头还得看草渲",
     )
     p.add_argument(
         "--reuse",
@@ -1649,7 +1692,9 @@ def main() -> None:
         ),
         "captions": lambda: cmd_captions(root, cfg, lang_list),
         "deliver": lambda: cmd_deliver(root, cfg, args.root, args.dry_run, lang_list),
-        "render": lambda: cmd_render(root, cfg, args.final, lang_list, args.reuse),
+        "render": lambda: cmd_render(
+            root, cfg, args.final, lang_list, args.reuse, args.quick
+        ),
         "qa": lambda: cmd_qa(
             root,
             cfg,
