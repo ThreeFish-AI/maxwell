@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import math
 import re
@@ -16,6 +17,7 @@ import sys
 import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HOME = Path(__file__).resolve().parents[1]
 EP = HOME.parents[1] / "episodes" / HOME.name / "s01-agent-loop"
@@ -31,6 +33,16 @@ import {screens, shown} from %s;
 const fits = (t) => [...t].reduce((n, c) => n + (c > '\\xff' ? 1 : 0.5), 0) <= 36;
 const said = JSON.parse(process.argv[1]);
 console.log(JSON.stringify(Object.fromEntries(Object.entries(said).map(([lang, list]) => [lang, list.map((s) => screens(shown(s, lang), lang, fits).map((x) => x.t))]))));
+"""
+
+
+#: ffmpeg 量一条克隆声音的真记录：文件头写 8.18 秒，解出来只有 8.12 秒，7.74 秒以后没声音。
+PADDED = """  Duration: 00:00:08.18, start: 0.046042, bitrate: 67 kb/s
+[silencedetect @ 0x1] silence_start: 6.066893
+[silencedetect @ 0x1] silence_end: 6.449751 | silence_duration: 0.382857
+[silencedetect @ 0x1] silence_start: 7.737642
+[silencedetect @ 0x1] silence_end: 8.12 | silence_duration: 0.382358
+size=N/A time=00:00:08.12 bitrate=N/A speed=2.6e+03x
 """
 
 
@@ -94,6 +106,16 @@ class InStep(unittest.TestCase):
             long = {x["id"]: x["durationSec"] for x in self.manifest(lang)}
             rest = {i: long[i] - float(a) - float(b) for i, a, b in re.findall(r"'(p\d-\d\d)': \[([\d.]+), ([\d.]+)\]", beats(lang))}
             self.assertEqual([(i, round(x, 2)) for i, x in rest.items() if not -0.03 <= x <= 1.2], [], f"{lang} 换过配音没重量落点")
+
+    def test_tail_of_a_padded_mp3(self) -> None:
+        """清单 8：克隆声音的 mp3 文件头比真放出来的多写几十毫秒，句末那段静音照样要认出来，不然句末的词全落晚。"""
+        for path in (EP / "script/voice-onsets.py", HOME / "skeleton/script/voice-onsets.py"):
+            spec = importlib.util.spec_from_file_location("onsets", path)
+            onsets = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(onsets)
+            with mock.patch.object(onsets, "ffmpeg", return_value=["ffmpeg"]), mock.patch.object(onsets.subprocess, "run", return_value=mock.Mock(stderr=PADDED)):
+                got = onsets.measure(Path("p0-01.mp3"))
+            self.assertAlmostEqual(got["dur"] - got["tail"], 7.738, 2, f"没过：{path.parts[-4]} 的 voice-onsets.py 没认出句末的静音")
 
     def test_subtitles(self) -> None:
         """清单 8：一句拆成几屏，接起来跟稿子一字不差，只少句末那一个句号。"""
