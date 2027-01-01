@@ -1,9 +1,9 @@
 """量配音落点，生成 video/src/design/voice.ts：每句的 [起句静音秒, 发声秒]。
 
-场景里的词级落点（look/clock.ts 的 word）查的是这份表。换配音（pipeline.py tts）之后跑一次，
-用法（在工作区内，$P 是本集目录）：
+场景里的词级落点（look/clock.ts 的 word）查的是这份表。`pipeline.py tts` 配完音会自己跑一次，只量刚配的那种语言，
+另一种语言的那一半逐字留着。手动跑（在工作区内，$P 是本集目录，不写语言就是有配音的都量）：
 
-    uv run --no-project python $P/script/voice-onsets.py
+    uv run --no-project python $P/script/voice-onsets.py [zh|en]
 
 量法：对 public/audio 里逐句 mp3 跑 ffmpeg silencedetect（-38dB，静音段 ≥60ms）。
 起句静音 = 片头第一段静音；片尾静音 = 一直延续到片尾的那段静音；发声秒 = 片长 − 起句静音 − 片尾静音。
@@ -16,6 +16,8 @@ import json
 import re
 import shutil
 import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,36 +64,38 @@ def median(xs: list[float]) -> float:
     return sorted(xs)[len(xs) // 2]
 
 
+def halves() -> dict[str, str]:
+    """→ {语言: 表里现在那一半，原样的字}。"""
+    old = OUT.read_text(encoding="utf-8") if OUT.is_file() else ""
+    return dict(re.findall(r"(?ms)^  (\w+): \{\n(.*?)^  \},$", old))
+
+
 def main() -> None:
-    rows: dict[str, list[dict[str, float]]] = {}
-    for lang, rel in AUDIO_DIRS.items():
-        items = json.loads((VIDEO / rel / "manifest.json").read_text(encoding="utf-8"))
-        items = items if isinstance(items, list) else items["sentences"]
-        rows[lang] = [measure(VIDEO / rel / f"{it['id']}.mp3") for it in items]
-        print(f"{lang}：{len(rows[lang])} 句，片长合计 {sum(r['dur'] for r in rows[lang]):.2f} 秒，"
-              f"起句静音中位 {median([r['lead'] for r in rows[lang]]):.2f} 秒，片尾静音中位 {median([r['tail'] for r in rows[lang]]):.2f} 秒")
-    zh, en = rows["zh"], rows["en"]
-    stat = lambda rs: f"起句静音中位 {median([r['lead'] for r in rs]):.2f} 秒、片尾静音中位 {median([r['tail'] for r in rs]):.2f} 秒"
-    out = [
+    langs = sys.argv[1:] or [x for x, rel in AUDIO_DIRS.items() if (VIDEO / rel / "manifest.json").is_file()]
+    if not langs or not set(langs) <= set(AUDIO_DIRS):
+        raise SystemExit(f"要量哪种语言：{'、'.join(AUDIO_DIRS)}。还没配音的先配：pipeline.py tts --lang <语言>")
+    half = halves()
+    for lang in langs:
+        home = VIDEO / AUDIO_DIRS[lang]
+        items = json.loads((home / "manifest.json").read_text(encoding="utf-8"))
+        with ThreadPoolExecutor(6) as pool:
+            rows = list(pool.map(lambda it: measure(home / f"{it['id']}.mp3"), items))
+        half[lang] = "".join(f"    '{r['id']}': [{r['lead']:.3f}, {r['dur'] - r['lead'] - r['tail']:.3f}],\n" for r in rows)
+        print(f"{lang}：{len(rows)} 句，片长合计 {sum(r['dur'] for r in rows):.2f} 秒，"
+              f"起句静音中位 {median([r['lead'] for r in rows]):.2f} 秒，片尾静音中位 {median([r['tail'] for r in rows]):.2f} 秒")
+    head = [
         "/** 配音落点数据：每句的 [起句静音秒, 发声秒]，按句 id 查。由 script/voice-onsets.py 生成，不手改。",
         " *",
         f" * 量法：对 public/audio 里逐句 mp3 跑 ffmpeg silencedetect（{NOISE_DB}dB，静音段 ≥{int(MIN_SILENCE_SEC * 1000)}ms），",
         " * 起句静音 = 片头第一段静音，发声秒 = 片长 − 起句静音 − 片尾静音。",
-        f" * zh {stat(zh)}；en {stat(en)}。",
         " * 按片长比例估的话，句末的词会落晚 0.6 到 0.9 秒（差在片尾静音），所以词级落点一律走 look/clock.ts 的 word。",
-        " * 换配音后重量一次（命令见集内 README 的「词级落点」）。",
+        " * 配完音（pipeline.py tts）会自己重量一次。",
         " */",
         "export const VOICE: Record<'zh' | 'en', Record<string, [number, number]>> = {",
     ]
-    for lang in ("zh", "en"):
-        out.append(f"  {lang}: {{")
-        out += [f"    '{r['id']}': [{r['lead']:.3f}, {r['dur'] - r['lead'] - r['tail']:.3f}]," for r in rows[lang]]
-        out.append("  },")
-    out.append("};")
-    OUT.write_text("\n".join(out) + "\n", encoding="utf-8")
+    body = "".join(f"  {lang}: {{\n{half.get(lang, '')}  }},\n" for lang in AUDIO_DIRS)
+    OUT.write_text("\n".join(head) + f"\n{body}}};\n", encoding="utf-8")
     print(f"已写入 {OUT.relative_to(ROOT)}")
-    for r in (zh[0], en[0]):
-        print(r)
 
 
 if __name__ == "__main__":
