@@ -16,6 +16,7 @@ import os
 import re
 import sys
 import threading
+import tomllib
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -33,7 +34,7 @@ from helpers import approve_as_is  # noqa: E402
 
 SR = 22050
 HEAD, TAIL, GAP = 0.5, 0.7, 0.32
-LIMIT = 60  # 一次配音最多等几秒，卡住就算没过
+LIMIT = 240  # 一次配音最多等几秒，卡住就算没过；机器忙的时候一分钟不够
 
 
 def tone(text: str) -> bytes:
@@ -668,3 +669,341 @@ def test_english_cues_need_the_switch(ep, capsys):
         assert "只有按句配才认（p0-01）" in capsys.readouterr().err
     else:
         pytest.fail("没过：英文台本写了不生效，也不说")
+
+
+# ---------------- 台本跟着句子走 ----------------
+#
+# 从人真正改的两个文件走起：改 narration.md，跑 build，再数服务收到几次请求。
+
+ACTS = (
+    ("它给命令，你来跑。", "差别全在模型外面。"),
+    (
+        "先把那一套拿掉。",
+        "它回你一条命令，然后就停了。",
+        "命令没写错。可它自己跑不了，也看不见结果。",
+        "只好你来：去终端里跑一遍。",
+    ),
+    ("现在，把中间人换成程序。",),
+)
+FEEL = ("happy:1", "calm:1", "surprised:1", "afraid:1", "melancholic:1", "angry:1")
+CUES = """# 开头这句单独定
+[block.p0-01]
+emo = "happy:1"
+alpha = 0.32
+
+[block.p0-02]
+emo = "calm:1"
+
+# ── 第二幕：落空 ──
+[block.p1-01]
+emo = "surprised:1"
+[block.p1-02]
+emo = "afraid:1"
+pause = 0.3
+[block.p1-03]
+emo = "melancholic:1"
+[block.p1-04]
+emo = "angry:1"
+
+[block.p2-01]
+emo = "happy:0.5,calm:0.5"
+
+# ── 听过以后换掉的 ──
+[take]
+p1-02 = 1
+p1-03 = [0, 2]   # 后半句念坏了
+"""
+
+
+class Script:
+    """一集的逐字稿和台本。开关写在 pipeline.toml，跟真的集一样。"""
+
+    def __init__(self, ep: Episode, lang: str = "zh", on: bool = True):
+        self.ep, self.lang, self.home = ep, lang, ep.root / "script"
+        tail = "" if lang == "zh" else f".{lang}"
+        self.md, self.cues, self.json = (
+            self.home / f"narration{tail}{x}" for x in (".md", ".cues.toml", ".json")
+        )
+        self.record = self.home / f"approvals{tail}.json"
+        unit = 'unit = "sentence"\n' if on else ""
+        (ep.root / "pipeline.toml").write_text(
+            '[episode]\nslug = "ep"\n[narration]\ntarget_minutes = [3.0, 5.0]\n'
+            f'[tts]\nengine = "indextts"\nstyle = "story"\n{unit}',
+            encoding="utf-8",
+        )
+
+    def write(self, acts) -> None:
+        """写逐字稿，编号按顺序排：中间插一句，后面的全顺延。"""
+        text = "".join(
+            f"## P{a} 第 {a} 幕\n\n"
+            + "".join(f"- [p{a}-{n:02d}] {t}\n" for n, t in enumerate(lines, 1))
+            + "\n"
+            for a, lines in enumerate(acts)
+        )
+        self.md.write_text(text, encoding="utf-8")
+        if self.lang != "zh":  # 译稿的编号跟主稿一一对应
+            (self.home / "narration.md").write_text(text, encoding="utf-8")
+
+    def build(self) -> dict[str, tuple]:
+        """跑 build → {这句话: (情绪, take)}。"""
+        import build_narration
+
+        argv = ["build_narration.py", "--project", str(self.ep.root)]
+        self.ep.patch.setattr(sys, "argv", [*argv, "--lang", self.lang])
+        build_narration.main()
+        rows = json.loads(self.json.read_text(encoding="utf-8"))
+        return {r["text"]: (r.get("cue"), r.get("take")) for r in rows}
+
+    def dub(self) -> list[str]:
+        approve_as_is(self.ep.root, self.lang)
+        return self.ep.said("--narration-lang", self.lang)
+
+
+@pytest.fixture()
+def script(ep) -> Script:
+    return Script(ep)
+
+
+def edited(how: str) -> list[list[str]]:
+    """主人会怎么动这份稿子。"""
+    acts = [list(x) for x in ACTS]
+    a = acts[1]
+    if how == "中间插一句":
+        a.insert(1, "你先别急。")
+    elif how == "一幕开头插一句":
+        a.insert(0, "你先别急。")
+    elif how == "删一句":
+        del a[1]
+    elif how == "两句对调":
+        a[1], a[2] = a[2], a[1]
+    elif how == "挪到别的幕":
+        acts[2].append(a.pop(1))
+    elif how == "改一句":
+        a[1] = "它回你一条命令，接着就停了。"
+    elif how == "重写一句":
+        a[3] = "换你上。"
+    elif how == "插一句，旁边那句也改了几个字":
+        a[1:2] = ["你先别急。", "它回你一条命令，接着就停了。"]
+    elif how == "两句对调，有一句改了几个字":
+        a[1:3] = [a[2], "它回你一条命令，接着就停了。"]
+    elif how == "删一句，旁边那句也改了几个字":
+        a[1:3] = ["命令没写错。可它自己跑不了，也看不到结果。"]
+    return acts
+
+
+@pytest.mark.parametrize(
+    ("how", "new", "was"),
+    [
+        ("中间插一句", ["你先别急。"], {}),
+        ("一幕开头插一句", ["你先别急。"], {}),
+        ("删一句", [], {}),
+        ("两句对调", [], {}),
+        ("挪到别的幕", [], {}),
+        ("改一句", ["它回你一条命令，接着就停了。"], {0: ACTS[1][1]}),
+        ("重写一句", ["换你上。"], {0: ACTS[1][3]}),
+        (
+            "插一句，旁边那句也改了几个字",
+            ["你先别急。", "它回你一条命令，接着就停了。"],
+            {1: ACTS[1][1]},
+        ),
+        (
+            "两句对调，有一句改了几个字",
+            ["它回你一条命令，接着就停了。"],
+            {0: ACTS[1][1]},
+        ),
+        (
+            "删一句，旁边那句也改了几个字",
+            ["可它自己跑不了，也看不到结果。"],
+            {},
+        ),
+    ],
+)
+def test_cues_follow_their_sentence(script, how, new, was):
+    """清单 3：只改 narration.md，别的都不动 → 只配新的那句；每句拿回自己原来的情绪和 take，改过字的也是。"""
+    script.write(ACTS)
+    script.cues.write_text(CUES, encoding="utf-8")
+    first = script.build()
+    assert len(script.dub()) == 8
+    acts = edited(how)
+    script.write(acts)
+    now = script.build()
+    assert script.dub() == new
+    assert {k: v for k, v in now.items() if k in first} == {
+        k: v for k, v in first.items() if k in now
+    }, "有的句子拿到了别人的情绪或 take"
+    assert {new[n]: now[new[n]] for n in was} == {
+        new[n]: first[x] for n, x in was.items()
+    }
+    assert script.build() == now and script.dub() == []
+
+
+def test_undo_gives_the_same_cues_back(script):
+    """清单 3：插一句又删掉，台本一个字节不差地回来；人写的注释都在，旧编号不留。"""
+    script.write(ACTS)
+    script.cues.write_text(CUES, encoding="utf-8")
+    script.build()
+    before = script.cues.read_text(encoding="utf-8")
+    assert [x for x in CUES.splitlines() if x not in before.splitlines()] == []
+
+    script.write(edited("中间插一句"))
+    script.build()
+    moved = script.cues.read_text(encoding="utf-8")
+    if moved == before:
+        pytest.fail("没过：编号顺延了，台本还是老编号")
+    assert "p1-03 = 1\np1-04 = [0, 2]   # 后半句念坏了" in moved
+    script.write(ACTS)
+    script.build()
+    assert script.cues.read_text(encoding="utf-8") == before
+
+
+def test_unsure_stops_and_names_it(script, capsys):
+    """清单 3：认不准是哪句就停下来点名，两个文件都不动；照提示写清楚再跑就过。"""
+    script.write(ACTS)
+    script.cues.write_text(CUES, encoding="utf-8")
+    script.build()
+    kept = script.cues.read_bytes(), script.json.read_bytes()
+    acts = edited("")
+    acts[1][1:2] = ["你先别急。", "换你上。"]
+    script.write(acts)
+    capsys.readouterr()
+    try:
+        script.build()
+    except SystemExit as e:
+        assert e.code not in (0, None)
+    else:
+        pytest.fail("没过：认不准是哪句，build 也放行了")
+    err = capsys.readouterr().err
+    for word in ("block.p1-02", ACTS[1][1], "p1-02「你先别急。」", "p1-03「换你上。」"):
+        assert word in err, err
+    assert (script.cues.read_bytes(), script.json.read_bytes()) == kept
+
+    text = script.cues.read_text(encoding="utf-8")
+    script.cues.write_text(text.replace(ACTS[1][1], "换你上。"), encoding="utf-8")
+    now = script.build()
+    assert now["换你上。"] == ({"emo": "afraid:1", "pause": 0.3}, 1)
+    assert now["你先别急。"] == (None, None)
+
+
+def test_same_words_twice_keep_their_own_cue(script):
+    """清单 3：两句字一样、情绪不一样，前面插一句也不串。"""
+    script.write([["再来一遍。", "先停。", "再来一遍。"]])
+    text = "".join(f'[block.p0-0{n}]\nemo = "{e}"\n' for n, e in enumerate(FEEL[:3], 1))
+    script.cues.write_text(text, encoding="utf-8")
+    script.build()
+    script.write([["你先别急。", "再来一遍。", "先停。", "再来一遍。"]])
+    script.build()
+    rows = json.loads(script.json.read_text(encoding="utf-8"))
+    got = [r.get("cue", {}).get("emo") for r in rows]
+    if got[1:] != list(FEEL[:3]):
+        pytest.fail(f"没过：情绪串了 {got}")
+    assert got[0] is None
+
+
+def test_hand_renumbered_cues_are_left_alone(script):
+    """清单 3：有人插一句的同时自己把台本编号顺延好、给新句写了情绪，build 不再多挪一次。"""
+    script.write(ACTS)
+    script.cues.write_text(CUES, encoding="utf-8")
+    first = script.build()
+    text = script.cues.read_text(encoding="utf-8")
+    for n in (4, 3, 2):
+        text = text.replace(f"p1-0{n}", f"p1-0{n + 1}")
+    mine = '[block.p1-02]\nemo = "calm:0.5,happy:0.5"\n'
+    script.cues.write_text(text + mine.join(["\n", ""]), encoding="utf-8")
+    script.write(edited("中间插一句"))
+    now = script.build()
+    assert now.pop("你先别急。") == ({"emo": "calm:0.5,happy:0.5"}, None)
+    assert now == first
+
+
+def test_take_without_a_mood_follows_too(script):
+    """清单 3：只写了 [take]、没写情绪的句子，也跟着走。"""
+    script.write(ACTS)
+    script.cues.write_text("[take]\np1-03 = [0, 2]\n", encoding="utf-8")
+    first = script.build()
+    script.dub()
+    script.write(edited("中间插一句"))
+    now = script.build()
+    assert script.dub() == ["你先别急。"]
+    assert {k: v for k, v in now.items() if k in first} == first
+
+
+def test_added_entries_come_in_script_order(script):
+    """台本里补上的几条照稿子的先后写，同一份输入每次写出来都一样。"""
+    script.write(ACTS)
+    ids = [f"p{a}-{n:02d}" for a, x in enumerate(ACTS) for n in range(1, len(x) + 1)]
+    takes = "".join(f"{i} = 1\n" for i in reversed(ids))
+    script.cues.write_text(f"[take]\n{takes}", encoding="utf-8")
+    script.build()
+    now = list(tomllib.loads(script.cues.read_text(encoding="utf-8")).get("block", {}))
+    if now != ids:
+        pytest.fail(f"没过：补出来的先后是 {now}")
+
+
+def test_new_cue_before_build_says_what_to_do(script, capsys):
+    """刚插一句就给它写情绪，编号跟还没顺延的那条撞上：报错里说先跑一次 build。"""
+    script.write(edited("中间插一句"))
+    mine = '\n[block.p1-02]\nemo = "calm:1"\n'
+    script.cues.write_text(CUES + mine, encoding="utf-8")
+    with pytest.raises(SystemExit):
+        script.build()
+    err = capsys.readouterr().err
+    if "先跑一次 build" not in err:
+        pytest.fail(f"没过：没说怎么办 {err}")
+
+
+def test_english_cues_follow_too(ep):
+    """清单 3：英文台本一样跟着句子走。"""
+    script = Script(ep, "en")
+    en = [["It hands you a command.", "You run it. Then you paste it back."], ["Stop."]]
+    script.write(en)
+    text = '[block.p0-01]\nemo = "calm:1"\n[block.p0-02]\nemo = "happy:1"\n'
+    script.cues.write_text(
+        text + '[block.p1-01]\nemo = "angry:1"\n[take]\np0-02 = [0, 1]\n',
+        encoding="utf-8",
+    )
+    first = script.build()
+    assert len(script.dub()) == 4
+    en[0].insert(1, "Here it comes.")
+    script.write(en)
+    now = script.build()
+    assert script.dub() == ["Here it comes."]
+    assert {k: v for k, v in now.items() if k in first} == first
+
+
+def test_old_episode_keeps_its_cues_file(ep):
+    """清单 7：没开开关的老集，台本还是按编号认，build 不往里写一个字。"""
+    script = Script(ep, on=False)
+    script.write(ACTS)
+    script.cues.write_text(CUES.split("# ── 听过")[0], encoding="utf-8")
+    kept = script.cues.read_bytes(), script.cues.stat().st_mtime_ns
+    first = script.build()
+    script.write(edited("中间插一句"))
+    now = script.build()
+    assert (script.cues.read_bytes(), script.cues.stat().st_mtime_ns) == kept
+    assert now["你先别急。"] == first[ACTS[1][1]]
+
+
+S01 = (
+    Path(__file__).resolve().parents[4]
+    / "data/videos/source/episodes/claude-code-viral/s01-agent-loop/script"
+)
+
+
+@pytest.mark.skipif(not S01.is_dir(), reason="只装了技能，没有第一集的稿子")
+def test_first_episode_takes_an_extra_line_anywhere(script):
+    """清单 3：拿第一集的真稿子，每幕中间各插一句、编号顺延 → 每次只配新插的那句。"""
+    md = (S01 / "narration.md").read_text(encoding="utf-8")
+    script.cues.write_bytes((S01 / "narration.cues.toml").read_bytes())
+    acts = [
+        re.findall(r"^- \[p\d-\d\d\] (.+)$", x, re.M)
+        for x in re.split(r"^## P\d", md, flags=re.M)[1:]
+    ]
+    assert sum(map(len, acts)) == 44
+    script.write(acts)
+    script.build()
+    assert len(script.dub()) == 47
+    for a, lines in enumerate(acts):
+        lines.insert(len(lines) // 2, f"第 {a} 幕多说这一句。")
+        script.write(acts)
+        script.build()
+        assert script.dub() == [f"第 {a} 幕多说这一句。"]
