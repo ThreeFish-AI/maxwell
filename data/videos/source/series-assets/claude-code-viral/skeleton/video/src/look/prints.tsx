@@ -10,6 +10,7 @@ import type {Clock} from './clock';
 import type {Build, Show} from './Film';
 import {beat, strike} from './studio';
 import {look} from './tokens';
+import {steady} from './steady';
 
 /** 小数取整的格子：一格是 1/16384，离镜头最近的时候也不到百分之一个像素。用 2 的幂，常见的小数才不会正好落在两格中间。 */
 const GRID = 16384;
@@ -246,10 +247,10 @@ const shoot = (show: Show, f: number, lamps: number): [Code, Code, number] => {
   }
   return [eye.code, all.code, solo];
 };
-/** 网页那一层按排好的代码算，里面的小数取整。 */
+/** 网页那一层按排好的代码算。 */
 const words = (html: string): Code => {
   const m = new Mix();
-  m.str(html.replace(/-?\d+\.\d+(?:e[-+]?\d+)?/g, (x) => String(Math.round(Number(x) * 1024))));
+  m.str(steady(html));
   return m.code;
 };
 
