@@ -619,7 +619,7 @@ SPECS = [
          purpose="源稿对账：候选句、草稿字数、摘录命中与数字、限定与参考号锚点、COUNTS、URL 登记、参考条目数、覆盖对账（含类型行、落点摘引过短与复用）、同语种复用",
          subs=[("L=<lab 目录>; F=", [("<lab 目录>", '"$GL_L"'), ("<docs 下精读笔记>", '"$GL_F"'),
                                   ("<字数上限：用户给定的数值，未给定时按材料类型，论文类填 10000、其余填 6000；对《机制映射报告》填 ->", '"$GL_WL"'),
-                                  ("<default|user>", '"$GL_WLS"'), ("ROWRC=<0|1>", '"$GL_ROWRC"'), ("<0|1>", '"$GL_INC"')])]),
+                                  ("<default|user>", '"$GL_WLS"'), ("ROWRC=<0|1>", 'ROWRC="$GL_ROWRC"'), ("<0|1>", '"$GL_INC"')])]),
     dict(id="SR-05", file="browser-hygiene.md", heading="11. 浏览器使用纪律", fence=1, executable=False,
          purpose="无头抓取启动脚本：占位值校验、后台起 Chrome、把 PID 与 user-data-dir 登记进 browsers.md",
          reason="任务约束：浏览器相关脚本不执行",
