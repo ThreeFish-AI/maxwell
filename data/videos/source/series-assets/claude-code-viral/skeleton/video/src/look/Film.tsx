@@ -14,6 +14,7 @@ import {soft} from './move';
 import {Cards, Chapter, Names, Subtitle} from './overlay';
 import type {Card, Name} from './overlay';
 import {plain, tell, tick} from './prints';
+import type {Stage} from './prints';
 import {overlay, probe, tracks} from './probe';
 import {strike, Studio} from './studio';
 import {look} from './tokens';
@@ -83,6 +84,7 @@ export const Film: React.FC<{manifest: ManifestItem[]; acts: Acts} & FilmProps> 
   }, [manifest, acts, lang, prints]);
 
   const buildAt = (f: number) => (shots.filter(([[a]]) => f >= a).pop() ?? shots[0])[1];
+  const stage = (f: number): Stage => ({show: buildAt(f)(clock), zero: 0});
   /** 这一帧用哪套布景；换了就搭新的，旧的拆掉。 */
   const stageFor = (): Show | null => {
     if (!ready || !shots.length || prints || sound) {
@@ -91,7 +93,7 @@ export const Film: React.FC<{manifest: ManifestItem[]; acts: Acts} & FilmProps> 
     const build = buildAt(f);
     if (set.current?.build !== build) {
       const old = set.current?.show.scene;
-      set.current = {build, show: build(clock)};
+      set.current = {build, ...stage(f)};
       old && strike(old);
     }
     return set.current.show;
@@ -102,14 +104,14 @@ export const Film: React.FC<{manifest: ManifestItem[]; acts: Acts} & FilmProps> 
   const eye = show?.pose(t);
 
   /** 三维上面盖的那一层：章节、名字、大字、字幕，片尾淡到底色。 */
-  const over = (show: Show | null, eye: Cam | undefined, f: number) => (
+  const over = ({show, zero}: {show: Show | null; zero: number}, eye: Cam | undefined, f: number) => (
     <>
       {show && eye ? (
         <>
-          <Chapter scenes={scenes} f={f} o={show.chapter?.(f + 0.25) ?? 0} />
-          <Names names={show.names?.(f + 0.25) ?? []} eye={eye} />
-          {show.card ? <Cards card={show.card(f + 0.25)} /> : null}
-          <Subtitle timed={timed} f={f} halo={show.halo?.(f + 0.25)} />
+          <Chapter scenes={scenes} f={f} o={show.chapter?.(f - zero + 0.25) ?? 0} />
+          <Names names={show.names?.(f - zero + 0.25) ?? []} eye={eye} />
+          {show.card ? <Cards card={show.card(f - zero + 0.25)} /> : null}
+          <Subtitle timed={timed} f={f} halo={show.halo?.(f - zero + 0.25)} />
         </>
       ) : null}
       <AbsoluteFill style={{background: look.ground, opacity: soft(f, clock.total - 24, 18)}} />
@@ -119,7 +121,8 @@ export const Film: React.FC<{manifest: ManifestItem[]; acts: Acts} & FilmProps> 
   useLayoutEffect(() => {
     if (prints && ready && shots.length) {
       plain();
-      tell({clock, timed, scenes, lamps, build: buildAt, over, markup: markup.current}, f, prints);
+      const cuts = Array.from({length: clock.total}, (_, x) => x).filter((x) => !x || buildAt(x) !== buildAt(x - 1));
+      tell({total: clock.total, lang, timed, cuts, lamps, stage, over, markup: markup.current}, f, prints);
       return;
     }
     if (!show) {
@@ -146,7 +149,7 @@ export const Film: React.FC<{manifest: ManifestItem[]; acts: Acts} & FilmProps> 
   return (
     <AbsoluteFill ref={root} style={{background: look.ground}}>
       <canvas ref={canvas} style={{width: look.size[0], height: look.size[1]}} />
-      {over(show, eye, f)}
+      {over({show, zero: 0}, eye, f)}
     </AbsoluteFill>
   );
 };
