@@ -1,6 +1,6 @@
 # 《AI 会写代码，为什么还要你替它按回车？》科普视频工程
 
-> 交付状态：**v3 已交付**（2027-01-01），成片在 `~/Documents/video/claude-code-viral/`：中文 7234 帧 4 分 01 秒（md5 `ce453425add10ded4c7c6a40fc7197fb`），英文 6518 帧 3 分 37 秒（md5 `e79e6d6dd825facf4ce0875006189352`）。v3 的口播照主人点头的 v5 稿重写、重配（核稿后改的三句也点过头），画面照[系列共用的画风](../../../series-assets/claude-code-viral/README.md)整套重做；终片就是点过头的那份草渲，没有再渲一遍。稿子、配音、字幕和总帧数对不对得上，由 [test_s01.py](../../../series-assets/claude-code-viral/tests/test_s01.py) 盯着。v4 在做：中文换成主人本人的克隆声音，一句话配一次，稿子一个字没改；草渲等主人看过点头再交付，所以锁单现在是解开的。英文还是 v3 那一版。v2 留在同一个目录（中文 md5 `de2c975bf54fec59c2d0bfe7006c70f9`，英文 md5 `4037edc6b3831f9f16d0e7c1ec9c7b79`）。集标题沿用策划案里暂定的 T1，不补封面，候选表在[策划案](./script/planning.md)第 2 节。发布顺序登记在工作区根的 [series.json](../../../series.json)。
+> 交付状态：**中文 v4、英文 v3 已交付**（2027-01-01），成片在 `~/Documents/video/claude-code-viral/`。中文 v4 是 6720 帧 3 分 44 秒（md5 `8aabbc570165356e0efb54340935a0f1`）：稿子一个字没改，换成主人本人的克隆声音，一句话配一次，画面照新的落点重渲；交付的就是他点过头的那份草渲，没有再渲一遍。英文 v3 是 6518 帧 3 分 37 秒（md5 `e79e6d6dd825facf4ce0875006189352`），同样换成他的声音的一版在做，锁单等它一起锁，所以现在是解开的。稿子、配音、字幕和总帧数对不对得上，由 [test_s01.py](../../../series-assets/claude-code-viral/tests/test_s01.py) 盯着。画面照[系列共用的画风](../../../series-assets/claude-code-viral/README.md)做。中文 v3（md5 `ce453425add10ded4c7c6a40fc7197fb`）和 v2（中文 md5 `de2c975bf54fec59c2d0bfe7006c70f9`，英文 md5 `4037edc6b3831f9f16d0e7c1ec9c7b79`）留在同一个目录。集标题沿用策划案里暂定的 T1，不补封面，候选表在[策划案](./script/planning.md)第 2 节。发布顺序登记在工作区根的 [series.json](../../../series.json)。
 
 ## 这一集讲什么
 
@@ -70,7 +70,7 @@ cp $P/out/draft.mp4 $P/out/final.mp4 &&
   uv run --no-project $T/scripts/pipeline.py --project $P deliver --lang zh
 
 # ⑦ 两版都交付了再锁：以后共用的画风怎么改都不动这一集，它自己的场景和稿子也不许再动
-python3 $A/look.py pin s01-agent-loop v3
+python3 $A/look.py pin s01-agent-loop v4
 ```
 
 `video/` 装依赖要 pnpm 12 以上。PATH 上的 pnpm 版本不够时，用机器上已有的新版本的绝对路径，不要在嵌套工程里加参数绕过 workspace。
