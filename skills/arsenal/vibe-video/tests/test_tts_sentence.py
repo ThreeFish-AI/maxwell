@@ -16,6 +16,7 @@ import os
 import re
 import sys
 import threading
+import tomllib
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -866,6 +867,18 @@ def test_take_without_a_mood_follows_too(script):
     now = script.build()
     assert script.dub() == ["你先别急。"]
     assert {k: v for k, v in now.items() if k in first} == first
+
+
+def test_added_entries_come_in_script_order(script):
+    """台本里补上的几条照稿子的先后写，同一份输入每次写出来都一样。"""
+    script.write(ACTS)
+    ids = [f"p{a}-{n:02d}" for a, x in enumerate(ACTS) for n in range(1, len(x) + 1)]
+    takes = "".join(f"{i} = 1\n" for i in reversed(ids))
+    script.cues.write_text(f"[take]\n{takes}", encoding="utf-8")
+    script.build()
+    now = list(tomllib.loads(script.cues.read_text(encoding="utf-8")).get("block", {}))
+    if now != ids:
+        pytest.fail(f"没过：补出来的先后是 {now}")
 
 
 def test_new_cue_before_build_says_what_to_do(script, capsys):
