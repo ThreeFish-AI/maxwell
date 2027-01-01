@@ -1,5 +1,5 @@
 """分份跑脚本测试的自测：python3 -I skills/_evals/test_run_shards.py。run.py 带 --shard k/n 只跑第 k 份，CI 把三份分给三台机器；这里拿临时目录里的假用例数它到底跑了谁。"""
-import pathlib, re, shutil, subprocess, sys, tempfile, unittest
+import json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
 
 sys.dont_write_bytecode = True
 SKILLS = pathlib.Path(__file__).resolve().parents[1]
@@ -26,6 +26,10 @@ def go(d, *args):
     r = subprocess.run([sys.executable, "-I", str(d / "run.py"), *args], capture_output=True, text=True, timeout=120)
     ran = [(f, c) for c, f in (l.split(" ") for l in (d / "ran").read_text().splitlines())] if (d / "ran").exists() else []
     return r.returncode, r.stdout + r.stderr, ran
+
+
+# 只动了脚本的 PR 上别的格的样子：「改了哪块」「公开扫描」过了，其余跳过
+OTHERS = dict.fromkeys(("changes", "scan", "look", "wiki"), {"result": "skipped"}); OTHERS.update(changes={"result": "success"}, scan={"result": "success"})
 
 
 class Shards(unittest.TestCase):
@@ -90,6 +94,33 @@ class Shards(unittest.TestCase):
         self.assertIn("fail-fast: false", job)  # 一份红了，别的份照样跑完，日志才留得下来
         self.assertIn("python3 -I -X cpu_count=6 skills/_evals/run.py --max-skips 0 --shard ${{ matrix.shard }}/3", job)  # 并发还是 6
         self.assertRegex(yml[yml.index("name: 全部通过"):], r"needs: \[[^\]]*\bskills\b[^\]]*\]")  # 份数变了，「全部通过」还认得它
+
+
+    def gate(self, skills):
+        """拿真的 bash 和 jq 跑 checks.yml 里「全部通过」那一步：skills 给一份一个结果的列表（matrix 的样子），回（退出码, 输出）。"""
+        if not shutil.which("jq"): self.skipTest("这台机器没有 jq，量不了")
+        head = (SKILLS.parent / ".github/workflows/checks.yml").read_text(); head = head[head.index("name: 全部通过"):]
+        at = head.index("run: |\n"); depth = at - (head.rindex("\n", 0, at) + 1) + 2  # run: 缩进几格，脚本就比它多两格
+        body = []
+        for l in head[at + len("run: |\n"):].splitlines():
+            if l.strip() and not l.startswith(" " * depth): break  # 退一步就到下一步了
+            body.append(l[depth:])
+        needs = {**OTHERS, "skills": [{"result": r} for r in skills] if isinstance(skills, list) else skills}
+        r = subprocess.run(["bash", "-eo", "pipefail", "-c", "\n".join(body) + "\n"], env={"PATH": os.environ["PATH"], "NEEDS": json.dumps(needs)}, capture_output=True, text=True, timeout=60)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_清单2_三份都过了_全部通过才是绿的(self):
+        code, out = self.gate(["success"] * 3)
+        self.assertEqual(code, 0, out); self.assertEqual(out.count("skills"), 3, out)  # 三份各打一行
+        self.assertEqual(self.gate({"result": "success"})[0], 0)  # 哪个格不是 matrix、只是一个对象，也认
+
+    def test_清单5_有一份没过或被掐_全部通过就红(self):
+        for bad in ("failure", "cancelled"):
+            with self.subTest(bad=bad):
+                code, out = self.gate(["success", bad, "success"]); self.assertNotEqual(code, 0, out)
+
+    def test_清单4_只改文档跳过脚本_全部通过照旧绿(self):
+        code, out = self.gate(["skipped"] * 3); self.assertEqual(code, 0, out)
 
 
 if __name__ == "__main__":
