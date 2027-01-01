@@ -5,7 +5,7 @@
   loop.py new 任务名 --repo 仓库 --base origin/分支 --goal 目标 --out 不做什么 --check '验收命令' [--risk 低|中|高]
           [--case '给什么输入 | 该看到什么' ...] [--tests '路径或通配' ...] [--setup '准备命令']
           [--protect '路径或通配' ...] [--open 故意不护的路径 ...] [--rounds 10] [--usd 40] [--until 2026-12-31T18:00]
-                                                         风险定要不要评审：低不用，中评一轮，高（不写就是高）改完的内容都要评过
+                                                         风险定要不要评审：低不用，中和高（不写就是高）评一次，改完不再评
                                                          --case 是清单，从 1 编号。--tests 是归 worker 写、放开不护的测试：判的时候多查清单条条有测试、
                                                          干净目录里（先跑 --setup）也过、换回旧代码它自己报没过，都对就不用另判基线。
                                                          --protect 也对得上的，写得更细的算
@@ -14,7 +14,8 @@
   loop.py fence --worktree 路径 [--allow-claude]         把隔离设置和六个技能的链接放进去，派 worker 之前跑。活里要试跑 claude -p 的才加后面那个
   loop.py judge 任务名 --worktree 路径 --digest 指纹     核对隔离设置和受保护文件，写好给评审的补丁就打出路径，再跑验收命令。验收脚本自己崩了的记「没验成」，不占轮次
   loop.py review 任务名 --file review-<轮次>.json --worktree 路径 [--round 第几轮] [--model claude-opus-5-6]
-                                                         记到评审看的那一轮，文件名里没有轮次就写 --round。先到会话记录里核它用的模型。别的 Agent 评的、本机没有记录，--worktree 换成 --unchecked '哪个 Agent、为什么'
+                                                         记到评审看的那一轮，文件名里没有轮次就写 --round。先到会话记录里核它用的模型。别的 Agent 评的、本机没有记录，--worktree 换成 --unchecked '哪个 Agent、为什么'。
+                                                         一件活只评一次，评过再记就拒收；记成「未评」的不算，可以重评
   loop.py mark 任务名 --round 第几轮 --note '1 修了' --note '2 判错了：理由' --note '3 不重要：理由'
                                                          记每条意见的结果。必改没标的一直挡着；标「修了」的，内容改过、改完又判过一次通过才算
   loop.py merged 任务名 --pr 号或网址                    合并以后记一笔，时间问 GitHub，没合的不记
@@ -36,7 +37,6 @@ HOME = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).res
 ROOT = HOME / "data/loops"
 PASS_SCORE = 85  # 只用来判没有 findings 的老评审，新的分数只记不当门槛
 LEVELS, PROOFS, RESULTS = ("必改", "可不改", "原来就有"), ("跑出来的", "读出来的"), ("修了", "判错了", "不重要")
-CAP = 3  # 评过这么多次，还有挡着的必改或目标没达到，就停
 # 改动碰到这些的，契约写什么风险都按高
 RISKY = re.compile(r"""(?ix) (?:^|/) (?: (?:public_check|repo|loop|patrol|web|sandbox)\.py | settings[^/]*\.json )$ | (?:^|/) \.(?:claude|github) (?:/|$)
     | ^(?: skills/internalization/public-corpus\.txt | data/public-ok\.txt | data/private-cleared\.json )$""")
@@ -813,7 +813,7 @@ def after_review(wt, rows, merged, tree, f):
     if n is None: return ""
     was = next((r for r in rows if r["kind"] == "judge" and r["round"] == n and "tree" in r), None)
     if not was or not (old := carried(wt, was, merged)):
-        return f"since.patch 算不出来，没写：{'评过的地方基线也改了，搬不到现在的基线上' if was else f'第 {n} 轮没记下评的是哪份内容'}。这一轮给评审整份 diff.patch"
+        return f"since.patch 算不出来，没写：{'评过的地方基线也改了，搬不到现在的基线上' if was else f'第 {n} 轮没记下评的是哪份内容'}。看整份 diff.patch"
     if not (patch := changes(wt, old, tree)[1]): return ""
     f.write_text(patch); return f"第 {n} 轮评审以后的改动单放一份：{f}"
 
@@ -1040,18 +1040,19 @@ def worded(f):
 def review(a):
     if a.worktree is None and not (a.unchecked or "").strip(): raise SystemExit("--worktree 和 --unchecked 要给一个，--unchecked 写清是哪个 Agent 评的、为什么没核")
     rows, name, wait = ledger(a.name), pathlib.Path(a.file).name, False
+    if had := next((r for r in rows if r["kind"] == "review" and r["result"] == "已评" and "findings" in r), None):  # 没有 findings 的老评审不算
+        raise SystemExit(f"第 {had['round']} 轮已经评过了。一件活只评一次，改完拿评审给的复现跑一遍。没有记账。")
     said, named = getattr(a, "round", None), re.fullmatch(r"review-(\d+)\.json", name)
     if said is None and not named: raise SystemExit(f"{name} 不是 review-<轮次>.json，看不出评的是第几轮：加 --round <轮次>。没有记账。")
     n = int(named[1]) if named else said
     if said not in (None, n): raise SystemExit(f"文件名写的是第 {n} 轮，--round 写的是 {said}，对不上。没有记账。")
     if not any(r["kind"] == "judge" and r["round"] == n for r in rows): raise SystemExit(f"第 {n} 轮还没判完，没有记账：等 judge 出了结果再记。")
-    had = sum(r["round"] == n for _, r, *_ in opinions(rows))  # 同一轮评过不止一次的，序号接着往下编，mark 才分得清是哪条
     try:
         text = pathlib.Path(a.file).read_text()
         got = json.loads(text[text.index("{"):text.rindex("}") + 1])
         if not isinstance(got["goal_met"], bool): raise ValueError("goal_met 只认 true 和 false")
         if not isinstance(got["findings"], list): raise ValueError("findings 要写成数组，没有意见就写 []")
-        row = {"score": int(got["score"]), "met": got["goal_met"], "findings": [finding(i, x) for i, x in enumerate(got["findings"], had + 1)], "evidence": got["evidence"], "lesson": got["lesson"]}
+        row = {"score": int(got["score"]), "met": got["goal_met"], "findings": [finding(i, x) for i, x in enumerate(got["findings"], 1)], "evidence": got["evidence"], "lesson": got["lesson"]}
         if not 0 <= row["score"] <= 100 or not row["evidence"]:
             raise ValueError("分数越界或没有证据")
         if not row["met"] and all(x["level"] != "必改" for x in row["findings"]): raise ValueError("说目标没达到，却一条必改都没有，自相矛盾")
@@ -1086,7 +1087,7 @@ def outcome(a):
         if result != "修了" and not why: raise SystemExit(f"第 {n} 条标「{result}」要写理由，什么都没记")
         notes.append({"n": n, "result": result, **({"why": why} if why else {})})
     note(a.name, kind="mark", round=a.round, notes=notes)
-    print(f"记下 {len(notes)} 条。第 {a.round} 轮的意见和结果，下一轮原样给评审：")
+    print(f"记下 {len(notes)} 条。第 {a.round} 轮的意见和结果：")
     for _, r, f, m in opinions(ledger(a.name)):
         if r["round"] == a.round: print(f"{worded(f)} → {'：'.join(filter(None, (m['result'], m.get('why')))) if m else '还没标'}")
 
@@ -1200,23 +1201,21 @@ def rated(c, last):
 
 
 def gate(c, rows, last, got):
-    """评审这一关：(达标、继续还是停, 理由)。got 是评过现在这份内容的那次评审。分数只记不当门槛，没有 findings 的老评审才照老规矩看分。"""
+    """评审这一关：(达标、继续还是停, 理由)。一件活只评一次，改完不用再评。got 是评过现在这份内容的那次评审，只用来认老评审。分数只记不当门槛，没有 findings 的老评审才照老规矩看分。"""
     stuck, risk = musts(rows)[0], rated(c, last)[0]
     said = [r for r in rows if r["kind"] == "review" and r["result"] == "已评"]
     fixed = lambda r: any(x is r and f["level"] == "必改" and m and m["result"] == "修了" for _, x, f, m in opinions(rows))
-    r = next((x for x in reversed(said) if "findings" in x), None) if risk == "中" else got  # 中：评过一轮就行。高：现在这份内容要评过
+    r = next((x for x in reversed(said) if "findings" in x), None)
     if stuck: lack = f"还有 {len(stuck)} 条必改挡着"
     elif risk == "低": return "达标", "风险低，不用评审。先自己把 diff 看一遍，再交给主人合并"
     elif got and got["result"] == "已评" and "findings" not in got:
         return ("达标", f"评审 {got['score']} 分并确认目标达到。交给主人合并") if got["score"] >= PASS_SCORE and got["met"] else ("继续", "")
-    elif not r or r["result"] == "未评":
-        late = got or risk == "中" and next((x for x in reversed(rows) if x["kind"] == "review"), None)
+    elif not r:
+        late = next((x for x in reversed(rows) if x["kind"] == "review"), None)
         lack = "验收命令过了，上次记的是旧文件，评审还在写：等它交了新的再记，不用另开" if late and late.get("wait") else "验收命令过了，还差评审：开新会话评一次"
-    elif r["met"] or risk == "中" and fixed(r):
+    elif r["met"] or fixed(r):
         return "达标", f"第 {r['round']} 轮评审 {r['score']} 分，" + ("目标达到" if r["met"] else "当时说目标没达到，必改修了、又判过") + "，没有还挡着的必改。交给主人合并"
-    else: lack = f"第 {r['round']} 轮评审说目标没达到：另评一轮"
-    if len(said) >= CAP and "findings" in said[-1] and (stuck or not said[-1]["met"]):
-        return "停", f"评审满 {CAP} 轮还没过（评了 {len(said)} 次），" + (lack if stuck else f"第 {said[-1]['round']} 轮评审说目标没达到") + "。别接着改，先回头想做法对不对，再问主人"
+    else: return "停", "评审说目标没达到，必改都驳回了，去问主人"
     return "继续", lack
 
 

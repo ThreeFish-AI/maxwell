@@ -12,7 +12,7 @@
 #   命令里点名的文件照护，开它所在的目录也一样；要放开就把文件本身写进 --open
 #   命令里不写注释；清单现算的（$( )、xargs、find -exec 这些）要 --protect 写全再加 --open .
 #   立完对着打印的清单核一眼，认不出的用 --protect 补
-#   --risk 定要不要评审：低（错字、链接、清单）不评，中（一般代码和文档）评一轮，高改完的内容都要评过。不写按高
+#   --risk 定要不要评审：低（错字、链接、清单）不评，中（一般代码和文档）和高都评一次，改完不再评。不写按高
 python3 "${CLAUDE_SKILL_DIR}/scripts/loop.py" new search-esc-clears \
   --repo <本机克隆的路径> --base origin/<基线> --risk 中 \
   --goal '在搜索框里按 Esc 会清空输入' --out '不改搜索结果，不动别的快捷键' \
@@ -98,7 +98,7 @@ orca orchestration worker-stop --dispatch <id>
 不做：<契约里的不做什么>
 清单：<契约里的 --case，带编号原样贴；没有就写无>
 已报主人、这一轮不修的：<我核实过的源码缺陷，没有就写无>
-改动：<第一轮给 round-NN/diff.patch 的绝对路径；第二轮起给 round-NN/since.patch，judge 说算不出来、或者内容没变要另评的，还给 diff.patch>
+改动：<round-NN/diff.patch 的绝对路径>
 上一轮的意见和结果：<第二轮起才有：loop.py mark 打出来的那几行，原样贴>
 验收输出：<round-NN/check.log 的绝对路径；有清单的再给 red.log，那是换回旧代码跑的那遍>。可能还没写完，不等它，先看改动。整份验收判定在跑，你别再跑一遍，要证实哪条意见就只跑那一条
 要看上下文就读 worktree <路径>。
