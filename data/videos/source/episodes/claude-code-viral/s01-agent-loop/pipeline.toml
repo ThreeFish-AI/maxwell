@@ -11,18 +11,28 @@ slug = "s01-agent-loop"
 target_minutes = [3.0, 5.0]
 # 本集出中英两版：zh 主稿是唯一事实源，en 译稿按句 id 1:1 对齐。
 langs = ["zh", "en"]
-# edge 预置音色的含停顿等效语速，2026-12-30 样音实测：zh-CN-YunxiNeural、+4%、11 句 259 字，
-# 纯语音 294.9 字/分，加上 timing.json 的句间与幕间停顿后 269 字/分（样本见 script/planning.md 第一节）。
-chars_per_min = 269
-# 英文同口径实测：en-US-AndrewNeural、+4%、11 句 150 词，纯语音 199.6 词/分，含停顿 179.7 词/分。
+# 中文是本人声音配完整片的实测（2027-01-01）：1108 字，纯语音 203.8 秒、326 字/分，
+# 加上 timing.json 的句间与幕间停顿是 300 字/分，不算片头片尾的静音。
+chars_per_min = 300
+# 英文是 edge 样音实测：en-US-AndrewNeural、+4%、11 句 150 词，纯语音 199.6 词/分，含停顿 179.7 词/分。
 words_per_min = 180
 
 [narration.en]
 target_minutes = [3.0, 5.0]
 
 [tts]
-# edge 预置音色是本集的成片声音：不挂 tts.style（以 edge 为终声的集不得挂终声档锚点）。
+# 中文版用主人本人的声音（2027-01-01 点名），样本和风格跟 25 集老片一样。
+engine = "indextts"
+ref = "voices/me-bright.wav"
+ref_sha1 = "54b699cce97f"
+style = "story"
+# 一句话配一次、按内容存：以后改哪句，只重配哪句。情绪和停顿在 script/narration.cues.toml。
+unit = "sentence"
+
+[tts.en]
+# 英文版还是 edge 预置音色。克隆声音中英各算一次，英文没点名不合成；style 置空，免得跟着中文挂上终声档。
 engine = "edge"
+style = ""
 
 [render]
 # 渲染引擎按 references/ENGINE-ROUTING.md 判：双语（R3）只能用 remotion，系列内固定。
@@ -31,3 +41,5 @@ engine = "remotion"
 # 三维多灯叠拍一版要渲半个多小时，两样参数一致，主人点头以后草渲就能直接当终片，不用再渲一遍。
 draft_scale = 1.0
 draft_jpeg_quality = 90
+# 改一句话只重渲这一句牵动的段，没变的用上次渲好的；要从头渲一整版，加 --no-reuse。
+reuse = true

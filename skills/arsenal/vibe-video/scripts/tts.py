@@ -33,12 +33,15 @@ from __future__ import annotations
 import argparse
 import asyncio
 import base64
+import functools
 import hashlib
+import importlib.util
 import json
 import math
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -447,6 +450,33 @@ def store_root(disabled: bool) -> Path | None:
     return Path(DEFAULT_STORE).expanduser()
 
 
+async def request_take(sid: str, server: str, text: str, *how) -> bytes:
+    """发一次合成请求 → MP3 字节。服务端忙、断连就重试，4xx 和显存上限这类重试也没用的直接失败。
+
+    how 原样接在 http_synthesize 的文本后面：ref, vec, alpha, df, lang, 束宽, 情感录音, 情感描述,
+    响应头（不要就 None）, 采样参数。报错带上 sid，知道是哪一行。
+    """
+    last_err: Exception | None = None
+    for attempt in range(RETRIES):
+        try:
+            audio, fmt = await asyncio.to_thread(http_synthesize, server, text, *how)
+            if fmt != "mp3":
+                raise NonRetryableError(
+                    f"服务端编码器不可用（X-Audio-Format={fmt}）—— 按 {MANUAL} §七 检查 soundfile/lameenc"
+                )
+            if not audio:
+                raise RuntimeError("空音频响应")
+            return audio
+        except NonRetryableError as e:
+            # 与重试耗尽分支同款包装：确定性失败（4xx / MPS 上限 OOM）也带句 id，
+            # remedy 的「拆短该句」才有定位锚点
+            raise NonRetryableError(f"{sid} 合成失败: {e}") from e
+        except Exception as e:  # noqa: BLE001 - 推理服务需要整体重试
+            last_err = e
+            await asyncio.sleep(1.5 * (attempt + 1))
+    raise RuntimeError(f"{sid} 合成失败: {last_err}")
+
+
 async def synth_indextts(
     sem: asyncio.Semaphore,
     item: dict,
@@ -505,50 +535,178 @@ async def synth_indextts(
         # 版本库回收命中：mp3 + .sha 已落位，等价集内缓存命中（--force 不走库）
     else:
         async with sem:
-            last_err: Exception | None = None
-            for attempt in range(RETRIES):
-                try:
-                    audio, fmt = await asyncio.to_thread(
-                        http_synthesize,
-                        server,
-                        tts_text(text, lang),
-                        ref,
-                        vec,
-                        alpha,
-                        df,
-                        lang,
-                        num_beams,
-                        emo_ref,
-                        emo_text,
-                        None,  # headers_out：管线主路径不需要回填响应头
-                        sampling,
-                    )
-                    if fmt != "mp3":
-                        raise NonRetryableError(
-                            f"服务端编码器不可用（X-Audio-Format={fmt}）—— 按 {MANUAL} §七 检查 soundfile/lameenc"
-                        )
-                    if not audio:
-                        raise RuntimeError("空音频响应")
-                    mp3.write_bytes(audio)
-                    if mp3.stat().st_size == 0:
-                        raise RuntimeError("空音频文件")
-                    meta.write_text(digest)
-                    store_deposit(mp3, sid, digest, store, slug)
-                    break
-                except NonRetryableError as e:
-                    # 与重试耗尽分支同款包装：确定性失败（4xx / MPS 上限 OOM）也带句 id，
-                    # remedy 的「拆短该句」才有定位锚点
-                    raise NonRetryableError(f"{sid} 合成失败: {e}") from e
-                except Exception as e:  # noqa: BLE001 - 推理服务需要整体重试
-                    last_err = e
-                    await asyncio.sleep(1.5 * (attempt + 1))
-            else:
-                raise RuntimeError(f"{sid} 合成失败: {last_err}")
+            audio = await request_take(
+                sid,
+                server,
+                tts_text(text, lang),
+                ref,
+                vec,
+                alpha,
+                df,
+                lang,
+                num_beams,
+                emo_ref,
+                emo_text,
+                None,  # headers_out：管线主路径不需要回填响应头
+                sampling,
+            )
+            mp3.write_bytes(audio)
+            meta.write_text(digest)
+            store_deposit(mp3, sid, digest, store, slug)
 
     duration = mp3_duration(mp3)
     if local_hit and not store_has(store, slug, sid, digest):
         store_deposit(mp3, sid, digest, store, slug)
     return {**item, "durationSec": round(duration, 3)}
+
+
+# ---------------- 按句配（--unit sentence）：一句话一次请求 ----------------
+#
+# 一行口播按句拆开，一句话发一次请求；录音按「送去合成的字 + 全部合成参数」的摘要入库，文件名里
+# 没有行号句号，挪到哪一行都认得出来。一行的 mp3 是拿各句录音拼的：改一句只重配这一句，别的录音、
+# 别的行一个字节不动。录音原样留在库里，修空白、留停顿都在拼的时候做，改拼法不用重配。
+
+#: 单句录音在库里的条目名（<库>/<集>/say.<摘要>.mp3）；不用库时落在集内配音目录的同名子目录。
+SAY = "say"
+#: 拼法变了（修空白、停顿、编码）就加一：各行重拼，录音不重配。
+JOIN_VERSION = 1
+
+
+def breath(text: str) -> float:
+    """这句念完，除了时间轴自己加的 sentenceGapSec，再停多久（秒）。
+
+    只看这一句自己：问完多等一下，冒号逗号收尾的马上接，其余的越长越要换气。不看下一句，
+    所以改了下一句，这一行的文件不跟着变。台本的 pause 优先。
+    """
+    end = text.rstrip("”’」』）)》】\"'")[-1:]
+    if end in "？?…":
+        return 0.26
+    if end in "：，、；—:,;":
+        return 0.02
+    return round(min(0.24, 0.05 + 0.006 * sentence_weight(text)), 3)
+
+
+def line_requests(
+    item: dict,
+    vec: list[float] | None,
+    alpha: float,
+    sampling: dict,
+    lang: str,
+    perform: bool,
+    gap: float,
+    digest_of,
+) -> tuple[list[dict], str]:
+    """一行 → (每句一份 {text, vec, alpha, sampling, digest, pause}, 拼好以后整行的摘要)。
+
+    情绪、停顿、take 都取这一行自己的台本，不从前面的行继承：中间插一行，后面的行不受影响。
+    digest_of(text, vec, alpha, sampling) 由调用方给，合成和 --plan 用同一个，两边不会各算各的。
+    """
+    from vibe_tts_textprep import split_spoken
+
+    sid = item["id"]
+    vec, alpha, bad = resolve_block_vec([item], vec or [], alpha)
+    if bad:
+        raise ValueError(f"{sid} 的台本情绪超过 0.8 上限（见 {MANUAL} §4.2）")
+    parts = split_spoken(synth_source_text(item))
+    takes = item.get("take", 0)
+    takes = takes if isinstance(takes, list) else [takes] * len(parts)
+    if len(takes) != len(parts):
+        raise ValueError(
+            f"台本 [take] {sid} 写了 {len(takes)} 个数，这一行有 {len(parts)} 句"
+        )
+    if any(takes) and "seed" not in sampling:
+        raise ValueError(f"台本 [take] 需要种子口径（{sid}）")
+    says = []
+    for part, take in zip(parts, takes):
+        smp = {**sampling, "seed": sampling["seed"] + take} if take else sampling
+        text = tts_text(part, lang, perform=perform)
+        ask = {"text": text, "vec": vec or None, "alpha": alpha, "sampling": smp}
+        says.append({**ask, "digest": digest_of(**ask), "pause": breath(part) + gap})
+    # 行末那一段时间轴会自己加，这里只留多停的部分
+    says[-1]["pause"] = item.get("cue", {}).get("pause", breath(parts[-1]))
+    made = "|".join(f"{x['digest']}+{x['pause']:.3f}" for x in says)
+    return says, hashlib.sha1(f"say|v{JOIN_VERSION}|{made}".encode()).hexdigest()
+
+
+def plan_by_sentence(
+    items: list[dict],
+    lines: list[tuple[list[dict], str]],
+    force: bool,
+    out_dir: Path,
+    store: Path | None,
+    slug: str,
+) -> str:
+    """--plan：几行几句，要配哪几句，大约多久。纯本地，不连服务。"""
+    root, home = (store, slug) if store else (out_dir, SAY)
+    todo: dict[str, str] = {}
+    redo = 0
+    for item, (says, whole) in zip(items, lines):
+        mp3, meta = out_dir / f"{item['id']}.mp3", out_dir / f"{item['id']}.sha"
+        here = mp3.is_file() and mp3.stat().st_size and meta.is_file()
+        if not force and (
+            (here and meta.read_text() == whole)
+            or store_has(store, slug, item["id"], whole)
+        ):
+            continue
+        redo += 1
+        for say in says:
+            if force or not store_has(root, home, SAY, say["digest"]):
+                todo.setdefault(say["digest"], f"{item['id']}「{say['text']}」")
+    est = len(todo) * AVG_SEC_PER_LINE * RTF_1BEAM / 60
+    return "\n".join(
+        [
+            f"   按句配：{len(lines)} 行 {sum(len(x) for x, _ in lines)} 句 · 要重拼 {redo} 行",
+            *(f"   要配 {x}" for x in todo.values()),
+            f">> 待合成合计 {len(todo)} 句，估算墙钟约 {est:.0f} 分钟（RTF≈{RTF_1BEAM:g}，"
+            "机器负载会显著影响，仅作排期参考）",
+        ]
+    )
+
+
+async def synth_line_by_sentence(
+    sem: asyncio.Semaphore,
+    item: dict,
+    says: list[dict],
+    whole: str,
+    force: bool,
+    ask,
+    out_dir: Path,
+    store: Path | None,
+    slug: str,
+) -> dict:
+    """一行口播：缺哪句配哪句，再拼成 {id}.mp3。ask(say) 发一次合成请求，返回 MP3 字节。"""
+    from vibe_tts_audio import join_spoken, write_atomic
+
+    sid = item["id"]
+    mp3, meta = out_dir / f"{sid}.mp3", out_dir / f"{sid}.sha"
+    root, home = (store, slug) if store else (out_dir, SAY)
+    here = not force and mp3.is_file() and mp3.stat().st_size > 0
+    if here and meta.is_file() and meta.read_text() == whole:
+        pass
+    elif not force and store_restore(sid, whole, out_dir, store, slug):
+        print(
+            f"WARN 版本库回收带回 1.0× raw take（{sid}）：timing.json narrationTempo≠1"
+            " 时渲染前须重跑 tempo_audio.py",
+            file=sys.stderr,
+        )
+    else:
+        clips = []
+        async with sem:  # 锁里才查库：同一句话在两行里都有，第二行直接用第一行配好的
+            for say in says:
+                if not force and store_has(root, home, SAY, say["digest"]):
+                    entry = store_entry(root, home, SAY, say["digest"])
+                    clips.append(entry.read_bytes())
+                    continue
+                clips.append(await ask(sid, say))
+                with tempfile.NamedTemporaryFile(suffix=".mp3") as f:
+                    f.write(clips[-1])
+                    f.flush()
+                    store_deposit(Path(f.name), SAY, say["digest"], root, home)
+        joined = await asyncio.to_thread(join_spoken, clips, [x["pause"] for x in says])
+        write_atomic(joined, mp3)
+        meta.write_text(whole)
+        store_deposit(mp3, sid, whole, store, slug)
+    return {**item, "durationSec": round(mp3_duration(mp3), 3)}
 
 
 # ---------------- 段落演绎（story 档）：块请求与块合成 ----------------
@@ -1024,6 +1182,14 @@ async def main() -> None:
         help="[indextts] 风格预设（默认 neutral）",
     )
     idx.add_argument(
+        "--unit",
+        default=None,
+        choices=["sentence"],
+        help="[indextts] 按什么配：sentence＝一句话一次请求、按内容存，改一句只重配一句"
+        "（要 --with numpy --with soundfile，见 VOICE-CLONING §4.6）。不写＝照风格预设，"
+        "story 按块、其余按行",
+    )
+    idx.add_argument(
         "--emo-vector",
         default=None,
         help="[indextts] 原始情感向量，如 happy:0.6,calm:0.2（与 --style 非默认值互斥）",
@@ -1258,6 +1424,7 @@ async def main() -> None:
                 "--num-beams": args.num_beams is not None,
                 "--steady": args.steady,
                 "--style": args.style != "neutral",
+                "--unit": args.unit,
                 # 采样参数族同属克隆专属：edge 不认这些旋钮，且两引擎摘要必然不同，
                 # 照跑同样会把整集克隆音频改写成 edge 预置音色 ⇒ 与上面同口径硬失败。
                 "--temperature": args.temperature is not None,
@@ -1420,7 +1587,10 @@ async def main() -> None:
                 if steady_match(i, sids, scenes, prefixes):
                     beams_of[i["id"]] = args.steady_beams
 
+        by_sentence = args.unit == "sentence"
         signature = f"indextts|{args.engine_tag}|{style_name}|{ref_sha1}"
+        if by_sentence:  # 按块、按行换成按句，整集都要重录，也得过下面这道护栏
+            signature += "|sentence"
         # 在 --plan 之前检查：排期正是发现「这次长跑将整集换音色」的最佳时机
         check_voice_marker(out_dir, signature, args.allow_voice_switch)
 
@@ -1428,7 +1598,8 @@ async def main() -> None:
         # 块=同幕连续句一次合成（句间自然停顿），服务端切回逐句 mp3。仅预设声明 block
         # 时启用；EN 未验证（07-tts-voice 跨语种须试听）回退逐句；--steady 的逐句升束
         # 与「块=一个请求」冲突，硬拒。
-        block_cfg = (STYLE_PRESETS.get(style_name) or {}).get("block")
+        story = (STYLE_PRESETS.get(style_name) or {}).get("block")
+        block_cfg = None if by_sentence else story
         if block_cfg and tts_lang != "ZH":
             print(
                 "提示：story 档块合成未在 EN 验证（跨语种须试听，见 references/07-tts-voice.md），"
@@ -1439,11 +1610,13 @@ async def main() -> None:
         # 须排在 EN 回退之后：回退逐句的 EN 版与 --steady 并不冲突
         if block_cfg and args.steady:
             parser.error("--steady 的逐句升束与块合成（story 档）冲突：整块同一束宽")
-        perform_punct = bool(block_cfg and block_cfg.get("perform_punct"))
+        perform_punct = bool(
+            (block_cfg or by_sentence) and story and story.get("perform_punct")
+        )
         # 句界丢弃量＝时间轴句距（时间轴随后加回 ⇒ 听感＝自然停顿原值）。
         # 直读 timing.json（不 import 兄弟模块），缺文件/缺键回退机制常数 0.32。
         discard_sec = 0.32
-        if block_cfg:
+        if block_cfg or by_sentence:
             timing_json = root / "video" / "src" / "timing.json"
             if timing_json.is_file():
                 try:
@@ -1454,6 +1627,17 @@ async def main() -> None:
                     )
                 except (ValueError, KeyError, TypeError):
                     pass
+        odd = [
+            i["id"]
+            for i in items
+            if "pause" in i.get("cue", {})
+            or isinstance(i.get("take"), list)
+            or (tts_lang != "ZH" and ("cue" in i or "take" in i))  # 译稿不按块配
+        ]
+        if odd and not by_sentence:
+            parser.error(
+                f"台本里 pause 和一行几个数的 [take]、英文的整份台本，只有按句配才认（{odd[0]}）：见 {MANUAL} §4.6"
+            )
         blocks: list[list[dict]] = plan_blocks(items, block_cfg) if block_cfg else []
         # 台本护栏提前到 --plan：长跑前发现 Σvec×alpha 超界、同块多条 [take]
         if block_cfg:
@@ -1468,6 +1652,22 @@ async def main() -> None:
                 except ValueError as e:
                     parser.error(str(e))
 
+        lines: list[tuple[list[dict], str]] = []
+        if by_sentence:
+
+            def digest_of(beams_, text, vec, alpha, sampling):
+                head = (ref_sha1, style_name, vec, alpha, df, tts_lang, args.engine_tag)
+                tail = (beams_, emo_ref_sha1, args.emo_text, sampling)
+                return digest_indextts(*head, text, *tail)
+
+            try:
+                for i in items:
+                    key = functools.partial(digest_of, beams_of[i["id"]])
+                    how = (vec, alpha, sampling, tts_lang, perform_punct, discard_sec)
+                    lines.append(line_requests(i, *how, key))
+            except ValueError as e:
+                parser.error(str(e))
+
         if args.plan:  # 计划模式：纯本地计算，不连服务
             print(
                 f">> 计划：{root.name} · 风格 {style_name} · alpha {alpha:g} · 语速 {df:g}"
@@ -1478,6 +1678,9 @@ async def main() -> None:
                     + ",".join(f"{k}={sampling[k]!r}" for k in sorted(sampling))
                 )
             )
+            if by_sentence:
+                print(plan_by_sentence(items, lines, args.force, out_dir, store, slug))
+                return
             todo = {b: 0 for b in sorted(set(beams_of.values()))}
             cached = dict(todo)
             store_hits = dict(todo)
@@ -1625,6 +1828,10 @@ async def main() -> None:
             )
             return
 
+        if by_sentence and not all(
+            importlib.util.find_spec(m) for m in ("numpy", "soundfile")
+        ):
+            sys.exit("按句配要在本机拼声音：命令里加 --with numpy --with soundfile")
         try:
             health = await asyncio.to_thread(
                 http_json, "GET", f"{args.server}/health", None, 10
@@ -1670,7 +1877,24 @@ async def main() -> None:
             parser.error(blocks_unsupported_hint(health))
 
         sem = asyncio.Semaphore(CONCURRENCY_INDEXTTS)
-        if block_cfg:
+        if by_sentence:
+
+            def ask(sid: str, say: dict):
+                how = (str(ref_path), say["vec"], say["alpha"], df, tts_lang)
+                emo = (emo_ref_path, args.emo_text, None, say["sampling"])
+                return request_take(
+                    sid, args.server, say["text"], *how, beams_of[sid], *emo
+                )
+
+            results = await asyncio.gather(
+                *(
+                    synth_line_by_sentence(
+                        sem, i, says, whole, args.force, ask, out_dir, store, slug
+                    )
+                    for i, (says, whole) in zip(items, lines)
+                )
+            )
+        elif block_cfg:
             # 段落演绎：块=合成与缓存单位；逐块并发=1（服务端串行锁），结果按原顺序展平
             block_results = await asyncio.gather(
                 *(
