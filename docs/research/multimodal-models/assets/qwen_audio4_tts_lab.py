@@ -298,6 +298,9 @@ def experiments():
     ev = [right, 2 * right, 3 * right]
     print(f"E1 计费  三句话的用量依次报 {ev}：取最后一个是 {total_usage(ev)}，加起来是 {total_usage(ev, True)}，"
           f"多算成 {total_usage(ev, True) / total_usage(ev):.1f} 倍")
+    ok = sum(billed(t) == n for t, n in JA.items())
+    kana = sum(any("\u3040" <= c <= "\u30ff" for c in t) for t in JA)
+    print(f"E1 对账  别人公开的 {len(JA)} 段字（{kana} 段日文、{len(JA) - kana} 段英文，没有中文），算出来跟服务报回的一样：{ok} 段")
 
     poem = ["床前明", "月光，疑是", "地上霜。举头望", "明月，低头思故", "乡。"]
     for hold in (True, False):
