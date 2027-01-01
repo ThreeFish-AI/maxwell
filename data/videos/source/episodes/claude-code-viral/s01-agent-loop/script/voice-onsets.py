@@ -12,7 +12,6 @@ ffmpeg 取 PATH 上的，没有就用 video/node_modules 里 Remotion 自带的�
 
 from __future__ import annotations
 
-import datetime as dt
 import json
 import re
 import shutil
@@ -46,10 +45,11 @@ def measure(mp3: Path) -> dict[str, float]:
         "-",
     ]
     log = subprocess.run(cmd, check=True, capture_output=True, text=True).stderr
-    m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", log)
+    # 片长看真解出来多长：文件头里写的，克隆声音那种 mp3 会多几十毫秒，句末的静音就对不上片尾
+    m = re.findall(r"time=(\d+):(\d+):([\d.]+)", log)
     if not m:
         raise SystemExit(f"{mp3.name}: 读不到片长")
-    dur = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+    dur = int(m[-1][0]) * 3600 + int(m[-1][1]) * 60 + float(m[-1][2])
     starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", log)]
     ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", log)]
     # 片头：第一段静音从 0 附近开始才算起句静音；片尾：最后一段静音没有对应的 silence_end，或者一直响到片尾。
@@ -77,7 +77,7 @@ def main() -> None:
         " *",
         f" * 量法：对 public/audio 里逐句 mp3 跑 ffmpeg silencedetect（{NOISE_DB}dB，静音段 ≥{int(MIN_SILENCE_SEC * 1000)}ms），",
         " * 起句静音 = 片头第一段静音，发声秒 = 片长 − 起句静音 − 片尾静音。",
-        f" * {dt.date.today().isoformat()} 量的两版：zh {stat(zh)}；en {stat(en)}。",
+        f" * zh {stat(zh)}；en {stat(en)}。",
         " * 按片长比例估的话，句末的词会落晚 0.6 到 0.9 秒（差在片尾静音），所以词级落点一律走 look/clock.ts 的 word。",
         " * 换配音后重量一次（命令见集内 README 的「词级落点」）。",
         " */",

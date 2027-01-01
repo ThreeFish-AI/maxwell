@@ -57,6 +57,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import config  # noqa: E402 - 同目录模块，须在 sys.path 注入之后
+import cue_follow  # noqa: E402
 import langs  # noqa: E402
 from pron_marks import (  # noqa: E402
     PRON_MARK_RE,
@@ -206,8 +207,9 @@ def parse_md(
 #   [take] <句id> = N —— take 验收的重掷：该句所在块种子 +N（1–999），只重录这一块；
 #       定稿值留在台本即 canonical（块模式的 §5.4 口径）。
 # 无该文件 ⇒ narration.json 不因台本而变（beatStart 为 I-015 无条件派生，见
-#       上文 beat 边界——对拍时除该键外逐字节一致）；en 构建不消费台本
-# （story 档 EN 回退逐句）。
+#       上文 beat 边界——对拍时除该键外逐字节一致）。
+# 译稿有自己的一份 narration.<lang>.cues.toml，写法一样，只有按句配（tts.unit）才用得上。
+# 按句配的集，[block] 里还有一行 said，build 自己写：稿子插一句、编号顺延，靠它认人（cue_follow.py）。
 #: 「只许改标点」的比较口径，按标点**串**整体判定（逐字符判定会被 `3……5` 绕过）：
 #: 不夹在两数字之间 ⇒ 剥掉；夹在两数字之间且恰为单个半角 `.,:` ⇒ 数值/时刻的一部分
 #: （3.5%、1,200、10:30），原样保留；夹在两数字之间的其余标点 ⇒ 归一为分隔符（「2020，2026」
@@ -217,7 +219,7 @@ CUES_PUNCT_RE = re.compile(r"[，。！？…、；：;!?.,:—]+")
 #: 台本认得的表与 [block.<句id>] 的键；其余一律拒收——拼错（[blocks]、alhpa）会让
 #: cue/take 静默失效，--plan 显示无块待重录，写稿人却以为已生效
 CUES_TABLES = ("block", "say", "take")
-CUES_BLOCK_KEYS = ("emo", "alpha")
+CUES_BLOCK_KEYS = ("emo", "alpha", "pause", "said")
 
 
 def _strip_punct(s: str) -> str:
@@ -231,13 +233,16 @@ def _strip_punct(s: str) -> str:
 
 
 def apply_cues(
-    root: Path, items: list[dict], warnings: list[str] | None = None
+    root: Path,
+    items: list[dict],
+    warnings: list[str] | None = None,
+    lang: str = langs.PRIMARY,
 ) -> tuple[int, int, list[str]]:
     """读 cues.toml 并落进 items → (块数, say 句数, 错误列表)。无文件 → (0,0,[])。
 
     say 与正文**逐字相同**的 no-op 表演标点（合法但零效果）不进错误列表，追加进
     可选 out-param `warnings`（不传则丢弃——只影响提醒不影响校验与返回契约）。"""
-    cues_path = root / "script" / "narration.cues.toml"
+    cues_path = langs.cues(root, lang)
     if not cues_path.is_file():
         return 0, 0, []
     warn_out: list[str] = [] if warnings is None else warnings
@@ -248,7 +253,13 @@ def apply_cues(
     try:
         cues = tomllib.loads(cues_path.read_text(encoding="utf-8"))
     except (tomllib.TOMLDecodeError, UnicodeError) as e:
-        return 0, 0, [f"{cues_path.name} 解析失败: {e}"]
+        # 新插的句子跟还没顺延的老编号撞上了
+        todo = (
+            "；给新插的句子写台本之前，先跑一次 build，老的编号会自己顺延"
+            if "twice" in str(e)
+            else ""
+        )
+        return 0, 0, [f"{cues_path.name} 解析失败: {e}{todo}"]
     errors: list[str] = []
     # 形态写错（值不是表）一律汇入错误清单，由 build 统一 FAIL 退出，不抛 traceback
     tables: dict[str, dict] = {}
@@ -280,6 +291,8 @@ def apply_cues(
                 f"（只认 {' / '.join(CUES_BLOCK_KEYS)}）"
             )
             continue
+        if set(spec) == {"said"}:
+            continue  # build 给只写了 take、say 的行补的，只记这是哪句话
         emo = spec.get("emo")
         if not isinstance(emo, str) or not emo.strip():
             errors.append(f"{cues_path.name}: block.{sid} 缺 emo（须为非空字符串）")
@@ -305,6 +318,18 @@ def apply_cues(
                 )
                 continue
             cue["alpha"] = float(a)
+        rest = spec.get("pause")
+        if rest is not None:
+            if (
+                isinstance(rest, bool)
+                or not isinstance(rest, int | float)
+                or not 0 <= rest <= 3
+            ):
+                errors.append(
+                    f"{cues_path.name}: block.{sid} pause 须为 0–3 秒（这一行念完多停多久）"
+                )
+                continue
+            cue["pause"] = float(rest)
         by_id[sid]["blockStart"] = True
         by_id[sid]["cue"] = cue
         n_block += 1
@@ -343,10 +368,17 @@ def apply_cues(
         if sid not in by_id:
             errors.append(f"{cues_path.name}: take.{sid} 不是本稿句 id")
             continue
-        # take 序号（块种子偏移）；bool 是 int 子类，须单独排除
-        if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= 999:
+        # take 序号（块种子偏移）；bool 是 int 子类，须单独排除。按句配的一行里有几句就可以写
+        # 几个数（[0, 2]＝只换第二句），句数对不对由 tts.py 查：切句归它
+        each = n if isinstance(n, list) else [n]
+        if (
+            any(isinstance(x, bool) or not isinstance(x, int) for x in each)
+            or not all((0 if n is each else 1) <= x <= 999 for x in each)
+            or not any(each)
+        ):
             errors.append(
-                f"{cues_path.name}: take.{sid} 须为 1–999 的整数（take 序号）"
+                f"{cues_path.name}: take.{sid} 须为 1–999 的整数（take 序号），"
+                "按句配可以写一行几个，如 [0, 2]"
             )
             continue
         by_id[sid]["take"] = n
@@ -553,19 +585,28 @@ def main() -> None:
             f"发音标注校验失败（{len(mark_errors)} 处）—— 语法见 $T/scripts/pron_marks.py"
         )
 
-    # 配音台本（story 档，主稿专属）：块起点/块情绪/表演标点落进 items；无文件零波及
+    # 配音台本（story 档，各语言各一份）：块起点/块情绪/表演标点落进 items；无文件零波及。
+    # 按句配的集先把台本对到现在的稿子上：编号会顺延，台本跟着句子走（见 cue_follow.py）
+    cfg, *_rest = config.load(root, required=False, scope={"narration"})
+    by_sentence = config.for_lang(cfg, lang).get("tts", {}).get("unit") == "sentence"
+    cues = langs.cues(root, lang)
+    cue_notes, cue_errors = cue_follow.sync(cues, items, dst, by_sentence)
+    cue_noops: list[str] = []
     n_block = n_say = 0
-    if lang == langs.PRIMARY:
-        cue_noops: list[str] = []
-        n_block, n_say, cue_errors = apply_cues(root, items, warnings=cue_noops)
-        for e in cue_errors:
-            print(f"FAIL  {e}", file=sys.stderr)
-        if cue_errors:
-            sys.exit(
-                f"配音台本校验失败（{len(cue_errors)} 处）—— 语法见 $T/references/VOICE-CLONING.md §4.5"
-            )
-        for w in cue_noops:
-            print(f"WARN  {w}", file=sys.stderr)
+    if not cue_errors:
+        n_block, n_say, cue_errors = apply_cues(
+            root, items, warnings=cue_noops, lang=lang
+        )
+    for e in cue_errors:
+        print(f"FAIL  {e}", file=sys.stderr)
+    if cue_errors:
+        sys.exit(
+            f"配音台本校验失败（{len(cue_errors)} 处）—— 语法见 $T/references/VOICE-CLONING.md §4.5"
+        )
+    for note in cue_notes:
+        print(note)
+    for w in cue_noops:
+        print(f"WARN  {w}", file=sys.stderr)
 
     # 译稿构建以主稿为基准：对齐门 + 基线锁 + chapters 的 zh 标题底稿
     zh_titles = scene_titles
@@ -592,7 +633,6 @@ def main() -> None:
     )
 
     # 时长估算：语速常数按语言各配（zh 字/分、en 词/分），默认值只经 config.default
-    cfg, *_rest = config.load(root, required=False, scope={"narration"})
     narr = cfg.get("narration", {})
     declared = narr.get("langs", config.default("narration.langs"))
     per_scene: dict[str, int] = {}
