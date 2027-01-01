@@ -1638,9 +1638,21 @@ async def main() -> None:
             if val and not (args.engine == "qwenaudio" and flag in QWEN_FLAGS)
         ]
         if clone_only:
+            both = [x for x in clone_only if x in QWEN_FLAGS]
+            local = [x for x in clone_only if x not in QWEN_FLAGS]
+            said = [
+                f"以下参数仅对 --engine indextts 或 qwenaudio 生效: {' '.join(both)}"
+            ]
+            said = (said if both else []) + (
+                [f"以下参数仅对 --engine indextts 生效: {' '.join(local)}"]
+                if local
+                else []
+            )
             parser.error(
-                f"以下参数仅对 --engine indextts 生效: {' '.join(clone_only)}"
-                "（是否漏写 --engine indextts？若确实要用 edge 预置音色，请去掉这些参数）"
+                "\n".join(said)
+                + "\n漏写引擎了？本人的声音有两个：indextts（本机克隆）、"
+                "qwenaudio（阿里云）。集里写在 pipeline.toml 的 [tts] engine，命令里是 --engine。"
+                f"确实要用 {args.engine}，就去掉这些参数"
             )
         # 无副作用的旁路参数：给不到默认值也不会改变输出，只提示不失败
         benign = [
