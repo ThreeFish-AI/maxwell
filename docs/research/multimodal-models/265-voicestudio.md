@@ -198,13 +198,13 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯�
 
 没谈拢的是水印，就是那个听不见的标记。主张默认打开的，靠的是法律：欧盟《人工智能法》第 50 条要求提供这类系统的一方，给合成的声音带上机器读得出、能认出是合成的标记，2026 年 8 月 2 日起适用 [[4]](https://artificialintelligenceact.eu/article/50/)，外壳的代码注释引的就是这一条 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L548-L592)。想关掉的是使用者：有人在另一个语音模型 Chatterbox 的讨论区里问怎么去掉水印，说自己做的是私人的非商业研究 [[5]](https://github.com/resemble-ai/chatterbox/issues/142)。VoiceStudio 现在默认开、允许关、加不上也不拦，代价是查不到标记并不能说明声音不是合成的（推断）。
 
-## 5. 像不像没人证明，速度只有零散的几个数
+## 5. 像不像只找到模型作者自测的分，速度只有零散的几个数
 
-有三句话容易被当真，材料里的证据却撑不起来：
+三句话容易被当真，证据却没那么足：
 
-1. 「它学得很像。」它的代码里带着给相似度和自然度打分的工具 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/evaluation.md#L3)，可本文读过的文档里没有公布分数。OmniVoice 的模型卡自称克隆质量最好、最快比实时快 40 倍（1 秒算出 40 秒的声音） [[2]](https://huggingface.co/k2-fsa/OmniVoice)，那是模型作者自己的说法，没写用什么电脑测、跟谁比。
-2. 「官方有速度表。」表是有，里面还没有一行核实过的数据 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/benchmarks.md#L31)。文档和代码里只散着几个数，比如默认引擎在 32 GB 内存的苹果电脑上，同一句话头一次生成 15.7 到 21.6 秒，第二次 2.5 秒，差的 13 到 19 秒花在加载模型上 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/perf/baseline.md#L99-L118)；一台 8 GB 内存的 M1 苹果电脑内存吃紧，1 分 43 秒的声音跑了 496 秒 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/engine_routing.py#L152-L155)。换一台电脑要多久，多半查不到。
-3. 「在自己电脑上跑，就不联网。」默认设置确实收着：接口（给别的程序用的入口）只有本机能连 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/main.py#L2811-L2817)，使用统计关着 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/core/analytics.py#L138-L145)。但模型要先从网上下载 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/endpoint_race.py#L3-L8)，桌面应用还会每 6 小时查一次更新 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/electron/src/main/index.ts#L771-L776)。
+1. 「它学得很像。」分数有，是模型作者自己测的。OmniVoice 的论文请人听中英文，按「像不像录音里的人」打 0 到 5 分：它得 3.80，Qwen3-TTS 3.65，ZipVoice 3.35，MaskGCT 3.20，真人原声也只有 3.02 [[6]](https://arxiv.org/html/2604.00688v3#S4.T2)。只领先第二名 0.15 分，比误差（上下 0.17 分）还小；没请人比第 2 节表里的其他引擎，也没写请了几个人。套上外壳的成品，本文没找到谁测过；外壳自带打分工具，也没见公布分数 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/evaluation.md#L3)。
+2. 「官方有速度表。」表是有，里面一行数据都还没有 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/benchmarks.md#L31)。OmniVoice 的模型卡自称最快比实时快 40 倍（1 秒算出 40 秒的声音） [[2]](https://huggingface.co/k2-fsa/OmniVoice)；论文用英伟达 H20 显卡测，拿 3 秒录音念 10 秒，一次一句、猜 16 轮，约 31 倍（由 0.0319 折算） [[6]](https://arxiv.org/html/2604.00688v3#S4.T8)。外壳的文档里散着几个数，比如默认引擎在 32 GB 内存的苹果电脑上，同一句话头一次要 15.7 到 21.6 秒，第二次 2.5 秒，差在加载模型 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/perf/baseline.md#L99-L118)。
+3. 「在自己电脑上跑，就不联网。」默认时，接口（给别的程序用的入口）只有本机能连 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/main.py#L2811-L2817)，使用统计关着 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/core/analytics.py#L138-L145)。但模型要先从网上下载，桌面应用还会每 6 小时查一次更新 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/electron/src/main/index.ts#L771-L776)。
 
 它做不到的有三件：给不准中文的逐字时间；替你拿不到模型的商用许可；也保证不了学得像，那主要看模型（推断）。桌面专业版每人每年 99 美元，或每人一次付清 199 美元，卖的是远程算力和共享显卡；免费版保留不限量的本机配音 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/specs/desktop-pro-page.md#L3-L5)。
 
@@ -221,3 +221,4 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯�
 - [3] index-tts, "infer_v2_5.py." [Online]. Available: https://github.com/index-tts/index-tts/blob/bf2e967fac7933197143b017a60820b1ad40c448/indextts/infer_v2_5.py (accessed Jan. 1, 2027).
 - [4] European Union, "Article 50," *Artificial Intelligence Act*. [Online]. Available: https://artificialintelligenceact.eu/article/50/ (accessed Jan. 1, 2027).
 - [5] "How to disable or remove watermark during generation?" resemble-ai/chatterbox, Issue #142, Jun. 9, 2025. [Online]. Available: https://github.com/resemble-ai/chatterbox/issues/142 (accessed Jan. 1, 2027).
+- [6] H. Zhu *et al.*, "OmniVoice: Towards Omnilingual Zero-Shot Text-to-Speech with Diffusion Language Models," arXiv:2604.00688v3, Apr. 21, 2026. [Online]. Available: https://arxiv.org/abs/2604.00688v3 (accessed Jan. 1, 2027).
