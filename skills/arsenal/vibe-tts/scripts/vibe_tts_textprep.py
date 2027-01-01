@@ -73,13 +73,21 @@ def split_sentences(text: str) -> list[str]:
 _PAIRS = dict(zip("“‘「『（(【《<", "”’」』）)】》>"))
 #: 句点后面空一格也不算完的英文缩写；带点的（e.g.、U.S.、a.m.）和单个字母不用列，规则里管。
 _ABBR = set(
-    "mr mrs ms dr prof st vs etc no fig vol approx inc ltd co jr sr dept est".split()
+    "mr mrs ms dr prof st vs etc no fig vol approx inc ltd co jr sr dept est ph.d al cf ca pp"
+    " ch sec min max avg misc temp incl excl ext ver rev tel hrs mins secs".split()
 )
-_WORD_BEFORE_DOT = re.compile(r"[A-Za-z][A-Za-z.]*$")
+#: 称呼后面一定是名字，不管跟着什么都不切（Dr. Who）。
+_TITLES = set("mr mrs ms dr prof st".split())
+#: 别的缩写和单个字母，后面跟着这些词（首字母大写）就是另起了一句。人名里的字母后面是姓，能当姓的
+#: （He、So、You）不列。
+_OPENERS = set(
+    "the then it it's its this that these those and but or now we they she i if when what why how"
+    " where who for from with by next after before once because there here let let's".split()
+)
 
 
 def _ends_sentence(text: str, i: int) -> bool:
-    """text[i] 是 `.!?` 里的一个，问它是不是一句话的末尾。小数、文件名、省略号、缩写都不是。"""
+    """text[i] 是 `.!?` 里的一个，问它是不是一句话的末尾。小数、省略号、缩写都不是，文件名收尾的是。"""
     rest = text[i + 1 :]
     if rest and not rest[0].isspace():
         return False
@@ -87,13 +95,12 @@ def _ends_sentence(text: str, i: int) -> bool:
         return True
     if text[:i].endswith("."):
         return False
-    after = rest.lstrip()
-    if after and after[0].islower():
-        return False
-    word = _WORD_BEFORE_DOT.search(text[:i])
-    return not word or not (
-        len(word[0]) == 1 or "." in word[0] or word[0].lower() in _ABBR
-    )
+    word = re.search(r"[A-Za-z0-9_.-]*$", text[:i])[0].lower()
+    letters = all(len(x) == 1 and x.isalpha() for x in word.split("."))
+    if word not in _ABBR and not letters:
+        return True
+    after = re.match(r"\s*([A-Za-z'’]*)", rest)[1].replace("’", "'")
+    return word not in _TITLES and after[:1].isupper() and after.lower() in _OPENERS
 
 
 def split_spoken(text: str) -> list[str]:
