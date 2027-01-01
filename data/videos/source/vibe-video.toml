@@ -46,10 +46,10 @@ narration_ids = ["p0-01", "p5-06"]
 scene_stems = ["P0NoClockLoop", "P5BranchAndNext"]
 
 # claude-code-viral 第一集（2026-12-30 主人定）：片尾口播点名来源，配署源卡。全片只有这一处署源位，
-# 正文（归属句「有人核查过」）照旧不点名；豁免面是该句口播行与其 beat 画面备注、storyboard 同 id 行、
+# 正文照旧不点名；豁免面是该句口播行与其 beat 画面备注、storyboard 同 id 行、
 # P4 场景文件全文（卡面的信源名、仓库地址和 MIT 角注写在场景里）。
 [check_series.source_credit."s01-agent-loop"]
-narration_ids = ["p4-06"]
+narration_ids = ["p4-08"]
 scene_stems = ["P4Closing"]
 
 # ── 骨架合法偏离登记(vibe-video 2.0.0 起登记面住工作区,RSI-010)─────────────

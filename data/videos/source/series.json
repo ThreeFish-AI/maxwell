@@ -726,26 +726,26 @@
       "id": "claude-code-viral",
       "title": "Claude Code 爆款科普",
       "sourceKind": "course",
-      "rule": "各集独立成片，口播互不引用：不出现其他集标题、集数序号或「上一集/下一集/第 N 集/本系列」等顺序词（vibe-video check_series 规则 1 跨系列全局生效，与 claude-code-chapters 等既有系列同样互不引用）。每集冷开场：首句用「这是 XXX」破题，不带系列片头、不设下期钩子；只讲不超过 3 个要点，成片 3 到 5 分钟；中英双语（zh 主稿是唯一事实源，en 译稿按句 id 1:1 对齐）。信源沿用精读冻结件（C 型 gl-notes）与各集 research/sources.toml 台账；对 Claude Code 源码的说法属三级证据，口播带归属句，行数、star、章节数这类活数据不进口播。画风全系列共用一份，在 series-assets/claude-code-viral/，动手前先读里面的手册；各集不自定颜色，也不登记 accents。",
+      "rule": "各集独立成片，口播互不引用：不出现其他集标题、集数序号或「上一集/下一集/第 N 集/本系列」等顺序词（vibe-video check_series 规则 1 跨系列全局生效，与 claude-code-chapters 等既有系列同样互不引用）。每集冷开场：首句用「这是 XXX」破题，不带系列片头、不设下期钩子；只讲不超过 3 个要点，成片 3 到 5 分钟；中英双语（zh 主稿是唯一事实源，en 译稿按句 id 1:1 对齐）。信源是课程钉死的提交和 Claude Code 官方文档，登记在各集 research/sources.toml 台账；对 Claude Code 源码的说法属三级证据，口播带归属句，行数、star、章节数这类活数据不进口播。画风全系列共用一份，在 series-assets/claude-code-viral/，动手前先读里面的手册；各集不自定颜色，也不登记 accents。",
       "episodes": [
         {
           "episode": 1,
           "slug": "s01-agent-loop",
           "path": "episodes/claude-code-viral/s01-agent-loop",
           "title": "AI 会写代码，为什么还要你替它按回车？",
-          "topic": "模型没有手，一个循环加两个信号就是 Agent；循环什么时候停有两个版本（s01 单章）",
+          "topic": "能干活靠的是模型外面那一整套 Harness，它管四件事，最里面是一个循环（s01 单章，定义照官方词汇表）",
           "cardSub": "一集一个机制 · Agent Loop",
           "source": {
             "title": "Learn Claude Code · Agent Loop（s01）",
             "site": "https://learn.shareai.run/en/s01/",
             "repo": "https://github.com/shareAI-lab/learn-claude-code",
-            "pinnedRef": "7226f555d48900076eba126acf37c9ed5f002b5d",
+            "pinnedRef": "448c75bb596917ad196cc1fb7558f459c5c50fdd",
             "license": "MIT",
-            "accessed": "2026-12-30"
+            "accessed": "2027-01-01"
           },
           "status": "final-review",
-          "statusNote": "v3 草渲已出（2027-01-01），等主人看；片库里现在是 v2。v3 画面照系列共用的画风（series-assets/claude-code-viral/）整套重做，口播、字幕文字、配音（232 个文件，摘要 09df256cf0db4df261c034e15454b3604711a2ccd30960249b5a3ad404225c77）、总帧数跟 v2 一样，中文 8064 帧、英文 7624 帧。v2 于 2026-12-30 交付，成片和字幕归档 ~/Documents/video/claude-code-viral/（中文 268.84 秒，md5 de2c975bf54fec59c2d0bfe7006c70f9；英文 254.19 秒，md5 4037edc6b3831f9f16d0e7c1ec9c7b79）；v1 留作历史（中文 md5 c74532e5802f1c9451fc00ce88fe3b61，英文 md5 48b0aeffc5bbed52f859af894b6c83d9）。集标题沿用暂定的 T1，不补封面。",
-          "voice": "edge 预置音色（zh、en 各 57 句）"
+          "statusNote": "v3 草渲等主人看（2027-01-01）；片库里现在是 v2。v3 的口播照主人点头的新稿重写、重配（中英各 44 句），画面照系列共用的画风（series-assets/claude-code-viral/）整套重做，中文 7133 帧、英文 6397 帧。v2 于 2026-12-30 交付，成片和字幕归档 ~/Documents/video/claude-code-viral/（中文 268.84 秒，md5 de2c975bf54fec59c2d0bfe7006c70f9；英文 254.19 秒，md5 4037edc6b3831f9f16d0e7c1ec9c7b79）；v1 留作历史（中文 md5 c74532e5802f1c9451fc00ce88fe3b61，英文 md5 48b0aeffc5bbed52f859af894b6c83d9）。集标题沿用暂定的 T1，不补封面。",
+          "voice": "edge 预置音色（zh、en 各 44 句）"
         }
       ]
     }
