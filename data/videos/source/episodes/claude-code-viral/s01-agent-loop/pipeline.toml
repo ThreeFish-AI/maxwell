@@ -21,8 +21,18 @@ words_per_min = 180
 target_minutes = [3.0, 5.0]
 
 [tts]
-# edge 预置音色是本集的成片声音：不挂 tts.style（以 edge 为终声的集不得挂终声档锚点）。
+# 中文版用主人本人的声音（2027-01-01 点名），样本和风格跟 25 集老片一样。
+engine = "indextts"
+ref = "voices/me-bright.wav"
+ref_sha1 = "54b699cce97f"
+style = "story"
+# 一句话配一次、按内容存：以后改哪句，只重配哪句。情绪和停顿在 script/narration.cues.toml。
+unit = "sentence"
+
+[tts.en]
+# 英文版还是 edge 预置音色。克隆声音中英各算一次，英文没点名不合成；style 置空，免得跟着中文挂上终声档。
 engine = "edge"
+style = ""
 
 [render]
 # 渲染引擎按 references/ENGINE-ROUTING.md 判：双语（R3）只能用 remotion，系列内固定。
