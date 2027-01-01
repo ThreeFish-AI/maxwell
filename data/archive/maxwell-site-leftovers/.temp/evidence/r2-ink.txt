@@ -1,0 +1,14 @@
+# 有没有切掉笔画：开着裁切、关掉裁切各截一张比。差几个像素的是抗锯齿；WebKit 那几处整体差不到一个像素，周围一格内都对得上
+chromium 390 滑动块 1943 截了 624 张，切掉笔画的 3 用时 161 秒
+   {"w":390,"p":"/wiki/harness-engineering/paper/attention-is-all-you-need-pdf/","end":0,"long":true,"n":6,"dx":["280.3","73.3"],"dy":["41.3","6.3"],"tex":"\\mathrm { A t t e n t i o n } ( Q , K , V ) = \\mathrm { s o f t m a x } ( \\frac "}
+   {"w":390,"p":"/wiki/harness-engineering/paper/skillopt-lite-better-and-faster-agent-self-evolution-via-one-line-of-vibe-pdf/","end":0,"long":false,"n":4,"dx":["251.3","107.8"],"dy":["47.7","18.1"],"tex":"\\epsilon ( S ) \\leq \\hat { \\epsilon } _ { D } ( S ) + \\mathcal { O } \\left( \\bet"}
+   {"w":390,"p":"/wiki/harness-engineering/paper/skillopt-lite-better-and-faster-agent-self-evolution-via-one-line-of-vibe-pdf/","end":1,"long":false,"n":2,"dx":["251.3","108.3"],"dy":["48.7","18.6"],"tex":"\\epsilon ( S ) \\leq \\hat { \\epsilon } _ { D } ( S ) + \\mathcal { O } \\left( \\bet"}
+chromium 320 滑动块 1943 截了 698 张，切掉笔画的 1 用时 158 秒
+   {"w":320,"p":"/maxwell/research/retrieval-storage/030-vector-search-algorithm/","end":1,"long":true,"n":8,"dx":["215.3","50.3"],"dy":["32.0","26.4"],"tex":" d_{L2}^2(a,b) = \\|a-b\\|^2 = \\underbrace{\\|a\\|^2 + \\|b\\|^2}_{\\text{常数 2}} - 2\\un"}
+webkit 390 滑动块 1943 截了 632 张，切掉笔画的 2 用时 238 秒
+   {"w":390,"p":"/wiki/harness-engineering/paper/ai-agent-v1-1-pdf/","end":1,"long":false,"n":15,"dx":["300.3","19.3"],"dy":["45.1","-11.5"],"tex":"\\nabla _ { \\theta } J ( \\theta ) = \\mathbb { E } [ \\nabla _ { \\theta } \\log \\pi "}
+   {"w":390,"p":"/wiki/harness-engineering/paper/ai-agent-v1-1-pdf/","end":1,"long":true,"n":174,"dx":["296.8","15.8"],"dy":["4.6","31.4"],"tex":"L ^ { \\mathrm {CLIP} } ( \\theta ) = \\mathbb { E } \\Big [ \\operatorname* {min} \\b"}
+webkit 320 滑动块 1943 截了 698 张，切掉笔画的 3 用时 235 秒
+   {"w":320,"p":"/wiki/harness-engineering/paper/ai-agent-v1-1-pdf/","end":1,"long":true,"n":44,"dx":["203.8","75.3"],"dy":["50.4","5.8"],"tex":"\\begin{array} { r } { \\mathbb { Q } ( \\mathfrak { s } , \\mathfrak { a } ) \\longl"}
+   {"w":320,"p":"/wiki/harness-engineering/paper/ai-agent-v1-1-pdf/","end":1,"long":true,"n":4839,"dx":["-0.2","47.8"],"dy":["22.1","10.5"],"tex":"{ \\begin{array} { r l } { { \\hbar } \\boxed { \\sum \\vert \\mathbf { \\vec { x } } \\"}
+   {"w":320,"p":"/wiki/harness-engineering/paper/ai-agent-v1-1-pdf/","end":1,"long":true,"n":1244,"dx":["3.8","99.3"],"dy":["9.8","10.3"],"tex":"L ^ { \\mathrm {CLIP} } ( \\theta ) = \\mathbb { E } \\Big [ \\operatorname* {min} \\b"}

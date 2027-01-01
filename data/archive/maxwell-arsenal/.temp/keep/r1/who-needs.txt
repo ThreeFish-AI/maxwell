@@ -1,0 +1,134 @@
+绿 不补跑 tests/test_archify_media_tools.py 过 7 跳 0 3 秒
+绿 不补跑 tests/test_build_narration.py 过 48 跳 0 14 秒
+绿 不补跑 tests/test_captions.py 过 9 跳 0 1 秒
+绿 不补跑 tests/test_changelog_order.py 过 1 跳 0 1 秒
+绿 不补跑 tests/test_check_archify.py 过 17 跳 0 5 秒
+绿 不补跑 tests/test_check_archify_coverage.py 过 52 跳 0 14 秒
+绿 不补跑 tests/test_check_script.py 过 109 跳 0 32 秒
+绿 不补跑 tests/test_check_series.py 过 128 跳 0 61 秒
+绿 不补跑 tests/test_config.py 过 55 跳 0 3 秒
+绿 不补跑 tests/test_deliver.py 过 62 跳 0 12 秒
+绿 不补跑 tests/test_deliver_captions.py 过 34 跳 0 11 秒
+绿 不补跑 tests/test_diagram_receipts.py 过 3 跳 0 1 秒
+绿 不补跑 tests/test_directing_craft.py 过 13 跳 0 1 秒
+绿 不补跑 tests/test_docs_paths.py 过 39 跳 0 3 秒
+红 不补跑 tests/test_engine_dispatch.py 过 44 跳 0 2 秒
+    tests/test_engine_dispatch.py 退出码 1：
+    E   SystemExit: 故意弄坏的 vibe-tts
+    FAILED tests/test_engine_dispatch.py::test_tempo_audio_remotion_argv_and_missing_message
+红 不补跑 tests/test_engine_guard.py 过 0 跳 0 1 秒
+    tests/test_engine_guard.py 退出码 3：
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-video/scripts/tts.py", line 80, in <module>
+    INTERNALERROR>     from vibe_tts_audio import mp3_duration  # noqa: E402,F401
+    INTERNALERROR>     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-tts/scripts/vibe_tts_audi
+绿 不补跑 tests/test_engine_routing.py 过 41 跳 0 2 秒
+绿 不补跑 tests/test_engines.py 过 11 跳 0 1 秒
+红 不补跑 tests/test_hf_skeleton.py 过 35 跳 1 10 秒
+    tests/test_hf_skeleton.py 退出码 1：
+    E   SystemExit: 故意弄坏的 vibe-tts
+    FAILED tests/test_hf_skeleton.py::test_tempo_audio_uses_full_ffmpeg_for_hf - ...
+绿 不补跑 tests/test_init_workspace.py 过 9 跳 0 5 秒
+绿 不补跑 tests/test_knowledge_map.py 过 3 跳 0 2 秒
+绿 不补跑 tests/test_landing_anchor_check.py 过 7 跳 0 1 秒
+绿 不补跑 tests/test_langs.py 过 8 跳 0 1 秒
+绿 不补跑 tests/test_media_derived_chain.py 过 3 跳 0 1 秒
+绿 不补跑 tests/test_modeling_playbook.py 过 49 跳 0 1 秒
+绿 不补跑 tests/test_paths.py 过 14 跳 0 1 秒
+绿 不补跑 tests/test_pron_gate.py 过 11 跳 0 4 秒
+绿 不补跑 tests/test_pron_marks.py 过 71 跳 0 1 秒
+绿 不补跑 tests/test_prose_refinement_spec.py 过 3 跳 0 1 秒
+绿 不补跑 tests/test_prospect_ref.py 过 11 跳 0 1 秒
+绿 不补跑 tests/test_qa_checks.py 过 57 跳 0 4 秒
+绿 不补跑 tests/test_record_archify_all.py 过 0 跳 1 1 秒
+绿 不补跑 tests/test_record_archify_locator.py 过 3 跳 0 1 秒
+绿 不补跑 tests/test_record_archify_session.py 过 0 跳 1 1 秒
+绿 不补跑 tests/test_series_intro.py 过 5 跳 0 1 秒
+绿 不补跑 tests/test_skeleton.py 过 69 跳 4 40 秒
+绿 不补跑 tests/test_skill_spec.py 过 37 跳 0 2 秒
+绿 不补跑 tests/test_source_ledger.py 过 34 跳 3 2 秒
+绿 不补跑 tests/test_source_map.py 过 0 跳 12 1 秒
+绿 不补跑 tests/test_source_map_globs.py 过 2 跳 0 1 秒
+绿 不补跑 tests/test_source_types.py 过 9 跳 0 1 秒
+红 不补跑 tests/test_stages.py 过 71 跳 0 7 秒
+    tests/test_stages.py 退出码 1：
+    E   SystemExit: 故意弄坏的 vibe-tts
+    E   SystemExit: 故意弄坏的 vibe-tts
+    E   SystemExit: 故意弄坏的 vibe-tts
+    FAILED tests/test_stages.py::test_tts_reruns_after_script_edit_despite_stale_manifest
+    FAILED tests/test_stages.py::test_tts_pre_gate_still_blocks_on_reading_trap
+    FAILED tests/test_stages.py::test_tts_pre_gate_failure_message_lists_actual_fails
+绿 不补跑 tests/test_status_archive.py 过 42 跳 0 2 秒
+绿 不补跑 tests/test_subproject_hygiene.py 过 3 跳 0 1 秒
+绿 不补跑 tests/test_subtitle_single_line.py 过 4 跳 0 1 秒
+红 不补跑 tests/test_tempo_audio.py 过 0 跳 0 1 秒
+    tests/test_tempo_audio.py 退出码 3：
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-video/scripts/tts.py", line 80, in <module>
+    INTERNALERROR>     from vibe_tts_audio import mp3_duration  # noqa: E402,F401
+    INTERNALERROR>     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-tts/scripts/vibe_tts_audio
+绿 不补跑 tests/test_timeline.py 过 9 跳 0 1 秒
+绿 不补跑 tests/test_timing_constants_scan.py 过 3 跳 0 1 秒
+绿 补跑的 tests/test_tts_bench.py 过 9 跳 0 1 秒
+红 补跑的 tests/test_tts_blocks.py 过 0 跳 0 1 秒
+    tests/test_tts_blocks.py 退出码 3：
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-video/scripts/tts.py", line 80, in <module>
+    INTERNALERROR>     from vibe_tts_audio import mp3_duration  # noqa: E402,F401
+    INTERNALERROR>     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-tts/scripts/vibe_tts_audio.
+红 补跑的 tests/test_tts_edge_atomic.py 过 0 跳 0 1 秒
+    tests/test_tts_edge_atomic.py 退出码 3：
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-video/scripts/tts.py", line 80, in <module>
+    INTERNALERROR>     from vibe_tts_audio import mp3_duration  # noqa: E402,F401
+    INTERNALERROR>     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-tts/scripts/vibe_tts_a
+红 补跑的 tests/test_tts_lang_mirror.py 过 0 跳 0 1 秒
+    tests/test_tts_lang_mirror.py 退出码 3：
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-video/scripts/tts.py", line 80, in <module>
+    INTERNALERROR>     from vibe_tts_audio import mp3_duration  # noqa: E402,F401
+    INTERNALERROR>     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-tts/scripts/vibe_tts_a
+红 补跑的 tests/test_tts_main_contract.py 过 0 跳 0 1 秒
+    tests/test_tts_main_contract.py 退出码 3：
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-video/scripts/tts.py", line 80, in <module>
+    INTERNALERROR>     from vibe_tts_audio import mp3_duration  # noqa: E402,F401
+    INTERNALERROR>     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-tts/scripts/vibe_tts
+红 补跑的 tests/test_tts_mps_oom_contract.py 过 0 跳 0 1 秒
+    tests/test_tts_mps_oom_contract.py 退出码 3：
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-video/scripts/tts.py", line 80, in <module>
+    INTERNALERROR>     from vibe_tts_audio import mp3_duration  # noqa: E402,F401
+    INTERNALERROR>     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-tts/scripts/vibe_
+红 补跑的 tests/test_tts_resolve.py 过 0 跳 0 1 秒
+    tests/test_tts_resolve.py 退出码 3：
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-video/scripts/tts.py", line 80, in <module>
+    INTERNALERROR>     from vibe_tts_audio import mp3_duration  # noqa: E402,F401
+    INTERNALERROR>     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-tts/scripts/vibe_tts_audio
+红 补跑的 tests/test_tts_resume.py 过 0 跳 0 1 秒
+    tests/test_tts_resume.py 退出码 3：
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-video/scripts/tts.py", line 80, in <module>
+    INTERNALERROR>     from vibe_tts_audio import mp3_duration  # noqa: E402,F401
+    INTERNALERROR>     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-tts/scripts/vibe_tts_audio.
+绿 补跑的 tests/test_tts_stale_guard.py 过 8 跳 0 1 秒
+红 补跑的 tests/test_tts_store.py 过 0 跳 0 1 秒
+    tests/test_tts_store.py 退出码 3：
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-video/scripts/tts.py", line 80, in <module>
+    INTERNALERROR>     from vibe_tts_audio import mp3_duration  # noqa: E402,F401
+    INTERNALERROR>     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-tts/scripts/vibe_tts_audio.p
+红 补跑的 tests/test_vibe_tts_delegation.py 过 0 跳 0 1 秒
+    tests/test_vibe_tts_delegation.py 退出码 3：
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-video/scripts/tts.py", line 80, in <module>
+    INTERNALERROR>     from vibe_tts_audio import mp3_duration  # noqa: E402,F401
+    INTERNALERROR>     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    INTERNALERROR>   File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-k3std06s/home/skills/arsenal/vibe-tts/scripts/vibe_t
+绿 不补跑 tests/test_voice_tiers.py 过 7 跳 0 1 秒
+绿 不补跑 tests/test_wrapper_resolver.py 过 15 跳 0 3 秒
+绿 不补跑 tests/unit/test_pipeline_qa.py 过 6 跳 0 1 秒
+绿 不补跑 tests/unit/test_transition_cli.py 过 1 跳 0 1 秒
+绿 不补跑 tests/unit/test_transition_sampling.py 过 11 跳 0 1 秒
+绿 不补跑 tests/unit/test_visual_contract.py 过 2 跳 0 1 秒
+没跑： {'tests/test_approvals.py'}

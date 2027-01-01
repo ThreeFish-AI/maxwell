@@ -1,0 +1,8 @@
+验的是 4f25aea2b，基线 d7c5de4f0
+1 八个图标：过；8 份的元素、坐标和颜色都跟设计第 1 节一致，最大 634 字节（2 秒）
+2 五篇文档换图标：过；README 验收 1 到 6 项全过（13 秒）
+3 网站行内小图、单测和导出：过；前端测试 18 份 150 条全过，放进三种毛病单测都红得出来；导出器测试 72 条全过；四篇说明页共 24 个图标都导得出、按行内小图渲染，右侧目录都跳得到（46 秒）
+4 两张架构图：过；两张图的 HTML 和 4 张 PNG 都跟重跑 finalize、重采的对得上（22 秒）
+5 只动该动的：过；改了 29 个文件，都在白名单里（0 秒）
+6 公开扫描：过；零命中，没扫的只有 maxwell--faculties-dark.png、maxwell--faculties-light.png、maxwell--faculties.html、maxwell--framework-dark.png、maxwell--framework-light.png、maxwell--framework.html，PNG 看过以后要登记进 private-cleared.json（7 秒）
+全部通过，用时 47 秒

@@ -1,0 +1,22 @@
+
+$ uv run --no-project /Users/cm.huang/Documents/projects/aurelius/vibe-video/scripts/build_narration.py --project /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop --lang zh
+句数: 57  总字数: 1134
+各幕句数: {'P0': 3, 'P1': 10, 'P2': 23, 'P3': 15, 'P4': 6}
+估算时长(269字/分): 4.2 分钟
+发音标注: 4 句带 ttsText（字数与字幕仍取剥离后的 text）
+章节标签: 5 幕 → video/src/chapters.json（顶部进度条）
+系列层: claude-code-viral 第 1/1 集 · layers 已派生
+
+>> build 完成（zh，0.1s）
+
+$ uv run --no-project /Users/cm.huang/Documents/projects/aurelius/vibe-video/scripts/build_narration.py --project /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop --lang en
+句数: 57  总词数: 740
+各幕句数: {'P0': 3, 'P1': 10, 'P2': 23, 'P3': 15, 'P4': 6}
+估算时长(180词/分): 4.1 分钟
+基线锁: 57 句主稿 digest → narration.en.lock.json
+章节标签: 5 幕 → video/src/chapters.json（顶部进度条）
+系列层: claude-code-viral 第 1/1 集 · layers 已派生
+
+>> build 完成（en，0.1s）
+
+>> build 完成（0.2s，退出码 0）

@@ -1,0 +1,35 @@
+{
+ "name": "faculty-icons",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "d7c5de4f06babb4d5bda8931288c1761a3af14b2",
+ "goal": "README、四篇说明页和两张架构图里的角色 Emoji 全部换掉：文字里换成 8 个方案 A 透明 SVG，图里换成 archify 内置线性图标，线上 Wiki 里当行内小图显示、点了不放大",
+ "out_of_scope": "不动 SOUL.md、MEMORY.md、skills/、.claude/、.github/、docs/research/、corpus/；不手改 archify 生成的 HTML；不发布 Wiki",
+ "check": "python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/faculty-icons/check.py",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/drafts/faculty-icons/design.md": "52ff0882248511e8c2ad4b01d8147fa8d869a80fc8036220d80b26bdeb1b2683",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/readme/check.py": "54ce4f6fc62cf2b9c69ca0559654a48b3b6465e60088bb789d8dc75c863d91fd",
+  "/Users/cm.huang/.orca/bots/attention/skills/influence/scripts/public_check.py": "1ea3e687bb6584b3a40f6aa68dc33ce48462b610aa0883c836e45f0d96e12da6",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/faculty-icons/check.py": "92b8b22a4a728708758e96abe299c7de7bde1d7977d0c4b9369e76588daf2ec5"
+ },
+ "rounds": 4,
+ "usd": 30.0,
+ "until": null,
+ "created": "2026-12-31T00:06:46",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ]
+}

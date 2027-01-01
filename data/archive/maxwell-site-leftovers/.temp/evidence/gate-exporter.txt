@@ -1,0 +1,38 @@
+## 离谱的输入
+  "" → ""
+  "\n" → "\n"
+  "`" → "`"
+  "```" → "```"
+  "~~~" → "~~~"
+  "[x]()" → "[x]()"
+  "[x](" → "[x]("
+  "[](./b.md)" → "[](/maxwell/concepts/b)"
+  "![](./b.md)" → "![](https://raw.githubusercontent.com/ThreeFish-AI/maxwell/master/docs/concepts/b.md)"
+  "[x](<>)" → "[x](<>)"
+  "[x](`./b.md`)" → "[x](`./b.md`)"
+  "[`[`](./b.md)" → "[`[`](/maxwell/concepts/b)"
+  "[x]`代码`(./b.md)" → "[x]`代码`(./b.md)"
+  "a\u0000b [x](./b.md)" → "a\u0000b [x](/maxwell/concepts/b)"
+  "[x](\u0000)" → "[x](\u0000)"
+  "[x](../../../../../../etc/passwd)" → "[x](https://github.com/ThreeFish-AI/maxwell/blob/master/etc/passwd)"
+  "[x](./b.md)\r\n```\r\n[y](z)\r\n```\r\n[x](./b.md)\r\n" → "[x](/maxwell/concepts/b)\r\n```\r\n[y](z)\r\n```\r\n[x](./b.md)\r\n"
+  "[E]: ./b.md\n[E]: ./b.md" → "[E]: /maxwell/concepts/b\n[E]: /maxwell/concepts/b"
+  "`````[x](./b.md)" → "`````[x](/maxwell/concepts/b)"
+  "[[x](./b.md)](./b.md)" → "[[x](./b.md)](/maxwell/concepts/b)"
+## 体量（秒）
+  1 MB 普通字（350000 字）0.03
+  5 万个落单反引号，各占一段（350000 字）0.04
+  5 万个行内代码（800000 字）0.28
+  1 到 600 个反引号的串，都落单（181499 字）2.53
+  2 万个没写结尾的围栏（140001 字）0.01
+  5 万个左方括号（50000 字）0.00
+## 重复调用：改写过的再改写一遍
+  真实文档 127 篇，两次调用结果不同的 0 篇，再改写一遍又变了的 0 篇
+## _CODE_RE 在查缺图、查引用式图两处：全部正文新旧正则各跑一遍
+  正文 138 篇，图 912 张；两份正则找出来不一样的 []
+  两份正则圈出来的代码不一样的 ['research/knowledge-graph/051-postgres-neo4j', 'reference/perceives/development']
+
+## CRLF 走全流程、越出仓库根的链接
+CRLF 全流程: ["'# A\\n\\n```md\\n[x](./b.md)\\n```\\n\\n[y](/maxwell/concepts/b)\\n'"]
+[wiki_docs_ingest] WARN: wiki_docs_link_escape doc=concepts/a.md url=../../..
+越出仓库根: '[上](../../..) 和 `[x](../../..)` 后面 [y](/maxwell/concepts/b)'

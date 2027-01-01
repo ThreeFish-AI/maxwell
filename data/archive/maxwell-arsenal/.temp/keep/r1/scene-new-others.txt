@@ -1,0 +1,62 @@
+【改之后】one:vibe-video:断链:name:语法错
+ vibe-video，断链：弄坏它的那个 PR
+  [红] Arsenal.test_清单4_vibe_video 5 秒
+      AssertionError: 法器 vibe-video 没过：README.md 里的链接断了：references/没有这一份.md
+      FAILED (failures=1)
+ vibe-video，name：弄坏它的那个 PR
+  [红] Arsenal.test_清单4_vibe_video 5 秒
+      AssertionError: 法器 vibe-video 没过：SKILL.md 里的 name 跟目录名不一样
+      FAILED (failures=1)
+ vibe-video，语法错：弄坏它的那个 PR
+  [红] Arsenal.test_清单4_vibe_video 5 秒
+      AssertionError: 法器 vibe-video 没过：scripts/landing_anchor_check.py:228 语法错
+      FAILED (failures=1)
+  （23 秒）
+【改之后】one:vibe-tts:断链:name:语法错
+ vibe-tts，断链：弄坏它的那个 PR
+  [红] Arsenal.test_清单4_vibe_tts 9 秒
+      AssertionError: 法器 vibe-tts 没过：README.md 里的链接断了：references/没有这一份.md
+      tests 退出码 1：
+      E       AssertionError: 相对链接指向不存在的文件：
+      E           README.md → references/没有这一份.md
+      E       assert not ['README.md → references/没有这一份.md']
+      FAILED tests/test_skill_spec.py::test_repo_markdown_relative_links_resolve - ...
+      FAILED (failures=1)
+ vibe-tts，name：弄坏它的那个 PR
+  [红] Arsenal.test_清单4_vibe_tts 10 秒
+      AssertionError: 法器 vibe-tts 没过：SKILL.md 里的 name 跟目录名不一样
+      tests 退出码 1：
+      E       AssertionError: assert 'vibe-tts' == 'vibetts'
+      E         
+      E         - vibetts
+      E         + vibe-tts
+      E         ?     +
+      FAILED tests/test_skill_spec.py::test_output_evals_are_well_formed - Assertio...
+      FAILED (failures=1)
+ vibe-tts，语法错：弄坏它的那个 PR
+  [红] Arsenal.test_清单4_vibe_tts 4 秒
+      AssertionError: 法器 vibe-tts 没过：scripts/vibe_tts_server.py:936 语法错
+      tests 退出码 2：
+      E     File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-payu084k/home/skills/arsenal/vibe-tts/scripts/vibe_tts_server.py", line 936
+      E       x = (
+      E           ^
+      E   SyntaxError: '(' was never closed
+      ERROR tests/test_server_contract.py
+      FAILED (failures=1)
+  （31 秒）
+【改之后】one:guided-learn:断链:name:语法错
+ guided-learn，断链：弄坏它的那个 PR
+  [红] Arsenal.test_清单4_guided_learn 9 秒
+      AssertionError: 法器 guided-learn 没过：README.md 里的链接断了：references/没有这一份.md
+      evals/scripts/lint_skill.py --repo . 退出码 1：
+      FAILED (failures=1)
+ guided-learn，name：弄坏它的那个 PR
+  [红] Arsenal.test_清单4_guided_learn 7 秒
+      AssertionError: 法器 guided-learn 没过：SKILL.md 里的 name 跟目录名不一样
+      evals/scripts/lint_skill.py --repo . 退出码 1：
+      FAILED (failures=1)
+ guided-learn，语法错：弄坏它的那个 PR
+  [红] Arsenal.test_清单4_guided_learn 8 秒
+      AssertionError: 法器 guided-learn 没过：evals/scripts/measure_tokens.py:268 语法错
+      FAILED (failures=1)
+  （33 秒）

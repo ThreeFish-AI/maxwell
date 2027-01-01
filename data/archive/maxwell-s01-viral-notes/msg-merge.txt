@@ -1,0 +1,7 @@
+chore(Merge): 合并 main 分支;
+
+docs/.agents/issue.md 两边都加了条目：main 的 I-283 排在本分支的 I-284 到 I-294 之前，编号不撞。
+
+🤖 Generated with [Claude Code](https://github.com/claude), [CodeX](https://openai.com), [Gemini](https://github.com/apps/gemini-code-assist)
+Co-Authored-By: Aurelius Huang<threefish.ai@gmail.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

@@ -1,0 +1,93 @@
+没过  25.6 秒 Wiring.test_清单8_谁弄坏的谁那个PR就红_断链_name改错_自检碰不到的脚本语法错
+:1 语法错')
+它自己的整套查不出来（这里换成总是过的空壳）也一样：弄坏它的那个 PR 就要红，点名是它，不能等合进去，让下一个没碰它的 PR 红。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_arsenal.py", line 263, in test_清单8_谁弄坏的谁那个PR就红_断链_name改错_自检碰不到的脚本语法错
+    with red("弄坏它的那个 PR 没红"): one(n)
+         ~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised : 弄坏它的那个 PR 没红
+
+======================================================================
+FAIL: test_清单8_谁弄坏的谁那个PR就红_断链_name改错_自检碰不到的脚本语法错 (__main__.Wiring.test_清单8_谁弄坏的谁那个PR就红_断链_name改错_自检碰不到的脚本语法错) (法器='vibe-video', 毛病='README.md 里的链接断了：没有.md')
+它自己的整套查不出来（这里换成总是过的空壳）也一样：弄坏它的那个 PR 就要红，点名是它，不能等合进去，让下一个没碰它的 PR 红。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_arsenal.py", line 263, in test_清单8_谁弄坏的谁那个PR就红_断链_name改错_自检碰不到的脚本语法错
+    with red("弄坏它的那个 PR 没红"): one(n)
+         ~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised : 弄坏它的那个 PR 没红
+
+======================================================================
+FAIL: test_清单8_谁弄坏的谁那个PR就红_断链_name改错_自检碰不到的脚本语法错 (__main__.Wiring.test_清单8_谁弄坏的谁那个PR就红_断链_name改错_自检碰不到的脚本语法错) (法器='vibe-video', 毛病='SKILL.md 里的 name 跟目录名不一样')
+它自己的整套查不出来（这里换成总是过的空壳）也一样：弄坏它的那个 PR 就要红，点名是它，不能等合进去，让下一个没碰它的 PR 红。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_arsenal.py", line 263, in test_清单8_谁弄坏的谁那个PR就红_断链_name改错_自检碰不到的脚本语法错
+    with red("弄坏它的那个 PR 没红"): one(n)
+         ~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised : 弄坏它的那个 PR 没红
+
+======================================================================
+FAIL: test_清单8_谁弄坏的谁那个PR就红_断链_name改错_自检碰不到的脚本语法错 (__main__.Wiring.test_清单8_谁弄坏的谁那个PR就红_断链_name改错_自检碰不到的脚本语法错) (法器='vibe-video', 毛病='batch/x.py:1 语法错')
+它自己的整套查不出来（这里换成总是过的空壳）也一样：弄坏它的那个 PR 就要红，点名是它，不能等合进去，让下一个没碰它的 PR 红。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_arsenal.py", line 263, in test_清单8_谁弄坏的谁那个PR就红_断链_name改错_自检碰不到的脚本语法错
+    with red("弄坏它的那个 PR 没红"): one(n)
+         ~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised : 弄坏它的那个 PR 没红
+
+----------------------------------------------------------------------
+Ran 1 test in 24.401s
+
+FAILED (failures=12)
+没过   1.3 秒 Wiring.test_清单8_只改vibe_tts时_vibe_video里靠它的测试都补跑
+F
+======================================================================
+FAIL: test_清单8_只改vibe_tts时_vibe_video里靠它的测试都补跑 (__main__.Wiring.test_清单8_只改vibe_tts时_vibe_video里靠它的测试都补跑)
+哪几份靠它，按文件名现数：换了默认音色这类事，当场就要红在 vibe-video 上。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_arsenal.py", line 278, in test_清单8_只改vibe_tts时_vibe_video里靠它的测试都补跑
+    red = ["法器 vibe-video 没过：tests/test_tts_b.py 退出码 1：音色对不上"]; self.assertEqual(piles_({"vibe-tts"}), (lean, red)); self.assertEqual(piles_({"vibe-video"}), (sorted(lean + other), red)); self.assertEqual(piles_({"guided-learn", "vibe-stock"}), ([], []))
+                                                                              ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ([], []) != (['tests/test_tts_a.py', 'tests/test_tts_b.[91 chars]不上'])
+
+First differing element 0:
+[]
+['tests/test_tts_a.py', 'tests/test_tts_b.[36 chars].py']
+
+- ([], [])
++ (['tests/test_tts_a.py',
++   'tests/test_tts_b.py',
++   'tests/test_vibe_tts_delegation.py'],
++  ['法器 vibe-video 没过：tests/test_tts_b.py 退出码 1：音色对不上'])
+
+----------------------------------------------------------------------
+Ran 1 test in 0.121s
+
+FAILED (failures=1)
+没过   9.3 秒 Wiring.test_清单8_改到哪个法器算哪个_比不出来当都改到
+F
+======================================================================
+FAIL: test_清单8_改到哪个法器算哪个_比不出来当都改到 (__main__.Wiring.test_清单8_改到哪个法器算哪个_比不出来当都改到)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_arsenal.py", line 230, in test_清单8_改到哪个法器算哪个_比不出来当都改到
+    self.git(d, "checkout", "-q", "--detach", tip); self.assertEqual(got()[0], {"a", "b", "c"}, "main 往前走了，跟合并基比"); self.assertEqual(got("workflow_dispatch"), (every, "（不是 PR 也不是推送触发的，当都改到了）"), "手动触发检出的是分支头，只跟上一笔比会漏掉前几笔改的 a")
+                                                                                                                              ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ({'c', 'b'}, '') != ({'d', 'c', 'b', 'a'}, '（不是 PR 也不是推送触发的，当都改到了）')
+
+First differing element 0:
+{'c', 'b'}
+{'d', 'c', 'b', 'a'}
+
+- ({'c', 'b'}, '')
++ ({'d', 'c', 'b', 'a'}, '（不是 PR 也不是推送触发的，当都改到了）') : 手动触发检出的是分支头，只跟上一笔比会漏掉前几笔改的 a
+
+----------------------------------------------------------------------
+Ran 1 test in 8.212s
+
+FAILED (failures=1)
+3 条，3 条没过

@@ -1,0 +1,77 @@
+-------------
+Version mismatch:
+Extra packages with wrong versions:
+  - zod: installed 4.6.7, required 4.5.4
+    See: https://www.remotion.dev/docs/zod-types/
+
+You may experience breakages such as:
+- React context and hooks not working
+- Type errors and feature incompatibilities
+- Failed renders and unclear errors
+
+To resolve:
+- Make sure your package.json has all Remotion packages pointing to the same version.
+- Remove the `^` character in front of a version to pin a package.
+- For zod, install exact version 4.5.4 (run: npx remotion add zod).
+- Run `npx remotion versions --log=verbose` to see the path of the modules resolved.
+-------------
+
+Remotion root directory: /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop/video
+Applied configuration from /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop/video/remotion.config.ts.
+Checking if /Users/cm.huang/orca/workspaces/maxwell/s01-viral/.temp/bundle is the entry file
+Entry point = /Users/cm.huang/orca/workspaces/maxwell/s01-viral/.temp/bundle (argument passed - found in cwd)
+Ensuring browser executable
+Getting composition
+Created directory for temporary files /var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/remotion-v4.0.529-assetsq6h4jjyig9
+Ensured browser is available.
+[openBrowser()] Opening browser: gl = null, executable = /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop/video/node_modules/.remotion/chrome-headless-shell/mac-arm64/chrome-headless-shell-mac-arm64/chrome-headless-shell, enableMultiProcessOnLinux = true
+[Tab 0, delayRender()] "Loading root component - See https://remotion.dev/docs/troubleshooting/loading-root-component if you experience a timeout" handle was cleared after 0ms
+[Tab 0, delayRender()] "Waiting for root component to load - See https://remotion.dev/docs/troubleshooting/loading-root-component if you experience a timeout" handle was cleared after 4ms
+[selectComposition()] Running calculateMetadata()...
+[Tab 0, delayRender()] "Running the calculateMetadata() function for composition Main" handle was cleared after 2ms
+[selectComposition()] calculateMetadata() took 2ms
+Composition = Main (Passed as argument)
+Format = png (Out name extension)
+Output = /Users/cm.huang/orca/workspaces/maxwell/s01-viral/.temp/stills/zh-24.png
+Rendered 0/1
+Rendered 0/1
+Rendered 0/1
+Rendered 0/1
+
+Rendered 0/1
+An error occurred:
+ Error  未注册的场景组件: P1
+
+at src/Main.tsx:30
+28 │ {scenes.map((sc, i) => {
+29 │   const SceneComp = SCENE_COMPONENTS[sc.scene];
+30 │   if (!SceneComp) {
+31 │     throw new Error(`未注册的场景组件: ${sc.scene}`);
+32 │   }
+33 │   return (
+
+
+at src/Main.tsx:22
+20 │ export const Main: React.FC<MainProps> = ({manifest, lang}) => {
+21 │   const {timed, scenes, totalDurationInFrames} = computeTimeline(manifest);
+22 │   return (
+23 │     <AbsoluteFill style={{background: theme.bg}}>
+24 │       {/* 语言 context 包全树：NarrationAudio/Subtitle/ChapterProgress/场景组件经
+25 │           useLang 取语言；缺省 zh ⇒ 既有集渲染逐像素不变（provider 零 DOM 输出）。
+at renderWithHooks (node_modules/.pnpm/react-dom@19.2.8_react@19.2.8/node_modules/react-dom/cjs/react-dom-client.production.js:4350)
+at updateFunctionComponent (node_modules/.pnpm/react-dom@19.2.8_react@19.2.8/node_modules/react-dom/cjs/react-dom-client.production.js:6496)
+at beginWork (node_modules/.pnpm/react-dom@19.2.8_react@19.2.8/node_modules/react-dom/cjs/react-dom-client.production.js:7472)
+at performUnitOfWork (node_modules/.pnpm/react-dom@19.2.8_react@19.2.8/node_modules/react-dom/cjs/react-dom-client.production.js:11304)
+at workLoopSync (node_modules/.pnpm/react-dom@19.2.8_react@19.2.8/node_modules/react-dom/cjs/react-dom-client.production.js:11181)
+at renderRootSync (node_modules/.pnpm/react-dom@19.2.8_react@19.2.8/node_modules/react-dom/cjs/react-dom-client.production.js:11162)
+at performWorkOnRoot (node_modules/.pnpm/react-dom@19.2.8_react@19.2.8/node_modules/react-dom/cjs/react-dom-client.production.js:10727)
+at performWorkOnRootViaSchedulerTask (node_modules/.pnpm/react-dom@19.2.8_react@19.2.8/node_modules/react-dom/cjs/react-dom-client.production.js:12077)
+at performWorkUntilDeadline (node_modules/.pnpm/scheduler@0.27.0/node_modules/scheduler/cjs/scheduler.production.js:150)
+Cleaning up...
+Cleanup job "Close server" done
+Cleanup job "Cleanup bundle" done
+Received SIGTERM signal. Killing browser process
+Trying to kill browser process group -24689
+Cleanup job "Close browser" done
+Cleanup done in 34ms
+./node_modules/.bin/remotion still "$S/bundle" Main "$S/stills/zh-24.png"      0.68s user 0.22s system 95% cpu 0.932 total

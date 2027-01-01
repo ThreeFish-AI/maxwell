@@ -1,0 +1,5 @@
+docs(Video): 集 README 和系列总览写明 v1 有四处画面瑕疵没修，点头和终渲拆成两步;
+
+🤖 Generated with [Claude Code](https://github.com/claude), [CodeX](https://openai.com), [Gemini](https://github.com/apps/gemini-code-assist)
+Co-Authored-By: Aurelius Huang<threefish.ai@gmail.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

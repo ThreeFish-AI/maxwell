@@ -1,0 +1,7 @@
+docs(Video): 第一集策划案与评审记录按成稿回改，系列页登记草渲待审;
+
+策划案的语速段补上整片折算率（中文 256 字/分、英文约 177 词/分），分幕表和走查口径跟实现对齐。三张核验表和成文评审记录补到第 6 轮（REWRITE 0）；评审记录本身超了文档体量预算、没拆，写在「没做到的」里。集 README 重写成制作层口径：57 句、中英草渲实测 4 分 29 秒和 4 分 14 秒、复现命令、词级落点和实现要点。series.md 第 1 集改为制作层完成、草渲待审。
+
+🤖 Generated with [Claude Code](https://github.com/claude), [CodeX](https://openai.com), [Gemini](https://github.com/apps/gemini-code-assist)
+Co-Authored-By: Aurelius Huang<threefish.ai@gmail.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

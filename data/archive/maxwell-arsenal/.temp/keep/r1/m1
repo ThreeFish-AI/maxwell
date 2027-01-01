@@ -1,0 +1,9 @@
+fix(Arsenal): 弄坏哪个法器，就在弄坏它的那个 PR 里红;
+
+- 四个每次都先过快检（说明书、站内链接、脚本语法、入口起得来），改到的再跑它自己的整套。原来改到的反而不过快检：vibe-stock 断一条链接，它自己的 9 条自检看不见，要等下一个没碰它的 PR 才红
+- 只改 vibe-tts 时，vibe-video 里的 test_tts_* 和 test_vibe_tts_delegation 按文件名现数，全部补跑。原来只补两份，换了默认音色查不出来
+- GitHub 上手动触发的，四个都当改到了：检出的是分支头，只跟上一笔比会漏掉前几笔
+- 快检遇到不是 UTF-8 的文件，点得出是哪一份
+- 测试说明里的耗时写成 8 到 10 分钟，总数 755
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

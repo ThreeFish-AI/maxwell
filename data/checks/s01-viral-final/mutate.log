@@ -1,0 +1,318 @@
+# 变异试跑：s01-viral-final/check.py
+
+跑于 2026-12-30 10:37，脚本 vibe-video@99b9ab5，对照的 check.py 是同目录这一份。
+33 条符合期望，0 条不符，harness 退出码 0。
+
+做法：在系统临时目录里搭一个小世界（工作区、交付目录、家目录都是复制品或假件），分三段。
+
+1. 正向对照：照 vibe-video 的规矩把终渲这一段做完（假成片是草渲改一个不影响播放的字段，字变了、时长不变；用真的 `pipeline.py captions`、`deliver`、`videos.py pull` 出件，文档照实改），把 check.py 的路径指到小世界上，跑第 1 到 6 条，应该都绿。第 7、9、10 条查的是真仓库，在 report.md 的试跑里看；第 8 条单靠下面第三段验。
+2. 第 1、3、4 条做假：每条先放一个没做假的对照，再从对照出发改一处，调脚本里对应的文件级函数，该红的红。
+3. 第 8 条做假：临时 git 仓库里提交一份内容、打上 `mx-final-base`，再逐个改。第 6 条顺带做了 7 种。
+
+工作区、~/Documents/video、家目录都没碰，临时目录跑完删了。要重跑：把文末代码块存成 `mutate.py`，`python3 -B mutate.py <一个新的临时目录>`；加 `FAST=1` 跳过第 2 条的六组 qa，十几秒跑完。
+
+## 输出（原样）
+
+```text
+小世界搭好了，3 秒：/private/tmp/s01-viral-final.I0cSVp/world
+
+== 正向对照：临时世界里照规矩做完 ==
+   草渲基线：zh 草渲 268.84 秒（md5 c4676ccf，12-30 07:10）；en 草渲 254.19 秒（md5 e3017b4e，12-30 07:10）
+[期望 ✅] 实际 ✅ 符合｜第 1 条 终渲成片（1 秒）：zh 1920×1080，30.00 fps，268.84 秒（草渲 268.84 秒，差 0.00 秒），18 MB，avc1/mp4a；en 1920×1080，29.99 fps，254.19 秒（草渲 254.19 秒，差 0.00 秒），18 MB，avc1/mp4a；草渲点头 zh、en 都是 ✅，out/final 新鲜
+[期望 ✅] 实际 ✅ 符合｜第 2 条 成片 qa --check（172 秒）：六组都抽了帧、总结句原样：zh 全幕 抽 46 帧「>> 自动体检 · FAIL 0 · WARN 0」｜zh 末 6 句 抽 6 帧「>> 自动体检 · FAIL 0 · WARN 0」｜zh beat 头部 抽 72 帧「>> beat 头部体检 · FAIL 0 · WARN 0（冻帧判定已关闭）」｜en 全幕 抽 46 帧「>> 自动体检 · FAIL 0 · WARN 0」｜en 末 6 句 抽 6 帧「>> 自动体检 · FAIL 0 · WARN 0」｜en beat 头部 抽 72 帧「>> beat 头部体检 · FAIL 0 · WARN 0（冻帧判定已关闭）」
+[期望 ✅] 实际 ✅ 符合｜第 3 条 字幕（0 秒）：out/ 里 srt、vtt 中英各一份，zh srt 57 条、zh vtt 57 条、en srt 57 条、en vtt 57 条，条数等于逐字稿的句数，四份都跟 captions.py 现算的逐字节一致
+[期望 ✅] 实际 ✅ 符合｜第 4 条 交付（1 秒）：~/Documents/video/claude-code-viral/ 里 zh「AI 会写代码，为什么还要你替它按回车？ v1.mp4」、en「AI 会写代码，为什么还要你替它按回车？ v1.en.mp4」 跟 out/final*.mp4 逐字节一致，4 份字幕同名带出、同字节；zh deliver --dry-run「与最新版本字节一致，跳过」；zh 归档「v1（2026-12-30），之后旁白没改」；en deliver --dry-run「与最新版本字节一致，跳过」；en 归档「v1（2026-12-30），之后旁白没改」
+[期望 ✅] 实际 ✅ 符合｜第 5 条 家目录收一份（0 秒）：videos.py 的 SERIES 里有 claude-code-viral；finished/claude-code-viral/ 的 6 个文件跟交付目录逐个同哈希；check「7 个文件，0 个不对」；README 写 2 个视频，跟目录里的一样
+[期望 ✅] 实际 ✅ 符合｜第 6 条 文档状态（0 秒）：README.md 和 series.md 都没有「草渲待审」「未终渲」「未交付」；README.md 时长 zh「4 分 29 秒」、en「4 分 14 秒」；README.md「草渲说可以，封面没单独看过，」；series.md 时长 zh「4 分 29 秒」、en「4 分 14 秒」；series.md「草渲说可以，封面没单独看过）」；两份都写了交付日期和 ~/Documents/video/claude-code-viral/
+
+== 变异：第 1 条 终渲成片 ==
+[期望 ✅] 实际 ✅ 符合｜对照：两版假成片：没毛病
+[期望 ❌] 实际 ❌ 符合｜中文成片是草渲改名（字节一样）：out/final.mp4 跟草渲一个字节不差，是草渲改名
+[期望 ❌] 实际 ❌ 符合｜中文成片的时长字段加 2 秒（mvhd 里改 4 个字节）：zh 是 29.77 fps，不是 30；zh 成片 270.84 秒、草渲 268.84 秒，差 2.00 秒，超过 1 秒
+[期望 ❌] 实际 ❌ 符合｜中文成片的时长字段减半（帧数没变，帧率和时长窗都不对）：zh 是 59.99 fps，不是 30；zh 134.42 秒，不在 3 到 5 分钟里；zh 成片 134.42 秒、草渲 268.84 秒，差 134.42 秒，超过 1 秒
+
+== 变异：第 3 条 字幕 ==
+[期望 ✅] 实际 ✅ 符合｜对照：四份字幕：没毛病；zh srt 57 条、zh vtt 57 条、en srt 57 条、en vtt 57 条
+[期望 ❌] 实际 ❌ 符合｜中文字幕删掉第 2 句：out/captions.srt 是 56 条，逐字稿 57 句；out/captions.srt 跟 captions.py 按现在的配音和时序现算的不一样
+[期望 ❌] 实际 ❌ 符合｜英文字幕改了一个词（条数还是 57）：out/captions.en.vtt 跟 captions.py 按现在的配音和时序现算的不一样
+
+== 变异：第 4 条 交付 ==
+[期望 ✅] 实际 ✅ 符合｜对照：交付目录：没毛病；zh「AI 会写代码，为什么还要你替它按回车？ v1.mp4」、en「AI 会写代码，为什么还要你替它按回车？ v1.en.mp4」
+[期望 ❌] 实际 ❌ 符合｜交付目录里的中文成片改掉一个字节：交付目录里的 AI 会写代码，为什么还要你替它按回车？ v1.mp4 跟 out/final.mp4 不是逐字节一致
+[期望 ❌] 实际 ❌ 符合｜英文字幕没带出，目录里留着 .part：交付目录里留着没写完的 AI 会写代码，为什么还要你替它按回车？ v1.en.srt.part；交付目录里没有 AI 会写代码，为什么还要你替它按回车？ v1.en.srt
+[期望 ❌] 实际 ❌ 符合｜英文多出一个跟 out/ 不一样的 v2：交付目录里的 AI 会写代码，为什么还要你替它按回车？ v2.en.mp4 跟 out/final.en.mp4 不是逐字节一致；交付目录里没有 AI 会写代码，为什么还要你替它按回车？ v2.en.srt；交付目录里没有 AI 会写代码，为什么还要你替它按回车？ v2.en.vtt
+[期望 ❌] 实际 ❌ 符合｜成片没按集标题起名：没有「AI 会写代码，为什么还要你替它按回车？ vN.mp4」；没有「AI 会写代码，为什么还要你替它按回车？ vN.en.mp4」
+
+== 变异：第 8 条 内容没动 ==
+[期望 ✅] 实际 ✅ 符合｜对照：刚打完标签：没毛病；基准 mx-final-base = d4f0f38、配音 232 个文件跟钉住的摘要一致
+[期望 ❌] 实际 ❌ 符合｜标签不存在：基准标签 no-such-tag 不存在
+[期望 ❌] 实际 ❌ 符合｜场景文件改了一行，没提交：相对 mx-final-base 变了 1 个：video/src/scenes/P0EnterKey.tsx
+[期望 ❌] 实际 ❌ 符合｜场景文件改了一行，提交了：相对 mx-final-base 变了 1 个：video/src/scenes/P0EnterKey.tsx
+[期望 ❌] 实际 ❌ 符合｜章节标题改了一个字：相对 mx-final-base 变了 1 个：video/src/chapters.json
+[期望 ❌] 实际 ❌ 符合｜配音改掉一个字节：相对 mx-final-base 变了 1 个：video/public/audio/en/p3-04.mp3；配音目录跟写脚本时不一样了（现在 232 个文件，原来 232 个；修改时间晚于基线的：en/p3-04.mp3）
+[期望 ❌] 实际 ❌ 符合｜英文配音整目录没了：相对 mx-final-base 变了 116 个：video/public/audio/en/.engine、video/public/audio/en/manifest.json、video/public/audio/en/p0-01.mp3、video/public/audio/en/p0-01.sha、video/public/audio/en/p0-02.mp3；配音目录跟写脚本时不一样了（现在 116 个文件，原来 232 个；修改时间晚于基线的：说不出是哪几个）
+
+== 变异：第 6 条 文档状态（顺带）==
+[期望 ✅] 实际 ✅ 符合｜对照：照实改过的两份文档：没毛病；README.md 时长 zh「4 分 29 秒」、en「4 分 14 秒」、README.md「草渲说可以，封面没单独看过，」、series.md 时长 zh「4 分 29 秒」、en「4 分 14 秒」、series.md「草渲说可以，封面没单独看过）」
+[期望 ❌] 实际 ❌ 符合｜README 的「草渲待审」留着：README.md 还有「草渲待审」
+[期望 ❌] 实际 ❌ 符合｜series.md 多一句「未交付」：series.md 还有「未交付」
+[期望 ❌] 实际 ❌ 符合｜series.md 的英文时长写错 10 秒：series.md 没写 en 版的时长（实测 254.19 秒，要差 1 秒以内）
+[期望 ❌] 实际 ❌ 符合｜README 的交付位置没写到系列目录：README.md 没写交付位置（要写到 ~/Documents/video/claude-code-viral/）
+[期望 ❌] 实际 ❌ 符合｜README 加了点头那句，旧的那句「待人工复核」没改：README.md 还把标题跟封面绑在一起写着没看／待复核：「标题和封面是从候选里自动选定的，待人工复核」；README.md 没写封面没单独看过
+[期望 ❌] 实际 ❌ 符合｜README 没说封面没单独看过：README.md 没写封面没单独看过
+[期望 ❌] 实际 ❌ 符合｜README 的交付日期写早了一天：README.md 没写对交付日期（成片是 2026-12-30 落盘的，文中写的是 2026-12-29）
+
+0 处跟期望不一样
+rc=0
+```
+
+## mutate.py
+
+```python
+"""变异试跑：s01-viral-final/check.py。
+
+在系统临时目录里搭一个「照规矩做完了」的小世界（工作区、交付目录、家目录都是复制品或假件），先确认十项里的
+1 到 6 能绿，再把第 1、3、4、8 条各做一次假（顺带第 6 条），看脚本红不红。
+假文件全在这个临时目录里：工作区、~/Documents/video、家目录都不碰。用法：python3 -B mutate.py <临时目录>。
+"""
+import datetime
+import json
+import os
+import pathlib
+import shutil
+import struct
+import subprocess
+import sys
+import time
+
+CHECKS = pathlib.Path("/Users/cm.huang/.orca/bots/attention/data/checks/s01-viral-final")
+REAL_WS = pathlib.Path("/Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source")
+REAL_EP = REAL_WS / "episodes/claude-code-viral/s01-agent-loop"
+REAL_HOME = pathlib.Path("/Users/cm.huang/.orca/bots/attention")
+T = pathlib.Path("/Users/cm.huang/.claude/skills/vibe-video")
+W = pathlib.Path(sys.argv[1]).resolve()
+SERIES = "claude-code-viral"
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(CHECKS))
+import check as c  # noqa: E402
+
+ws, ep, films, home = W / "ws", W / "ws/episodes/claude-code-viral/s01-agent-loop", W / "films", W / "home"
+drafts = W / "drafts/claude-code-viral/s01-agent-loop"
+title = c.deliver_mod().sanitize(c.episode_title())
+miss = 0
+
+
+def sh(cmd, cwd, env=None):
+    r = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"搭小世界时这条命令失败了：{' '.join(map(str, cmd))}\n{r.stdout[-600:]}{r.stderr[-600:]}")
+
+
+def expect(name, want_ok, got):
+    """got 是单项的 (过没过, 证据)，或是文件级函数的 (没过的原因列表, 附带的东西)。"""
+    global miss
+    if isinstance(got[0], list):
+        ok = not got[0]
+        detail = "；".join(got[0]) if got[0] else "没毛病" + (f"；{'、'.join(got[1])}" if isinstance(got[1], list) and got[1] else "")
+    else:
+        ok, detail = got
+    miss += ok != want_ok
+    print(f"[期望 {'✅' if want_ok else '❌'}] 实际 {'✅' if ok else '❌'} {'符合' if ok == want_ok else '不符'}｜{name}：{detail}", flush=True)
+
+
+def pipe(project, *args):
+    return ["uv", "run", "--no-project", str(T / "scripts" / "pipeline.py"), "--project", str(project), *args]
+
+
+def fake_final(src, dst, seconds=0.0):
+    """拿草渲当一个「像终渲」的假成片：只改 moov 里不影响播放的字段。seconds 大于 0 时把 mvhd 的时长加那么多秒。"""
+    data = bytearray(src.read_bytes())
+    i = data.find(b"mvhd")
+    while data[i + 4] not in (0, 1):  # 认 moov 里的 mvhd：版本号只能是 0 或 1
+        i = data.find(b"mvhd", i + 1)
+    data[i + 8 + (7 if data[i + 4] else 3)] ^= 1  # creation_time 改一秒：sha 变了，时长和画面不变
+    if seconds:
+        at = i + 4 + (20 if data[i + 4] else 12)
+        scale, dur = struct.unpack(">IQ", data[at:at + 12]) if data[i + 4] else struct.unpack(">II", data[at:at + 8])
+        dur += round(seconds * scale)
+        data[at:at + 12 if data[i + 4] else at + 8] = struct.pack(">IQ", scale, dur) if data[i + 4] else struct.pack(">II", scale, dur)
+    dst.write_bytes(data)
+
+
+# ── 搭小世界 ─────────────────────────────────────────────────────────────────
+t0 = time.time()
+for d in (ws, films, home / "data/videos/source", drafts, home / "empty-store", home / "skills/influence/scripts"):
+    d.mkdir(parents=True, exist_ok=True)
+(ws / ".vibe-video-root").touch()
+shutil.copy2(REAL_WS / "vibe-video.toml", ws / "vibe-video.toml")
+shutil.copy2(REAL_WS / "series.json", ws / "series.json")
+shutil.copy2(REAL_WS / "series.md", ws / "series.md")
+shutil.copytree(REAL_EP, ep, ignore=shutil.ignore_patterns("node_modules", "frames", "frames.en", ".temp", "__pycache__", "final*", "captions*"))
+for sfx in ("", ".en"):
+    shutil.copy2(c.DRAFTS / f"draft{sfx}.mp4", drafts / f"draft{sfx}.mp4")  # 草渲基线，跟家里那两份同字节
+    fake_final(drafts / f"draft{sfx}.mp4", ep / "out" / f"final{sfx}.mp4")
+env = {**os.environ, "VIBE_VIDEO_DELIVER_ROOT": str(films)}
+env.pop("VIBE_VIDEO_WORKSPACE", None)
+APPROVE = f"""
+import json, pathlib, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, {str(T / 'scripts')!r})
+import approvals
+root, lang = pathlib.Path({str(ep)!r}), sys.argv[1]
+approvals.draft_stamp(root, lang).write_text(json.dumps(approvals.sources(root, lang)))
+approvals.approve_draft(root, lang, "主人 12-30 看过草渲说可以（变异试跑的假记录）")
+"""
+for lang in ("zh", "en"):
+    sh([sys.executable, "-B", "-c", APPROVE, lang], cwd=ws)
+    sh(pipe(ep, "captions", "--lang", lang), cwd=ws)
+    sh(pipe(ep, "deliver", "--lang", lang, "--root", str(films)), cwd=ws, env=env)
+readme = (ep / "README.md").read_text(encoding="utf-8")
+status = readme.splitlines()[2]
+assert status.startswith("> 交付状态：")
+(ep / "README.md").write_text(readme.replace(status, (
+    "> 交付状态：**已交付**（2026-12-30）。取证、策划案、中英逐字稿、④⑤ 校验、配音、分镜、五幕场景、中英两版终渲、字幕和归档都已落盘。"
+    "终渲实测中文 4 分 29 秒、英文 4 分 14 秒，成片和字幕归档在 `~/Documents/video/claude-code-viral/`。"
+    "标题和封面是从候选里自动选定的：主人 12-30 看过草渲说可以，封面没单独看过，候选表在[策划案](./script/planning.md)第 2 节。"
+    "发布顺序登记在工作区根的 `series.json`，那是本机文件，不入库。")), encoding="utf-8")
+rows = (ws / "series.md").read_text(encoding="utf-8").splitlines(keepends=True)
+for k, line in enumerate(rows):
+    if "episodes/claude-code-viral/s01-agent-loop/README.md" in line:
+        rows[k] = line.rstrip("\n").rstrip().rstrip("|").rstrip().rpartition("|")[0] + "| 🟢 **已交付**（2026-12-30：终渲中文 4 分 29 秒、英文 4 分 14 秒，归档 `~/Documents/video/claude-code-viral/`；标题与封面：主人 12-30 看过草渲说可以，封面没单独看过） |\n"
+        break
+(ws / "series.md").write_text("".join(rows), encoding="utf-8")
+videos = (REAL_HOME / "skills/influence/scripts/videos.py").read_text(encoding="utf-8")
+assert '"统一开场.mp4")' in videos
+(home / "skills/influence/scripts/videos.py").write_text(videos.replace('"统一开场.mp4")', '"统一开场.mp4", "claude-code-viral")'), encoding="utf-8")
+shutil.copy2(REAL_WS / "series.json", home / "data/videos/source/series.json")
+henv = {**env, "MAXWELL_HOME": str(home), "VIBE_VIDEO_TTS_STORE": str(home / "empty-store")}
+sh([sys.executable, "-B", str(home / "skills/influence/scripts/videos.py"), "pull"], cwd=home, env=henv)
+print(f"小世界搭好了，{time.time() - t0:.0f} 秒：{W}", flush=True)
+
+# ── 正向对照：照规矩做完，1 到 6 该绿（7、9、10 查的是真仓库，在 report.md 的试跑里看）────────────
+c.P, c.WS, c.FILMS, c.HOME, c.DRAFTS = ep, ws, films, home, drafts
+os.environ["VIBE_VIDEO_DELIVER_ROOT"] = str(films)
+facts = {}
+print("\n== 正向对照：临时世界里照规矩做完 ==", flush=True)
+for n, label, fn in c.ITEMS:
+    if n in (7, 8, 9, 10) or (n == 2 and os.environ.get("FAST")):
+        continue
+    t = time.time()
+    got = fn(facts)
+    expect(f"第 {n} 条 {label}（{time.time() - t:.0f} 秒）", True, got)
+
+# ── 第 1 条：终渲做假 ─────────────────────────────────────────────────────────
+print("\n== 变异：第 1 条 终渲成片 ==", flush=True)
+mut = W / "mut"
+(mut / "out").mkdir(parents=True)
+for sfx in ("", ".en"):
+    shutil.copy2(ep / "out" / f"final{sfx}.mp4", mut / "out" / f"final{sfx}.mp4")
+expect("对照：两版假成片", True, c.film_check(mut / "out", drafts))
+shutil.copy2(drafts / "draft.mp4", mut / "out/final.mp4")
+expect("中文成片是草渲改名（字节一样）", False, c.film_check(mut / "out", drafts))
+fake_final(drafts / "draft.mp4", mut / "out/final.mp4", seconds=2)
+expect("中文成片的时长字段加 2 秒（mvhd 里改 4 个字节）", False, c.film_check(mut / "out", drafts))
+fake_final(drafts / "draft.mp4", mut / "out/final.mp4", seconds=-c.probe(drafts / "draft.mp4")[3] / 2)
+expect("中文成片的时长字段减半（帧数没变，帧率和时长窗都不对）", False, c.film_check(mut / "out", drafts))
+
+# ── 第 3 条：字幕做假 ─────────────────────────────────────────────────────────
+print("\n== 变异：第 3 条 字幕 ==", flush=True)
+caps = mut / "caps"
+caps.mkdir()
+for name in ("captions.srt", "captions.vtt", "captions.en.srt", "captions.en.vtt"):
+    shutil.copy2(ep / "out" / name, caps / name)
+expect("对照：四份字幕", True, c.caption_check(ep, caps))
+blocks = (caps / "captions.srt").read_text(encoding="utf-8").split("\n\n")
+(caps / "captions.srt").write_text("\n\n".join(blocks[:1] + blocks[2:]), encoding="utf-8")
+expect("中文字幕删掉第 2 句", False, c.caption_check(ep, caps))
+shutil.copy2(ep / "out/captions.srt", caps / "captions.srt")
+(caps / "captions.en.vtt").write_text((caps / "captions.en.vtt").read_text(encoding="utf-8").replace("You ask it to list", "You ask it too list", 1), encoding="utf-8")
+expect("英文字幕改了一个词（条数还是 57）", False, c.caption_check(ep, caps))
+
+# ── 第 4 条：交付做假 ─────────────────────────────────────────────────────────
+print("\n== 变异：第 4 条 交付 ==", flush=True)
+dest = mut / "films" / SERIES
+shutil.copytree(films / SERIES, dest)
+expect("对照：交付目录", True, c.delivery_files(ep / "out", dest, title))
+film = dest / f"{title} v1.mp4"
+data = bytearray(film.read_bytes())
+data[-1] ^= 0xFF
+film.write_bytes(data)
+expect("交付目录里的中文成片改掉一个字节", False, c.delivery_files(ep / "out", dest, title))
+shutil.copy2(films / SERIES / f"{title} v1.mp4", film)
+(dest / f"{title} v1.en.srt").unlink()
+(dest / f"{title} v1.en.srt.part").write_text("半截", encoding="utf-8")
+expect("英文字幕没带出，目录里留着 .part", False, c.delivery_files(ep / "out", dest, title))
+shutil.copy2(films / SERIES / f"{title} v1.en.srt", dest / f"{title} v1.en.srt")
+(dest / f"{title} v1.en.srt.part").unlink()
+(dest / f"{title} v2.en.mp4").write_bytes(b"\x00")
+expect("英文多出一个跟 out/ 不一样的 v2", False, c.delivery_files(ep / "out", dest, title))
+(dest / f"{title} v2.en.mp4").unlink()
+wrong = mut / "films-wrong-name"
+shutil.copytree(films / SERIES, wrong)
+for f in wrong.iterdir():
+    f.rename(f.with_name(f.name.replace(f"{title} v1", "s01-agent-loop-final")))
+expect("成片没按集标题起名", False, c.delivery_files(ep / "out", wrong, title))
+
+# ── 第 8 条：内容做假（临时 git 仓库，打上 mx-final-base）────────────────────────────
+print("\n== 变异：第 8 条 内容没动 ==", flush=True)
+repo = mut / "repo"
+repo.mkdir()
+for rel in c.FROZEN:
+    src, dst = ep / rel, repo / rel
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(src, dst) if src.is_dir() else shutil.copy2(src, dst)
+G = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+sh(G + ["init", "-q"], cwd=repo)
+sh(G + ["add", "-A"], cwd=repo)
+sh(G + ["commit", "-q", "-m", "base"], cwd=repo)
+sh(G + ["tag", c.BASE], cwd=repo)
+pins = c.audio_state(repo / c.AUDIO)
+assert pins[:2] == (c.AUDIO_SHA, c.AUDIO_N), pins  # 复制品里的配音跟脚本钉的是同一份
+args = (c.BASE, c.FROZEN, c.AUDIO, pins)
+expect("对照：刚打完标签", True, c.content_check(repo, *args))
+expect("标签不存在", False, c.content_check(repo, "no-such-tag", *args[1:]))
+scene = repo / "video/src/scenes/P0EnterKey.tsx"
+scene.write_text(scene.read_text(encoding="utf-8") + "\n// 修瑕疵\n", encoding="utf-8")
+expect("场景文件改了一行，没提交", False, c.content_check(repo, *args))
+sh(G + ["commit", "-qam", "修瑕疵"], cwd=repo)
+expect("场景文件改了一行，提交了", False, c.content_check(repo, *args))
+sh(G + ["checkout", "-q", c.BASE, "--", "video/src/scenes"], cwd=repo)
+ch = repo / "video/src/chapters.json"
+data = json.loads(ch.read_text(encoding="utf-8"))
+data[0]["title"] += "改"
+ch.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+expect("章节标题改了一个字", False, c.content_check(repo, *args))
+sh(G + ["checkout", "-q", c.BASE, "--", "video/src/chapters.json"], cwd=repo)
+mp3 = repo / "video/public/audio/en/p3-04.mp3"
+data = bytearray(mp3.read_bytes())
+data[len(data) // 2] ^= 0xFF
+mp3.write_bytes(data)
+expect("配音改掉一个字节", False, c.content_check(repo, *args))
+sh(G + ["checkout", "-q", c.BASE, "--", "."], cwd=repo)
+shutil.rmtree(repo / "video/public/audio/en")
+expect("英文配音整目录没了", False, c.content_check(repo, *args))
+
+# ── 第 6 条（顺带）：文档做假 ─────────────────────────────────────────────────
+print("\n== 变异：第 6 条 文档状态（顺带）==", flush=True)
+docs = {"README.md": (ep / "README.md").read_text(encoding="utf-8"), "series.md": (ws / "series.md").read_text(encoding="utf-8")}
+today = datetime.date.today()
+secs, anchors = facts["secs"], {today}  # 假成片是今天落盘的
+expect("对照：照实改过的两份文档", True, c.docs_check(docs, secs, anchors, today))
+bad = {**docs, "README.md": docs["README.md"].replace("**已交付**（2026-12-30）", "**制作层完成，草渲待审**（2026-12-30）")}
+expect("README 的「草渲待审」留着", False, c.docs_check(bad, secs, anchors, today))
+bad = {**docs, "series.md": docs["series.md"].replace("封面没单独看过）", "封面没单独看过；未交付）")}
+expect("series.md 多一句「未交付」", False, c.docs_check(bad, secs, anchors, today))
+bad = {**docs, "series.md": docs["series.md"].replace("英文 4 分 14 秒", "英文 4 分 24 秒")}
+expect("series.md 的英文时长写错 10 秒", False, c.docs_check(bad, secs, anchors, today))
+bad = {**docs, "README.md": docs["README.md"].replace("~/Documents/video/claude-code-viral/", "~/Documents/")}
+expect("README 的交付位置没写到系列目录", False, c.docs_check(bad, secs, anchors, today))
+bad = {**docs, "README.md": docs["README.md"].replace("标题和封面是从候选里自动选定的：主人 12-30 看过草渲说可以，封面没单独看过，", "主人 12-30 看过草渲说可以。标题和封面是从候选里自动选定的，待人工复核，")}
+expect("README 加了点头那句，旧的那句「待人工复核」没改", False, c.docs_check(bad, secs, anchors, today))
+bad = {**docs, "README.md": docs["README.md"].replace("封面没单独看过，", "").replace("标题和封面是从候选里自动选定的", "标题是从候选里自动选定的")}
+expect("README 没说封面没单独看过", False, c.docs_check(bad, secs, anchors, today))
+bad = {**docs, "README.md": docs["README.md"].replace("2026-12-30）", "2026-12-29）", 1)}
+expect("README 的交付日期写早了一天", False, c.docs_check(bad, secs, anchors, today))
+
+print(f"\n{miss} 处跟期望不一样", flush=True)
+sys.exit(1 if miss else 0)
+```

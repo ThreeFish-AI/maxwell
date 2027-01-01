@@ -1,0 +1,10 @@
+test_做完_重开_又做完_只算一件_按最后一次关的算 (__main__.Held.test_做完_重开_又做完_只算一件_按最后一次关的算) ... ok
+test_同一个PR挂两件事_只算一个 (__main__.Held.test_同一个PR挂两件事_只算一个) ... ok
+test_时区 (__main__.Held.test_时区) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 33.192s
+
+OK
+python3 -I -B ~/.orca/bots/attention/data/loops/work-report/held2.py   7.70s user 1.83s system 26% cpu 35.408 total
+退出码 0

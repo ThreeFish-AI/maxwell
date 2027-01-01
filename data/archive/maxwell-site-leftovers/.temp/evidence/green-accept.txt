@@ -1,0 +1,12 @@
+.......................................                                  [100%]
+39 passed in 0.63s
+
+ RUN  v4.1.6 /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/site-leftovers.gqJoNb/green/apps/wiki
+
+
+ Test Files  3 passed (3)
+      Tests  88 passed (88)
+   Start at  06:50:15
+   Duration  13.02s (transform 465ms, setup 0ms, import 23.22s, tests 1.05s, environment 13.42s)
+
+exit 0

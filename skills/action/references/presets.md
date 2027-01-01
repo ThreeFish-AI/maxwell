@@ -53,6 +53,7 @@ gh api 'repos/ThreeFish-AI/<仓库>/dependabot/alerts?state=open&per_page=100' -
 - **PR 上的 Dependency Review 只看变了版本的包，按新版本判**，还有高危就红（I-240）。一个包要么一步升到没有高危的版本，要么别动。
 - **转换程序有 3 条测试会读到主人本机的转换器配置**，本机必红、CI 必绿（I-231）。用 `--deselect` 点名放过，写法在样板里。
 - **做到一半库里又冒出新告警很正常**（I-231 是第四次）。不算这一轮的，收尾时另报。
+- **仓库的「密钥有效性检查」用接口开不了**：REST 的 `security_and_analysis` 和 GraphQL 的 `UpdateRepositoryInput` 都没有这一项，接口照旧返回成功，读回还是关闭（12-30）。只能在仓库网页上开（Settings → Advanced Security → Validity checks），或者在组织的安全配置里开。改仓库设置后一律读回核对，返回成功不算数。
 
 ## 测试补强
 

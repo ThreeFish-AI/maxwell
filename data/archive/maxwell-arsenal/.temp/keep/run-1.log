@@ -1,0 +1,139 @@
+跳过  test_scripts.py Older.test_main现行规则命中的一处不少
+test_main现行规则命中的一处不少 (__main__.Older.test_main现行规则命中的一处不少) ... skipped '旧版规则只在家目录的同步仓库里取得到'
+跳过  test_scripts.py Older.test_家目录里的文件旧版命中的一处不少
+test_家目录里的文件旧版命中的一处不少 (__main__.Older.test_家目录里的文件旧版命中的一处不少) ... skipped '旧版规则只在家目录的同步仓库里取得到'
+没过  test_sync.py Kept.test_分支合掉以后家里改我们没碰过的文件_不算两边都改过
+test_sync.py", line 682, in updated
+    self.bare("update-ref", f"refs/heads/{branch}", self.bare("commit-tree", f"{made}^{{tree}}", "-p", branch, "-p", "main", "-m", "合")); self.bare("update-ref", "-d", "refs/heads/tmp")
+                                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 102, in bare
+    return run(self.d, "git", "--git-dir", str(self.up), *a)
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 34, in run
+    return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True, input=feed).stdout.strip()
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ('git', '--git-dir', '/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-sync-x2higb52/tmp9fb_55ts/up.git', 'commit-tree', '041d578779910e6a149b23a14116b6e4c4cb698a^{tree}', '-p', 'rules/2026-12-31', '-p', 'main', '-m', '合') returned non-zero exit status 128.
+
+----------------------------------------------------------------------
+Ran 1 test in 10.115s
+
+FAILED (errors=1)
+
+没过  test_sync.py Kept.test_别人只把main合进分支_不算别人的改动
+/test_sync.py", line 682, in updated
+    self.bare("update-ref", f"refs/heads/{branch}", self.bare("commit-tree", f"{made}^{{tree}}", "-p", branch, "-p", "main", "-m", "合")); self.bare("update-ref", "-d", "refs/heads/tmp")
+                                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 102, in bare
+    return run(self.d, "git", "--git-dir", str(self.up), *a)
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 34, in run
+    return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True, input=feed).stdout.strip()
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ('git', '--git-dir', '/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-sync-9l87xreb/tmplnol3r0k/up.git', 'commit-tree', '3cef656471e4adce91a1a41b516cc6034afc53ff^{tree}', '-p', 'rules/2026-12-31', '-p', 'main', '-m', '合') returned non-zero exit status 128.
+
+----------------------------------------------------------------------
+Ran 1 test in 7.747s
+
+FAILED (errors=1)
+
+没过  test_sync.py Kept.test_别人把main合进分支时去掉了我们的_push停
+orkspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 664, in without
+    made = self.bare("commit-tree", f"{made}^{{tree}}", "-p", a, "-p", b, "-m", "合"); self.bare("update-ref", f"refs/heads/{to}", made); self.bare("update-ref", "-d", "refs/heads/tmp"); return made
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 102, in bare
+    return run(self.d, "git", "--git-dir", str(self.up), *a)
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 34, in run
+    return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True, input=feed).stdout.strip()
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ('git', '--git-dir', '/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-sync-b2760_c2/tmppwaq27v5/up.git', 'commit-tree', '3268da245f7d9f361bca6e4352d6df339330cbb2^{tree}', '-p', 'rules/2026-12-31', '-p', 'main', '-m', '合') returned non-zero exit status 128.
+
+----------------------------------------------------------------------
+Ran 1 test in 6.124s
+
+FAILED (errors=1)
+
+没过  test_sync.py Kept.test_推过的在合掉时没进main_main也改过同一个文件_pull要问
+rkspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 664, in without
+    made = self.bare("commit-tree", f"{made}^{{tree}}", "-p", a, "-p", b, "-m", "合"); self.bare("update-ref", f"refs/heads/{to}", made); self.bare("update-ref", "-d", "refs/heads/tmp"); return made
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 102, in bare
+    return run(self.d, "git", "--git-dir", str(self.up), *a)
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 34, in run
+    return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True, input=feed).stdout.strip()
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ('git', '--git-dir', '/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-sync-wzoljhzp/tmpljfinf7x/up.git', 'commit-tree', '535d1a7c92dc99a75aafcfc746d83bc25321bd50^{tree}', '-p', 'main', '-p', 'rules/2026-12-31', '-m', '合') returned non-zero exit status 128.
+
+----------------------------------------------------------------------
+Ran 1 test in 24.143s
+
+FAILED (errors=1)
+
+没过  test_sync.py KeptSquashed.test_分支合掉以后家里改我们没碰过的文件_不算两边都改过
+/test_sync.py", line 682, in updated
+    self.bare("update-ref", f"refs/heads/{branch}", self.bare("commit-tree", f"{made}^{{tree}}", "-p", branch, "-p", "main", "-m", "合")); self.bare("update-ref", "-d", "refs/heads/tmp")
+                                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 102, in bare
+    return run(self.d, "git", "--git-dir", str(self.up), *a)
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 34, in run
+    return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True, input=feed).stdout.strip()
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ('git', '--git-dir', '/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-sync-0b5szyga/tmpai54ck9a/up.git', 'commit-tree', 'ec20cc3c69a599e01bcd3173618bc3ed49126dbb^{tree}', '-p', 'rules/2026-12-31', '-p', 'main', '-m', '合') returned non-zero exit status 128.
+
+----------------------------------------------------------------------
+Ran 1 test in 9.168s
+
+FAILED (errors=1)
+
+没过  test_sync.py KeptSquashed.test_别人只把main合进分支_不算别人的改动
+/test_sync.py", line 682, in updated
+    self.bare("update-ref", f"refs/heads/{branch}", self.bare("commit-tree", f"{made}^{{tree}}", "-p", branch, "-p", "main", "-m", "合")); self.bare("update-ref", "-d", "refs/heads/tmp")
+                                                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 102, in bare
+    return run(self.d, "git", "--git-dir", str(self.up), *a)
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 34, in run
+    return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True, input=feed).stdout.strip()
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ('git', '--git-dir', '/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-sync-gamvb8tc/tmpn_eob5d8/up.git', 'commit-tree', '881fe53103f763e9f84a56de226a1dd21c4f0145^{tree}', '-p', 'rules/2026-12-31', '-p', 'main', '-m', '合') returned non-zero exit status 128.
+
+----------------------------------------------------------------------
+Ran 1 test in 8.809s
+
+FAILED (errors=1)
+
+没过  test_sync.py KeptSquashed.test_别人把main合进分支时去掉了我们的_push停
+orkspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 664, in without
+    made = self.bare("commit-tree", f"{made}^{{tree}}", "-p", a, "-p", b, "-m", "合"); self.bare("update-ref", f"refs/heads/{to}", made); self.bare("update-ref", "-d", "refs/heads/tmp"); return made
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 102, in bare
+    return run(self.d, "git", "--git-dir", str(self.up), *a)
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_sync.py", line 34, in run
+    return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True, input=feed).stdout.strip()
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ('git', '--git-dir', '/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-sync-438ldbm_/tmp6ur8vbey/up.git', 'commit-tree', '541355278fdd7e4fc961ba6e5284c19607d047ab^{tree}', '-p', 'rules/2026-12-31', '-p', 'main', '-m', '合') returned non-zero exit status 128.
+
+----------------------------------------------------------------------
+Ran 1 test in 6.365s
+
+FAILED (errors=1)
+
+707 项，7 项没过，1095 秒
+python3 -I -X cpu_count=4 skills/_evals/run.py  641.48s user 641.08s system 117% cpu 18:15.11 total

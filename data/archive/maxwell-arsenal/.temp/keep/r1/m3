@@ -1,0 +1,6 @@
+docs(Arsenal): 两份 CHANGELOG 写清搬家这一笔动了什么、谁要适配;
+
+- vibe-video：搬家没动骨架和工作区里的脚本，只换了三份 README 模板里的链接；同一版里别的改动，标了自适配的照各自说的做。骨架脚本报的是找不到 vibe-video，原来写成了 vibe-tts
+- vibe-tts：更名以后装的不用动缓存和数据目录，更名以前装的 dub 要换名字
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

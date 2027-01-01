@@ -1,0 +1,11 @@
+验的是 342289936，基线 3b138bef8
+✅ 1 放行名单一变就重扫：过；撤一条、换一条都重扫，没动就接着用记过的（13 秒）
+✅ 2 本机名单不管别人推的：过；登记过的图，--history、--recent 照样点名，--git 照样放行（5 秒）
+✅ 3 五条分支有直测：过；「音视频拦截」改坏后红了 1 项（Scan.test_音视频登记过_远端已有_也照拦）；「cleared_blobs 只认小写」改坏后红了 1 项（Scan.test_放行名单只认40位小写的blob号）；「cleared_blobs 只认 40 位」改坏后红了 1 项（Scan.test_放行名单只认40位小写的blob号）；「known_blobs（远端已有的图放行）」改坏后红了 1 项（Scan.test_远端已有的图挪地方不拦_内容一变就拦）；「假图当文字扫」改坏后红了 3 项（Scan.test_本机放行名单只管本机推送_扫别人推的照样点名）；「中间一笔没看过的图照拦」改坏后红了 3 项（Scan.test_中间一笔带过没看过的图_后来删了换了也拦）（196 秒）
+✅ 4 detached HEAD 上没推的报得出：过；detached HEAD 上有一笔没推的提交：「要看 本机克隆：1 笔提交未推送」；停在推过的提交上、只有 stash 的都不误报（4 秒）
+✅ 5 指错地方说得清，图认得真假：过；8 张真图登记过的放行、没登记的点名，11 份假图登记过也拦；「要看 外部技能 1 处要看：规约文档 terms.md 链接指到了 …/clones/elsewhere-copy/docs/terms.md，应该指到 …/clones/agents.md/docs/terms.md，重新链接」；「要看 外部技能 1 处要看：alpha 链接指到了 …/clones/elsewhere-copy/skills/alpha（它的 SKILL.md 里 name 是 beta），应该指到 alpha 技能自己的目录（目录名和 SKILL.md 里的 name 都是 alpha），重新链接」（4 秒）
+✅ 6 自检表、SOUL.md 对得上：过；doctor 的 14 样表里都有，SOUL.md 10304 字节一致（0 秒）
+只跑了第 1、2、3、4、5、6 项：全部通过，用时 197 秒
+验的是 342289936，基线 3b138bef8
+✅ 7 测试全过，只动该动的：过；四份脚本测试 594 项、tests/ 3 项全过，293 秒；改了 8 个文件：SOUL.md、docs/concepts/operations/maintenance.md、skills/_evals/test_scripts.py、skills/action/SKILL.md、skills/action/references/external-skills.json、skills/action/references/lead.md、skills/influence/scr…（294 秒）
+只跑了第 7 项：全部通过，用时 295 秒

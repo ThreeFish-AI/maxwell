@@ -1,0 +1,50 @@
+1 用例没少：过
+  新加 6 个
+2 没放宽：过
+  跳过的写法 3 处，断言 1807 处
+3 全过：过
+4 真变快了：过
+  最慢的 20 个用例（基线秒数，现在秒数，基线起的 git 进程，现在起的）：
+  test_sync.py::Again.test_分支上撤回_停下以后照提示合进main再拿_撤掉的不回来  63.9  28.2  1516  405
+  test_sync.py::Again.test_saw忘掉分支之前_关了和倒回_别人在分支上改过删过的先点名  60.2  21.1  1392  315
+  test_sync.py::Again.test_saw忘掉分支之前_倒回和分支没了_别人在分支上改过删过的先点名  59.3  23.7  1377  385
+  test_sync.py::Exits.test_main倒回和PR关了_分支没了和倒回_saw认了接着推_压成一个  47.8  16.6  1030  239
+  test_sync.py::Exits.test_main倒回和PR关了_分支没了和倒回_saw认了接着推_合并提交  46.8  16.7  1010  239
+  test_sync.py::KeptSquashed.test_推过的在合掉时没进main_main也改过同一个文件_pull要问  46.5  21.3  1052  300
+  test_sync.py::KeptSquashed.test_换了分支_新分支上撤回删掉的要问  46.1  19.3  1058  256
+  test_sync.py::Kept.test_换了分支_新分支上撤回删掉的要问  40.8  23.0  1058  256
+  test_sync.py::Kept.test_推过的在合掉时没进main_main也改过同一个文件_pull要问  40.4  26.1  1052  300
+  test_scripts.py::Scan.test_整段历史_换了词表规则或脚本_记过的作废  40.2  25.0  352  352
+  test_sync.py::Push.test_图和PDF和大文件照旧拦_放行名单按blob记_内容一变重看  39.7  19.0  584  147
+  test_sync.py::Kept.test_分支倒回到起点又关了PR_main往前走过_saw照样点名  39.0  20.6  880  186
+  test_sync.py::KeptSquashed.test_第二笔把第一笔撤回_倒回到第一笔再合掉_pull要问  38.5  17.1  739  223
+  test_sync.py::KeptSquashed.test_分支倒回到起点又关了PR_main往前走过_saw照样点名  37.3  10.6  880  186
+  test_scripts.py::Older.test_main现行规则命中的一处不少  36.4  26.4  1  1
+  test_sync.py::Gate.test_第一次以后_新增和改过的都要点名_别处照旧  34.9  13.5  550  123
+  test_scripts.py::Older.test_家目录里的文件旧版命中的一处不少  32.7  24.3  1  1
+  test_small_fixes.py::Unsaved.test_新文件_暂存的_删掉的_改权限的_嵌套仓库都算  32.1  44.6  803  803
+  test_sync.py::Kept.test_第二笔把第一笔撤回_倒回到第一笔再合掉_pull要问  31.1  22.8  739  223
+  test_sync.py::Exits.test_main上有写不进家里的东西_main改好以后拿回家接着推  29.6  15.1  549  195
+  全部秒数：基线 4317.0，现在 2590.1（带着垫片量的，只给人看，不参与判过没过）
+  git 进程数：基线 74236，现在 28555
+  用例数：基线 640，现在 646；起过 git 进程的：基线 360 个，现在 364 个
+  起一个 git 进程：量基线时 8.4 毫秒，现在 7.0 毫秒（只作提示）
+  负载（1 分钟平均，开头和收尾各量一次）：量基线时 [10.4, 9.1]，现在 [7.2, 7.2]
+  在 HEAD 上带着垫片跑了一遍，同时 4 个
+5 只动该动的：过
+  skills/ 别的子目录改了 skills/internalization/scripts/repo.py（能不改就不改）
+  run.py 也改了，核一下「没过」的判定和 --max-skips 没被放宽
+  改了：docs/.agents/issue.md、skills/_evals/run.py、skills/_evals/test_sync.py、skills/internalization/scripts/repo.py
+  已跑 50/646，6 秒
+  已跑 100/646，13 秒
+  已跑 150/646，35 秒
+  已跑 200/646，69 秒
+  已跑 250/646，109 秒
+  已跑 300/646，118 秒
+  已跑 350/646，128 秒
+  已跑 400/646，184 秒
+  已跑 450/646，274 秒
+  已跑 500/646，337 秒
+  已跑 550/646，470 秒
+  已跑 600/646，551 秒
+646 个用例，合计 2590.1 秒，git 进程 28555 个，没过 0 个，墙钟 653 秒

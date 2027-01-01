@@ -1,0 +1,32 @@
+{
+ "name": "reviewer-gate",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "d7c5de4f06babb4d5bda8931288c1761a3af14b2",
+ "goal": "照 data/drafts/reviewer-gate/design.md 改护道人的评审机制：过关看有没有还挡着的必改、不看分数；每条意见记结果；按风险分低中高三档定要不要评审；评满 3 次就停；记分前核评审用的模型；再判时多给一份 since.patch；角色卡、派活说明、说明页和闭环图跟着对齐；老账本的结论不变",
+ "out_of_scope": "不加多个评审投票，不建考题集，不动 .github/，不删、不跳过、不改松已有测试，design.md 没点名的文件不改，不合并",
+ "check": "python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/reviewer-gate/check.py 1 2 3 4 5 6 7 8 && python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/reviewer-gate/check.py 9",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/reviewer-gate/check.py": "73e0561d1120c736d7109562e865d257e71b43d3c93a8ea926ea6e3dcf325089"
+ },
+ "rounds": 4,
+ "usd": 40.0,
+ "until": null,
+ "created": "2026-12-30T22:53:33",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ]
+}

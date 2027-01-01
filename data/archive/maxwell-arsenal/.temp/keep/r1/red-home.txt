@@ -1,0 +1,23 @@
+没过   1.3 秒 Home.test_清单5_家里那份没了_主目录的链接还指着它_反过来也点名
+F
+======================================================================
+FAIL: test_清单5_家里那份没了_主目录的链接还指着它_反过来也点名 (__main__.Home.test_清单5_家里那份没了_主目录的链接还指着它_反过来也点名)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/cm.huang/orca/workspaces/maxwell/arsenal/skills/_evals/test_scripts.py", line 783, in test_清单5_家里那份没了_主目录的链接还指着它_反过来也点名
+    ok, text = home.arsenal(); self.assertEqual((ok, text[:9]), (False, "法器 4 处要看："), text); self.assertNotIn("gamma", text)
+                               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (True, '法器 1 个都链着') != (False, '法器 4 处要看：')
+
+First differing element 0:
+True
+False
+
+- (True, '法器 1 个都链着')
++ (False, '法器 4 处要看：') : 法器 1 个都链着，指的是家里这一份
+
+----------------------------------------------------------------------
+Ran 1 test in 0.086s
+
+FAILED (failures=1)
+1 条，1 条没过

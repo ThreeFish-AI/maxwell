@@ -1,0 +1,8 @@
+验的是 /Users/cm.huang/orca/workspaces/maxwell/arsenal 的 fbcb5faf4。有 6 处没提交的改动，没验
+过 8 弄坏哪个技能的测试，run.py 就红、点的就是哪个；不弄坏全过；没改到的打出来没跑整套（653 秒）
+    一个都没改到：16 秒
+    都改到、没弄坏：147 秒
+1 条，0 条没过，653 秒
+没验全，不能当验收过：清单 1、2、3、4、5、6、7、9、10 没跑
+临时目录留着：/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-check-vu7q_0hq
+退出码 0

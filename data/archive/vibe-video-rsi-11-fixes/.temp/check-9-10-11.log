@@ -1,0 +1,6 @@
+ThreeFish-AI/vibe-video 的 rsi-11-fixes，e0f2b9a，基线 99b9ab5：8 个提交，20 个文件
+✅ 9 --project 只查一个集：两集的工作区里只查点到的那集，不带 --project 照旧查全部；点一个不存在的集，退出码 verify_skeleton 1、check_series 1；verify_skeleton.py 换回基线，test_project_reports_only_that_episode 会红；check_series.py 换回基线，test_project_reports_only_that_episode 会红
+✅ 10 目录链接不报未入库：有入库文件的目录，带不带斜杠都不报；没入库的文件照报；空目录照报；check_series.py 换回基线，test_link_to_a_directory_with_tracked_files_is_quiet 会红
+✅ 11 零抽帧要报错：三种零抽帧都报错退出，抽到帧的照旧退出码 0；qa_frames.py 换回基线，test_default_qa_fails_when_no_frame_was_extracted 会红
+（用时 78 秒）
+只跑了第 9、10、11 条，这几条过了

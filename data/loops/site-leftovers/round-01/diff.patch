@@ -1,0 +1,936 @@
+diff --git a/README.md b/README.md
+index 8992b40..8130bc3 100644
+--- a/README.md
++++ b/README.md
+@@ -15,13 +15,49 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，
+   <img src="docs/assets/architecture/maxwell/maxwell--faculties-light.png" alt="Maxwell 一核五翼图：本我向五个系部派活，对抗信息过载、遗忘、肤浅、虚谈、晦涩">
+ </picture>
+ 
+-| 系部 | 对抗目标 | 技能 | 管什么、交什么 |
+-|---|---|---|---|
+-| <img src="data/brand/faculties/perception.svg" width="18" height="18" align="absmiddle" alt=""> 慧眼 · 感知 | 信息过载 | [perception](skills/perception/SKILL.md) | 查资料、核说法、问语料库、找论文；交点得回原文的答复 |
+-| <img src="data/brand/faculties/internalization.svg" width="18" height="18" align="absmiddle" alt=""> 本心 · 内化 | 遗忘 | [internalization](skills/internalization/SKILL.md) | 收 PDF 和网页、精读、记偏好；交搜得到的材料和记忆 |
+-| <img src="data/brand/faculties/contemplation.svg" width="18" height="18" align="absmiddle" alt=""> 元神 · 坐照 | 肤浅 | [contemplation](skills/contemplation/SKILL.md) | 选型、出方案、找根因、挑毛病（诊股调外部技能 `vibe-stock`）；交能拍板的结论 |
+-| <img src="data/brand/faculties/action.svg" width="18" height="18" align="absmiddle" alt=""> 妙手 · 知行 | 虚谈 | [action](skills/action/SKILL.md) | 改代码、修缺陷、建定时、看进度；交验收过、等你合的 PR |
+-| <img src="data/brand/faculties/influence.svg" width="18" height="18" align="absmiddle" alt=""> 喉舌 · 影响 | 晦涩 | [influence](skills/influence/SKILL.md) | 报告、配图、视频、翻译、发布；交过完公开扫描的成品 |
++<!-- 用 HTML 写是为了给前两列加 nowrap：markdown 表格在 GitHub 上会把「慧眼 · 感知」折成两行。 -->
++<table>
++  <thead>
++    <tr>
++      <th nowrap>系部</th>
++      <th nowrap>对抗目标</th>
++      <th>技能</th>
++      <th>管什么、交什么</th>
++    </tr>
++  </thead>
++  <tbody>
++    <tr>
++      <td nowrap><img src="data/brand/faculties/perception.svg" width="18" height="18" align="absmiddle" alt=""> 慧眼 · 感知</td>
++      <td nowrap>信息过载</td>
++      <td><a href="skills/perception/SKILL.md">perception</a></td>
++      <td>查资料、核说法、问语料库、找论文；交点得回原文的答复</td>
++    </tr>
++    <tr>
++      <td nowrap><img src="data/brand/faculties/internalization.svg" width="18" height="18" align="absmiddle" alt=""> 本心 · 内化</td>
++      <td nowrap>遗忘</td>
++      <td><a href="skills/internalization/SKILL.md">internalization</a></td>
++      <td>收 PDF 和网页、精读、记偏好；交搜得到的材料和记忆</td>
++    </tr>
++    <tr>
++      <td nowrap><img src="data/brand/faculties/contemplation.svg" width="18" height="18" align="absmiddle" alt=""> 元神 · 坐照</td>
++      <td nowrap>肤浅</td>
++      <td><a href="skills/contemplation/SKILL.md">contemplation</a></td>
++      <td>选型、出方案、找根因、挑毛病（诊股调外部技能 <code>vibe-stock</code>）；交能拍板的结论</td>
++    </tr>
++    <tr>
++      <td nowrap><img src="data/brand/faculties/action.svg" width="18" height="18" align="absmiddle" alt=""> 妙手 · 知行</td>
++      <td nowrap>虚谈</td>
++      <td><a href="skills/action/SKILL.md">action</a></td>
++      <td>改代码、修缺陷、建定时、看进度；交验收过、等你合的 PR</td>
++    </tr>
++    <tr>
++      <td nowrap><img src="data/brand/faculties/influence.svg" width="18" height="18" align="absmiddle" alt=""> 喉舌 · 影响</td>
++      <td nowrap>晦涩</td>
++      <td><a href="skills/influence/SKILL.md">influence</a></td>
++      <td>报告、配图、视频、翻译、发布；交过完公开扫描的成品</td>
++    </tr>
++  </tbody>
++</table>
+ 
+ 五翼外有两个角色：<img src="data/brand/faculties/daily-brief.svg" width="18" height="18" align="absmiddle" alt=""> 听潮亭 · 简报用 [daily-brief](skills/daily-brief/SKILL.md) 管简报和近 30 天讨论；<img src="data/brand/faculties/reviewer.svg" width="18" height="18" align="absmiddle" alt=""> 护道人 · 评审每轮单开只读 worker，写的不评自己。详见[整体架构](docs/concepts/framework.md)与[技能速查](docs/concepts/user-guide/skills-basics.md)。
+ 
+diff --git a/apps/wiki/exporter/export_wiki_files.py b/apps/wiki/exporter/export_wiki_files.py
+index 8341991..af9a239 100644
+--- a/apps/wiki/exporter/export_wiki_files.py
++++ b/apps/wiki/exporter/export_wiki_files.py
+@@ -30,12 +30,6 @@ from wiki_docs_settings import WikiDocsSyncSettings
+ 
+ DocsPackFragment = ingest.DocsPackFragment
+ 
+-# 代码块（没写结尾的算到文末）和行内代码。里面的 ![alt](src) 是讲语法的例子，不会显示成图。
+-_CODE_RE = re.compile(
+-    r"^(?:[ \t>]|[-*+][ \t]|\d+[.)][ \t])*(?P<fence>`{3,}|~{3,})[^\n]*\n(?:.*?^[ \t>]*(?P=fence)[`~]*[ \t]*$|.*\Z)"
+-    r"|(?<!`)(?P<tick>`+)(?!`)[^\n]*?(?<!`)(?P=tick)(?!`)",
+-    re.MULTILINE | re.DOTALL,
+-)
+ # 要检查的地址：markdown 图、HTML 图，还有指向 /assets/ 的普通链接（点开看大图）。
+ _IMAGE_RES = (
+     re.compile(r"!\[(?:[^\[\]]|\[[^\[\]]*\])*\]\(\s*(<[^>]+>|[^)\s]+)"),
+@@ -271,7 +265,7 @@ def _broken_images(pack: DocsPackFragment, images: dict[str, Path]) -> list[str]
+     )
+     broken = []
+     for payload in pack.entry_payloads.values():
+-        text = _CODE_RE.sub("", payload["markdown_content"])
++        text = ingest._CODE_RE.sub("", payload["markdown_content"])
+         for url in dict.fromkeys(found.strip("<>") for pattern in _IMAGE_RES for found in pattern.findall(text)):
+             external = ingest._is_external(url) and not own_repo.match(url)
+             if not external and unquote(url) not in images:
+@@ -286,7 +280,7 @@ def _reference_images(pack: DocsPackFragment) -> list[str]:
+     """
+     found = []
+     for payload in pack.entry_payloads.values():
+-        text = _CODE_RE.sub("", payload["markdown_content"])
++        text = ingest._CODE_RE.sub("", payload["markdown_content"])
+         defined = {match["id"].casefold() for match in ingest._REF_DEF_RE.finditer(text)}
+         for image in _REFERENCE_IMAGE_RE.finditer(text):
+             if image["ref"] is not None or image["alt"].casefold() in defined:
+diff --git a/apps/wiki/exporter/wiki_docs_ingest.py b/apps/wiki/exporter/wiki_docs_ingest.py
+index 775f757..06a1bdf 100644
+--- a/apps/wiki/exporter/wiki_docs_ingest.py
++++ b/apps/wiki/exporter/wiki_docs_ingest.py
+@@ -7,7 +7,7 @@
+   - **只读不写**：遍历 ``docs/`` 读文本、返回内存片段（``DocsPackFragment``），落盘由导出脚本做。
+   - **确定性 UUIDv5**：同路径恒得同 id ⇒ 站内 URL 稳定。
+   - **链接重写尽力而为**：相对 ``.md`` → 站内 slug；源码/仓库路径 → GitHub blob；
+-    图片 → GitHub raw（导出脚本再改指站内打包的图）；外链与纯锚点保留；单链失败仅 WARN，不抛错。
++    图片 → GitHub raw（导出脚本再改指站内打包的图）；外链、纯锚点和代码里的保留；单链失败仅 WARN，不抛错。
+ """
+ 
+ from __future__ import annotations
+@@ -47,6 +47,14 @@ _INLINE_LINK_RE = re.compile(
+ # 引用式定义：``[id]: url``（行首）。
+ _REF_DEF_RE = re.compile(r"(?m)^(?P<indent>[ ]{0,3})\[(?P<id>[^\]]+)\]:\s*(?P<url><[^>]+>|\S+)")
+ 
++# 代码块（没写结尾的算到文末）和行内代码。里面的 [x](y)、![alt](src) 是讲语法的例子，不是链接，也不会显示成图：
++# 这里改写地址、``export_wiki_files.py`` 查缺图，都跳过它们。行内代码可以折行，但不会跨过空行、列表项、标题和表格行。
++_CODE_RE = re.compile(
++    r"^(?:[ \t>]|[-*+][ \t]|\d+[.)][ \t])*(?P<fence>`{3,}(?![^\n]*`)|~{3,})[^\n]*\n(?:.*?^[ \t>]*(?P=fence)[`~]*[ \t]*$|.*\Z)"
++    r"|(?<![\\`])(?P<tick>`+)(?!`)(?:[^\n]|\n(?![ \t>]*(?:\n|[-*+#|~]|`{3}|\d+[.)])))*?(?<!`)(?P=tick)(?!`)",
++    re.MULTILINE | re.DOTALL,
++)
++
+ # 首个 ATX H1（代码围栏之前）。
+ _H1_RE = re.compile(r"(?m)^#[ \t]+(?P<title>.+?)[ \t]*#*[ \t]*$")
+ _FENCE_RE = re.compile(r"(?m)^[ \t]*(```|~~~)")
+@@ -303,34 +311,27 @@ def rewrite_doc_links(
+     included_slugs: set[str],
+     cfg: WikiDocsSyncSettings,
+ ) -> str:
+-    """重写一篇文档内的相对链接 / 图片（行内 + 引用式定义）。"""
+-    if not markdown:
+-        return markdown
+-
+-    def _inline(m: re.Match[str]) -> str:
+-        new_url = _rewrite_target(
+-            m.group("url"),
+-            is_image=bool(m.group("bang")),
+-            current_rel_path=current_rel_path,
+-            included_slugs=included_slugs,
+-            cfg=cfg,
+-        )
+-        title = m.group("title") or ""
+-        return f"{m.group('bang')}[{m.group('text')}]({new_url}{title})"
+-
+-    def _refdef(m: re.Match[str]) -> str:
+-        new_url = _rewrite_target(
+-            m.group("url"),
+-            is_image=False,
+-            current_rel_path=current_rel_path,
+-            included_slugs=included_slugs,
+-            cfg=cfg,
+-        )
+-        return f"{m.group('indent')}[{m.group('id')}]: {new_url}"
++    """重写一篇文档内的相对链接 / 图片（行内 + 引用式定义），代码里的不动。"""
++
++    def _rewrite(pattern: re.Pattern[str], text: str) -> str:
++        # 代码换成一样长的空字符再找链接，找到的位置照样对得上原文；只换地址那一段，链接文字里的代码原样留着。
++        masked = _CODE_RE.sub(lambda code: "\0" * len(code[0]), text)
++        parts, end = [], 0
++        for m in pattern.finditer(masked):
++            if "\0" in m["url"]:
++                continue
++            new_url = _rewrite_target(
++                m["url"],
++                is_image=m[0].startswith("!"),
++                current_rel_path=current_rel_path,
++                included_slugs=included_slugs,
++                cfg=cfg,
++            )
++            parts += [text[end : m.start("url")], new_url]
++            end = m.end("url")
++        return "".join(parts) + text[end:]
+ 
+-    out = _INLINE_LINK_RE.sub(_inline, markdown)
+-    out = _REF_DEF_RE.sub(_refdef, out)
+-    return out
++    return _rewrite(_REF_DEF_RE, _rewrite(_INLINE_LINK_RE, markdown))
+ 
+ 
+ # ---------------------------------------------------------------------------
+diff --git a/apps/wiki/src/app/[pubSlug]/[...entrySlug]/page.tsx b/apps/wiki/src/app/[pubSlug]/[...entrySlug]/page.tsx
+index 8157e5d..9936e33 100644
+--- a/apps/wiki/src/app/[pubSlug]/[...entrySlug]/page.tsx
++++ b/apps/wiki/src/app/[pubSlug]/[...entrySlug]/page.tsx
+@@ -115,7 +115,7 @@ export default async function WikiEntryPage({ params }: Props) {
+ 
+   if (status === "orphaned") {
+     return (
+-      <main className="wiki-main wiki-not-found">
++      <main id="wiki-main" tabIndex={-1} className="wiki-main wiki-not-found">
+         <h1>该文档已失效</h1>
+         <p className="wiki-not-found-hint">
+           文档 &quot;{slug}&quot; 的源文件已被移除或转移，条目暂时无法访问。
+@@ -130,7 +130,7 @@ export default async function WikiEntryPage({ params }: Props) {
+ 
+   if (!publication || status === "missing") {
+     return (
+-      <main className="wiki-main wiki-not-found">
++      <main id="wiki-main" tabIndex={-1} className="wiki-main wiki-not-found">
+         <h1>文档未找到</h1>
+         <p className="wiki-not-found-hint">
+           文档 &quot;{slug}&quot; 不存在或未发布
+diff --git a/apps/wiki/src/app/[pubSlug]/graph/page.tsx b/apps/wiki/src/app/[pubSlug]/graph/page.tsx
+index 31df77f..e6a7b50 100644
+--- a/apps/wiki/src/app/[pubSlug]/graph/page.tsx
++++ b/apps/wiki/src/app/[pubSlug]/graph/page.tsx
+@@ -67,7 +67,7 @@ export default async function WikiPublicationGraphPage({ params }: Props) {
+ 
+   if (!publication) {
+     return (
+-      <main className="wiki-main wiki-not-found">
++      <main id="wiki-main" tabIndex={-1} className="wiki-main wiki-not-found">
+         <h1>Wiki 未找到</h1>
+         <p className="wiki-not-found-hint">
+           Publication &quot;{pubSlug}&quot; 不存在或未发布
+diff --git a/apps/wiki/src/app/[pubSlug]/page.tsx b/apps/wiki/src/app/[pubSlug]/page.tsx
+index e0e1bb9..815d727 100644
+--- a/apps/wiki/src/app/[pubSlug]/page.tsx
++++ b/apps/wiki/src/app/[pubSlug]/page.tsx
+@@ -59,7 +59,7 @@ export default async function WikiPublicationPage({ params }: Props) {
+ 
+   if (!publication) {
+     return (
+-      <main className="wiki-main wiki-not-found">
++      <main id="wiki-main" tabIndex={-1} className="wiki-main wiki-not-found">
+         <h1>Wiki 未找到</h1>
+         <p className="wiki-not-found-hint">
+           Publication &quot;{pubSlug}&quot; 不存在或未发布
+diff --git a/apps/wiki/src/app/not-found.tsx b/apps/wiki/src/app/not-found.tsx
+new file mode 100644
+index 0000000..c41a9dc
+--- /dev/null
++++ b/apps/wiki/src/app/not-found.tsx
+@@ -0,0 +1,14 @@
++import NextNotFound from "next/dist/client/components/builtin/not-found";
++
++/**
++ * 网址对不上任何页面时的 404（静态导出成 `404.html`）。
++ *
++ * 样子就是 Next 自带的那一页，只在外面套一层 `<main>`：自带的没有，「跳到主要内容」没地方落。
++ */
++export default function NotFound() {
++  return (
++    <main id="wiki-main" tabIndex={-1}>
++      <NextNotFound />
++    </main>
++  );
++}
+diff --git a/apps/wiki/src/components/WikiLayoutShell.tsx b/apps/wiki/src/components/WikiLayoutShell.tsx
+index 1d11655..38fd89b 100644
+--- a/apps/wiki/src/components/WikiLayoutShell.tsx
++++ b/apps/wiki/src/components/WikiLayoutShell.tsx
+@@ -20,6 +20,8 @@ import { WikiMobileNav } from "./WikiMobileNav";
+  *   - 通过 React Context 把 `collapsed / setCollapsed` 暴露给 `WikiToc`，
+  *     避免 `document.querySelector` 黑魔法。
+  *   - `hasToc=false` 时强制 `data-toc="none"`，CSS Grid 自动收回第三列。
++ *   - `<main>` 的 `id` 和 `tabIndex={-1}` 是给「跳到主要内容」（app/layout.tsx）落焦点用的；
++ *     不走这个外壳的「没找到」页自己写 `<main>`，也要带上这两样。
+  */
+ 
+ const TOC_STORAGE_KEY = "wiki:toc:collapsed";
+@@ -131,7 +133,7 @@ export function WikiLayoutShell({
+         <>
+           <WikiMobileNav topNav={mobileTopNav}>{sidebar}</WikiMobileNav>
+           <div className="wiki-layout wiki-layout--home" data-header={header ? "" : undefined}>
+-            <main className="wiki-main wiki-main--home">{children}</main>
++            <main id="wiki-main" tabIndex={-1} className="wiki-main wiki-main--home">{children}</main>
+           </div>
+           {footer}
+         </>
+@@ -140,7 +142,7 @@ export function WikiLayoutShell({
+           <WikiMobileNav topNav={mobileTopNav}>{sidebar}</WikiMobileNav>
+           <div className="wiki-layout" data-toc={dataToc} data-header={header ? "" : undefined}>
+             <aside className="wiki-sidebar">{sidebar}</aside>
+-            <main className="wiki-main">{children}</main>
++            <main id="wiki-main" tabIndex={-1} className="wiki-main">{children}</main>
+             {hasToc && <aside className="wiki-toc-aside">{toc}</aside>}
+           </div>
+           {footer}
+diff --git a/apps/wiki/src/components/WikiSearchModal.tsx b/apps/wiki/src/components/WikiSearchModal.tsx
+index 2d35e4d..0969e53 100644
+--- a/apps/wiki/src/components/WikiSearchModal.tsx
++++ b/apps/wiki/src/components/WikiSearchModal.tsx
+@@ -93,12 +93,13 @@ export function WikiSearchModal({
+   const abortRef = useRef<AbortController | null>(null);
+   const reqIdRef = useRef(0);
+ 
+-  // 挂载时聚焦输入框，卸载时把焦点归还触发器
++  // 挂载时聚焦输入框，卸载时把焦点还回去。点过正文再开搜索，还给的是整块 <main>，
++  // 不加 preventScroll 浏览器会把它滚回视口，页面跳一下。
+   useEffect(() => {
+     const previouslyFocused = document.activeElement as HTMLElement | null;
+     requestAnimationFrame(() => inputRef.current?.focus());
+     return () => {
+-      previouslyFocused?.focus?.();
++      previouslyFocused?.focus?.({ preventScroll: true });
+     };
+   }, []);
+ 
+diff --git a/apps/wiki/src/components/markdown/CodeBlock.tsx b/apps/wiki/src/components/markdown/CodeBlock.tsx
+index d927ba8..b843ad3 100644
+--- a/apps/wiki/src/components/markdown/CodeBlock.tsx
++++ b/apps/wiki/src/components/markdown/CodeBlock.tsx
+@@ -15,7 +15,8 @@ export function CodeBlock({ children, className, codeText }: CodeBlockProps) {
+   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+   const preRef = useRef<HTMLPreElement>(null);
+ 
+-  const language = className?.replace("language-", "") ?? "";
++  // rehype-highlight 会在前面加一个 hljs（"hljs language-bash"），只取 language- 后面的词。
++  const language = /(?:^|\s)language-(\S+)/.exec(className ?? "")?.[1];
+ 
+   const handleCopy = useCallback(() => {
+     const text = codeText ?? preRef.current?.textContent ?? "";
+diff --git a/apps/wiki/src/components/markdown/ZoomableImage.tsx b/apps/wiki/src/components/markdown/ZoomableImage.tsx
+index 068ea59..d432025 100644
+--- a/apps/wiki/src/components/markdown/ZoomableImage.tsx
++++ b/apps/wiki/src/components/markdown/ZoomableImage.tsx
+@@ -19,11 +19,10 @@ interface ZoomableImageProps {
+ 
+ /** 角色图标所在目录；导出器打包后，地址是 `/assets/repo/data/brand/faculties/<name>.svg`。 */
+ const INLINE_ICON_DIR = "/data/brand/faculties/";
+-const INLINE_ICON_MAX_WIDTH = 32;
+ 
+ /**
+- * 正文图片包装：单击在整页 Lightbox 中最大化查看；行内小图（角色图标，或标了宽度且不超过
+- * 32px 的图）跟着文字走，渲染成普通 `<img>`，点了不放大。
++ * 正文图片包装：单击在整页 Lightbox 中最大化查看；角色图标是行内小图，跟着文字走，渲染成
++ * 普通 `<img>`，点了不放大。只按目录认，不看宽度：论文里抠出来的小图也有 32px 宽的，那些要能放大。
+  *
+  * 由 MarkdownRenderer 的 components.img 指向 —— 服务端组件引用 client 组件，
+  * 与 CodeBlock / MermaidDiagram 同构（Server→Client 边界合规）。不接收 react-markdown
+@@ -52,9 +51,7 @@ export function ZoomableImage({ src, alt, title, width, height, style }: Zoomabl
+   }
+ 
+   // 行内小图：不绑点击和键盘、不进 Tab 序，样式在 markdown.css 的 .wiki-inline-icon。
+-  // width="30%" 这类百分比不是像素宽，不算小图。
+-  const isSmall = pxWidth > 0 && pxWidth <= INLINE_ICON_MAX_WIDTH && !String(width).includes("%");
+-  if (isSmall || src.includes(INLINE_ICON_DIR)) {
++  if (src.includes(INLINE_ICON_DIR)) {
+     return (
+       <img
+         src={src}
+diff --git a/apps/wiki/src/lib/markdown-headings.ts b/apps/wiki/src/lib/markdown-headings.ts
+index e57b3ee..45a1deb 100644
+--- a/apps/wiki/src/lib/markdown-headings.ts
++++ b/apps/wiki/src/lib/markdown-headings.ts
+@@ -6,7 +6,9 @@
+  * 关键要求：
+  *   - 与 `rehype-slug` 注入的 `id` 严格一致 —— 二者均基于 `github-slugger`，
+  *     且必须按出现顺序对所有 heading 调用一次 `slug(text)`，重复文本才能
+- *     被同样地追加 `-1 / -2`。因此**先 slug 后过滤**，不能跳过 H1。
++ *     被同样地追加 `-1 / -2`。因此**先 slug 后过滤**，不能跳过 H1 和只有图的标题。
++ *   - 喂给 `slug` 的字也要一样：图的替代文字和 `<img>` 这类 HTML 标签不算字，
++ *     首尾空格不去（`## ![](x) 用法` 的 id 是 `-用法`）。去空格只管目录上显示的字。
+  *   - 仅保留 H2/H3/H4：H1 由正文 `<header>` 单独承载，H5/H6 视觉权重过低；
+  *     该取舍由 `TocHeading.depth` 类型与下方深度过滤共同锁定，不暴露开关。
+  */
+@@ -32,11 +34,11 @@ export function extractHeadings(md: string): TocHeading[] {
+   const out: TocHeading[] = [];
+ 
+   visit(tree, "heading", (node) => {
+-    const text = mdastToString(node).trim();
+-    if (!text) return;
++    const raw = mdastToString(node, { includeImageAlt: false, includeHtml: false });
+     // 必须按文档顺序对每个 heading 都 slug 一次，才能与 rehype-slug 的去重计数一致。
+-    const slug = slugger.slug(text);
+-    if (node.depth < 2 || node.depth > 4) return;
++    const slug = slugger.slug(raw);
++    const text = raw.trim();
++    if (!text || node.depth < 2 || node.depth > 4) return;
+     out.push({ depth: node.depth as 2 | 3 | 4, slug, text });
+   });
+ 
+diff --git a/apps/wiki/src/styles/base.css b/apps/wiki/src/styles/base.css
+index 27cec80..5a9f477 100644
+--- a/apps/wiki/src/styles/base.css
++++ b/apps/wiki/src/styles/base.css
+@@ -77,8 +77,7 @@ a:hover {
+  * 桌面端防护 footer full-bleed（width:100vw，见 home-footer.css）在 Windows 经典滚动条下
+  * 因 100vw 含滚动条宽度而溢出引起的横向滚动。`clip` 不创建 scroll container（异于 `hidden`），
+  * 不改变 sticky 的 scrolling ancestor，故不影响 sidebar 的垂直吸顶。
+- * 仅桌面（≥769px）：移动端 footer 在窄屏不溢出（100vw=可视宽），且避免裁剪移动端 header
+- * 既有的窄屏溢出布局（属无关既有问题，不在本次 sidebar 修复范围）。
++ * 仅桌面（≥769px）：移动端 footer 在窄屏不溢出（100vw=可视宽）。
+  */
+ @media (min-width: 769px) {
+   body.wiki-body {
+diff --git a/apps/wiki/src/styles/components/header.css b/apps/wiki/src/styles/components/header.css
+index 99623c1..08157a3 100644
+--- a/apps/wiki/src/styles/components/header.css
++++ b/apps/wiki/src/styles/components/header.css
+@@ -58,9 +58,9 @@
+   overflow-x: auto;
+   scrollbar-width: none;
+ }
+-/* 左栏导航：仅 Knowledge Graph，内容宽度不伸缩 */
++/* 左栏导航：Maxwell 和 Knowledge Graph，按内容占宽；放不下时缩在顶栏里，不把整页撑宽 */
+ .wiki-header-tabs--left {
+-  flex: 0 0 auto;
++  flex: 0 1 auto;
+   justify-content: flex-start;
+ }
+ /* 右栏导航：内容 tabs，flex-grow 填充间隔 + 右对齐 */
+@@ -332,3 +332,23 @@
+     display: none;
+   }
+ }
++
++/* 手机上一行排不下（全排开要 542px）：站名收起来，图标还在，点它照样回首页；间距收紧，
++   360px 刚好一行，再窄就让 Knowledge Graph 折成两行。右边的按钮一个不少。 */
++@media (max-width: 560px) {
++  .wiki-header-inner,
++  .wiki-header-slot {
++    gap: 0.5rem;
++  }
++  .wiki-header-name {
++    display: none;
++  }
++  .wiki-header-tabs--left {
++    gap: 0;
++  }
++  .wiki-header-tab {
++    padding: 0.6rem 0.4rem;
++    line-height: 1.2;
++    white-space: normal;
++  }
++}
+diff --git a/apps/wiki/src/styles/components/markdown.css b/apps/wiki/src/styles/components/markdown.css
+index 01e997a..03ebbde 100644
+--- a/apps/wiki/src/styles/components/markdown.css
++++ b/apps/wiki/src/styles/components/markdown.css
+@@ -88,7 +88,7 @@
+   margin: 0.75rem 0;
+   cursor: zoom-in; /* 暗示可单击放大；具体交互由 ZoomableImage 承载 */
+ }
+-/* 行内小图（角色图标、宽 ≤ 32px 的图）：跟着文字走，不放大。哪些算小图由 ZoomableImage 判。 */
++/* 行内小图（角色图标）：跟着文字走，不放大。哪些算小图由 ZoomableImage 判。 */
+ .wiki-markdown-body img.wiki-inline-icon {
+   display: inline-block;
+   margin: 0 0.35em 0 0;
+@@ -96,7 +96,7 @@
+   vertical-align: -0.2em;
+   cursor: default;
+ }
+-/* 没写宽的（角色图标）：正文和表格里 18px，标题里跟着字号放大，不然比字小一截还往下掉。 */
++/* 没写宽的：正文和表格里 18px，标题里跟着字号放大，不然比字小一截还往下掉。 */
+ .wiki-markdown-body img.wiki-inline-icon:not([width]) {
+   width: max(18px, 1.125em);
+   height: max(18px, 1.125em);
+diff --git a/apps/wiki/src/styles/utilities.css b/apps/wiki/src/styles/utilities.css
+index 00228eb..b958fd8 100644
+--- a/apps/wiki/src/styles/utilities.css
++++ b/apps/wiki/src/styles/utilities.css
+@@ -26,3 +26,10 @@
+ .skip-link:focus {
+   top: 0;
+ }
++/* 「跳到主要内容」落到这里：让开吸顶的顶栏。整块正文不画焦点框，不然点一下正文再按方向键也会冒出来。 */
++#wiki-main {
++  scroll-margin-top: var(--wiki-header-height);
++}
++#wiki-main:focus {
++  outline: none;
++}
+diff --git a/apps/wiki/tests/components/MarkdownRenderer.test.tsx b/apps/wiki/tests/components/MarkdownRenderer.test.tsx
+index 6f09e2c..234f5cd 100644
+--- a/apps/wiki/tests/components/MarkdownRenderer.test.tsx
++++ b/apps/wiki/tests/components/MarkdownRenderer.test.tsx
+@@ -3,6 +3,7 @@ import fs from "node:fs";
+ import path from "node:path";
+ import { describe, expect, it, beforeEach, vi } from "vitest";
+ import { render, cleanup, fireEvent } from "@testing-library/react";
++import { renderToStaticMarkup } from "react-dom/server";
+ import { MarkdownRenderer } from "@/components/markdown/MarkdownRenderer";
+ import { extractHeadings } from "@/lib/markdown-headings";
+ 
+@@ -82,7 +83,7 @@ describe("MarkdownRenderer", () => {
+     expect(style?.maxWidth).toBe("100%");
+   });
+ 
+-  // 行内小图：角色图标（data/brand/faculties/）和宽 ≤ 32px 的图跟着文字走，点了不放大。
++  // 行内小图：只有角色图标（data/brand/faculties/）跟着文字走，点了不放大；别的图多小都能放大。
+   describe("行内小图", () => {
+     const ICON = "/assets/repo/data/brand/faculties/perception.svg";
+     const show = (md: string) => {
+@@ -100,25 +101,40 @@ describe("MarkdownRenderer", () => {
+       });
+ 
+     it.each([
+-      ["角色图标", `![](${ICON}) 慧眼 · 感知`],
+-      ["宽 32 的图", '<img src="./images/dot.png" width="32" height="32">'],
+-    ])("%s：不弹放大层、不进 Tab 序、不带放大光标和圆角", (_name, md) => {
++      ["写了宽", `<img src="${ICON}" alt="慧眼" width="20" height="24">`, { width: "20", height: "24", style: null }],
++      ["没写宽", `![慧眼](${ICON}) 慧眼 · 感知`, { width: null, height: null, style: null }],
++      ["带 style", `<img src="${ICON}" width="18" style="opacity:0.5;height:auto;">`, { width: "18", height: null, style: "opacity: 0.5; height: auto;" }],
++    ])("清单 2：角色图标（%s）不弹放大层、不进 Tab 序，宽高和 style 原样带上", (_name, md, attrs) => {
+       const img = show(md);
+       expect(img.className).toBe("wiki-inline-icon");
+       expect(img.getAttribute("tabindex")).toBeNull();
+-      expect(img.style.cursor).toBe("");
+-      expect(img.style.borderRadius).toBe("");
+       expect(opens(img)).toEqual([]);
++      expect(Object.fromEntries(Object.keys(attrs).map((name) => [name, img.getAttribute(name)]))).toEqual(attrs);
+     });
+ 
++    /** 《Code as Agent Harness》里两张宽 32 的图，标签照抄。 */
++    const paperImage = (name: string) =>
++      `<img src="/assets/c9f80764/${name}.png" alt="${name}.png" width="32" height="32" style="max-width:100%;height:auto;" />`;
+     it.each([
+       ["没写宽度的图", "![图](./images/photo.png)"],
+-      ["宽 33 的图", '<img src="./images/dot.png" width="33" height="33">'],
+-      ["宽 30% 的图", '<img src="./images/photo.png" width="30%">'],
+-    ])("%s：照旧能放大", (_name, md) => {
+-      const img = show(md);
+-      expect(img.style.cursor).toBe("zoom-in");
+-      expect(opens(img)).toEqual(["click", "Enter", " "]);
++      ["清单 1：论文里宽 32 的 img_7_14", paperImage("img_7_14")],
++      ["清单 1：论文里宽 32 的 img_7_2", paperImage("img_7_2")],
++      ["清单 3：宽写成 30% 的图", '<img src="./images/photo.png" width="30%">'],
++      ["清单 3：宽写成 abc 的图", '<img src="./images/photo.png" width="abc">'],
++      ["清单 3：宽写成空的图", '<img src="./images/photo.png" width="">'],
++    ])("%s：是普通图，点得开，能用 Tab 走到", (_name, md) => {
++      const error = vi.spyOn(console, "error").mockImplementation(() => {});
++      try {
++        const img = show(md);
++        expect(img.className).toBe("");
++        expect(img.tabIndex).toBe(0);
++        expect(img.style.cursor).toBe("zoom-in");
++        expect(img.style.width).toBe("");
++        expect(opens(img)).toEqual(["click", "Enter", " "]);
++        expect(error).not.toHaveBeenCalled();
++      } finally {
++        error.mockRestore();
++      }
+     });
+ 
+     it("样式压得过正文图片那条规则：不占上下边距，跟文字对齐", () => {
+@@ -192,6 +208,27 @@ describe("MarkdownRenderer", () => {
+     });
+   });
+ 
++  // 标签：代码块右上角只写语言名。rehype-highlight 给 <code> 加的 hljs 不能跟着显示出来。
++  describe("代码块的语言标签", () => {
++    it.each([
++      ["写了语言", "```bash\nls\n```", ["bash"]],
++      ["语言名里有符号", "```c++\nint a;\n```", ["c++"]],
++      ["不认识的语言", "```foolang\nx\n```", ["foolang"]],
++      ["没写语言，不出标签", "```\nls\n```", []],
++      ["四个空格缩进的，不出标签", "    ls\n", []],
++    ])("%s", (_name, md, labels) => {
++      const { container } = render(<MarkdownRenderer content={md} />);
++      expect(container.querySelectorAll(".wiki-code-block")).toHaveLength(1);
++      expect(Array.from(container.querySelectorAll(".wiki-code-lang"), (el) => el.textContent)).toEqual(labels);
++    });
++
++    it("mermaid 照旧画成图，不当代码块", () => {
++      const html = renderToStaticMarkup(<MarkdownRenderer content={"```mermaid\ngraph TD\n```"} />);
++      expect(html).toContain("wiki-mermaid");
++      expect(html).not.toContain("wiki-code-lang");
++    });
++  });
++
+   // remark-math-sanitize：净化 PDF 提取语料的病态公式节点（货币误配对/未转义 %/Unicode 符号）。
+   describe("remark-math-sanitize", () => {
+     it("货币 $ 误配对（数学体含 CJK）降级回正文文本，$ 字面可见", () => {
+diff --git a/apps/wiki/tests/components/skip-link.test.tsx b/apps/wiki/tests/components/skip-link.test.tsx
+new file mode 100644
+index 0000000..64d6092
+--- /dev/null
++++ b/apps/wiki/tests/components/skip-link.test.tsx
+@@ -0,0 +1,107 @@
++import fs from "node:fs";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++
++import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
++import type { ReactNode } from "react";
++import { renderToStaticMarkup } from "react-dom/server";
++import { afterEach, describe, expect, it, vi } from "vitest";
++
++import { WikiLayoutShell } from "@/components/WikiLayoutShell";
++import { WikiSearchProvider } from "@/components/WikiSearchProvider";
++
++// layout 和页面模块依赖的几样东西在 vitest 里不可用，换成空实现。
++vi.mock("server-only", () => ({}));
++vi.mock("next/font/google", () => ({ Inter: () => ({ variable: "", className: "" }) }));
++vi.mock("next/navigation", () => ({
++  usePathname: () => "/",
++  useRouter: () => ({ push: () => {}, replace: () => {}, prefetch: () => {} }),
++  useSearchParams: () => new URLSearchParams(),
++}));
++
++const testDir = path.dirname(fileURLToPath(import.meta.url));
++process.env.WIKI_CONTENT_DIR = path.resolve(testDir, "../../content.fixture");
++
++// 模块在加载时就读上面的环境变量，所以不能静态 import。
++const { default: RootLayout } = await import("@/app/layout");
++const { default: HomePage } = await import("@/app/page");
++const { default: PublicationPage } = await import("@/app/[pubSlug]/page");
++const { default: EntryPage } = await import("@/app/[pubSlug]/[...entrySlug]/page");
++const { default: GraphPage } = await import("@/app/[pubSlug]/graph/page");
++const { wikiApi } = await import("@/lib/content-source");
++
++const publication = (pubSlug: string) => PublicationPage({ params: Promise.resolve({ pubSlug }) });
++const graph = (pubSlug: string) => GraphPage({ params: Promise.resolve({ pubSlug }) });
++const entry = (pubSlug: string, ...entrySlug: string[]) =>
++  EntryPage({ params: Promise.resolve({ pubSlug, entrySlug }) });
++
++/** 源文件已经被移走的那一页：内容包里还留着条目，但没有对应的文档。 */
++const orphaned = () => {
++  const item = { id: "gone", document_id: null, entry_slug: "gone", entry_title: "旧文", is_index_page: false };
++  vi.spyOn(wikiApi, "getEntries").mockResolvedValue({ items: [{ ...item, status: "orphaned" }], total: 1 });
++  return entry("wiki", "gone");
++};
++
++/** 网址哪一页都对不上时，GitHub Pages 给的 404.html。 */
++const notFound = async () => {
++  const file = path.resolve(testDir, "../../src/app/not-found.tsx");
++  expect(fs.existsSync(file), "没有 src/app/not-found.tsx：404 页用的是 Next 自带的，里面没有 <main>").toBe(true);
++  const { default: NotFound } = await import(/* @vite-ignore */ file);
++  return <NotFound />;
++};
++
++afterEach(() => {
++  cleanup();
++  vi.restoreAllMocks();
++  document.body.innerHTML = "";
++});
++
++describe("「跳到主要内容」", () => {
++  it.each<[string, () => ReactNode | Promise<ReactNode>, string]>([
++    ["首页", HomePage, "从这里开始读"],
++    ["文章", () => entry("wiki", "harness-engineering", "getting-started"), "架构示意"],
++    ["目录", () => entry("maxwell", "concepts"), "认识 Maxwell"],
++    ["一组文章的首页", () => publication("wiki"), "篇文档"],
++    ["图谱", () => graph("wiki"), "d3-force"],
++    ["没有图谱的图谱页", () => graph("maxwell"), "这一组没有图谱"],
++    ["没找到：文档", () => entry("wiki", "nope"), "文档未找到"],
++    ["没找到：已失效的文档", orphaned, "该文档已失效"],
++    ["没找到：一组文章", () => publication("nope"), "Wiki 未找到"],
++    ["没找到：图谱", () => graph("nope"), "Wiki 未找到"],
++    ["没找到：404", notFound, "404"],
++  ])("清单 4：%s，跳得到正文", async (_name, open, text) => {
++    const html = renderToStaticMarkup(<RootLayout>{await open()}</RootLayout>);
++    document.body.innerHTML = new DOMParser().parseFromString(html, "text/html").body.innerHTML;
++
++    expect(document.querySelector(".skip-link")?.getAttribute("href")).toBe("#wiki-main");
++    const targets = document.querySelectorAll<HTMLElement>('[id="wiki-main"]');
++    expect(targets).toHaveLength(1);
++    const [main] = targets;
++    expect(main.tagName).toBe("MAIN");
++    expect(main.textContent).toContain(text);
++    expect(document.querySelectorAll("main")).toHaveLength(1);
++
++    main.focus();
++    expect(document.activeElement).toBe(main);
++    expect(main.tabIndex).toBe(-1); // 只有点了跳转才落到这里，平时按 Tab 不多停一下
++  });
++
++  it("焦点在正文上时开搜索再关掉：焦点回到正文，页面不跟着滚", async () => {
++    render(
++      <WikiSearchProvider pubSlug="wiki">
++        <WikiLayoutShell sidebar={null}>正文</WikiLayoutShell>
++      </WikiSearchProvider>,
++    );
++    const main = screen.getByRole("main");
++    main.focus();
++    const focus = vi.spyOn(main, "focus");
++
++    fireEvent.keyDown(document, { key: "k", metaKey: true });
++    const search = screen.getByRole("textbox", { name: "搜索文档" });
++    await waitFor(() => expect(document.activeElement).toBe(search));
++    fireEvent.keyDown(search, { key: "Escape" });
++
++    expect(document.activeElement).toBe(main);
++    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
++  });
++});
+diff --git a/apps/wiki/tests/exporter/test_wiki_docs_ingest.py b/apps/wiki/tests/exporter/test_wiki_docs_ingest.py
+index d86033a..2aeed73 100644
+--- a/apps/wiki/tests/exporter/test_wiki_docs_ingest.py
++++ b/apps/wiki/tests/exporter/test_wiki_docs_ingest.py
+@@ -1,7 +1,7 @@
+ """``wiki_docs_ingest`` 单测：docs/ → 保留 Publication 合成（纯函数，无 DB）。
+ 
+ 覆盖：slug 派生 / 确定性 ID / 标题抽取 / 自然序 / nav-tree 形态（DOCUMENT 的
+-document_id 与 entry_id 非空）/ 链接重写（站内 / GitHub / 图片 / 过度 ../ 钳制）/
++document_id 与 entry_id 非空）/ 链接重写（站内 / GitHub / 图片 / 过度 ../ 钳制 / 代码里的不动）/
+ 排除规则（.agents·i18n·*.zh.md·locale 目录）/ 空容器剪枝 / enabled=False。
+ """
+ 
+@@ -217,6 +217,87 @@ def test_rewrite_links_table():
+     assert "github.com/ThreeFish-AI/maxwell/blob/master/apps/x/app/[id]/route.ts" in out
+ 
+ 
++def _rewrite(markdown: str) -> str:
++    return rewrite_doc_links(
++        markdown,
++        current_rel_path="concepts/035-the-knowledge-base.md",
++        included_slugs={"concepts/framework"},
++        cfg=WikiDocsSyncSettings(),
++    )
++
++
++@pytest.mark.parametrize(
++    "markdown",
++    [
++        pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n```\n", id="三个反引号"),
++        pytest.param("```md\n[x](y)\n\n![alt](src)\n\n[Exp 1]: z\n```\n", id="写了语言、中间有空行"),
++        pytest.param("~~~\n[x](y)\n![alt](src)\n[Exp 1]: z\n~~~\n", id="波浪线"),
++        pytest.param("````\n```\n[x](y)\n```\n![alt](src)\n[Exp 1]: z\n````\n", id="四个反引号包着三个"),
++        pytest.param("1. 一步\n\n   ```\n   [x](y)\n   ![alt](src)\n   [Exp 1]: z\n   ```\n", id="套在列表里"),
++        pytest.param("- ```\n  [x](y)\n  ![alt](src)\n  [Exp 1]: z\n  ```\n", id="紧跟在列表符号后面"),
++        pytest.param("> ```\n> [x](y)\n> ![alt](src)\n> [Exp 1]: z\n> ```\n", id="套在引用里"),
++        pytest.param("```\n[x](y)\n![alt](src)\n[Exp 1]: z\n", id="没写结尾"),
++        pytest.param("写成 `[x](y)`、`![alt](src)` 或 ``[Exp 1]: `z` ``。\n", id="行内代码"),
++        pytest.param("写成 `看\n[x](y)、![alt](src)\n[Exp 1]: z` 这样。\n", id="行内代码折了行"),
++    ],
++)
++def test_code_is_left_alone(markdown: str):
++    """清单 8：代码里长得像链接、图和引用式定义的，一个字不变。"""
++    assert _rewrite(markdown) == markdown
++
++
++def test_links_around_code_are_still_rewritten():
++    """清单 9：同一篇里代码外的链接、图和引用式定义照旧改写，链接文字里带行内代码的也算。"""
++    raw = "https://raw.githubusercontent.com/ThreeFish-AI/maxwell/master"
++    blob = "https://github.com/ThreeFish-AI/maxwell/blob/master"
++    before = """\
++见[框架](./framework.md#11-x)，写法是 `[x](y)`，图是 ![图](../assets/a.png "说明")。
++
++```
++[x](y)
++```
++
++源码在 [`app/[id]/route.ts`](../../apps/x/app/[id]/route.ts)，另见 [`[x](y)` 怎么写](<./framework.md>)。
++
++~~~
++[Exp 1]: z
++~~~
++
++[Exp 1]: ../../apps/x/src/x.py "说明"
++"""
++    after = f"""\
++见[框架](/maxwell/concepts/framework#11-x)，写法是 `[x](y)`，图是 ![图]({raw}/docs/assets/a.png "说明")。
++
++```
++[x](y)
++```
++
++源码在 [`app/[id]/route.ts`]({blob}/apps/x/app/[id]/route.ts)，另见 [`[x](y)` 怎么写](/maxwell/concepts/framework)。
++
++~~~
++[Exp 1]: z
++~~~
++
++[Exp 1]: {blob}/apps/x/src/x.py "说明"
++"""
++    assert _rewrite(before) == after
++
++
++@pytest.mark.parametrize(
++    "markdown",
++    [
++        pytest.param("```[x](y)``` 写在行首，见[框架](./framework.md)。\n\n下一段[框架](./framework.md)。\n", id="行首三个反引号的行内代码"),
++        pytest.param("`一\n二`，见[框架](./framework.md)和 `三`。\n", id="折了行的行内代码后面"),
++        pytest.param("开头是 \\`，见[框架](./framework.md)，结尾是 `。\n", id="转义的反引号"),
++        pytest.param("- 开头是 `\n- 见[框架](./framework.md)\n- 结尾是 `\n", id="落单的反引号在别的列表项里"),
++        pytest.param("开头是 `\n\n见[框架](./framework.md)，结尾是 `。\n", id="落单的反引号在上一段"),
++    ],
++)
++def test_links_next_to_odd_backticks_are_still_rewritten(markdown: str):
++    """清单 9：反引号写得怪，也不能把旁边、后面的链接当成代码漏掉。"""
++    assert _rewrite(markdown) == markdown.replace("./framework.md", "/maxwell/concepts/framework")
++
++
+ # ---------------------------------------------------------------------------
+ # 排序元数据：sidebar_position（frontmatter）+ _category_.json（目录）
+ # ---------------------------------------------------------------------------
+diff --git a/apps/wiki/tests/lib/markdown-headings.test.ts b/apps/wiki/tests/lib/markdown-headings.test.ts
+index 353e8c0..0a35367 100644
+--- a/apps/wiki/tests/lib/markdown-headings.test.ts
++++ b/apps/wiki/tests/lib/markdown-headings.test.ts
+@@ -1,5 +1,11 @@
++import fs from "node:fs";
++import path from "node:path";
++import { createElement } from "react";
++import { renderToStaticMarkup } from "react-dom/server";
+ import { describe, expect, it } from "vitest";
++import { MarkdownRenderer } from "@/components/markdown/MarkdownRenderer";
+ import { extractHeadings } from "@/lib/markdown-headings";
++import { stripLeadingTitleHeading } from "@/lib/strip-leading-title";
+ 
+ describe("extractHeadings", () => {
+   it("returns empty array for blank input", () => {
+@@ -49,3 +55,65 @@ describe("extractHeadings", () => {
+     expect(headings[0].text).toBe("Bold and italic and code");
+   });
+ });
++
++// 目录点得动，靠的是 extractHeadings 算的锚点跟 rehype-slug 给正文标题的 id 一样。
++describe("目录锚点跟正文标题的 id 对得上", () => {
++  const ICON = "/assets/repo/data/brand/faculties/perception.svg";
++
++  /** 正文里有字的 H2–H4 的 id，用的是页面那个渲染器。 */
++  const bodyIds = (md: string) => {
++    const html = renderToStaticMarkup(createElement(MarkdownRenderer, { content: md }));
++    const page = new DOMParser().parseFromString(html, "text/html");
++    page.querySelectorAll(".wiki-anchor-link").forEach((link) => link.remove());
++    return Array.from(page.querySelectorAll("h2, h3, h4"))
++      .filter((heading) => heading.textContent?.trim())
++      .map((heading) => heading.id);
++  };
++
++  it.each([
++    ["markdown 写的", `![](${ICON})`],
++    ["带替代文字的", `![慧眼的图标](${ICON})`],
++    ["用 <img> 写的", `<img src="${ICON}" width="20">`],
++    ["用 <img> 写、带替代文字的", `<img src="${ICON}" alt="慧眼的图标">`],
++  ])("清单 5：标题开头放图，%s，后面跟普通空格", (_name, image) => {
++    const md = `## ${image} 慧眼 · 感知\n\n### ${image} 怎么用 ${image}\n`;
++    const toc = extractHeadings(md);
++    expect(toc.map((h) => h.text)).toEqual(["慧眼 · 感知", "怎么用"]);
++    expect(toc.map((h) => h.slug)).toEqual(bodyIds(md));
++  });
++
++  it("清单 6：只有图没有字的标题不进目录，后面的标题和两个一样的标题照样对得上", () => {
++    const md = [
++      `## ![](${ICON})`,
++      `## ![图标](${ICON})`,
++      `## <img src="${ICON}">`,
++      "## 图标",
++      "## 用法",
++      `### ![用法](${ICON}) 用法`,
++      "## 用法",
++      "##",
++      "## 用法",
++    ].join("\n\n");
++    const toc = extractHeadings(md);
++    expect(toc.map((h) => h.text)).toEqual(["图标", "用法", "用法", "用法", "用法"]);
++    expect(toc.map((h) => h.slug)).toEqual(bodyIds(md));
++  });
++
++  const conceptsDir = path.resolve("../../docs/concepts");
++  const concepts = fs
++    .readdirSync(conceptsDir, { recursive: true, encoding: "utf8" })
++    .filter((name) => name.endsWith(".md"))
++    .sort();
++
++  it("清单 7：docs/concepts 的说明页都找到了", () => {
++    expect(concepts).toContain("readme.md");
++    expect(concepts).toContain("subsystems/040-routine-multi-agent-faculty.md");
++  });
++
++  it.each(concepts)("清单 7：docs/concepts/%s", (name) => {
++    const raw = fs.readFileSync(path.join(conceptsDir, name), "utf8");
++    // 跟页面走同样两步：去掉文件头，去掉跟页面标题重复的 H1。
++    const md = stripLeadingTitleHeading(raw.replace(/^---\n[\s\S]*?\n---\n/, ""));
++    expect(extractHeadings(md).map((h) => h.slug)).toEqual(bodyIds(md));
++  });
++});
+diff --git a/docs/.agents/issue.md b/docs/.agents/issue.md
+index 6013276..3ffb3d6 100644
+--- a/docs/.agents/issue.md
++++ b/docs/.agents/issue.md
+@@ -302,13 +302,16 @@
+ | I-302 | 按帧号从成片抽帧：`-ss` 放在 `-i` 前面取帧的正中间会抽到下一帧，末帧抽不出来；内置 ffmpeg 没有 `select` 滤镜 | ✅ 已完成 | 2026-12-30 | [详情](#I-302) |
+ | I-303 | 一句里两个词级落点各推一段动作：英文两个词只隔 28 帧，数据点赶在判断翻面之前走上出口（v2 已钳制起步不早于翻面） | ✅ 已完成 | 2026-12-30 | [详情](#I-303) |
+ | I-304 | 窗口组件没给正文设字色，终端里的命令和输出成了黑字压深底；卡片标签借用描边色，也看不清（v2 已补设正文与标签色） | ✅ 已完成 | 2026-12-30 | [详情](#I-304) |
+-| I-305 | Wiki 标题开头放图：图后面跟普通空格，右边目录点不动；18px 的图标在 28px 标题里显小还往下掉。改用 `&nbsp;`，图标尺寸跟着字号走 | ✅ 已完成 | 2026-12-31 | [详情](#I-305) |
++| I-305 | Wiki 标题开头放图：图后面跟普通空格，右边目录点不动；18px 的图标在 28px 标题里显小还往下掉。目录改用没去空格、不算替代文字的标题文字算锚点，图标尺寸跟着字号走 | ✅ 已完成 | 2026-12-31 | [详情](#I-305) |
+ | I-306 | archify 架构图的卡片挪几像素，自动布线就换走法，四道门照样全过：调坐标要拿连线位置跟原图逐条比 | ✅ 已完成 | 2026-12-31 | [详情](#I-306) |
+ | I-307 | `git restore` 按清单换回旧代码：有一条从文件变成了目录，整批一个都不换，只退出 1。改成先建树再 `reset --hard` | ✅ 已完成 | 2026-12-31 | [详情](#I-307) |
+ | I-308 | 测试里给自己发 `SIGINT` 试 Ctrl-C：用 `&` 放后台跑就收不到，等满 60 秒才红。测试自己先把处理方式设好 | ✅ 已完成 | 2026-12-31 | [详情](#I-308) |
+ | I-309 | 没拿到结果当成了结果：换回旧代码那遍退出 127 也记成红过，`git diff` 报错当成没有新链接。改成没拿到的一律不算过 | ✅ 已完成 | 2026-12-31 | [详情](#I-309) |
+ | I-310 | Python 正则的 `\w` 连中文也算：认编号的那段把紧跟着的中文一起抹掉，没依据的话也放行。换成写明的英文数字 | ✅ 已完成 | 2026-12-31 | [详情](#I-310) |
+ | I-311 | `--tests` 和 `--protect` 都对得上的文件，打印说不能改、判的时候放过。改成写得更细的算，分不出的不立 | ✅ 已完成 | 2026-12-31 | [详情](#I-311) |
++| I-312 | 给 `<main>` 加 `tabindex="-1"` 接「跳到主要内容」：点一下正文焦点就落在整块正文上，关掉搜索时页面跳了 330px，按方向键冒出整页大的焦点框。还焦点时不滚，正文不画框 | ✅ 已完成 | 2026-12-31 | [详情](#I-312) |
++| I-313 | 把查缺图用的「认代码」正则拿去跳过改链接：认多了，后面整篇的链接都不改，线上成了死链。补上三种写法，拿 remark 对真实文档和随机文档比过 | ✅ 已完成 | 2026-12-31 | [详情](#I-313) |
++| I-314 | `vitest run` 点了名的测试文件不存在，不报错，照样退出 0。验收前先看打出来的文件数 | ✅ 已完成 | 2026-12-31 | [详情](#I-314) |
+ 
+ ---
+ 
+@@ -6448,11 +6451,11 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
+ ## I-305：Wiki 标题开头放图：图后面跟普通空格，右边目录点不动；18px 的图标在 28px 标题里显小还往下掉（2026-12-31）
+ 
+ - **问题描述**：把 `skills-basics.md` 六个二级标题里的 Emoji 换成角色图标（`## ![](…/perception.svg) 慧眼 · 感知…`），页面上看着正常，右边「本页目录」的六条全部点不动。图标也不齐：标题字号 28px，图标固定 18px，中心比字低 6.6px。
+-- **表因 / 根因**：目录和标题各算各的锚点。目录走 `extractHeadings()`（`apps/wiki/src/lib/markdown-headings.ts`），先 `trim()` 再算；标题的 `id` 由 `rehype-slug` 算，不去首尾空格。图片不出文字，标题文字就以空格开头，`id` 成了 `-慧眼--感知…`，目录却指向 `慧眼--感知…`。换成 Emoji 不断，因为 Emoji 挡在空格前面，`trim()` 去不掉。图标往下掉是因为 `vertical-align: -0.2em` 跟着标题字号变大，图标本身没变大。
+-- **处理方式**：图和名字之间写 `&nbsp;`：算锚点时它会被整个丢掉，两边都得 `慧眼--感知…`。样式里没写宽的行内小图用 `max(18px, 1.125em)`，正文和表格还是 18px，28px 的标题里是 31.5px。
+-- **验证**：同一个标题分别用普通空格、`&nbsp;`、不留空渲染，只有普通空格那版两边的锚点不一样。本地导出的「六个技能速查」页六条目录逐条点过，都滚到了对应标题；图标中心跟字差 0.2px。`MarkdownRenderer.test.tsx` 里加了一条，盯着目录和标题的锚点一致。
+-- **后续防范**：标题以图片开头，后面就写 `&nbsp;`。改完标题别只看页面，把目录逐条点一遍，断了控制台也不报错。
+-- **同类问题影响**：标题文字变了锚点就跟着变，这次六个标题从 `#-本心--内化…` 变成 `#本心--内化…`，仓库里没有链接指向它们，外面收藏过的会落到页首。根因在 `extractHeadings()` 多了一次 `trim()`，这次没改。
++- **表因 / 根因**：目录和标题各算各的锚点。目录走 `extractHeadings()`（`apps/wiki/src/lib/markdown-headings.ts`），先 `trim()` 再算；标题的 `id` 由 `rehype-slug` 算，不去首尾空格。图片不出文字，标题文字就以空格开头，`id` 成了 `-慧眼--感知…`，目录却指向 `慧眼--感知…`。换成 Emoji 不断，因为 Emoji 挡在空格前面，`trim()` 去不掉。图带了替代文字，或者用 `<img>` 写，也断：`mdast-util-to-string` 默认把替代文字和 HTML 标签的原文都算进标题，`rehype-slug` 只认正文文字；标题里的 `<sup>[12]</sup>` 同样中招，目录上还直接显示出标签。图标往下掉是因为 `vertical-align: -0.2em` 跟着标题字号变大，图标本身没变大。
++- **处理方式**：先绕开，图和名字之间写 `&nbsp;`：算锚点时它会被整个丢掉，两边都得 `慧眼--感知…`。后来改了根因：`extractHeadings()` 算锚点用没去空格的文字，不算替代文字和 HTML 标签；只有图没有字的标题不进目录，但照样算一次，因为 `rehype-slug` 会给它们编 `-1`、`-2`；去空格只管目录上显示的字。样式里没写宽的行内小图用 `max(18px, 1.125em)`，正文和表格还是 18px，28px 的标题里是 31.5px。
++- **验证**：同一个标题分别用普通空格、`&nbsp;`、不留空渲染，只有普通空格那版两边的锚点不一样。本地导出的「六个技能速查」页六条目录逐条点过，都滚到了对应标题；图标中心跟字差 0.2px。改根因以后，全站 138 页、3,759 条目录逐条跟成品 HTML 里的 `id` 比，对不上的从 11 条降到 4 条，剩下的 4 条标题里都有公式。`markdown-headings.test.ts` 用页面那个渲染器把 `docs/concepts` 每一页渲染一遍，逐条比。
++- **后续防范**：标题开头放图，后面写普通空格就行，已经写了 `&nbsp;` 的不用改。改完标题别只看页面，把目录逐条点一遍，断了控制台也不报错。
++- **同类问题影响**：标题文字变了锚点就跟着变，这次六个标题从 `#-本心--内化…` 变成 `#本心--内化…`，仓库里没有链接指向它们，外面收藏过的会落到页首。标题里有公式、脚注的仍然对不上：公式在算 `id` 之前已经渲染成 KaTeX，脚注的编号也算进了 `id`，目录两样都不知道，没改。
+ 
+ <a id="I-306"></a>
+ 
+@@ -6519,3 +6522,36 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
+ - **验证**：随机拼 2,400 份契约真跑 `new`，再拿 18 个路径逐个比打印的和判的，停下来不立的除外，19,422 次比对全对得上。两条通配撞不撞得上的判断跟穷举比了 1,200 对，没有漏报也没有多报。
+ - **后续防范**：打印给人看的规则和程序判的，拿随机的组合对一遍，别只试写文档时想到的那两种。
+ - **同类问题影响**：`--open` 跟 `--protect` 撞上时谁算，没动，也没这样对过。
++
++<a id="I-312"></a>
++
++## I-312：给 `<main>` 加 `tabindex="-1"` 接「跳到主要内容」：点一下正文焦点就落在整块正文上，关掉搜索时页面跳了 330px（2026-12-31）
++
++- **问题描述**：跳转链接指向 `#wiki-main`，页面里没有这个 `id`，补上 `id` 和 `tabindex="-1"` 就好了。但在页底点一下正文，按 ⌘K 开搜索，再按 Esc，页面往上跳 330px；手机宽度在页首这么做，往下跳 36px。改之前都不跳。点过正文再按方向键，还会冒出一个框住整块正文的焦点框。
++- **表因 / 根因**：有了 `tabindex="-1"`，鼠标点在正文任何一处，焦点都落到 `<main>`。搜索弹窗关掉时把焦点还给开之前的元素，`focus()` 默认会把它滚进视口；`<main>` 比屏幕高得多，露出一头就被当成没显示全。
++- **处理方式**：`WikiSearchModal.tsx` 还焦点时用 `focus({ preventScroll: true })`，弹窗开着的时候页面本来就锁着不滚。`#wiki-main:focus` 不画框；加 `scroll-margin-top` 让开吸顶的顶栏，不然跳过去第一行被盖住。
++- **验证**：两种页面、宽 1280 和 390、从页首到页底五个位置，20 次开关搜索滚动量都是 0。`skip-link.test.tsx` 里有一条盯着还焦点的参数，去掉 `preventScroll` 就红。
++- **后续防范**：给一大块容器加 `tabindex`，先搜一遍 `.focus(`，看谁会把焦点还给它。只试「按 Tab 再回车」看不出来，要先用鼠标点一下正文再试别的。
++- **同类问题影响**：图片放大层也会还焦点，还的是图片自己，不受影响。
++
++<a id="I-313"></a>
++
++## I-313：把查缺图用的「认代码」正则拿去跳过改链接：认多了，后面整篇的链接都不改，线上成了死链（2026-12-31）
++
++- **问题描述**：导出 `docs/` 时，代码块里的 `[Exp 1 …]: …`、行内代码里的 `![alt](src)` 被当成链接，前面多出 GitHub 网址，三篇里有 14 处。`export_wiki_files.py` 查缺图时已经有一份认代码的正则 `_CODE_RE`，拿来跳过代码就行。原样搬过去，14 处都好了，真实文档也都对，可是一行以三个反引号的行内代码开头，后面整篇的链接就全不改了。
++- **表因 / 根因**：同一个「认多了」，两处的后果不一样。查缺图时多认一段代码，只是少查几张图；改链接时多认一段，里面的链接就原样留着，上线点开是 404。正则没管三种写法：开头那行自己带反引号的不是代码块；`\`` 不是行内代码的开头；行内代码可以折行。
++- **处理方式**：正则挪到 `wiki_docs_ingest.py`，两处共用一份，补上这三种。改写时把代码换成一样长的空字符再找链接，只换地址那一段，所以链接文字里带行内代码的照旧能改。
++- **验证**：拿 remark 当标准，155 篇真实文档，代码被改的从 5 篇降到 0，链接一条没漏。随机拼 12,000 篇反引号写得乱的，比旧代码少改了链接的，原样搬 1,481 篇，补完 167 篇。查缺图那处拿 138 篇正文新旧各跑一遍，找出来的 912 张图一样。
++- **后续防范**：把一个判断拿去别处用，先问认多了、认少了各会怎样，跟原来那处一不一样。认 Markdown 的正则，拿现成的解析器对着真实文档和随机文档比一遍，别只试想得到的几种。
++- **同类问题影响**：剩下那 167 篇是两类：引用或列表里的代码块没写结尾，正则认到文末；转义的反引号后面紧跟着行内代码。缩进四格的代码块也不认。那 155 篇真实文档里都没碰上。
++
++<a id="I-314"></a>
++
++## I-314：`vitest run` 点了名的测试文件不存在，不报错，照样退出 0。验收前先看打出来的文件数（2026-12-31）
++
++- **问题描述**：验收命令写着 `vitest run A B C`，B 还没写。本来等着它不通过，结果 `Test Files 2 passed (2)`，退出 0。
++- **表因 / 根因**：后面跟的是过滤词，不是文件清单。只要有一个对得上就照跑，对不上的不提一个字；全都对不上才报 `No test files found`，退出 1。
++- **处理方式**：没改验收命令。这次每条清单都另外在旧代码上跑出过红，不靠它发现文件没写。
++- **验证**：在没有 B 的旧代码上跑整条验收，退出 0，打的是 2 份、36 条。
++- **后续防范**：点名几份就看 `Test Files` 是不是几份。立契约时说「没写这份测试就不通过」，先在改之前真跑一遍。
++- **同类问题影响**：`pytest` 点名不存在的文件会报 `file or directory not found`，退出 4，没有这个问题。

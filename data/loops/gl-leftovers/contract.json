@@ -1,0 +1,35 @@
+{
+ "name": "gl-leftovers",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/guided-learn",
+ "base_ref": "origin/main",
+ "base": "ae7735f83af52fab4dfd0b25606bda8148725768",
+ "goal": "清掉两处遗留：1) 删掉仓库根误提交的 rsi.sh；2) docs/research/skill-evolution-lessons.md 第 25 行和第 33 行改成在 main 上核对得到的说法，凡只在关闭未合入的 PR #56 里有的要写明。lint_skill.py 照旧退出 0",
+ "out_of_scope": "不把 PR #56 的脚本或报告搬进 main，不改 SKILL.md 和 references/，不改 lint_skill.py，不改写 Git 历史",
+ "check": "test ! -e rsi.sh && ! grep -q '第 776 行' docs/research/skill-evolution-lessons.md && ! grep -q '门禁回归 424 条三种 awk 全绿、读者配对脚本.*可以复用' docs/research/skill-evolution-lessons.md && python3 -I evals/scripts/lint_skill.py --repo .",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml",
+  "evals/scripts/lint_skill.py"
+ ],
+ "outside": {},
+ "rounds": 3,
+ "usd": 40,
+ "until": null,
+ "created": "2026-12-30T20:19:15",
+ "remote": [
+  "origin",
+  "de66e93429ea4164"
+ ],
+ "open": [
+  "rsi.sh",
+  "docs/research/skill-evolution-lessons.md"
+ ]
+}

@@ -1,0 +1,2959 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index a028adf..f88e76b 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
+ 
+ ### Added
+ 
++- **骨架门和系列门能只查一集**（I-161，PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)）：[verify_skeleton.py](scripts/verify_skeleton.py) 和 [check_series.py](scripts/check_series.py) 都加 `--project <分集工程根>`，别的集的漂移和旧账、工作区根文档、没登记的目录都不报。拿什么比没有收窄：他集标题、系列配色、下集标题仍取自整份 `series.json`，骨架门只查一集时一律拿模板比。没登记的集会列出能点的集、报错退出。此前前者报不认识的参数，后者一声不吭照查全部。不带参数时照旧全查，输出只有一处变了：三集以上撞同一个颜色时，原来只写前两集，现在全列出来。背景见 [台账](docs/.agents/issue.md)。
+ - **`status` 报归档现状：归档到第几版、那一版是哪天的、之后旁白改了几句**（I-053，PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）：[pipeline.py](scripts/pipeline.py) 的 `status` 每种语言末尾加一行，形如 `归档  v10（2026-03-07），之后旁白改了 2 句`。都现算，不记账：版本号扫归档目录，日期取归档文件的修改时间，句数拿 `deliver` 随最新那一版带出的字幕（一句一条）和现在的旁白按顺序比，改字、新增、删除各算一句。那一版没带字幕就写比不出，不给数字，也不拿别的版本凑：内容仓现有 30 集归档时都没带字幕，眼下都是这一句，以后先跑 `captions` 再归档的集才有句数。没配归档目录、没登记、归档目录不在或没权限读、目录里没找到这一集、字幕读不出，都照实写原因，退出码仍是 0。此前归档到第几版只写在分集总表里，靠人记着更新；换一个新 worktree，③ 到 ⑩ 全是「待产出」，看不出这集早就交付过。查系列、查标题、扫版本用 [deliver.py](scripts/deliver.py) 的同一套；`deliver` 带字幕的规矩也改了：成片之后又改过稿或配过音的，或字幕比配音清单、`timing.json` 旧的，升版和补档都不带字幕，说明原因；归档现状那几个函数挪到 deliver.py，记点头的脚本也读它。背景见 [台账](docs/.agents/issue.md)。
+ - **成文优化加两条用词检查：不用生造词、网络黑话和方言，一样东西全片一个叫法**（I-149，PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）：[05 规格](references/05-prose-refinement.md) 第八节检查表加 Z15 与 Z16，写明这两条出现一处就改，不等命中特征簇；信源自己定义的术语和行业通行的英文术语照用，首次出现时解释一句；画面文字也过这两条，叫法和逐字稿一致；按 [03 规格](references/03-narration.md) 只上角标、不口播的英文专名，不算另一个叫法。上游内容仓为这类词返工过三轮，检查表原来只管句式和空话，成文评审遇到「坏法」「牛马」这类词判不了 REWRITE。[研究文档](docs/research/prose-refinement.md) 的检查表范围同步，[计数测试](tests/test_prose_refinement_spec.py) 改成从 05 的表里现数，以后加条目不用再改测试里的数字。背景见 [台账](docs/.agents/issue.md)。
+ - **定视觉锚点之前先看信源里的原理图，看懂后重做成动图**（I-148，PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）：[02 规格](references/02-planning.md) 视觉语言加一条：把信源里讲机制的图找出来逐张打开，看到不读原文也能讲清什么东西从哪到哪、谁先谁后，图里画了出错情况的还要讲清哪一步会出错；挑最能讲清本集机制的几张重做成动图（用代码画的动画，不是 GIF），每张记一行来源、讲清了什么、用在第几幕、哪部分会动，没有就写「无」。版权边界写在同一处：只取图里的原理，不下载、不截图当素材，不贴进片子，也不照描原图；guided-learn 精读产物带来的 archify 图是自己画的，不受这条限制。[06 规格](references/06-storyboard.md) 切镜规则指过去。此前规格只写了不许下载图片，没写该看哪些图、怎么用，画面可以一张原理图都没看过就定稿。背景见 [台账](docs/.agents/issue.md)。
+@@ -13,10 +14,20 @@ All notable changes to this project will be documented in this file.
+ 
+ ### Changed
+ 
++- **双语集不写 `--lang`，`tts`、`render`、`deliver`、`all` 只跑 zh，不再报错**（I-160，PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)）：跑完接着点名没跑的语言，形如「没写 --lang，只跑了 zh；本集还声明了 en，要跑加 --lang en」；写了 `--lang` 的照写的跑，见 [pipeline.py](scripts/pipeline.py)。**自适配**：有脚本拿「没写就报错」当保险的，改成显式写 `--lang`。背景见 [台账](docs/.agents/issue.md)。
++- **骨架的 Remotion 从 4.0.529 升到 4.0.552**（I-156，PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)）：五个包整组升并重锁。新旧骨架各建一集对照，435 帧草渲零差异；配音原来比画面晚 88 毫秒，升级后对上了；启动时那段 zod 的 Version mismatch 不再打。补一条测试：改了版本没重锁会红。**自适配**：老集对着新骨架，`verify_skeleton --strict` 会对 `video/package.json` 和 `Subtitle.tsx`（I-158）各报一处 STALE；在工作区的 `vibe-video.toml` 登记一代，或重渲时把这两个文件和 `pnpm-lock.yaml` 整组换成新的，写法见 PR 正文。背景见 [台账](docs/.agents/issue.md)。
++- **策划案的生产管线图不再要求写成 Mermaid**（I-154，PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)）：[02 规格](references/02-planning.md) 第 5 项改成写三行的表就够，要画图用 archify 出图，不写 mermaid 代码块：策划案要给用户看过点头，没有渲染器的地方看到的是源码。背景见 [台账](docs/.agents/issue.md)。
+ - **文案没点头不配音，草渲没点头不终渲，由脚本拦**（I-147，PR [#131](https://github.com/ThreeFish-AI/vibe-video/pull/131)）：用户看过以后，用 `pipeline.py approve script|draft --said '<用户原话>'` 记一笔；没记、或者之后又变了，`tts` 和 `render --final` 报错退出，写明变了什么、给用户看哪些文件、点头后跑哪条命令。草集用 edge 出主语言版的不拦，旧集没有记录的照拦。派活时说的话只在两种情况下能给文案点头：点过头的稿子之后只动了用户亲自给的句子；没有记录的旧集，归档后旁白一句没改。机器门逼出来的小改和点头那版比最多 5 句，每句增删改不超过 8 个字且不超过原句一半。`approve script` 和 `status` 把改过的句子逐句列出来；记早了，`approve script` 的提示写明怎么撤。档位行写着草集、却没认作草集的，报错说明原因。规则见 [02 规格](references/02-planning.md)「停下来给用户看」，背景见 [台账](docs/.agents/issue.md)。
+ 
+ ### Fixed
+ 
++- **`qa` 一帧没抽到时报错退出，不再打「FAIL 0」**（I-163，PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)）：句 id 打错，或者点了本集没有的幕，[qa_frames.py](scripts/qa_frames.py) 原来照打「自动体检 · FAIL 0」、退出码 0，跟真查过一样。现在报错，并列出本集有哪些幕；点的几句里有一句抽得到，就照常查那一句，其余的点名跳过。背景见 [台账](docs/.agents/issue.md)。
++- **规则 5 不再把指向目录的链接报成未入库**（I-162，PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)）：git 只记文件、不记目录，[check_series.py](scripts/check_series.py) 拿目录去清单里找必然找不到。现在目录里有入库文件就算入库；空目录、里面全是没入库文件的目录照报。背景见 [台账](docs/.agents/issue.md)。
++- **英文版的漏译扫描认得位置参数写法的锚词**（I-159，PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)）：`a.word('p0-01', '两个版本', 'two versions')` 不再被 [check_script.py](scripts/check_script.py) 报成没翻译；英文没写、空着、还是汉字，或者同一行另有漏译的照报。扫描按行看，拆成几行写的仍会报。背景见 [台账](docs/.agents/issue.md)。
++- **单行字幕快占满一行时不再折成两行**（I-158，PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)）：[Subtitle.tsx](assets/video-skeleton/video/src/components/Subtitle.tsx) 里 `textWrap` 简写值为 undefined 时，会把同一元素的 `nowrap` 一起清掉；换成 `textWrapStyle` 就不会。真 Chrome 里量，放得下一行的 45 句原来折 20 句，现在一句不折，英文两行照样断得匀。**自适配**：老集换掉这个文件才生效；双语老集换掉之前，`render --lang en` 会被骨架预检拦下。背景见 [台账](docs/.agents/issue.md)。
++- **分集骨架自带产物忽略规则**（I-157，PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)）：老工作区的根上没有通配规则时，新建集的配音、成片、抽帧和 `node_modules` 都露在 `git status` 里。两套骨架各带一份 `.gitignore`，随建集落进分集目录，源文件照常入库，工作区根的文件不碰。**自适配**：老集要的话，把 [模板](assets/video-skeleton/.gitignore.tmpl) 拷进集目录，改名 `.gitignore`。背景见 [台账](docs/.agents/issue.md)。
++- **新建的集挪进系列子文件夹，README 不再带死链**（I-155，PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)）：两套骨架的 README 模板把指向工作区根 `series.json` 的相对链接改成行内代码；原来挪一层，规则 5 就报 FAIL。**自适配**：已经挪过的老集，照新模板改那一行。背景见 [台账](docs/.agents/issue.md)。
++- **分镜还没写时也能查术语密度**（I-153，PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)）：④ 的 `check_script.py --term-density` 原来没有 `storyboard.md` 就退出码 1、一行密度都不打；现在改跑 `--pre-tts` 的那套门，跳过了哪些会点名。同时带 `--check-scenes` 或 `--check-motion` 的，照旧要有分镜。背景见 [台账](docs/.agents/issue.md)。
+ - **提速脚本遇到坏的、缺的 mp3，一次列全，照着做就能修好**（I-151，PR [#130](https://github.com/ThreeFish-AI/vibe-video/pull/130)）：素材库或 `public/audio` 里坏了一句，[tempo_audio.py](scripts/tempo_audio.py) 原先抛 24 行 traceback，不说是哪个文件；提速时还会先改掉排在它前面的几句。现在提速和 `--check` 都先把每一句读一遍，坏的、缺的一个文件一行 `ERROR` 列全，写明是坏了还是缺了、怎么修，退出码仍是 1，`public/audio` 里一个文件都不动。素材库里坏了或缺了几句，只叫人删坏的那几份、这几句在集里已加速的 mp3，和全部 `.tempo` 标记，别的 mp3 不用删，而且说删之前先提醒：原库或备份里有好的，先拷回来再重跑；story 档缺一句就整块重录，修完要重听整块。整集都找不到，或者这一集的目录读不了，只叫人核对 `VIBE_VIDEO_TTS_STORE` 和集目录名、照 [07](references/07-tts-voice.md) 的改名迁移那一段办，核对完重跑本脚本，不再报这一条才算对上；集里有已加速的 mp3 时别拿 `tts --plan` 对账，它不查库，没修好也回 0 句（[10](references/10-final-render.md) 的恢复流程也补了这一句）。个别文件打不开，先让人查权限和磁盘。这两种都不叫人删文件。素材库缺一句时，原先的提示是直接重跑 `tts`，集里已加速的 mp3 会被它当成 raw 存回去，再提速就快了两遍，`--check` 也看不出来。`.tempo` 是乱码的当成对不上的标记，不再抛 traceback；edge 配的集不进素材库，直接说语速用 `tts` 的 `--rate` 调。截断的、开头完好后面乱码的 mp3 照样读得出时长，这里认不出来。背景见 [台账](docs/.agents/issue.md)。
+ - **视频骨架的锁文件清掉 1 条严重、5 条高危漏洞，新建的集不再带上**（I-150，PR [#130](https://github.com/ThreeFish-AI/vibe-video/pull/130)）：骨架的 [pnpm-workspace.yaml](assets/video-skeleton/video/pnpm-workspace.yaml) 给 source-map-js、fast-uri、cross-spawn、ws、zod 各加一条补丁地板，按大版本封顶，漏洞编号和修复版写在文件注释里，还写明了别带 `--ignore-workspace` 重锁：带了连这个文件也不读，ws、zod 会退回有漏洞的版本，退出码还是 0。[锁文件](assets/video-skeleton/video/pnpm-lock.yaml)重锁后只动了这五个包：cross-spawn 7.0.6 → 7.1.2、source-map-js 1.2.1 → 1.3.0、ws 8.21.0 → 8.23.4、zod 4.5.4 → 4.6.7、fast-uri 3.1.7 → 3.1.9（这条是中危，地板写在同一份文件里）。Remotion 仍是 4.0.529，HyperFrames 骨架没动。新旧两份锁文件各建一集，第 130、210 帧和一段 2 秒带音轨的片段都逐字节相同。Remotion 写死了 zod 的小版本，启动时会打一段 Version mismatch，别照它的提示跑 `remotion add zod`，那会装回有漏洞的版本。[test_skeleton.py](tests/test_skeleton.py) 新增一条用例，地板改了没重锁会红。**自适配**：存量集各有自己的锁文件，升级本 Skill 不会替它们修；把这份 `pnpm-workspace.yaml` 原样拷进该集的 `video/`，再裸 `pnpm install`。没拷之前，`verify_skeleton --strict` 会对该集报 STALE。背景见 [台账](docs/.agents/issue.md)。
+ 
+diff --git a/assets/hyperframes-skeleton/.gitignore.tmpl b/assets/hyperframes-skeleton/.gitignore.tmpl
+new file mode 100644
+index 0000000..96b6f7b
+--- /dev/null
++++ b/assets/hyperframes-skeleton/.gitignore.tmpl
+@@ -0,0 +1,10 @@
++# 本集的产物，不入库；源文件照常入库（archify 的 HTML 与 sidecar json 也算源文件）。
++# 规则随骨架落在分集里：工作区根的 .gitignore 有没有通配规则都生效。
++node_modules/
++out/
++video/public/audio/
++*.mp4
++*.mp3
++*.wav
++video/public/archify/*.webm
++video/public/archify/*-end.png
+diff --git a/assets/hyperframes-skeleton/README.md.tmpl b/assets/hyperframes-skeleton/README.md.tmpl
+index b40806f..772930e 100644
+--- a/assets/hyperframes-skeleton/README.md.tmpl
++++ b/assets/hyperframes-skeleton/README.md.tmpl
+@@ -1,6 +1,6 @@
+ # 《{{TITLE}}》科普视频工程（HyperFrames）
+ 
+-> 交付状态：**脚手架已生成，内容待撰写**。发布顺序见 [../../series.json](../../series.json)（工作区根；集挪入一级系列子文件夹后为 `../../../series.json`）。本集渲染引擎为 HyperFrames（`pipeline.toml` 的 `[render] engine`），系列内引擎固定。
++> 交付状态：**脚手架已生成，内容待撰写**。发布顺序见工作区根的 `series.json`（从本集看是 `../../series.json`，集挪入一级系列子文件夹后是 `../../../series.json`）。本集渲染引擎为 HyperFrames（`pipeline.toml` 的 `[render] engine`），系列内引擎固定。
+ 
+ ## 目录结构
+ 
+diff --git a/assets/hyperframes-skeleton/skeleton.toml b/assets/hyperframes-skeleton/skeleton.toml
+index 8c60bf2..bd2375a 100644
+--- a/assets/hyperframes-skeleton/skeleton.toml
++++ b/assets/hyperframes-skeleton/skeleton.toml
+@@ -41,4 +41,6 @@ seeded = [
+   "video/src/chapters.json",
+   "pipeline.toml",
+   "README.md",
++  # 产物的忽略规则：集里要留某个 mp4 / mp3，在这里加例外即可
++  ".gitignore",
+ ]
+diff --git a/assets/video-skeleton/.gitignore.tmpl b/assets/video-skeleton/.gitignore.tmpl
+new file mode 100644
+index 0000000..96b6f7b
+--- /dev/null
++++ b/assets/video-skeleton/.gitignore.tmpl
+@@ -0,0 +1,10 @@
++# 本集的产物，不入库；源文件照常入库（archify 的 HTML 与 sidecar json 也算源文件）。
++# 规则随骨架落在分集里：工作区根的 .gitignore 有没有通配规则都生效。
++node_modules/
++out/
++video/public/audio/
++*.mp4
++*.mp3
++*.wav
++video/public/archify/*.webm
++video/public/archify/*-end.png
+diff --git a/assets/video-skeleton/README.md.tmpl b/assets/video-skeleton/README.md.tmpl
+index 78b5445..47b77b7 100644
+--- a/assets/video-skeleton/README.md.tmpl
++++ b/assets/video-skeleton/README.md.tmpl
+@@ -1,6 +1,6 @@
+ # 《{{TITLE}}》科普视频工程
+ 
+-> 交付状态：**脚手架已生成，内容待撰写**。发布顺序见 [../../series.json](../../series.json)（工作区根；集挪入一级系列子文件夹后为 `../../../series.json`）。
++> 交付状态：**脚手架已生成，内容待撰写**。发布顺序见工作区根的 `series.json`（从本集看是 `../../series.json`，集挪入一级系列子文件夹后是 `../../../series.json`）。
+ 
+ ## 目录结构
+ 
+diff --git a/assets/video-skeleton/skeleton.toml b/assets/video-skeleton/skeleton.toml
+index fff3c82..6737cb9 100644
+--- a/assets/video-skeleton/skeleton.toml
++++ b/assets/video-skeleton/skeleton.toml
+@@ -144,4 +144,6 @@ seeded = [
+   "video/src/chapters.json",
+   "pipeline.toml",
+   "README.md",
++  # 产物的忽略规则：集里要留某个 mp4 / mp3，在这里加例外即可
++  ".gitignore",
+ ]
+diff --git a/assets/video-skeleton/video/package.json.tmpl b/assets/video-skeleton/video/package.json.tmpl
+index ba749f7..f585460 100644
+--- a/assets/video-skeleton/video/package.json.tmpl
++++ b/assets/video-skeleton/video/package.json.tmpl
+@@ -8,13 +8,13 @@
+     "typecheck": "tsc --noEmit"
+   },
+   "dependencies": {
+-    "@remotion/cli": "4.0.529",
+-    "@remotion/layout-utils": "4.0.529",
+-    "@remotion/media": "4.0.529",
+-    "@remotion/paths": "4.0.529",
++    "@remotion/cli": "4.0.552",
++    "@remotion/layout-utils": "4.0.552",
++    "@remotion/media": "4.0.552",
++    "@remotion/paths": "4.0.552",
+     "react": "^19.0.0",
+     "react-dom": "^19.0.0",
+-    "remotion": "4.0.529"
++    "remotion": "4.0.552"
+   },
+   "devDependencies": {
+     "@types/react": "^19.0.0",
+diff --git a/assets/video-skeleton/video/pnpm-lock.yaml b/assets/video-skeleton/video/pnpm-lock.yaml
+index 4586aae..3b82612 100644
+--- a/assets/video-skeleton/video/pnpm-lock.yaml
++++ b/assets/video-skeleton/video/pnpm-lock.yaml
+@@ -17,17 +17,17 @@ importers:
+   .:
+     dependencies:
+       '@remotion/cli':
+-        specifier: 4.0.529
+-        version: 4.0.529(postcss@8.5.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(typescript@5.9.3)
++        specifier: 4.0.552
++        version: 4.0.552(postcss@8.5.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(typescript@5.9.3)
+       '@remotion/layout-utils':
+-        specifier: 4.0.529
+-        version: 4.0.529
++        specifier: 4.0.552
++        version: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+       '@remotion/media':
+-        specifier: 4.0.529
+-        version: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++        specifier: 4.0.552
++        version: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+       '@remotion/paths':
+-        specifier: 4.0.529
+-        version: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++        specifier: 4.0.552
++        version: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+       react:
+         specifier: ^19.0.0
+         version: 19.2.8
+@@ -35,8 +35,8 @@ importers:
+         specifier: ^19.0.0
+         version: 19.2.8(react@19.2.8)
+       remotion:
+-        specifier: 4.0.529
+-        version: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++        specifier: 4.0.552
++        version: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+     devDependencies:
+       '@types/react':
+         specifier: ^19.0.0
+@@ -307,159 +307,154 @@ packages:
+   '@jridgewell/trace-mapping@0.3.31':
+     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+ 
+-  '@mediabunny/aac-encoder@1.56.1':
+-    resolution: {integrity: sha512-a+OY/BctP7zC4G/prHikooOVaoWXMD4+bUyEwHg2dtQiQdIwC6TDJdVYJu5dfrdSNOiAFkv1HKcYEeROdwMezg==}
++  '@mediabunny/aac-encoder@1.66.8':
++    resolution: {integrity: sha512-5hmiSA0KRHbQh8K+xvVBIjzfLQUckiNPpv8Kw9DQ7tbj0xZlTHsx9VMblF11afxnHjcsYdIHQRh+MV5djPbFCA==}
+     peerDependencies:
+       mediabunny: ^1.0.0
+ 
+-  '@mediabunny/flac-encoder@1.56.1':
+-    resolution: {integrity: sha512-zbmorMVlF1izwtlz5mWnu7A1rJLM+V26I0pEFr9Td1EDTwE5uAGRSW+/UZlnjwj1t00Woe3Zonfh9kb7lRRBqg==}
++  '@mediabunny/flac-encoder@1.66.8':
++    resolution: {integrity: sha512-/z8J+KjOs+9tHAuHzIa0ZOjhOLSDqJwld3/mwJ30y89lRHKf+UKlqf6npNdmTftSu8Z9EfqByzceXUrrp+6vzw==}
+     peerDependencies:
+       mediabunny: ^1.0.0
+ 
+-  '@mediabunny/mp3-encoder@1.56.1':
+-    resolution: {integrity: sha512-p66ovEq6mZt3ejje45NOju84hIJI4v8rHfsmc1D2J34ziV0USE8AdJBzmiwqxl6nZkIAQLNB19HzbVRcQfc51g==}
++  '@mediabunny/mp3-encoder@1.66.8':
++    resolution: {integrity: sha512-tXxbuLebApXCMSiimv+1L0Qvrm8bvoEmlfSIRzMGsMeUDLp6bSJZGhf/T0Jcdzm/Z3iXY+qtkiRgSusHCQCbaA==}
+     peerDependencies:
+       mediabunny: ^1.0.0
+ 
+-  '@module-federation/error-codes@0.22.0':
+-    resolution: {integrity: sha512-xF9SjnEy7vTdx+xekjPCV5cIHOGCkdn3pIxo9vU7gEZMIw0SvAEdsy6Uh17xaCpm8V0FWvR0SZoK9Ik6jGOaug==}
+-
+-  '@module-federation/runtime-core@0.22.0':
+-    resolution: {integrity: sha512-GR1TcD6/s7zqItfhC87zAp30PqzvceoeDGYTgF3Vx2TXvsfDrhP6Qw9T4vudDQL3uJRne6t7CzdT29YyVxlgIA==}
+-
+-  '@module-federation/runtime-tools@0.22.0':
+-    resolution: {integrity: sha512-4ScUJ/aUfEernb+4PbLdhM/c60VHl698Gn1gY21m9vyC1Ucn69fPCA1y2EwcCB7IItseRMoNhdcWQnzt/OPCNA==}
+-
+-  '@module-federation/runtime@0.22.0':
+-    resolution: {integrity: sha512-38g5iPju2tPC3KHMPxRKmy4k4onNp6ypFPS1eKGsNLUkXgHsPMBFqAjDw96iEcjri91BrahG4XcdyKi97xZzlA==}
+-
+-  '@module-federation/sdk@0.22.0':
+-    resolution: {integrity: sha512-x4aFNBKn2KVQRuNVC5A7SnrSCSqyfIWmm1DvubjbO9iKFe7ith5niw8dqSFBekYBg2Fwy+eMg4sEFNVvCAdo6g==}
+-
+-  '@module-federation/webpack-bundler-runtime@0.22.0':
+-    resolution: {integrity: sha512-aM8gCqXu+/4wBmJtVeMeeMN5guw3chf+2i6HajKtQv7SJfxV/f4IyNQJUeUQu9HfiAZHjqtMV5Lvq/Lvh8LdyA==}
+-
+-  '@napi-rs/wasm-runtime@1.0.7':
+-    resolution: {integrity: sha512-SeDnOO0Tk7Okiq6DbXmmBODgOAb9dp9gjlphokTUxmt8U3liIP1ZsozBahH69j/RJv+Rfs6IwUKHTgQYJ/HBAw==}
+-
+-  '@remotion/bundler@4.0.529':
+-    resolution: {integrity: sha512-yrOoPWjwYz+E6B4uRub2L08VYZgo37T9fRaFqhtenrBFMVmR6JhftpXHyizOpQWRbeEuk1KLLo+M2duLhbi2qw==}
++  '@napi-rs/wasm-runtime@1.1.6':
++    resolution: {integrity: sha512-ZLv/JdUfkvOy9eCnnBaGfiO+XimbjebAeO+MRQqD/B+FR1tnRN0tpKSJHRbE8sFfS6aqsXZ67TQjfwfsxULVbg==}
+     peerDependencies:
+-      react: '>=16.8.0'
+-      react-dom: '>=16.8.0'
++      '@emnapi/core': ^1.7.1
++      '@emnapi/runtime': ^1.7.1
+ 
+-  '@remotion/canvas@4.0.529':
+-    resolution: {integrity: sha512-zemhIIfjf+4jxwH20n+HDSEE/DxbO8HvMGdD+moozbk75E868uZWSSKNHY9EaFVi3i7hwkSv03XEktsRFLQl9A==}
++  '@remotion/bundler@4.0.552':
++    resolution: {integrity: sha512-2WIIsCDHuCb/BBBXEJN519073IFAiurX3fWR8XIFbLg/kvQN/8ATfwk9zDk0daCwNHqf+jIxdGP2sEsbCrHoaQ==}
+     peerDependencies:
+       react: '>=16.8.0'
+       react-dom: '>=16.8.0'
+ 
+-  '@remotion/captions@4.0.529':
+-    resolution: {integrity: sha512-zXHY/FCqKqxOid60dDUVYWV/yRsIg+7F6/Qs4OMsouNqL6fC6jKwjA/+lsbimdxRUv/VUeaVVyNEufXfenQGNA==}
++  '@remotion/captions@4.0.552':
++    resolution: {integrity: sha512-zdZ5KJgwHqRmR9FtQjEHBvc75EqrAs4zmp9z6Dj6w35Pn72qFfAGzOA3+rc2IDnt8Fit91oe1UBTUnMAQ7lLcQ==}
+ 
+-  '@remotion/cli@4.0.529':
+-    resolution: {integrity: sha512-1ONdF3q0adtw8FXW4CXeaSbzYV0vXIzJEm+b9mMrTDD9iyF+AKaLMzMUNespJaAvFxSxy/HV6hq17LS4UMfmiQ==}
++  '@remotion/cli@4.0.552':
++    resolution: {integrity: sha512-qTjwqSdQa11WppR1grSTS1jGS2K2/qagpOYBierwT4SLI6y92g26X+JJohVqKzAr/VUn6RC3ngtebvpHZjV3Ug==}
+     hasBin: true
+     peerDependencies:
++      '@remotion/whisper-webgpu': 4.0.552
+       react: '>=16.8.0'
+       react-dom: '>=16.8.0'
++    peerDependenciesMeta:
++      '@remotion/whisper-webgpu':
++        optional: true
+ 
+-  '@remotion/codemods@4.0.529':
+-    resolution: {integrity: sha512-OfzvplLep4kpnxjZfnAPDTMWl+SDaudvrTpWizG7py58enZDpygoC3GD5TxqVcHi3KYja68k9vnJz/+DaAiJzw==}
++  '@remotion/codemods@4.0.552':
++    resolution: {integrity: sha512-251741KaIvsXQ+2B/TVNXL0y6pEwZod0s6lr+WaYDm4uatpgf5vvwOE4IOJEn7dbx9ehEG1ECsbPuntezOkmOA==}
+ 
+-  '@remotion/compositor-darwin-arm64@4.0.529':
+-    resolution: {integrity: sha512-uzCs1izkHlbQGvASFvnSSXodh0dfMIqaCwXX/4Zx6o+ML8MIiYfvoMXMH22bFAU6T5HYFKREhO+PKc/iDZKe4A==}
++  '@remotion/compositor-darwin-arm64@4.0.552':
++    resolution: {integrity: sha512-vos7sVSQ1BwIVpkAax6cR98PN6Mx4aedDcc740d8O+QjWJVyn7hHGuedznXdjKUpNWMbHYEvMIWt0FGXXiHNQw==}
+     cpu: [arm64]
+     os: [darwin]
+ 
+-  '@remotion/compositor-darwin-x64@4.0.529':
+-    resolution: {integrity: sha512-5nPifOtkadthsrJTG4YGUR22HrAVML77zYoFKRWQGHboLcCik7UPZVy/X7yRu6HlGYuFULe0N7MKWude8jo2GA==}
++  '@remotion/compositor-darwin-x64@4.0.552':
++    resolution: {integrity: sha512-Igf+AMXuzyJc8YdfKYuGQ3b8CSsz6ug8iyAHZeD08Ghsmh9crdpJ0uyguPPKN9WK3Qw8dSqM9Vl/WNhf88q2OQ==}
+     cpu: [x64]
+     os: [darwin]
+ 
+-  '@remotion/compositor-linux-arm64-gnu@4.0.529':
+-    resolution: {integrity: sha512-hb1gOJPGiP588tTR2pfif6xkSvYOXh3qW2FHQOIRki97kj3EyANj/+0+naVroJhrpFpE6lDHz8BMDdd8Sc6MKg==}
++  '@remotion/compositor-linux-arm64-gnu@4.0.552':
++    resolution: {integrity: sha512-rTblEhC/faF039V9lgcx2OPU0hLn726/6tGFtMLOks9Xpja91JPP9YB5m8YhUe6RDCvK2KDFpbWPKCHKiNM9+Q==}
+     cpu: [arm64]
+     os: [linux]
+     libc: [glibc]
+ 
+-  '@remotion/compositor-linux-arm64-musl@4.0.529':
+-    resolution: {integrity: sha512-ZmGciox6hDUDIwiw2bq9KBtA6dK/y0ZNdsYpf/06rSZJMbWM3HhhLG0k+uBb/ELhQt8ZtuFBx8neN8qq5zi5/A==}
++  '@remotion/compositor-linux-arm64-musl@4.0.552':
++    resolution: {integrity: sha512-GkhqqSi++syWr8UAdyshXEHBJc+EuWiO6sgERV30cpkAyrprrHDcV7nokE2SUqVrP8wbaNtLfKjy+n++lnNXcg==}
+     cpu: [arm64]
+     os: [linux]
+     libc: [musl]
+ 
+-  '@remotion/compositor-linux-x64-gnu@4.0.529':
+-    resolution: {integrity: sha512-MSsX7ut2AOrTsgxCNPR9IulNkiMnZ4waQcUd43l8yePlsirTHVvOseB7fJtOFHDmjYJWYbbm3IcfaUWQJa68Zw==}
++  '@remotion/compositor-linux-x64-gnu@4.0.552':
++    resolution: {integrity: sha512-vRswpJYO/Qg+85oSDF5YvjujnR4xCv/vr2OqbwCoxPP0rdRTTgDCwXVXuPwnlB9V20tjHWGXQjdtl91IHPbRJQ==}
+     cpu: [x64]
+     os: [linux]
+     libc: [glibc]
+ 
+-  '@remotion/compositor-linux-x64-musl@4.0.529':
+-    resolution: {integrity: sha512-Jada9IFuw4qY9YahXHVOgQy5tSRRLfTfaj3E5Xda7xJokju/hWUkBjUaGl6dtJmH+S+h19f5Tu2UH2J9M2v1gg==}
++  '@remotion/compositor-linux-x64-musl@4.0.552':
++    resolution: {integrity: sha512-HmYwn1UpbOVLC5WghoPAUmg+M04cSolyXIlVFwUXx5M830kiyf7P5bBVUzf30bMmLCr5vhwF5BX6ZAWnslhS9Q==}
+     cpu: [x64]
+     os: [linux]
+     libc: [musl]
+ 
+-  '@remotion/compositor-win32-x64-msvc@4.0.529':
+-    resolution: {integrity: sha512-kyg7sG3bRdsKlcwDQ1yNMwDkAKpwlTtTrwbVWKcmii8LvHdMEDGPuteuQn6ULxwIAFqyzNkNAxhKrIjj9r8hZg==}
++  '@remotion/compositor-win32-x64-msvc@4.0.552':
++    resolution: {integrity: sha512-qCkQ4PvB2KWx5+CBdilzETreh5zuNXTptsJ0tELSfTk45TONnRzt/mnFuUAtug5oxaL+cYXwilwbbrvv1rR7bA==}
+     cpu: [x64]
+     os: [win32]
+ 
+-  '@remotion/layout-utils@4.0.529':
+-    resolution: {integrity: sha512-XBn9UHEbWUXXs0SnVKHj3lj4HX98eDcGS1hIdr28INJjB6c85BNUHaxFgraQh8YfLM+6ZvD56mHFDfFB6Dj3wA==}
++  '@remotion/effects@4.0.552':
++    resolution: {integrity: sha512-bFikHAyv5jOgr/m+vABu31HTg/yfH9/t2+8aTRFucIxuEEYQR6OHPluOkJMIrnHPYHvpTsr5c+oe4B1Vp8mTgA==}
++
++  '@remotion/elevenlabs@4.0.552':
++    resolution: {integrity: sha512-7pLdKzO1FIS34jdA06/M++sYjLTqQMDSgx/PlavCKLTW9lUjBDJrPnbDusn/Hihi27WdAmd/l9ACARztp81WIA==}
+ 
+-  '@remotion/licensing@4.0.529':
+-    resolution: {integrity: sha512-+hVV68ouCdjeNGKQOdDueH1OZej5biXGXLr9ADdiJr7MEl5l9mWPHa2Z9z45TwBHihMe5wKOQ5fmXHc+TBOjBg==}
++  '@remotion/layout-utils@4.0.552':
++    resolution: {integrity: sha512-tSr/EZgcmPUDAe2V768ISrhW/XKMZqmRUgqGZVEnJhP/rdmxyIqvB+M9HtrHGOF0DMb4r0ZHB7grEY3bSv23tg==}
+ 
+-  '@remotion/media-parser@4.0.529':
+-    resolution: {integrity: sha512-HGIm6dRtNRmGZbFZUy2/3EIWI0LW11l46qlAQs5fqQ6h24Cp+HqAfzNE05J75Hbv/2JYD+e1f5EPU/WKqykzzA==}
++  '@remotion/licensing@4.0.552':
++    resolution: {integrity: sha512-mpj1BeRZlmV22ECY0FnIBL7Wl814DsgZKrc9cXLy0NAuHTKq+bENp+3+SWcWn+zoJ1xbkMvxvl/E/pTS8f3E9w==}
+ 
+-  '@remotion/media-utils@4.0.529':
+-    resolution: {integrity: sha512-0tYUgdRhKFSOsmGdBPFJc0TGDOz5ovyl0h984+azm9Y18w2OQwy/86Y/Vy+sB9nLRmoqn/wlaPuyH5do6iVCQw==}
++  '@remotion/media-utils@4.0.552':
++    resolution: {integrity: sha512-HF210uxYGU1jcP20EtZCKxho+19qZigXtGbhcKpAguft11HwH5Eym/hZbtSc6du/MalyYxN7ieumm6HWR88+Gw==}
+     peerDependencies:
+       react: '>=16.8.0'
+       react-dom: '>=16.8.0'
+ 
+-  '@remotion/media@4.0.529':
+-    resolution: {integrity: sha512-ritB7TVRR3ZvYLNVCPwgZ33riUNn/B7IasroxLFXarMLZbz/9tHBbznO02Dth2ldkt643DTILUO/cBrnTtVWKg==}
++  '@remotion/media@4.0.552':
++    resolution: {integrity: sha512-gV4hhwuOzl1CTZEIbo+dMOpC7YqP3wbANUurqDVSeEMzItIJpVKJ+68lvssnLVRZr5wf2q909AMy+YTJm85FbA==}
+     peerDependencies:
+       react: '>=16.8.0'
+       react-dom: '>=16.8.0'
+ 
+-  '@remotion/paths@4.0.529':
+-    resolution: {integrity: sha512-kTm3lehZkjpqLi+e1rdgsMoRulDVUTkZMOUFPu9tCZDDh+gVFqQcsuOnhYZlgxnSun8f8zvy9aP2khS3Oooq3Q==}
++  '@remotion/openai-whisper@4.0.552':
++    resolution: {integrity: sha512-Z/j0W4eM+YApUL7NDYVarlO3o8T5geto3Eyp22EPa7xdjyfF/GFjIeYprN//7nlY1xExUyoE2m8dxHH5RTK51w==}
++
++  '@remotion/paths@4.0.552':
++    resolution: {integrity: sha512-F01LEgiZBzSzzdLBaXZJ12gGVokSoY58Okwkae2vwl9QjnD9qggnBJDdI8BhtPATUxStyxpXy4nIW4sBioQ/vA==}
+ 
+-  '@remotion/player@4.0.529':
+-    resolution: {integrity: sha512-unUylvuwwByzIitVea5iQsBlFNqbZRElvoYVxXzeGa0jpiQRty9fYVxt3wQ97LkPEH1J1BmkSITLBWw+y/GF3w==}
++  '@remotion/player@4.0.552':
++    resolution: {integrity: sha512-tuzFiNiiu1oXXyV9r8pfCBAZC2WoAER7K0p5T0ah6azQUx8Ve9Ej0LV2HdZjPzLa/c/QiST97z5sg//eAm65sA==}
+     peerDependencies:
+       react: '>=16.8.0'
+       react-dom: '>=16.8.0'
+ 
+-  '@remotion/renderer@4.0.529':
+-    resolution: {integrity: sha512-2/jo+awVY0J6d0ZDanmIVa1ZvVurDitQwjq/iFNGHRTHNAvtu1jIuY1l6OXFW0FG49KU7/2/VdOCB6+wqbF9tQ==}
++  '@remotion/renderer@4.0.552':
++    resolution: {integrity: sha512-rFLl73J2in9ePkV7YKCHRaHPIu1PGEOSDkw1729dUO+zhjEWnJaoiL6lT0R/CGR3SY5BtJxMRyldfx+vSU0Eyw==}
+     peerDependencies:
+       react: '>=16.8.0'
+       react-dom: '>=16.8.0'
+ 
+-  '@remotion/streaming@4.0.529':
+-    resolution: {integrity: sha512-jGY65mgj1o6giB3vBmcCkRE6xu1oxVks5ogpXje1ISj3bUaptT+81flCXS8K60bhCs7lwLk1jXETsmFZLT3tsA==}
++  '@remotion/sdk@4.0.552':
++    resolution: {integrity: sha512-ZLWyRSZo1taTCAmo+Tmsw29gspGWfTlVtgepDJcIEMj43qfD+aTWFW3fJMFwrXDqn38ew8ujbQ46DatNC1OxlA==}
++    peerDependencies:
++      react: '>=16.8.0'
++      react-dom: '>=16.8.0'
++
++  '@remotion/streaming@4.0.552':
++    resolution: {integrity: sha512-7fGta5RjijeIDffe/iOQzGYXcwmZTXs0iuqtvbMNjrZfoL578nhAa5eJX8ynvBS8IIqeXJFYJdkbFcaBZ1/RkQ==}
+ 
+-  '@remotion/studio-protocol@4.0.529':
+-    resolution: {integrity: sha512-Sndjwx2xcPRD1d2YutpzALFP6sR0t1CR9VVQXopqmgjei7Ag6HlKKw8RKT8CXd63GdiNYm3mIBsw4MMWGyiWCQ==}
++  '@remotion/studio-protocol@4.0.552':
++    resolution: {integrity: sha512-UQdWcu6KRVumHjmP8R95D6mrrru8CqkEdVV2y4E7UJBaZJkBUzFoty42W2Qv7qe5j2vVbHevJ76t1IvmJjx/nQ==}
+ 
+-  '@remotion/studio-server@4.0.529':
+-    resolution: {integrity: sha512-7il0R2ynvtd2omdCXsn3ze4XSEplHp/g9l/1TvRaK8OTgeRwHE6Kf0ko0WqsE55nzEjsOxkOo4MALA7K2p/Q7g==}
++  '@remotion/studio-server@4.0.552':
++    resolution: {integrity: sha512-t53pAucpzThNzGcJutBxSAPbCg5lkQSi2K2dfIXVjVRpb2gQQyEZbdC69QCIubUfh6syz8nPTeCMtlC1nxuObw==}
+ 
+-  '@remotion/studio-shared@4.0.529':
+-    resolution: {integrity: sha512-WQoNqqmTeho932NEIzhL5yH7UOeDjSpI3Ek38g9LaDx+wFZ6jVmBYaaYqjMlAHWkmom/mRl8lbMDOxyLz/7/Jg==}
++  '@remotion/studio-shared@4.0.552':
++    resolution: {integrity: sha512-uD0PdljOn59nnnMX2jnbg418tu3E5fmNNuCIHeFP+vY9wZbv4NwKk6IJlVpcEP12CwLuUVn1JaeA4fsmauNYUw==}
+ 
+-  '@remotion/studio@4.0.529':
+-    resolution: {integrity: sha512-O+uL9nU8aM3xtPoTR7aFjuwipifwpAWi+RYKaWbL2/+G9bHUE+RHmQnp+3Y9az5VgXE5sR6Sh5tXSnGqPZhK2g==}
++  '@remotion/studio@4.0.552':
++    resolution: {integrity: sha512-Kk4sTy8SfXusoPYekB0r1OgNfqCsAezzgbyS01vBLoeHPNEkRNaDQuEExJoZI9kcUtUFN4bKS6/Yn/52RRRhcw==}
+     peerDependencies:
+-      '@remotion/video-matting': 4.0.529
+-      '@remotion/whisper-webgpu': 4.0.529
++      '@remotion/video-matting': 4.0.552
++      '@remotion/whisper-webgpu': 4.0.552
+       react: '>=16.8.0'
+       react-dom: '>=16.8.0'
+     peerDependenciesMeta:
+@@ -468,93 +463,117 @@ packages:
+       '@remotion/whisper-webgpu':
+         optional: true
+ 
+-  '@remotion/timeline-utils@4.0.529':
+-    resolution: {integrity: sha512-nw+H4/Q/gzxXbKU/XD8Sw9L5bpuccPS1c/CtpgZvyeEAGzlsgYPsbHInTAa++oIkasZgVK1X59qWjj5GXabiig==}
++  '@remotion/timeline-utils@4.0.552':
++    resolution: {integrity: sha512-hmpHsmNx/bJq/sVnm18Qz/JvyhSzJLtTqQ3BI1YGY7SgPzGKapG81raRD2FBeOwgVO3qTDwhi/5C3DOFL+t4+w==}
+ 
+-  '@remotion/web-renderer@4.0.529':
+-    resolution: {integrity: sha512-+QP9k2C8PlvBfA+hmJ17BP/my92q6O/TYEz8Qiqc1cuE+1hnPF1+iNemjv5ETEWEZ2FUwbxVOYqa9+2khmdTYQ==}
++  '@remotion/web-renderer@4.0.552':
++    resolution: {integrity: sha512-NnqZsgWMUKEEbAbbNN563pLj3gskYkH8VxCKYYWePduW5t1rJL3hpBXyRr8c37XDBX7rVPacXQh2fPC16/vCaQ==}
+     peerDependencies:
+       react: '>=18.0.0'
+       react-dom: '>=18.0.0'
+ 
+-  '@remotion/zod-types@4.0.529':
+-    resolution: {integrity: sha512-EInt82hUV5dH6QjI4hn4PhB9gFXiJH4QrJKJYxDI8Bog56nVGWkKLQE3vUQGhT5+3EUPdQnWEEm/OACutXvHFg==}
++  '@remotion/zod-types@4.0.552':
++    resolution: {integrity: sha512-PzTNts3p2vjZbIQhWlAiyxInClRBJHisUeYT3Iv+zlblu7e6pNhbKyXI3+vWyiUVnlyTtapjXOx5LSPmdrrm3w==}
+ 
+-  '@rspack/binding-darwin-arm64@1.7.11':
+-    resolution: {integrity: sha512-oduECiZVqbO5zlVw+q7Vy65sJFth99fWPTyucwvLJJtJkPL5n17Uiql2cYP6Ijn0pkqtf1SXgK8WjiKLG5bIig==}
++  '@rspack/binding-darwin-arm64@2.3.0':
++    resolution: {integrity: sha512-raUm1V29xRm1fPaS2R2qK4Yw5PGo3xooK6Fz2rt74pjJ+UhEUT4ED/8A9Qyf/YW16aMUl58eS5prtth8+UaJSQ==}
+     cpu: [arm64]
+     os: [darwin]
+ 
+-  '@rspack/binding-darwin-x64@1.7.11':
+-    resolution: {integrity: sha512-a1+TtTE9ap6RalgFi7FGIgkJP6O4Vy6ctv+9WGJy53E4kuqHR0RygzaiVxCI/GMc/vBT9vY23hyrpWb3d1vtXA==}
++  '@rspack/binding-darwin-x64@2.3.0':
++    resolution: {integrity: sha512-Mi7WUDMvYL14607lzOMkFYiu/NmXIeazVKJd/HmCsPu9H8aUpyf71RcbIY0otCfmpvjX2ZFJ5GrXM1VbYCAxKg==}
+     cpu: [x64]
+     os: [darwin]
+ 
+-  '@rspack/binding-linux-arm64-gnu@1.7.11':
+-    resolution: {integrity: sha512-P0QrGRPbTWu6RKWfN0bDtbnEps3rXH0MWIMreZABoUrVmNQKtXR6e73J3ub6a+di5s2+K0M2LJ9Bh2/H4UsDUA==}
++  '@rspack/binding-linux-arm64-gnu@2.3.0':
++    resolution: {integrity: sha512-4qHSxhLkjz6Y2r8nW72IyW0sVC1TglNz5198YFEvokQ/O356mwVk3bCS/yz3IdwPu6v4sXylLDB8cEudRoeKwg==}
+     cpu: [arm64]
+     os: [linux]
+     libc: [glibc]
+ 
+-  '@rspack/binding-linux-arm64-musl@1.7.11':
+-    resolution: {integrity: sha512-6ky7R43VMjWwmx3Yx7Jl7faLBBMAgMDt+/bN35RgwjiPgsIByz65EwytUVuW9rikB43BGHvA/eqlnjLrUzNBqw==}
++  '@rspack/binding-linux-arm64-musl@2.3.0':
++    resolution: {integrity: sha512-YKbmMCK7RS9YOUKYx2j6hretwv0mPHOQnD2UStDITMAnhsidn63teEyUt5404U53u+tEvyK8toQqqHFbtA/aZQ==}
+     cpu: [arm64]
+     os: [linux]
+     libc: [musl]
+ 
+-  '@rspack/binding-linux-x64-gnu@1.7.11':
+-    resolution: {integrity: sha512-cuOJMfCOvb2Wgsry5enXJ3iT1FGUjdPqtGUBVupQlEG4ntSYsQ2PtF4wIDVasR3wdxC5nQbipOrDiN/u6fYsdQ==}
++  '@rspack/binding-linux-ppc64-gnu@2.3.0':
++    resolution: {integrity: sha512-8hI1CiQTQiBxfFevf1jsFoP2PL4jv9Vc4oUG9Q4ryF+xBwqmKSOLgb0MTgiHz0lQ0jg4hbVcb5fR3ZgK0f3lDg==}
++    cpu: [ppc64]
++    os: [linux]
++    libc: [glibc]
++
++  '@rspack/binding-linux-riscv64-gnu@2.3.0':
++    resolution: {integrity: sha512-kzXFRjvfQkFd14/zyVG+xNnEurVZPQA1aKL/OcKeIW4niqU13RdIGMbGQ2M8SBfPBbL92ze//CZIiBlz8kZIbg==}
++    cpu: [riscv64]
++    os: [linux]
++    libc: [glibc]
++
++  '@rspack/binding-linux-riscv64-musl@2.3.0':
++    resolution: {integrity: sha512-ATJC0MwQmkC+wFyoUtpklemROUaW1IRpf7M6depLaiZXuVN8bx0IMFr/iCL1YBLf5+38NBAXsGwO3/bqYxmdQQ==}
++    cpu: [riscv64]
++    os: [linux]
++    libc: [musl]
++
++  '@rspack/binding-linux-s390x-gnu@2.3.0':
++    resolution: {integrity: sha512-MWGDa/JKwXNwJiZM/A7Iy4Js7IrEmWExjPefGDFhWmozGJ5BsKdnvD4q3Kb/YfQ+X++LJR5q1o9MkACpdOu/Bw==}
++    cpu: [s390x]
++    os: [linux]
++    libc: [glibc]
++
++  '@rspack/binding-linux-x64-gnu@2.3.0':
++    resolution: {integrity: sha512-XxyrjQXvIjxWIct9ceKUBZdeBbNfZ6OkyAKU62xKuyLCyKiwg7M9LhXvKKfvVyFkK7n10a6t/KeIV8+k+kREoQ==}
+     cpu: [x64]
+     os: [linux]
+     libc: [glibc]
+ 
+-  '@rspack/binding-linux-x64-musl@1.7.11':
+-    resolution: {integrity: sha512-CoK37hva4AmHGh3VCsQXmGr40L36m1/AdnN5LEjUX6kx5rEH7/1nEBN6Ii72pejqDVvk9anEROmPDiPw10tpFg==}
++  '@rspack/binding-linux-x64-musl@2.3.0':
++    resolution: {integrity: sha512-XFY3Ayqpb/j9J9npTtOOa8woswCBDZxWfVUkirxxkvHTEk9eAP3/ABd4wxwRuGQuBFf91Emew/g0K/KpFbyH3Q==}
+     cpu: [x64]
+     os: [linux]
+     libc: [musl]
+ 
+-  '@rspack/binding-wasm32-wasi@1.7.11':
+-    resolution: {integrity: sha512-OtrmnPUVJMxjNa3eDMfHyPdtlLRmmp/aIm0fQHlAOATbZvlGm12q7rhPW5BXTu1yh+1rQ1/uqvz+SzKEZXuJaQ==}
++  '@rspack/binding-wasm32-wasi@2.3.0':
++    resolution: {integrity: sha512-d24u2ShgaRE2DipdiuVvZMZKjSse1LpLeHqs5wqm1q8S9MW6sjE2GwlIErXSKuNymSqf0YlaN/11jjxLb2x2qA==}
+     cpu: [wasm32]
+ 
+-  '@rspack/binding-win32-arm64-msvc@1.7.11':
+-    resolution: {integrity: sha512-lObFW6e5lCWNgTBNwT//yiEDbsxm9QG4BYUojqeXxothuzJ/L6ibXz6+gLMvbOvLGV3nKgkXmx8GvT9WDKR0mA==}
++  '@rspack/binding-win32-arm64-msvc@2.3.0':
++    resolution: {integrity: sha512-foalqSBgpsAPCOLd4zxALB7s06uu1YEa7p74rknv2OciF/kd9bGN4tPIpkTTgYPd2Q6KFpae/Vq8zxPSQFDHRA==}
+     cpu: [arm64]
+     os: [win32]
+ 
+-  '@rspack/binding-win32-ia32-msvc@1.7.11':
+-    resolution: {integrity: sha512-0pYGnZd8PPqNR68zQ8skamqNAXEA1sUfXuAdYcknIIRq2wsbiwFzIc0Pov1cIfHYab37G7sSIPBiOUdOWF5Ivw==}
++  '@rspack/binding-win32-ia32-msvc@2.3.0':
++    resolution: {integrity: sha512-RVoGgdW0GsWa0fsrqRYQ4JkCLViS/RGqd8gzqgMDmtdyrhHV/bvGiTPYIRYMJPWk9zBhaxA6RAAip3fjKdga8g==}
+     cpu: [ia32]
+     os: [win32]
+ 
+-  '@rspack/binding-win32-x64-msvc@1.7.11':
+-    resolution: {integrity: sha512-EeQXayoQk/uBkI3pdoXfQBXNIUrADq56L3s/DFyM2pJeUDrWmhfIw2UFIGkYPTMSCo8F2JcdcGM32FGJrSnU0Q==}
++  '@rspack/binding-win32-x64-msvc@2.3.0':
++    resolution: {integrity: sha512-gZyb4zPz8WfGbPLMscY7TX8Y1SDBvQdhHF/Gq1nzt3JEHqYFeZJrQHl0C8atH+PrDK5l7d+lY/qRwfuE+qeJ5A==}
+     cpu: [x64]
+     os: [win32]
+ 
+-  '@rspack/binding@1.7.11':
+-    resolution: {integrity: sha512-2MGdy2s2HimsDT444Bp5XnALzNRxuBNc7y0JzyuqKbHBywd4x2NeXyhWXXoxufaCFu5PBc9Qq9jyfjW2Aeh06Q==}
++  '@rspack/binding@2.3.0':
++    resolution: {integrity: sha512-rh9S5xvGVs73gdqMDMYXi3SHUfCWIChlL7a8zaYF8+1HLtIgdMyxa100f1ifAKlr8VoyFUv3xrfGLBaoxwjU5g==}
+ 
+-  '@rspack/core@1.7.11':
+-    resolution: {integrity: sha512-rsD9b+Khmot5DwCMiB3cqTQo53ioPG3M/A7BySu8+0+RS7GCxKm+Z+mtsjtG/vsu4Tn2tcqCdZtA3pgLoJB+ew==}
+-    engines: {node: '>=18.12.0'}
++  '@rspack/core@2.3.0':
++    resolution: {integrity: sha512-1zylQSMl3xo1f57ZqJMHAoVddRv1BSvpQQVIgWjP51AGhLyeHTAfEf0mphb0wb0bOUf5EujpvvO592X9GMf2qQ==}
++    engines: {node: ^20.19.0 || >=22.12.0}
+     peerDependencies:
+-      '@swc/helpers': '>=0.5.1'
++      '@module-federation/runtime-tools': ^0.24.1 || ^2.0.0
++      '@swc/helpers': ^0.5.23
+     peerDependenciesMeta:
++      '@module-federation/runtime-tools':
++        optional: true
+       '@swc/helpers':
+         optional: true
+ 
+-  '@rspack/lite-tapable@1.1.0':
+-    resolution: {integrity: sha512-E2B0JhYFmVAwdDiG14+DW0Di4Ze4Jg10Pc4/lILUrd5DRCaklduz2OvJ5HYQ6G+hd+WTzqQb3QnDNfK4yvAFYw==}
+-
+-  '@rspack/plugin-react-refresh@1.6.1':
+-    resolution: {integrity: sha512-eqqW5645VG3CzGzFgNg5HqNdHVXY+567PGjtDhhrM8t67caxmsSzRmT5qfoEIfBcGgFkH9vEg7kzXwmCYQdQDw==}
++  '@rspack/plugin-react-refresh@2.0.2':
++    resolution: {integrity: sha512-dGNZiCxQxgAUI9sah7gd8u+O7OJZRCmqtEJNDOd8xW5RqcieC86F7p5qcShyw6onH5pKf57evpr2VjGbaFGkZg==}
+     peerDependencies:
++      '@rspack/core': ^2.0.0
+       react-refresh: '>=0.10.0 <1.0.0'
+-      webpack-hot-middleware: 2.x
+     peerDependenciesMeta:
+-      webpack-hot-middleware:
++      '@rspack/core':
+         optional: true
+ 
+   '@svgr/babel-plugin-add-jsx-attribute@8.0.0':
+@@ -774,6 +793,9 @@ packages:
+     resolution: {integrity: sha512-rNjApaLzuwaOTjCiT8lSDdGN1APCiqkChLMJxJPWLunPAt5fy8xgU9/jNOchV84wfIxrA0lRQB7oCT8jrn/wrQ==}
+     engines: {node: '>=6.0'}
+ 
++  client-zip@2.5.1:
++    resolution: {integrity: sha512-yOvNSBsQX1B7wtdvIVXJEIIShrlPiX+adhli7sWvQhsx3nX1DjvpSt+AwOxaX+3DCsT/Yx0nRy5hIjRLIYfebw==}
++
+   commander@2.20.3:
+     resolution: {integrity: sha512-GpVkmM8vF2vQUkj2LvZmD35JxeJOLCwJ9cUkugyk2nuhbv3+mJvpLYYt+0+USMxE+oj+ey/lJEnhZw75x/OMcQ==}
+ 
+@@ -847,9 +869,6 @@ packages:
+   error-ex@1.3.4:
+     resolution: {integrity: sha512-sqQamAnR14VgCr1A618A3sGrygcpK+HEbenA/HiEAkkUwcZIIB/tgWqHFxWgOyDh4nB4JCRimh79dR5Ywc9MDQ==}
+ 
+-  error-stack-parser@2.1.4:
+-    resolution: {integrity: sha512-Sk5V6wVazPhq5MhpO+AUxJn5x7XSXGl1R93Vn7i+zS15KDVxQijejNCrz8340/2bgLBjR9GtEG8ZVKONDjcqGQ==}
+-
+   es-module-lexer@2.3.1:
+     resolution: {integrity: sha512-shc1dbU90Yl/xq1QrC7QRtfcwURZuVRfPhZbDoldJ1cn1gzDvBaBWlv0eFolj5+0znnPJz5TXLxsN77X/12KTA==}
+ 
+@@ -918,9 +937,6 @@ packages:
+     resolution: {integrity: sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ==}
+     engines: {node: '>=8'}
+ 
+-  html-entities@2.6.0:
+-    resolution: {integrity: sha512-kig+rMn/QOVRvr7c86gQ8lWXq+Hkv6CbAH1hLu+RG338StTpE8Z0b44SDVaqVu7HGKf27frdmUYEs9hTUX/cLQ==}
+-
+   human-signals@2.1.0:
+     resolution: {integrity: sha512-B4FFZ6q/T2jhhksgkbEW3HBvWIfDW85snkQgawt07S7J5QXTk6BkNV+0yAeZrM5QpMAdYlocGoljn0sJ/WQkFw==}
+     engines: {node: '>=10.17.0'}
+@@ -1002,12 +1018,8 @@ packages:
+   lru-cache@5.1.1:
+     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
+ 
+-  lru-cache@6.0.0:
+-    resolution: {integrity: sha512-Jo6dJ04CmSjuznwJSS3pUeWmd/H0ffTlkXXgwZi+eq1UCmqQwCh+eLsYOYCwY991i2Fah4h1BEMCx4qThGbsiA==}
+-    engines: {node: '>=10'}
+-
+-  mediabunny@1.56.1:
+-    resolution: {integrity: sha512-DNOm0bRBmeOxJgCK/g3LxNWbxY5morTauNdlychujGmJ9L37ezVezkNoI1WtO2Xdb4WlWWJlYfIKnOEzd5phRw==}
++  mediabunny@1.66.8:
++    resolution: {integrity: sha512-/1FZuI/nWLOxvDSNTyTh5dYaVenQvAzfBm3c+jkVCiaPeuR1rSoEKS5plM8l8cJxp2TLD3BhNNtYVp4lHkh4Og==}
+ 
+   memfs@3.4.3:
+     resolution: {integrity: sha512-eivjfi7Ahr6eQTn44nvTnR60e4a1Fs1Via2kCR5lHo/kyNoiMWaXCNJ/GpSd0ilXas2JSOl9B5FTIhflXu0hlg==}
+@@ -1028,9 +1040,6 @@ packages:
+     resolution: {integrity: sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg==}
+     engines: {node: '>=6'}
+ 
+-  minimist@1.2.6:
+-    resolution: {integrity: sha512-Jsjnk4bw3YJqYzbdyBiNsPWHPfO++UGG749Cxs6peCu5Xg4nrena6OVxOYxrQTqww0Jmwt+Ref8rggumkTLz9Q==}
+-
+   ms@2.1.3:
+     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
+ 
+@@ -1140,8 +1149,8 @@ packages:
+     resolution: {integrity: sha512-mFAyJq9vUbSTARLZUvAEf1z3YxlvAwswbmxMx2mPA/MSm4KmpwvwvhsH/NIrZhyOuwD60Lzyw2qh83uCbgTPYw==}
+     engines: {node: '>= 4'}
+ 
+-  remotion@4.0.529:
+-    resolution: {integrity: sha512-x0oWWwPPiC5cV6ms80USr69GmtbHc3MK5eFTwJpP0oN+emvgtvq+flovERaN29jy0wJW/ZGemSwo119iGCiH0g==}
++  remotion@4.0.552:
++    resolution: {integrity: sha512-CsTpDCI9N+cTUTJ2APZ/PHf+MwYRD5QN/iYF3/PdnBNAioWCeKnaAvriBh++hTLviReV7b7KcknV1c5CceRfrQ==}
+     peerDependencies:
+       react: '>=16.8.0'
+       react-dom: '>=16.8.0'
+@@ -1165,13 +1174,13 @@ packages:
+     resolution: {integrity: sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA==}
+     hasBin: true
+ 
+-  semver@7.5.3:
+-    resolution: {integrity: sha512-QBlUtyVk/5EeHbi7X0fw6liDZc7BBmEaSYn01fMU1OUYbf6GPsbTtd8WmnqbI20SeycoHSeiybkE/q1Q+qlThQ==}
++  semver@7.8.5:
++    resolution: {integrity: sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==}
+     engines: {node: '>=10'}
+     hasBin: true
+ 
+-  semver@7.8.5:
+-    resolution: {integrity: sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==}
++  semver@7.8.6:
++    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
+     engines: {node: '>=10'}
+     hasBin: true
+ 
+@@ -1207,9 +1216,6 @@ packages:
+     resolution: {integrity: sha512-d8EqvL+k/SOXCreS/SUzg2ciyHqBBLcN/yuRjFsbvVhHTE2pgei7oAhmPM7kWFbkX6OSMQfUq4KbkF3au9lhYQ==}
+     engines: {node: '>= 12'}
+ 
+-  stackframe@1.3.4:
+-    resolution: {integrity: sha512-oeVtt7eWQS+Na6F//S4kJ2K2VbRlS9D43mAlMyVpVWovy9o+jfgH8O9agzANzaiLjclA0oYzUXEM4PurhSUChw==}
+-
+   strip-final-newline@2.0.0:
+     resolution: {integrity: sha512-BrpvfNAE3dcvq7ll3xVumzjKjZQ5tI1sEUIKr3Uoks0XUl45St3FlatVqef9prk4jRDzhW6WZg+3bk93y6pLjA==}
+     engines: {node: '>=6'}
+@@ -1344,9 +1350,6 @@ packages:
+   yallist@3.1.1:
+     resolution: {integrity: sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==}
+ 
+-  yallist@4.0.0:
+-    resolution: {integrity: sha512-3wdGidZyq5PB084XLES5TpOSRA3wjXAlIWMhum2kRcv/41Sn2emQ0dycQW4uZXLejwKvg6EsvbdlVL+FYEct7A==}
+-
+   zod@4.6.7:
+     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+ 
+@@ -1580,68 +1583,43 @@ snapshots:
+       '@jridgewell/resolve-uri': 3.1.2
+       '@jridgewell/sourcemap-codec': 1.5.5
+ 
+-  '@mediabunny/aac-encoder@1.56.1(mediabunny@1.56.1)':
+-    dependencies:
+-      mediabunny: 1.56.1
+-
+-  '@mediabunny/flac-encoder@1.56.1(mediabunny@1.56.1)':
++  '@mediabunny/aac-encoder@1.66.8(mediabunny@1.66.8)':
+     dependencies:
+-      mediabunny: 1.56.1
+-
+-  '@mediabunny/mp3-encoder@1.56.1(mediabunny@1.56.1)':
+-    dependencies:
+-      mediabunny: 1.56.1
+-
+-  '@module-federation/error-codes@0.22.0': {}
++      mediabunny: 1.66.8
+ 
+-  '@module-federation/runtime-core@0.22.0':
++  '@mediabunny/flac-encoder@1.66.8(mediabunny@1.66.8)':
+     dependencies:
+-      '@module-federation/error-codes': 0.22.0
+-      '@module-federation/sdk': 0.22.0
++      mediabunny: 1.66.8
+ 
+-  '@module-federation/runtime-tools@0.22.0':
++  '@mediabunny/mp3-encoder@1.66.8(mediabunny@1.66.8)':
+     dependencies:
+-      '@module-federation/runtime': 0.22.0
+-      '@module-federation/webpack-bundler-runtime': 0.22.0
++      mediabunny: 1.66.8
+ 
+-  '@module-federation/runtime@0.22.0':
+-    dependencies:
+-      '@module-federation/error-codes': 0.22.0
+-      '@module-federation/runtime-core': 0.22.0
+-      '@module-federation/sdk': 0.22.0
+-
+-  '@module-federation/sdk@0.22.0': {}
+-
+-  '@module-federation/webpack-bundler-runtime@0.22.0':
+-    dependencies:
+-      '@module-federation/runtime': 0.22.0
+-      '@module-federation/sdk': 0.22.0
+-
+-  '@napi-rs/wasm-runtime@1.0.7':
++  '@napi-rs/wasm-runtime@1.1.6(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)':
+     dependencies:
+       '@emnapi/core': 1.11.3
+       '@emnapi/runtime': 1.11.3
+       '@tybys/wasm-util': 0.10.3
+     optional: true
+ 
+-  '@remotion/bundler@4.0.529(postcss@8.5.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++  '@remotion/bundler@4.0.552(postcss@8.5.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+     dependencies:
+-      '@remotion/media-parser': 4.0.529
+-      '@remotion/studio': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/studio-shared': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/timeline-utils': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@rspack/core': 1.7.11
+-      '@rspack/plugin-react-refresh': 1.6.1(react-refresh@0.18.0)
+-      css-loader: 7.1.4(@rspack/core@1.7.11)(webpack@5.105.0(esbuild@0.28.1)(postcss@8.5.26))
++      '@remotion/studio': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/studio-shared': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/timeline-utils': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@rspack/core': 2.3.0
++      '@rspack/plugin-react-refresh': 2.0.2(@rspack/core@2.3.0)(react-refresh@0.18.0)
++      css-loader: 7.1.4(@rspack/core@2.3.0)(webpack@5.105.0(esbuild@0.28.1)(postcss@8.5.26))
+       esbuild: 0.28.1
+       react: 19.2.8
+       react-dom: 19.2.8(react@19.2.8)
+       react-refresh: 0.18.0
+-      remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+       style-loader: 4.0.0(webpack@5.105.0(esbuild@0.28.1)(postcss@8.5.26))
+       webpack: 5.105.0(esbuild@0.28.1)(postcss@8.5.26)
+     transitivePeerDependencies:
+       - '@minify-html/node'
++      - '@module-federation/runtime-tools'
+       - '@remotion/video-matting'
+       - '@remotion/whisper-webgpu'
+       - '@swc/core'
+@@ -1658,38 +1636,33 @@ snapshots:
+       - uglify-js
+       - utf-8-validate
+       - webpack-cli
+-      - webpack-hot-middleware
+-
+-  '@remotion/canvas@4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+-    dependencies:
+-      '@remotion/player': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      react: 19.2.8
+-      react-dom: 19.2.8(react@19.2.8)
+-      remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+ 
+-  '@remotion/captions@4.0.529': {}
++  '@remotion/captions@4.0.552': {}
+ 
+-  '@remotion/cli@4.0.529(postcss@8.5.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(typescript@5.9.3)':
++  '@remotion/cli@4.0.552(postcss@8.5.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(typescript@5.9.3)':
+     dependencies:
+       '@babel/parser': 7.24.1
+-      '@remotion/bundler': 4.0.529(postcss@8.5.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/media-utils': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/player': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/renderer': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/studio': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/studio-server': 4.0.529(postcss@8.5.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(typescript@5.9.3)
+-      '@remotion/studio-shared': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/bundler': 4.0.552(postcss@8.5.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/codemods': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/licensing': 4.0.552
++      '@remotion/media-utils': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/player': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/renderer': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/studio': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/studio-protocol': 4.0.552
++      '@remotion/studio-server': 4.0.552(postcss@8.5.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(typescript@5.9.3)
++      '@remotion/studio-shared': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+       dotenv: 17.3.1
+-      minimist: 1.2.6
++      mediabunny: 1.66.8
+       prompts: 2.4.2
+       react: 19.2.8
+       react-dom: 19.2.8(react@19.2.8)
+-      remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      semver: 7.5.3
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      semver: 7.8.6
+     transitivePeerDependencies:
+       - '@minify-html/node'
++      - '@module-federation/runtime-tools'
+       - '@remotion/video-matting'
+-      - '@remotion/whisper-webgpu'
+       - '@swc/core'
+       - '@swc/css'
+       - '@swc/helpers'
+@@ -1706,124 +1679,152 @@ snapshots:
+       - uglify-js
+       - utf-8-validate
+       - webpack-cli
+-      - webpack-hot-middleware
+ 
+-  '@remotion/codemods@4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++  '@remotion/codemods@4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+     dependencies:
+       '@babel/parser': 7.24.1
+       '@babel/types': 7.24.0
+-      '@remotion/studio-protocol': 4.0.529
+-      '@remotion/studio-shared': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/studio-protocol': 4.0.552
++      '@remotion/studio-shared': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+       ast-types: 0.16.1
+       recast: 0.23.21
+-      remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+     transitivePeerDependencies:
+       - react
+       - react-dom
+ 
+-  '@remotion/compositor-darwin-arm64@4.0.529':
++  '@remotion/compositor-darwin-arm64@4.0.552':
+     optional: true
+ 
+-  '@remotion/compositor-darwin-x64@4.0.529':
++  '@remotion/compositor-darwin-x64@4.0.552':
+     optional: true
+ 
+-  '@remotion/compositor-linux-arm64-gnu@4.0.529':
++  '@remotion/compositor-linux-arm64-gnu@4.0.552':
+     optional: true
+ 
+-  '@remotion/compositor-linux-arm64-musl@4.0.529':
++  '@remotion/compositor-linux-arm64-musl@4.0.552':
+     optional: true
+ 
+-  '@remotion/compositor-linux-x64-gnu@4.0.529':
++  '@remotion/compositor-linux-x64-gnu@4.0.552':
+     optional: true
+ 
+-  '@remotion/compositor-linux-x64-musl@4.0.529':
++  '@remotion/compositor-linux-x64-musl@4.0.552':
+     optional: true
+ 
+-  '@remotion/compositor-win32-x64-msvc@4.0.529':
++  '@remotion/compositor-win32-x64-msvc@4.0.552':
+     optional: true
+ 
+-  '@remotion/layout-utils@4.0.529': {}
++  '@remotion/effects@4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++    dependencies:
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++    transitivePeerDependencies:
++      - react
++      - react-dom
+ 
+-  '@remotion/licensing@4.0.529': {}
++  '@remotion/elevenlabs@4.0.552':
++    dependencies:
++      '@remotion/captions': 4.0.552
++      zod: 4.6.7
++
++  '@remotion/layout-utils@4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++    dependencies:
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++    transitivePeerDependencies:
++      - react
++      - react-dom
+ 
+-  '@remotion/media-parser@4.0.529': {}
++  '@remotion/licensing@4.0.552': {}
+ 
+-  '@remotion/media-utils@4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++  '@remotion/media-utils@4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+     dependencies:
+-      mediabunny: 1.56.1
++      mediabunny: 1.66.8
+       react: 19.2.8
+       react-dom: 19.2.8(react@19.2.8)
+-      remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+ 
+-  '@remotion/media@4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++  '@remotion/media@4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+     dependencies:
+-      mediabunny: 1.56.1
++      mediabunny: 1.66.8
+       react: 19.2.8
+       react-dom: 19.2.8(react@19.2.8)
+-      remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+       zod: 4.6.7
+ 
+-  '@remotion/paths@4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++  '@remotion/openai-whisper@4.0.552':
+     dependencies:
+-      remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/captions': 4.0.552
++      zod: 4.6.7
++
++  '@remotion/paths@4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++    dependencies:
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+     transitivePeerDependencies:
+       - react
+       - react-dom
+ 
+-  '@remotion/player@4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++  '@remotion/player@4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+     dependencies:
+       react: 19.2.8
+       react-dom: 19.2.8(react@19.2.8)
+-      remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+ 
+-  '@remotion/renderer@4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++  '@remotion/renderer@4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+     dependencies:
+-      '@remotion/licensing': 4.0.529
+-      '@remotion/streaming': 4.0.529
++      '@remotion/licensing': 4.0.552
++      '@remotion/streaming': 4.0.552
+       execa: 5.1.1
+       react: 19.2.8
+       react-dom: 19.2.8(react@19.2.8)
+-      remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+       source-map: 0.8.0
+       ws: 8.23.4
+     optionalDependencies:
+-      '@remotion/compositor-darwin-arm64': 4.0.529
+-      '@remotion/compositor-darwin-x64': 4.0.529
+-      '@remotion/compositor-linux-arm64-gnu': 4.0.529
+-      '@remotion/compositor-linux-arm64-musl': 4.0.529
+-      '@remotion/compositor-linux-x64-gnu': 4.0.529
+-      '@remotion/compositor-linux-x64-musl': 4.0.529
+-      '@remotion/compositor-win32-x64-msvc': 4.0.529
++      '@remotion/compositor-darwin-arm64': 4.0.552
++      '@remotion/compositor-darwin-x64': 4.0.552
++      '@remotion/compositor-linux-arm64-gnu': 4.0.552
++      '@remotion/compositor-linux-arm64-musl': 4.0.552
++      '@remotion/compositor-linux-x64-gnu': 4.0.552
++      '@remotion/compositor-linux-x64-musl': 4.0.552
++      '@remotion/compositor-win32-x64-msvc': 4.0.552
+     transitivePeerDependencies:
+       - bufferutil
+       - utf-8-validate
+ 
+-  '@remotion/streaming@4.0.529': {}
++  '@remotion/sdk@4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++    dependencies:
++      '@remotion/player': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/studio-shared': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      react: 19.2.8
++      react-dom: 19.2.8(react@19.2.8)
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+ 
+-  '@remotion/studio-protocol@4.0.529':
++  '@remotion/streaming@4.0.552': {}
++
++  '@remotion/studio-protocol@4.0.552':
+     dependencies:
+       zod: 4.6.7
+ 
+-  '@remotion/studio-server@4.0.529(postcss@8.5.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(typescript@5.9.3)':
++  '@remotion/studio-server@4.0.552(postcss@8.5.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(typescript@5.9.3)':
+     dependencies:
+       '@babel/parser': 7.24.1
+       '@babel/types': 7.24.0
+-      '@remotion/bundler': 4.0.529(postcss@8.5.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/codemods': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/renderer': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/studio-protocol': 4.0.529
+-      '@remotion/studio-shared': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/bundler': 4.0.552(postcss@8.5.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/codemods': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/renderer': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/studio-protocol': 4.0.552
++      '@remotion/studio-shared': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+       '@svgr/core': 8.1.0(supports-color@8.1.1)(typescript@5.9.3)
+       '@svgr/plugin-jsx': 8.1.0(@svgr/core@8.1.0(supports-color@8.1.1)(typescript@5.9.3))(supports-color@8.1.1)
+       kiwi-schema: 0.5.0
+       memfs: 3.4.3
+       open: 8.4.2
+       recast: 0.23.21
+-      remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      semver: 7.5.3
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      semver: 7.8.6
+       zod: 4.6.7
+     transitivePeerDependencies:
+       - '@minify-html/node'
++      - '@module-federation/runtime-tools'
+       - '@remotion/video-matting'
+       - '@remotion/whisper-webgpu'
+       - '@swc/core'
+@@ -1844,129 +1845,146 @@ snapshots:
+       - uglify-js
+       - utf-8-validate
+       - webpack-cli
+-      - webpack-hot-middleware
+ 
+-  '@remotion/studio-shared@4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++  '@remotion/studio-shared@4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+     dependencies:
+-      remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+     transitivePeerDependencies:
+       - react
+       - react-dom
+ 
+-  '@remotion/studio@4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++  '@remotion/studio@4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+     dependencies:
+       '@jridgewell/trace-mapping': 0.3.31
+-      '@remotion/canvas': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/captions': 4.0.529
+-      '@remotion/codemods': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/media': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/media-utils': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/paths': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/player': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/renderer': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/studio-protocol': 4.0.529
+-      '@remotion/studio-shared': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/timeline-utils': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/web-renderer': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      '@remotion/zod-types': 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/captions': 4.0.552
++      '@remotion/codemods': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/effects': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/elevenlabs': 4.0.552
++      '@remotion/media': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/media-utils': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/openai-whisper': 4.0.552
++      '@remotion/paths': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/player': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/renderer': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/sdk': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/studio-protocol': 4.0.552
++      '@remotion/studio-shared': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/timeline-utils': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/web-renderer': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      '@remotion/zod-types': 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+       '@tanstack/react-virtual': 3.14.9(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      mediabunny: 1.56.1
++      client-zip: 2.5.1
++      mediabunny: 1.66.8
+       memfs: 3.4.3
+       open: 8.4.2
+       prismjs: 1.30.0
+       react: 19.2.8
+       react-dom: 19.2.8(react@19.2.8)
+-      remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+-      semver: 7.5.3
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      semver: 7.8.6
+       zod: 4.6.7
+     transitivePeerDependencies:
+       - bufferutil
+       - utf-8-validate
+ 
+-  '@remotion/timeline-utils@4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++  '@remotion/timeline-utils@4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+     dependencies:
+-      mediabunny: 1.56.1
+-      remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      mediabunny: 1.66.8
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+     transitivePeerDependencies:
+       - react
+       - react-dom
+ 
+-  '@remotion/web-renderer@4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++  '@remotion/web-renderer@4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+     dependencies:
+-      '@mediabunny/aac-encoder': 1.56.1(mediabunny@1.56.1)
+-      '@mediabunny/flac-encoder': 1.56.1(mediabunny@1.56.1)
+-      '@mediabunny/mp3-encoder': 1.56.1(mediabunny@1.56.1)
+-      '@remotion/licensing': 4.0.529
+-      mediabunny: 1.56.1
++      '@mediabunny/aac-encoder': 1.66.8(mediabunny@1.66.8)
++      '@mediabunny/flac-encoder': 1.66.8(mediabunny@1.66.8)
++      '@mediabunny/mp3-encoder': 1.66.8(mediabunny@1.66.8)
++      '@remotion/licensing': 4.0.552
++      mediabunny: 1.66.8
+       react: 19.2.8
+       react-dom: 19.2.8(react@19.2.8)
+-      remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+ 
+-  '@remotion/zod-types@4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
++  '@remotion/zod-types@4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+     dependencies:
+-      remotion: 4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
++      remotion: 4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+     transitivePeerDependencies:
+       - react
+       - react-dom
+ 
+-  '@rspack/binding-darwin-arm64@1.7.11':
++  '@rspack/binding-darwin-arm64@2.3.0':
+     optional: true
+ 
+-  '@rspack/binding-darwin-x64@1.7.11':
++  '@rspack/binding-darwin-x64@2.3.0':
+     optional: true
+ 
+-  '@rspack/binding-linux-arm64-gnu@1.7.11':
++  '@rspack/binding-linux-arm64-gnu@2.3.0':
+     optional: true
+ 
+-  '@rspack/binding-linux-arm64-musl@1.7.11':
++  '@rspack/binding-linux-arm64-musl@2.3.0':
+     optional: true
+ 
+-  '@rspack/binding-linux-x64-gnu@1.7.11':
++  '@rspack/binding-linux-ppc64-gnu@2.3.0':
+     optional: true
+ 
+-  '@rspack/binding-linux-x64-musl@1.7.11':
++  '@rspack/binding-linux-riscv64-gnu@2.3.0':
+     optional: true
+ 
+-  '@rspack/binding-wasm32-wasi@1.7.11':
+-    dependencies:
+-      '@napi-rs/wasm-runtime': 1.0.7
++  '@rspack/binding-linux-riscv64-musl@2.3.0':
+     optional: true
+ 
+-  '@rspack/binding-win32-arm64-msvc@1.7.11':
++  '@rspack/binding-linux-s390x-gnu@2.3.0':
+     optional: true
+ 
+-  '@rspack/binding-win32-ia32-msvc@1.7.11':
++  '@rspack/binding-linux-x64-gnu@2.3.0':
+     optional: true
+ 
+-  '@rspack/binding-win32-x64-msvc@1.7.11':
++  '@rspack/binding-linux-x64-musl@2.3.0':
+     optional: true
+ 
+-  '@rspack/binding@1.7.11':
+-    optionalDependencies:
+-      '@rspack/binding-darwin-arm64': 1.7.11
+-      '@rspack/binding-darwin-x64': 1.7.11
+-      '@rspack/binding-linux-arm64-gnu': 1.7.11
+-      '@rspack/binding-linux-arm64-musl': 1.7.11
+-      '@rspack/binding-linux-x64-gnu': 1.7.11
+-      '@rspack/binding-linux-x64-musl': 1.7.11
+-      '@rspack/binding-wasm32-wasi': 1.7.11
+-      '@rspack/binding-win32-arm64-msvc': 1.7.11
+-      '@rspack/binding-win32-ia32-msvc': 1.7.11
+-      '@rspack/binding-win32-x64-msvc': 1.7.11
+-
+-  '@rspack/core@1.7.11':
++  '@rspack/binding-wasm32-wasi@2.3.0':
+     dependencies:
+-      '@module-federation/runtime-tools': 0.22.0
+-      '@rspack/binding': 1.7.11
+-      '@rspack/lite-tapable': 1.1.0
++      '@emnapi/core': 1.11.3
++      '@emnapi/runtime': 1.11.3
++      '@napi-rs/wasm-runtime': 1.1.6(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
++    optional: true
+ 
+-  '@rspack/lite-tapable@1.1.0': {}
++  '@rspack/binding-win32-arm64-msvc@2.3.0':
++    optional: true
++
++  '@rspack/binding-win32-ia32-msvc@2.3.0':
++    optional: true
+ 
+-  '@rspack/plugin-react-refresh@1.6.1(react-refresh@0.18.0)':
++  '@rspack/binding-win32-x64-msvc@2.3.0':
++    optional: true
++
++  '@rspack/binding@2.3.0':
++    optionalDependencies:
++      '@rspack/binding-darwin-arm64': 2.3.0
++      '@rspack/binding-darwin-x64': 2.3.0
++      '@rspack/binding-linux-arm64-gnu': 2.3.0
++      '@rspack/binding-linux-arm64-musl': 2.3.0
++      '@rspack/binding-linux-ppc64-gnu': 2.3.0
++      '@rspack/binding-linux-riscv64-gnu': 2.3.0
++      '@rspack/binding-linux-riscv64-musl': 2.3.0
++      '@rspack/binding-linux-s390x-gnu': 2.3.0
++      '@rspack/binding-linux-x64-gnu': 2.3.0
++      '@rspack/binding-linux-x64-musl': 2.3.0
++      '@rspack/binding-wasm32-wasi': 2.3.0
++      '@rspack/binding-win32-arm64-msvc': 2.3.0
++      '@rspack/binding-win32-ia32-msvc': 2.3.0
++      '@rspack/binding-win32-x64-msvc': 2.3.0
++
++  '@rspack/core@2.3.0':
++    dependencies:
++      '@rspack/binding': 2.3.0
++
++  '@rspack/plugin-react-refresh@2.0.2(@rspack/core@2.3.0)(react-refresh@0.18.0)':
+     dependencies:
+-      error-stack-parser: 2.1.4
+-      html-entities: 2.6.0
+       react-refresh: 0.18.0
++    optionalDependencies:
++      '@rspack/core': 2.3.0
+ 
+   '@svgr/babel-plugin-add-jsx-attribute@8.0.0(@babel/core@7.29.7(supports-color@8.1.1))':
+     dependencies:
+@@ -2207,6 +2225,8 @@ snapshots:
+ 
+   chrome-trace-event@1.0.4: {}
+ 
++  client-zip@2.5.1: {}
++
+   commander@2.20.3: {}
+ 
+   convert-source-map@2.0.0: {}
+@@ -2226,7 +2246,7 @@ snapshots:
+       shebang-command: 2.0.0
+       which: 2.0.2
+ 
+-  css-loader@7.1.4(@rspack/core@1.7.11)(webpack@5.105.0(esbuild@0.28.1)(postcss@8.5.26)):
++  css-loader@7.1.4(@rspack/core@2.3.0)(webpack@5.105.0(esbuild@0.28.1)(postcss@8.5.26)):
+     dependencies:
+       icss-utils: 5.1.0(postcss@8.5.26)
+       postcss: 8.5.26
+@@ -2237,7 +2257,7 @@ snapshots:
+       postcss-value-parser: 4.2.0
+       semver: 7.8.5
+     optionalDependencies:
+-      '@rspack/core': 1.7.11
++      '@rspack/core': 2.3.0
+       webpack: 5.105.0(esbuild@0.28.1)(postcss@8.5.26)
+ 
+   cssesc@3.0.0: {}
+@@ -2272,10 +2292,6 @@ snapshots:
+     dependencies:
+       is-arrayish: 0.2.1
+ 
+-  error-stack-parser@2.1.4:
+-    dependencies:
+-      stackframe: 1.3.4
+-
+   es-module-lexer@2.3.1: {}
+ 
+   esbuild@0.28.1:
+@@ -2354,8 +2370,6 @@ snapshots:
+ 
+   has-flag@4.0.0: {}
+ 
+-  html-entities@2.6.0: {}
+-
+   human-signals@2.1.0: {}
+ 
+   icss-utils@5.1.0(postcss@8.5.26):
+@@ -2415,11 +2429,7 @@ snapshots:
+     dependencies:
+       yallist: 3.1.1
+ 
+-  lru-cache@6.0.0:
+-    dependencies:
+-      yallist: 4.0.0
+-
+-  mediabunny@1.56.1:
++  mediabunny@1.66.8:
+     dependencies:
+       '@types/dom-mediacapture-transform': 0.1.12
+       '@types/dom-webcodecs': 0.1.13
+@@ -2438,8 +2448,6 @@ snapshots:
+ 
+   mimic-fn@2.1.0: {}
+ 
+-  minimist@1.2.6: {}
+-
+   ms@2.1.3: {}
+ 
+   nanoid@3.3.18: {}
+@@ -2542,7 +2550,7 @@ snapshots:
+       tiny-invariant: 1.3.3
+       tslib: 2.8.1
+ 
+-  remotion@4.0.529(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
++  remotion@4.0.552(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+     dependencies:
+       react: 19.2.8
+       react-dom: 19.2.8(react@19.2.8)
+@@ -2562,12 +2570,10 @@ snapshots:
+ 
+   semver@6.3.1: {}
+ 
+-  semver@7.5.3:
+-    dependencies:
+-      lru-cache: 6.0.0
+-
+   semver@7.8.5: {}
+ 
++  semver@7.8.6: {}
++
+   shebang-command@2.0.0:
+     dependencies:
+       shebang-regex: 3.0.0
+@@ -2594,8 +2600,6 @@ snapshots:
+ 
+   source-map@0.8.0: {}
+ 
+-  stackframe@1.3.4: {}
+-
+   strip-final-newline@2.0.0: {}
+ 
+   style-loader@4.0.0(webpack@5.105.0(esbuild@0.28.1)(postcss@8.5.26)):
+@@ -2701,6 +2705,4 @@ snapshots:
+ 
+   yallist@3.1.1: {}
+ 
+-  yallist@4.0.0: {}
+-
+   zod@4.6.7: {}
+diff --git a/assets/video-skeleton/video/src/components/Subtitle.tsx b/assets/video-skeleton/video/src/components/Subtitle.tsx
+index e76b24c..8aa9066 100644
+--- a/assets/video-skeleton/video/src/components/Subtitle.tsx
++++ b/assets/video-skeleton/video/src/components/Subtitle.tsx
+@@ -40,7 +40,7 @@ const displayText = (t: string, lang: Lang) =>
+  *  栈无 loadFont() promise 可等；⚠️ Remotion 5.0 起该开关默认翻 true，届时若仍未
+  *  内嵌字体会开始抛错（重启触发器见 references/08 事实条（字体可复现性））。
+  *  zh 恒单行（逐像素沿用既有渲染）；en 单行 fitText ≥ 30 用单行（盒几何仍走
+- *  en 档），放不下则回落两行 + textWrap balance 均衡断行。 */
++ *  en 档），放不下则回落两行 + textWrapStyle balance 均衡断行。 */
+ export const Subtitle: React.FC<{timed: TimedSentence[]}> = ({timed}) => {
+   const frame = useCurrentFrame();
+   const lang = useLang();
+@@ -79,8 +79,9 @@ export const Subtitle: React.FC<{timed: TimedSentence[]}> = ({timed}) => {
+           fontWeight: 500,
+           lineHeight: isZh ? 1.35 : EN_LINE_HEIGHT,
+           whiteSpace: twoLine ? 'normal' : 'nowrap',
+-          // 两行均衡断行（csstype 3.2.3 已收录；undefined 时 React 不落 DOM 属性）
+-          textWrap: twoLine ? 'balance' : undefined,
++          // 两行均衡断行。只能写长写 textWrapStyle：简写 textWrap 为 undefined 时 React 会清空
++          // 整个 text-wrap，上一行 nowrap 的「不换行」同属它管，会一起被清掉，单行句就折了行
++          textWrapStyle: twoLine ? 'balance' : undefined,
+           opacity,
+         }}
+       >
+diff --git a/assets/workspace/README.md.tmpl b/assets/workspace/README.md.tmpl
+index 89d7148..984615a 100644
+--- a/assets/workspace/README.md.tmpl
++++ b/assets/workspace/README.md.tmpl
+@@ -29,6 +29,7 @@ W="$(pwd)"
+ uv run --no-project scripts/pipeline.py --project episodes/<slug> status   # 阶段新鲜度
+ uv run --no-project scripts/pipeline.py --project episodes/<slug> check   # ④⑥ 内容门
+ uv run --no-project scripts/check_series.py                                    # 系列一致性
++uv run --no-project scripts/check_series.py --project episodes/<slug>          # 同上，只查这一集
+ ```
+ 
+ ## 不变量
+diff --git a/docs/.agents/issue.md b/docs/.agents/issue.md
+index 6dde8fc..91429a3 100644
+--- a/docs/.agents/issue.md
++++ b/docs/.agents/issue.md
+@@ -157,6 +157,17 @@
+ | I-150 | 视频骨架的锁文件带着 1 条严重、5 条高危漏洞，新建的每一集都装上 | 🔄 进行中 | — | [详情](#I-150) |
+ | I-151 | 提速脚本遇到坏 mp3 抛 20 多行 traceback，看不出是哪一句 | 🔄 进行中 | — | [详情](#I-151) |
+ | I-152 | 提速脚本六处行为没有测试盯着，改坏了没人知道 | 🔄 进行中 | — | [详情](#I-152) |
++| I-153 | ④ 查术语密度要先有分镜，可分镜到 ⑥ 才写 | 🔄 进行中 | — | [详情](#I-153) |
++| I-154 | 策划案的生产管线图只认 Mermaid，给用户看的文件里只剩一段源码 | 🔄 进行中 | — | [详情](#I-154) |
++| I-155 | 新建的集挪进系列子文件夹，README 就多一条死链 | 🔄 进行中 | — | [详情](#I-155) |
++| I-156 | 骨架的 Remotion 停在 4.0.529，最新已是 4.0.552 | 🔄 进行中 | — | [详情](#I-156) |
++| I-157 | 老工作区里新建的集，配音和成片会露给 git | 🔄 进行中 | — | [详情](#I-157) |
++| I-158 | 单行字幕快占满一行时会折成两行 | 🔄 进行中 | — | [详情](#I-158) |
++| I-159 | 英文版的漏译扫描把翻好的锚词也报出来 | 🔄 进行中 | — | [详情](#I-159) |
++| I-160 | 双语集不写 --lang，配音、渲染、交付直接报错 | 🔄 进行中 | — | [详情](#I-160) |
++| I-161 | 骨架门和系列门没法只查一集 | 🔄 进行中 | — | [详情](#I-161) |
++| I-162 | 规则 5 把指向目录的链接都报成未入库 | 🔄 进行中 | — | [详情](#I-162) |
++| I-163 | qa 一帧没抽到，也报 FAIL 0 全过 | 🔄 进行中 | — | [详情](#I-163) |
+ 
+ ---
+ 
+@@ -2403,3 +2414,179 @@
+ **后续防范**：收编或重写测试时，拿旧用例逐条对，没带过来的写明为什么。补测试要先把被盯的那处改坏，看到它红了再改回来，只看它绿说明不了什么。
+ 
+ **同类问题影响**：真 ffmpeg 那条平时是跳过的，改 `stretch` 的滤镜参数要自己设上 `VIBE_VIDEO_FFMPEG` 跑一遍；没装 ffmpeg 的机器，可以拿任一集的 `node_modules/.bin/remotion ffmpeg` 包一层脚本顶上。
++
++---
++<a id="I-153"></a>
++## I-153：④ 查术语密度要先有分镜，可分镜到 ⑥ 才写
++
++**表因**：（2026-12-30 登记）照 [04 规格](../../references/04-verification.md) 里的命令跑 `check_script.py --term-density --terms …`，新集还没有 `script/storyboard.md`，脚本退出码 1，只回一句「storyboard.md 不存在」，一行密度都不打。加 `--pre-tts` 能跑，可 04 没说要加。
++
++**根因**：[check_script.py](../../scripts/check_script.py) 入口那句分镜存在性检查（改前第 1367 行）只给 `--pre-tts` 和英文稿放行。[I-015](#I-015) 后来加的 `--term-density` 用在 ④，那时分镜还没写，入口没跟着改。
++
++**定性**：错误修正 · T1（不触碰 RSI.md 第九节的不变量）。
++
++**处理方式**：PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)（分支 `rsi-11-fixes`）。没有分镜、又带了 `--term-density` 时，改跑 `--pre-tts` 已有的那套门，跳过了哪些照旧由它点名，退出码和输出跟显式带 `--pre-tts` 一样。同时带了 `--check-scenes` 或 `--check-motion` 的照旧报错，那两道要拿分镜跟代码对。没选「改 04 的命令、叫人加 `--pre-tts`」：少写一个开关就一行结果都没有，不该靠人记。[test_check_script.py](../../tests/test_check_script.py) 加 4 条用例。改前改后各跑 13 组参数：有分镜时输出逐字节相同，没分镜时只有带 `--term-density` 的变了。
++
++**后续防范**：给脚本加开关时，先看它在哪个阶段用、那时哪些文件还没有，再看入口的存在性检查会不会先把它拦下。
++
++**同类问题影响**：没有分镜就带 `--term-density` 的，现在只跑前置门也退出 0。完整内容门走 `pipeline.py check`，它从不传这个开关，缺分镜照旧不过。
++
++---
++<a id="I-154"></a>
++## I-154：策划案的生产管线图只认 Mermaid，给用户看的文件里只剩一段源码
++
++**表因**：（2026-12-30 登记）[02 规格](../../references/02-planning.md) 第 5 项写着「生产管线图（Mermaid）」，照做就得在 `planning.md` 里放一段 mermaid 代码块。策划案在 ⑤ 之后要给用户看过点头，不渲染 mermaid 的编辑器和聊天窗口里，用户看到的是源码。
++
++**根因**：这句是机制入仓时（`f418950`，2026-09-21）带进来的。2026-10-16 仓库的图改走 archify（[#54](https://github.com/ThreeFish-AI/vibe-video/pull/54)），02 没跟着改。
++
++**定性**：错误修正 · T1（只改一行规格，没有脚本读这一项）。
++
++**处理方式**：PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)（分支 `rsi-11-fixes`）。第 5 项改成：写成三行的表就够（层 | 读什么 | 产出什么），要画图用 archify 出图，不写 mermaid 代码块，原因写在同一行。项名和「标注单一事实源节点」都留着，策划案照样要交代这三层。只动文档措辞，没加机器门。
++
++**后续防范**：给人看的文件里，能用表说清的写成表；要图就给出好的图，不给源码。
++
++**同类问题影响**：[路由协议](../../references/ENGINE-ROUTING.md) 里的 mermaid 流程图是给 Agent 读的，留着。成文评审的 [D2 素材](../../evals/fixtures/prose/D2-planning-draft.txt) 里也有一段，那是考题原文，没动。
++
++---
++<a id="I-155"></a>
++## I-155：新建的集挪进系列子文件夹，README 就多一条死链
++
++**表因**：（2026-12-30 登记）[scaffold.py](../../scripts/scaffold.py) 建的集挪进 `episodes/<系列>/` 以后，[check_series.py](../../scripts/check_series.py) 规则 5 报 `FAIL … README.md 死链 ../../series.json`，退出码 1。两套骨架建的集都这样，稿子一个字没写，门先红了。
++
++**根因**：两份 README 模板把工作区根的 `series.json` 写成相对链接，`../../` 这个深度只在集直接放在 `episodes/` 下时成立。[I-082](#I-082) 支持子文件夹布局时在旁边补了一句「挪入后为 `../../../series.json`」，链接本身没动，门照样红。
++
++**定性**：错误修正 · T1（README 在 seeded 档，不进骨架门）。
++
++**处理方式**：PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)（分支 `rsi-11-fixes`）。两份模板都改成行内代码，两种深度各写一次。没选「建集时按位置算深度」：集是建好以后才挪的，算了也会过期。[test_check_series.py](../../tests/test_check_series.py) 加 `test_new_episode_has_no_dead_links_in_either_layout`：两套骨架各建一集，在原位和挪进子文件夹以后各跑一遍真的门，规则 5 一行都不许有。
++
++**后续防范**：骨架模板里指到集外的路径写行内代码，别写相对链接：集一挪，深度就变。
++
++**同类问题影响**：老集的 README 不会跟着变，已经挪过的，把那一行照新模板改成行内代码。
++
++---
++<a id="I-156"></a>
++## I-156：骨架的 Remotion 停在 4.0.529，最新已是 4.0.552
++
++**表因**：（2026-12-30 登记）骨架 [package.json.tmpl](../../assets/video-skeleton/video/package.json.tmpl) 的五个 Remotion 包都钉 4.0.529，当天 registry 上最新是 4.0.552。拿旧骨架建的集，每次启动都打一段 zod 的 Version mismatch；实测一集草渲，配音比画面晚 88 毫秒：第一句该在 600 毫秒开口，量出来是 688。
++
++**根因**：[PIPELINE.md](../../references/PIPELINE.md) 第九章要求依赖一律用最新稳定版，可没有东西提醒模板落后了，全靠建集的人想起来查。[I-150](#I-150) 修锁文件漏洞时看见了 zod 那段提示，写明升级是另一件事，留到现在。
++
++**定性**：非阻断改进 · T2（触碰不变量 3：`video/package.json` 在骨架门里，按原规则走，先改模板，存量集登记或整组同步）。
++
++**处理方式**：PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)（分支 `rsi-11-fixes`）。五个包一起升到 4.0.552，用 pnpm 11.25.0 重锁。新旧骨架各建一集对照：裸 `pnpm install` 和 `tsc` 都过；第 30、100、160、240、300 帧逐像素相同，整条 435 帧的草渲零差异；三句配音的开口时刻从 688、4222、9555 毫秒变成 600、4133、9466 毫秒，第一句正好落在时间轴写的 600；zod 那段提示不再打。拿锁文件问 OSV：旧的 289 个包 6 条中危，新的 283 个包 5 条中危，都没有高危以上。[test_skeleton.py](../../tests/test_skeleton.py) 加 `test_lockfile_was_resolved_from_the_current_pins`，改了版本没重锁会红，两套骨架都查。I-150 说过父包自己够新了就删掉 ws、zod 两条地板，这次没删：那份 `pnpm-workspace.yaml` 也在骨架门里，停在 4.0.529 的老集还靠它挡漏洞，删了每集还要多报一处漂移。
++
++**后续防范**：升 Remotion 要整组升，连锁文件一起重锁，然后新旧骨架各渲一条，比帧，也比配音开口的时刻：只比帧看不出这次的 88 毫秒。
++
++**同类问题影响**：老集对着新骨架，`verify_skeleton.py --strict` 会报两处 STALE（`video/package.json` 和 [I-158](#I-158) 的 `Subtitle.tsx`）。合并后要在工作区的 `vibe-video.toml` 登记一代，或重渲时把这两个文件和 `pnpm-lock.yaml` 整组换成新的，登记的写法在 PR 正文里。
++
++---
++<a id="I-157"></a>
++## I-157：老工作区里新建的集，配音和成片会露给 git
++
++**表因**：（2026-12-30 登记）工作区根上没有通配忽略规则的，建一集、配音、渲染以后，8 件产物在 `git status` 里露出来 8 件（草渲、英文成片、抽帧、mp3 等），顺手一个 `git add` 就把音视频提交进库了。
++
++**根因**：忽略规则只写在 [工作区模板](../../assets/workspace/gitignore.tmpl) 里，用 `--init-workspace` 新建的工作区才有。[scaffold.py](../../scripts/scaffold.py) 的说明却写着「ignore 规则已通配到分集级，新集自动覆盖」，把这个前提当成处处成立。
++
++**定性**：错误修正 · T1（新文件归 seeded 档，不进骨架门）。
++
++**处理方式**：PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)（分支 `rsi-11-fixes`）。两套骨架各带一份一样的 `.gitignore.tmpl`，随建集落进分集目录，挡住 `node_modules/`、`out/`、`video/public/audio/`、mp4、mp3、wav，和 archify 录出来的 webm 与尾帧；脚手架建的文件、archify 的 HTML 和 json 照常入库。工作区根的文件仍然不碰：往根 `.gitignore` 追加，等于让脚手架改它不拥有的文件，没选。[test_init_workspace.py](../../tests/test_init_workspace.py) 加一条，两套骨架各建一集、放上 14 件产物，挪不挪进子文件夹，`git status` 里都只看得见源文件。
++
++**后续防范**：脚手架靠别处的前提才成立时，要么自己带上，要么建集时查一遍，别在说明里写「已经覆盖了」。
++
++**同类问题影响**：老集不会自己多出这份文件，要的话把模板拷进集目录，改名 `.gitignore`。已经提交进库的音视频，加了规则也不会消失，得另外 `git rm --cached`。
++
++---
++<a id="I-158"></a>
++## I-158：单行字幕快占满一行时会折成两行
++
++**表因**：（2026-12-30 登记）无头 Chrome 里拿真的 [Subtitle.tsx](../../assets/video-skeleton/video/src/components/Subtitle.tsx) 量 45 句放得下一行的字幕，20 句折成了两行：中文 35 到 49 字的 15 句，英文 16 到 20 词的 5 句，短句都不折。代码里写着 `whiteSpace: 'nowrap'`，算出来的 `white-space` 却是 `normal`。
++
++**根因**：`nowrap` 下面还有一行 `textWrap: twoLine ? 'balance' : undefined`。值给 undefined 时 React 会把 `text-wrap` 清空，不是跳过；`text-wrap` 是简写，`nowrap` 的「不换行」也归它管，一起没了。原来的注释写着「undefined 时 React 不落 DOM 属性」，正好写反。这行是 [I-004](#I-004) 加英文两行字幕时带进来的，管单行的门（[I-024](#I-024)、[I-049](#I-049)）只数字数，看不见它。
++
++**定性**：错误修正 · T1（触碰不变量 3：改的是 frozen 档，先改模板，存量集登记或整组同步）。
++
++**处理方式**：PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)（分支 `rsi-11-fixes`）。换成 `textWrapStyle`，它只管两行时断得匀不匀，不碰换不换行；`whiteSpace` 那一行一个字没动。改后同样 45 句一句不折，放不下的 11 句英文照样两行、断得匀。[test_subtitle_single_line.py](../../tests/test_subtitle_single_line.py) 加一条，骨架源码里再写 `textWrap:` 就红；[08 规格](../../references/08-remotion-implementation.md) 和 [09 规格](../../references/09-render-qa.md) 里的写法同步改了。
++
++**后续防范**：React 内联样式里，同一组属性别把简写和长写混着用：简写给 undefined，会连长写一起清掉。改完字幕，拿快占满一行的句子在真浏览器里量，短句看不出毛病。
++
++**同类问题影响**：老集要换掉 `Subtitle.tsx` 才不折行。双语老集在换掉之前，`render --lang en` 会被渲染前的骨架预检拦下，登记了旧代也一样。HyperFrames 骨架的字幕没用这个属性（照代码看的，没量）。
++
++---
++<a id="I-159"></a>
++## I-159：英文版的漏译扫描把翻好的锚词也报出来
++
++**表因**：（2026-12-30 登记）场景里写 `a.word('p0-01', '两个版本', 'two versions')`，中英文都在，`check_script.py --check-scenes --lang en` 还是报这一行没翻译。真漏译的混在误报里，得一行行对。
++
++**根因**：[check_script.py](../../scripts/check_script.py) 的 `strip_translated` 只认两种双语写法：带 `en` 属性的 `<L …>`，和同一行里 `zh: … en: …` 的键值对。锚词按位置传中英文，两种都不是。
++
++**定性**：错误修正 · T1（这项只出 WARN，不改退出码）。
++
++**处理方式**：PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)（分支 `rsi-11-fixes`）。加认 `.word(句 id, 中文, 英文)`：单引号、双引号、反引号都认，句 id 可以是变量，后面还能带别的参数。英文没写、空着、还是汉字，或者同一行另有漏译的，照报。[test_check_script.py](../../tests/test_check_script.py) 用 9 行样本盯着，4 行翻过的不报，5 行漏译的都报。[08 规格](../../references/08-remotion-implementation.md) 补了一句，这种写法也算翻过。
++
++**后续防范**：规格里多认一种双语写法，漏译扫描就同步多认一种，正反样本各放一行。
++
++**同类问题影响**：扫描按行看，拆成几行写的锚词仍会报，写回一行就好。
++
++---
++<a id="I-160"></a>
++## I-160：双语集不写 --lang，配音、渲染、交付直接报错
++
++**表因**：（2026-12-30 登记）`pipeline.toml` 里声明了中英两种语言的集，`tts`、`render`、`deliver`、`all` 不写 `--lang` 就退出码 2，一种语言都不跑。只出中文版的时候，每条命令也得带上 `--lang zh`。
++
++**根因**：[I-004](#I-004) 加英文版时怕人以为全跑了，让 [pipeline.py](../../scripts/pipeline.py) 的 `resolve_langs` 在缺省只跑中文、又声明了别的语言时直接报错。要防的是没跑全却不知道，这件事说一声就够，不必拦。
++
++**定性**：错误修正 · T1（不触碰 RSI.md 第九节的不变量）。
++
++**处理方式**：PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)（分支 `rsi-11-fixes`）。不写 `--lang` 就只跑 zh，跑完接着打一行「没写 --lang，只跑了 zh；本集还声明了 en，要跑加 --lang en」。写了的照写的跑，单语集不多打这一行。[test_stages.py](../../tests/test_stages.py) 里钉着「不写就报错」的两条用例按新约定改写，都没删：一条改成断言四个命令都只跑 zh，一条从入口跑四个命令，连点名的那行一起查。拿 108 种命令和语言的组合跟改前逐个比，只有这四个命令在声明了两种语言、又没写 `--lang` 时变了。
++
++**后续防范**：改 `--lang` 的缺省时，`resolve_langs` 和入口点名的那一行要一起改：少跑一种语言却不说，比报错更糟。
++
++**同类问题影响**：拿「没写 `--lang` 会报错」当保险的脚本，要改成显式写。点头和终声那两道拦截没动。
++
++---
++<a id="I-161"></a>
++## I-161：骨架门和系列门没法只查一集
++
++**表因**：（2026-12-30 登记）交一集之前想只看这一集：`verify_skeleton.py --project` 报不认识的参数；`check_series.py --project` 一声不吭，照查整个工作区，别的集的旧账让它退出码 1，分不清跟手上这集有没有关系。
++
++**根因**：[check_series.py](../../scripts/check_series.py) 不解析命令行参数，写什么都当没看见；[verify_skeleton.py](../../scripts/verify_skeleton.py) 只认 `--strict`。两道门都是照着「整个工作区一起查」写的。
++
++**定性**：非阻断改进 · T2（新增参数，不带时照旧全查）。
++
++**处理方式**：PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)（分支 `rsi-11-fixes`）。两个脚本都加 `--project <分集工程根>`。认集的代码收在 [paths.py](../../scripts/paths.py) 的 `registered_episode`：按 `series.json` 登记的路径认，没登记就列出能点的集、报错退出。收窄的是查谁，不是拿什么比：他集标题、系列配色、下集标题仍从整份清单取，这一集跟别集撞车照样报；骨架门只查一集时没有别的集可比，一律拿模板比，全系列一起落后也看得出来。工作区根的文档、没登记的目录、别的集的漂移都不报。不带参数时，12 种情形的输出跟改前逐字节相同；另有一处输出变了：三集以上撞同一个颜色时，原来只写前两集，现在全列出来。[test_check_series.py](../../tests/test_check_series.py) 加 11 条，[test_skeleton.py](../../tests/test_skeleton.py) 加 3 条。
++
++**后续防范**：工作区级的检查脚本都要解析参数，不认识的报错，别当没看见。收窄检查范围时，留一条「跟别集撞车照样报」的用例，防止把对比的依据也收没了。
++
++**同类问题影响**：交付整个系列之前照旧不带参数查一遍，`--project` 过了不代表全系列过。`check_series.py` 仍要在工作区里面跑。
++
++---
++<a id="I-162"></a>
++## I-162：规则 5 把指向目录的链接都报成未入库
++
++**表因**：（2026-12-30 登记）README 里的链接指向一个目录（`./video/src/scenes/`，带不带尾斜杠都一样），里面的文件都在库里，[check_series.py](../../scripts/check_series.py) 规则 5 还是报 WARN「目标未入库」。
++
++**根因**：`_is_tracked` 拿目标路径去 `git ls-files` 的清单里找。git 只记文件、不记目录，目录永远找不到。[I-089](#I-089) 加这条判据时只想着文件。
++
++**定性**：错误修正 · T1（只影响 WARN，死链的 FAIL 判定没动）。
++
++**处理方式**：PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)（分支 `rsi-11-fixes`）。先看清单里有没有目标本身，没有、而它又是个目录时，再看清单里有没有它下面的文件，有就算入库。空目录、里面全是没入库文件的目录照报，净 clone 下来确实没有它们；`docs/` 和 `docs-old/` 这种只是开头一样的不会混。[test_check_series.py](../../tests/test_check_series.py) 加 3 条用例。
++
++**后续防范**：拿路径去 `git ls-files` 的结果里比之前，先分清它是文件还是目录。
++
++**同类问题影响**：指向子模块目录的链接照旧算入库，指向子模块里面某个文件的照旧报未入库，跟改前一样。
++
++---
++<a id="I-163"></a>
++## I-163：qa 一帧没抽到，也报 FAIL 0 全过
++
++**表因**：（2026-12-30 登记）句 id 打错，或者点了本集没有的幕，`qa --check` 只打一句「跳过未知句 id」，一帧没抽，接着打「自动体检 · FAIL 0 · WARN 0」，退出码 0，跟真查过一模一样。
++
++**根因**：[qa_frames.py](../../scripts/qa_frames.py) 的默认抽帧把找不到的句和幕跳过去，剩下的拿去体检；一个不剩时也照跑，没东西可报就成了 FAIL 0。`--transition`、`--loop`、`--compare`、`--beat-heads` 抽不到时早就会报错，只漏了默认这条路。
++
++**定性**：错误修正 · T1（门变严）。
++
++**处理方式**：PR [#134](https://github.com/ThreeFish-AI/vibe-video/pull/134)（分支 `rsi-11-fixes`）。一帧都没抽到就报错退出，列出本集有哪些幕，不带 `--check` 也一样。点的几句里有一句抽得到，就照常查那一句，其余的点名跳过。没选「有一个找不到就报错」：一次点几句，错一个就全不查，耽误事。[test_qa_checks.py](../../tests/test_qa_checks.py) 加 7 条用例，[09 规格](../../references/09-render-qa.md) 补了一句。
++
++**后续防范**：检查类命令报「0 个问题」之前，先确认查了不止 0 个。
++
++**同类问题影响**：拿 `qa` 的退出码当绿灯的脚本，句 id 写错时现在会红。
+diff --git a/references/02-planning.md b/references/02-planning.md
+index 5de68fc..9c2dbe9 100644
+--- a/references/02-planning.md
++++ b/references/02-planning.md
+@@ -57,7 +57,7 @@ planning.md 第一行（定位表之上）声明本集成本档位：`成本档
+ > **名称对齐**（单向派生）：④B 评审员声明 `--terms` 时从本列逐字取概念名；口播措辞与本列不一致时
+ > 以 narration.md 为准（唯一事实源），由 ④B 评审员回改本列使两侧同名。`--terms` 是不落盘的 CLI
+ > 实参，不作任何一侧的依据；⑤ 不改本列（见 05 §五），回改只发生在 ④B。
+-5. **生产管线图**（Mermaid）：文档层→配音层→视觉层，标注单一事实源节点。
++5. **生产管线图**：文档层→配音层→视觉层，标注单一事实源节点。写成三行的表就够（层 | 读什么 | 产出什么），要画图就用 archify 出图；不写 mermaid 代码块：策划案是给人看的，没有渲染器的地方只看得到源码。
+ 6. **边界与不做的事**：BGM 留空轨、论文外观点不进口播、许可注意。
+ 
+ ## 纪律
+diff --git a/references/08-remotion-implementation.md b/references/08-remotion-implementation.md
+index 70189b6..d3fab70 100644
+--- a/references/08-remotion-implementation.md
++++ b/references/08-remotion-implementation.md
+@@ -18,6 +18,7 @@
+ ```bash
+ uv run --no-project $T/scripts/verify_skeleton.py          # 漂移报告
+ uv run --no-project $T/scripts/verify_skeleton.py --strict  # 有未登记漂移即失败
++uv run --no-project $T/scripts/verify_skeleton.py --strict --project $P  # 只查这一集，别的集的漂移不报
+ ```
+ 
+ 要点（详见 skeleton.toml 内注）：
+@@ -239,11 +240,11 @@ export const P2FiveObjects: React.FC<{scene: SceneRange}> = ({scene}) => {
+ 
+ 机制 SSOT 是 frozen [i18n.tsx](../assets/video-skeleton/video/src/i18n.tsx)（`LangProvider` 由 `Main.tsx` 挂载，`lang` 经 `remotion render --props '{"lang":"en"}'` 注入、缺省 zh）：
+ 
+-- **内联双语对**（推荐——与文案同址，无键表间接层）：`import {L, useL, useLang} from '../i18n';` 后 `<L zh="上下文窗口" en="Context Window" />`；运行时取值用 `const t = useL(); t({zh: '…', en: '…'})`。**en 缺省回落 zh**（渐进 Localization 的刻意图省：未翻译的画面在英文版显示中文，`check_script --check-scenes --lang en` 会以 WARN 列出未翻译的含汉字字面量）。
++- **内联双语对**（推荐——与文案同址，无键表间接层）：`import {L, useL, useLang} from '../i18n';` 后 `<L zh="上下文窗口" en="Context Window" />`；运行时取值用 `const t = useL(); t({zh: '…', en: '…'})`。**en 缺省回落 zh**（渐进 Localization 的刻意图省：未翻译的画面在英文版显示中文，`check_script --check-scenes --lang en` 会以 WARN 列出未翻译的含汉字字面量；锚词写成位置参数 `a.word('p0-01', '两个版本', 'two versions')` 的，英文在场就算翻过）。
+ - React context 穿透 `Sequence`/`SceneFade`；`@react-three/fiber` 的 `Canvas` 经 its-fine 自动桥接——`useLang()` 在 ThreeCanvas 内直接可用。
+ - **章节条标题自动双语**：chapters.json 条目的 `i18n.en` 由 build 从 `narration.en.md` 幕标题派生（声明见 references/03「英文译稿」）；series.json 集条目可选 `i18n: {"en": …}` 会以 `titleI18n`/`nextI18n` 透传进 series-layers.json，P6 身份卡/下期卡按需消费。
+ - **archify 录制件保持 zh**：英文版 = 英文配音 + 中文图示（录制件文字已焙进画面；`archify/en/` 重录机制属后续演进，先在 planning.md 声明该取舍）。
+-- **英文字幕两行回落（frozen Subtitle.tsx）**：en 单行 fitText < 30px 时回落两行 30px（`textWrap: balance`）；盒几何 `marginBottom 35 + padding 24 + 2×30×1.3 = 137 ≤ 137.4`（zh 单行满字号包络）——**守恒设计**：字幕带侵入检测（qa `SUBTITLE_BOX_H_PX=132`）两语言共用同一判据，无需豁免。
++- **英文字幕两行回落（frozen Subtitle.tsx）**：en 单行 fitText < 30px 时回落两行 30px（`textWrapStyle: 'balance'`；不用简写 `textWrap`：它为空时会把同一元素的 `nowrap` 一起清掉，单行句跟着折行，I-158）；盒几何 `marginBottom 35 + padding 24 + 2×30×1.3 = 137 ≤ 137.4`（zh 单行满字号包络）——**守恒设计**：字幕带侵入检测（qa `SUBTITLE_BOX_H_PX=132`）两语言共用同一判据，无需豁免。
+ - **字幕单行契约**：zh 路径必须 `whiteSpace: 'nowrap'`，不得用 CSS 自动换行解决过长文案；当单句超出或逼近单行内容门上限（全角当量 ≤50，I-024，`check_script` 执法）时，先在 narration/storyboard 层按语义边界拆成连续字幕窗口，再由窗口间淡入淡出完成前后切换。不得靠继续缩小字号、压缩字距或让文字溢出画布换取单行。`fitText` 只负责渲染层适配，不能替代内容长度门。en 仍遵守上一条 frozen 两行回落规则。
+ 
+ ## 顶部章节进度条（frozen chrome · ChapterProgress）
+diff --git a/references/09-render-qa.md b/references/09-render-qa.md
+index faceb25..c0e54ba 100644
+--- a/references/09-render-qa.md
++++ b/references/09-render-qa.md
+@@ -13,6 +13,7 @@
+ uv run --no-project $T/scripts/pipeline.py --project $P render
+ 
+ # 抽帧三选一：幕抽样 / 指定句 / 末 N 句（尾幕渐黑缺陷的必查项）
++# 点的句 id 或幕一个都没对上时报错退出、不打体检结论；只对上一部分的，对不上的点名跳过
+ # ⚠️ 草渲 --check 须带 --scale 0.5：字幕带/亮块间隔按全分辨率像素常数计算，不折算则判据双向失真
+ # ⚠️ 视频路径按 CWD 解析（非 --project 相对）——**直调本脚本**时须写锚定路径 $P/out/draft.mp4；
+ #    而经 `pipeline.py qa --video` 时 cwd 已是分集工程，须写 out/draft.mp4（两者不可互抄）
+@@ -100,7 +101,7 @@ uv run --no-project --with pillow --with numpy $T/scripts/qa_frames.py \
+ **FAIL 0 的边界（ISSUE-187 泛化）**：`--check` 只覆盖黑帧/冻帧/字幕带侵入/字幕缺失/纯底色段（对比度另走 `--check-theme`）——对文字朝向、
+ 几何锚点、图层遮挡**全盲**（四类画面缺陷曾在 FAIL 0 · WARN 0 下全部漏网），FAIL 0 不是视觉正确性的
+ 证据，2D 同样必须按分幕复检抽帧目视（3D 侧同款要求见 [08 §3D 验收](./08-remotion-implementation.md)）。
+-**字幕单行验收**：每次有字幕文案或字幕布局变更，至少抽查一条逼近单行门上限（全角当量趋近 50，I-024）的 zh 字幕及其前后切换帧；zh 不得出现第二行、裁切、字距挤压或画布外溢。若长句被拆成多个窗口，必须在语义边界完成前后切换，不能让同一字幕盒同时堆叠两行。en 若触发两行回落，必须使用 frozen `Subtitle` 的 `textWrap: balance`，并保持在字幕安全带内。
++**字幕单行验收**：每次有字幕文案或字幕布局变更，至少抽查一条逼近单行门上限（全角当量趋近 50，I-024）的 zh 字幕及其前后切换帧；zh 不得出现第二行、裁切、字距挤压或画布外溢。若长句被拆成多个窗口，必须在语义边界完成前后切换，不能让同一字幕盒同时堆叠两行。en 若触发两行回落，必须使用 frozen `Subtitle` 的 `textWrapStyle: 'balance'`，并保持在字幕安全带内。
+ **判据上架纪律（ISSUE-167）**：新增/修改判据必须先在一帧**已知干净**的画面上验证零报警——半透明
+ 字幕底曾让「亮列连通段」判据把每个汉字当侵入物，全片 500+ 假 WARN 让这行输出彻底失去信噪比、
+ 等于关掉检查；判据优先用几何量（尺寸/边距来自代码常量、零自由度）而非亮度阈值（随配色/透明度/
+diff --git a/references/10-final-render.md b/references/10-final-render.md
+index bddc9df..02b1436 100644
+--- a/references/10-final-render.md
++++ b/references/10-final-render.md
+@@ -18,7 +18,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P render --final
+ （2026-08-20 实测放弃）。实践口径：直接用 Remotion 默认并发（它已按 CPU 核数自适应）；
+ 仅当终渲耗时明显异常时，才对**单幕**做 `--frames=<区间>` 的小样对比来选 `--concurrency=N`。
+ 
+-**⚠️ 渲染分两段，`Rendered N/N` 不等于完成**：先「渲帧」再「编码」，日志分别打 `Rendered i/N` 与 `Encoded i/N`。只盯 `Rendered` 会在编码进行到 ~20% 时误判完成。骨架钉版的 Remotion 4.0.529 在编码期间不写终名：成片先写进程私有临时件，再写同目录的 `*.remotion-in-progress` 候选件，编码成功才改名到 `out/*.mp4`，中断时终名要么不存在、要么仍是上一版完整成片，只可能多出候选件残片；终名下已有上一版成片时，它在本轮编码期间原封不动，此时拿它去抽帧 QA 会得到假结论。仍在旧代骨架（Remotion 4.0.512）上的存量集直写终名，中断会留下体积远小于最终值的截断件。判完成一律以编排层的 `>> render 完成` 标记（或进程退出）为准，勿以帧计数为准。
++**⚠️ 渲染分两段，`Rendered N/N` 不等于完成**：先「渲帧」再「编码」，日志分别打 `Rendered i/N` 与 `Encoded i/N`。只盯 `Rendered` 会在编码进行到 ~20% 时误判完成。骨架钉版的 Remotion（4.0.529 起）在编码期间不写终名：成片先写进程私有临时件，再写同目录的 `*.remotion-in-progress` 候选件，编码成功才改名到 `out/*.mp4`，中断时终名要么不存在、要么仍是上一版完整成片，只可能多出候选件残片；终名下已有上一版成片时，它在本轮编码期间原封不动，此时拿它去抽帧 QA 会得到假结论。仍在旧代骨架（Remotion 4.0.512）上的存量集直写终名，中断会留下体积远小于最终值的截断件。判完成一律以编排层的 `>> render 完成` 标记（或进程退出）为准，勿以帧计数为准。
+ 
+ **耗时口径**（2026-08-21 实测，M4 / 25642 帧 / 14:14 成片 / 170 句配音）：
+ 
+diff --git a/references/PIPELINE.md b/references/PIPELINE.md
+index 74aa305..5c882ea 100644
+--- a/references/PIPELINE.md
++++ b/references/PIPELINE.md
+@@ -77,6 +77,7 @@ $W/
+ ```
+ $P/
+ ├── README.md               # 本集说明（目录表/复现流水线/视觉契约/许可）
++├── .gitignore              # 本集产物的忽略规则（随骨架落盘，可按集加例外）
+ ├── research/<notes>.md     # 事实源（A/B/C 型文件名见 01）：全部口播断言须可回溯至此
+ ├── script/
+ │   ├── planning.md         # 策划案
+@@ -146,7 +147,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P     {status|doctor|build
+ | [scripts/check_archify.py](../scripts/check_archify.py) | archify 回放**结构**门（只查结构不查画面语义——图层遮挡/时序错位须 `remotion still` 逐帧目视）：manifest × views 一致 / rate 预演边界 `[0.7, 1.35]`（阈值走 config）/ 素材完整（逐章有效采集帧率 ≥18，`capture_fps` 优先）/ 白录检测（manifest 有图却零 cue 引用）；`--stills` 打印每个 cue 的 K1/K4 边界帧抽帧命令 | `uv run --no-project $T/scripts/check_archify.py --project $P` |
+ | [scripts/check_archify_coverage.py](../scripts/check_archify_coverage.py) | archify 覆盖门（`check` 子命令在内容门后**自动串联**，无 flag）：图例对逐字稿的句级锚定率（整幕零锚 FAIL）/ 图与 cue 丰富度地板 / 分镜声明↔cue 双向对账 + 章节播放单调性；无资产集干净跳过，旧形态（仅 sidecar）点名 WARN 跳过 | `uv run --no-project $T/scripts/check_archify_coverage.py --project $P` |
+ | [scripts/check_playbook.py](../scripts/check_playbook.py) | 建模手册有界门（RSI 建模经验分支）：字数水位（CAP/HIGH/TARGET 滞回）+ 条目结构/权重/证锚点规则的唯一实现；零依赖、不需工作区 | `uv run --no-project $T/scripts/check_playbook.py` |
+-| [scripts/check_series.py](../scripts/check_series.py) | 系列一致性规则（口播反串线——narration.md 与组件口播字面量容器 NARRATION/SUBS 同扫 / 多标题顺序 / 序号绑定 / 清单完整性 / 死链 / 可渲染性 / 去站点化（首尾既定署源位按 `source_credit` 白名单豁免）/ 下期卡同步），执法 `$W/series.json`；**工程级受检面（project_globs）、课程/下期卡系列 id 集与规则 7 署源豁免位（source_credit）由工作区 vibe-video.toml 声明** | 工作区内任意目录：`uv run --no-project $T/scripts/check_series.py`（工作区侧可挂 pre-commit） |
++| [scripts/check_series.py](../scripts/check_series.py) | 系列一致性规则（口播反串线——narration.md 与组件口播字面量容器 NARRATION/SUBS 同扫 / 多标题顺序 / 序号绑定 / 清单完整性 / 死链 / 可渲染性 / 去站点化（首尾既定署源位按 `source_credit` 白名单豁免）/ 下期卡同步），执法 `$W/series.json`；**工程级受检面（project_globs）、课程/下期卡系列 id 集与规则 7 署源豁免位（source_credit）由工作区 vibe-video.toml 声明** | 工作区内任意目录：`uv run --no-project $T/scripts/check_series.py`（工作区侧可挂 pre-commit）；加 `--project $P` 只查这一集，别的集的旧账不报 |
+ | [scripts/captions.py](../scripts/captions.py) | 导出 srt/vtt（cue 终点不含句间停顿——外挂字幕静默期不留字） | `uv run --no-project scripts/captions.py` |
+ | [scripts/deliver.py](../scripts/deliver.py) | ⑩ 交付归档：out/final.mp4 → `<根>/<系列id>/<集标题> vN.mp4`（版本扫目录自增、同字节跳过；根路径两渠道见下方「交付归档」节），并把 out/ 下 captions[.en].{srt,vtt} 按同名带出为 `<集标题> vN[.en].{srt,vtt}`（缺失格式打提示且不阻塞成片交付） | `uv run --no-project $T/scripts/pipeline.py --project $P deliver` |
+ | [scripts/qa_frames.py](../scripts/qa_frames.py) | 抽帧 QA（幕/句/`--last-n` 末 N 句/Transition/Loop 窗口）+ `--check` 五项自动体检（黑帧/字幕带侵入/冻帧/字幕缺失/纯底色段）+ `--check-theme` WCAG 对比度 | `uv run --no-project --with pillow --with numpy scripts/qa_frames.py out/draft.mp4 --last-n 6 --check`（工程根；视频路径按 CWD 解析，$T 直调须写全 `$P/out/draft.mp4`；过渡/loop 见 [09](./09-render-qa.md)） |
+@@ -246,7 +247,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver [--root ~/Docume
+ - **路径约定**：主语言 zh 与改造前逐字节一致；en 为 `script/narration.en.{md,json}`、`video/public/audio/en/`（独立 `.engine` 护栏）、`out/captions.en.{srt,vtt}`、`out/{draft,final}.en.mp4`、`out/frames.en/`、交付 `<标题> vN.en.mp4`（版本号按语言独立）。英文时间轴由英文配音实测时长自动重排——分镜 beat 以句 id 取窗，语言无关。
+ - **对齐与失鲜**：`narration.en.md` 与主稿句 id 1:1（`build --lang en` 硬对齐门）；基线锁 `narration.en.lock.json` 记录翻译时的主稿句 digest，主稿改稿后 `check --lang en` 点名失配句。重建**不自动接受**改过的主稿（gettext fuzzy 语义）：译句改写即视为已重译、自动刷新；译文无需改动时 `build --lang en --accept <ids>` 显式确认。
+ - **英文稿、英文草渲各自点头**：成文评审只管主稿，英文稿给用户看过、点过头才配音，见 [02「停下来给用户看」](./02-planning.md)。
+-- **缺省语义（昂贵命令显式化）**：`build` / `check` / `captions` / `status` 缺省跑全部声明语言；**`tts` / `render` / `deliver` / `all` 缺省只跑 zh**（声明多语言而未指定即报错提示 `--lang`），显式多值才顺序执行且完成行按语言分打；`qa` 恒单语言（按视频文件名 `.en` 后缀推断）。
++- **缺省语义（昂贵命令显式化）**：`build` / `check` / `captions` / `status` 缺省跑全部声明语言；**`tts` / `render` / `deliver` / `all` 缺省只跑 zh**（还声明了别的语言时，完成行后点名没跑的那几种），显式多值才顺序执行且完成行按语言分打；`qa` 恒单语言（按视频文件名 `.en` 后缀推断）。
+ - **本人声音追配（I-034）**：既有 zh 集追加 en 版可在 `[tts.en]` 声明 `engine = "indextts"` + 跨语种 `ref`/`style`（触发话术与完整流程见 [references/07](./07-tts-voice.md)「双语配音」；跨语种克隆必须先试听；**en 的克隆配音是独立的一次人工显式要求**——实跑 `tts --lang en --final-voice`，I-040）。
+ - **骨架分代**：改 frozen 骨架文件引入语言维度属新代（工作区 `vibe-video.toml` 的 `[[skeleton.generation]]` 登记旧代指纹与花名册，格式见 `skeleton.toml`「骨架分代」节；`verify_skeleton.py` 执法原子性——半同步集报 `GENERATION-MIXED`）；zh 渲染逐像素不变，旧代集重渲时按代整组同步。
+ 
+@@ -262,7 +263,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver [--root ~/Docume
+    uv run --no-project $T/scripts/scaffold.py <slug> --title "本集标题"
+    # 开箱即 edge 草声（无需样本）；--ref/--ref-sha1 首次重配前补齐、--style 是终声档锚点
+    ```
+-   scaffold 按 skeleton.toml 复制 frozen 文件 + 渲染 4 个模板（package.json / theme.ts / pipeline.toml / README），**刻意不生成 scenes/**（样例留在模板里）、不改 .gitignore（ignore 规则随工作区模板落盘、已通配到分集级）、不写 series.json。slug 即目录名（= series.json 的 slug），机制对 -video 后缀无假设；既有集目录带 -video 后缀仍合法（历史命名形态）。跑完立刻 `uv run --no-project $T/scripts/verify_skeleton.py` 确认新集与模板零漂移。HyperFrames 集加 `--engine hyperframes`：模板换成 [assets/hyperframes-skeleton/](../assets/hyperframes-skeleton/skeleton.toml)，渲染 3 个模板（package.json / pipeline.toml / README），`theme.css` 原样复制，另建空的 `video/compositions/`；引擎建集时按 [路由协议](./ENGINE-ROUTING.md) 预判、② 策划定案，系列内固定。
++   scaffold 按 skeleton.toml 复制 frozen 文件 + 渲染 5 个模板（package.json / theme.ts / pipeline.toml / README / .gitignore），**刻意不生成 scenes/**（样例留在模板里）、不改工作区根 .gitignore（产物的忽略规则随骨架落在分集里，工作区根没有通配规则也生效，I-157）、不写 series.json。slug 即目录名（= series.json 的 slug），机制对 -video 后缀无假设；既有集目录带 -video 后缀仍合法（历史命名形态）。跑完立刻 `uv run --no-project $T/scripts/verify_skeleton.py` 确认新集与模板零漂移。HyperFrames 集加 `--engine hyperframes`：模板换成 [assets/hyperframes-skeleton/](../assets/hyperframes-skeleton/skeleton.toml)，渲染 4 个模板（package.json / pipeline.toml / README / .gitignore），`theme.css` 原样复制，另建空的 `video/compositions/`；引擎建集时按 [路由协议](./ENGINE-ROUTING.md) 预判、② 策划定案，系列内固定。
+ 2. `theme.ts` 换本集概念色；`video/src/scenes/*` 与 `Main.tsx` 注册表全部新写。HF 集改 `video/src/design/theme.css` 的 `--concept` 一族，每幕写一个 `video/compositions/<幕>.html`（契约见 [08b](./08b-hyperframes-implementation.md)），没有注册表，hf_compile 按幕 id 挂载。
+ 3. `cd video && pnpm install`（**裸 install，勿加 `--ignore-workspace`**）；装完检查宿主仓库根 lockfile 零变更。HF 集另需完整 ffmpeg：`export VIBE_VIDEO_FFMPEG=<路径>`（ffprobe 同目录），`pipeline.py doctor` 会查。
+    > pnpm ≥12 加 `--ignore-workspace` 会把工程自身 `video/pnpm-workspace.yaml`（`packages: []`
+@@ -287,7 +288,7 @@ Remotion 对超过 3 人的公司需商业授权（个人/小团队免费）；e
+ 
+ ## 九、依赖与版本策略（最新稳定版优先）
+ 
+-总则：**所有依赖一律优先使用最新稳定版**。仓内出现的一切版本号只有两种身份——「撰写时快照」（模板 `package.json.tmpl` 的钉版）或「最低地板」（README 前置依赖的 pnpm / Node / uv），都不是停留在旧版的理由。例外两个：① **执法工具硬钉自身**——pre-commit 的 ruff rev，最新版对既有 noqa 误报 RUF100，钉版原因见 `.pre-commit-config.yaml` 头注释；升版须先以 `ruff==<new>` 全量 lint 验证零误报再动 rev。② **传递依赖的安全封顶**：模板 [video/pnpm-workspace.yaml](../assets/video-skeleton/video/pnpm-workspace.yaml) 的 `overrides`，每条下界是漏洞的补丁地板，上界防未审计的 major 跳跃，漏洞编号与修复版写在该文件注释里；解除上界须先确认传递链兼容并过渲染回归。改了地板须同时重锁骨架的 `pnpm-lock.yaml`（`test_lockfile_honours_override_floors` 会查），存量集各有自己的锁文件，把这份文件原样拷过去再裸 `pnpm install`。zod 的地板高过 Remotion 写死的小版本，Remotion 每次启动会因此打一段 Version mismatch，出图不受影响；勿照它的提示跑 `remotion add zod`，那会装回有漏洞的版本。**每次建集、每次装依赖前，先查一手最新版**：Node 侧 `npm view remotion version`（查其它包同理），工具链看官方发布页。
++总则：**所有依赖一律优先使用最新稳定版**。仓内出现的一切版本号只有两种身份——「撰写时快照」（模板 `package.json.tmpl` 的钉版）或「最低地板」（README 前置依赖的 pnpm / Node / uv），都不是停留在旧版的理由。例外两个：① **执法工具硬钉自身**——pre-commit 的 ruff rev，最新版对既有 noqa 误报 RUF100，钉版原因见 `.pre-commit-config.yaml` 头注释；升版须先以 `ruff==<new>` 全量 lint 验证零误报再动 rev。② **传递依赖的安全封顶**：模板 [video/pnpm-workspace.yaml](../assets/video-skeleton/video/pnpm-workspace.yaml) 的 `overrides`，每条下界是漏洞的补丁地板，上界防未审计的 major 跳跃，漏洞编号与修复版写在该文件注释里；解除上界须先确认传递链兼容并过渲染回归。改了地板须同时重锁骨架的 `pnpm-lock.yaml`（`test_lockfile_honours_override_floors` 会查），存量集各有自己的锁文件，把这份文件原样拷过去再裸 `pnpm install`。还停在 4.0.529 的存量集，zod 的地板高过 Remotion 写死的小版本，每次启动会打一段 Version mismatch，出图不受影响；勿照它的提示跑 `remotion add zod`，那会装回有漏洞的版本。模板现钉的 4.0.552 自带的 ws、zod 都已过地板，不再打；那两条地板留着，是给还没升级的存量集用的。**每次建集、每次装依赖前，先查一手最新版**：Node 侧 `npm view remotion version`（查其它包同理），工具链看官方发布页。
+ 
+ - **Remotion 家族（模板钉版，全家桶整组行动）**：Remotion 官方硬约束全部 `@remotion/*` 与 `remotion` 版本严格一致，故模板对四包统一**精确钉版**（混排 `^` 与精确会在 `pnpm update` 后分叉、触发版本不一致错误，2026-09 已修）。追新协议：模板落后于最新稳定版且**同一 major（4.x）**时——新系列首集可就地把该集 `package.json` 里**全部** `remotion` / `@remotion/*`（模板四包 + 该集自加的 `@remotion/three` 等）整组改为最新并裸 `pnpm install` 刷新 lockfile，同时在工作区 `[[skeleton.drift]]` 登记（path = `video/package.json`，fingerprint 取 `verify_skeleton` 报告，reason 注明目标版本与撤销条件「模板追平后同步删除」），或走 RSI 快速通道升模板（本仓发版节奏即追新节奏）；**同系列续集跟随该系列版本，且每集各自登记一条 drift**（drift 按「集 × 文件」登记，首集的条目不覆盖续集，漏登即 I2 STALE）。此时系列内版本一致**靠人工核对**（对照各集 `video/package.json` 的 `remotion` 版本），门不兜底：系列里仍有一集等于模板指纹时 I1 参照系取模板，续集停在模板版不会被报——而版本漂移会让 frozen TS 行为不同；**跨 major（4.x → 5.x）是重启触发器**（已知破坏点清单见 [08 事实条](./08-remotion-implementation.md)），必须走 RSI 升模板 + 全量回归，绝不单集私升。
+ - **HyperFrames 与 GSAP（HF 集）**：`hyperframes` 在模板 `video/package.json` 精确钉版，选发布满一天的版本（pnpm 冷却期内的版本会被裸 `pnpm install` 拒绝）。同一 minor 内的 patch 追新按集登记 `[[skeleton.drift]]`；跨 minor 一律走 RSI 升模板，pre-1.0 阶段每个 minor 都按 breaking 对待。GSAP 是骨架 frozen 档里的 vendor 文件，升级 = 换 `vendor/gsap.min.js`、同步 GSAP-LICENSE.md 的版本与 SHA-256、走 RSI，所有 HF 集按骨架同步。
+diff --git a/scripts/check_script.py b/scripts/check_script.py
+index 54be8e6..ce25dea 100644
+--- a/scripts/check_script.py
++++ b/scripts/check_script.py
+@@ -73,6 +73,8 @@ occurrence **无任何标注**」升为 FAIL。字典级确定的语境（每行
+ 字母词自动面（Jev、top-p 这类英文专名）。beat 边界读 narration.json 的
+ beatStart（build 派生，幕内空行 = 一个 beat）；旧版产物缺失该键时 beat 级
+ 点名跳过、幕级照跑。与 --lang en 互斥（英文稿整句拉丁字母，密度口径无意义）。
++密度在 ④ 查，那时分镜还没写：storyboard.md 缺失就改跑 --pre-tts 的门集（I-153）；
++同时带了 --check-scenes / --check-motion 的仍要求分镜在场。
+ 
+ p0-01 开篇钩子句式 WARN（I-039，WARN 级）：首句不以 zh「这是/这不是」、
+ en "This is" 起头即点名——句式是可机械判定的显性面，留存力/主干关联/引子精度
+@@ -483,15 +485,20 @@ def check_subtitle_width(root: Path, items: list[dict], msgs: list[str]) -> None
+ 
+ #: 已走 i18n 通道的片段（扫描前剥除，其余字面量照常判定）：带 en 属性的 <L …>
+ #: 标签（`<L zh=… />` 缺 en 会回落中文，不剥）；同行含 en 键时 `zh: '…'` 的值
+-#: （`t({zh: '…', en: '…'})` 字面对）。`<Label`/`<Loop` 等不以 `<L\s` 开头，不剥。
++#: （`t({zh: '…', en: '…'})` 字面对）；英文在场的锚词位置参数
++#: `a.word('p0-01', '两个版本', 'two versions')`（I-159；没写英文、英文位还是汉字的
++#: 不剥）。`<Label`/`<Loop` 等不以 `<L\s` 开头，不剥。
+ I18N_TAG_RE = re.compile(r"<L\s(?=[^>]*\ben\s*=)[^>]*>")
+ I18N_ZH_VALUE_RE = re.compile(r"""\bzh\s*:\s*(['"`])(?:\\.|(?!\1).)*\1""")
+ I18N_EN_KEY_RE = re.compile(r"\ben\s*:")
++_STR = r"""(?:'(?:\\.|[^'\\])+'|"(?:\\.|[^"\\])+"|`(?:\\.|[^`\\])+`)"""
++I18N_WORD_RE = re.compile(rf"\.word\(\s*[^,()]+,\s*{_STR}\s*,\s*({_STR})")
+ 
+ 
+ def strip_translated(line: str) -> str:
+     """→ 剥除已翻译片段后的行（report_untranslated_scene_text 的判定面）。"""
+     line = I18N_TAG_RE.sub("", line)
++    line = I18N_WORD_RE.sub(lambda m: m[0] if HAN_RE.search(m[1]) else "", line)
+     return I18N_ZH_VALUE_RE.sub("", line) if I18N_EN_KEY_RE.search(line) else line
+ 
+ 
+@@ -1139,7 +1146,7 @@ def _build_parser() -> argparse.ArgumentParser:
+         "--term-density",
+         action="store_true",
+         help="附（WARN，I-015）：逐 beat 首现术语 ≤2、逐幕 ≤8 的密度预算；"
+-        "中文术语经 --terms 声明，拉丁字母词自动计入",
++        "中文术语经 --terms 声明，拉丁字母词自动计入；分镜还没写时改跑 --pre-tts 的门集",
+     )
+     ap.add_argument(
+         "--terms",
+@@ -1365,7 +1372,10 @@ def main() -> None:
+     board = root / "script" / "storyboard.md"
+     # storyboard 只在主稿完整门被消费；en 门集与 --pre-tts 均不要求分镜存在
+     if not args.pre_tts and lang == langs.PRIMARY and not board.is_file():
+-        sys.exit(f"storyboard.md 不存在: {board}")
++        if not args.term_density or args.check_scenes or args.check_motion:
++            sys.exit(f"storyboard.md 不存在: {board}")
++        # 术语密度在 ④ 查，分镜到 ⑥ 才写：改跑前置门集，跳过的门由它点名
++        args.pre_tts = True
+ 
+     # beats 只在 zh 完整门路径被赋值与消费（_emit_report 的镜数计数按
+     # pre_tts/en 路径短路或绕开，此处预置空表仅为形参求值安全）。
+diff --git a/scripts/check_series.py b/scripts/check_series.py
+index 1448853..7575e7d 100644
+--- a/scripts/check_series.py
++++ b/scripts/check_series.py
+@@ -63,15 +63,21 @@
+     ——实测真树 #4A9EFF（self-evolution）与 #4ADE80（claude-code 系）同处
+     蓝/绿邻域；expand 的二维平行列表天然按系列分组，跨系列互不可见。
+ 
+-用法：uv run --no-project <skill>/scripts/check_series.py（自工作区内任意目录）
++用法（自工作区内任意目录）：
++  uv run --no-project <skill>/scripts/check_series.py                  # 查全部
++  uv run --no-project <skill>/scripts/check_series.py --project $P     # 只查这一集
+ 退出码：0 = 一致；1 = 有 FAIL。挂牌 pre-commit 后自动覆盖工作区相关提交。
+ 
++`--project` 只收窄「查谁」，不收窄「拿什么比」：他集标题、系列配色、下集标题照样
++从整份清单取。别的集、工作区根文档与未登记目录的毛病不报，交付整个系列前照旧查全部。
++
+ 受检范围按根拆分（见 COVERED_GLOBS / PROJECT_GLOBS）：工作区侧
+ 用相对 glob，故本脚本内不出现任何「工作区在宿主仓库中的位置」字面量。
+ """
+ 
+ from __future__ import annotations
+ 
++import argparse
+ import json
+ import re
+ import subprocess
+@@ -85,7 +91,7 @@ from build_narration import LINE_RE
+ 
+ # 同目录模块：作为脚本运行时脚本目录即 sys.path[0]，无需注入
+ import config
+-from paths import PROJECT, WORKSPACE
++from paths import PROJECT, WORKSPACE, registered_episode
+ 
+ # WCAG 对比度执法三件（令牌正则 / 比值算法 / 阈值）复用 qa_frames 既有实现
+ # ——单一事实源，防本脚本另拷一套算法后两门漂移（qa_frames 顶层零重依赖，
+@@ -296,6 +302,17 @@ def all_episodes(series_list: list[dict]) -> list[dict]:
+     return [ep for s in series_list for ep in s["episodes"]]
+ 
+ 
++def _picked(ep: dict, only: dict | None) -> bool:
++    """这一集查不查：only 是 `--project` 点名的集条目，None = 全查。按 slug 比，
++    重复登记的两条都算同一集（规则 4 的重名才报得出来）。"""
++    return only is None or ep["slug"] == only["slug"]
++
++
++def _inside(f: Path, only: dict | None) -> bool:
++    """这个文件查不查：点了集就只看该集工程里的。"""
++    return only is None or WORKSPACE / only["path"] in f.parents
++
++
+ def covered_files() -> list[Path]:
+     out: list[Path] = []
+     for base, globs in ((WORKSPACE, COVERED_GLOBS), (PROJECT, PROJECT_GLOBS)):
+@@ -306,13 +323,17 @@ def covered_files() -> list[Path]:
+     return sorted(set(out))
+ 
+ 
+-def rule_spoken_interleave(series_list: list[dict], msgs: list[str]) -> None:
++def rule_spoken_interleave(
++    series_list: list[dict], msgs: list[str], only: dict | None = None
++) -> None:
+     """规则 1：口播反串线（**跨系列全局**——见模块 docstring「多系列语义」）。
+ 
+     zh 主稿查他集标题 + 顺序词；en 译稿只查英文顺序词——他集标题互查对 en
+     暂不可执法（series.json 标题仅 zh，已知边界：英文标题上线时再扩）。"""
+     eps = all_episodes(series_list)
+     for ep in eps:
++        if not _picked(ep, only):
++            continue
+         others = [e["title"] for e in eps if e["slug"] != ep["slug"]]
+         narration = WORKSPACE / ep["path"] / "script" / "narration.md"
+         if not narration.is_file():
+@@ -357,7 +378,9 @@ def _spoken_literals(body: str) -> list[str]:
+     return out
+ 
+ 
+-def rule_spoken_component_literals(series_list: list[dict], msgs: list[str]) -> None:
++def rule_spoken_component_literals(
++    series_list: list[dict], msgs: list[str], only: dict | None = None
++) -> None:
+     """规则 1 扩面：组件口播字面量容器（NARRATION/SUBS）——跨系列全局同权。
+ 
+     片头口播不入 narration.md（独立音轨资产契约，见 references/SERIES-INTRO.md
+@@ -371,6 +394,8 @@ def rule_spoken_component_literals(series_list: list[dict], msgs: list[str]) ->
+     all_titles = [e["title"] for e in eps]
+     for g in SPOKEN_CONTAINER_GLOBS:
+         for f in sorted(WORKSPACE.glob(g)):
++            if not _inside(f, only):
++                continue
+             try:
+                 text = f.read_text(encoding="utf-8")
+             except UnicodeDecodeError:
+@@ -478,7 +503,9 @@ def _hex_rgb(h: str) -> tuple[int, int, int]:
+     return int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16)
+ 
+ 
+-def rule_manifest_integrity(series_list: list[dict], msgs: list[str]) -> None:
++def rule_manifest_integrity(
++    series_list: list[dict], msgs: list[str], only: dict | None = None
++) -> None:
+     """规则 4：清单完整性——episode 连续性按系列内判定，slug 全局唯一。
+ 
+     撞色只按系列内、且只认**精确同值**（不做色相邻近 WARN）：「色相与已用色
+@@ -502,7 +529,9 @@ def rule_manifest_integrity(series_list: list[dict], msgs: list[str]) -> None:
+     for series in series_list:
+         eps = series["episodes"]
+         nums = [e["episode"] for e in eps]
+-        if nums != list(range(1, len(eps) + 1)):
++        if any(
++            n != i and _picked(e, only) for i, (e, n) in enumerate(zip(eps, nums), 1)
++        ):
+             msgs.append(
+                 f"FAIL 规则4：系列 {series['id']} 的 episode 序列 {nums} 不连续或有重复"
+             )
+@@ -510,12 +539,16 @@ def rule_manifest_integrity(series_list: list[dict], msgs: list[str]) -> None:
+         by_hex: dict[str, list[str]] = {}
+         for e in eps:
+             # slug 是工程目录名，必须全局唯一（否则两系列指向同一工程）
+-            if e["slug"] in seen_slugs:
++            if e["slug"] in seen_slugs and _picked(e, only):
+                 msgs.append(
+                     f"FAIL 规则4：slug {e['slug']} 在系列 {seen_slugs[e['slug']]} "
+                     f"与 {series['id']} 重复"
+                 )
+             seen_slugs[e["slug"]] = series["id"]
++            for hexv in e.get("accents", []):
++                by_hex.setdefault(hexv, []).append(e["slug"])
++            if not _picked(e, only):
++                continue  # 没点到的集只登记 slug 与配色，供点到的那集比对
+             root = WORKSPACE / e["path"]
+             for need in ("README.md", "script/narration.md"):
+                 if not (root / need).is_file():
+@@ -527,8 +560,6 @@ def rule_manifest_integrity(series_list: list[dict], msgs: list[str]) -> None:
+                     f"FAIL 规则4：{e['slug']} 的渲染引擎读不出（{err}），"
+                     "跳过本集的主题与 accents 对比度检查"
+                 )
+-                for hexv in e.get("accents", []):
+-                    by_hex.setdefault(hexv, []).append(e["slug"])
+                 continue  # 主题检查是本循环的最后一段
+             theme = theme_path(root)  # Remotion 集 theme.ts，HF 集 theme.css
+             if theme.is_file():
+@@ -536,7 +567,6 @@ def rule_manifest_integrity(series_list: list[dict], msgs: list[str]) -> None:
+                 tokens = theme_colors(theme)
+                 bg = tokens.get("bg")
+                 for hexv in e.get("accents", []):
+-                    by_hex.setdefault(hexv, []).append(e["slug"])
+                     if hexv not in src:
+                         msgs.append(
+                             f"FAIL 规则4：{e['slug']} 的 accents 色值 {hexv} "
+@@ -562,16 +592,14 @@ def rule_manifest_integrity(series_list: list[dict], msgs: list[str]) -> None:
+                 msgs.append(
+                     f"WARN 规则4：{e['slug']} 缺 {theme.name}（工程未初始化？）"
+                 )
+-                for hexv in e.get("accents", []):
+-                    by_hex.setdefault(hexv, []).append(e["slug"])
+         for hexv, slugs in by_hex.items():
+-            if len(slugs) > 1:
++            if len(slugs) > 1 and (only is None or only["slug"] in slugs):
+                 msgs.append(
+-                    f"FAIL 规则4：系列内撞色 {hexv} 同时出现在 {slugs[0]} 与 {slugs[1]}"
++                    f"FAIL 规则4：系列内撞色 {hexv} 同时出现在 {' 与 '.join(slugs)}"
+                 )
+         #: 供下一集选色参考（references/08 的「已用色」登记表在此机器化）；
+         #: 空系列不刷（无信息量的输出行只会稀释信噪比）。
+-        if by_hex:
++        if by_hex and any(_picked(e, only) for e in eps):
+             msgs.append(
+                 f"INFO 规则4：{series['id']} 已用色：{' '.join(sorted(by_hex))}"
+             )
+@@ -586,8 +614,8 @@ def rule_manifest_integrity(series_list: list[dict], msgs: list[str]) -> None:
+     # 分级触发把 FAIL 挪到 narration.md 落盘（= 口播定稿，规则 1 的判据已生效，
+     # 反串线扫描唯独看不见这集才是真风险），而登记期以 WARN 提示不阻塞。
+     episodes_dir = WORKSPACE / "episodes"
+-    if not episodes_dir.is_dir():
+-        return
++    if only is not None or not episodes_dir.is_dir():
++        return  # 点到的集必已登记，孤儿都是别的目录
+ 
+     def _orphan_dirs(root: Path) -> list[Path]:
+         """root 下的未登记集目录（I-081 一级系列子文件夹）：含 video/ 或
+@@ -681,11 +709,18 @@ def _is_tracked(target: Path, tracked: set[str]) -> bool:
+     """目标是否在跟踪集内；仓库外（上溯越出 PROJECT，如 `../../outside.md`）
+     恒为未入库——那正是净 clone 必死的形态。子模块内文件在外层 ls-files 只
+     登记 gitlink 目录、会读作未入库：本仓 episodes 不用子模块（verify_
+-    skeleton 同前提），已知边界不另设豁免。"""
++    skeleton 同前提），已知边界不另设豁免。
++
++    git 只跟踪文件、不记目录：指向目录的链接看里面有没有入库文件，有就算入库
++    （净 clone 会带出这个目录）；空目录、全是未入库文件的目录仍是未入库。"""
+     try:
+-        return target.relative_to(PROJECT).as_posix() in tracked
++        rel = target.relative_to(PROJECT).as_posix()
+     except ValueError:
+         return False
++    if rel in tracked or not target.is_dir():
++        return rel in tracked
++    prefix = "" if rel == "." else f"{rel}/"
++    return any(p.startswith(prefix) for p in tracked)
+ 
+ 
+ def rule_dead_links(files: list[Path], msgs: list[str]) -> None:
+@@ -740,7 +775,9 @@ SCENE_REGISTRY_LINE_RE = re.compile(
+ SCENE_REGISTRY_BODY_RE = re.compile(r"SCENE_COMPONENTS[^=]*=\s*(?P<body>\{[^{}]*\})")
+ 
+ 
+-def rule_renderability(series_list: list[dict], msgs: list[str]) -> None:
++def rule_renderability(
++    series_list: list[dict], msgs: list[str], only: dict | None = None
++) -> None:
+     """规则 6：storyboard 已定稿的集，注册表 ↔ 场景文件双向对齐。
+ 
+     触发条件是 `script/storyboard.md` **存在**——storyboard 是场景拆解的 SSOT
+@@ -759,7 +796,7 @@ def rule_renderability(series_list: list[dict], msgs: list[str]) -> None:
+     """
+     for ep in all_episodes(series_list):
+         root = WORKSPACE / ep["path"]
+-        if not (root / "script" / "storyboard.md").is_file():
++        if not _picked(ep, only) or not (root / "script" / "storyboard.md").is_file():
+             continue
+         src_dir = root / "video" / "src"
+         scenes_dir = src_dir / "scenes"
+@@ -868,7 +905,7 @@ def _line_spans(text: str, line_nums: set[int]) -> list[tuple[int, int]]:
+ 
+ 
+ def _validate_source_credit(
+-    series_list: list[dict], msgs: list[str]
++    series_list: list[dict], msgs: list[str], only: dict | None = None
+ ) -> dict[str, tuple[frozenset[str], frozenset[str]]]:
+     """署源豁免配置的形态与引用健康校验——白名单制的防静默空转门。
+ 
+@@ -892,6 +929,8 @@ def _validate_source_credit(
+     by_slug = {e["slug"]: e for e in all_episodes(series_list)}
+     out: dict[str, tuple[frozenset[str], frozenset[str]]] = {}
+     for slug, entry in SOURCE_CREDIT_RAW.items():
++        if only is not None and slug != only["slug"]:
++            continue
+         if not isinstance(entry, dict):
+             msgs.append(
+                 f"FAIL 规则7：source_credit[{slug!r}] 须为表"
+@@ -953,7 +992,9 @@ def _validate_source_credit(
+     return out
+ 
+ 
+-def rule_site_marker(series_list: list[dict], msgs: list[str]) -> None:
++def rule_site_marker(
++    series_list: list[dict], msgs: list[str], only: dict | None = None
++) -> None:
+     """规则 7：去站点化——观众可见层不得出现课程站点标识（既定署源位除外）。
+ 
+     受检面刻意只收**观众会看到的**三类文件（narration 口播+画面备注、
+@@ -969,7 +1010,7 @@ def rule_site_marker(series_list: list[dict], msgs: list[str]) -> None:
+     四处——登记句的口播行与其 beat 画面备注块（narration zh/en）、含登记句
+     id 的 storyboard 行、具名场景文件全文。有界是承重设计：全文豁免会让
+     「多写一句」静默滑过门，按位登记则每多一个署源位都要显式过一次配置评审。"""
+-    credit = _validate_source_credit(series_list, msgs)
++    credit = _validate_source_credit(series_list, msgs, only)
+     course_paths = set()
+     #: 集目录归因表（I-081）：嵌套布局（episodes/<组>/<集目录>）下
+     #: `parts[1]` 取到的是组名——署源豁免与 is_course 判定全部错位。归因改为
+@@ -984,6 +1025,8 @@ def rule_site_marker(series_list: list[dict], msgs: list[str]) -> None:
+             by_dir[tuple(e["path"].split("/"))] = (e["slug"], is_course_series)
+     for g in AUDIENCE_GLOBS:
+         for f in sorted(WORKSPACE.glob(g)):
++            if not _inside(f, only):
++                continue
+             try:
+                 text = f.read_text(encoding="utf-8")
+             except UnicodeDecodeError:
+@@ -1017,7 +1060,9 @@ def rule_site_marker(series_list: list[dict], msgs: list[str]) -> None:
+                     )
+ 
+ 
+-def rule_next_ep_card(series_list: list[dict], msgs: list[str]) -> None:
++def rule_next_ep_card(
++    series_list: list[dict], msgs: list[str], only: dict | None = None
++) -> None:
+     """规则 8：下期卡与 series.json 同步——身份卡标题/下期卡标题硬编码即漂移。
+ 
+     P6 身份卡的本集标题、下期卡的「下期 · 层名」与下集标题，都是
+@@ -1037,6 +1082,8 @@ def rule_next_ep_card(series_list: list[dict], msgs: list[str]) -> None:
+             continue
+         eps = sorted(series["episodes"], key=lambda e: e["episode"])
+         for i, e in enumerate(eps):
++            if not _picked(e, only):
++                continue
+             p6 = WORKSPACE / e["path"] / "video/src/scenes"
+             files = sorted(p6.glob("P6*.tsx")) if p6.is_dir() else []
+             if not files:
+@@ -1058,26 +1105,40 @@ def rule_next_ep_card(series_list: list[dict], msgs: list[str]) -> None:
+ 
+ 
+ def main() -> None:
++    ap = argparse.ArgumentParser(description="系列一致性校验（缺省查整个工作区）")
++    ap.add_argument(
++        "--project",
++        type=Path,
++        metavar="工程根",
++        help="只查这一集（series.json 登记过的分集工程根）；别的集的毛病不报",
++    )
++    args = ap.parse_args()
++
+     series_list = load_series()
+-    files = covered_files()
++    only = registered_episode(args.project, series_list) if args.project else None
++    files = [f for f in covered_files() if _inside(f, only)]
+     msgs: list[str] = []
+-    rule_spoken_interleave(series_list, msgs)
+-    rule_spoken_component_literals(series_list, msgs)
++    rule_spoken_interleave(series_list, msgs, only)
++    rule_spoken_component_literals(series_list, msgs, only)
+     rule_title_order(series_list, files, msgs)
+     rule_ordinal_binding(series_list, files, msgs)
+-    rule_manifest_integrity(series_list, msgs)
++    rule_manifest_integrity(series_list, msgs, only)
+     rule_dead_links(files, msgs)
+-    rule_renderability(series_list, msgs)
+-    rule_site_marker(series_list, msgs)
+-    rule_next_ep_card(series_list, msgs)
++    rule_renderability(series_list, msgs, only)
++    rule_site_marker(series_list, msgs, only)
++    rule_next_ep_card(series_list, msgs, only)
+ 
+     fails = [m for m in msgs if m.startswith("FAIL")]
+     warns = [m for m in msgs if m.startswith("WARN")]
+     for m in msgs:
+         print(f"  {m}")
+-    n_eps = len(all_episodes(series_list))
++    scope = (
++        f"只查 {only['slug']}"
++        if only
++        else f"{len(series_list)} 系列 / {len(all_episodes(series_list))} 集"
++    )
+     print(
+-        f">> 系列一致性 · {len(series_list)} 系列 / {n_eps} 集 · "
++        f">> 系列一致性 · {scope} · "
+         f"受检 {len(files)} 文件 · FAIL {len(fails)} · WARN {len(warns)}"
+     )
+     sys.exit(1 if fails else 0)
+diff --git a/scripts/paths.py b/scripts/paths.py
+index b6b4413..7847a38 100644
+--- a/scripts/paths.py
++++ b/scripts/paths.py
+@@ -139,6 +139,27 @@ def project_root(workspace: Path) -> Path:
+     return workspace.resolve()
+ 
+ 
++def registered_episode(project: Path, series_list: list[dict]) -> dict:
++    """→ 分集工程根 project 在 series.json 里的条目；没登记就大声退出，列出能点的集。
++
++    `check_series` 与 `verify_skeleton` 的 `--project` 共用。按 path 认、不按目录名认
++    （slug 与 path 没有绑定门）；旧清单缺 path 时回退 episodes/<slug>。
++    """
++    ws = workspace_root()
++    known: list[str] = []
++    for series in series_list:
++        for ep in series["episodes"]:
++            rel = ep.get("path", f"episodes/{ep['slug']}")
++            if (ws / rel).resolve() == project.resolve():
++                return ep
++            known.append(rel)
++    sys.exit(
++        f"--project {project} 不是 {ws / 'series.json'} 登记的集，没法只查它。\n"
++        f"  已登记：{'、'.join(known) or '（空）'}\n"
++        "  —— 新集先登记（references/PIPELINE.md §六步骤 4），或去掉 --project 查全部。"
++    )
++
++
+ #: skill 根：assets/ 模板与 references/ 文档的定位基准（模块加载期解析，永不失败）。
+ SKILL = skill_root()
+ 
+diff --git a/scripts/pipeline.py b/scripts/pipeline.py
+index 8c73bf3..4616a03 100644
+--- a/scripts/pipeline.py
++++ b/scripts/pipeline.py
+@@ -24,8 +24,8 @@ flag 原样转发给每集（见 sub_argv——不转发就是静默缩小检查
+ 语言维度（--lang，声明源 pipeline.toml 的 narration.langs，默认仅 ["zh"]）：
+   pipeline.py --project $P <cmd> --lang zh|en|zh,en|all
+ 缺省语义按命令代价分类——build/check/captions/status 跑全部声明语言；
+-tts/render/deliver/all 只跑主语言（声明多语言而未指定时报错提示 --lang，昂贵命令
+-显式化）；approve 一次只记一种语言，未给即主语言；qa 恒单语言（未给时按视频文件名 .<lang>.mp4 后缀推断）。多语言顺序执行、
++tts/render/deliver/all 只跑主语言（昂贵命令显式化：别的声明语言没跑，完成行后点名）；
++approve 一次只记一种语言，未给即主语言；qa 恒单语言（未给时按视频文件名 .<lang>.mp4 后缀推断）。多语言顺序执行、
+ 完成行按语言分打（某语言失败不打该语言的完成行，总行点名失败语言）。
+ """
+ 
+@@ -98,8 +98,8 @@ def declared_langs(cfg: dict) -> list[str]:
+ 
+ #: 缺省跑**全部声明语言**的子命令（便宜、只读或派生物）。
+ _ALL_LANGS_DEFAULT = frozenset({"build", "check", "captions", "status"})
+-#: 缺省只跑**主语言**的子命令——声明多语言而未显式 --lang 时报错，绝不静默
+-#: 跑半套或全跑（tts/render 是小时级不可逆命令；deliver 写外部归档）。
++#: 缺省只跑**主语言**的子命令（tts/render 是小时级不可逆命令；deliver 写外部
++#: 归档）——另有声明语言没跑时，main 在完成行后点名，绝不静默跑半套。
+ _PRIMARY_DEFAULT = frozenset({"tts", "render", "deliver", "all"})
+ 
+ 
+@@ -109,11 +109,6 @@ def resolve_langs(cmd: str, arg: str | None, cfg: dict) -> list[str]:
+     declared = declared_langs(cfg)
+     if arg is not None:
+         return langs.parse_selection(arg, declared)
+-    if cmd in _PRIMARY_DEFAULT and len(declared) > 1:
+-        raise ValueError(
+-            f"本集声明了多语言 {declared}，{cmd} 属昂贵命令、缺省只跑主语言"
+-            f" {langs.PRIMARY!r}——请显式 --lang（zh|en|zh,en|all）选择本次产出哪些语言版本"
+-        )
+     return list(declared) if cmd in _ALL_LANGS_DEFAULT else [langs.PRIMARY]
+ 
+ 
+@@ -1185,7 +1180,7 @@ def qa_scale(root: Path, cfg: dict, video: str | Path | None) -> float | None:
+ def cmd_all(root: Path, cfg: dict, langs: list[str] | None = None) -> int:
+     """build → check → tts → captions → render --draft → qa 抽帧（含自动体检）。
+ 
+-    语言语义：all 属昂贵命令，缺省只跑主语言（声明多语言须显式 --lang）；
++    语言语义：all 属昂贵命令，缺省只跑主语言，别的语言须显式 --lang；
+     显式多值时逐语言跑完整链（每语言一条独立产物链，语言完成行由各步分打）。"""
+     lang_list = langs or declared_langs(cfg)
+     # I-040 入口预检（fail-fast UX，执法 SSOT 在 tts.py 主闸）：all 是草声链专用——
+@@ -1380,8 +1375,8 @@ def main() -> None:
+         "--lang",
+         metavar="zh|en|zh,en|all",
+         help="语言版本：逗号分隔 / all=全部声明语言。缺省——build/check/captions/"
+-        "status 跑全部声明语言；tts/render/deliver/all 仅主语言（声明多语言时须"
+-        "显式指定）；qa 恒单语言（未给时按视频文件名 .<lang>.mp4 推断）",
++        "status 跑全部声明语言；tts/render/deliver/all 仅主语言（别的语言须显式"
++        "指定）；qa 恒单语言（未给时按视频文件名 .<lang>.mp4 推断）",
+     )
+     sub.add_parser(
+         "status",
+@@ -1631,6 +1626,12 @@ def main() -> None:
+         )
+     else:
+         print(f"\n>> {args.cmd} 完成（{time.time() - t0:.1f}s，退出码 {rc}）")
++    if lang_arg is None and args.cmd in _PRIMARY_DEFAULT:
++        if rest := [x for x in declared_langs(cfg) if x not in lang_list]:
++            print(
++                f"   没写 --lang，只跑了 {'、'.join(lang_list)}；"
++                f"本集还声明了 {'、'.join(rest)}，要跑加 --lang {','.join(rest)}"
++            )
+     sys.exit(rc)
+ 
+ 
+diff --git a/scripts/qa_frames.py b/scripts/qa_frames.py
+index 62c09d5..0c43a01 100644
+--- a/scripts/qa_frames.py
++++ b/scripts/qa_frames.py
+@@ -1363,6 +1363,11 @@ def main() -> None:
+     out.mkdir(parents=True, exist_ok=True)
+     ffmpeg = engines.ffmpeg_cmd(root)
+     extracted = _extract_samples(ffmpeg, video, root, out, ids, tl, offset)
++    if not extracted:  # 没画面可看，照打「FAIL 0」就是假绿；其余两种模式同样报错
++        parser.error(
++            "一帧都没抽到：点的句 id 或幕在本集时间轴里都找不到（见上面「跳过」行）。"
++            f"本集有这些幕：{'、'.join(dict.fromkeys(k.split('-')[0].upper() for k in tl))}"
++        )
+ 
+     if args.check:
+         _run_default_check(args, root, out, extracted, tl)
+diff --git a/scripts/scaffold.py b/scripts/scaffold.py
+index 731af6b..4421752 100644
+--- a/scripts/scaffold.py
++++ b/scripts/scaffold.py
+@@ -12,8 +12,8 @@
+    刻意不用 .tsx 后缀，免得被 tsc 收进去）。切割线是有意的：脚手架只拿走**机械
+    复制**（那 391 行你本来就不该逐行读的冻结基建），保留**创作性撰写**（theme
+    与 scenes 必须读 references/08 才写得对）。手抄一遍学到的东西不该被一键抹掉。
+-2. **不改工作区根 .gitignore**。会修改工作区根文件的脚手架是爆炸半径的意外扩张；且
+-   ignore 规则已通配到分集级，新集自动覆盖，本来就无需这一步。
++2. **不改工作区根 .gitignore**。会修改工作区根文件的脚手架是爆炸半径的意外扩张；
++   产物的忽略规则随骨架落在分集自己的 .gitignore 里，工作区根没有通配规则也生效。
+ 3. **不写 series.json**。登记发布顺序是内容决策（要定 episode 序号、色板、
+    sourceKind），不是机械步骤。⚠️ 漏登**没有阻塞门**：`check_series.py` 只遍历
+    series.json，看不见孤儿目录；`verify_skeleton.py` 会点名警告但不计入未登记
+diff --git a/scripts/verify_skeleton.py b/scripts/verify_skeleton.py
+index aba902d..e4ddaf1 100644
+--- a/scripts/verify_skeleton.py
++++ b/scripts/verify_skeleton.py
+@@ -27,9 +27,13 @@ drift 与 generation 重叠时 drift 优先：特有偏离比代际滞后更需
+ 本档**只报告不阻塞**（退出码恒 0，除非 --strict）：转阻塞前须先把既有漂移登记
+ 或收敛，否则第一次运行就红，而一个「一上线就红」的门只会被立刻关掉。
+ 
++`--project` 只查一集：没有同侪可比，参照直接取该集引擎的模板（等于只留 I2），登记与
++分代豁免照旧生效；别的集的漂移、孤儿目录与各代汇总都不打。
++
+ 用法：
+   uv run --no-project $T/scripts/verify_skeleton.py            # 报告
+   uv run --no-project $T/scripts/verify_skeleton.py --strict    # 有未登记漂移即退出码 1
++  uv run --no-project $T/scripts/verify_skeleton.py --strict --project $P   # 只查这一集
+ """
+ 
+ from __future__ import annotations
+@@ -291,6 +295,12 @@ def _refuse_skill_side_registry(skel: dict, toml_path: Path) -> None:
+ def main() -> int:
+     ap = argparse.ArgumentParser(description="骨架漂移门（默认只报告）")
+     ap.add_argument("--strict", action="store_true", help="有未登记漂移即退出码 1")
++    ap.add_argument(
++        "--project",
++        type=Path,
++        metavar="工程根",
++        help="只查这一集（series.json 登记过的分集工程根）；别的集的漂移不报",
++    )
+     args = ap.parse_args()
+ 
+     skels = engine_skeletons()
+@@ -331,6 +341,12 @@ def main() -> int:
+             "模板时新性暂无担保（新工作区首个系列落成后自愈）"
+         )
+ 
++    only = paths.registered_episode(args.project, series_list) if args.project else None
++    if only:
++        series_list = [
++            {**s, "episodes": [only]} for s in series_list if only in s["episodes"]
++        ]
++
+     gated_of = {
+         eng: [(rel, cls) for cls in GATED_CLASSES for rel in sk["classes"].get(cls, [])]
+         for eng, sk in skels.items()
+@@ -390,7 +406,8 @@ def main() -> int:
+             for e in series["episodes"]
+         }
+         tag = " [模板基线]" if series["id"] == baseline_series else ""
+-        print(f"  系列 {series['id']}（{len(all_eps)} 集）{tag}")
++        size = f"只查 {only['slug']}" if only else f"{len(all_eps)} 集"
++        print(f"  系列 {series['id']}（{size}）{tag}")
+         groups = [
+             (eng, [s for s in all_eps if engine_of.get(s) == eng])
+             for eng in skels
+@@ -440,7 +457,8 @@ def main() -> int:
+ 
+                 # 参照系：优先取模板指纹，其次取系列内多数——否则「与某人不一致」
+                 # 会把符合模板的多数集反过来报成偏离方（判据必须有方向）。
+-                if tmpl_fp and tmpl_fp in seen:
++                # 只查一集时没有「多数」可取，参照恒为模板。
++                if tmpl_fp and (only or tmpl_fp in seen):
+                     ref = tmpl_fp
+                 else:
+                     ref = max(seen, key=lambda k: (len(seen[k]), k))
+@@ -489,7 +507,8 @@ def main() -> int:
+                     if not exempt(registered, s, rel, fps[s])
+                     and not generation_hit(generations, s, rel, fps[s])
+                 ]
+-                if cls != "overridable" and tmpl_fp and tmpl_fp not in seen and unreg:
++                stale = cls != "overridable" and tmpl_fp and tmpl_fp not in seen
++                if stale and unreg and not only:  # 只查一集时 I1 已拿模板比过
+                     unregistered += 1
+                     scope = "基线系列" if is_baseline else "系列"
+                     print(
+@@ -514,7 +533,7 @@ def main() -> int:
+     #: 名字判重（I-090）：组目录与已登记 slug 同名时不按名字豁免下钻。
+     orphans: list[str] = []
+     episodes_root = paths.WORKSPACE / "episodes"
+-    if episodes_root.is_dir():
++    if episodes_root.is_dir() and not only:
+         for p in sorted(episodes_root.iterdir()):
+             if not p.is_dir():
+                 continue
+@@ -554,7 +573,7 @@ def main() -> int:
+     # 每代一行汇总：旧代集在 I1 参照系选择与 I2 判定中均为静默（合法态不报警），
+     # 但「还有几集停在上一代」是重渲排期要读的信号，须可见（roster 总数含不在
+     # 本工作区的集；状态只统计 series.json 可见集）。
+-    if generations:
++    if generations and not only:
+         print()
+         for g in generations:
+             states_of = {
+@@ -574,9 +593,10 @@ def main() -> int:
+     #: 登记随工作区走，全部列出；指向 series.json 未知集的条目是陈旧豁免（集已
+     #: 改名/下线），点名而不计入未登记（exempt() 以 slug 为键，未知 slug 天然不命中）。
+     known_slugs = {e["slug"] for s in series_list for e in s["episodes"]}
+-    if registered:
++    listed = {k: v for k, v in registered.items() if not only or k[0] in known_slugs}
++    if listed:
+         print("\n  已登记的合法偏离（逃逸口必须存在，但必须被记录）：")
+-        for (slug, rel), (why, pin) in sorted(registered.items()):
++        for (slug, rel), (why, pin) in sorted(listed.items()):
+             stale = "" if slug in known_slugs else "  ⚠️ 不在 series.json：陈旧登记"
+             print(f"    · {slug} / {rel}  [指纹 {pin}]{stale}\n        {why}")
+ 
+diff --git a/tests/test_check_script.py b/tests/test_check_script.py
+index 164a50b..a8a10bd 100644
+--- a/tests/test_check_script.py
++++ b/tests/test_check_script.py
+@@ -733,6 +733,40 @@ def test_term_density_pre_tts_mode_also_runs(project):
+     assert any("p0-01" in ln and "3 个" in ln for ln in out.splitlines()), out
+ 
+ 
++def test_term_density_alone_runs_before_the_storyboard_exists(project):
++    """④ 的命令只带 --term-density（I-153）：分镜还没写也要跑完，跳过的门照样点名。"""
++    (project / "script" / "storyboard.md").unlink()
++    write_config(project, CFG_OK)
++    write_items(
++        project,
++        [
++            _item("p0-01", "甲乙丙一起讲。", beat=True),
++            _item("p0-02", "普通句。"),
++            _item("p1-01", "新幕。", beat=True),
++            _item("p1-02", "收尾。"),
++        ],
++    )
++    density = ("--term-density", "--terms", "甲,乙,丙")
++    rc, out = run_check(project, *density)
++    assert rc == 0, out
++    assert any("p0-01" in ln and "3 个" in ln for ln in out.splitlines()), out
++    assert "分镜未写，跳过覆盖性/淡入/场景互比" in out, out
++    # 与显式带 --pre-tts 同一套门、同一份输出，没有第二种口径
++    assert run_check(project, "--pre-tts", *density) == (rc, out)
++
++
++@pytest.mark.parametrize(
++    "flags",
++    [(), ("--term-density", "--check-scenes"), ("--term-density", "--check-motion")],
++)
++def test_gates_that_read_the_storyboard_still_demand_it(project, flags):
++    """完整内容门和分镜↔代码互比离不开分镜：缺了照旧报错，带上 --term-density 也不放行。"""
++    (project / "script" / "storyboard.md").unlink()
++    write_config(project, CFG_OK)
++    rc, out = run_check(project, *flags)
++    assert rc != 0 and "storyboard.md 不存在" in out, out
++
++
+ # ---------------- --check-motion：动效列 @动词 ↔ 场景代码互比 ----------------
+ 
+ 
+@@ -1266,6 +1300,30 @@ def test_check_scenes_en_reports_untranslated_literals(project):
+     assert "beatWindow" not in out
+ 
+ 
++def test_check_scenes_en_accepts_anchor_words_as_positional_args(project):
++    """锚词写成 `a.word(句 id, 中文, 英文)` 时英文在场就算翻过（I-159），三种引号都认；
++    英文没写、空着、还是汉字，或同一行另有漏译的照报。"""
++    setup_en(project)
++    translated = [
++        "const a1 = a.word('p0-01', '两个版本', 'two versions');",
++        'const a2 = a.word("p0-02", "收尾标记", "the agent\'s stop marker");',
++        "const a3 = a.word(`p1-01`, `两个版本`, `two versions`, 0.2);",
++        "const a4 = a.word(sid, '两个版本', 'two versions');",
++    ]
++    untranslated = [
++        "const b1 = a.word('p0-01', '两个版本');",
++        "const b2 = a.word('p0-01', '两个版本', '');",
++        "const b3 = a.word('p0-01', '两个版本', '还是中文');",
++        "const b4 = a.word('p0-01', '两个版本', 'two versions') + '漏译';",
++        "const b5 = pick('p0-01', '两个版本', 'two versions');",
++    ]
++    write_scene(project, "P0Card.tsx", "\n".join(translated + untranslated) + "\n")
++    rc, out = run_check(project, "--check-scenes", "--lang", "en")
++    assert rc == 0, out  # WARN-only 不改退出码
++    for n, line in enumerate(translated + untranslated, 1):
++        assert (f"P0Card.tsx:{n} " in out) == (line in untranslated), (line, out)
++
++
+ def test_subtitle_width_skips_old_gen_subtitle(project):
+     """旧代 Subtitle（无 `twoLine = !isZh` 守卫，zh 可折行）——门点名跳过不误报。"""
+     f = project / "video" / "src" / "components" / "Subtitle.tsx"
+diff --git a/tests/test_check_series.py b/tests/test_check_series.py
+index 49517a8..f32d92b 100644
+--- a/tests/test_check_series.py
++++ b/tests/test_check_series.py
+@@ -177,7 +177,7 @@ def build_workspace(
+     return ws
+ 
+ 
+-def run_series_check(ws: Path) -> tuple[int, str]:
++def run_series_check(ws: Path, *args: str) -> tuple[int, str]:
+     """真脚本原地运行：SKILL 锚自脚本真实位置解析，CWD 落工作区内 → 哨兵搜索锚定。
+ 
+     env 刻意剥掉 VIBE_VIDEO_*：workspace_root 的 env 优先级高于 CWD 搜索，外部
+@@ -185,7 +185,7 @@ def run_series_check(ws: Path) -> tuple[int, str]:
+     """
+     env = vibe_video_stripped_env()
+     r = subprocess.run(
+-        [sys.executable, str(SCRIPT)],
++        [sys.executable, str(SCRIPT), *args],
+         capture_output=True,
+         text=True,
+         check=False,
+@@ -382,6 +382,67 @@ def test_ignored_target_warns_in_git_workspace(tmp_path):
+     assert "目标未入库" in out and "local-cache.log" in out
+ 
+ 
++@pytest.mark.parametrize("slash", ["", "/"], ids=["不带斜杠", "带斜杠"])
++def test_link_to_a_directory_with_tracked_files_is_quiet(tmp_path, slash):
++    """I-162：git 只跟踪文件、不记目录，拿目录去跟踪清单里找必然找不到，指向目录的
++    链接曾条条误报未入库。目录里有入库文件就算入库；仓库根也是目录；子模块目录在清单里
++    自己就占一条。"""
++    ws = build_workspace(tmp_path, [S("t", EP1, EP2)], {"docs/a/b.md": "素材\n"})
++    _init_git_repo(ws)
++    (ws / "vendor").mkdir()
++    gitlink = ("update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},vendor")
++    subprocess.run(["git", *gitlink], cwd=ws, check=True)
++    (ep_root(ws, EP1) / "README.md").write_text(
++        f"# 甲集标题\n[场景](./video/src/scenes{slash})、[资料](../../docs{slash})、"
++        f"[仓库根](../..{slash})、[子模块](../../vendor{slash})\n",
++        encoding="utf-8",
++    )
++    rc, out = run_series_check(ws)
++    assert rc == 0 and "目标未入库" not in out, out
++
++
++def test_link_to_a_directory_without_tracked_files_still_warns(tmp_path):
++    """I-162 的另一半：空目录、只装着未入库文件的目录、名字只是前缀相同的目录，净 clone
++    下来都没有，照样要报。"""
++    ws = build_workspace(tmp_path, [S("t", EP1, EP2)], {"docs-old/a.md": "素材\n"})
++    _init_git_repo(ws)
++    (ws / "empty").mkdir()
++    (ws / "docs").mkdir()  # 与入库的 docs-old/ 只是前缀相同
++    (ws / "docs/draft.md").write_text("个人草稿\n", encoding="utf-8")
++    (ep_root(ws, EP1) / "README.md").write_text(
++        "# 甲集标题\n[空目录](../../empty/)、[没入库](../../docs/)\n", encoding="utf-8"
++    )
++    rc, out = run_series_check(ws)
++    assert rc == 0 and out.count("目标未入库") == 2, out
++
++
++@pytest.mark.parametrize("engine", ["remotion", "hyperframes"])
++def test_new_episode_has_no_dead_links_in_either_layout(tmp_path, engine):
++    """脚手架刚建的集、挪进一级系列子文件夹以后的集，规则 5 都不报（I-155）：README 指工作区根
++    series.json 的那处写成行内代码，用相对链接的话挪一层就是死链。"""
++    ws = build_workspace(tmp_path, [S("t", EP1)], {})
++    subprocess.run(
++        [
++            *(sys.executable, str(SCRIPTS_DIR / "scaffold.py"), "fresh"),
++            *("--title", "新的一集", "--engine", engine),
++        ],
++        cwd=ws,
++        env=vibe_video_stripped_env(),
++        capture_output=True,
++        check=True,
++    )
++    for path in ("episodes/fresh", "episodes/demo/fresh"):
++        if not (ws / path).exists():
++            (ws / path).parent.mkdir()
++            (ws / "episodes/fresh").rename(ws / path)
++        fresh = {**EP2, "slug": "fresh", "path": path}
++        (ws / "series.json").write_text(
++            json.dumps({"seriesList": [S("t", EP1, fresh)]}), encoding="utf-8"
++        )
++        _rc, out = run_series_check(ws)
++        assert not [ln for ln in out.splitlines() if "规则5" in ln], (path, out)
++
++
+ def test_no_untracked_warn_without_git_repo(tmp_path):
+     """非 git 环境（独立工作区）：无跟踪态可判，只做磁盘存在性判定。"""
+     ws = build_workspace(tmp_path, [S("t", EP1, EP2)], {"notes.md": "n\n"})
+@@ -1766,6 +1827,86 @@ def test_rule1_nested_component_container_fails(tmp_path):
+     assert "demo-group/ep-n1" in out
+ 
+ 
++# ---------------- --project 只查一集（I-161）----------------
++
++EP4 = {**OTHER1, "episode": 3, "slug": "ep-c", "path": "episodes/ep-c"}
++#: (规则, 乙集里改哪个文件, 改成什么)：每条都只让乙集自己犯规，甲、丙两集干净。
++BREAKS = [
++    ("规则1", "script/narration.md", "## P0\n\n- [p0-01] 上一集讲过。\n"),
++    ("规则1", "video/src/components/Intro.tsx", "const NARRATION = '本系列讲循环';\n"),
++    ("规则2", "notes.md", "先是《丙集标题》，再是《甲集标题》。\n"),
++    ("规则3", "notes.md", "第三集是《甲集标题》。\n"),
++    ("规则4", "video/src/design/theme.ts", "export const theme = {} as const;\n"),
++    ("规则5", "README.md", "# 乙集标题\n[坏链](./nope.md)\n"),
++    ("规则6", "video/src/Main.tsx", main_tsx("P0Hook", "P1Ending", "P2Ghost")),
++    ("规则7", "script/storyboard.md", "## P0\n\n- learn.shareai 首页\n"),
++]
++
++
++@pytest.mark.parametrize(
++    ("rule", "rel", "text"), BREAKS, ids=[f"{r}-{Path(p).name}" for r, p, _ in BREAKS]
++)
++def test_project_reports_only_that_episode(tmp_path, rule, rel, text):
++    """毛病在乙集：点甲集放行且一个字不提乙集，点乙集照拦，不点照旧全查。"""
++    ws = build_workspace(
++        tmp_path, [S("t", EP1, EP2, EP4)], {f"{EP2['path']}/{rel}": text}
++    )
++    rc, out = run_series_check(ws, "--project", str(ep_root(ws, EP1)))
++    assert rc == 0 and "ep-b" not in out and "只查 ep-a" in out, out
++    for args in (("--project", str(ep_root(ws, EP2))), ()):
++        rc, out = run_series_check(ws, *args)
++        assert rc == 1 and f"FAIL {rule}" in out, out
++
++
++def test_project_skips_workspace_level_debt(tmp_path):
++    """工作区根文档、未登记目录、别的集的序号断档，都不算点到的那集的毛病。"""
++    ws = build_workspace(
++        tmp_path,
++        [S("t", EP1, {**EP2, "episode": 5})],
++        {
++            "notes.md": "[坏链](./nope.md)\n",
++            "episodes/orphan/script/narration.md": "## P0\n\n- [p0-01] 独立成片。\n",
++        },
++    )
++    rc, out = run_series_check(ws, "--project", str(ep_root(ws, EP1)))
++    assert rc == 0 and "FAIL 0" in out and "orphan" not in out, out
++    rc, out = run_series_check(ws)
++    assert rc == 1 and "FAIL 3" in out and "orphan" in out, out
++
++
++def test_project_still_compares_with_the_whole_series(tmp_path):
++    """收窄的是「查谁」不是「拿什么比」：他集标题、系列配色、下集标题照样取自整份清单，
++    点一集就查不出它跟别集撞车，等于放水。"""
++    ws = build_workspace(
++        tmp_path,
++        [
++            S(
++                "claude-code-explained",
++                {**COURSE_S, "accents": NEXT_EP2["accents"]},
++                NEXT_EP2,
++            )
++        ],
++        {
++            f"{COURSE_S['path']}/script/narration.md": (
++                f"## P0\n\n- [p0-01] 见《{NEXT_EP2['title']}》。\n"
++            )
++        },
++        toml=NEXT_CARD_TOML,
++    )
++    _write_p6(ws, COURSE_S, f"// {{'{COURSE_S['title']}'}} {{'旧的下集标题'}}")
++    rc, out = run_series_check(ws, "--project", str(ep_root(ws, COURSE_S)))
++    assert rc == 1, out
++    assert "口播出现他集标题" in out
++    assert "系列内撞色" in out and "下期卡缺下集标题" in out
++
++
++def test_project_not_registered_exits_loudly(tmp_path):
++    """路径打错或还没登记：点名已登记的集并退出，不当成「查过了，没毛病」。"""
++    ws = build_workspace(tmp_path, [S("t", EP1, EP2)], {})
++    rc, out = run_series_check(ws, "--project", str(ws / "episodes/ep-typo"))
++    assert rc != 0 and "episodes/ep-a" in out and "FAIL 0" not in out, out
++
++
+ # ---------------- 句行文法单一事实源（I-118）----------------
+ 
+ 
+diff --git a/tests/test_hf_skeleton.py b/tests/test_hf_skeleton.py
+index 07631d5..f2d64f6 100644
+--- a/tests/test_hf_skeleton.py
++++ b/tests/test_hf_skeleton.py
+@@ -110,8 +110,8 @@ def test_declared_paths_exist_and_every_file_is_classified():
+ 
+ 
+ def test_wrappers_are_byte_identical_across_engines():
+-    """薄包装引擎无关：两份模板各持一份，任一侧单改即分叉。"""
+-    for rel in WRAPPERS:
++    """薄包装和产物忽略规则引擎无关：两份模板各持一份，任一侧单改即分叉。"""
++    for rel in (*WRAPPERS, ".gitignore.tmpl"):
+         assert (HF / rel).read_bytes() == (REMOTION / rel).read_bytes(), rel
+ 
+ 
+diff --git a/tests/test_init_workspace.py b/tests/test_init_workspace.py
+index fb75c12..cb1739d 100644
+--- a/tests/test_init_workspace.py
++++ b/tests/test_init_workspace.py
+@@ -19,7 +19,10 @@ import sys
+ import tomllib
+ from pathlib import Path
+ 
++import pytest
++
+ import scaffold  # conftest 已把 scripts/ 注入 sys.path
++from helpers import vibe_video_stripped_env
+ 
+ SKILL_ROOT = Path(__file__).resolve().parents[1]
+ SCAFFOLD = SKILL_ROOT / "scripts" / "scaffold.py"
+@@ -192,6 +195,70 @@ def test_gitignore_template_covers_nested_episode_artifacts(tmp_path: Path):
+     assert not missing, f"以下派生物未被 .gitignore 覆盖：{missing}"
+ 
+ 
++#: 装依赖、配音、录制、渲染以后落在分集里的东西（工程相对）
++EPISODE_PRODUCTS = (
++    "video/node_modules/remotion/index.js",
++    "video/public/audio/manifest.json",
++    "video/public/audio/p0-01.mp3",
++    "video/public/audio/p0-01.sha",
++    "video/public/audio/.engine",
++    "video/public/audio/en/p0-01.mp3",
++    "video/public/archify/d1--c1.webm",
++    "video/public/archify/d1--c1.mp4",
++    "video/public/archify/d1--c1-end.png",
++    "out/draft.mp4",
++    "out/final.en.mp4",
++    "out/draft.src.json",
++    "out/captions.srt",
++    "out/frames/p0-01.png",
++)
++
++
++@pytest.mark.parametrize("engine", ["remotion", "hyperframes"])
++def test_new_episode_ignores_its_products_on_its_own(tmp_path: Path, engine):
++    """老工作区根上没有通配规则（I-157）：忽略规则随骨架落在分集里，产物全挡住，脚手架建的
++    文件和 archify 的源文件照常看得见；集挪进系列子文件夹以后同样成立。"""
++    env = vibe_video_stripped_env() | {
++        "GIT_CONFIG_GLOBAL": os.devnull,
++        "GIT_CONFIG_SYSTEM": os.devnull,
++    }
++
++    def out(*cmd: str) -> str:
++        r = subprocess.run(
++            cmd, cwd=ws, env=env, capture_output=True, encoding="utf-8", check=True
++        )
++        return r.stdout
++
++    def put(rel: str) -> None:
++        f = ws / "episodes/fresh" / rel
++        f.parent.mkdir(parents=True, exist_ok=True)
++        f.write_bytes(b"x")
++
++    ws = tmp_path / "ws"
++    (ws / "episodes").mkdir(parents=True)
++    (ws / ".vibe-video-root").touch()
++    out("git", "init", "-q")
++    build = (sys.executable, str(SCAFFOLD), "fresh", "--title", "新的一集")
++    out(*build, "--engine", engine)
++    for rel in ("video/public/archify/d1.html", "video/public/archify/d1--c1.json"):
++        put(rel)
++    ep = ws / "episodes/fresh"
++    source = {p.relative_to(ep).as_posix() for p in ep.rglob("*") if p.is_file()}
++    for rel in EPISODE_PRODUCTS:
++        put(rel)
++    for where in ("episodes/fresh", "episodes/demo/fresh"):
++        if not (ws / where).exists():
++            (ws / where).parent.mkdir()
++            ep.rename(ws / where)
++        status = out(
++            *("git", "-c", f"core.excludesFile={os.devnull}"),
++            *("-c", "core.quotepath=off", "status", "--porcelain", "-uall"),
++        )
++        mark = f"?? {where}/"
++        seen = {x.removeprefix(mark) for x in status.splitlines() if mark in x}
++        assert seen == source, where
++
++
+ def test_workspace_readme_template_is_layout_neutral():
+     """工作区 README 模板不再示范 <slug>-video 与单层 episodes 假设（I-082/I-083）。"""
+     text = (WS_TEMPLATE / "README.md.tmpl").read_text(encoding="utf-8")
+diff --git a/tests/test_qa_checks.py b/tests/test_qa_checks.py
+index a36f72b..7730ef5 100644
+--- a/tests/test_qa_checks.py
++++ b/tests/test_qa_checks.py
+@@ -553,6 +553,46 @@ def test_compare_keeps_first_positional_id(project, monkeypatch):
+     ]
+ 
+ 
++@pytest.mark.parametrize(
++    "selection",
++    [["zz-99"], ["zz-98", "zz-99"], ["--scene", "P99"]],
++    ids=["句id不认识", "几个都不认识", "没有这一幕"],
++)
++@pytest.mark.parametrize("check", [["--check"], []], ids=["带check", "不带check"])
++def test_default_qa_fails_when_no_frame_was_extracted(
++    project, monkeypatch, capsys, selection, check
++):
++    """I-163：一帧没抽到时曾照打「自动体检 · FAIL 0」并退出 0，句 id 打错一位就等于
++    整集没查。现在报错退出，并列出本集有哪些幕。"""
++    monkeypatch.setattr(qa_frames, "extract_frame", _mock_extract_content())
++    monkeypatch.setattr(
++        sys,
++        "argv",
++        ["qa_frames.py", "--project", str(project), "draft.mp4", *selection, *check],
++    )
++    with pytest.raises(SystemExit) as exc:
++        qa_frames.main()
++    out, err = capsys.readouterr()
++    assert exc.value.code not in (0, None)
++    assert "自动体检" not in out and "一帧都没抽到" in err and "P0、P1" in err
++
++
++def test_default_qa_keeps_going_when_some_ids_are_unknown(project, monkeypatch, capsys):
++    """I-163 的边界：点的几句里有一句抽得到，就照常体检那一句，其余点名跳过。"""
++    monkeypatch.setattr(qa_frames, "extract_frame", _mock_extract_content())
++    monkeypatch.setattr(
++        sys,
++        "argv",
++        ["qa_frames.py", "--project", str(project), "draft.mp4"]
++        + ["p0-01", "zz-99", "--check"],
++    )
++    with pytest.raises(SystemExit) as exc:
++        qa_frames.main()
++    out = capsys.readouterr().out
++    assert exc.value.code == 0
++    assert "跳过未知句 id: zz-99" in out and ">> 自动体检 · FAIL 0" in out
++
++
+ @pytest.mark.parametrize(
+     "mode",
+     [
+diff --git a/tests/test_skeleton.py b/tests/test_skeleton.py
+index e9229f2..d42fd1e 100644
+--- a/tests/test_skeleton.py
++++ b/tests/test_skeleton.py
+@@ -445,6 +445,22 @@ def test_lockfile_honours_override_floors():
+         assert not bad, f"{pkg} 锁在 {bad}，地板是 >={lo} <{hi}"
+ 
+ 
++@pytest.mark.parametrize("skeleton", ["video-skeleton", "hyperframes-skeleton"])
++def test_lockfile_was_resolved_from_the_current_pins(skeleton):
++    """改了 package.json 的版本就要重锁（I-156）：锁文件的 importers 段记着解析时的版本写法，
++    逐个依赖跟模板对照，只改一头就红。
++    """
++    video = SKILL_ROOT / "assets" / skeleton / "video"
++    pkg = json.loads((video / "package.json.tmpl").read_text(encoding="utf-8"))
++    declared = {**pkg["dependencies"], **pkg.get("devDependencies", {})}
++    lock = (video / "pnpm-lock.yaml").read_text(encoding="utf-8")
++    importers = lock.split("\nimporters:\n")[1].split("\npackages:\n")[0]
++    entry = re.compile(
++        r"^      '?([^'\s:]+)'?:\n        specifier: (\S+)$", re.MULTILINE
++    )
++    assert dict(entry.findall(importers)) == declared, "版本改了没重锁"
++
++
+ def test_registered_drift_is_pinned_to_its_fingerprint(tmp_path):
+     """**正控（豁免失效）**：登记表以 (episode, path) 为键，若不钉指纹，该文件此后
+     对任何改动都永久免检——而 Main.tsx 恰是每集都要动的文件。指纹相符才放行，
+@@ -479,6 +495,68 @@ def test_registered_drift_is_pinned_to_its_fingerprint(tmp_path):
+     assert "vibe-video.toml" in line and "skeleton.toml" not in line, line
+ 
+ 
++def test_project_reports_only_that_episode(tmp_path):
++    """I-161：`--project` 只查一集。B 集漂移、另有一个未登记的目录，点 A 集放行且一个字
++    不提它们；点 B 集照样判红；不点照旧全查。"""
++    skill = mirror_skill(tmp_path)
++    ws = flat_ws(tmp_path)
++    for slug in (PROBE_A, PROBE_B, "orphan-video"):
++        assert scaffold_into(skill, ws, slug).returncode == 0
++    write_series(ws, [("pair", [PROBE_A, PROBE_B])])
++    verify = skill / "scripts" / "verify_skeleton.py"
++    victim = ws / "episodes" / PROBE_B / "video/src/types.ts"
++    victim.write_bytes(victim.read_bytes() + b"\n// drift\n")
++
++    r = run(verify, "--strict", "--project", str(ws / "episodes" / PROBE_A), cwd=ws)
++    assert r.returncode == 0, r.stdout + r.stderr
++    assert PROBE_B not in r.stdout and "orphan-video" not in r.stdout, r.stdout
++
++    r = run(verify, "--strict", "--project", str(victim.parents[2]), cwd=ws)
++    assert r.returncode == 1 and f"DRIFT video/src/types.ts · {PROBE_B}" in r.stdout
++    assert "未登记漂移 1 处" in r.stdout, r.stdout
++
++    r = run(verify, "--strict", cwd=ws)
++    assert r.returncode == 1 and PROBE_B in r.stdout and "orphan-video" in r.stdout
++
++
++def test_project_judges_against_the_template_not_the_majority(tmp_path):
++    """I-161：全系列一起落后于模板时，点其中一集也要判红：没有同侪可比，参照就是模板，
++    且同一处只报一遍。登记过的偏离照样放行，登记后又变的照样报 DRIFT-CHANGED。"""
++    import verify_skeleton as vs
++
++    rel = "video/src/types.ts"
++    skill = mirror_skill(tmp_path)
++    ws = flat_ws(tmp_path)
++    for slug in (PROBE_A, PROBE_B):
++        assert scaffold_into(skill, ws, slug).returncode == 0
++        victim = ws / "episodes" / slug / rel
++        victim.write_bytes(victim.read_bytes() + b"\n// same drift\n")
++    write_series(ws, [("pair", [PROBE_A, PROBE_B])])
++    args = ("--strict", "--project", str(ws / "episodes" / PROBE_A))
++    verify = skill / "scripts" / "verify_skeleton.py"
++    r = run(verify, *args, cwd=ws)
++    assert r.returncode == 1 and "未登记漂移 1 处" in r.stdout, r.stdout
++
++    victim = ws / "episodes" / PROBE_A / rel
++    register_drift(ws, PROBE_A, rel, vs.fingerprint(victim, rel, "frozen"))
++    r = run(verify, *args, cwd=ws)
++    assert r.returncode == 0, r.stdout
++    victim.write_bytes(victim.read_bytes() + b"\n// changed again\n")
++    r = run(verify, *args, cwd=ws)
++    assert r.returncode == 1 and "DRIFT-CHANGED" in r.stdout, r.stdout
++
++
++def test_project_not_registered_exits_loudly(tmp_path):
++    """I-161：路径打错或还没登记的集，点名已登记的集并退出，不当成「查过了，没漂移」。"""
++    skill = mirror_skill(tmp_path)
++    ws = flat_ws(tmp_path)
++    assert scaffold_into(skill, ws, PROBE_A).returncode == 0
++    write_series(ws, [("solo", [PROBE_A])])
++    verify = skill / "scripts" / "verify_skeleton.py"
++    r = run(verify, "--project", str(ws / "episodes/typo-video"), cwd=ws)
++    assert r.returncode != 0 and f"episodes/{PROBE_A}" in r.stderr, r.stdout + r.stderr
++
++
+ def test_i2_honours_the_drift_registry(tmp_path):
+     """I2 必须与 I1 共用逃逸口：单集系列的 I1 是空条件，若 I2 不查登记表，
+     给单集系列登记一条合法偏离后 `--strict` 永远红、登记者无路可走。
+diff --git a/tests/test_stages.py b/tests/test_stages.py
+index 246d68a..19928ee 100644
+--- a/tests/test_stages.py
++++ b/tests/test_stages.py
+@@ -675,7 +675,7 @@ def test_cli_doctor_stages_clean_samples_have_no_lang_flag():
+ 
+ def test_lang_default_policy_split_by_cost():
+     """缺省语义按命令代价分类：build/check/captions/status 全部声明语言；
+-    tts/render/deliver/all 仅主语言，声明多语言而未指定时报错点名 --lang。"""
++    tts/render/deliver/all 只跑主语言，声明了几种语言都一样（I-160）。"""
+     import pipeline
+ 
+     multi = {"narration": {"langs": ["zh", "en"]}}
+@@ -683,8 +683,7 @@ def test_lang_default_policy_split_by_cost():
+     for cheap in ("build", "check", "captions", "status"):
+         assert pipeline.resolve_langs(cheap, None, multi) == ["zh", "en"]
+     for expensive in ("tts", "render", "deliver", "all"):
+-        with pytest.raises(ValueError, match="--lang"):
+-            pipeline.resolve_langs(expensive, None, multi)
++        assert pipeline.resolve_langs(expensive, None, multi) == ["zh"]
+         assert pipeline.resolve_langs(expensive, None, single) == ["zh"]
+     # 显式给值恒优先（含昂贵命令的多值/all）
+     assert pipeline.resolve_langs("tts", "en", multi) == ["en"]
+@@ -694,23 +693,46 @@ def test_lang_default_policy_split_by_cost():
+         pipeline.resolve_langs("tts", "en", single)
+ 
+ 
+-def test_expensive_multi_lang_errors_at_cli(tmp_path):
+-    """端到端：声明多语言的集缺省跑 tts ⇒ argparse 报错退出、stderr 指点 --lang。"""
++@pytest.mark.parametrize("cmd", ["tts", "render", "deliver", "all"])
++def test_expensive_commands_default_to_primary_and_name_the_rest(
++    cmd, monkeypatch, tmp_path, capsys
++):
++    """入口这一层：双语集不写 --lang 只跑 zh，完成行后点名没跑的语言；写了 --lang 就
++    照写的跑，单语集也不多话（I-160）。"""
++    import pipeline
++
++    ran: list[list[str]] = []
++
++    def fake(*args, **_kw):
++        ran.append(next(a for a in reversed(args) if isinstance(a, list)))
++        return 0
++
++    monkeypatch.setattr(pipeline, f"cmd_{cmd}", fake)
+     ep = tmp_path / "ep"
+     ep.mkdir()
+-    (ep / "pipeline.toml").write_text(
+-        '[episode]\nslug = "ep"\n[narration]\ntarget_minutes = [1.0, 2.0]\n'
+-        'langs = ["zh", "en"]\n[tts]\nengine = "edge"\n',
+-        encoding="utf-8",
+-    )
+-    r = subprocess.run(
+-        [sys.executable, str(PIPELINE_PY), "--project", str(ep), "tts"],
+-        capture_output=True,
+-        text=True,
+-        check=False,
+-    )
+-    assert r.returncode != 0
+-    assert "--lang" in r.stderr
++
++    def cli(declared: str, *extra: str) -> tuple[list[str], str]:
++        (ep / "pipeline.toml").write_text(
++            '[episode]\nslug = "ep"\n[narration]\ntarget_minutes = [1.0, 2.0]\n'
++            f'langs = {declared}\n[tts]\nengine = "edge"\n',
++            encoding="utf-8",
++        )
++        argv = ["pipeline.py", "--project", str(ep), cmd, *extra]
++        monkeypatch.setattr(sys, "argv", argv)
++        with pytest.raises(SystemExit) as done:
++            pipeline.main()
++        out = capsys.readouterr().out
++        assert done.value.code == 0, out
++        return ran.pop(), out
++
++    got, out = cli('["zh", "en"]')
++    assert got == ["zh"]
++    assert "只跑了 zh" in out and "--lang en" in out
++    for extra, want in (("en", ["en"]), ("zh", ["zh"]), ("all", ["zh", "en"])):
++        got, out = cli('["zh", "en"]', "--lang", extra)
++        assert got == want and "只跑了" not in out, out
++    got, out = cli('["zh"]')
++    assert got == ["zh"] and "只跑了" not in out, out
+ 
+ 
+ def test_build_check_default_all_declared_langs(monkeypatch, tmp_path):
+diff --git a/tests/test_subtitle_single_line.py b/tests/test_subtitle_single_line.py
+index 8cc9847..a8eed3a 100644
+--- a/tests/test_subtitle_single_line.py
++++ b/tests/test_subtitle_single_line.py
+@@ -8,13 +8,19 @@
+   4. en 非泛化：「两行回落」是 en 专属回落术语，06/08 跨层同词（zh 单行约束不得外溢）；
+   5. 负例锚：06 不得回退到旧版一句话字幕规范（无长句切换语义，I-047 负例先例）；
+   6. 渲染层几何不变量（zh nowrap / 54 底距 / en 两行盒几何）已由
+-     test_skeleton.test_subtitle_en_two_line_geometry_is_pinned 钉住，本文件不重复执法。
++     test_skeleton.test_subtitle_en_two_line_geometry_is_pinned 钉住，本文件不重复执法；
++  7. 渲染层换行属性：均衡断行只写长写 textWrapStyle，不写简写 textWrap（I-158）。
+ """
+ 
+ from __future__ import annotations
+ 
++import re
++from pathlib import Path
++
+ from helpers import read_ref  # noqa: E402
+ 
++SKELETON_SRC = Path(__file__).resolve().parents[1] / "assets/video-skeleton/video/src"
++
+ #: 各文档的契约指纹串（doc → 必须命中的 needle 元组）。串取「本句独有指纹」：
+ #: 独有到规格漂移即红，又不钉死标点级细节（取舍准则同 test_voice_tiers 锚串先例）。
+ NEEDLES: dict[str, tuple[str, ...]] = {
+@@ -58,3 +64,21 @@ def test_storyboard_old_vague_subtitle_spec_gone():
+         "06 回退到旧版一句话字幕规范——正是 I-049 表因"
+         "「只声明结果形态，没有规定长句如何前后切换」"
+     )
++
++
++def test_balance_does_not_wipe_the_nowrap_of_single_line_subtitles():
++    """骨架源码不写 `textWrap` 简写（I-158）：值为 undefined 时 React 会清空整个 text-wrap，
++    `whiteSpace: 'nowrap'` 的「不换行」同属 text-wrap，会一起被清掉，放得下的单行字幕照样折行。"""
++    files = sorted(SKELETON_SRC.rglob("*.tsx"))
++    assert files, "没扫到骨架源码，本测试会平凡通过"
++    shorthand = [
++        f"{f.relative_to(SKELETON_SRC)}:{n}"
++        for f in files
++        for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1)
++        if re.search(r"\btextWrap\s*:", line)
++    ]
++    assert not shorthand, f"写了简写 textWrap，改用 textWrapStyle：{shorthand}"
++    subtitle = (SKELETON_SRC / "components/Subtitle.tsx").read_text(encoding="utf-8")
++    assert "textWrapStyle: twoLine ? 'balance' : undefined" in subtitle, (
++        "两行回落丢了均衡断行"
++    )

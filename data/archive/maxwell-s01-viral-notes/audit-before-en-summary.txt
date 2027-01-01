@@ -1,0 +1,135 @@
+被底块盖住 | assistant | by div at (146, 353) | 帧 144 220 6804 6834 6893 6934 6975 | 最大 392.0
+文字互相压 | ./main.py × ./utils.py | 重合 (34, 11) | 帧 220 | 最大 374.0
+文字互相压 | ./main.py × ./main.py | 重合 (34, 7) | 帧 220 | 最大 238.0
+文字互相压 | ./tests/test_main.py × ./tests/test_main.py | 重合 (233, 20) | 帧 220 | 最大 4660.0
+被底块盖住 | AI assistant | by line at (228, 170) | 帧 220 | 最大 451.0
+被底块盖住 | List all Python files in this direct | by line at (146, 284) | 帧 220 | 最大 1143.0
+被底块盖住 | find . -name "*.py" | by line at (215, 389) | 帧 220 | 最大 1098.0
+被底块盖住 | assistant | by div at (121, 347) | 帧 310 356 402 467 504 542 | 最大 278.0
+被容器裁切 | The Model Has No Hands | 盒宽 33 文字宽 305 | 帧 737 | 最大 243.5
+被容器裁切 | The Model Has No Hands | 盒宽 48 文字宽 305 | 帧 797 | 最大 228.6
+被容器裁切 | The Model Has No Hands | 盒宽 54 文字宽 305 | 帧 820 | 最大 223.0
+被容器裁切 | The Model Has No Hands | 盒宽 59 文字宽 305 | 帧 843 | 最大 217.3
+被容器裁切 | The Model Has No Hands | 盒宽 73 文字宽 305 | 帧 898 | 最大 203.7
+被容器裁切 | The Model Has No Hands | 盒宽 84 文字宽 305 | 帧 943 | 最大 192.5
+被容器裁切 | The Model Has No Hands | 盒宽 95 文字宽 305 | 帧 987 | 最大 181.7
+被容器裁切 | The Model Has No Hands | 盒宽 109 文字宽 305 | 帧 1044 | 最大 167.6
+被容器裁切 | The Model Has No Hands | 盒宽 116 文字宽 305 | 帧 1072 | 最大 160.7
+被容器裁切 | The Model Has No Hands | 盒宽 123 文字宽 305 | 帧 1100 | 最大 153.7
+被底块盖住 | $ | by circle at (865, 668) | 帧 1100 | 最大 200.0
+被容器裁切 | The Model Has No Hands | 盒宽 138 文字宽 305 | 帧 1163 | 最大 138.2
+被容器裁切 | The Model Has No Hands | 盒宽 151 文字宽 305 | 帧 1214 | 最大 125.6
+被容器裁切 | The Model Has No Hands | 盒宽 164 文字宽 305 | 帧 1266 | 最大 112.7
+被容器裁切 | The Model Has No Hands | 盒宽 178 文字宽 305 | 帧 1325 | 最大 98.1
+被容器裁切 | The Model Has No Hands | 盒宽 184 文字宽 305 | 帧 1346 | 最大 92.9
+被容器裁切 | The Model Has No Hands | 盒宽 189 文字宽 305 | 帧 1368 | 最大 87.5
+被容器裁切 | The Model Has No Hands | 盒宽 199 文字宽 305 | 帧 1408 | 最大 77.6
+被容器裁切 | The Model Has No Hands | 盒宽 205 文字宽 305 | 帧 1431 | 最大 71.9
+被容器裁切 | The Model Has No Hands | 盒宽 210 文字宽 305 | 帧 1454 | 最大 66.2
+被容器裁切 | The Model Has No Hands | 盒宽 221 文字宽 305 | 帧 1496 | 最大 55.9
+被容器裁切 | The Model Has No Hands | 盒宽 228 文字宽 305 | 帧 1524 | 最大 48.9
+被容器裁切 | The Model Has No Hands | 盒宽 234 文字宽 305 | 帧 1551 | 最大 42.3
+被容器裁切 | The Model Has No Hands | 盒宽 246 文字宽 305 | 帧 1599 | 最大 30.4
+被容器裁切 | The Model Has No Hands | 盒宽 254 文字宽 305 | 帧 1630 | 最大 22.7
+被容器裁切 | The Model Has No Hands | 盒宽 262 文字宽 305 | 帧 1662 | 最大 14.8
+被底块盖住 | ./utils.py | by div at (225, 598) | 帧 2596 | 最大 27.0
+被底块盖住 | ./main.py | by div at (225, 623) | 帧 2596 | 最大 30.0
+被容器裁切 | The Loop and Its Signals | 盒宽 221 文字宽 682 | 帧 2733 | 最大 241.8
+被容器裁切 | The Loop and Its Signals | 盒宽 228 文字宽 682 | 帧 2759 | 最大 235.4
+文字互相压 | tool_use × Found 3 Python files | 重合 (99, 20) | 帧 2802 | 最大 1980.0
+被容器裁切 | The Loop and Its Signals | 盒宽 238 文字宽 682 | 帧 2802 | 最大 224.8
+被底块盖住 | assistant | by div at (1283, 214) | 帧 2802 2826 2851 | 最大 1623.0
+被底块盖住 | tool_use | by div at (1299, 262) | 帧 2802 2826 2851 | 最大 1964.0
+被底块盖住 | $ | by div at (1299, 291) | 帧 2802 2826 2851 | 最大 492.0
+被底块盖住 | find . -name "*.py" | by div at (1328, 291) | 帧 2802 2826 2851 | 最大 6150.0
+文字互相压 | tool_use × Found 3 Python files | 重合 (99, 18) | 帧 2826 2851 | 最大 1782.0
+被容器裁切 | The Loop and Its Signals | 盒宽 244 文字宽 682 | 帧 2826 | 最大 218.8
+被容器裁切 | The Loop and Its Signals | 盒宽 250 文字宽 682 | 帧 2851 | 最大 212.7
+被容器裁切 | The Loop and Its Signals | 盒宽 261 文字宽 682 | 帧 2895 | 最大 201.8
+被容器裁切 | The Loop and Its Signals | 盒宽 268 文字宽 682 | 帧 2921 | 最大 195.3
+被容器裁切 | The Loop and Its Signals | 盒宽 274 文字宽 682 | 帧 2948 | 最大 188.7
+被容器裁切 | The Loop and Its Signals | 盒宽 284 文字宽 682 | 帧 2987 | 最大 179.0
+被容器裁切 | The Loop and Its Signals | 盒宽 288 文字宽 682 | 帧 3004 | 最大 174.8
+被容器裁切 | The Loop and Its Signals | 盒宽 292 文字宽 682 | 帧 3021 | 最大 170.6
+被容器裁切 | The Loop and Its Signals | 盒宽 306 文字宽 682 | 帧 3075 | 最大 157.3
+被容器裁切 | The Loop and Its Signals | 盒宽 318 文字宽 682 | 帧 3125 | 最大 144.9
+被容器裁切 | The Loop and Its Signals | 盒宽 330 文字宽 682 | 帧 3175 | 最大 132.6
+被容器裁切 | The Loop and Its Signals | 盒宽 346 文字宽 682 | 帧 3238 | 最大 117.0
+被容器裁切 | The Loop and Its Signals | 盒宽 354 文字宽 682 | 帧 3269 | 最大 109.3
+被容器裁切 | The Loop and Its Signals | 盒宽 361 文字宽 682 | 帧 3300 | 最大 101.7
+被容器裁切 | The Loop and Its Signals | 盒宽 373 文字宽 682 | 帧 3349 | 最大 89.6
+被容器裁切 | The Loop and Its Signals | 盒宽 381 文字宽 682 | 帧 3379 | 最大 82.1
+被容器裁切 | The Loop and Its Signals | 盒宽 388 文字宽 682 | 帧 3409 | 最大 74.7
+被容器裁切 | The Loop and Its Signals | 盒宽 402 文字宽 682 | 帧 3465 | 最大 60.9
+被容器裁切 | The Loop and Its Signals | 盒宽 412 文字宽 682 | 帧 3503 | 最大 51.5
+被容器裁切 | The Loop and Its Signals | 盒宽 421 文字宽 682 | 帧 3541 | 最大 42.1
+被容器裁切 | The Loop and Its Signals | 盒宽 436 文字宽 682 | 帧 3600 | 最大 27.5
+被容器裁切 | The Loop and Its Signals | 盒宽 444 文字宽 682 | 帧 3635 | 最大 18.9
+被容器裁切 | The Loop and Its Signals | 盒宽 453 文字宽 682 | 帧 3671 | 最大 10.0
+被底块盖住 | ./utils.py | by div at (225, 481) | 帧 3984 | 最大 27.0
+被底块盖住 | ./main.py | by div at (225, 506) | 帧 3984 | 最大 30.0
+文字互相压 | tool_use × $ | 重合 (13, 5) | 帧 4066 | 最大 65.0
+文字互相压 | tool_use × find . -name "*.py" | 重合 (35, 5) | 帧 4066 | 最大 175.0
+被底块盖住 | turn 2 | by div at (1275, 167) | 帧 4126 4161 4196 4251 4284 4317 4370 4401 4432 | 最大 729.0
+出画 | Return result | 盒 (1731, 578, 2028, 602) | 帧 4482 | 最大 108.0
+出画 | messages | 盒 (-180, 60, -27, 80) | 帧 4482 | 最大 180.0
+出画 | user | 盒 (-199, 133, -151, 144) | 帧 4482 | 最大 199.0
+出画 | List all Python files in this direct | 盒 (-199, 159, 301, 177) | 帧 4482 | 最大 199.0
+出画 | assistant | 盒 (-199, 205, -89, 216) | 帧 4482 | 最大 199.0
+出画 | find . -name "*.py" | 盒 (-199, 232, 68, 249) | 帧 4482 | 最大 199.0
+出画 | user | 盒 (-199, 277, -151, 288) | 帧 4482 | 最大 199.0
+出画 | ./utils.py +2 | 盒 (-199, 304, -31, 322) | 帧 4482 | 最大 199.0
+出画 | assistant | 盒 (-199, 350, -89, 360) | 帧 4482 | 最大 199.0
+出画 | Found 3 Python files | 盒 (-199, 376, 89, 394) | 帧 4482 | 最大 199.0
+出画 | stop_reason: | 盒 (1803, 289, 2030, 308) | 帧 4482 | 最大 110.0
+出画 | end_turn | 盒 (2031, 289, 2170, 308) | 帧 4482 | 最大 250.0
+文字互相压 | assistant × When to Stop | 重合 (61, 2) | 帧 4482 4482 | 最大 122.0
+被底块盖住 | ./tests/test_main.py | by div「But how does the program」 at (803, 951) | 帧 4482 | 最大 1313.0
+被底块盖住 | assistant | by div at (1431, 35) | 帧 4482 | 最大 1025.0
+出画 | Return result | 盒 (1752, 577, 2058, 601) | 帧 4512 4541 4596 | 最大 138.0
+出画 | messages | 盒 (-212, 44, -55, 65) | 帧 4512 4541 4596 | 最大 212.0
+出画 | user | 盒 (-232, 120, -182, 130) | 帧 4512 4541 4596 | 最大 232.0
+出画 | List all Python files in this direct | 盒 (-231, 147, 282, 165) | 帧 4512 4541 4596 | 最大 231.0
+出画 | assistant | 盒 (-232, 194, -119, 205) | 帧 4512 4541 4596 | 最大 232.0
+出画 | find . -name "*.py" | 盒 (-231, 221, 43, 239) | 帧 4512 4541 4596 | 最大 231.0
+出画 | user | 盒 (-232, 268, -182, 279) | 帧 4512 4541 4596 | 最大 232.0
+出画 | ./utils.py +2 | 盒 (-231, 295, -59, 313) | 帧 4512 4541 4596 | 最大 231.0
+出画 | assistant | 盒 (-232, 342, -119, 353) | 帧 4512 4541 4596 | 最大 232.0
+出画 | Found 3 Python files | 盒 (-231, 370, 64, 387) | 帧 4512 4541 4596 | 最大 231.0
+出画 | stop_reason: | 盒 (1826, 280, 2060, 299) | 帧 4512 4541 4596 | 最大 140.0
+出画 | end_turn | 盒 (2061, 280, 2204, 299) | 帧 4512 4541 4596 | 最大 284.0
+文字互相压 | assistant × When to Stop | 重合 (48, 14) | 帧 4512 4512 4541 4541 | 最大 672.0
+被底块盖住 | ./tests/test_main.py | by div「But how does the program」 at (798, 961) | 帧 4512 4541 | 最大 4521.0
+被底块盖住 | assistant | by div at (1444, 19) | 帧 4512 4541 | 最大 2447.0
+被容器裁切 | When to Stop | 盒宽 200 文字宽 533 | 帧 5407 | 最大 132.5
+被容器裁切 | When to Stop | 盒宽 206 文字宽 533 | 帧 5432 | 最大 126.4
+被容器裁切 | When to Stop | 盒宽 213 文字宽 533 | 帧 5457 | 最大 120.2
+被容器裁切 | When to Stop | 盒宽 224 文字宽 533 | 帧 5503 | 最大 108.8
+被容器裁切 | When to Stop | 盒宽 231 文字宽 533 | 帧 5533 | 最大 101.4
+被容器裁切 | When to Stop | 盒宽 239 文字宽 533 | 帧 5564 | 最大 93.7
+被容器裁切 | When to Stop | 盒宽 253 文字宽 533 | 帧 5621 | 最大 79.7
+被容器裁切 | When to Stop | 盒宽 263 文字宽 533 | 帧 5663 | 最大 69.3
+被容器裁切 | When to Stop | 盒宽 274 文字宽 533 | 帧 5704 | 最大 59.1
+被容器裁切 | When to Stop | 盒宽 291 文字宽 533 | 帧 5776 | 最大 41.3
+被容器裁切 | When to Stop | 盒宽 304 文字宽 533 | 帧 5828 | 最大 28.5
+被容器裁切 | When to Stop | 盒宽 317 文字宽 533 | 帧 5880 | 最大 15.6
+被底块盖住 | assistant | by div at (144, 353) | 帧 6773 | 最大 370.0
+被容器裁切 | Closing | 盒宽 81 文字宽 216 | 帧 7079 | 最大 63.5
+被容器裁切 | Closing | 盒宽 91 文字宽 216 | 帧 7119 | 最大 53.7
+出画 | third-party analysis | 盒 (1849, 250, 1992, 273) | 帧 7183 7226 | 最大 72.0
+文字互相压 | In a streamed reply × arrive after the tool call | 重合 (192, 12) | 帧 7183 7226 | 最大 2304.0
+被容器裁切 | Closing | 盒宽 107 文字宽 216 | 帧 7183 | 最大 37.8
+被底块盖住 | Review | by div at (1242, 248) | 帧 7183 7226 | 最大 89.0
+被容器裁切 | Closing | 盒宽 117 文字宽 216 | 帧 7226 | 最大 27.2
+被容器裁切 | Closing | 盒宽 128 文字宽 216 | 帧 7270 | 最大 16.3
+出画 | temporary directory | 盒 (37, -4, 292, 20) | 帧 7371 7409 | 最大 4.0
+被底块盖住 | no permission system | by div at (1101, 777) | 帧 7371 7409 | 最大 1150.0
+被底块盖住 | no permission system | by path at (1101, 777) | 帧 7371 7409 | 最大 165.0
+被底块盖住 | temporary directory | by div at (37, -4) | 帧 7371 7409 | 最大 721.0
+被底块盖住 | List all Python files in this direct | by div at (166, 300) | 帧 7466 7499 7532 | 最大 2644.0
+被底块盖住 | Found 3 Python files | by div at (166, 448) | 帧 7466 7499 7532 | 最大 43.0
+被底块盖住 | Model | by div at (913, 303) | 帧 7466 7499 7532 | 最大 2298.0
+被底块盖住 | no call | by div at (915, 589) | 帧 7466 7499 7532 | 最大 1933.0
+被底块盖住 | Run tool | by div at (907, 765) | 帧 7466 7499 7532 | 最大 532.0
+被底块盖住 | Return result | by div at (1489, 588) | 帧 7466 7499 7532 | 最大 1735.0
+# 共 134 类（阈值 2.0）

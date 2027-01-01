@@ -1,0 +1,27 @@
+(node:78034) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop/video/scripts/motion.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/cm.huang/orca/workspaces/maxwell/s01-viral/data/videos/source/episodes/claude-code-viral/s01-agent-loop/video/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 时长标尺在 30fps 下相邻档可辨（≥1 帧差） (0.499333ms)
+✔ ζ→过冲换算钉死：snap 轻过冲、settle 零过冲（直抄 dampingRatio 的反例护栏） (0.119666ms)
+✔ 缓动控制点合法（CSS 规则 x∈[0,1]，且 x(t) 数值单调——可作函数求值） (0.161334ms)
+✔ 出场快于入场系数与安全带口径为常量 (0.057791ms)
+✔ clampRiseDist：自下方入场行程不探进字幕安全带 (0.07325ms)
+✔ clamp01 / progress / win 的钳制语义 (0.088458ms)
+✔ 逐字揭示：cps 按实际 fps 换算并向下取整，framesPerChar 保持固定帧间隔 (0.075833ms)
+✔ fit 模式：末项恰在窗口末完成、不外溢 (0.121041ms)
+✔ fit 装不下时缩子项时长，不外溢窗口（优先级：不外溢 > 最小步长 > 子项时长） (0.06875ms)
+✔ fit 窗口连 1 帧子项也容不下时显式拒绝，不返回外溢计划 (0.264792ms)
+✔ fit 可行极限先牺牲子项时长，仍完整落在窗口内 (0.059833ms)
+✔ lag 模式：Manim 语义 start[i] = i·dur·lag (0.423458ms)
+✔ stride 模式与三选一守卫 (0.082458ms)
+✔ 最小步长与空集 (0.057ms)
+✔ 起点取整且单调不减 (0.040875ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 104.892833

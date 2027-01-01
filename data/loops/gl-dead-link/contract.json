@@ -1,0 +1,31 @@
+{
+ "name": "gl-dead-link",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/guided-learn",
+ "base_ref": "origin/main",
+ "base": "221227f726998af720bfb50186a9d6a26bca7470",
+ "goal": "docs/research/skill-evolution-lessons.md:13 指向不存在的 skill-round4-evaluation.md，修掉这条死链，正文说法仍然属实、可核对，lint_skill.py 退出 0",
+ "out_of_scope": "不编造第四轮报告，不改 lint_skill.py，不顺手改别的规约",
+ "check": "python3 -I evals/scripts/lint_skill.py --repo .",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml",
+  "evals/scripts/lint_skill.py"
+ ],
+ "outside": {},
+ "rounds": 3,
+ "usd": 40,
+ "until": null,
+ "created": "2026-12-30T20:04:35",
+ "remote": [
+  "origin",
+  "de66e93429ea4164"
+ ]
+}

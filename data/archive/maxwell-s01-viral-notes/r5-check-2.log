@@ -1,0 +1,16 @@
+   被验的是 s01-viral@b789de7（未提交 0 处）· vibe-video@99b9ab5 · 2026-12-30 12:14
+   草渲基线：zh 草渲 268.84 秒（md5 c4676ccf，12-30 07:10）；en 草渲 254.19 秒（md5 e3017b4e，12-30 07:10）
+✅ 1 终渲成片：zh 1920×1080，30.00 fps，268.84 秒（草渲 268.84 秒，差 0.00 秒），17 MB，avc1/mp4a；en 1920×1080，29.99 fps，254.19 秒（草渲 254.19 秒，差 0.00 秒），17 MB，avc1/mp4a；草渲点头 zh、en 都是 ✅，out/final 新鲜
+✅ 2 成片 qa --check：六组都抽了帧、总结句原样：zh 全幕 抽 46 帧「>> 自动体检 · FAIL 0 · WARN 0」｜zh 末 6 句 抽 6 帧「>> 自动体检 · FAIL 0 · WARN 0」｜zh beat 头部 抽 72 帧「>> beat 头部体检 · FAIL 0 · WARN 0（冻帧判定已关闭）」｜en 全幕 抽 46 帧「>> 自动体检 · FAIL 0 · WARN 0」｜en 末 6 句 抽 6 帧「>> 自动体检 · FAIL 0 · WARN 0」｜en beat 头部 抽 72 帧「>> beat 头部体检 · FAIL 0 · WARN 0（冻帧判定已关闭）」
+✅ 3 字幕：out/ 里 srt、vtt 中英各一份，zh srt 57 条、zh vtt 57 条、en srt 57 条、en vtt 57 条，条数等于逐字稿的句数，四份都跟 captions.py 现算的逐字节一致
+✅ 4 交付：~/Documents/video/claude-code-viral/ 里 zh「AI 会写代码，为什么还要你替它按回车？ v1.mp4」、en「AI 会写代码，为什么还要你替它按回车？ v1.en.mp4」 跟 out/final*.mp4 逐字节一致，4 份字幕同名带出、同字节；zh deliver --dry-run「与最新版本字节一致，跳过」；zh 归档「v1（2026-12-30），之后旁白没改」；en deliver --dry-run「与最新版本字节一致，跳过」；en 归档「v1（2026-12-30），之后旁白没改」
+✅ 5 家目录收一份：videos.py 的 SERIES 里有 claude-code-viral；finished/claude-code-viral/ 的 6 个文件跟交付目录逐个同哈希；check「15012 个文件，0 个不对」；README 写 92 个视频，跟目录里的一样
+✅ 6 文档状态：README.md 和 series.md 都没有「草渲待审」「未终渲」「未交付」；README.md 时长 zh「268.84 秒」、en「254.19 秒」；README.md「定的 T1；封面没单独看过，」；series.md 时长 zh「4 分 29 秒」、en「4 分 14 秒」；series.md「定的 T1；封面没单独看过）」；两份都写了交付日期和 ~/Documents/video/claude-code-viral/
+✅ 7 过关线：check_series.py 提到这一集 FAIL 0 · WARN 0，全工作区「>> 系列一致性 · 5 系列 / 31 集 · 受检 1211 文件 · FAIL 264 · WARN 33」｜verify_skeleton.py --strict 提到这一集 0 行｜tsc --noEmit 退出码 0｜视觉层测试 14 过 0 败｜运动层测试 15 过 0 败
+   基准 mx-final-base = ec9a2c5；配音 232 个文件跟钉住的摘要一致
+✅ 8 内容没动：逐字稿、分镜、场景、章节标题、配音都跟标签 mx-final-base 一样
+✅ 9 只动该动的：相对 origin/main（a795139）改了 78 个文件、未提交 0 处，都在本集目录、series.md、vibe-video.toml、videos.py、issue.md 里
+✅ 10 能公开：分支独有的 86 个 blob，按扩展名和文件头两头查，没有音视频
+   用时 401 秒
+全部通过
+退出码 0

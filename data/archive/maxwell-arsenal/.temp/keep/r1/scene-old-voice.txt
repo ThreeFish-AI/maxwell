@@ -1,0 +1,9 @@
+【改之前】voice
+ vibe-tts 换默认音色（6 份），别的没动
+  [绿] Arsenal.test_清单4_vibe_tts 7 秒
+      法器 vibe-tts 改到了，跑了整套：过 271 条，跳过 0 条，5 秒
+      OK
+  [绿] Arsenal.test_清单4_vibe_video 6 秒
+      法器 vibe-video 这次没改到，没跑整套，只跑了快检，5 秒
+      OK
+  （22 秒）
