@@ -137,7 +137,7 @@ p1-16 = 1                            # 1–999；只重录这一块，定稿值�
 2. **每集只留一个「原来如此」**，例子里至少一处「不看上一步，就做不成下一步」。
 3. **信源和官方文档不一样的地方，先查再写。** 教学版讲的是道理；凡是「不能、只能、一定、默认」，去官方文档里搜到那句，连限定词一起看。口播先说教学版怎么做，再用一句说真实产品现在怎样。
 4. **每四集派没写过稿的人逐句核一遍**，对原文和代码，改完再核改过的几句。一批的通病写进规矩，后面几集照着写，别攒到最后。
-5. **最后各集连着念，用脚本数套话**：同一种报幕句、同一种收尾、同一个开句各用了几集，挨着的两集有没有撞，有没有整串一样的字。超了换一种讲法，不拿同义词糊弄。脚本和上限可以照 [claude-code-viral 的 check.py](https://github.com/ThreeFish-AI/maxwell/blob/main/data/videos/source/series-assets/claude-code-viral/scripts/check.py) 改。
+5. **最后各集连着念，用脚本数套话**：同一种报幕句、同一种收尾、同一个开句各用了几集，挨着的两集有没有撞，有没有整串一样的字。超了换一种讲法，不拿同义词糊弄。脚本和上限可以照 [claude-code-viral 系列自己那份](https://github.com/ThreeFish-AI/maxwell/tree/main/data/videos/source/series-assets/claude-code-viral/scripts)改。
 
 ## 自检清单（定稿前）
 
