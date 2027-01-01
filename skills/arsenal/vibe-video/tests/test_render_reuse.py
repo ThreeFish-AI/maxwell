@@ -750,7 +750,7 @@ def test_numbers_on_screen_are_never_rounded_away(rr):
             code,
             url,
             json.dumps(pages),
-        ],  # fmt: skip
+        ],
         capture_output=True,
         text=True,
         timeout=60,
@@ -783,3 +783,95 @@ def test_hyperframes_says_it_renders_the_whole_film(rr, monkeypatch, tmp_path, c
         pipeline.cmd_render(tmp_path, cfg, False, ["zh"], flag)
         assert ("照旧整片渲" in capsys.readouterr().out) is told
     assert "render" in ran[-1]
+
+
+# ── 快片：几分钟出一版先看 ───────────────────────────────────────────
+
+
+@pytest.fixture
+def quick(rr, monkeypatch, tmp_path):
+    """→ (集, 跑过的命令, 渲)。命令都不真跑。旧代码里没有快片这一档：接住，明说没过。"""
+    import inspect
+
+    import pipeline
+
+    if "quick" not in inspect.signature(pipeline.cmd_render).parameters:
+        pytest.fail("没过：render 还没有快片这一档", pytrace=False)
+    (tmp_path / "video/node_modules").mkdir(parents=True)
+    (tmp_path / "video/src/look").mkdir(parents=True)
+    ran = []
+    monkeypatch.setattr(
+        pipeline, "run", lambda cmd, cwd=None, env=None: ran.append(cmd) or 0
+    )
+    monkeypatch.setattr(pipeline, "check_skeleton_for_lang", lambda root, lang: 0)
+
+    def go(*lang_list: str) -> int:
+        cfg = {"render": {"reuse": True}}
+        return pipeline.cmd_render(tmp_path, cfg, False, [*lang_list], quick=True)
+
+    return tmp_path, ran, go
+
+
+def test_quick_film_never_passes_for_the_draft(quick):
+    """快片有自己的文件名，不碰草渲，也不记草渲的账：拿它点不了头。"""
+    root, ran, go = quick
+    (root / "video/src/look/quick.json").write_text('{"lamps": 8, "res": 0.5}')
+    assert go("zh", "en") == 0
+    zh, en = ran
+    for cmd, name, props in [
+        (zh, "../out/quick.mp4", {"quick": True}),
+        (en, "../out/quick.en.mp4", {"quick": True, "lang": "en"}),
+    ]:
+        assert cmd[:4] == ["./node_modules/.bin/remotion", "render", "Main", name]
+        assert cmd[cmd.index("--scale") + 1] == "0.5"
+        assert json.loads(cmd[cmd.index("--props") + 1]) == props
+    assert not (root / "out").exists()
+
+
+def test_quick_film_says_so_where_the_look_has_none(quick, capsys):
+    """画面代码里没有这一档的集：说清楚，不拿草渲顶替。"""
+    root, ran, go = quick
+    assert go("zh") and ran == []
+    assert "没有快片这一档" in capsys.readouterr().out
+    (root / "pipeline.toml").write_text('[render]\nengine = "hyperframes"\n')
+    assert go("zh") and ran == []
+    assert "没有快片这一档" in capsys.readouterr().out
+
+
+@real
+def test_quick_film_settings_do_not_drop_the_real_one(episode):
+    """快片调灯数、换角上那句话，正片的段照用；真骨架里这一档写全了，正片默认不带它。"""
+    video, key = episode
+    spec = video / "src/look/quick.json"
+    if not spec.is_file():
+        pytest.fail("没过：画风骨架里还没有快片这一档", pytrace=False)
+    got, before = json.loads(spec.read_text(encoding="utf-8")), key()
+    assert 0 < got["res"] < 1 and got["lamps"] < 128 and got["mark"]["zh"]
+    assert "quick = false" in (video / "src/Main.tsx").read_text(encoding="utf-8")
+    spec.write_text('{"lamps": 4, "res": 0.25}')
+    assert key() == before
+
+
+@real
+def test_picture_only_change_keeps_the_sound(rr, episode, tmp_path):
+    """只改了场景、道具、快片：声音不重混。换一条配音、改句间停顿、改放声音的组件，都得重混。"""
+    video, key = episode
+    voice = video / "public/audio"
+    voice.mkdir(parents=True)
+    (voice / "p0-01.mp3").write_bytes(b"1")
+    cam = key.__self__
+    sound = cam.sound_key()
+    for rel in ("scenes/P0.tsx", "look/props.ts", "design/voice.ts"):
+        path = video / "src" / rel
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("// 改过", encoding="utf-8")
+        assert cam.sound_key() == sound, f"没过：改 {rel} 也要重混一遍声音"
+    for path in (
+        voice / "p0-01.mp3",
+        video / "src/timing.json",
+        video / "src/components/NarrationAudio.tsx",
+        video / "src/look/Film.tsx",
+    ):
+        path.write_bytes(path.read_bytes() + b"\n")
+        assert cam.sound_key() != sound, path
+        sound = cam.sound_key()

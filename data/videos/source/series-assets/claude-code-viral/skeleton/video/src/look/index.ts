@@ -14,4 +14,5 @@ export {add3, bez, blink, clamp, during, glide, into, mix, mix3, nudge, out, pre
 export type {Card, Name, Row} from './overlay';
 export {basket, breaker, carton, dial, enter, Flip, guard, hang, hung, keycap, loupe, memory, paper, script} from './props';
 export type {Line} from './props';
+export {QUICK, QuickMark} from './quick';
 export type {Ink, P3, Pair, UV} from './tokens';
