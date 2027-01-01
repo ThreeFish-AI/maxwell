@@ -132,6 +132,7 @@
 | [oe--3c-three-paths](./multimodal-models/oe--3c-three-paths.mmd) | 253 §4（信源 arXiv 2611.00172v1 §6–8 三桥 / Table 9–10 / 图 5–6 / 式 5） | workflow | [HTML](../architecture/multimodal-models/oe--3c-three-paths.html) · [PNG](../architecture/multimodal-models/oe--3c-three-paths-dark.png) | 已入库 | finalize showcase 四门回执（2026-11-07）：三桥交互深度递进、3C 分立举证、Δcomp 判据 |
 | [ib--two-pipelines](./multimodal-models/ib--two-pipelines.mmd) | 255 §2（信源 arXiv 2601.03888v5 / breeze-tts daa6cb2 / HF api 2026-11-15 快照） | workflow | [HTML](../architecture/multimodal-models/ib--two-pipelines.html) · [PNG](../architecture/multimodal-models/ib--two-pipelines-dark.png) | 已入库 | finalize showcase 四门回执（2026-11-15）：两路线同轴对照（级联可控 vs 单模型实时）；candidate JSON 入 docs/diagrams/ib--two-pipelines/ |
 | [oe--anatomy-five-parts](./multimodal-models/oe--anatomy-five-parts.mmd) | 253 §2（信源 §2.1 五件套 / Table 1–2 / 图 2） | architecture | [HTML](../architecture/multimodal-models/oe--anatomy-five-parts.html) · [PNG](../architecture/multimodal-models/oe--anatomy-five-parts-dark.png) | 已入库 | finalize showcase 四门回执（2026-11-07）：结构五件套＋两决策位、模态接入层/共享处理核心两边界 |
+| [vs--one-line-to-sound](./multimodal-models/vs--one-line-to-sound.mmd) | [265 §1](../../research/multimodal-models/265-voicestudio.md) | workflow | ✓ | done | VoiceStudio 里一句话怎样变成声音：你、外壳、别人的模型、例外四条泳道，只有出声那一步归模型；标记模型没装上时照常出声；candidate JSON 入 `docs/diagrams/vs--one-line-to-sound/` |
 
 ### physical-ai/（Physical AI 精读）
 

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "docs/diagrams/vs--one-line-to-sound/vs--one-line-to-sound.json",
+    "sha256": "97c24551cbc2dc78f86302119ab3e24aaa80ded44a8860a5373eee1c9854bf29",
+    "bytes": 4052
+  },
+  "artifact": {
+    "path": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
+    "sha256": "9361d40ed9ede7b84c5346c801ce20371cd5b83d33de9cb4da9d04809b96ab07",
+    "bytes": 1223595
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.finalize.json",
+    "summaryReceipt": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.finalize-summary.json",
+    "browserCheckReceipt": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "not-declared",
+    "count": 0,
+    "guidance": "For a repository diagram, pin meta.repository and cite the source ranges on its primary elements, then rerun finalize."
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.4.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.5.0",
+    "severity": "normal",
+    "summary": "Ships Macro-Grid & Workflow craft, zero-dep MCP server, browser core, PR Artifacts V1, one-screen Viewer with direct HTML save, and Node Inspector.",
+    "checkedAt": "2027-01-01T10:43:55.474Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.4.0 → 3.5.0. A previous check at 2027-01-01T10:43:55.474Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.5.0. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:beaf5f36a6d929fcc8bde223c71ead1480236e4d7345e633d905bf366fa7d1cc"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3543,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

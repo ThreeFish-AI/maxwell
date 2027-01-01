@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "7c7cdfc2-0706-41b9-af79-c25f3afd609c",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "docs/diagrams/vs--one-line-to-sound/vs--one-line-to-sound.json",
+  "output": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
+  "specification": {
+    "sha256": "97c24551cbc2dc78f86302119ab3e24aaa80ded44a8860a5373eee1c9854bf29",
+    "bytes": 4052
+  },
+  "artifact": {
+    "sha256": "9361d40ed9ede7b84c5346c801ce20371cd5b83d33de9cb4da9d04809b96ab07",
+    "bytes": 1223595
+  }
+}
