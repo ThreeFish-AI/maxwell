@@ -343,6 +343,5 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          # 「脚本」是三份的 matrix，needs.skills 是三个一组的数组，别的格是一个对象；数组的一份打一行
-          echo "$NEEDS" | jq -r 'to_entries[] | .key as $k | (.value | if type == "array" then to_entries[] | "\($k)[\(.key)]\t\(.value.result)" else "\($k)\t\(.result)" end)'
-          echo "$NEEDS" | jq -e 'all(.[] | (if type == "array" then .[] else . end); .result == "success" or .result == "skipped")' > /dev/null
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key)\t\(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null
