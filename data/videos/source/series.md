@@ -71,8 +71,8 @@
 
 ## Claude Code 爆款科普（文档/代码型选题 · 每集独立成片）
 
-同信源（Learn Claude Code，MIT）的短视频系列（2026-12-30 建档）：每集只讲一个机制，3 到 5 分钟，中英双语，配音用 edge 预置音色。各集独立成片，口播互不引用，不带系列片头，首句冷开场。信源沿用精读冻结件（C 型 gl-notes）和各集自己的信源台账；对 Claude Code 源码的说法都带归属句，行数、star 这类活数据不进口播。
+同信源（Learn Claude Code，MIT）的短视频系列（2026-12-30 建档）：每集只讲一个机制，3 到 5 分钟，中英双语，配音用 edge 预置音色。各集独立成片，口播互不引用，不带系列片头，首句冷开场。画风全系列共用一份，新集用 `scaffold.py <slug> --series claude-code-viral` 建，动手前先读[手册](./series-assets/claude-code-viral/README.md)。信源是课程钉死的提交和 Claude Code 官方文档，登记在各集自己的信源台账；对 Claude Code 源码的说法都带归属句，行数、star 这类活数据不进口播。
 
 | # | 作品 | 一句话主题 | 视觉契约（主色） | 信源 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | [《AI 会写代码，为什么还要你替它按回车？》](./episodes/claude-code-viral/s01-agent-loop/README.md) | 模型没有手，一个循环加两个信号替它动手 | 琥珀金 / 紫蓝 / 青碧 | s01 钉 main `7226f555` + 站点轨 `67a9126c` + 线上 zh、en 两页；C 型=现行 171 冻结 | **成片已交付 v2**（2026-12-30：修掉 v1 四处画面瑕疵（终端字色、P1 标签色、顶栏幕尾重影、英文 p2-09 数据点抢跑），配音未动；v2 终渲实测中文 268.84 秒 md5 `de2c975bf54fec59c2d0bfe7006c70f9`、英文 254.19 秒 md5 `4037edc6b3831f9f16d0e7c1ec9c7b79`，成片体检六组 FAIL 0 · WARN 0；中英字幕各 srt、vtt 共 57 条；归档 ~/Documents/video/claude-code-viral/，v1 留作历史（中文 md5 `c74532e5802f1c9451fc00ce88fe3b61`、英文 md5 `48b0aeffc5bbed52f859af894b6c83d9`）；沿用暂定 T1，本次不补封面） |
+| 1 | [《AI 会写代码，为什么还要你替它按回车？》](./episodes/claude-code-viral/s01-agent-loop/README.md) | 能干活靠的是模型外面那一整套 Harness，最里面是一个循环 | [系列共用的画风](./series-assets/claude-code-viral/README.md)：米白、灰、黑，只有官方图标是橙；画面照[画面表 s01 那一行](./series-assets/claude-code-viral/README.md#s01) | s01 和总说明钉 main `448c75b`，Harness 的定义照官方词汇表（2027-01-01） | **v3 已交付**（2027-01-01：口播照新稿重写重配，画面换成系列共用的三维画风；中文 7234 帧 241.13 秒 md5 `ce453425add10ded4c7c6a40fc7197fb`、英文 6518 帧 217.27 秒 md5 `e79e6d6dd825facf4ce0875006189352`，归档 ~/Documents/video/claude-code-viral/）；v2 留在同一个目录（2026-12-30 交付，中文 268.84 秒 md5 `de2c975bf54fec59c2d0bfe7006c70f9`、英文 254.19 秒 md5 `4037edc6b3831f9f16d0e7c1ec9c7b79`），v1 留作历史 |

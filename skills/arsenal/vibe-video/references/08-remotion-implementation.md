@@ -3,7 +3,7 @@
 > Stage ⑧：把 `script/storyboard.md` 的分镜规格实现为 `video/src/scenes/` 场景组件，直至草渲抽帧 QA 通过、终渲出片。本篇是 Remotion 集（缺省引擎）的规格；`pipeline.toml` 声明 `[render] engine = "hyperframes"` 的集读 [08b](./08b-hyperframes-implementation.md)，引擎判定见 [ENGINE-ROUTING.md](./ENGINE-ROUTING.md)。
 > 本文件是实现代理的提示词规格，与 references/01–06（内容层）衔接。
 
-**目录**：输入 · 骨架复制适配策略 · 事实条 · 本集之外可复用的视觉母题 · 运动层（frozen，含铁律） · Motion Blur opt-in · 3D 点缀 · 场景组件模式 · 双语 i18n · 顶部章节进度条 · theme.ts 色彩契约设计规则 · 渲染缺陷自检清单（七条红线） · 命令闭环 · Transition/Loop QA · 系列身份视觉：五层 Harness 栈
+**目录**：输入 · 骨架复制适配策略 · 事实条 · 本集之外可复用的视觉母题 · 运动层（frozen，含铁律） · Motion Blur opt-in · 3D 点缀 · 系列自带画风（整片三维） · 场景组件模式 · 双语 i18n · 顶部章节进度条 · theme.ts 色彩契约设计规则 · 渲染缺陷自检清单（七条红线） · 命令闭环 · Transition/Loop QA · 系列身份视觉：五层 Harness 栈
 
 ## 输入
 
@@ -27,6 +27,7 @@ uv run --no-project $T/scripts/verify_skeleton.py --strict --project $P  # 只�
 - **B 档 · overridable**：`src/timing.json`（时序常数 SSOT——timing.ts 与 Python 侧共读同一文件，**改常量只改此处**）。
 - **regioned**：`src/Main.tsx` 区外冻结（每集内容只有场景 import 与 SCENE_COMPONENTS 注册表）；**structured**：`package.json` 门住依赖零漂移、忽略 name/description。
 - **每集改写**：`src/design/theme.ts`（本集色板）、`src/scenes/*`（全部重写；骨架样例见模板里的 scenes-EXAMPLE.tsx.txt）。
+- **系列自带画风的集**另有一份共用件盖在上面，归它自己的检查管，见[下文](#系列自带画风整片三维)。
 
 ## 事实条（防重复论证）
 
@@ -127,7 +128,7 @@ Motion Blur 只在场景明确 opt-in 时启用；本规格不新增依赖、不
 
 ## 3D 点缀（`@remotion/three`，2026-09 EP1 落地）
 
-**定位**（调研 §5.4 判 P2「轻量 3D 点缀」）：仅当平面表达不出「体积 / 内外 / 咬合」时才上。
+**定位**（调研 §5.4 判 P2「轻量 3D 点缀」）：仅当平面表达不出「体积 / 内外 / 咬合」时才上。整片都是三维的走下一节，这一节的宪法不管它。
 落点放各集 `components/`（seeded），**不进 frozen**——frozen 共享「怎么动」，3D 给的是
 「画什么的三维形状」。3D 组件**零 motion hook**，运动量全部由调用方以 prop 注入。
 
@@ -204,6 +205,36 @@ Motion Blur 只在场景明确 opt-in 时启用；本规格不新增依赖、不
   对齐以代码驱动为正路）；「同帧 PNG 逐字节相同」验收照旧。
 - 评估依据与安装审计见 [研究文档](../docs/research/dependency-policy-and-asset-tools.md) §三。
 
+## 系列自带画风（整片三维）
+
+一个系列要长得跟通用骨架不一样（浅底、三维、另一套字体和字幕），就给它单独立一份画风，每集带一份拷贝。别在集里直接改骨架：第一集改完好看，第二集就走样了，骨架门还一直红。
+
+**放在哪**：工作区 `series-assets/<系列>/`，`<系列>` 跟 `episodes/` 下那一级目录同名。
+
+| 文件 | 管什么 |
+|---|---|
+| `README.md` | 手册：怎么拍、哪些画法被否过、每一讲拍什么。动手前先读 |
+| `skeleton/` | 共用件，按工程里的相对路径放。能换掉通用骨架的 `Main.tsx`、`package.json`、`remotion.config.ts`，新加的都放 `video/src/look/` |
+| `skeleton/video/src/look/look.json` | 颜色、字号、安全带。画面代码和检查脚本读的是同一份 |
+| `look.py` | `sync <集>` 盖共用件、写锁单；`check <集>` 查有没有走样；发布以后锁住，共用件再改也不动它 |
+| `frames.py` | 成片出来再看画面，查什么由系列自己定 |
+
+**怎么接上**：建集带 `--series <系列>`，脚手架铺完通用骨架就接着跑 `look.py sync`，集里多一张锁单 `look.lock.json`。各脚本只认这张锁单（[series_look.py](../scripts/series_look.py)），没有锁单的集走原来的路，输出逐行不变：
+
+- [verify_skeleton.py](../scripts/verify_skeleton.py) 和渲英文前的预检：锁单里列的文件不跟通用模板比，没列的照比；
+- `pipeline.py check`：最后多一步 `look.py check`；
+- `qa --check`：浅底深字，字幕和画面内容改按「离底色多远」认，「字幕带侵入」不查；`--check-theme` 照 `look.json` 的 `on` 表（哪种字写在哪种底上）逐对算对比度。橙色跑没跑出图标、字够不够大这类，抽帧看不出来，归系列的 `frames.py`。
+
+换一套画风时，`look.py` 至少要认 `sync` 和 `check`，锁单里要有 `files`（键是它盖过去的相对路径），`look.json` 里要有 `ground`、`color`、`on`、`contrast.text` 四项，别的随系列自己定。
+
+**整片三维的做法**（Remotion 4.0.552、three 0.188，第一集量出来的）：
+
+- **自己管 three 的渲染，不套 `@remotion/three`**。软影子、景深、动态模糊靠同一帧叠着拍 128 遍，每遍换一盏灯、一个快门时刻、镜片上的一个点；`ThreeCanvas` 一帧只画一遍。画完要 `gl.readPixels` 读一个像素再放行，不然截到的是上一帧。
+- **位置都写成时刻的函数**。同一帧怎么渲都一样，改了哪几镜就只重渲那几段。长片按 240 帧一段分开渲，最后用 `@remotion/renderer` 的 `combineChunks` 拼起来，断了接着渲，不从头来。
+- **`Config.setColorSpace('bt709')` 要写明**。不写时按 bt601 编、文件里也不标，播放器遇到高清画面默认按 bt709 解，`#d97757` 放出来成了 `#e27f54` 左右。深底片子不容易看出来，要认官方颜色的图标一眼就偏了。
+- **大字标题写在画面这一层**，别放进三维。透视会把一行大字的两头往两边掰，字越大越歪。
+- **并发先开 3**。叠 128 遍时显卡是瓶颈，第一集开 3 个，一帧 0.34 到 0.45 秒，开更多没量过；换了机器先跑 `remotion benchmark`。
+
 ## 场景组件模式
 
 ```tsx
@@ -269,6 +300,8 @@ export const P2FiveObjects: React.FC<{scene: SceneRange}> = ({scene}) => {
 
 ## theme.ts 色彩契约设计规则
 
+系列自带画风的集不用这一节，颜色只认它的 `look.json`，也不登记 `accents`。
+
 1. 底座恒定：bg `#0E1116` / panel / panelBorder / text / dim / danger `#FF5C5C`（恒配 ✗，仅失败态）/ 字体三族。
 2. 本集概念色 2–3 个，映射**深层轴**而非枚举项（反枚举色彩原则：N 个并列概念不给 N 色，统一 panel 底+编号，被"激活"时加主色辉光）。
 3. 深底对比度：主色对 `#0E1116` 亮度比 ≥ 4.5:1；**系列内**不得与已用色撞值——当前占用以 `check_series.py` 的「已用色 INFO 行」实时输出为准（勿在文档里维护静态清单，必陈旧；跨系列撞色已不可避免，不作设计目标）。
@@ -279,7 +312,7 @@ export const P2FiveObjects: React.FC<{scene: SceneRange}> = ({scene}) => {
 
 ## 渲染缺陷自检清单（历史教训公共化）
 
-来自 PR #1101/#1102 review 修复，每集实现与 QA 必查：
+来自 PR #1101/#1102 review 修复，每集实现与 QA 必查（系列自带画风的集，第 2、2b 条的位置和第 4 条淡到什么颜色以它的手册为准）：
 
 1. **百分比定位量纲**：`left/top` 混用 `%` 与 px 时计算基准不同——居中场景统一用 px（`width/2 - w/2`）推导，避免「看着居中、渲染偏移」。
 2. **底部角标避让字幕条**：字幕条占底部 ~54+44px；角标/公式/说明文字 `bottom ≥ 150`。

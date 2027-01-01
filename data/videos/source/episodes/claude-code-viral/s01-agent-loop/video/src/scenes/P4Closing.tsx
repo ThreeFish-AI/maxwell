@@ -1,293 +1,178 @@
-import React from 'react';
-import {AbsoluteFill, Sequence, useCurrentFrame} from 'remotion';
-import {toShot, useAnchors} from '../components/anchors';
-import type {Anchors} from '../components/anchors';
-import {
-  Arrow,
-  Canvas,
-  Conv,
-  Diamond,
-  e,
-  Edge,
-  EDGE,
-  Exec,
-  Exit,
-  Figure,
-  layer,
-  LOOP,
-  Model,
-  MSG,
-  OPEN,
-  Opening,
-  PROMPT,
-  ReviewCard,
-  rrect,
-  Tag,
-  Win,
-  type Box,
-  type Msg,
-} from '../components/stage';
-import {ChapterRule} from '../components/ChapterRule';
-import {SubtitleRule} from '../components/SubtitleRule';
-import {theme} from '../design/theme';
-import {L, useL} from '../i18n';
-import {DUR, useBreathe, useDraw, useEnter, useFadeOut, useImpulse, useProgress, useStagger} from '../motion';
-import {beatWindow} from '../timing';
-import type {SceneRange} from '../types';
+import * as THREE from 'three';
+import {above, add3, box, Bubble, cam, Cord, extrude, into, keycap, mix, out, plate, plug, press, print, proj, put, Sign, soft, stage, text, travel, wide} from '../look';
+import type {Act, Build, Clock, P3} from '../look';
+import {bench, DX, EYE, fall, hop, nods, onTray, rise, roster, UP} from './bench';
+import {ask, FILES, gives, HELLO, LS, PY, says} from './common';
 
-/** P4 收束：回到开场点名两个部分，回路图定格讲三条边界，片尾署源卡接渐黑。 */
-export const P4Closing: React.FC<{scene: SceneRange}> = ({scene}) => {
-  const w = (fromId: string, toId?: string) => beatWindow(scene.sentences, scene.from, fromId, toId);
-  const A = useAnchors(scene);
-  return (
-    <AbsoluteFill>
-      <SubtitleRule />
-      <ChapterRule scene={scene} />
-      <Sequence {...w('p4-01', 'p4-02')} name="4-A">
-        <Shot4A a={toShot(A, w('p4-01', 'p4-02').from)} />
-      </Sequence>
-      <Sequence {...w('p4-03', 'p4-05')} name="4-B">
-        <Shot4B a={toShot(A, w('p4-03', 'p4-05').from)} />
-      </Sequence>
-      <Sequence {...w('p4-06')} name="4-C">
-        <Shot4C a={toShot(A, w('p4-06').from)} len={w('p4-06').durationInFrames} />
-      </Sequence>
-    </AbsoluteFill>
-  );
+/** 记忆：一只敞口的卡片盒，插着几张卡，正面写着名字。原点在底面中心。 */
+const memory = (c: Clock) => {
+  const [w, h, d] = [8.4, 4, 5];
+  const g = new THREE.Group();
+  const wall = (bw: number, bh: number, bd: number, x: number, y: number, z: number) => box(bw, bh, bd, 0.16, 'knob', x, y, z, 0.6, 4);
+  g.add(wall(w, 0.4, d, 0, 0.2, 0), wall(w, h, 0.4, 0, h / 2, d / 2 - 0.2), wall(w, h + 0.6, 0.4, 0, h / 2 + 0.3, 0.2 - d / 2), wall(0.4, h, d, 0.2 - w / 2, h / 2, 0), wall(0.4, h, d, w / 2 - 0.2, h / 2, 0));
+  [0, 1, 2, 3].forEach((i) => g.add(box(w - 1.1, h + 0.5, 0.12, 0.05, i % 2 ? 'white' : 'claude', (i % 2 ? 0.12 : -0.12), h / 2 + 0.9 + i * 0.28, 1.3 - i * 0.78, 0.8, 2)));
+  g.add(put(print(w, h, (q) => text(q, c.t({zh: '记忆', en: 'Memory'}), w / 2, h / 2 + 0.55, 1.6, {align: 'center'}), 128), [0, h / 2, d / 2 + 0.012]));
+  return g;
 };
 
-// ── 回路图定格（P2 搭完的样子）──────────────────────────────────────────
-
-const FinalGraph: React.FC<{opacity?: number}> = ({opacity = 1}) => {
-  const t = useL();
-  const plain: Msg = {role: 'assistant', text: t({zh: '找到 3 个 Python 文件', en: 'Found 3 Python files'}), color: theme.model};
-  return (
-    <>
-      <Canvas>
-        <Edge d={rrect(LOOP.frame, 60)} width={8} glow={0.4 * opacity} />
-        <Edge d={EDGE.convModel} />
-        <Arrow x={776} y={315} rot={0} />
-        <Edge d={EDGE.modelDia} />
-        <Edge d={EDGE.diaExec} />
-        <Edge d={EDGE.execConv} color={theme.result} dash="12 14" />
-        <Edge d={EDGE.diaExit} color={theme.ok} />
-        <Arrow x={1436} y={600} rot={0} color={theme.ok} />
-      </Canvas>
-      <Conv rows={[MSG.user, MSG.cmd, MSG.result, plain]} opacity={opacity} />
-      <Model opacity={opacity} />
-      <Diamond stroke={theme.ok} opacity={opacity}>
-        <L zh="没有调用" en="no call" />
-      </Diamond>
-      <Exec opacity={opacity} files={[1, 0, 0]} />
-      <Exit glow={0.5 * opacity} opacity={opacity} />
-    </>
-  );
+/** 前沿那块牌子的背面。 */
+const CRAFT = {zh: 'Harness 工程', en: 'Harness engineering'};
+/** 记忆盒在托盘里哪里。 */
+const MEMO: P3 = [19.6, UP, 9.4];
+/** 批准卡立在工具单子前面，单子要抬这么高，五行才都露得出来，下沿也还藏在卡后面。 */
+const CLEAR = 3.8;
+/** 4-A：线一直不变，只往托盘里添东西：工具多几样，批准卡落回来，再落下一盒记忆；牌子翻成 Harness 工程。 */
+const grow: Build = (c) => {
+  const [A1, A2, A3] = [1, 2, 3].map((n) => c.at(`p4-0${n}`));
+  const loop = c.word('p4-01', '这个循环', 'Leave the loop');
+  const [tools, gates, mind] = [c.word('p4-02', '多几样', 'more tools'), c.word('p4-02', '多几道', 'a few more permission'), c.word('p4-02', '一份记忆', 'some memory')];
+  const craft = c.word('p4-03', 'Harness', 'harness');
+  const [train, most, outer] = [c.word('p4-04', '训练', 'Only a few'), c.word('p4-04', '大多数人', 'When most'), c.word('p4-04', '造的', 'what they build')];
+  const board = roster(c, 5);
+  const box1 = memory(c);
+  const seat = gates + 6;
+  const drop = Math.max(mind + 6, seat + 20);
+  /** 推近时看得平一些，卡挡得多一点，单子再抬半截。 */
+  const near = (t: number) => 1 - soft(t, A3 - 12, 42) + soft(t, train - 14, 40) * (1 - soft(t, most - 10, 44));
+  return bench(c, {
+    says: [ask(c), says(LS), gives(FILES), says(PY)].map((m) => ({b: new Bubble(m), how: 'here'})),
+    // 第二条命令停在那里等你点头，4-B 接着用
+    runs: [{cmd: LS, rows: [FILES], type: -99, hit: -80, out: -76}, {cmd: PY, rows: [HELLO], type: -60, hit: 1e6, out: 1e6}],
+    live: (t) => 0.45 + 0.55 * soft(t, loop - 8, 12),
+    gate: (t) => (t < seat - 14 ? 50 : fall(t, seat, 26)),
+    nod: (t) => nods(t, train + 20),
+    view: (t) => travel(t, A1, EYE.whole, [[A2 - 12, A2 + 30, {...EYE.work, p: [8.2, 0, 1], k: 39, uv: [960, 705]}], [A3 - 12, A3 + 30, EYE.whole], [train - 14, train + 26, {...EYE.named, k: 41, uv: [960, 352]}], [most - 10, most + 34, EYE.whole]], 0.00014),
+    sign: {o: new Sign(['Harness', c.t(CRAFT)]), a: A1 + 8, turn: craft + 4},
+    more: [
+      {o: board.g, at: (t) => { board.show(t < tools ? 1 : Math.min(5, 2 + Math.floor((t - tools) / 6))); put(board.g, [DX, UP + hop(t, tools, 0.8, 18) + (CLEAR + 0.5 * near(t)) * soft(t, seat - 10, 22), -7.4]); }},
+      {o: box1, at: (t) => { box1.visible = t > drop - 14; put(box1, add3(MEMO, 0, fall(t, drop, 26), 0)); }},
+    ],
+    tile: (t) => [0, hop(t, outer, 0, 1), 0],
+    chapter: (t) => (1 - soft(t, A2 - 14, 10)) + soft(t, A3 + 24, 12) * (1 - soft(t, train - 16, 10)) + soft(t, most + 28, 12),
+  });
 };
 
-// ── 4-A 回到开场 ────────────────────────────────────────────────────────
-
-/** 一对方括号：左边的从上往下画，右边的也从上往下画，两边同时合拢。 */
-const brackets = (b: Box, arm: number) => ({
-  left: `M${b.x + arm} ${b.y}H${b.x}V${b.y + b.h}H${b.x + arm}`,
-  right: `M${b.x + b.w - arm} ${b.y}H${b.x + b.w}V${b.y + b.h}H${b.x + b.w - arm}`,
-});
-/** 紫蓝括号圈聊天窗口（会想的模型），金色括号圈终端、回车键和人形（动手的那一段）。 */
-const BR_MODEL: Box = {x: 96, y: 126, w: 728, h: 608};
-const BR_LOOP: Box = {x: 880, y: 126, w: 944, h: 752};
-const FIG_Y = 856;
-
-const Shot4A: React.FC<{a: Anchors}> = ({a}) => {
-  const tEnter = a.word('p4-01', {zh: '回车', en: 'Enter'});
-  const tModel = a.word('p4-02', {zh: '模型', en: 'model'});
-  const tLoop = a.word('p4-02', {zh: '循环', en: 'loop'});
-  const tAll = a.word('p4-02', {zh: '合起来', en: 'together'});
-
-  const pull = useProgress(0, 40, 'decelerate');
-  const keyGlow = useImpulse({at: tEnter, dur: DUR.f6, peak: 0.7});
-  const brModel = useDraw(tModel - 6, DUR.f5);
-  const brLoop = useDraw(tLoop - 6, DUR.f5);
-  const mGlow = useImpulse({at: tModel, dur: DUR.f6});
-  const lGlow = useImpulse({at: tLoop, dur: DUR.f6});
-  const allGlow = useImpulse({at: tAll + 4, dur: 60});
-  const agent = useEnter('pop', {at: tAll + 8, springPreset: 'settle'});
-  const ringBreathe = useBreathe({period: 120, amp: 0.15, base: 0.3});
-  const bm = brackets(BR_MODEL, 44);
-  const bl = brackets(BR_LOOP, 44);
-
-  return (
-    <AbsoluteFill>
-      <div style={layer({transform: `scale(${1.06 - 0.06 * pull})`})}>
-        {/* 回车键还是没人按：暗着，只在提到它时亮一下 */}
-        <Opening prompt={PROMPT} termCaret files={[1, 1, 1]} keyOpacity={0.5} keyGlow={keyGlow} ringOpacity={1} ringGlow={Math.max(ringBreathe, allGlow)} />
-        <Canvas>
-          <Figure x={OPEN.fig.x} y={FIG_Y} opacity={0.9} />
-          <Edge d={bm.left} draw={brModel} color={theme.model} width={6} glow={mGlow * 0.7} />
-          <Edge d={bm.right} draw={brModel} color={theme.model} width={6} glow={mGlow * 0.7} />
-          <Edge d={bl.left} draw={brLoop} color={theme.loop} width={6} glow={lGlow * 0.7} />
-          <Edge d={bl.right} draw={brLoop} color={theme.loop} width={6} glow={lGlow * 0.7} />
-        </Canvas>
-        <div style={{position: 'absolute', left: BR_MODEL.x + 60, top: 90, opacity: brModel.strokeDashoffset < 1 ? 1 : 0}}>
-          <Tag x={0} y={0} framed sans size={26} color={theme.model}>
-            <L zh="模型" en="model" />
-          </Tag>
-        </div>
-        <div style={{position: 'absolute', left: BR_LOOP.x + 60, top: 90, opacity: brLoop.strokeDashoffset < 1 ? 1 : 0}}>
-          <Tag x={0} y={0} framed sans size={26} color={theme.loop}>
-            <L zh="循环" en="loop" />
-          </Tag>
-        </div>
-        <div style={{position: 'absolute', left: 1740, top: 100, opacity: agent.opacity, transform: agent.transform, transformOrigin: '100% 50%'}}>
-          <Tag x={0} y={0} anchor="right" framed sans size={30} color={theme.text}>
-            Agent
-          </Tag>
-        </div>
-      </div>
-    </AbsoluteFill>
+/** 「要紧的事」怎么办：一条拨片，左边自动，右边先问我。原点在底边中心，set 是拨过去几成。 */
+const dial = (c: Clock) => {
+  const [w, h, tw, th, ty] = [9.4, 4.5, 8.1, 1.9, 1.45];
+  const half = tw / 2;
+  const words = [c.t({zh: '自动', en: 'Auto'}), c.t({zh: '先问我', en: 'Ask first'})];
+  const fs = Math.min(1.1, ...words.map((s) => (half - 0.8) / wide(s, 1)));
+  const g = new THREE.Group();
+  g.add(
+    put(extrude(plate(w, h, 0.95), 1.2, 0.2, 'white', 0.55), [0, h / 2, 0]),
+    put(print(w, h, (q) => text(q, c.t({zh: '要紧的事', en: 'What matters'}), w / 2, 1.62, 1.25, {align: 'center'}), 128), [0, h / 2, 0.012]),
+    put(extrude(plate(tw, th, 0.6), 0.14, 0.05, 'you', 0.8), [0, ty, 0.1]),
+    put(print(tw, th, (q) => words.forEach((s, i) => text(q, s, half * (i + 0.5), th / 2 + fs * 0.35, fs, {align: 'center'})), 128), [0, ty, 0.112]),
   );
+  /** 拨片是墨底的，停在谁那边，就写谁的字。 */
+  const knob = new THREE.Group();
+  const faces = words.map((s) => put(print(half, th, (q) => text(q, s, half / 2, th / 2 + fs * 0.35, fs, {color: 'light', align: 'center'}), 128), [0, 0, 0.015]));
+  knob.add(extrude(plate(half - 0.14, th - 0.24, 0.5), 0.42, 0.12, 'ink', 0.5), ...faces);
+  g.add(knob);
+  const set = (u: number) => {
+    put(knob, [mix(-half / 2, half / 2, u), ty, 0.5]);
+    faces.forEach((m, i) => (m.visible = i === (u < 0.5 ? 0 : 1)));
+  };
+  set(0);
+  /** 右半边的中间，指针按这里。 */
+  return {g, set, ask: [half / 2 + 1.2, ty, 0.5] as P3};
+};
+/** 拨片立在笔记本前面的哪里。 */
+const DIAL: P3 = [18.2, UP, 5.6];
+/** 拨片和批准卡放在一个画面里：卡抬着就是直接放行，落下来就是先问。 */
+const BOTH = cam({p: [DX + 1.2, UP + 3.4, -0.6], k: 54, uv: [960, 470], e: 0.2, d: 130});
+
+/** 4-B 一镜到底：你在托盘外面，看着、走开、回来插一句；然后手边两样，批准卡和 Esc，一样一个画面。 */
+const yours: Build = (c) => {
+  const [A5, A6, A7] = [5, 6, 7].map((n) => c.at(`p4-0${n}`));
+  const [watch, leave, cut] = [c.word('p4-05', '看着', 'can watch'), c.word('p4-05', '走开', 'step away'), c.word('p4-05', '插一句', 'jump in')];
+  const [nod, grave, set] = [c.word('p4-06', '点头', 'your approval'), c.word('p4-06', '要紧的事', 'for anything'), c.word('p4-06', '设成', 'set it')];
+  const [esc, hit, turn] = [c.word('p4-07', 'Esc', 'Escape'), c.word('p4-07', '按一下', 'press once'), c.word('p4-07', '换个方向', 'then steer')];
+  /** 先拨到「先问我」，卡才落下来；落稳了你再点「允许」。 */
+  const flip = Math.min(set - 4, A7 - 72);
+  const down1 = flip + 18;
+  const allow = flip + 38;
+  const drop = Math.max(cut + 6, leave + 50);
+  const k = keycap('Esc', 9.4, 4.4);
+  k.rotation.x = 0.3;
+  const down = hit + 6;
+  /** 键帽等镜头快停稳了才从右上方滑进来，早了会压住字幕。 */
+  const slide = Math.max(esc - 10, A7 + 22);
+  const aside = cam({p: [-4.4, 0, 8], k: 25.6, uv: [960, 730], d: 130});
+  const [board, box1, sw] = [roster(c, 5), memory(c), dial(c)];
+  const steer = new Bubble({from: 'you', lines: [c.t({zh: '先别动 notes.txt', en: 'Leave notes.txt alone'})]});
+  return bench(c, {
+    says: [...[ask(c), says(LS), gives(FILES), says(PY)].map((m) => ({b: new Bubble(m), how: 'here' as const})), {b: steer, how: 'hand', a: drop, d: 32}],
+    runs: [{cmd: LS, rows: [FILES], type: -99, hit: -80, out: -76}, {cmd: PY, rows: [HELLO], type: -60, hit: allow + 14, out: allow + 20}],
+    live: () => 1,
+    go: [{leg: 'run', a: down1 - 12, d: 34, hold: [0.3, allow + 6]}],
+    halt: [down + 2, turn + 14],
+    // 卡先抬着，线从底下过；拨完才落下来。下一样登场之前收走
+    gate: (t) => 2.2 * soft(t, A5 + 6, 18) * (1 - into(t, down1 - 12, 12)) + hop(t, nod, 0.7, 16) + hop(t, down1, 0.5, 10) + rise(t, A7 - 2),
+    allow: [allow],
+    you: t0(sw.ask, {watch, leave, flip, allow, down, turn, A5, A6, A7}),
+    // 上一镜添的东西先收走，桌上只留这一镜要用的
+    sign: {o: new Sign(['Harness', c.t(CRAFT)]), a: -99, turn: -99, off: A5 + 4},
+    view: (t) => travel(t, A5, EYE.whole, [[A5 - 2, A5 + 36, aside], [drop - 36, drop - 6, {...EYE.read, p: [-9.4, 0, 3]}], [Math.max(A6 - 6, drop + 24), Math.max(A6 + 38, drop + 60), BOTH], [A7 - 10, A7 + 34, cam({p: [1.6, 0, 21], k: 40, uv: [960, 752], ap: 0.62, fz: 24, e: 0.46})]], 0.00014),
+    more: [{o: board.g, at: (t) => { board.g.visible = t < A5 + 26; put(board.g, [DX, UP + CLEAR + rise(t, A5 + 8), -7.4]); }}, {o: box1, at: (t) => { box1.visible = t < A5 + 26; put(box1, add3(MEMO, 0, rise(t, A5 + 6), 0)); }}, {o: sw.g, at: (t) => { sw.g.visible = t > grave - 16 && t < A7 + 14; sw.set(soft(t, flip, 9)); put(sw.g, add3(DIAL, 0, fall(t, grave - 2, 26) + rise(t, A7 - 2), 0)); }}, {o: k, at: (t) => { const u = 1 - out(t, slide, 26); k.visible = t > slide - 1; put(k, [0.6 + 34 * u, 0.5 + 6 * u - 0.55 * press(t, down), 22.4]); }}],
+    halo: onTray([drop - 14, A6]),
+    chapter: (t) => 1 - soft(t, drop - 42, 10),
+  });
+};
+/** 按 Esc 时指针尖在画面哪里：键帽顶上靠右，不盖住字。 */
+const ESC: [number, number] = [1010, 668];
+/** 指针的路：先在边外看着，走开；拨到「先问我」，按「允许」；按 Esc。插话那一下由递气泡的手势管。 */
+const t0 = (ask: P3, {watch, leave, flip, allow, down, turn, A5, A6, A7}: Record<'watch' | 'leave' | 'flip' | 'allow' | 'down' | 'turn' | 'A5' | 'A6' | 'A7', number>) => {
+  const [dialed, yes] = [proj(BOTH, add3(DIAL, ...ask)), proj(BOTH, add3([DX, UP, -0.6], 2, 1.3, 0.4))];
+  const gone = Math.max(A7 - 20, allow + 14);
+  return {
+    z: 28,
+    bare: (t: number) => t > leave + 17 && t < gone + 26,
+    /** 推近了就把指针收小，不然比按钮还大。 */
+    size: (t: number) => (t < A6 ? 0.92 : t < gone + 26 ? 0.44 : 0.8),
+    hits: [flip, allow, down],
+    keys: [
+      [A5 - 1, [-200, 700]], [A5 + 34, [120, 560]], [watch, [120, 560]], [watch + 14, [150, 520]], [leave - 4, [150, 520]], [leave + 17, [-260, 640]], [leave + 17, [2060, 740]],
+      [flip - 30, [2060, 760]], [flip - 3, dialed], [flip + 8, dialed], [allow - 4, yes], [allow + 8, yes], [gone, [yes[0] + 30, yes[1] + 24]], [gone + 26, [2060, 760]],
+      [down - 30, [1330, 656]], [down - 4, ESC], [down + 10, ESC], [turn + 20, [1180, 690]], [turn + 400, [1190, 694]],
+    ] as [number, [number, number]][],
+  };
 };
 
-// ── 4-B 三条边界 ────────────────────────────────────────────────────────
-
-/** 回路图整体缩到 84%，外圈留出一圈保护环的位置，右侧留给核查卡和目录卡。 */
-const GRAPH = {transform: 'scale(0.84)', transformOrigin: '640px 550px'};
-/** 保护环：贴着回路外框再往外一圈。 */
-const PROTECT: Box = {x: 64, y: 164, w: 1152, h: 772};
-const DIR: Box = {x: 1290, y: 680, w: 590, h: 196};
-
-const Shot4B: React.FC<{a: Anchors}> = ({a}) => {
-  const frame = useCurrentFrame();
-  const openOut = 1 - e(frame, 0, 16);
-  const graphIn = e(frame, 4, 18);
-  const tTeach = a.at('p4-03') + 8;
-  const tTool = a.word('p4-03', {zh: '一个工具', en: 'one tool'});
-  const tNoPerm = a.word('p4-03', {zh: '没有真正的权限系统', en: 'no real permission system'});
-  const tReview = a.at('p4-04');
-  const tProtect = a.word('p4-04', {zh: '保护机制', en: 'protection'});
-  const tDir = a.word('p4-05', {zh: '临时目录', en: 'temporary directory'}) - 6;
-
-  const tagTeach = useEnter('fade', {at: tTeach, dur: DUR.f4});
-  const tagTool = useEnter('fade', {at: tTool - 6, dur: DUR.f4});
-  const tagNoPerm = useEnter('fade', {at: tNoPerm - 2, dur: DUR.f4});
-  // 核查卡闪现：p4-04 起句进，说到保护机制之前退。
-  const review = Math.min(e(frame, tReview + 4, 8), 1 - e(frame, tProtect - 16, 12));
-  const reviewGlow = useImpulse({at: tReview + 10, dur: DUR.f6});
-  const protect = useDraw(tProtect - 4, DUR.f6);
-  const pGlow = useImpulse({at: tProtect + 10, dur: 60});
-  const protectTag = useEnter('fade', {at: tProtect + 12, dur: DUR.f4});
-  const dir = useEnter('slideL', {at: tDir, springPreset: 'settle', dist: 60});
-
-  return (
-    <AbsoluteFill>
-      {/* 开场的画面在头半秒退掉，回路图叠上来 */}
-      <div style={{position: 'absolute', inset: 0, opacity: openOut}}>
-        <Opening prompt={PROMPT} termCaret files={[1, 1, 1]} keyOpacity={0.5} ringOpacity={1} ringGlow={0.3} />
-        <Canvas>
-          <Figure x={OPEN.fig.x} y={FIG_Y} opacity={0.9} />
-        </Canvas>
-      </div>
-      <div style={layer({...GRAPH, opacity: graphIn})}>
-        <Canvas>
-          <Edge d={rrect(PROTECT, 48)} draw={protect} color={theme.ok} width={6} glow={pGlow * 0.7} />
-        </Canvas>
-        <FinalGraph />
-        <div style={{position: 'absolute', left: 100, top: 146, opacity: tagTeach.opacity}}>
-          <Tag x={0} y={0} framed sans size={26} color={theme.loop}>
-            <L zh="教学版" en="teaching version" />
-          </Tag>
-        </div>
-        <div style={{position: 'absolute', left: 122, top: 760, opacity: tagTool.opacity}}>
-          <Tag x={0} y={0} framed sans size={26} color={theme.result}>
-            <L zh="一个工具" en="one tool" />
-          </Tag>
-        </div>
-        <div style={{position: 'absolute', left: 122, top: 820, opacity: tagNoPerm.opacity}}>
-          <Tag x={0} y={0} framed sans size={26} color={theme.result}>
-            <L zh="没有权限系统" en="no permission system" />
-          </Tag>
-        </div>
-        <div style={{position: 'absolute', left: 1180, top: 176, opacity: graphIn}}>
-          <Tag x={0} y={0} anchor="right" framed sans size={30} color={theme.text}>
-            Agent
-          </Tag>
-        </div>
-        <div style={{position: 'absolute', left: 1216, top: 322, opacity: protectTag.opacity}}>
-          <Tag x={0} y={0} framed sans size={26} color={theme.ok}>
-            <L zh="保护机制" en="protection" />
-          </Tag>
-        </div>
-      </div>
-      <div style={layer({opacity: review, transform: 'translate(955px, 71px) scale(0.5)', transformOrigin: '0 0'})}>
-        <ReviewCard glow={reviewGlow} />
-      </div>
-      <div style={layer(dir)}>
-        <Win b={DIR} title="folder" fontSize={36}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 18}}>
-            <svg width={58} height={46} viewBox="0 0 29 23">
-              <path d="M1.5 5a2 2 0 0 1 2-2h8l3 3.5h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-22a2 2 0 0 1-2-2z" fill="none" stroke={theme.loop} strokeWidth={2} strokeLinejoin="round" />
-            </svg>
-            <div style={{fontFamily: theme.mono, fontSize: 36, color: theme.text}}>/tmp/playground</div>
-          </div>
-          <div style={{fontFamily: theme.mono, fontSize: 22, color: theme.dim, marginTop: 12}}>
-            <L zh="新建一个专门用来练手的目录" en="a fresh directory, just for practice" />
-          </div>
-        </Win>
-        <div style={{position: 'absolute', left: DIR.x + DIR.w - 18, top: DIR.y - 18}}>
-          <Tag x={0} y={0} anchor="right" framed sans size={26} color={theme.loop}>
-            <L zh="临时目录" en="temporary directory" />
-          </Tag>
-        </div>
-      </div>
-    </AbsoluteFill>
-  );
+/** 4-C：信源和版权。字都在画面这一层，桌上只留一个拔下来的插头。 */
+const credit: Build = (c) => {
+  const A = c.at('p4-08');
+  const scene = stage();
+  const cord = new Cord(0.44, '', [false, false]);
+  cord.shape([[-34, 0.45, 6.4], [-22, 0.45, 10.4], [-10, 0.45, 8.6], [0.9, 1.28, 10], [2.6, 1.3, 9.74]]);
+  const p = put(plug(0.9), [6.4, 1.3, 9.2]);
+  p.rotation.y = 0.14;
+  scene.add(p, cord.g);
+  return {
+    scene,
+    reach: 34,
+    card: (t) => ({
+      rows: [
+        {t: c.t({zh: '信源', en: 'Source'}), as: 'note'},
+        {t: 'Learn Claude Code', as: 'title', gap: 6},
+        {t: 'github.com/shareAI-lab/learn-claude-code', as: 'code', gap: 22},
+        {t: 'MIT · Copyright (c) 2024 shareAI Lab', as: 'note', gap: 34},
+      ],
+      x: 'center',
+      y: 196,
+      o: soft(t, A + 2, 14),
+    }),
+    pose: (t) => {
+      cord.flow(0, 0);
+      return travel(t, A, above({p: [0, 0, 0], k: 40, uv: [960, 436]}), [], 0.0002);
+    },
+  };
 };
 
-// ── 4-C 片尾署源卡 ──────────────────────────────────────────────────────
-
-const SRC: Box = {x: 360, y: 270, w: 1200, h: 500};
-// 署源卡的主行就是口播片尾点的那门课的名字：主人点名口播与卡面同名。它在口播句里占不到七成，画面文字复述门不拦。
-const SOURCE_NAME = 'Learn Claude Code';
-
-const Shot4C: React.FC<{a: Anchors; len: number}> = ({len}) => {
-  const t = useL();
-  const card = useEnter('rise', {at: 0, springPreset: 'settle', dist: 40});
-  const rows = useStagger(3, {at: 10, dur: DUR.f5, stride: 7});
-  // 片尾渐黑从本镜总时长推导（运动层红线四）。末幕的 Sequence 不含 timing.json 的片尾留白，署源卡只能在本镜里多停：
-  // 渐黑收到 0.8 秒（24 帧），仓库地址整卡停足约 3.3 秒再压到片底色，后面接片尾留白。
-  const fade = useFadeOut(len, {frames: 24});
-
-  return (
-    <AbsoluteFill>
-      <div style={layer({opacity: 0.14 * fade})}>
-        <FinalGraph />
-      </div>
-      <div style={layer({opacity: fade})}>
-        <div style={layer(card)}>
-          <div
-            style={{
-              position: 'absolute',
-              left: SRC.x,
-              top: SRC.y,
-              width: SRC.w,
-              height: SRC.h,
-              borderRadius: 22,
-              background: theme.panel,
-              border: `2px solid ${theme.panelBorder}`,
-            }}
-          >
-            <div style={{position: 'absolute', left: 0, right: 0, top: 62, textAlign: 'center', fontFamily: theme.mono, fontSize: 24, color: theme.dim, opacity: rows[0]}}>
-              <L zh="信源" en="source" />
-            </div>
-            <div style={{position: 'absolute', left: 0, right: 0, top: 104, textAlign: 'center', fontFamily: theme.serif, fontSize: 84, fontWeight: 700, lineHeight: 1.2, color: theme.text, opacity: rows[1]}}>{SOURCE_NAME}</div>
-            <div style={{position: 'absolute', left: 0, right: 0, top: 246, textAlign: 'center', fontFamily: theme.mono, fontSize: 34, color: theme.result, opacity: rows[2]}}>github.com/shareAI-lab/learn-claude-code</div>
-            <div style={{position: 'absolute', left: 0, right: 0, top: 392, textAlign: 'center', fontFamily: theme.mono, fontSize: 26, color: theme.dim, opacity: rows[2]}}>Copyright (c) 2024 shareAI Lab</div>
-            <div style={{position: 'absolute', right: 40, top: 36, opacity: rows[2]}}>
-              <Tag x={0} y={0} framed size={24} color={theme.dim}>
-                MIT
-              </Tag>
-            </div>
-          </div>
-        </div>
-      </div>
-    </AbsoluteFill>
-  );
-};
+/** 4-A：p4-01 到 p4-04；4-B：p4-05 到 p4-07；4-C：p4-08。 */
+export const P4Closing: Act = ({w}) => [
+  [w('p4-01', 'p4-04'), grow],
+  [w('p4-05', 'p4-07'), yours],
+  [w('p4-08'), credit],
+];

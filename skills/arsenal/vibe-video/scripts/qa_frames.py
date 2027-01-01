@@ -44,6 +44,11 @@ A/B 对拍（有帧时 advisory；零匹配帧硬失败，供重制/重构回归
     容器/描边与表面绑定色（bg 基准 / panel 系 / *Deep / paper* / terminal*）豁免——
     门只查「概念色 on bg」可读性，表面槽语义上不落页面 bg（I-073）。
 
+系列自带画风的集（工程根有 look.lock.json，见 series_look.py）：
+    浅底深字，亮度判据反过来用。字幕和内容按「离底色多远」认；桌上的浅色物件会进字幕上方那条带，
+    侵入一项不查；--check-theme 读 look.json 的 `on` 表（哪种字写在哪种底上），逐对算对比度。
+    橙色、字号、每块字的对比度、闪帧归系列自己的 frames.py。
+
 抽帧计划（--stills-plan，不需要视频；有逐句 mp3 时读时长要 mutagen）：
     TTS 长跑中途的分幕复检排期器（references/09 ★节步骤 1–3 的机械化）：逐句 mp3
     实测（缺失或读不出时长的句回落 manifest）+ narration.json + storyboard beats，
@@ -74,6 +79,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config  # noqa: E402
 import engines  # noqa: E402
 import langs  # noqa: E402
+import series_look  # noqa: E402
 from storyboard import (  # noqa: E402 - 分镜行文法唯一实现；第二解析器即 split-brain
     parse_storyboard,
 )
@@ -692,16 +698,32 @@ def wcag_ratio(fg: tuple[int, int, int], bg: tuple[int, int, int]) -> float:
     return (hi + 0.05) / (lo + 0.05)
 
 
+def hex_rgb(h: str) -> tuple[int, int, int]:
+    return int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16)
+
+
+def check_look(look: dict, msgs: list[str]) -> None:
+    """系列自己的画风：`on` 表里每种字对它能写上去的每种底，逐对够不够对比度。"""
+    paint, need = {**look["color"], "ground": look["ground"]}, look["contrast"]["text"]
+    print(f">> 主题对比度 · look.json 的 on 表，下限 {need}:1")
+    for ink, grounds in look["on"].items():
+        for ground in grounds:
+            ratio = wcag_ratio(hex_rgb(paint[ink]), hex_rgb(paint[ground]))
+            pair = f"{ink} {paint[ink]} 写在 {ground} {paint[ground]} 上"
+            print(f"  {'✅' if ratio >= need else '❌'} {pair}  {ratio:.2f}:1")
+            if ratio < need:
+                msgs.append(f"FAIL {pair}，对比度 {ratio:.2f}:1 < {need}")
+
+
 def check_theme(root: Path, msgs: list[str]) -> None:
+    if look := series_look.look(root):
+        return check_look(look, msgs)
     theme = theme_path(root)
     if not theme.is_file():
         sys.exit(f"{theme.name} 不存在: {theme}")
     colors = theme_colors(theme)
     if "bg" not in colors:
         sys.exit(f"{theme} 未解析出 bg 颜色令牌")
-
-    def hex_rgb(h: str) -> tuple[int, int, int]:
-        return int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16)
 
     bg = hex_rgb(colors["bg"])
     print(f">> 主题对比度 · 基准 bg {colors['bg']}")
@@ -767,13 +789,14 @@ def check_frames(
     subtitle_check: bool = True,
     timeline: dict[str, tuple[float, float]] | None = None,
     max_dark_sec: float | None = None,
+    look: dict | None = None,
 ) -> None:
     """逐帧体检（黑帧/侵入/字幕/冻帧）+ 纯底色段跨帧时序门（I-020）。
 
     `timeline`（{句id: (startSec, spanSec)}，qa_frames.resolve_timeline() 的产物）给到时
     才启用纯底色段判定——须句中点采样形态；--beat-heads 的头帧名不在时间轴里，
     自然不参与。`max_dark_sec` 缺省取 SCHEMA 默认（qa.max_dark_sec），调用方传入
-    toml 覆写值。
+    toml 覆写值。`look` 是系列自己的画风（series_look.look() 的产物），没有就是 None。
     """
     try:
         import numpy as np
@@ -787,6 +810,8 @@ def check_frames(
     min_w_px = round(INTRUSION_MIN_W_PX * scale)  # 侵入物最小宽度，同口径折算
     box_h_px = round(SUBTITLE_BOX_H_PX * scale)  # 字幕框高度，同口径折算
     top_px = round(CONTENT_TOP_PX * scale)  # 画面内容区上缘，同口径折算
+    # 字幕和内容认「离底色多远」：深底画风的底当 0，就是亮度本身；浅底的减掉底色的灰度
+    ground = np.dot(hex_rgb(look["ground"]), (0.299, 0.587, 0.114)) / 255 if look else 0
     hashes: dict[str, int] = {}
     ordered: list[tuple[str, Path]] = []
     # (句id, startSec, spanSec, 内容区是否无内容) —— 纯底色段判定的逐帧证据
@@ -803,13 +828,14 @@ def check_frames(
             msgs.append(
                 f"FAIL {sid}: 帧平均亮度 {mean:.4f} < {BLACK_MEAN_LIMIT}（黑帧/渐黑过早）"
             )
-        band = img[img.shape[0] - band_px :, :] if band_px else img
+        marks = np.abs(img - ground) if look else img
+        band = marks[img.shape[0] - band_px :, :] if band_px else marks
         bright_px = float((band > TEXT_BRIGHTNESS).mean())
         # 字幕缺失只在句中点采样下有意义：beat 头帧落在句首淡入与句间空隙，
         # 无字幕是合法态（--beat-heads 传 subtitle_check=False）
         if subtitle_check and bright_px == 0:
             msgs.append(f"WARN {sid}: 字幕带内无文字亮度像素（字幕缺失？）")
-        elif band_px > box_h_px:
+        elif band_px > box_h_px and not look:
             # 侵入检测按**几何**做（见 SUBTITLE_BOX_H_PX 注释）：只看字幕框上方那条窄带，
             # 里面出现宽于 min_w_px 的亮块 = 角标/图形压进了字幕安全区。
             above = band[: band_px - box_h_px, :]
@@ -820,7 +846,7 @@ def check_frames(
                         f"（角标/图形侵入 bottom≥{SUBTITLE_BAND_PX}px 安全区）"
                     )
         if timeline is not None and sid in timeline:
-            content = img[top_px : img.shape[0] - band_px, :]
+            content = marks[top_px : img.shape[0] - band_px, :]
             frac = (
                 float((content > BLANK_CONTENT_BRIGHTNESS).mean())
                 if content.size
@@ -1112,6 +1138,7 @@ def _run_default_check(
         msgs,
         timeline=tl,
         max_dark_sec=max_dark,
+        look=series_look.look(root),
     )
     for m in msgs:
         print(f"  {m}")
@@ -1164,6 +1191,7 @@ def _run_beat_heads(
             msgs,
             freeze_check=False,
             subtitle_check=False,
+            look=series_look.look(root),
         )
         for m in msgs:
             print(f"  {m}")
@@ -1220,6 +1248,7 @@ def _run_custom_sampling(
             msgs,
             freeze_check=False,
             subtitle_check=False,
+            look=series_look.look(root),
         )
         for message in msgs:
             print(f"  {message}")

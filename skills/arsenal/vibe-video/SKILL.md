@@ -4,7 +4,7 @@ description: 把论文、技术文档、代码仓库、课程站点或 guided-le
 license: MIT
 compatibility: 渲染与抽帧 QA 仅支持 macOS（场景字体依赖系统 CJK 字体栈）；需要 uv、pnpm 与 Node.js（版本要求见 README 前置依赖）；全程（含终渲与交付）edge-tts 草声默认（需联网），IndexTTS-2.5 本人声音克隆仅本人显式点名启用（实跑带 --final-voice 具名授权，需本地服务）；宿主须能执行 Bash。
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   author: "ThreeFish-AI"
   source: "extracted from ThreeFish-AI/negentropy apps/negentropy-influence"
 allowed-tools: Read Write Edit Glob Grep Bash
@@ -36,11 +36,11 @@ allowed-tools: Read Write Edit Glob Grep Bash
 每步过门才进下一步；门不过 = 按报错修 → 重跑同一命令至通过。
 
 ```bash
-# 1) 初始化内容工作区（仅首次；幂等：哨兵、series 骨架、样本目录、包装器）
+# 1) 初始化内容工作区（仅首次，幂等）
 uv run --no-project $T/scripts/scaffold.py --init-workspace <目录>   # 即 $W
 
 # 2) 建集（$W 内执行）：复制 frozen 骨架生成 $P（开箱即 edge 草声）；登记 series.json；
-#    样本指纹可选（首次重配前），写进 $V/refs.toml（刻意不代做）
+#    样本指纹可选（首次重配前），写进 $V/refs.toml；系列自带画风的加 --series（见 08）
 uv run --no-project $T/scripts/scaffold.py <slug> --title "本集标题"
 
 # 3) ①–⑥ 内容层：research/ 取证 → planning.md → narration.md → 过 ⑤ 门 → storyboard.md；

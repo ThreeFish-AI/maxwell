@@ -1,0 +1,354 @@
+"""look.py 的测试：共用那份、锁单、扫代码、图标文件、手册。「清单 N」对着协调者 2026-12-31 给的验收清单。
+
+  uv run --no-project --with numpy --with pillow python -m unittest discover -s data/videos/source/series-assets/claude-code-viral/tests
+"""
+
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import io
+import json
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HOME = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HOME))
+try:
+    import look
+
+    INKS = set(json.loads((HOME / "skeleton/video/src/look/look.json").read_text(encoding="utf-8"))["color"])
+except (ImportError, OSError) as e:  # 退回还没有画风的旧代码上，要每条都报没过，不能一引就崩
+    look, INKS, WHY = None, set(), e
+ROLES = {"Bubble", "Chat", "claude", "Cord", "Laptop", "plug", "pointer", "socket", "tag"}
+
+
+class Space(unittest.TestCase):
+    """在临时目录里摆一份共用的，加两集：s02 没发布，s03 锁在 v1。整个文件只摆一次，每条用例完了把动过的还原。"""
+
+    root: Path | None = None
+
+    def setUp(self) -> None:
+        if look is None:
+            self.fail(f"没过：这里没有共用的画风（{WHY}）")
+        if Space.root is None:
+            self.build()
+        self.home, self.eps = Space.root / "series-assets" / HOME.name, Space.root / "episodes" / HOME.name
+        self.new, self.old = self.eps / "s02-tool-use", self.eps / "s03-permission"
+        self.look = Space.copy
+        self.addCleanup(self.restore)
+
+    def build(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        unittest.addModuleCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        home, eps = root / "series-assets" / HOME.name, root / "episodes" / HOME.name
+        shutil.copytree(HOME / "skeleton", home / "skeleton")
+        for name in ("look.py", "README.md"):
+            shutil.copy(HOME / name, home)
+        spec = importlib.util.spec_from_file_location("look_copy", home / "look.py")
+        self.look = Space.copy = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.look)
+        for slug in ("s02-tool-use", "s03-permission"):
+            (eps / slug).mkdir(parents=True)
+            (eps / slug / "pipeline.toml").write_text(f'[episode]\nslug = "{slug}"\n', encoding="utf-8")
+            self.ok("sync", slug)
+            (eps / slug / "script/narration.md").write_text("## P0 开头\n", encoding="utf-8")
+            (eps / slug / "video/src/scenes/bench.ts").write_text("export const UP = 1;\n", encoding="utf-8")
+        self.ok("pin", "s03-permission", "v1")
+        Space.root, Space.was = root, {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+    @staticmethod
+    def restore() -> None:
+        for p in [p for p in Space.root.rglob("*") if p.is_file() and p not in Space.was]:
+            p.unlink()
+        for p, data in Space.was.items():
+            if not p.is_file() or p.read_bytes() != data:
+                p.write_bytes(data)
+        for d in sorted((d for d in Space.root.rglob("*") if d.is_dir() and not any(d.iterdir())), reverse=True):
+            d.rmdir()
+
+    def run_look(self, *argv: str) -> tuple[int, str]:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = self.look.main(list(argv))
+        return code, out.getvalue()
+
+    def ok(self, *argv: str) -> str:
+        code, out = self.run_look(*argv)
+        self.assertEqual(code, 0, out)
+        return out
+
+    def red(self, *want: str, argv: tuple[str, ...] = ("check",)) -> str:
+        code, out = self.run_look(*argv)
+        self.assertEqual(code, 1, out)
+        for w in want:
+            self.assertIn(w, out)
+        return out
+
+    def edit(self, path: Path, old: str, new: str) -> None:
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+
+class Sync(Space):
+    def test_fresh_episode_passes(self) -> None:
+        """新集刚同步完就该是绿的，种子文件都给了，课号填好了。"""
+        self.assertIn("2 集，都对", self.ok("check"))
+        self.assertIn("README.md#s02", (self.new / "script/planning.md").read_text(encoding="utf-8"))
+        self.assertTrue((self.new / "video/src/scenes/index.ts").is_file())
+
+    def test_sync_updates_only_unpublished(self) -> None:
+        """清单 2：改共用的一处再 sync，没发布的换新，锁过的一个字节不动，检查照过。"""
+        before = {p: p.read_bytes() for p in self.old.rglob("*") if p.is_file()}
+        self.edit(self.home / "skeleton/video/src/look/look.json", '"subtitle": 48', '"subtitle": 50')
+        out = self.ok("sync")
+        self.assertIn("s02-tool-use 换了 1 个文件", out)
+        self.assertIn("s03-permission 锁在 v1，没动", out)
+        self.assertIn('"subtitle": 50', (self.new / "video/src/look/look.json").read_text(encoding="utf-8"))
+        self.assertEqual(before, {p: p.read_bytes() for p in self.old.rglob("*") if p.is_file()})
+        self.ok("check")
+
+    def test_removed_shared_file_goes_away(self) -> None:
+        """清单 2：共用那份删掉的文件，没发布的集跟着删。"""
+        (self.home / "skeleton/script/voice-onsets.py").unlink()
+        self.ok("sync")
+        self.assertFalse((self.new / "script/voice-onsets.py").exists())
+        self.assertTrue((self.old / "script/voice-onsets.py").exists())
+        self.ok("check")
+
+    def test_forgot_to_sync(self) -> None:
+        """清单 3：改了共用的忘了 sync。"""
+        self.edit(self.home / "skeleton/video/src/look/look.json", '"subtitle": 48', '"subtitle": 50')
+        out = self.red("✗ s02-tool-use", "video/src/look/look.json  共用的改了还没同步")
+        self.assertIn("✓ s03-permission", out)
+
+    def test_shared_file_touched_in_episode(self) -> None:
+        """清单 3：在集里动了共用件一个字节；这时候 sync 也不能把人家的改动盖掉。"""
+        with (self.new / "video/src/look/kit.ts").open("a", encoding="utf-8") as f:
+            f.write(" ")
+        self.red("✗ s02-tool-use", "video/src/look/kit.ts  共用件在集里被改过")
+        self.red("s02-tool-use 里有人改过共用件：video/src/look/kit.ts", argv=("sync",))
+
+    def test_pinned_episode_touched(self) -> None:
+        """清单 3：锁过的集被动了。"""
+        with (self.old / "video/src/Main.tsx").open("a", encoding="utf-8") as f:
+            f.write("\n")
+        self.red("✗ s03-permission", "video/src/Main.tsx  共用件在集里被改过；这一集锁着")
+
+    def test_pinned_episode_own_files(self) -> None:
+        """清单 3：锁过的集，它自己的场景、落点表、稿子、参数也锁着。改了、少了、多了都点名；没锁的集随便改。"""
+        mine = ("video/src/scenes/index.ts", "video/src/design/voice.ts", "script/narration.md", "pipeline.toml")
+        for ep in (self.new, self.old):
+            (ep / "video/src/scenes/bench.ts").unlink()
+            (ep / "video/src/scenes/more.ts").write_text("export {};\n", encoding="utf-8")
+            for rel in mine:
+                with (ep / rel).open("a", encoding="utf-8") as f:
+                    f.write("\n")
+        out = self.red("✗ s03-permission", "video/src/scenes/bench.ts  锁住以后不见了", "video/src/scenes/more.ts  锁住以后多出来的", *(f"{rel}  锁住以后改过" for rel in mine))
+        self.assertIn("✓ s02-tool-use", out)
+        self.ok("unpin", "s03-permission")
+        self.ok("check")
+
+    def test_pin_without_own_files(self) -> None:
+        """锁单里没记它自己的文件，等于没锁住，也要红。"""
+        path = self.old / self.look.LOCK
+        lock = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps({k: v for k, v in lock.items() if k != "own"}), encoding="utf-8")
+        self.red("✗ s03-permission", "没记这一集自己的文件")
+
+    def test_missing_extra_and_unlocked(self) -> None:
+        """清单 3：共用件丢了、look/ 里多了文件、整集没有锁单。"""
+        (self.new / "video/src/look/move.ts").unlink()
+        (self.new / "video/src/look/mine.ts").write_text("export {};\n", encoding="utf-8")
+        (self.eps / "s04-hooks").mkdir()
+        (self.eps / "s04-hooks/pipeline.toml").write_text("", encoding="utf-8")
+        self.red("video/src/look/move.ts  共用件不见了", "video/src/look/mine.ts  look/ 里多出来的文件", "✗ s04-hooks", "没有锁单")
+
+    def test_package_keeps_own_name(self) -> None:
+        """package.json 的名字和简介归集自己，依赖版本归共用的。"""
+        path = self.new / "video/package.json"
+        pkg = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(pkg["name"], "s02-tool-use")
+        path.write_text(json.dumps(pkg | {"description": "第二集"}, ensure_ascii=False), encoding="utf-8")
+        self.ok("check")
+        path.write_text(json.dumps(pkg | {"dependencies": pkg["dependencies"] | {"three": "0.1.0"}}), encoding="utf-8")
+        self.red("video/package.json  共用件在集里被改过")
+
+    def test_pin_refuses_a_red_episode(self) -> None:
+        (self.new / "script/planning.md").unlink()
+        self.red("s02-tool-use 还没查过，不能锁", argv=("pin", "s02-tool-use", "v1"))
+        self.ok("unpin", "s03-permission")
+        self.assertIn("本来就是最新的", self.ok("sync", "s03-permission"))
+
+
+#: 清单 4：每种写法一个样本，后面是报错里该点名的原文。
+BAD = [
+    ("const c = '#ff0000';", "#ff0000"),
+    ("const c = `1px solid #FFF`;", "#FFF"),
+    ("const c = {border: '1px solid #ff000080'};", "#ff000080"),
+    ("const c = 'rgb(255, 0, 0)';", "rgb(255"),
+    ("const c = 'hsla(12 60% 50% / 1)';", "hsla(12"),
+    ("const c = 'oklch(0.7 0.1 40)';", "oklch(0"),
+    ("const c = 0xff8800;", "0xff8800"),
+    ("const c = new THREE.Color(1, 0, 0);", "new THREE.Color("),
+    ("c.setHSL(0.1, 1, 0.5);", ".setHSL("),
+    ("m.material.color.set(x);", ".color.set("),
+    ("q.fillStyle = 'white';", "fillStyle = '"),
+    ("const s = {background: 'tomato'};", "background: 'tomato'"),
+    ("const s = {color: 'red'};", "color: 'red'"),
+    ("<rect fill=\"orange\" />;", 'fill="orange"'),
+    ("const s = {fontFamily: MONO};", "fontFamily"),
+    ("const s = {font: '700 40px PingFang SC'};", "font: '"),
+    ("q.font = f;", ".font ="),
+    ("new FontFace('x', u);", "FontFace"),
+    ("import '@fontsource/inter';", "@fontsource"),
+    ("const m = new THREE.MeshStandardMaterial({});", "new THREE.MeshStandardMaterial("),
+    ("o.material = m;", ".material ="),
+    ("s.add(new THREE.PointLight());", "new THREE.PointLight("),
+    ("const e = new PerspectiveCamera(30);", "new PerspectiveCamera("),
+    ("const r = new WebGLRenderer();", "new WebGLRenderer("),
+    ("const s = new THREE.Scene();", "new THREE.Scene("),
+    ("import u from './claude-mark.svg';", "claude-mark"),
+    ("import u from './other.svg';", ".svg"),
+    ("const i = new Image();", "new Image("),
+    ("q.drawImage(i, 0, 0);", "drawImage("),
+    ("new THREE.TextureLoader().load(u);", "TextureLoader"),
+    ("<Img src={u} />;", "<Img"),
+    ("import {mark} from '../look/cast';", "from '../look/cast'"),
+    ("import {C} from '../design/theme';", "from '../design/theme'"),
+    ("import {Panel} from '../components/motifs';", "from '../components/motifs'"),
+    ("const claude = () => box(1, 1, 1, 0.1, 'white');", "const claude"),
+    ("class Laptop {}", "class Laptop"),
+    # 色名不紧跟在属性后面：条件式、常量、渐变
+    ("q.fillStyle = hot ? 'orange' : 'white';", "orange"),
+    ("q.fillStyle = hot ? 'white' : INK;", "fillStyle = hot ? '"),
+    ("const s = {color: hot ? 'tomato' : 'ink'};", "tomato"),
+    ("const s = {background: hot ? 'red' : 'blue'};", "blue"),
+    ("export const HOT = 'orange';", "orange"),
+    ("const INKS = {hot: 'Crimson'};", "Crimson"),
+    ("const EDGE = '1px solid red';", "1px solid red"),
+    ("const s = {backgroundImage: 'linear-gradient(red, orange)'};", "linear-gradient(red, orange)"),
+    ("const s = `linear-gradient(to right, gold 0%, ${c} 100%)`;", "gold"),
+    ("const s = {background: 'white'};", "background: 'white'"),
+    ("m.color.r = 1;", ".color.r ="),
+    ("const s = {font: big ? 'code' : '700 40px serif'};", "font: big"),
+    # 不换材质，只改它的参数
+    ("o.material.roughness = 0.1;", ".material.roughness ="),
+    ("(o.material as THREE.MeshStandardMaterial).metalness = 1;", ".metalness ="),
+    ("const m = o.material; m.roughness *= 0.5;", ".roughness *="),
+    ("Object.assign(o.material, {roughness: 0.1});", "roughness:"),
+]
+#: 看着像、其实没问题的写法，不能误报。
+FINE = """
+// 注释里写 #ff0000、new THREE.Color(1, 0, 0) 都不算
+/* rgb(1, 2, 3)
+   fontFamily */
+const url = 'https://example.com/a#fade'; // 网址里的井号
+text(q, '白字', 0, 0, 1, {color: 'white', font: 'code'});
+const s = {background: 'transparent', fill: 'none', color: 'ink'};
+const n = 0x10;
+const claudeTile = claude();
+(o.material as THREE.Material).opacity = 0.5;
+g.scale.setScalar(0.8);
+if (a.font === b) {}
+const t = `第 ${n} 行 ${x ? `#${n}` : ''}`;
+const at = c.word('p1-01', '红灯', 'red'); // 念到的词、写给人看的字，碰巧是色名
+const says = c.t({zh: '橙子', en: 'orange'});
+const line = ['Claude is orange', '把 red 改成 blue', './red', 'to the right'];
+const ink = {color: hot ? 'white' : 'ink', font: big ? 'text' : 'code'};
+q.fillStyle = look.color[hot ? 'ink' : 'mute'];
+"""
+
+
+class Scan(Space):
+    def test_every_bad_sample_is_named(self) -> None:
+        """清单 4：场景里自己写颜色、字体、材质，或者直接读图标文件，点名文件和行。"""
+        for code, found in BAD:
+            with self.subTest(code):
+                hits = look.scan(f"// 第一行\n\n{code}\n", INKS, ROLES)
+                self.assertTrue(any(line == 3 and found in what for line, what, _ in hits), hits)
+
+    def test_fine_samples_pass(self) -> None:
+        self.assertEqual(look.scan(FINE, INKS, ROLES), [])
+
+    def test_shared_code_defines_every_rule_target(self) -> None:
+        """固定角色的名单是从 cast.ts 现读的，读空了这条规则就白写了。"""
+        src = (HOME / "skeleton/video/src/look/cast.ts").read_text(encoding="utf-8")
+        self.assertLessEqual(ROLES, set(re.findall(r"^export (?:const|class|function) (\w+)", src, re.M)))
+
+    def test_check_points_at_file_and_line(self) -> None:
+        """清单 4：从命令行走一遍，文件和行号都要对。"""
+        path = self.new / "video/src/scenes/P0Bad.tsx"
+        path.write_text("import {stage} from '../look';\n\nexport const c = '#ff0000';\n", encoding="utf-8")
+        self.edit(self.new / "video/src/scenes/index.ts", "import type", "import {c} from './P0Bad';\nimport type")
+        self.red("✗ s02-tool-use", "video/src/scenes/P0Bad.tsx:3  #ff0000")
+
+    def test_helper_files_are_scanned_too(self) -> None:
+        """清单 4：不是场景的文件、样式表也扫；通用骨架自带的那几个不扫。"""
+        (self.new / "video/src/design/mine.css").write_text("p { font-family: x }\np { color: #f00 }\np { border: 1px solid red; color: white }\n", encoding="utf-8")
+        (self.new / "video/src/design/theme.ts").write_text("export const C = {bg: '#07090c'};\n", encoding="utf-8")
+        css = "video/src/design/mine.css"
+        self.assertNotIn("theme.ts", self.red(f"{css}:1  font-family", f"{css}:2  #f00", f"{css}:3  1px solid red", f"{css}:3  white"))
+
+    def test_voice_table_is_scanned(self) -> None:
+        """清单 4：落点表归集自己写，也扫。"""
+        (self.new / "video/src/design/voice.ts").write_text("export const VOICE = {};\nexport const HOT = '#ff0000';\n", encoding="utf-8")
+        self.red("video/src/design/voice.ts:2  #ff0000")
+
+    def test_scene_registry(self) -> None:
+        """写了没登记的幕、登记了章节表里没有的幕，都要红。"""
+        (self.new / "video/src/scenes/P1Lost.tsx").write_text("export {};\n", encoding="utf-8")
+        self.red("video/src/scenes/P1Lost.tsx  写了没登记")
+        (self.new / "video/src/chapters.json").write_text('[{"scene": "P0", "title": "开头"}]', encoding="utf-8")
+        self.edit(self.new / "video/src/scenes/index.ts", "SCENES: Acts = {}", "SCENES: Acts = {P9: P1Lost}")
+        self.edit(self.new / "video/src/scenes/index.ts", "import type", "import {P1Lost} from './P1Lost';\nimport type")
+        self.assertNotIn("写了没登记", self.red("登记的幕是 P9，章节表里是 P0"))
+
+
+class Icon(Space):
+    def test_recoloured_icon(self) -> None:
+        """清单 5：图标文件改了颜色。集里改红，共用那份改也红。"""
+        self.edit(self.new / "video/src/look/claude-mark.svg", "#D97757", "#C96442")
+        self.red("✗ s02-tool-use", "claude-mark.svg  图标只能是官方的 #D97757，现在是 #C96442")
+        self.edit(self.home / "skeleton/video/src/look/claude-mark.svg", "#D97757", "#141413")
+        self.red("✗ 共用那份", "claude-mark.svg  图标文件被改过")
+
+    def test_stretched_icon(self) -> None:
+        """清单 5：上场时宽高不等比。代码里先拦一道，渲出来的在 test_frames.py 再拦一道。"""
+        for code in ("tile.scale.set(1.4, 1, 1);", "tile.scale.x = 1.4;", "tile.scale.y *= 0.8;"):
+            with self.subTest(code):
+                self.assertTrue(any("等比" in why for *_, why in look.scan(code, INKS, ROLES)))
+        self.assertEqual(look.scan("tile.scale.set(s, s, s);", INKS, ROLES), [])
+
+
+class Book(Space):
+    def test_seventeen_rows(self) -> None:
+        """清单 9：手册里 17 讲一讲一行，锚点都在；少一行、重一行都红。"""
+        self.ok("check")
+        self.edit(self.home / "README.md", '<a id="s09"></a>', "")
+        self.red("✗ 共用那份", "这几讲不对：s09")
+        self.edit(self.home / "README.md", '<a id="s08"></a>', '<a id="s07"></a>')
+        self.red("这几讲不对：s07、s08、s09")
+
+    def test_planning_links_to_its_own_row(self) -> None:
+        """清单 9：planning.md 没链到手册就红；链到别人那一讲也红。"""
+        plan = self.new / "script/planning.md"
+        self.edit(plan, "README.md#s02", "README.md#s05")
+        self.red("✗ s02-tool-use", "没有链到手册画面表里 s02 一行")
+        plan.write_text("# 策划案\n", encoding="utf-8")
+        self.red("没有链到手册画面表里 s02 一行")
+
+    def test_links_in_book_exist(self) -> None:
+        """手册里指到仓库文件的链接都打得开。"""
+        for target in re.findall(r"\]\((\./[^)#]+)", (HOME / "README.md").read_text(encoding="utf-8")):
+            self.assertTrue((HOME / target).exists(), target)
+
+
+if __name__ == "__main__":
+    unittest.main()

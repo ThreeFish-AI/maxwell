@@ -46,10 +46,10 @@ narration_ids = ["p0-01", "p5-06"]
 scene_stems = ["P0NoClockLoop", "P5BranchAndNext"]
 
 # claude-code-viral 第一集（2026-12-30 主人定）：片尾口播点名来源，配署源卡。全片只有这一处署源位，
-# 正文（归属句「有人核查过」）照旧不点名；豁免面是该句口播行与其 beat 画面备注、storyboard 同 id 行、
+# 正文照旧不点名；豁免面是该句口播行与其 beat 画面备注、storyboard 同 id 行、
 # P4 场景文件全文（卡面的信源名、仓库地址和 MIT 角注写在场景里）。
 [check_series.source_credit."s01-agent-loop"]
-narration_ids = ["p4-06"]
+narration_ids = ["p4-08"]
 scene_stems = ["P4Closing"]
 
 # ── 骨架合法偏离登记(vibe-video 2.0.0 起登记面住工作区,RSI-010)─────────────
@@ -191,15 +191,6 @@ episodes = [
 [skeleton.generation.legacy]
 "video/pnpm-workspace.yaml" = "a20bff6e72b7"
 "video/package.json" = "1ce05dfc0b7e" # structured 归一化口径
-"video/src/components/Subtitle.tsx" = "25cfbb0c5558"
-
-[[skeleton.generation]]
-id = "remotion-4.0.529"
-reason = "s01-agent-loop 的画面工程 2026-12-30 凌晨入库，当天下午模板才升级（PR #134）：Remotion 从 4.0.529 升到 4.0.552，Subtitle.tsx 修单行字幕折行（来由同 subtitle-nowrap）。本集已交付 v2，折行由集内补丁 SubtitleRule.tsx 压住（docs/.agents/issue.md 的 I-295）。撤销条件=重渲时把 Subtitle.tsx、package.json、pnpm-lock.yaml 一起换成当前模板，删掉 SubtitleRule.tsx 和五个场景里的引用，再删掉本代"
-episodes = ["s01-agent-loop"]
-
-[skeleton.generation.legacy]
-"video/package.json" = "0ff76f3f0f80" # structured 归一化口径
 "video/src/components/Subtitle.tsx" = "25cfbb0c5558"
 
 # 下面两代不是模板升级，是老集还在 ThreeFish-AI/negentropy 时整批改过骨架文件，改动随收集带了进来。

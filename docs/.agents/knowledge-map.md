@@ -132,6 +132,7 @@
 
 - [视频动效建模与 Web 可视化搭建工具调研](../research/video-production/160-video-motion-modeling-web-visual-tooling.md)：以 Remotion 视频管线为基线的 A、B、C 三轨推荐。改进视频动效时看。
 - [MoneyPrinterTurbo 精读](../research/video-production/257-moneyprinterturbo.md)：以配音长度为准的短视频流水线。做自动短视频时看。
+- [Claude Code 爆款科普画风手册](../../data/videos/source/series-assets/claude-code-viral/README.md)：17 讲各拍什么、固定角色、哪些画法被否过。做这个系列的新集或改画风前看。
 
 ### Agent Harness 工程
 

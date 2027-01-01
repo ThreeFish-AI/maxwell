@@ -8,30 +8,30 @@
  },
  {
   "scene": "P1",
-  "title": "模型没有手",
+  "title": "光有模型",
   "i18n": {
-   "en": "The Model Has No Hands"
+   "en": "The Model Alone"
   }
  },
  {
   "scene": "P2",
-  "title": "循环与信号",
+  "title": "外面那一整套",
   "i18n": {
-   "en": "The Loop and Its Signals"
+   "en": "Everything Around It"
   }
  },
  {
   "scene": "P3",
-  "title": "什么时候该停",
+  "title": "最里面那一圈",
   "i18n": {
-   "en": "When to Stop"
+   "en": "The Loop at the Core"
   }
  },
  {
   "scene": "P4",
-  "title": "收束",
+  "title": "你换了位置",
   "i18n": {
-   "en": "Closing"
+   "en": "Your New Role"
   }
  }
 ]

@@ -1,107 +1,83 @@
-# English narration: Your AI Writes Code. So Why Are You Still Pressing Enter? (v4, aligned with the main script)
+# English narration: Your AI Writes Code. So Why Are You Still Pressing Enter? (v5, aligned with the main script)
 
 > Format: `- [sentence id] spoken text`, one sentence per line. Ids, order, and act membership match `narration.md` one to one; that file is the single source of truth. `>` lines are stage notes and are not voiced.
+> Terms follow the official glossary: agentic harness, agentic loop, tool call, permission.
+> Checked against the sources twice: once by the writer, then sentence by sentence by someone who did not write it (2027-01-01). Three sentences changed in both languages: p3-13, p4-04, p4-06. Details are in planning.md, section 7.
 
 ## P0 Enter Key
 
-> Frame: close-up. A command scrolls into a chat window and the cursor stops at the end of the line. An Enter key sits under a terminal. A figure reaches out and carries the command into the terminal: copy, paste, press Enter, then the output goes back into the window, one round trip. At p0-03 a golden loop lights up from off-screen.
+> Frame: Close-up of the Enter key. Your pointer drags the command into the terminal, presses the key, and drags the result back to the chat window. When Claude Code is named, a tray with a low rim slides in and carries everything on it, with you outside the rim. The Claude mark never changes.
 
 - [p0-01] This is the most tedious step of coding with AI: it hands you a command, and you copy, paste, press Enter, then paste the output back.
-- [p0-02] You ask it to list the Python files in this directory, it hands you a command, and stops.
-- [p0-03] The thing pressing Enter for it is thirty-odd lines of code outside the AI.
+- [p0-02] With Claude Code, you say one sentence, and all that back and forth is off your hands.
+- [p0-03] The model is still the Claude from the chat window. So why can it now finish the job by itself?
+- [p0-04] The difference is everything around the model. It's called the harness.
 
-## P1 The Model Has No Hands
+## P1 The Model Alone
 
-> Frame: close-up to medium shot. The model box emits a text card (the file-finding command from the opening), which drifts over and stops in front of a terminal; a figure carries it into the terminal, presses Enter, watches the result, and carries the result back to the model. During the first half of p1-01 the golden loop lit at p0-03 retreats to the edge of the frame and fades.
+> Frame: The tray is gone. Only the chat window and the laptop are left. The model replies with ls and stops. You drag the command over, press Enter, and drag the result back, twice. The counter reads 2.
 
-- [p1-01] Those thirty-odd lines can wait. You might assume the model inside an AI assistant acts on its own.
-- [p1-02] The model can indeed write a correct command.
-- [p1-03] But a command is only text. The model writes it and stops, and never runs it itself.
+- [p1-01] Let's take that away first, and see how the model does on its own.
+- [p1-02] You say: see what's in this folder, then run the program inside.
+- [p1-03] It replies with one command, then stops.
+- [p1-04] The command is right. But on its own, the model can only respond with text. It can't run the command, or see the result.
 
-- [p1-04] When no one takes over, you are the one running the command.
-- [p1-05] You run that command from the opening yourself, watch the result, paste it back, then run the next one.
-- [p1-06] On every round trip, you are the middleman.
-- [p1-07] The model only decides what to do next.
-- [p1-08] Running commands and watching the results is all on you.
+- [p1-05] So it falls to you: run it in your terminal, then paste the result back.
+- [p1-06] It has to see that there's a Python file before it can write the next command: run it.
+- [p1-07] You run that one too, and paste again.
+- [p1-08] On every round trip, you are the middleman.
 
-- [p1-09] So the model has no hands. It only outputs text.
-- [p1-10] Then what if a program took over that round trip and kept repeating it?
+## P2 Everything Around It
 
-## P2 The Loop and Its Signals
+> Frame: The plug goes in, the cord closes into a loop, and the tray slides in with Claude standing in the center. One push-in for each of the four jobs: the conversation, the terminal, the approval card, the arrows on the cord. Pull back to the whole tray, and hang the Harness plate on its front rim.
 
-> Frame: wide shot. The diagram is assembled after the source page's own figure: the conversation on the left, the model in the middle, a golden diamond below the model, the exit on the right.
-> Caption: messages · while True · tool_use · tool_result
+- [p2-01] Now, let a program be the middleman.
+- [p2-02] Claude goes in the center. It's the model, and all it does is reason and decide.
+- [p2-03] Everything around it handles four things.
 
-- [p2-01] That is what an agent is.
-- [p2-02] The core is simple: one loop, plus two signals.
+- [p2-04] First, what it gets to see: your messages, and the results that come back.
+- [p2-05] Second, what it can touch: your files, and your terminal.
+- [p2-06] Third, what it can do without asking, and what needs your okay first.
+- [p2-07] Fourth, when to keep going, and when to stop.
 
-- [p2-03] On the first turn, your question goes into the conversation.
-- [p2-04] The conversation is everything you and the model have said so far.
-- [p2-05] The program takes that conversation to the model.
+- [p2-08] Put those four together, and you have a harness.
+- [p2-09] Claude Code is a harness, and Claude is the model inside it.
+- [p2-10] It takes both to make an agent that gets work done.
+- [p2-11] It's still the same model. But now it can see, it can act, and it can be kept in check.
 
-- [p2-06] Sometimes the model's reply carries a tool call, meaning: please run this command for me.
-- [p2-07] When the program sees a call, it runs the command for the model and puts the result back into the conversation.
-- [p2-08] Then it asks again, with the longer conversation.
-- [p2-09] If the reply has no call, the loop exits.
+## P3 The Loop at the Core
 
-- [p2-10] A call keeps it going. No call means stop.
-- [p2-11] Those are the two signals.
-- [p2-12] The loop only takes over running commands and watching results. Deciding still belongs to the model.
-- [p2-13] Those thirty-odd lines from the opening are exactly this loop.
+> Frame: The approval card is put away. The camera follows the cord, which has the code of the loop printed on it. Three times around: the whole conversation goes to Claude as one card, a command comes back, the Enter key goes down by itself, and the result flies back into the conversation. The third time, only a sentence comes back, and the arrows stop. The act ends on the smallest version: an open box labeled Temporary folder, with the important files standing outside it. You drag out a backup copy, and then a cord grows out of the box and reaches the files outside.
 
-> Frame: the same diagram goes around twice. On the first turn the data travels the loop once: the request drops into the conversation, goes to the model, the diamond reads "call present", execution follows, and three file names return to the conversation along the dashed line. On the second turn it takes the exit on the right, and the loop freezes. Each turn's reply leaves a card at the edge of the frame, and P3 brings them back. Pair p2-12 with the teaching loop, not with multiple tools or a real product. The find command in the caption is this episode's own construction and must not be labeled as a quote from the source page.
-> Caption: find . -name "*.py"
+- [p3-01] At the core of all this is the agentic loop. Thirty-odd lines of code are enough.
+- [p3-02] Same request as before. Watch how it goes around.
 
-- [p2-14] Let's walk through "list the Python files in this directory."
-- [p2-15] That request goes into the conversation, and the program takes it to the model.
-- [p2-16] The model's reply carries a tool call: a file-finding command.
-- [p2-17] The program checks the signal: there is a call, so the loop goes on.
-- [p2-18] It runs the command on the model's behalf and finds three files.
-- [p2-19] The program puts the three file names back into the conversation and asks again.
+- [p3-03] First time around, the program hands the model the whole conversation, plus a list of the tools it can use.
+- [p3-04] It doesn't know what's in the folder yet, so it replies with a tool call: please run this command for me.
+- [p3-05] The program presses Enter for you, waits for the command to finish, and adds the result to the conversation.
 
-- [p2-20] On turn two the model's reply is plain text, with no call.
-- [p2-21] The program checks the signal: no call, so it exits.
-- [p2-22] You say just one sentence, and the loop runs every round trip.
-- [p2-23] But how does the program tell whether a reply carries a call?
+- [p3-06] Second time around, the conversation is longer. It's still handed over in full, because the model doesn't remember the last round.
+- [p3-07] Now it sees the Python file, and asks to run it.
+- [p3-08] Without that result, it wouldn't even know which file to run.
+- [p3-09] The program presses Enter again, and Hello World appears on the screen.
 
-## P3 When to Stop
+- [p3-10] Third time around, the model asks for no tools. It just tells you: it works.
+- [p3-11] The program has one rule: if there's a tool call, keep going. If not, stop.
 
-> Frame: cut to a close-up of the diamond, where two wordings appear in turn, one for the website version and one for the newer repository version. At p3-03 bring back the two reply cards from the walkthrough. At p3-07 and p3-08 a review card appears, saying that someone has reviewed the code and giving the finding in full, including "in a stream" and "may". From p3-09 the two paths sit side by side and the same input travels each of them: on the content path the call block lands, on the marker path the exit lights up early and the call block drops away. From p3-13 switch to the toy experiment's own picture, two counters, and do not reuse the diamond.
-> Caption: stop_reason · tool_use
+- [p3-12] This is the smallest version: one tool, no asking you first, and only a few obviously dangerous commands blocked.
+- [p3-13] To try it yourself, use a temporary folder and back up anything important, because it can still reach files outside that folder.
 
-- [p3-01] Those thirty-odd lines of code actually come in two versions.
-- [p3-02] The website version watches a stop marker, which comes at the end of each reply from the model.
-- [p3-03] Take the two turns we just saw: a marker that says "use a tool" keeps the loop going, and one that says "done" makes it exit.
-- [p3-04] The newer version in the code repository watches the content instead: a call keeps it going, no call means stop.
+## P4 Your New Role
 
-- [p3-05] So when does the marker let you down?
-- [p3-06] A streamed reply arrives one piece at a time.
+> Frame: The cord stays as it is, and new things are added to the tray. Your pointer sits outside the rim: it watches, walks away, and comes back to add a line. Then one shot for each thing left in your hands: the approval card, which comes down only after you switch What matters from Auto to Ask first, and where you press Allow; and the Esc key, where you press once and the arrows stop. Closing source card.
 
-- [p3-07] Someone has reviewed the code of the real product, Claude Code.
-- [p3-08] That review found that in a stream, the stop marker may arrive later than the tool call.
+- [p4-01] Want it to do more? Leave the loop as it is, and build around it.
+- [p4-02] A few more tools, a few more permission checks, and some memory.
+- [p4-03] This craft is called harness engineering.
+- [p4-04] Only a few companies train models like Claude. When most people build an agent, what they build is the harness.
 
-- [p3-09] Suppose one turn looks like this: the call has arrived, but the marker still says the model is done.
-- [p3-10] Watching only the marker, the loop exits right away, and that call is silently dropped.
-- [p3-11] Watching the content, the loop spots the call and runs it as usual.
-- [p3-12] The code on the website is not streamed, so its stop marker never arrives late.
+- [p4-05] And you? You don't press Enter anymore. You can watch, step away, or jump in at any time.
+- [p4-06] Two things stay in your hands. One is your approval: for anything that matters, set it to ask you first.
+- [p4-07] The other is Escape: if it goes off track, press once to stop it, then steer it in a new direction.
 
-> Caption: toy experiment turns 8/10 · executed 7→5
-
-- [p3-13] A toy experiment tried both, marker-only and content-only, with a model that follows a script.
-- [p3-14] The marker-only loop stopped eight turns into the script.
-- [p3-15] Two of the tool runs it should have made never happened.
-
-## P4 Closing
-
-> Frame: pull back to the wide shot and return to the chat window and the Enter key from the opening; the loop freezes. At p4-04 flash the review card from p3-07 again; at p4-05 show a temporary directory.
-
-- [p4-01] Back to the AI from the opening: it still cannot press Enter.
-- [p4-02] The model does the thinking, the loop lends the hands, and together they are an agent.
-
-- [p4-03] What we covered is the teaching version: one tool, and no real permission system.
-- [p4-04] That review also says that in a real product, everything added to this loop is protection.
-- [p4-05] If you want to run it yourself, pick a temporary directory you would not mind losing.
-
-> Frame: closing source card. The source name, the repository address and the licence note land one after another with the narration, then the act fades to black.
-
-- [p4-06] This episode draws on the open-source course Learn Claude Code.
+- [p4-08] This episode draws on the open-source course Learn Claude Code.

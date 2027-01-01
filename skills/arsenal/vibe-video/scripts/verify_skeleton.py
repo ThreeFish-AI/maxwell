@@ -27,6 +27,9 @@ drift 与 generation 重叠时 drift 优先：特有偏离比代际滞后更需�
 本档**只报告不阻塞**（退出码恒 0，除非 --strict）：转阻塞前须先把既有漂移登记
 或收敛，否则第一次运行就红，而一个「一上线就红」的门只会被立刻关掉。
 
+系列自带画风的集（工程根有 look.lock.json，见 series_look.py）：锁单里列的共用件归系列自己的
+look.py 查，本门不拿通用模板比，每集打一行 INFO；没列进锁单的文件照查。没有锁单的集一切照旧。
+
 `--project` 只查一集：没有同侪可比，参照直接取该集引擎的模板（等于只留 I2），登记与
 分代豁免照旧生效；别的集的漂移、孤儿目录与各代汇总都不打。
 
@@ -51,6 +54,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config  # noqa: E402
 import engines  # noqa: E402
 import paths  # noqa: E402 - SKILL 模块级、WORKSPACE 惰性解析
+import series_look  # noqa: E402
 
 TEMPLATE = engines.TEMPLATES[engines.DEFAULT]
 SKELETON_TOML = TEMPLATE / "skeleton.toml"
@@ -424,19 +428,29 @@ def main() -> int:
                 print(f"    引擎 {engine}（{len(eps)} 集）")
             is_baseline = series["id"] == skels[engine].get("baselineOf")
             tmpl_root = engines.TEMPLATES[engine]
+            owned = {s: series_look.owned(dir_of[s]) for s in eps}
+            for slug in [s for s in eps if owned[s]]:
+                n = sum(rel in owned[slug] for rel, _ in gated_of[engine])
+                print(
+                    f"    INFO  {slug} 有 {n} 个文件归系列画风管，不跟通用模板比，"
+                    f"用 {series_look.checker(dir_of[slug])} check 查"
+                )
             for rel, cls in gated_of[engine]:
+                at_gate = [s for s in eps if rel not in owned[s]]
+                if not at_gate:
+                    continue
                 tmpl_path = template_source(rel, tmpl_root)
                 tmpl_fp = fingerprint(tmpl_path, rel, cls)
                 fps = {
                     slug: fingerprint(dir_of[slug] / rel, rel, cls) or "缺失"
-                    for slug in eps
+                    for slug in at_gate
                 }
 
                 # 分代状态收集 + 旧代可见性：独立于 I1 参照系——纯旧代系列里旧代指纹
                 # 恰是系列多数（I1 对它无话可说），旧代集仍须在报告里点名（INFO），
                 # 否则「13 集都停在旧代」会静默得像一切如常。旧代集在 I2 参照系选择
                 # 中同样静默（见下），这份 INFO 是唯一的逐集可见性。
-                for slug in eps:
+                for slug in at_gate:
                     g = gen_owner(generations, slug, rel)
                     if g is None:
                         continue
@@ -503,7 +517,7 @@ def main() -> int:
                 # 的那个文件，claude-code-explained 今天恰是单集系列）。
                 unreg = [
                     s
-                    for s in eps
+                    for s in at_gate
                     if not exempt(registered, s, rel, fps[s])
                     and not generation_hit(generations, s, rel, fps[s])
                 ]

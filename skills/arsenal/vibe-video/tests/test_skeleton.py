@@ -126,7 +126,7 @@ def mirror_skill(tmp_path: Path) -> Path:
 
     只镜像门与脚手架真正读的东西：SKILL.md 哨兵 + 真 scripts/ 的
     verify_skeleton.py / scaffold.py（含同目录依赖 paths.py、engines.py、config.py、
-    langs.py）+ Remotion 模板全量（HF 模板按需由用例自行拷入）。
+    langs.py、series_look.py）+ Remotion 模板全量（HF 模板按需由用例自行拷入）。
     模板升代注入（advance_template）发生在副本上；登记写工作区（register_drift）。
     """
     skill = tmp_path / "skill"
@@ -139,6 +139,7 @@ def mirror_skill(tmp_path: Path) -> Path:
         "engines.py",
         "config.py",
         "langs.py",
+        "series_look.py",
     ):
         shutil.copy2(SCRIPTS / name, skill / "scripts" / name)
     shutil.copytree(TEMPLATE, skill / "assets" / "video-skeleton")

@@ -112,3 +112,86 @@ text_sha256 = "04b10d2a80a1d136"
 bytes = 51734
 lines = 226
 via = "SSG 预渲染；站点实况（英文页，判据＝stop_reason）"
+
+[claude-code-glossary]
+url = "https://code.claude.com/docs/en/glossary.md"
+kind = "site"
+accessed = "2027-01-01"
+raw_sha256 = "e9b035627fbdbca5"
+text_sha256 = "b488b5c1683276a4"
+bytes = 34436
+lines = 489
+via = "官方词汇表，Harness 的定义以它为准；正文不归档"
+
+[claude-code-how-it-works]
+url = "https://code.claude.com/docs/en/how-claude-code-works.md"
+kind = "site"
+accessed = "2027-01-01"
+raw_sha256 = "3a85f6f0efa81252"
+text_sha256 = "fdbfe18f360b8b07"
+bytes = 20332
+lines = 239
+via = "官方原理页，Esc 和「没有工具只会回文字」；正文不归档"
+
+[claude-api-messages]
+url = "https://platform.claude.com/docs/en/build-with-claude/working-with-messages.md"
+kind = "site"
+accessed = "2027-01-01"
+raw_sha256 = "53c6e97c39c6246b"
+text_sha256 = "07d89fe256435b53"
+bytes = 52769
+lines = 1473
+via = "官方接口文档，接口不存状态；正文不归档"
+
+[s01-v5-readme-zh]
+url = "https://raw.githubusercontent.com/shareAI-lab/learn-claude-code/448c75bb596917ad196cc1fb7558f459c5c50fdd/s01_agent_loop/README.zh.md"
+kind = "repo"
+pinned_ref = "448c75bb596917ad196cc1fb7558f459c5c50fdd"
+accessed = "2027-01-01"
+raw_sha256 = "00ce3791e20530d2"
+text_sha256 = "2d2b9f29d6793a90"
+bytes = 4659
+lines = 155
+via = "pinned commit, MIT；v5 稿引的第 1 章，跟 s01-readme-zh 逐字节一样"
+
+[s01-v5-code]
+url = "https://raw.githubusercontent.com/shareAI-lab/learn-claude-code/448c75bb596917ad196cc1fb7558f459c5c50fdd/s01_agent_loop/code.py"
+kind = "repo"
+pinned_ref = "448c75bb596917ad196cc1fb7558f459c5c50fdd"
+accessed = "2027-01-01"
+raw_sha256 = "8feaf7f73da6f9a7"
+text_sha256 = "e3360b8a7881bf1a"
+bytes = 4843
+lines = 153
+via = "pinned commit, MIT；v5 稿引的代码，跟 s01-code 逐字节一样"
+
+[course-v5-readme-zh]
+url = "https://raw.githubusercontent.com/shareAI-lab/learn-claude-code/448c75bb596917ad196cc1fb7558f459c5c50fdd/README-zh.md"
+kind = "repo"
+pinned_ref = "448c75bb596917ad196cc1fb7558f459c5c50fdd"
+accessed = "2027-01-01"
+raw_sha256 = "f8604ee2d70fb98a"
+text_sha256 = "d26e32d99cf81b95"
+bytes = 27695
+lines = 474
+via = "pinned commit, MIT；v5 稿引的课程总说明"
+
+[claude-code-permission-modes]
+url = "https://code.claude.com/docs/en/permission-modes.md"
+kind = "site"
+accessed = "2027-01-01"
+raw_sha256 = "f37fae6be6b796d1"
+text_sha256 = "a4d7d44d18ee5926"
+bytes = 131193
+lines = 1158
+via = "官方权限模式页，auto 是终端和 VS Code 的默认；正文不归档"
+
+[claude-code-permissions]
+url = "https://code.claude.com/docs/en/permissions.md"
+kind = "site"
+accessed = "2027-01-01"
+raw_sha256 = "ca1ee8630f2753d4"
+text_sha256 = "aff000f3fee10885"
+bytes = 100247
+lines = 946
+via = "官方权限规则页，ask 规则在 auto 模式下也先问你；正文不归档"
