@@ -1,6 +1,6 @@
 # 《AI 会写代码，为什么还要你替它按回车？》科普视频工程
 
-> 交付状态：**v3 草渲等主人看**（2027-01-01）；片库里现在放的是 v2。v3 的口播照主人点头的 v5 稿重写、重配（核稿后改的三句也点过头），画面照[系列共用的画风](../../../series-assets/claude-code-viral/README.md)整套重做。中文 7234 帧 4 分 01 秒，英文 6518 帧 3 分 37 秒；稿子、配音、字幕和总帧数对不对得上，由 [test_s01.py](../../../series-assets/claude-code-viral/tests/test_s01.py) 盯着。草渲跟终渲同一套画质，主人点头后直接当终片交付。v2 成片在 `~/Documents/video/claude-code-viral/`（中文 md5 `de2c975bf54fec59c2d0bfe7006c70f9`，英文 md5 `4037edc6b3831f9f16d0e7c1ec9c7b79`）。集标题沿用策划案里暂定的 T1，不补封面，候选表在[策划案](./script/planning.md)第 2 节。发布顺序登记在工作区根的 [series.json](../../../series.json)。
+> 交付状态：**v3 已交付**（2027-01-01），成片在 `~/Documents/video/claude-code-viral/`：中文 7234 帧 4 分 01 秒（md5 `ce453425add10ded4c7c6a40fc7197fb`），英文 6518 帧 3 分 37 秒（md5 `e79e6d6dd825facf4ce0875006189352`）。v3 的口播照主人点头的 v5 稿重写、重配（核稿后改的三句也点过头），画面照[系列共用的画风](../../../series-assets/claude-code-viral/README.md)整套重做；终片就是点过头的那份草渲，没有再渲一遍。稿子、配音、字幕和总帧数对不对得上，由 [test_s01.py](../../../series-assets/claude-code-viral/tests/test_s01.py) 盯着。这一集锁在 v3，要改先解开，见「内容修改守则」。v2 留在同一个目录（中文 md5 `de2c975bf54fec59c2d0bfe7006c70f9`，英文 md5 `4037edc6b3831f9f16d0e7c1ec9c7b79`）。集标题沿用策划案里暂定的 T1，不补封面，候选表在[策划案](./script/planning.md)第 2 节。发布顺序登记在工作区根的 [series.json](../../../series.json)。
 
 ## 这一集讲什么
 
@@ -24,7 +24,7 @@
 | `scripts/*.py` | 薄包装，转到 vibe-video 的 `scripts/` |
 | [video/](./video/package.json) | Remotion 独立 pnpm 工程，画面用 three.js 画；五幕场景在 [video/src/scenes/](./video/src/scenes/index.ts)，只有这个目录是这一集自己写的 |
 | [video/src/look/](./video/src/look/index.ts) | 画风：灯光、镜头、角色、道具、字幕。全系列共用，正本在 [series-assets/claude-code-viral/](../../../series-assets/claude-code-viral/README.md)，这里是拷过来的，别直接改 |
-| [look.lock.json](./look.lock.json) | 锁单：这一集用的是哪一份画风，每个文件的指纹；`look.py` 写，别手改 |
+| [look.lock.json](./look.lock.json) | 锁单：这一集用的是哪一份画风，每个文件的指纹；锁住以后连自己的场景、稿子和参数也记在里面。`look.py` 写，别手改 |
 | [pipeline.toml](./pipeline.toml) | 本集可执行参数的唯一来源（字段表见 [vibe-video 的 references/PIPELINE.md](https://github.com/ThreeFish-AI/vibe-video/blob/main/references/PIPELINE.md)） |
 | `out/`、`video/public/audio/` | 渲染产物和配音，不入库（规则在集目录的 `.gitignore`） |
 
@@ -60,11 +60,14 @@ uv run --no-project $T/scripts/pipeline.py --project $P render --lang en &&
 # ⑤ 主人看过草渲以后记点头，中英各记一次。--said 写主人原话，照抄下面这个占位符会被拒收
 uv run --no-project $T/scripts/pipeline.py --project $P approve draft --lang zh --said '<用户原话>'
 
-# ⑥ 终片、字幕、交付（连跑，前一条失败后面就不跑；英文版把 --lang 换成 en，文件名是 draft.en.mp4、final.en.mp4）
+# ⑥ 终片、交付（英文版把 --lang 换成 en，文件名是 draft.en.mp4、final.en.mp4）
 #    草渲用的就是终渲的尺寸和画质（pipeline.toml 的 [render]），点过头直接拷成终片，不再渲一遍
+#    不跑 captions：字幕已经画在片子里，旁边再放一份同名 srt，播放器会自动加载，叠成两层。deliver 提醒缺字幕，不用理
 cp $P/out/draft.mp4 $P/out/final.mp4 &&
-  uv run --no-project $T/scripts/pipeline.py --project $P captions --lang zh &&
   uv run --no-project $T/scripts/pipeline.py --project $P deliver --lang zh
+
+# ⑦ 两版都交付了再锁：以后共用的画风怎么改都不动这一集，它自己的场景和稿子也不许再动
+python3 $A/look.py pin s01-agent-loop v3
 ```
 
 `video/` 装依赖要 pnpm 12 以上。PATH 上的 pnpm 版本不够时，用机器上已有的新版本的绝对路径，不要在嵌套工程里加参数绕过 workspace。
@@ -84,6 +87,7 @@ cp $P/out/draft.mp4 $P/out/final.mp4 &&
 
 ## 内容修改守则
 
+- **这一集锁在 v3，动手前先 `python3 $A/look.py unpin s01-agent-loop`**，不解开就改，检查会点名哪个文件动过。改完重新配音、渲染、交付，再锁成新版本。
 - 逐字稿只改 `script/narration.md`；`narration.json` 和 `manifest.json` 是派生物。
 - 改了中文主稿要同步英文译稿，再跑 `build --lang en`，失配的句会被点名。改完配音要重跑 `voice-onsets.py`。
 - 时序常数只在 `video/src/timing.json`（timing.ts 和 Python 侧的 timeline.py 共读）。
