@@ -1,9 +1,11 @@
-/** 道具：吊牌、翻牌计数器、键帽、废纸篓、剧本、纸、放大镜、纸箱、配电箱、线上的保护装置。前脸一律在 z = 0。
+/** 道具：吊牌、翻牌计数器、键帽、废纸篓、剧本、纸、放大镜、纸箱、记忆盒、拨片、配电箱、线上的保护装置。前脸一律在 z = 0。
  *  新一集要添道具，先看这里有没有；没有就用 kit.ts 里的工具在集里做，用到第二集再搬进来。 */
 import * as THREE from 'three';
+import type {Clock} from './clock';
 import type {Face} from './fonts';
 import {bar, box, extrude, hook, lathe, mesh, plate, print, put, rope, sheet, text, wide} from './kit';
 import type {Pen, Sheet} from './kit';
+import {mix} from './move';
 import {hex} from './tokens';
 import type {Ink, P3} from './tokens';
 
@@ -328,6 +330,43 @@ export const carton = (w: number, h: number, d: number, draw: (q: Pen) => void) 
   flap(d - 0.5, L * 1.05, [-w / 2 + 0.05, h - 0.05, 0], -Math.PI / 2, 0.42);
   g.add(put(print(w, h, draw, 90), [0, h / 2, d / 2 + 0.012]));
   return g;
+};
+
+/** 记忆：一只敞口的卡片盒，插着几张卡，正面写着名字。原点在底面中心。 */
+export const memory = (c: Clock) => {
+  const [w, h, d] = [8.4, 4, 5];
+  const g = new THREE.Group();
+  const wall = (bw: number, bh: number, bd: number, x: number, y: number, z: number) => box(bw, bh, bd, 0.16, 'knob', x, y, z, 0.6, 4);
+  g.add(wall(w, 0.4, d, 0, 0.2, 0), wall(w, h, 0.4, 0, h / 2, d / 2 - 0.2), wall(w, h + 0.6, 0.4, 0, h / 2 + 0.3, 0.2 - d / 2), wall(0.4, h, d, 0.2 - w / 2, h / 2, 0), wall(0.4, h, d, w / 2 - 0.2, h / 2, 0));
+  [0, 1, 2, 3].forEach((i) => g.add(box(w - 1.1, h + 0.5, 0.12, 0.05, i % 2 ? 'white' : 'claude', (i % 2 ? 0.12 : -0.12), h / 2 + 0.9 + i * 0.28, 1.3 - i * 0.78, 0.8, 2)));
+  g.add(put(print(w, h, (q) => text(q, c.t({zh: '记忆', en: 'Memory'}), w / 2, h / 2 + 0.55, 1.6, {align: 'center'}), 128), [0, h / 2, d / 2 + 0.012]));
+  return g;
+};
+/** 「要紧的事」怎么办：一条拨片，左边自动，右边先问我。原点在底边中心，set 是拨过去几成。 */
+export const dial = (c: Clock) => {
+  const [w, h, tw, th, ty] = [9.4, 4.5, 8.1, 1.9, 1.45];
+  const half = tw / 2;
+  const words = [c.t({zh: '自动', en: 'Auto'}), c.t({zh: '先问我', en: 'Ask first'})];
+  const fs = Math.min(1.1, ...words.map((s) => (half - 0.8) / wide(s, 1)));
+  const g = new THREE.Group();
+  g.add(
+    put(extrude(plate(w, h, 0.95), 1.2, 0.2, 'white', 0.55), [0, h / 2, 0]),
+    put(print(w, h, (q) => text(q, c.t({zh: '要紧的事', en: 'What matters'}), w / 2, 1.62, 1.25, {align: 'center'}), 128), [0, h / 2, 0.012]),
+    put(extrude(plate(tw, th, 0.6), 0.14, 0.05, 'you', 0.8), [0, ty, 0.1]),
+    put(print(tw, th, (q) => words.forEach((s, i) => text(q, s, half * (i + 0.5), th / 2 + fs * 0.35, fs, {align: 'center'})), 128), [0, ty, 0.112]),
+  );
+  /** 拨片是墨底的，停在谁那边，就写谁的字。 */
+  const knob = new THREE.Group();
+  const faces = words.map((s) => put(print(half, th, (q) => text(q, s, half / 2, th / 2 + fs * 0.35, fs, {color: 'light', align: 'center'}), 128), [0, 0, 0.015]));
+  knob.add(extrude(plate(half - 0.14, th - 0.24, 0.5), 0.42, 0.12, 'ink', 0.5), ...faces);
+  g.add(knob);
+  const set = (u: number) => {
+    put(knob, [mix(-half / 2, half / 2, u), ty, 0.5]);
+    faces.forEach((m, i) => (m.visible = i === (u < 0.5 ? 0 : 1)));
+  };
+  set(0);
+  /** 右半边的中间，指针按这里。 */
+  return {g, set, ask: [half / 2 + 1.2, ty, 0.5] as P3};
 };
 
 // ── 线上的装置 ───────────────────────────────────────────────────────
