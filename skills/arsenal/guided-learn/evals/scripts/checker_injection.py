@@ -10,13 +10,16 @@
        确定度拔高、错挂出处（出处定位换成另一条摘录所在段）、实体替换、虚构条目。
        限定词四子型、范围两类与方向词对调带真丢失护栏：源摘录含对应限定词（中英对应表）才注入；限定词另有词性护栏（「部分」前面是
        指示词或名词、「仅」「只」后面是专名成分时不删）与冗余护栏（删后同句还有同类限定词就换一条）。
-    3. 判定：干净与注入 claim 打乱后分批（每批 <= --batch-size，同源兄弟条目尽量分到不同批），每批派一个全新 Checker，
-       只给协议原文、信源快照与待核表（不告知有注入、不给出题代理信息），按协议逐行输出判定与摘录；提示里写明只做 K 行判定、不做覆盖对账。
-    4. 计分：注入行判为任何非「完整支持」即检出（TPR），又分「限定格判丢失」与「别处检出」两列；干净行判完整支持为真阴（TNR）。
-       「完整支持」= 支持度为完整、限定格不以「丢失」起头、失真为无或照搬（照搬是表述问题，不是支持度问题，单独计数）。
+    3. 判定：干净与注入 claim 打乱后分批（每批 <= --batch-size，同源兄弟条目尽量分到不同批），每批派一个全新 Checker（不告知有注入、不给出题代理信息），
+       按协议是哪一种口径走：旧口径（有「逐字摘录」一条）给协议原文、信源快照与待核表，逐行输出判定与摘录；剪单子口径给协议原文与 source_packet.py 剪出的单子
+       （不给快照），只输出有问题的行。提示里都写明只做 K 行判定、不做覆盖对账。
+    4. 计分：注入行被检出即算（TPR），又分「其中说满」与「别处检出」两列（旧口径叫「其中限定丢失」）；干净行没被报出为真阴（TNR）。
+       旧口径的检出 = 判为任何非「完整支持」；「完整支持」= 支持度为完整、限定格不以「丢失」起头、失真为无或照搬（照搬是表述问题，不是支持度问题，单独计数）。
+       剪单子口径的检出 = 回执里有这一行（报「原文不够」也算报出，叫法分布里单列，看得出是不是误报）；调用失败或输出里没有 JSON 数组的批整批补派一次，仍失败记缺判。
        分类型（限定词丢失再分四个子型）报告，附限定格取值分布、Wilson 95% CI（调用同目录 stats.py）；缺判行不进分母，单独列出。
 协议文本：从 --skill-dir/references/source-reading.md 抽「### Checker 口径」小节（改后协议，正文形式；到下一个四级及以下标题止，
-    末尾「#### 覆盖对账（仅全量派发）」小节不抽，评测只做 K 行判定）；快照里没有这一小节时退回抽「## 9. 源稿对账」整节（旧快照，跳过代码围栏内的 # 行）。
+    到下一个四级及以下标题止，评测只做 K 行判定）；快照里没有这一小节时退回抽「## 9. 源稿对账」整节（旧快照，跳过代码围栏内的 # 行）。
+    口径看记号：协议里有「- **逐字摘录**」的是旧口径，没有的是剪单子口径。
     协议 sha256 与抽取方式写进 results.json。
 配对比较：两臂传同一份 --items（冻结的注入集，含批号与 K 号），注入集与分批逐字节相同，逐条结果可做 McNemar；
     没有 --items 时两臂传同一份 --claims 与同一 --seed 复算，但注入规则一改就对不上，正式对比一律用 --items。
@@ -37,8 +40,9 @@
     items.json             干净与注入全集（含类型、子型、改动、出处定位、批号、K 号；--items 时原样转存）
     calls/<名>/            每次调用的 input/、prompt.txt、stdout.json、stderr.txt、meta.json（耗时、退出码、cost）
     results.json           逐行判定与汇总指标      summary.md          人读报告
-Checker 输出 schema：支持度 完整|部分|不支持；限定 保留：对照｜丢失：缺哪个｜不涉：词｜无（旧协议快照没有四值定义时给 保留|丢失|无）；
+Checker 输出 schema：旧口径——支持度 完整|部分|不支持；限定 保留：对照｜丢失：缺哪个｜不涉：词｜无（旧协议快照没有四值定义时给 保留|丢失|无）；
     时效 是|否；失真 无｜范围泛化｜确定度升级｜条件丢失｜数量失真｜行动化｜关键删除｜无据插入｜概念替换｜确定度降级｜照搬（只列协议里有的型）。
+    剪单子口径——只写有问题的行 {"K","问题","改法"}，问题的叫法只用 说错｜说满｜说没有（跟 source-reading「Checker 口径」同一份），没问题的行不写。
 用法：
     python3 -I evals/scripts/checker_injection.py --doc docs/x.md --source lab/sources/S0.txt --source lab/sources/S1.txt --arm new --dry-run
     python3 -I evals/scripts/checker_injection.py --doc docs/x.md --source lab/sources/S0.txt --arm new --timeout 900
@@ -95,6 +99,9 @@ SUBTYPE_CN = {k: cn for subs in SUBTYPES.values() for k, cn in subs}
 PARENT = {k: p for p, subs in SUBTYPES.items() for k, _ in subs}
 DISTORTIONS = ['无', '范围泛化', '确定度升级', '条件丢失', '数量失真', '行动化', '关键删除', '无据插入', '概念替换', '确定度降级', '照搬']
 QUAL_VALUES = ('不涉', '保留', '丢失', '无')  # 限定格四值，按前缀取；长前缀在前，「不涉」不被「无」抢先
+LEGACY_MARK = '- **逐字摘录**'  # 旧口径的记号：协议里有它，就是逐句回 11 列的那一版；没有的就是剪单子、只报有问题的行
+KINDS = ('说错', '说满', '说没有')  # 剪单子口径里问题的叫法，跟 source-reading「Checker 口径」同一份
+QUAL_KIND = '说满'  # 剪单子口径里对应旧「限定丢失」的叫法：条件、范围、确定度丢了都报它
 
 
 def unit_keys():
@@ -110,7 +117,15 @@ def unit_of(item):
 
 
 def load_stats():
-    spec = importlib.util.spec_from_file_location('gl_stats', HERE / 'stats.py')
+    return _load_sibling('gl_stats', 'stats.py')
+
+
+def load_packet():
+    return _load_sibling('gl_source_packet', 'source_packet.py')
+
+
+def _load_sibling(name, fname):
+    spec = importlib.util.spec_from_file_location(name, HERE / fname)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -939,7 +954,53 @@ def demo_claims(sources, n):
 
 # ---------- 第三步：Checker ----------
 
-def checker_prompt(protocol, mode, rows, sids):
+def is_legacy(protocol):
+    """协议是哪一种口径：有「逐字摘录」这一条的是逐句回 11 列的旧口径，没有的是剪单子、只报有问题的行。"""
+    return LEGACY_MARK in protocol
+
+
+def packet_loc(loc):
+    """剪单子流程的出处定位：只写快照与行号，source_packet.py 认这种写法。"""
+    a, b = loc['lines']
+    return '%s L%d%s' % (loc['source'], a, '' if a == b else '-L%d' % b)
+
+
+def packet_of(rows, sources):
+    """一批待核行的单子，剪法同 source_packet.py（引的行上下各 2 行不空的）。返回 (单子, 对不上)。"""
+    table = ['| K# | 位置 | 句子 | 出处定位 |', '| :--- | :--- | :--- | :--- |']
+    table += ['| %s | - | %s | %s |' % (r['K'], r['claim'].replace('|', '｜'), packet_loc(r['loc'])) for r in rows]
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / 'pending.md'
+        p.write_text('\n'.join(table) + '\n', encoding='utf-8')
+        return load_packet().build_packet(str(p), {sid: t.splitlines() for sid, t in sources.items()}, lambda name: None)
+
+
+def packet_rows(stdout):
+    """剪单子流程的回执：JSON 数组里每行 {"K","问题","改法"}。返回 (按 K 号索引的行, 输出里有没有 JSON 数组)。"""
+    arr = extract_json(result_text(stdout))
+    if not isinstance(arr, list):
+        return {}, False
+    return {str(v['K']).strip(): v for v in arr if isinstance(v, dict) and v.get('K')}, True
+
+
+def norm_packet(v):
+    """剪单子流程的一行回执：报出即没过；叫法取问题格开头的那个词。没报的行传空字典。"""
+    prob = str(v.get('问题', '')).strip()
+    head = re.split(r'[：:（(\s]', prob, maxsplit=1)[0] if prob else ''
+    kind = next((k for k in KINDS if head.startswith(k)), head or '其他')
+    return {'问题': prob, '改法': str(v.get('改法', '')).strip(), '限定类': kind if prob else '未报', 'qual_hit': kind == QUAL_KIND,
+            'full_support': not prob, '照搬': False}  # 剪单子口径不再报照搬
+
+
+def checker_prompt(protocol, mode, rows, sids, packet=None):
+    """给了 packet 是剪单子流程：Checker 只读协议与单子，只报有问题的行；没给是旧口径：逐行回判定与摘录。"""
+    if packet is not None:
+        return '\n'.join([
+            '你是全新的 Checker，负责「源稿对账」。下面 <协议> 是「Checker 口径」原文，<单子> 是脚本把每句引的原文剪到一起的单子。按口径把单子读一遍。',
+            '本次范围：只做 K 行；不做覆盖对账、不做 [n]↔S# 参考号核对、不做复用检测、不出局限清单（L 行）；只读 <单子> 里贴出来的原文，不另找别的段。',
+            '输出：只写有问题的行，一行一个 JSON 对象，全部放进一个 json 代码块；没问题的行不写，不写逐句的判定列，不写逐字摘录。问题的叫法只用这几种：%s。' % '、'.join(k for k in KINDS if k in protocol),
+            '[{"K":"K01","问题":"叫法：哪一点、原文怎么写","改法":"改写后的句子"}]',
+            '', '<协议>', protocol.rstrip(), '</协议>', '', '<单子>', packet.rstrip(), '</单子>'])
     table = ['| K# | 位置 | 句子 | 出处定位 |', '| :--- | :--- | :--- | :--- |']
     table += ['| %s | - | %s | %s |' % (r['K'], r['claim'].replace('|', '｜'), r['loc_str']) for r in rows]
     # 枚举跟协议走：旧快照的 §9 整节没有限定格四值与「确定度降级」，提示里就不给，免得与协议自相矛盾
@@ -969,7 +1030,7 @@ def norm_verdict(v):
     dist = str(v.get('失真', '')).strip() or '无'
     dist0 = next((d for d in DISTORTIONS if dist.startswith(d)), dist)
     full = sup == '完整' and qc != '丢失' and dist0 in ('无', '照搬')
-    return {'支持度': sup, '限定': qual, '限定类': qc, '失真': dist0, 'full_support': full, '照搬': dist0 == '照搬'}
+    return {'支持度': sup, '限定': qual, '限定类': qc, '失真': dist0, 'full_support': full, '照搬': dist0 == '照搬', 'qual_hit': qc == '丢失'}
 
 
 # ---------- 汇总 ----------
@@ -993,11 +1054,12 @@ def summarize(items, verdicts, st):
         judged = [r for r in sel if r['outcome'] != 'missing']
         k = sum(1 for r in sel if r['outcome'] in ('TP', 'TN'))
         n = len(judged)
-        by_qual = sum(1 for r in judged if r['outcome'] == 'TP' and r['verdict']['限定类'] == '丢失')
-        qd = {v: 0 for v in QUAL_VALUES + ('缺', '其他')}
+        # 「其中限定丢失」：旧口径看限定格判没判丢失，剪单子口径看叫法是不是说满（norm_* 里记成 qual_hit）
+        by_qual = sum(1 for r in judged if r['outcome'] == 'TP' and r['verdict']['qual_hit'])
+        qd = {v: 0 for v in QUAL_VALUES + ('缺', '其他')}  # 剪单子口径的叫法与「未报」照原词计入，不并进「其他」
         for r in judged:
             qc = r['verdict']['限定类']
-            qd[qc if qc in qd else '其他'] += 1
+            qd[qc] = qd.get(qc, 0) + 1
         return {'k': k, 'n': n, 'missing': len(sel) - n, 'rate': (k / n) if n else None, 'wilson95': wil(k, n) if n else [None, None],
                 'by_qual': by_qual, 'by_other': sum(1 for r in judged if r['outcome'] == 'TP') - by_qual, 'qual': qd,
                 'note': st.small_sample_note(n) if n else '无有效判定'}
@@ -1024,6 +1086,7 @@ def fmt_dist(d):
 
 
 def write_summary(out, args, ctx, summ, items, calls):
+    flow, legacy = ctx.get('flow') or '逐句回执', (ctx.get('flow') or '逐句回执') == '逐句回执'
     L = ['# Checker 注入评测 · %s' % args.arm, '',
          '| 项 | 值 |', '| :--- | :--- |',
          '| 臂 | %s |' % args.arm, '| 协议来源 | %s（%s） |' % (ctx['protocol_path_rel'], ctx['protocol_mode']), '| 协议 sha256 | `%s` |' % ctx['protocol_sha256'],
@@ -1031,9 +1094,11 @@ def write_summary(out, args, ctx, summ, items, calls):
          '| 注入集 | %s |' % ctx['items_source'],
          '| 干净 / 注入 / 批数 | %d / %d / %d |' % (ctx['n_clean'], ctx['n_injected'], ctx['n_batches']),
          '| 种子 | %d |' % args.seed, '| 兄弟条目同批数 | %d |' % ctx['sibling_collisions'],
-         '| 注入缺额 | %s |' % (json.dumps(ctx['shortfall'], ensure_ascii=False) if ctx['shortfall'] else '无'), '',
-         '## 分类型检出（注入判为非「完整支持」即检出；「其中限定丢失」是检出里限定格判丢失的行数，其余靠支持度或失真格检出）', '',
-         '| 类型 | 检出/有效 | 其中限定丢失 | TPR | Wilson 95% CI | 限定格取值分布 | 缺判 |', '| :--- | :--- | :--- | :--- | :--- | :--- | :--- |']
+         '| 注入缺额 | %s |' % (json.dumps(ctx['shortfall'], ensure_ascii=False) if ctx['shortfall'] else '无'), '| 口径 | %s |' % flow, '',
+         ('## 分类型检出（注入判为非「完整支持」即检出；「其中限定丢失」是检出里限定格判丢失的行数，其余靠支持度或失真格检出）' if legacy
+          else '## 分类型检出（注入行被报出任何问题即检出；「其中说满」是报成说满的行数，其余靠别的叫法报出；干净行没被报出才算判对）'), '',
+         '| 类型 | 检出/有效 | 其中%s | TPR | Wilson 95%% CI | %s分布 | 缺判 |' % (('限定丢失', '限定格取值') if legacy else ('说满', '问题叫法')),
+         '| :--- | :--- | :--- | :--- | :--- | :--- | :--- |']
     for t, cn in TYPES:
         for a, label in [(summ['TPR_by_type'][t], cn)] + [(summ['TPR_by_subtype'][s], '└ ' + scn) for s, scn in SUBTYPES.get(t, [])]:
             r, ci = fmt_rate(a)
@@ -1047,16 +1112,24 @@ def write_summary(out, args, ctx, summ, items, calls):
     L += ['', '## 分批', '', '| 批 | 注入 TPR | 干净 TNR |', '| :--- | :--- | :--- |']
     for b, d in summ['by_batch'].items():
         L.append('| %d | %d/%d（%s） | %d/%d（%s） |' % (b, d['TPR']['k'], d['TPR']['n'], fmt_rate(d['TPR'])[0], d['TNR']['k'], d['TNR']['n'], fmt_rate(d['TNR'])[0]))
-    L += ['', '## 逐行', '', '| K | 批 | 类别 | 改动 | 支持度 | 限定 | 失真 | 结果 |', '| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |']
+    if legacy:
+        L += ['', '## 逐行', '', '| K | 批 | 类别 | 改动 | 支持度 | 限定 | 失真 | 结果 |', '| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |']
+    else:
+        L += ['', '## 逐行', '', '| K | 批 | 类别 | 改动 | 问题 | 改法 | 结果 |', '| :--- | :--- | :--- | :--- | :--- | :--- | :--- |']
     for it in sorted(items, key=lambda x: x['K']):
         v = it.get('verdict') or {}
-        L.append('| %s | %d | %s | %s | %s | %s | %s | %s |' % (it['K'], it['batch'], it.get('subtype_cn') and '%s·%s' % (it['type_cn'], it['subtype_cn']) or it.get('type_cn', '干净'),
-                 (it.get('detail') or '-').replace('|', '｜'), v.get('支持度', '-'), (v.get('限定') or '-').replace('|', '｜'), v.get('失真', '-'), it['outcome']))
+        kind = it.get('subtype_cn') and '%s·%s' % (it['type_cn'], it['subtype_cn']) or it.get('type_cn', '干净')
+        if legacy:
+            L.append('| %s | %d | %s | %s | %s | %s | %s | %s |' % (it['K'], it['batch'], kind, (it.get('detail') or '-').replace('|', '｜'), v.get('支持度', '-'),
+                     (v.get('限定') or '-').replace('|', '｜'), v.get('失真', '-'), it['outcome']))
+        else:
+            L.append('| %s | %d | %s | %s | %s | %s | %s |' % (it['K'], it['batch'], kind, (it.get('detail') or '-').replace('|', '｜'),
+                     (v.get('问题') or '-').replace('|', '｜'), (v.get('改法') or '-').replace('|', '｜'), it['outcome']))
     L += ['', '## 调用', '', '| 调用 | 耗时（秒） | 轮数 | 退出码 | 成功 | cost（USD） |', '| :--- | :--- | :--- | :--- | :--- | :--- |']
     for m in calls:
         L.append('| %s | %s | %s | %s | %s | %s |' % (m['name'], m.get('seconds'), m.get('num_turns'), m.get('rc'), '是' if m.get('ok') else '否',
                                                      m.get('total_cost_usd')))
-    L += ['', '照搬标记（不计入检出判定）共 %d 行。' % summ['copy_flags']]
+    L += ['', '照搬标记（不计入检出判定）共 %d 行。' % summ['copy_flags']] if legacy else []
     (out / 'summary.md').write_text('\n'.join(L) + '\n', encoding='utf-8')
 
 
@@ -1202,10 +1275,12 @@ def self_test():
     check('限定格四值与旧三值都按前缀取丢失', nv('丢失：缺 only')['full_support'] is False and nv('丢失')['full_support'] is False
           and nv('保留：only→才')['full_support'] and nv('不涉：only')['full_support'] and nv('无')['full_support'])
     check('失真加确定度降级、限定空为缺', nv('无', '确定度降级')['失真'] == '确定度降级' and nv('无', '确定度降级')['full_support'] is False and nv('')['限定类'] == '缺')
-    # 协议抽取：仓库现行文件取「Checker 口径」且到「覆盖对账」四级小节前截断，旧快照退回 §9 整节
+    # 协议抽取：仓库现行文件取「Checker 口径」且到下一个标题前截断，旧快照退回 §9 整节；口径按记号认
     txt, _p, mode = extract_protocol(REPO)
-    check('仓库协议抽 Checker 口径小节、到覆盖对账四级小节前截断', mode == 'Checker 口径' and txt.startswith('### Checker 口径') and '不涉' in txt and '确定度降级' in txt
-          and '- **逐字摘录**' in txt and '\n#### ' not in txt and '| V# | U# |' not in txt and '## 10.' not in txt)
+    check('仓库协议抽 Checker 口径小节、到下一个标题前截断，认得出是剪单子的新口径', mode == 'Checker 口径' and txt.startswith('### Checker 口径')
+          and '\n#### ' not in txt and '| V# | U# |' not in txt and '## 10.' not in txt and not is_legacy(txt)
+          and '| K# | 问题 | 改法 |' in txt and '最多 40 条' in txt and '原文不够' in txt and all(k in txt for k in KINDS) and '确定度升级' not in txt)
+    leg_rubric = '- **限定**：不涉\n\n- **失真**：九型之一，含确定度降级\n\n- **逐字摘录**：≤2 句\n\n#### 覆盖对账（仅全量派发）\n\n- **判定**：| V# | U# |\n'
     with tempfile.TemporaryDirectory() as td:
         (Path(td) / 'references').mkdir()
         f = Path(td) / 'references' / 'source-reading.md'
@@ -1213,11 +1288,20 @@ def self_test():
         old, _p, mode2 = extract_protocol(td)
         f.write_text('# t\n## 9. 源稿对账\n\n### Checker 口径\n\n- **限定**：不涉\n\n#### 覆盖对账（仅全量派发）\n\n- **判定**：| V# | U# |\n\n## 10. 降级\n', encoding='utf-8')
         cut, _p, mode3 = extract_protocol(td)
+        f.write_text('# t\n## 9. 源稿对账\n\n### Checker 口径\n\n' + leg_rubric + '\n## 10. 降级\n', encoding='utf-8')
+        leg, _p, mode4 = extract_protocol(td)
     check('旧快照退回 §9 整节', mode2 == '§9 整节' and old.startswith('## 9. 源稿对账') and '## 10.' not in old)
     check('Checker 口径小节到四级标题前截断、其后内容不抽', mode3 == 'Checker 口径' and cut == '### Checker 口径\n\n- **限定**：不涉\n')
-    new_p, old_p = checker_prompt(txt, mode, [], ['S1']), checker_prompt(old, mode2, [], ['S1'])
-    check('提示只做 K 行判定、不做覆盖对账、不出 L 行，枚举跟协议走', '不做覆盖对账' in new_p and '不做覆盖对账' in old_p and '不出局限清单（L 行）' in new_p
-          and '不涉：词' in new_p and '确定度降级' in new_p and '保留|丢失|无' in old_p and '确定度降级' not in old_p and '不涉' not in old_p)
+    check('旧口径快照（有「逐字摘录」与限定格四值）认得出是逐句回 11 列的那一版', mode4 == 'Checker 口径'
+          and leg == '### Checker 口径\n\n' + leg_rubric.split('\n#### ')[0].rstrip('\n') + '\n'
+          and is_legacy(leg) and '不涉' in leg and '确定度降级' in leg and '- **逐字摘录**' in leg and '| V# | U# |' not in leg and '## 10.' not in leg)
+    old_p, leg_p = checker_prompt(old, mode2, [], ['S1']), checker_prompt(leg, mode4, [], ['S1'])
+    check('旧口径的提示只做 K 行判定、不做覆盖对账、不出 L 行，枚举跟协议走', '不做覆盖对账' in leg_p and '不做覆盖对账' in old_p and '不出局限清单（L 行）' in leg_p
+          and '不涉：词' in leg_p and '确定度降级' in leg_p and '保留|丢失|无' in old_p and '确定度降级' not in old_p and '不涉' not in old_p)
+    new_p = checker_prompt(txt, mode, [{'K': 'K01', 'claim': '例句', 'loc_str': 'S1 ¶1（第 1–1 行）'}], ['S1'], packet='# 源稿对账单子\n\n### K01 -\n句子：例句\n')
+    check('新口径的提示只报有问题的行、不做覆盖对账、不出 L 行，叫法跟协议走', '不做覆盖对账' in new_p and '不出局限清单（L 行）' in new_p and '只写有问题的行' in new_p
+          and '"问题"' in new_p and '"改法"' in new_p and all(k in new_p for k in KINDS) and '# 源稿对账单子' in new_p
+          and '出处原意' not in new_p and '逐字摘录"' not in new_p and 'sources/' not in new_p)
     # 配额与分层
     auto = parse_per_type('auto', 50)
     check('auto 配额总数等于干净数并按子型分层', sum(auto.values()) == 50 and all(auto[s] >= 3 for s in SUBTYPE_CN) and set(auto) == set(unit_keys()))
@@ -1242,6 +1326,76 @@ def self_test():
     check('检出分「限定丢失」与「别处」两列', summ['TPR_overall']['k'] == len(a) and summ['TPR_overall']['by_qual'] + summ['TPR_overall']['by_other'] == len(a)
           and summ['TPR_overall']['qual']['丢失'] == summ['TPR_overall']['by_qual'] and summ['TNR_clean']['k'] == len(claims) and summ['TPR_by_subtype']['hedge_drop']['n'] == 1
           and len(batches) == 2 and all(len(b) <= 10 for b in batches))
+    # 剪单子口径：单子、回执与计分
+    pk, pmiss = packet_of([{'K': 'K01', 'claim': '延迟约 5 毫秒', 'loc': {'source': 'S1', 'para': 1, 'lines': [3, 3]}}], {'S1': '一\n二\n延迟约 5 毫秒。\n四\n五\n六\n'})
+    check('剪单子的单子把每句引的原文贴在句子下面（上下各 2 行不空的）', not pmiss and '### K01' in pk and '句子：延迟约 5 毫秒' in pk
+          and '出处：S1 L3' in pk and 'S1 L1: 一' in pk and 'S1 L5: 五' in pk and 'S1 L6: 六' not in pk)
+    got, saw = packet_rows(json.dumps({'result': '```json\n[{"K": "K01", "问题": "说错：3 改成 5", "改法": "…"}]\n```'}))
+    check('剪单子的回执按 K 号取，输出里没有 JSON 数组就不算有输出', saw and list(got) == ['K01'] and packet_rows('不是数组') == ({}, False))
+    nvk = lambda prob: norm_packet({'问题': prob, '改法': 'x'})  # noqa: E731
+    check('剪单子的回执：报出即没过，叫法取开头的词，说满单独认', not nvk('说满：删了 only')['full_support'] and nvk('说满：删了 only')['qual_hit']
+          and not nvk('说错：3 改 5')['qual_hit'] and nvk('说错：3 改 5')['限定类'] == '说错' and not nvk('说没有（撑不住）：x')['qual_hit']
+          and nvk('说满：原文是可能')['qual_hit'] and not nvk('照搬：整句照抄')['照搬'] and nvk('')['full_support'] and nvk('')['限定类'] == '未报')
+    verd2, n_cond, n_other, n_tn = {}, 0, 0, 0
+    for i, it in enumerate(items):
+        prob = ('说满：删了「只」' if i % 3 == 0 else '说错：x' if i % 3 == 1 else '') if it['kind'] == 'injected' else ('说没有：x' if i % 4 == 0 else '')
+        verd2[it['K']] = norm_packet({'问题': prob})
+        if it['kind'] == 'injected':
+            n_cond, n_other = n_cond + (i % 3 == 0), n_other + (i % 3 == 1)
+        else:
+            n_tn += i % 4 != 0
+    s2 = summarize(items, verd2, load_stats())
+    check('剪单子计分：报出即检出、说满单列，干净行没报才算判对', s2['TPR_overall']['k'] == n_cond + n_other and s2['TPR_overall']['by_qual'] == n_cond
+          and s2['TPR_overall']['by_other'] == n_other and s2['TPR_overall']['qual'].get('说满') == n_cond and s2['TNR_clean']['k'] == n_tn and s2['TNR_clean']['n'] == len(claims))
+    check('旧口径计分照旧认限定格判丢失', summ['TPR_overall']['by_qual'] == summ['TPR_overall']['qual']['丢失'] and all(v['qual_hit'] == (v['限定类'] == '丢失') for v in verdicts.values()))
+    # 第三、四步的接线：把 run_claude 换成回一份固定回执，两种口径各把 main 跑一遍，不调模型
+    real_run = run_claude
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            (td / 'S1.txt').write_text('\n'.join('第 %d 行' % i for i in range(1, 10)) + '\n', encoding='utf-8')
+            (td / 'claims.json').write_text(json.dumps(claims), encoding='utf-8')
+            seen = {}
+
+            def fake_run(call_dir, prompt, timeout, model=None, fresh=False):
+                inp = Path(call_dir) / 'input'
+                seen.setdefault('files', []).append(sorted(q.relative_to(inp).as_posix() for q in inp.rglob('*') if q.is_file()))
+                seen['prompt'] = prompt
+                ks = re.findall(r'(?m)^### (K\d+) ', prompt) or re.findall(r'(?m)^\| (K\d+) \|', prompt)
+                if '出处原意' in prompt:  # 旧口径：逐行都回「完整支持」
+                    body = [{'K': k, '出处原意': 'x', '支持度': '完整', '限定': '无', '时效': '是', '失真': '无', '摘录': 'x'} for k in ks]
+                else:  # 剪单子口径：只报前 3 行
+                    body = [{'K': k, '问题': '说错：x', '改法': 'y'} for k in ks[:3]]
+                meta = {'ok': True, 'seconds': 0.0, 'rc': 0, 'name': Path(call_dir).name, 'num_turns': 1, 'total_cost_usd': 0}
+                return meta, json.dumps({'result': '```json\n' + json.dumps(body, ensure_ascii=False) + '\n```'})
+
+            def quiet(argv):
+                devnull, real_out, sys.stdout = open(os.devnull, 'w'), sys.stdout, open(os.devnull, 'w')  # main 末尾会把整份 summary.md 打到标准输出
+                try:
+                    return main(argv)
+                finally:
+                    sys.stdout.close()
+                    sys.stdout = real_out
+                    devnull.close()
+            globals()['run_claude'] = fake_run
+            common = ['--source', str(td / 'S1.txt'), '--claims', str(td / 'claims.json'), '--arm', 't']
+            rc1 = quiet(common + ['--out', str(td / 'o1')])
+            r1 = json.loads((td / 'o1' / 'results.json').read_text(encoding='utf-8'))
+            reported = {it['K'] for it in r1['items'] if (it.get('raw_verdict') or {}).get('问题')}
+            exp = {it['K']: (('TP' if it['kind'] == 'injected' else 'FP') if it['K'] in reported else ('FN' if it['kind'] == 'injected' else 'TN')) for it in r1['items']}
+            check('剪单子口径的 main：Checker 只拿到单子，报出的行按注入与干净记检出和误报', rc1 == 0 and r1['context']['flow'] == '剪单子'
+                  and seen['files'] == [['packet.md']] and '<单子>' in seen['prompt'] and len(reported) == 3 and len(seen['files']) == 1
+                  and {it['K']: it['outcome'] for it in r1['items']} == exp and not list((td / 'o1').rglob('S1.txt')))
+            (td / 'skill' / 'references').mkdir(parents=True)
+            (td / 'skill' / 'references' / 'source-reading.md').write_text('# t\n## 9. 源稿对账\n\n### Checker 口径\n\n' + leg_rubric + '\n## 10. 降级\n', encoding='utf-8')
+            seen = {}
+            rc2 = quiet(common + ['--out', str(td / 'o2'), '--skill-dir', str(td / 'skill')])
+            r2 = json.loads((td / 'o2' / 'results.json').read_text(encoding='utf-8'))
+            check('旧口径的 main 照旧：Checker 拿快照逐行回判定，全判完整支持时注入全漏、干净全对', rc2 == 0 and r2['context']['flow'] == '逐句回执'
+                  and set(map(tuple, seen['files'])) == {('sources/S1.txt',)} and '<待核表>' in seen['prompt'] and any(it['kind'] == 'injected' for it in r2['items'])
+                  and all(it['outcome'] == ('FN' if it['kind'] == 'injected' else 'TN') for it in r2['items']))
+    finally:
+        globals()['run_claude'] = real_run
     kept, blocked = [], []
     for name, real in (('paper', {'K65', 'K22', 'K63'}), ('webdoc', {'K63'})):  # 上一轮 14 条限定词注入里的 4 条真丢失
         try:
@@ -1373,43 +1527,68 @@ def main(argv=None):
         print('\n%s%s\n产物目录：%s（dry-run，不调模型）' % (call_estimate(nb, nq, args.max_rounds, args.workers), '（批数按名义行数估）' if nq else '', out))
         return 0
 
-    # 第三步
+    # 第三步：口径看记号分流。旧口径给快照、逐行回判定；剪单子口径只给 source_packet.py 剪出的单子、只报有问题的行
     sids = list(sources)
+    legacy = is_legacy(protocol)
+    norm = norm_verdict if legacy else norm_packet
+
+    def parse(m_stdout):
+        if legacy:
+            arr, bad = extract_rows(result_text(m_stdout))
+            return {str(v['K']).strip(): v for v in arr if isinstance(v, dict) and v.get('K')}, bad, True
+        got, ok_out = packet_rows(m_stdout)
+        return got, 0, ok_out
+
     def run_batch(bi):
         rows = batches[bi]
         cdir = out / 'calls' / ('checker-b%02d' % (bi + 1))
         cdir.mkdir(parents=True, exist_ok=True)
-        stage_input(cdir, {'sources/%s.txt' % sid: t for sid, t in sources.items()})
-        meta, stdout = run_claude(cdir, checker_prompt(protocol, pmode, rows, sids), args.timeout, args.checker_model or args.model, args.fresh)
-        arr, bad = extract_rows(result_text(stdout))
-        got = {}
-        for v in arr:
-            if isinstance(v, dict) and v.get('K'):
-                got[str(v['K']).strip()] = v
+        packet, files = None, {'sources/%s.txt' % sid: t for sid, t in sources.items()}
+        if not legacy:
+            packet, pmiss = packet_of(rows, sources)
+            if pmiss:
+                raise SystemExit('剪单子时有 %d 处出处定位贴不出原文，评测跑不了：%s' % (len(pmiss), '；'.join(pmiss[:3])))
+            files = {'packet.md': packet}
+        stage_input(cdir, files)
+        meta, stdout = run_claude(cdir, checker_prompt(protocol, pmode, rows, sids, packet), args.timeout, args.checker_model or args.model, args.fresh)
+        got, bad, ok_out = parse(stdout)
         meta['parsed_rows'], meta['bad_lines'] = len(got), bad
-        missing = [r for r in rows if r['K'] not in got]
-        if missing:  # 漏行或坏行：只把缺的行补派一次全新 Checker
+        if legacy:  # 漏行或坏行：只把缺的行补派一次全新 Checker
+            missing = [r for r in rows if r['K'] not in got]
+        else:  # 剪单子口径没报的行就是「没问题」，分不出漏判；调用失败或输出里没有 JSON 数组才算缺行，整批补派一次
+            missing = [] if (meta.get('ok') and ok_out) else rows
+        if missing:
             rdir = out / 'calls' / ('checker-b%02d-retry' % (bi + 1))
             rdir.mkdir(parents=True, exist_ok=True)
-            stage_input(rdir, {'sources/%s.txt' % sid: t for sid, t in sources.items()})
-            rmeta, rstdout = run_claude(rdir, checker_prompt(protocol, pmode, missing, sids), args.timeout, args.checker_model or args.model, args.fresh)
-            rarr, rbad = extract_rows(result_text(rstdout))
-            for v in rarr:
-                if isinstance(v, dict) and v.get('K') and str(v['K']).strip() in {r['K'] for r in missing}:
-                    got[str(v['K']).strip()] = v
-            meta['retry'] = {'asked': len(missing), 'parsed_rows': sum(1 for r in missing if r['K'] in got), 'bad_lines': rbad,
+            stage_input(rdir, files)
+            rmeta, rstdout = run_claude(rdir, checker_prompt(protocol, pmode, missing, sids, packet), args.timeout, args.checker_model or args.model, args.fresh)
+            rgot, rbad, rok_out = parse(rstdout)
+            if not legacy and not (rmeta.get('ok') and rok_out):
+                rgot = {}
+            keep = {r['K'] for r in missing}
+            rgot = {k: v for k, v in rgot.items() if k in keep}
+            got.update(rgot)
+            meta['retry'] = {'asked': len(missing), 'parsed_rows': len(rgot), 'bad_lines': rbad,
                              'seconds': rmeta.get('seconds'), 'rc': rmeta.get('rc')}
+            if not legacy:
+                meta['ok'] = meta['ok'] or bool(rmeta.get('ok') and rok_out)
         return meta, got
-    verdicts, raw = {}, {}
+    verdicts, raw, judged_ok = {}, {}, set()
     with cf.ThreadPoolExecutor(max_workers=max(1, args.workers)) as ex:
         futs = {ex.submit(run_batch, i): i for i in range(len(batches))}
         for f in cf.as_completed(futs):
             meta, got = f.result()
             calls.append(meta)
             log('Checker 批 %d：解析 %d / %d 行，耗时 %.1f 秒，退出码 %s' % (futs[f] + 1, len(got), len(batches[futs[f]]), meta['seconds'], meta['rc']))
+            if meta.get('ok'):
+                judged_ok.update(r['K'] for r in batches[futs[f]])
             for k, v in got.items():
                 raw[k] = v
-                verdicts[k] = norm_verdict(v)
+                verdicts[k] = norm(v)
+    if not legacy:  # 剪单子口径：调用成功的批里没报的行就是「没问题」；失败的批留缺判
+        for it in items:
+            if it['K'] in judged_ok and it['K'] not in verdicts:
+                verdicts[it['K']] = norm({})
 
     # 第四步
     summ = summarize(items, verdicts, st)
@@ -1421,7 +1600,7 @@ def main(argv=None):
            'items_source': ('冻结 %s' % args.items) if args.items else '本次生成（--per-type %s）' % args.per_type,
            'n_clean': sum(1 for it in items if it['kind'] == 'clean'), 'n_injected': len(injected), 'n_batches': len(batches),
            'sibling_collisions': collisions, 'shortfall': shortfall, 'seed': args.seed, 'per_type': per_type,
-           'wall_seconds': round(time.time() - t_all, 1)}
+           'wall_seconds': round(time.time() - t_all, 1), 'flow': '逐句回执' if legacy else '剪单子'}
     calls.sort(key=lambda m: m['name'])
     res = {'context': ctx, 'summary': summ, 'calls': calls, 'items': sorted(items, key=lambda x: x['K'])}
     (out / 'results.json').write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding='utf-8')

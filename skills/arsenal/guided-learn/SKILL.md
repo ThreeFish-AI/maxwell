@@ -25,7 +25,7 @@ compatibility: 适用于 Claude Code、Antigravity 等支持 Agent Skills 的宿
 ## 双代理对抗内省机制 (Dual-Agent Adversarial Protocol)
 
 - **宿主适配**：检验方（Learner、grading 代理、Checker，命题代理是 Checker 的第二种任务）一律全新派发；宿主支持限制子代理工具时，给 Learner 与 grading 代理禁用全部工具、只留作答。单 Agent 运行时以角色隔离近似并标「非隔离」，失败照修，通过不作出闸依据。
-- **输入隔离**：Learner 只给文档、题面与 lecture-format §4.3 作答准则（另允许 lecture-format §1.2 第 5、6 步的类比抽检与失配探针；盲评判官另给 final-polish §5.1 检查表）；grading 代理只给题面、答案键节（连同补写节里所判题目自己的答案键行）与作答原文，不给成稿（摘引命中由 Mentor 跑脚本核对）；Checker 只给信源快照、待核表与覆盖对账所需的覆盖表和草稿中所指章节（另随待核表附 source-reading §9 [n]↔S# 核对所需件与「Checker 口径」）；命题代理（隔离口径同 Checker）只给信源快照与研究范围那一段；Learner 与 Checker 不附答案键、评分要点与 Mentor 推理。派发计次记两本账：读者与 Checker 合计上限 12 次，验收前移至多 2 次、命题 1 次与 Phase 4 主对账的 Checker 另记不占，grading 代理另记、不占这 12 次（final-polish §5.2）。
+- **输入隔离**：Learner 只给文档、题面与 lecture-format §4.3 作答准则（另允许 lecture-format §1.2 第 5、6 步的类比抽检与失配探针；盲评判官另给 final-polish §5.1 检查表）；grading 代理只给题面、答案键节（连同补写节里所判题目自己的答案键行）与作答原文，不给成稿（摘引命中由 Mentor 跑脚本核对）；Checker 只给 source_packet.py 剪出的单子与 source-reading §9「Checker 口径」，只报有问题的行；命题代理只给信源快照与研究范围那一段；Learner 与 Checker 不附答案键、评分要点与 Mentor 推理。派发计次记两本账：读者与 Checker 合计上限 12 次，验收前移至多 2 次、命题 1 次与 Phase 4 主对账的 Checker 另记不占，grading 代理另记、不占这 12 次（final-polish §5.2）。
 
 ## 易错点（Gotchas）
 
@@ -86,7 +86,7 @@ Phase 0–4 免阻塞，Phase 5 完整交付，Post-Mastery 按需互动。开�
 ### Phase 4 · 起草与源稿对账（读 lecture-format §1.1 与 §5–§6、source-reading §6–§9、[diagram-assets](references/diagram-assets.md)；配图时读 [figure-sourcing](references/figure-sourcing.md)，绘图收尾按 [browser-hygiene](references/browser-hygiene.md) 终扫）
 
 1. **精读笔记**：以 lab 工作记录为输入、按读者的问题组织，按 lecture-format §5 的内容义务起草至项目 `docs/`，回灌 Phase 3 真实日志；起草先写一个核心机制小节，派全新 Learner 用备题做读懂复述与看会走查各 1 题，讲不清先回炉该小节再铺开全文（final-polish §5.2 验收前移）；《机制映射报告》仅用户明确要求映射时按 lecture-format §6 模板产出。
-2. **源稿对账**：缺口单闭合后冻结信源，按 source-reading §9 派 Checker 逐条对账，未完整支持即改正、标推断或删除。
+2. **源稿对账**：缺口单闭合后冻结信源，按 source-reading §9 剪单子，派 Checker 读一遍、只报有问题的行；挑出的句子改正、标推断或删除，改过的句子过机械核对。
 3. **草稿快照**：各稿与 `sources.md` 以 `cp -n` 原样存入 `.temp/<topic>-lab/draft/`（首稿 `first.md` 由字数门自动留存）、sha256 记入 `progress.md`，再在 `docs/` 各稿顶部加草稿警示行（draft/ 禁覆盖，留痕另存 `draft-r<n>/`；事实勘误按 final-polish §0 红线 1 侧写 `.v2.md`）。
 
 ### Phase 5 · 成文精修与交付（读 [final-polish](references/final-polish.md)；交付前按 [browser-hygiene](references/browser-hygiene.md) 终扫）

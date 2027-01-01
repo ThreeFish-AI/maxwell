@@ -75,7 +75,7 @@ def base_env(gid: str, ws: Path) -> dict:
     return {
         "SR-01": {"GL_L": str(lab), "GL_T": "md", "GL_R": str(ws / "orig" / "paper.md"), "GL_E": END_MARK},
         "SR-03": {"GL_L": str(lab)},
-        "SR-04": {"GL_L": str(lab), "GL_F": str(doc), "GL_WL": "10000", "GL_WLS": "default", "GL_INC": "0"},  # 夹具按论文类（无类型行，单元名带节号兜底判论文类），默认档 10000
+        "SR-04": {"GL_L": str(lab), "GL_F": str(doc), "GL_WL": "10000", "GL_WLS": "default", "GL_INC": "0", "GL_ROWRC": "1"},  # 夹具按论文类（无类型行，单元名带节号兜底判论文类），默认档 10000；夹具的回执是逐句的 K、L、V 行，ROWRC 取 1 才跑第 2、3 段，COUNTS 与 COVERAGE 行才出
         "FP-04": {"GL_L": str(lab), "GL_S": NOTE_NAME, "GL_F": str(doc), "GL_WL": "10000", "GL_R": "draft"},
         "FP-05": {"GL_F": str(doc)},
         "FP-06": {"GL_D": str(ws / "doc"), "GL_F": str(doc), "GL_B": "013"},
@@ -619,7 +619,7 @@ SPECS = [
          purpose="源稿对账：候选句、草稿字数、摘录命中与数字、限定与参考号锚点、COUNTS、URL 登记、参考条目数、覆盖对账（含类型行、落点摘引过短与复用）、同语种复用",
          subs=[("L=<lab 目录>; F=", [("<lab 目录>", '"$GL_L"'), ("<docs 下精读笔记>", '"$GL_F"'),
                                   ("<字数上限：用户给定的数值，未给定时按材料类型，论文类填 10000、其余填 6000；对《机制映射报告》填 ->", '"$GL_WL"'),
-                                  ("<default|user>", '"$GL_WLS"'), ("<0|1>", '"$GL_INC"')])]),
+                                  ("<default|user>", '"$GL_WLS"'), ("ROWRC=<0|1>", 'ROWRC="$GL_ROWRC"'), ("<0|1>", '"$GL_INC"')])]),
     dict(id="SR-05", file="browser-hygiene.md", heading="11. 浏览器使用纪律", fence=1, executable=False,
          purpose="无头抓取启动脚本：占位值校验、后台起 Chrome、把 PID 与 user-data-dir 登记进 browsers.md",
          reason="任务约束：浏览器相关脚本不执行",

@@ -67,7 +67,7 @@ L5 的数字直接取自每次运行写下的运行回执 `run-receipt.json`（�
 | [reader_probe.py](scripts/reader_probe.py) | L3：读者代理闭卷与开卷作答，grading 代理逐要点判分 | `python3 -I evals/scripts/reader_probe.py --doc <成稿> --label new --bank evals/outcome/test-banks/<材料>.json --reader-model haiku --skill-dir <冻结快照> --runs 3` |
 | [judge_pairwise.py](scripts/judge_pairwise.py) | L4：同信源两份成稿的换序多判官盲评；`--pack` 另做真人校准的匿名出包，不调模型 | `python3 -I evals/scripts/judge_pairwise.py --a <旧成稿> --b <新成稿> --judges 3 --skill-dir <冻结快照>` |
 | [stats.py](scripts/stats.py) | 各层共用的区间、配对检验、效应量、多重校正与样本量 | `python3 -I evals/scripts/stats.py mcnemar --data '{"b":2,"c":8}'` |
-| [checker_injection.py](scripts/checker_injection.py) | L2：对干净 claim 做十一类确定性注入（限定词丢失分四个子型），派全新 Checker 判定；协议取「Checker 口径」小节、到「覆盖对账」小节前截断 | `python3 -I evals/scripts/checker_injection.py --source <S1 快照> --arm old --skill-dir <旧版目录> --items <新臂产物目录>/items.json` |
+| [checker_injection.py](scripts/checker_injection.py) | L2：对干净 claim 做十一类确定性注入（限定词丢失分四个子型），派全新 Checker 判定；协议取「Checker 口径」小节、到下一个标题前截断，有「逐字摘录」的旧口径逐行回判定，没有的剪单子口径只报有问题的行 | `python3 -I evals/scripts/checker_injection.py --source <S1 快照> --arm old --skill-dir <旧版目录> --items <新臂产物目录>/items.json` |
 
 checker_injection.py 的给料方式与口径（完整参数见脚本 docstring）：
 
@@ -75,7 +75,7 @@ checker_injection.py 的给料方式与口径（完整参数见脚本 docstring�
 - `--per-type` 定注入配额，三种写法：`auto`（默认，注入数等于干净数，均摊到各注入单元，限定词丢失按四个子型计）、一个整数（每个注入单元同数）、`键=数` 逗号分隔（如 `restrictive_drop=4,number_unit=3`，`qualifier_drop=n` 按四个子型均分）；与 `--items` 互斥。
 - 限定格按协议取四值：`保留：出处段限定词→句中对应写法`、`丢失：缺哪个`、`不涉：词`、`无`，旧协议快照没有四值定义时给 `保留`、`丢失`、`无` 三值；注入行的检出分「限定格判丢失」与「别处检出」两列，报告附限定格取值分布。
 - 限定词丢失（`qualifier_drop`）的注入行计分前先人工抽查一遍：真丢失护栏是词面命中，不分语义，源摘录里的 only 出现在「not only…but also」、May 作月份时，「只支持 UTF-8」「可能在 5 月发布」这类注入会被当成真丢失照注，进 TPR 分母后 Checker 不报就记成漏检。
-- 协议文本从 `--skill-dir` 的 source-reading 抽「Checker 口径」小节，到其末尾的「覆盖对账（仅全量派发）」小节前截断；快照里没有这一小节时退回抽 source-reading §9 整节。抽取方式与协议 sha256 写进 results.json。
+- 协议文本从 `--skill-dir` 的 source-reading 抽「Checker 口径」小节，到下一个标题前截断；快照里没有这一小节时退回抽 source-reading §9 整节。抽取方式与协议 sha256 写进 results.json。协议里有「逐字摘录」一条的是旧口径，Checker 拿快照逐行回判定；没有的是剪单子口径，Checker 只拿 source_packet.py 剪出的单子，只报有问题的行。
 
 judge_pairwise.py 的出包模式写成 `python3 -I evals/scripts/judge_pairwise.py --pack <配对清单.json> --pack-out <出包目录>`，不调模型、不与 `--a`、`--b` 同用。脚本把清单里每对同材料的两份成稿按种子（默认 20261129）随机标成 X、Y，逐字节复制为 `pair<N>-X.md` 与 `pair<N>-Y.md`，钥匙并进出包目录上一级的 `blind-read-key.json`，没有记录表时生成一份空白的 `record.md`；维护者盲读后按记录表标记，用来核「判官在第 3、5、6、10 项的判定与维护者标记的一致率」，只报一致率，不据此写「判官可信」。清单格式见脚本 docstring。
 
