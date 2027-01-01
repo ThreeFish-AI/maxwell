@@ -1,6 +1,6 @@
 # 《AI 会写代码，为什么还要你替它按回车？》科普视频工程
 
-> 交付状态：**中文 v4、英文 v3 已交付**（2027-01-01），成片在 `~/Documents/video/claude-code-viral/`。中文 v4 是 6720 帧 3 分 44 秒（md5 `8aabbc570165356e0efb54340935a0f1`）：稿子一个字没改，换成主人本人的克隆声音，一句话配一次，画面照新的落点重渲；交付的就是他点过头的那份草渲，没有再渲一遍。英文 v3 是 6518 帧 3 分 37 秒（md5 `e79e6d6dd825facf4ce0875006189352`），同样换成他的声音的一版在做，锁单等它一起锁，所以现在是解开的。稿子、配音、字幕和总帧数对不对得上，由 [test_s01.py](../../../series-assets/claude-code-viral/tests/test_s01.py) 盯着。画面照[系列共用的画风](../../../series-assets/claude-code-viral/README.md)做。中文 v3（md5 `ce453425add10ded4c7c6a40fc7197fb`）和 v2（中文 md5 `de2c975bf54fec59c2d0bfe7006c70f9`，英文 md5 `4037edc6b3831f9f16d0e7c1ec9c7b79`）留在同一个目录。集标题沿用策划案里暂定的 T1，不补封面，候选表在[策划案](./script/planning.md)第 2 节。发布顺序登记在工作区根的 [series.json](../../../series.json)。
+> 交付状态：**中英两版 v4 都已交付**（2027-01-01），成片在 `~/Documents/video/claude-code-viral/`，锁单锁在 v4。稿子一个字没改，中英都换成主人本人的克隆声音，一句话配一次，画面照新的落点重渲；交付的就是点过头的那份草渲，没有再渲一遍。中文 6720 帧 3 分 44 秒（md5 `8aabbc570165356e0efb54340935a0f1`），英文 7868 帧 4 分 22 秒（md5 `c643faccd7188b8fcbcb7bb52b8b781d`）。稿子、配音、字幕和总帧数对不对得上，由 [test_s01.py](../../../series-assets/claude-code-viral/tests/test_s01.py) 盯着。画面照[系列共用的画风](../../../series-assets/claude-code-viral/README.md)做。v3（中文 md5 `ce453425add10ded4c7c6a40fc7197fb`，英文 md5 `e79e6d6dd825facf4ce0875006189352`）和 v2（中文 md5 `de2c975bf54fec59c2d0bfe7006c70f9`，英文 md5 `4037edc6b3831f9f16d0e7c1ec9c7b79`）留在同一个目录。集标题沿用策划案里暂定的 T1，不补封面，候选表在[策划案](./script/planning.md)第 2 节。发布顺序登记在工作区根的 [series.json](../../../series.json)。
 
 ## 这一集讲什么
 

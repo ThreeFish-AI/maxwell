@@ -1,8 +1,8 @@
 {
   "look": "claude-code-viral",
-  "pinned": null,
+  "pinned": "v4",
   "files": {
-    "script/voice-onsets.py": "ab156221c9266244",
+    "script/voice-onsets.py": "1d7b3ecf6369ed3b",
     "video/package.json": "d3b7a943da5a687b",
     "video/pnpm-lock.yaml": "f1846c99f0d9d2cd",
     "video/remotion.config.ts": "cca0a9df43d4abf8",
@@ -30,5 +30,27 @@
     "video/src/look/studio.ts": "1e3aee9e345a2155",
     "video/src/look/subtitle.ts": "88fafe3978383fae",
     "video/src/look/tokens.ts": "c529204a193eabcc"
+  },
+  "own": {
+    "pipeline.toml": "a88c5bb661888201",
+    "script/narration.cues.toml": "2e95ade93dec9e9d",
+    "script/narration.en.cues.toml": "101f073f26d8d39a",
+    "script/narration.en.json": "5d9fe4a104c82f13",
+    "script/narration.en.lock.json": "1b37c441e324eefc",
+    "script/narration.en.md": "b9272b1ccf0da637",
+    "script/narration.json": "354c9f1943fd457c",
+    "script/narration.md": "c8b4ebb360486079",
+    "video/src/chapters.json": "eb17cb0ea5ce92a8",
+    "video/src/design/voice.ts": "82e7be916bbca09a",
+    "video/src/scenes/P0EnterKey.tsx": "77166a91a70651ec",
+    "video/src/scenes/P1ModelAlone.tsx": "1eb5653f3162d66f",
+    "video/src/scenes/P2Harness.tsx": "96e326bfb6b61b56",
+    "video/src/scenes/P3Loop.tsx": "99623ae4b506a882",
+    "video/src/scenes/P4Closing.tsx": "e7954b6d7a1574d3",
+    "video/src/scenes/bench.ts": "7b0bdbd738a3cde2",
+    "video/src/scenes/carry.ts": "1063950d6a92b395",
+    "video/src/scenes/common.ts": "940bcd41c6d00341",
+    "video/src/scenes/index.ts": "149c73208fb00702",
+    "video/src/timing.json": "6302868e28cc88fc"
   }
 }
