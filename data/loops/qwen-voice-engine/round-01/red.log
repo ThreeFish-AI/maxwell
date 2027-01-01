@@ -1,0 +1,460 @@
+$ test -f skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py && uv run --no-project --no-build --with pytest==9.2.0 --with numpy==2.6.0 --with pillow==13.0.0 --with mutagen==1.48.1 --with soundfile==0.14.0 python -m pytest skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py -q -p no:cacheprovider
+EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE                                      [100%]
+==================================== ERRORS ====================================
+____________ ERROR at setup of test_what_goes_out_and_what_is_kept _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b80de00>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_________ ERROR at setup of test_every_feeling_fits_and_never_changes __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b80dcd0>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_ ERROR at setup of test_pinyin_count_must_match[\u53bb<\u94f6\u884c|HANG2>\u53d6\u94b1\u3002] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b95fd10>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_ ERROR at setup of test_pinyin_count_must_match[<\u884c|HANG2 HUA4>\u8bdd\u3002] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b8b5480>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_ ERROR at setup of test_pinyin_count_must_match[\u53eb <\u884c| >\u8bdd\u3002] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b8b5f20>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_____________ ERROR at setup of test_marked_word_first_is_flagged ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b98b750>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+________ ERROR at setup of test_needs_the_owner_and_plan_shows_the_bill ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be58750>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+____________ ERROR at setup of test_only_the_changed_line_goes_out _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be175c0>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_____________ ERROR at setup of test_nothing_changed_nothing_sent ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be176b0>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+____________ ERROR at setup of test_same_line_twice_and_pause_only _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b84bd90>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_____________ ERROR at setup of test_fresh_checkout_uses_the_store _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b84bcb0>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_____________ ERROR at setup of test_network_dies_halfway[\u65ad] ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b9e41f0>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_____________ ERROR at setup of test_network_dies_halfway[\u534a] ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be38b90>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+____________ ERROR at setup of test_rate_limited_waits_then_goes_on ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be3a810>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+__________________ ERROR at setup of test_requests_are_spaced __________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be23800>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_____________ ERROR at setup of test_always_rate_limited_gives_up ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be233e0>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+________________ ERROR at setup of test_one_line_keeps_failing _________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be9c0f0>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+____________ ERROR at setup of test_bad_audio_is_not_paid_for_twice ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be9d590>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_____________ ERROR at setup of test_odd_word_times_keep_the_sound _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b883ad0>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+__________________ ERROR at setup of test_free_quota_is_gone ___________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10bf05fd0>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+___________________ ERROR at setup of test_stops_at_the_cap ____________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10bf4c250>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_ ERROR at setup of test_no_usable_key[None-DASHSCOPE_API_KEY \u662f\u7a7a\u7684] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be36660>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_ ERROR at setup of test_no_usable_key[-DASHSCOPE_API_KEY \u662f\u7a7a\u7684] __
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be36900>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_ ERROR at setup of test_no_usable_key[<套餐专用 key，已隐去>\u5957\u9910\u4e13\u7528] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be36120>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_ ERROR at setup of test_no_usable_key[sk-has a space-\u91cd\u65b0\u8bbe\u4e00\u904d] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be36ba0>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_______________ ERROR at setup of test_no_voice_for_this_sample ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be37770>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+________ ERROR at setup of test_voice_is_looked_up_once_and_never_shown ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be35ef0>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+__________________ ERROR at setup of test_two_voices_no_guess __________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be360b0>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+____________________ ERROR at setup of test_key_is_nowhere _____________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be37000>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+________ ERROR at setup of test_sample_goes_out_only_by_its_own_command ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be37cb0>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+________ ERROR at setup of test_older_vibe_tts_still_serves_the_others _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b8c43d0>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_____________ ERROR at setup of test_switch_to_ali_and_back[True] ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10be36740>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+_____________ ERROR at setup of test_switch_to_ali_and_back[False] _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b8c49f0>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+___________ ERROR at setup of test_one_command_for_the_whole_episode ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b8c6120>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+______________ ERROR at setup of test_draft_gate_knows_the_voice _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b8c6510>
+
+    @pytest.fixture()
+    def qwen(monkeypatch):
+        """引擎模块：地址换成假的，不用真等退避。旧代码没有它，在这里说没过。"""
+        if not (VIBE_TTS / "scripts" / "vibe_tts_engine_qwenaudio.py").is_file():
+>           pytest.fail("没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py")
+E           Failed: 没过：还没有阿里的配音引擎 vibe_tts_engine_qwenaudio.py
+
+skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py:292: Failed
+=========================== short test summary info ============================
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_what_goes_out_and_what_is_kept
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_every_feeling_fits_and_never_changes
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_pinyin_count_must_match[\u53bb<\u94f6\u884c|HANG2>\u53d6\u94b1\u3002]
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_pinyin_count_must_match[<\u884c|HANG2 HUA4>\u8bdd\u3002]
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_pinyin_count_must_match[\u53eb <\u884c| >\u8bdd\u3002]
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_marked_word_first_is_flagged
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_needs_the_owner_and_plan_shows_the_bill
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_only_the_changed_line_goes_out
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_nothing_changed_nothing_sent
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_same_line_twice_and_pause_only
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_fresh_checkout_uses_the_store
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_network_dies_halfway[\u65ad]
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_network_dies_halfway[\u534a]
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_rate_limited_waits_then_goes_on
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_requests_are_spaced
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_always_rate_limited_gives_up
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_one_line_keeps_failing
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_bad_audio_is_not_paid_for_twice
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_odd_word_times_keep_the_sound
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_free_quota_is_gone
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_stops_at_the_cap
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_no_usable_key[None-DASHSCOPE_API_KEY \u662f\u7a7a\u7684]
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_no_usable_key[-DASHSCOPE_API_KEY \u662f\u7a7a\u7684]
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_no_usable_key[<套餐专用 key，已隐去>\u5957\u9910\u4e13\u7528]
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_no_usable_key[sk-has a space-\u91cd\u65b0\u8bbe\u4e00\u904d]
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_no_voice_for_this_sample
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_voice_is_looked_up_once_and_never_shown
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_two_voices_no_guess
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_key_is_nowhere
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_sample_goes_out_only_by_its_own_command
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_older_vibe_tts_still_serves_the_others
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_switch_to_ali_and_back[True]
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_switch_to_ali_and_back[False]
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_one_command_for_the_whole_episode
+ERROR skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py::test_draft_gate_knows_the_voice
+[退出码 1]

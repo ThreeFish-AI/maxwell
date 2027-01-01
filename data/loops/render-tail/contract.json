@@ -1,0 +1,36 @@
+{
+ "name": "render-tail",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "b18ec8a3c800e6ef24f6e5042e5408dab3b96dbd",
+ "base": "b18ec8a3c800e6ef24f6e5042e5408dab3b96dbd",
+ "goal": "快片的四条小毛病收尾：调快片不作废点过的头，体检按快片自己的尺寸量，角上那句话只在快片里，设置写坏了点名文件；渲染用时写成实测",
+ "out_of_scope": "不改正片的画面代码和渲染命令；不动存好的段；不合并",
+ "check": "test -f skills/arsenal/vibe-video/tests/test_render_reuse.py && uv run --no-project --no-build --with pytest==9.2.0 --with numpy==2.6.0 --with pillow==13.0.0 --with mutagen==1.48.1 --with soundfile==0.14.0 python -m pytest skills/arsenal/vibe-video/tests/test_render_reuse.py -q -p no:cacheprovider",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {},
+ "rounds": 4,
+ "usd": 15.0,
+ "until": null,
+ "risk": "低",
+ "created": "2027-01-01T15:32:25",
+ "cases": [
+  "看过草渲点了头，再把快片的灯从 8 改成 12，要终渲 | 照放，不用再点头；改一次正片的灯光代码，照旧拦",
+  "拿 out/quick.mp4 跑 qa | 按 quick.json 里的 res 折算，draft 和 final 照旧",
+  "quick.json 写坏（多一个逗号、少一项、res 是 0） | 点名是哪个文件、坏在哪，什么都不渲",
+  "正片 | 右上角没有「快片」"
+ ],
+ "tests": [
+  "skills/arsenal/vibe-video/tests/test_render_reuse*"
+ ]
+}

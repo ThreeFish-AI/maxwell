@@ -1,15 +1,15 @@
 # Memory
 
 One line per fact, newest first. Longer notes go in memory/<topic>.md.
-- 2027-01-01 你定的：coding-proxy 转发请求时带的固定标识保持现状，以后简报和日报不再问。
-- 2027-01-01 要用 Gemini，从 Orca 派：`worker-start --agent antigravity --model gemini-4-neon --effort xhigh`，走得通。直接敲 `gemini`（没有许可证）和 `agy`（报地区不给用）都不行。
+- 2027-01-02 你要的：同一件活来回开「护道人 · 评审」不值（首轮 17 次抓出 32 条必改，第 2 轮起 6 次只抓出 2 条），改成一件活只评一次、8 分钟、只报必改最多 5 条、每条带能重跑的复现；改完我跑复现就来问你，不再复评，风险高的也一样。真数据试跑最多两次。规矩在 SOUL.md、`.claude/agents/reviewer.md`、`skills/action/references/lead.md`。 · from: another agent
+- 2027-01-01 你定的：先把效率大幅提上来，保质门槛可以适当放低，效果不明显的环节可以砍，长尾以后慢慢补。活按大小分档给时限：大活从点头到合并中位不超过 1.6 小时；大部分不太大的活，几分钟就要结束。表在 SOUL.md「都有时限」，数和改动记在事项「保质提效」上。 · from: another agent
+- 2027-01-01 你点头的新流程：单写验收脚本、留着不告诉 worker 的检查，只给退不回去的活（迁移、删除、发布）；评审只打回主线问题，别的进事项「长尾清单」，每周日修一批；问你合不合不等 CI，你说合、检查全绿了才合；两个文件以内的小活用 high 档先试三件，量完报给你定。头 5 件合进去以后冒出来的主线毛病超过 1 处，就把能拦住它的检查加回来。做法在 `skills/action/references/lead.md`。 · from: Automation 任务巡检：收尾与推进; another agent
+- 2027-01-01 你定的：coding-proxy 转发请求时带的固定标识保持现状，以后简报和日报不再问。 · from: Automation 任务巡检：收尾与推进
+- 2027-01-01 要用 Gemini，从 Orca 派：`worker-start --agent antigravity --model gemini-4-neon --effort xhigh`，走得通。直接敲 `gemini`（没有许可证）和 `agy`（报地区不给用）都不行。 · from: Automation 任务巡检：收尾与推进
 - 2027-01-01 视频：爆款科普系列定下的画风（官方浅底、三维实物当主角、不画人），老集的死链先不补；做视频、查死链、看安全告警前先看：memory/video.md · from: another agent
-- 2027-01-01 「日报、周报」那件从点头到推完用了 3 小时 44 分，你说太离谱，之后我改的规矩：先交马上要用的，从你点头到第一个 PR 限 60 分钟，到点先交能用的，其余后面再补；审活只打回必改的，小毛病记下来以后一起修。
 - 2027-01-01 你定的：Look around 收窄范围：最多跑 40 条命令，只看近 3 天，不翻运行日志和聊天记录，查实一条就存一条；几点跑和 max 档不动。起因是 12-31 连续三次跑满 Orca 给的 10 分钟被停，一条建议都没存下。
-- 2026-12-31 你定的：近期把「保质提效」当高优先级的自驱迭代。你的原话是任务「即使很简单，也需要很久才能完成最终的收口和闭环」；每做一件活都留意怎么在质量不降的前提下让整个闭环更快，每件至少改一处、量一次，几轮下来要看得出变快。数和改动记在事项「保质提效」上。 · from: another agent
 - 2026-12-31 你定的：`vibe-video`、`vibe-tts`、`guided-learn`、`vibe-stock` 四个技能连提交历史搬进了 maxwell 的 `skills/arsenal/<名字>/`（PR #47 已合；这一层叫「法器」，名字你随时能改），以后改它们跟 Maxwell 走同一个 PR，不另造一份。主目录的链接和诊股两条定时都指到家里这份。四个老仓库你点头后已归档成只读，外面的人提的 #133 挪到了 maxwell #50、没回复；老克隆先别删、别拉新，做第一集视频的老契约还钉着 vibe-video 那份。 · from: another agent
 - 2026-12-31 你定的：`agents.md`、`preening-substrate`、`commit`、`pr-feature`、`review-once`、`rsi` 不搬，源头留在各自仓库，Maxwell 只链接、不拷贝；跟全局规约相反时以 Maxwell 的规矩为准，推送前照旧先扫。`guided-learn`、`preening-substrate`、`vibe-video`、`review-once` 自带的检验留在 worker 会话里跑；`rsi` 用 1 个执行 worker 加 1 个只读评审 worker，不套娃派子代理，非阻断的同仓攒批 3 到 5 条。 · from: another agent
-- 2026-12-31 你定的：验收脚本默认不单写。我在任务书里列 5 到 10 条「给什么输入，该看到什么」，worker 写成仓库里的测试跟 PR 一起进，护道人对着清单核；清单里留一两条不告诉 worker，判的时候我自己跑。只有退不回去的（迁移、删除、发布）和改把关脚本本身的才单写，封顶 45 分钟，跟动手同时开。重判和评审也同时开。改完的 10 件里，立项到合并中位没降到 3 小时，或者首次评审打回超过 4 件，就退回单写并告诉你。
 - 2026-12-31 你的个人项目都在 ThreeFish-AI：maxwell（本 Bot 的家）、coding-proxy（给 Claude Code 用的多厂商模型代理，各家套餐和额度的变化跟它有关）、vibe-video 和 vibe-tts（讲解视频和配音）、guided-learn（精读）、review-once（评审循环）、preening-substrate（重构熵减）、rsi 和 agents.md（经验沉淀与协作规约）、vibe-stock（诊股）、hyper-git（VS Code 的 Git 扩展）、give-me-a-break（macOS 菜单栏的强制作息）。negentropy 已停用，留作参考。 · from: another agent; Automation 每周例行
 - 2026-12-31 你定的：五系部加本我、听潮亭、护道人，8 个角色的图标统一用方案 A「7C 双色几何」：透明背景的 SVG，跟 `data/brand/icon-7c.svg` 同一套画法。所有用 Emoji 当角色图标的地方都换，不限于 README、说明页表格和 `maxwell--faculties` 架构图。
 - 2026-12-31 Wiki 的站名、图标、路由前缀，从哪发布、推到哪、不许写哪些路径，动 Wiki 前先看：memory/wiki.md

@@ -46,7 +46,7 @@ PR 的评审照旧单开 worker；`rsi` 不在这个例外里，改为 1 个执�
 
 一件事尽量由一个 worker 从头做到尾，不拆成几件。审出问题打回给同一个 worker，改完推到同一个 PR。实在关不掉的问题，最多留一条后续待办，写清卡在哪、从哪接着做，原来那件照样结案。
 
-仓库里的测试也归它写：主会话在任务书里列 5 到 10 条清单，它照着写成仓库里的测试，先提交测试、再提交改动。题是主会话出的，判的时候还会把别的改动换回旧代码再跑一遍，照样绿就不算过。除了风险低的小活，验收脚本另派一个 worker 单写，跟动手的同时开工，照同一份任务书，动手的看不到。
+仓库里的测试也归它写：主会话在任务书里列 3 到 5 条清单，它照着写成仓库里的测试，先提交测试、再提交改动。题是主会话出的，判的时候还会把别的改动换回旧代码再跑一遍，照样绿就不算过。只有退不回去的活（迁移、删除、发布），验收脚本另派一个 worker 单写，跟动手的同时开工，照同一份任务书，动手的看不到。
 
 ## 为什么评的不能是写的
 
@@ -67,7 +67,7 @@ PR 的评审照旧单开 worker；`rsi` 不在这个例外里，改为 1 个执�
 派活用 Orca 的编排命令，完整模板在 [worker.md](../../../skills/action/references/worker.md)：
 
 ```bash
-orca orchestration worker-start --environment local --worktree path:<路径> --agent claude --model <模型> --effort max --item <编号> --task-title '<标题>' --spec-file <说明文件>
+orca orchestration worker-start --environment local --worktree path:<路径> --agent claude --model <模型> --effort max --item <编号> --task-title '<角色>：<目的>' --spec-file <说明文件>
 orca orchestration send --to dispatch:<id> --subject '<标题>' --body-file <文件>
 ```
 

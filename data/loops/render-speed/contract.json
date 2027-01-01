@@ -1,0 +1,39 @@
+{
+ "name": "render-speed",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "a18106d205aa0bc918c4878baf02ca66474ef18a",
+ "base": "a18106d205aa0bc918c4878baf02ca66474ef18a",
+ "goal": "从头渲一整版快一点，画面一个像素不差；再加一版几分钟的快片先看内容；只改画面时不重混声音",
+ "out_of_scope": "不降正片的灯数、清晰度、码率；不改第一集的画面设计、文案和配音；不动老集的渲染结果；不装新工具；不合并",
+ "check": "test -f skills/arsenal/vibe-video/tests/test_render_reuse.py && uv run --no-project --no-build --with pytest==9.2.0 --with numpy==2.6.0 --with pillow==13.0.0 --with mutagen==1.48.1 --with soundfile==0.14.0 python -m pytest skills/arsenal/vibe-video/tests/test_render_reuse.py -q -p no:cacheprovider",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {},
+ "rounds": 10,
+ "usd": 40,
+ "until": null,
+ "risk": "中",
+ "created": "2027-01-01T14:11:03",
+ "cases": [
+  "同一帧，新旧两版灯光代码各渲一张全尺寸 PNG | 逐字节一样，头尾、快镜、深色处都算",
+  "render --quick | 出在 out/quick.mp4，画面上一直写着快片，不记草渲的账，approve draft 不认",
+  "没有快片这一档的集、HyperFrames 的集带 --quick | 说清楚没有，退出码不是 0，不拿草渲顶替",
+  "快片调灯数、换角上那句话 | 正片存好的段照用，正片画面上没有那句话",
+  "只改场景或道具 | 声音用上次混好的，整片声音跟重混的一样",
+  "换一条配音、改句间停顿、改放声音的组件 | 重混",
+  "没开复用的老集 | 渲染命令跟改之前逐字一样"
+ ],
+ "tests": [
+  "skills/arsenal/vibe-video/tests/test_render_reuse*"
+ ]
+}

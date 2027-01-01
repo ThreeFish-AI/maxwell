@@ -1,0 +1,38 @@
+site-leftovers    #46 共170分 改24文件+637 推13次 判2 评1 | 派活 1 | worker 做到开 PR 143 | 开 PR 到第一次判完 -86 | 等评审 7 | 返工到最后判过 80 | 判过到问你 1 | 问你到合进去 23
+      worker： {'模型在想在写': 66, '别的命令': 44, '测试/检查': 15, '停着等来信或后台': 11, '等 CI/别人': 6, '读写文件/网页': 3, '渲染/配音': 1}
+arsenal           #47 共313分 改497文件+282602 推100次 判3 评2 | 派活 5 | worker 做到开 PR 132 | 开 PR 到第一次判完 92 | 等评审 11 | 返工到最后判过 70 | 判过到问你 -0 | 问你到合进去 4
+      worker： {'模型在想在写': 107, '停着等来信或后台': 77, '测试/检查': 48, '等 CI/别人': 42, '别的命令': 17, '渲染/配音': 11, '读写文件/网页': 1}
+work-report       #49 共238分 改26文件+1934 推28次 判1 评1 | 派活 3 | worker 做到开 PR 121 | 开 PR 到第一次判完 38 | 等评审 4 | 返工到最后判过 0 | 判过到问你 64 | 问你到合进去 7
+      worker： {'模型在想在写': 88, '测试/检查': 40, '别的命令': 35, '等 CI/别人': 33, '停着等来信或后台': 10, '渲染/配音': 4, '读写文件/网页': 1}
+viral-style-2     #51 共257分 改112文件+12761 推14次 判3 评3 | 派活 3 | worker 做到开 PR 94 | 开 PR 到第一次判完 5 | 等评审 20 | 返工到最后判过 125 | 判过到问你 -36 | 问你到合进去 46
+      worker： {'模型在想在写': 344, '停着等来信或后台': 48, '等 CI/别人': 22, '别的命令': 18, '测试/检查': 18, '渲染/配音': 15, '读写文件/网页': 5}
+render-reuse      #53 共145分 改22文件+2204 推9次 判2 评1 | 派活 4 | worker 做到开 PR 56 | 开 PR 到第一次判完 2 | 等评审 17 | 返工到最后判过 30 | 判过到问你 18 | 问你到合进去 18
+      worker： {'模型在想在写': 60, '渲染/配音': 47, '测试/检查': 19, '等 CI/别人': 13, '别的命令': 0, '读写文件/网页': 0}
+render-speed      #55 共54分 改16文件+247 推5次 判1 评1 | 派活 0 | worker 做到开 PR 11 | 开 PR 到第一次判完 13 | 等评审 16 | 返工到最后判过 0 | 判过到问你 -0 | 问你到合进去 14
+      worker： {'模型在想在写': 7, '渲染/配音': 7, '测试/检查': 5, '等 CI/别人': 4, '停着等来信或后台': 2, '读写文件/网页': 0}
+s01-own-voice     #54 共237分 改59文件+3116 推32次 判2 评1 | 派活 0 | worker 做到开 PR 84 | 开 PR 到第一次判完 111 | 等评审 4 | 返工到最后判过 7 | 判过到问你 10 | 问你到合进去 20
+      worker： {}
+render-tail       #59 共75分 改66文件+4561 推17次 判2 评0 | 派活 1 | worker 做到开 PR 44 | 开 PR 到第一次判完 2 | 等评审 0 | 返工到最后判过 0 | 判过到问你 24 | 问你到合进去 2
+      worker： {'模型在想在写': 39, '停着等来信或后台': 21, '渲染/配音': 7, '测试/检查': 6, '等 CI/别人': 4, '读写文件/网页': 0, '别的命令': 0}
+s01-own-voice-en  #58 共225分 改25文件+1206 推25次 判2 评1 | 派活 1 | worker 做到开 PR 159 | 开 PR 到第一次判完 7 | 等评审 6 | 返工到最后判过 37 | 判过到问你 9 | 问你到合进去 5
+      worker： {'模型在想在写': 98, '测试/检查': 51, '等 CI/别人': 31, '别的命令': 23, '渲染/配音': 18, '读写文件/网页': 1}
+viral-kit         #56 共211分 改21文件+1078 推6次 判2 评1 | 派活 2 | worker 做到开 PR 41 | 开 PR 到第一次判完 47 | 等评审 11 | 返工到最后判过 87 | 判过到问你 7 | 问你到合进去 16
+      worker： {'模型在想在写': 106, '测试/检查': 28, '别的命令': 20, '停着等来信或后台': 11, '渲染/配音': 7, '等 CI/别人': 4, '读写文件/网页': 1}
+
+各段中位（分） {'派活': 2, 'worker 做到开 PR': 89, '开 PR 到第一次判完': 10, '等评审': 9, '返工到最后判过': 34, '判过到问你': 8, '问你到合进去': 15}
+各段占比 {'派活': '1%', 'worker 做到开 PR': '43%', '开 PR 到第一次判完': '16%', '等评审': '5%', '返工到最后判过': '21%', '判过到问你': '7%', '问你到合进去': '8%'} 合计 34.1 小时
+worker 时间占比 {'模型在想在写': '52%', '测试/检查': '13%', '停着等来信或后台': '10%', '别的命令': '9%', '等 CI/别人': '9%', '渲染/配音': '7%', '读写文件/网页': '1%'} 29.5 小时
+超过 4 分钟的命令
+   10.2 arsenal 测试/检查 cd /Users/cm.huang/orca/workspaces/maxwell/arsenal; W=/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal
+   9.9 arsenal 等 CI/别人 for i in $(seq 1 28); do R=$(gh run view 52967479923 -R ThreeFish-AI/maxwell --json status,jobs -q '[.status, 
+   9.7 viral-style-2 等 CI/别人 n=0; until ! gh pr checks 51 2>/dev/null | grep -qE 'pending|queued|in_progress' || [ $n -ge 36 ]; do sleep 15
+   9.1 arsenal 等 CI/别人 for i in $(seq 1 17); do sleep 30; R=$(gh run view 52967479923 -R ThreeFish-AI/maxwell --json status,jobs -q '
+   7.9 site-leftovers 别的命令 T=$(cat /Users/cm.huang/orca/workspaces/maxwell/site-leftovers/.temp/tmpdir.txt) && cd "$T/pw" && export PLAYW
+   6.7 s01-own-voice-en 测试/检查 rm -rf /tmp/s01-own-voice/clean && git clone -q --no-hardlinks --single-branch --branch s01-own-voice /tmp/s01
+   6.7 s01-own-voice-en 测试/检查 cd /Users/cm.huang/orca/workspaces/maxwell/s01-own-voice/skills/arsenal/vibe-video; export VIBE_TTS_HOME=$PWD/
+   6.7 arsenal 别的命令 W=/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/arsenal-move; cd $W/home0/skills/arsenal/guided-learn; t0=$
+   5.7 arsenal 等 CI/别人 cd /Users/cm.huang/orca/workspaces/maxwell/arsenal; K=$PWD/.temp/keep; until [ "$(grep -c '条没过$' $K/r1/arsenal
+   5.5 s01-own-voice-en 测试/检查 cd /tmp/s01-own-voice/zh; T() { uv run --no-project --no-build --with pytest==9.2.0 --with numpy==2.6.0 --with
+   4.9 viral-style-2 等 CI/别人 P=data/videos/source/episodes/claude-code-viral/s01-agent-loop; n=0; until [ -f $P/out/draft.en.src.json ] || 
+   4.7 s01-own-voice-en 别的命令 cd /Users/cm.huang/orca/workspaces/maxwell/s01-own-voice; grep -n "\[say\]" -r skills/arsenal/vibe-video/refer
+   4.2 viral-style-2 等 CI/别人 n=0; until orca orchestration check --terminal orca_session_id:75eb8ffc-3e1d-4527-a28d-7db9679ebe40 --peek 2>&

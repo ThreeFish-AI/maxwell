@@ -1,0 +1,44 @@
+{
+ "name": "viral-kit",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "a18106d205aa0bc918c4878baf02ca66474ef18a",
+ "goal": "做第二集之前把路铺平：新集不带字幕文件，共用的布景和道具搬进共用那份，画风检查补上漏报、去掉误报，锁住和同步不再漏、不再闷头覆盖",
+ "out_of_scope": "不动第一集；不动别的系列；不改画风；不动 studio.ts、Film.tsx、prints.tsx、tokens.ts 和字体，非动不可先来信；不合并",
+ "check": "uv run --no-project --no-build --with pillow==13.0.0 --with numpy==2.6.0 python /Users/cm.huang/.orca/bots/attention/data/checks/viral-kit/check.py \"$PWD\"",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/viral-kit/check.py": "90184179fdb35a3c7a2115d5500297823e22b73fc8af9a778d5dccfbff63d814"
+ },
+ "rounds": 10,
+ "usd": 120.0,
+ "until": null,
+ "risk": "中",
+ "created": "2027-01-01T14:47:10",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ],
+ "cases": [
+  "新建一集照它的 README 走到交付 | 成片旁边没有字幕文件，README 不提；pipeline.py all 也一样",
+  "别的系列的老集走一遍交付 | 跟改之前一个字节不差",
+  "六种漏报的改颜色写法 | 都报，文件和行号对",
+  "五种误报的写法 | 都不报，混进去的真违规照报",
+  "集里改过共用件再 sync | 先点名，不写 --force 不盖；没改过的连跑两遍不变",
+  "锁住一集以后动通用骨架的文件 | 红，点名；改回去就绿",
+  "frames.py 三处漏报 | 都报，没毛病的不报",
+  "布景、工具单子、拨片、记忆卡片盒 | 都能从共用那份引进来",
+  "第一集 | 检查照过，一个字节不动"
+ ]
+}

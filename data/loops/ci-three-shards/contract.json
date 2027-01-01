@@ -1,0 +1,47 @@
+{
+ "name": "ci-three-shards",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "d475f12bd5753523e9c01e9048879fa762935249",
+ "goal": "PR 上「脚本」那一格拆成三份，在三台 macOS 机器上同时跑；条数不减，从 10 分钟左右降到 5 分钟以内",
+ "out_of_scope": "不改哪些 PR 要跑脚本（只改文档照旧跳过），不改任何测试的内容，推进 main 时照旧全跑；每台的并发还是 6",
+ "check": "python3 -I -B skills/_evals/test_run_shards.py",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {},
+ "rounds": 10,
+ "usd": 40,
+ "until": "2027-01-01T23:00",
+ "risk": "高",
+ "created": "2027-01-01T22:09:22",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ],
+ "open": [
+  ".github/workflows/checks.yml"
+ ],
+ "cases": [
+  "三份的用例清单合起来 | 跟不拆时一条不差，每条恰好在一份里",
+  "--shard 2/3 | 只跑这一份里的用例",
+  "--shard 0/3 或 --shard 4/3 | 报错退出，不悄悄全跑",
+  "不带 --shard | 跟以前一样全跑，最后一行的格式不变",
+  "某一份里有没过或没收进来的用例 | 这一份退出不是 0"
+ ],
+ "tests": [
+  "skills/_evals/test_run_shards.py"
+ ],
+ "allow": [
+  ".github/workflows/checks.yml"
+ ]
+}

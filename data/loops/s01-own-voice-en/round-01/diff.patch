@@ -1,0 +1,1896 @@
+diff --git a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/README.md b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/README.md
+index 2e029eef..298ca6ed 100644
+--- a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/README.md
++++ b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/README.md
+@@ -4,7 +4,7 @@
+ 
+ ## 这一集讲什么
+ 
+-一句话：模型还是那个 Claude，能自己把活干完，是因为外面多了一整套 Harness；最里面是一个三十多行的循环，你从替它按回车的人，变成点头和喊停的人。信源是开源课程 Learn Claude Code 的第 1 章 Agent Loop（MIT），Harness 的定义照官方词汇表。[中文主稿](./script/narration.md) 44 句 1108 字，[英文译稿](./script/narration.en.md) 44 句 640 词，按句 id 对齐。中文是主人本人的克隆声音（样本 `me-bright`，story 风格，按句配），英文是 edge 预置音色。来源的名在口播里只出现一次，是片尾署源句 p4-08，配一张署源卡；每句话的出处在[策划案](./script/planning.md)第 7 节，原始信源登记在[信源台账](./research/sources.toml)。
++一句话：模型还是那个 Claude，能自己把活干完，是因为外面多了一整套 Harness；最里面是一个三十多行的循环，你从替它按回车的人，变成点头和喊停的人。信源是开源课程 Learn Claude Code 的第 1 章 Agent Loop（MIT），Harness 的定义照官方词汇表。[中文主稿](./script/narration.md) 44 句 1108 字，[英文译稿](./script/narration.en.md) 44 句 640 词，按句 id 对齐。中英都是主人本人的克隆声音（样本 `me-bright`，story 风格，按句配）。来源的名在口播里只出现一次，是片尾署源句 p4-08，配一张署源卡；每句话的出处在[策划案](./script/planning.md)第 7 节，原始信源登记在[信源台账](./research/sources.toml)。
+ 
+ ## 目录结构
+ 
+@@ -43,11 +43,12 @@ uv run --no-project $T/scripts/pipeline.py --project $P build
+ uv run --no-project $T/scripts/pipeline.py --project $P check --check-scenes --check-motion
+ 
+ # ③ 配音（文案点头之后才跑；多语言集的 tts、render、deliver 都要显式写 --lang）
+-#    中文是克隆声音：先照 voices/refs.toml 裁出样本、起 IndexTTS 服务；--final-voice 要主人点名才许带
++#    中英都是克隆声音：先照 voices/refs.toml 裁出样本、起 IndexTTS 服务；--final-voice 要主人点名才许带，中英各算一次
++#    配完会自己跑 voice-onsets.py，只重量刚配的那种语言的落点
+ uv run --no-project $T/scripts/pipeline.py --project $P tts --lang zh --plan
+ uv run --no-project $T/scripts/pipeline.py --project $P tts --lang zh --final-voice
+-uv run --no-project $T/scripts/pipeline.py --project $P tts --lang en
+-uv run --no-project python $P/script/voice-onsets.py
++uv run --no-project $T/scripts/pipeline.py --project $P tts --lang en --plan
++uv run --no-project $T/scripts/pipeline.py --project $P tts --lang en --final-voice
+ 
+ # ④ 场景：画风没被改过、类型检查、测试，再出中英两版草渲并体检。A 是系列共用那份画风的目录
+ A=$W/series-assets/claude-code-viral
+@@ -77,7 +78,7 @@ python3 $A/look.py pin s01-agent-loop v4
+ 
+ ## 词级落点
+ 
+-场景里的动作按口播落点，一处帧号都不写死。镜头表收到的 `c` 给三个函数（[clock.ts](./video/src/look/clock.ts)）：`c.at('p0-02')` 取这一句的第一帧，`c.w('p1-05', 'p1-08')` 取一段的起止帧，`c.word('p0-01', '复制', 'copy')` 按当前语言的原文找到这个词开口的那一帧，词找不到就报错。换算查的是 [voice.ts](./video/src/design/voice.ts)，里面是每句的起句静音秒和发声秒，由 [voice-onsets.py](./script/voice-onsets.py) 对逐句 mp3 量出来。换配音以后重跑这个脚本，不然落点还按旧配音算。
++场景里的动作按口播落点，一处帧号都不写死。镜头表收到的 `c` 给三个函数（[clock.ts](./video/src/look/clock.ts)）：`c.at('p0-02')` 取这一句的第一帧，`c.w('p1-05', 'p1-08')` 取一段的起止帧，`c.word('p0-01', '复制', 'copy')` 按当前语言的原文找到这个词开口的那一帧，词找不到就报错。换算查的是 [voice.ts](./video/src/design/voice.ts)，里面是每句的起句静音秒和发声秒，由 [voice-onsets.py](./script/voice-onsets.py) 对逐句 mp3 量出来，`pipeline.py tts` 配完音会自己跑它。没走 `tts`、手动换了 mp3 的，自己跑一次，不然落点还按旧配音算。
+ 
+ ## 实现要点
+ 
+@@ -92,9 +93,9 @@ python3 $A/look.py pin s01-agent-loop v4
+ ## 内容修改守则
+ 
+ - **动手前先看锁单**：`look.lock.json` 里 `pinned` 写着版本号就是锁着，先 `python3 $A/look.py unpin s01-agent-loop`；不解开就改，检查会点名哪个文件动过。改完重新配音、渲染、交付，再锁成新版本。
+-- **中文改哪句只重配哪句。** 改 `narration.md` 里那一句，`build`，再 `tts --lang zh --plan` 看一眼要配的是不是只有它，然后实跑、重跑 `voice-onsets.py`，最后照旧 `render --lang zh`：`pipeline.toml` 里开着 `reuse`，只渲变了的那几段，别的用段库里的。只嫌某句念得不好，在 `narration.cues.toml` 的 `[take]` 给它换一条；一行两句的写法见 [VOICE-CLONING §4.6](../../../../../../skills/arsenal/vibe-video/references/VOICE-CLONING.md)。
++- **改哪句只重配哪句。** 改 `narration.md`（英文改 `narration.en.md`）里那一句，`build`，再 `tts --lang zh --plan` 看一眼要配的是不是只有它，然后实跑，最后照旧 `render --lang zh`：`pipeline.toml` 里开着 `reuse`，只渲变了的那几段，别的用段库里的。只嫌某句念得不好，在 `narration.cues.toml`（英文是 `narration.en.cues.toml`）的 `[take]` 给它换一条；一行两句的写法见 [VOICE-CLONING §4.6](../../../../../../skills/arsenal/vibe-video/references/VOICE-CLONING.md)。
+ - 逐字稿只改 `script/narration.md`；`narration.json` 和 `manifest.json` 是派生物。
+-- 改了中文主稿要同步英文译稿，再跑 `build --lang en`，失配的句会被点名。改完配音要重跑 `voice-onsets.py`。
++- 改了中文主稿要同步英文译稿，再跑 `build --lang en`，失配的句会被点名。
+ - 时序常数只在 `video/src/timing.json`（timing.ts 和 Python 侧的 timeline.py 共读）。
+ - **口播永不出现他集标题与集数序号**，顺序只在视觉层和 `series.json`（`check_series.py` 执法）。
+ - 来源的名只在片尾署源句出现，署源位登记在工作区的 `vibe-video.toml`；要在别处点名，先登记再写。
+diff --git a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/look.lock.json b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/look.lock.json
+index 38f46878..305bc8f2 100644
+--- a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/look.lock.json
++++ b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/look.lock.json
+@@ -2,7 +2,7 @@
+   "look": "claude-code-viral",
+   "pinned": null,
+   "files": {
+-    "script/voice-onsets.py": "75a124232ccb6494",
++    "script/voice-onsets.py": "ab156221c9266244",
+     "video/package.json": "d3b7a943da5a687b",
+     "video/pnpm-lock.yaml": "f1846c99f0d9d2cd",
+     "video/remotion.config.ts": "cca0a9df43d4abf8",
+diff --git a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/pipeline.toml b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/pipeline.toml
+index 9e0895d1..4741aadb 100644
+--- a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/pipeline.toml
++++ b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/pipeline.toml
+@@ -14,8 +14,8 @@ langs = ["zh", "en"]
+ # 中文是本人声音配完整片的实测（2027-01-01）：1108 字，纯语音 203.8 秒、326 字/分，
+ # 加上 timing.json 的句间与幕间停顿是 300 字/分，不算片头片尾的静音。
+ chars_per_min = 300
+-# 英文是 edge 样音实测：en-US-AndrewNeural、+4%、11 句 150 词，纯语音 199.6 词/分，含停顿 179.7 词/分。
+-words_per_min = 180
++# 英文也是本人声音的实测（2027-01-01）：640 词，纯语音 241.7 秒、159 词/分，加上同样的停顿是 148 词/分。
++words_per_min = 148
+ 
+ [narration.en]
+ target_minutes = [3.0, 5.0]
+@@ -29,10 +29,8 @@ style = "story"
+ # 一句话配一次、按内容存：以后改哪句，只重配哪句。情绪和停顿在 script/narration.cues.toml。
+ unit = "sentence"
+ 
+-[tts.en]
+-# 英文版还是 edge 预置音色。克隆声音中英各算一次，英文没点名不合成；style 置空，免得跟着中文挂上终声档。
+-engine = "edge"
+-style = ""
++# 英文版也用主人本人的声音（2027-01-01 点名），引擎、样本、风格、按句配都跟上面一样，不另写 [tts.en]。
++# 情绪和停顿在 script/narration.en.cues.toml。
+ 
+ [render]
+ # 渲染引擎按 references/ENGINE-ROUTING.md 判：双语（R3）只能用 remotion，系列内固定。
+diff --git a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/narration.en.cues.toml b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/narration.en.cues.toml
+new file mode 100644
+index 00000000..72040cce
+--- /dev/null
++++ b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/narration.en.cues.toml
+@@ -0,0 +1,221 @@
++# 英文版的配音台本，写法跟中文那份一样（narration.cues.toml），两份互不影响。
++# 情绪照搬中文同一句：说的是同一件事，该累、该提起来的地方一样。
++# pause 是这一行念完多停几秒，不写就照标点和长短自动给；换一条重录写在 [take]。
++
++# ── P0：来回搬的烦 → 一下轻松 → 起疑 → 揭开。开头这句单独定：累，带点火气，不喊 ──
++[block.p0-01]
++said = "This is the most tedious step of coding with AI: it hands you a command, and you copy, paste, press Enter, then paste the output back."
++emo = "melancholic:0.5,angry:0.3,surprised:0.2"
++alpha = 0.32
++pause = 0.3
++
++[block.p0-02]
++said = "With Claude Code, you say one sentence, and all that back and forth is off your hands."
++emo = "happy:0.8,calm:0.2"
++
++[block.p0-03]
++said = "The model is still the Claude from the chat window. So why can it now finish the job by itself?"
++emo = "surprised:1"
++pause = 0.4
++
++[block.p0-04]
++said = "The difference is everything around the model. It's called the harness."
++emo = "surprised:0.5,happy:0.5"
++pause = 0.35
++
++# ── P1：先摆事实 → 停住的落空 → 一趟趟搬，越搬越没劲 ──
++[block.p1-01]
++said = "Let's take that away first, and see how the model does on its own."
++emo = "calm:0.7,surprised:0.3"
++
++[block.p1-02]
++said = "You say: see what's in this folder, then run the program inside."
++emo = "happy:0.5,calm:0.5"
++
++[block.p1-03]
++said = "It replies with one command, then stops."
++emo = "melancholic:0.6,surprised:0.4"
++pause = 0.3
++
++[block.p1-04]
++said = "The command is right. But on its own, the model can only respond with text. It can't run the command, or see the result."
++emo = "calm:0.6,melancholic:0.4"
++pause = 0.36
++
++[block.p1-05]
++said = "So it falls to you: run it in your terminal, then paste the result back."
++emo = "melancholic:0.8,calm:0.2"
++
++[block.p1-06]
++said = "It has to see that there's a Python file before it can write the next command: run it."
++emo = "calm:0.5,surprised:0.5"
++
++[block.p1-07]
++said = "You run that one too, and paste again."
++emo = "melancholic:1"
++
++[block.p1-08]
++said = "On every round trip, you are the middleman."
++emo = "melancholic:0.5,angry:0.3,calm:0.2"
++pause = 0.3
++
++# ── P2：换上程序，提起来 → 一件件数，稳 → 合起来，亮 ──
++[block.p2-01]
++said = "Now, let a program be the middleman."
++emo = "happy:0.6,surprised:0.4"
++pause = 0.3
++
++[block.p2-02]
++said = "Claude goes in the center. It's the model, and all it does is reason and decide."
++emo = "calm:1"
++
++[block.p2-03]
++said = "Everything around it handles four things."
++emo = "calm:0.5,happy:0.5"
++pause = 0.3
++
++[block.p2-04]
++said = "First, what it gets to see: your messages, and the results that come back."
++emo = "calm:0.8,happy:0.2"
++
++[block.p2-05]
++said = "Second, what it can touch: your files, and your terminal."
++emo = "happy:0.5,calm:0.5"
++
++[block.p2-06]
++said = "Third, what it can do without asking, and what needs your okay first."
++emo = "calm:0.7,afraid:0.3"
++
++[block.p2-07]
++said = "Fourth, when to keep going, and when to stop."
++emo = "calm:0.6,surprised:0.4"
++pause = 0.38
++
++[block.p2-08]
++said = "Put those four together, and you have a harness."
++emo = "happy:0.6,surprised:0.4"
++pause = 0.28
++
++[block.p2-09]
++said = "Claude Code is a harness, and Claude is the model inside it."
++emo = "calm:1"
++
++[block.p2-10]
++said = "It takes both to make an agent that gets work done."
++emo = "happy:0.7,calm:0.3"
++
++[block.p2-11]
++said = "It's still the same model. But now it can see, it can act, and it can be kept in check."
++emo = "happy:1"
++pause = 0.3
++
++# ── P3：就这么点代码 → 三圈，一圈比一圈顺 → 没送回来会怎样，沉一下 → 跑通，松开 → 提醒，收紧 ──
++[block.p3-01]
++said = "At the core of all this is the agentic loop. Thirty-odd lines of code are enough."
++emo = "surprised:0.7,happy:0.3"
++
++[block.p3-02]
++said = "Same request as before. Watch how it goes around."
++emo = "happy:0.6,calm:0.4"
++pause = 0.34
++
++[block.p3-03]
++said = "First time around, the program hands the model the whole conversation, plus a list of the tools it can use."
++emo = "calm:1"
++
++[block.p3-04]
++said = "It doesn't know what's in the folder yet, so it replies with a tool call: please run this command for me."
++emo = "calm:0.5,surprised:0.5"
++
++[block.p3-05]
++said = "The program presses Enter for you, waits for the command to finish, and adds the result to the conversation."
++emo = "happy:0.5,calm:0.5"
++pause = 0.34
++
++[block.p3-06]
++said = "Second time around, the conversation is longer. It's still handed over in full, because the model doesn't remember the last round."
++emo = "calm:0.6,melancholic:0.4"
++
++[block.p3-07]
++said = "Now it sees the Python file, and asks to run it."
++emo = "happy:0.7,surprised:0.3"
++
++[block.p3-08]
++said = "Without that result, it wouldn't even know which file to run."
++emo = "afraid:0.5,melancholic:0.5"
++pause = 0.28
++
++[block.p3-09]
++said = "The program presses Enter again, and Hello World appears on the screen."
++emo = "happy:0.6,surprised:0.4"
++pause = 0.4
++
++[block.p3-10]
++said = "Third time around, the model asks for no tools. It just tells you: it works."
++emo = "happy:0.8,calm:0.2"
++
++[block.p3-11]
++said = "The program has one rule: if there's a tool call, keep going. If not, stop."
++emo = "calm:1"
++pause = 0.38
++
++[block.p3-12]
++said = "This is the smallest version: one tool, no asking you first, and only a few obviously dangerous commands blocked."
++emo = "calm:0.6,afraid:0.4"
++
++[block.p3-13]
++said = "To try it yourself, use a temporary folder and back up anything important, because it can still reach files outside that folder."
++emo = "afraid:0.7,calm:0.3"
++pause = 0.3
++
++# ── P4：往外加就行，轻快 → 手艺的名字 → 轮到你 → 点头和 Esc，踏实 → 署源，平 ──
++[block.p4-01]
++said = "Want it to do more? Leave the loop as it is, and build around it."
++emo = "happy:0.7,calm:0.3"
++
++[block.p4-02]
++said = "A few more tools, a few more permission checks, and some memory."
++emo = "happy:0.5,surprised:0.5"
++
++[block.p4-03]
++said = "This craft is called harness engineering."
++emo = "surprised:0.5,happy:0.5"
++pause = 0.3
++
++[block.p4-04]
++said = "Only a few companies train models like Claude. When most people build an agent, what they build is the harness."
++emo = "calm:0.7,happy:0.3"
++pause = 0.4
++
++[block.p4-05]
++said = "And you? You don't press Enter anymore. You can watch, step away, or jump in at any time."
++emo = "surprised:0.5,happy:0.5"
++
++[block.p4-06]
++said = "Two things stay in your hands. One is your approval: for anything that matters, set it to ask you first."
++emo = "calm:1"
++
++[block.p4-07]
++said = "The other is Escape: if it goes off track, press once to stop it, then steer it in a new direction."
++emo = "calm:0.5,happy:0.5"
++pause = 0.42
++
++[block.p4-08]
++said = "This episode draws on the open-source course Learn Claude Code."
++emo = "calm:1"
++alpha = 0.2
++
++# ── 听过以后换掉的 ──
++
++[take]
++p0-03 = [2, 0]
++p0-04 = [1, 1]   # 后一句「It's called the harness.」后面多出一小声，像「Hi」
++p1-04 = [1, 0, 0]
++p2-04 = 1
++p3-02 = [0, 2]
++p4-01 = [1, 0]
++p4-05 = [2, 3, 0]
++
++# ── 只改送去配音的标点，字幕不变 ──
++[say]
++p2-03 = "Everything around it, handles four things."   # 不加逗号会断成「Everything around. It handles…」，换几条都一样
+diff --git a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/narration.en.json b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/narration.en.json
+index 6e418957..5c7c8400 100644
+--- a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/narration.en.json
++++ b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/narration.en.json
+@@ -3,234 +3,466 @@
+     "id": "p0-01",
+     "scene": "P0",
+     "text": "This is the most tedious step of coding with AI: it hands you a command, and you copy, paste, press Enter, then paste the output back.",
+-    "beatStart": true
++    "beatStart": true,
++    "blockStart": true,
++    "cue": {
++      "emo": "melancholic:0.5,angry:0.3,surprised:0.2",
++      "alpha": 0.32,
++      "pause": 0.3
++    }
+   },
+   {
+     "id": "p0-02",
+     "scene": "P0",
+-    "text": "With Claude Code, you say one sentence, and all that back and forth is off your hands."
++    "text": "With Claude Code, you say one sentence, and all that back and forth is off your hands.",
++    "ttsText": "With <Claude|K L AO1 D> Code, you say one sentence, and all that back and forth is off your hands.",
++    "blockStart": true,
++    "cue": {
++      "emo": "happy:0.8,calm:0.2"
++    }
+   },
+   {
+     "id": "p0-03",
+     "scene": "P0",
+-    "text": "The model is still the Claude from the chat window. So why can it now finish the job by itself?"
++    "text": "The model is still the Claude from the chat window. So why can it now finish the job by itself?",
++    "ttsText": "The model is still the <Claude|K L AO1 D> from the chat window. So why can it now finish the job by itself?",
++    "blockStart": true,
++    "cue": {
++      "emo": "surprised:1",
++      "pause": 0.4
++    },
++    "take": [
++      2,
++      0
++    ]
+   },
+   {
+     "id": "p0-04",
+     "scene": "P0",
+-    "text": "The difference is everything around the model. It's called the harness."
++    "text": "The difference is everything around the model. It's called the harness.",
++    "blockStart": true,
++    "cue": {
++      "emo": "surprised:0.5,happy:0.5",
++      "pause": 0.35
++    },
++    "take": [
++      1,
++      1
++    ]
+   },
+   {
+     "id": "p1-01",
+     "scene": "P1",
+     "text": "Let's take that away first, and see how the model does on its own.",
+-    "beatStart": true
++    "beatStart": true,
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:0.7,surprised:0.3"
++    }
+   },
+   {
+     "id": "p1-02",
+     "scene": "P1",
+-    "text": "You say: see what's in this folder, then run the program inside."
++    "text": "You say: see what's in this folder, then run the program inside.",
++    "blockStart": true,
++    "cue": {
++      "emo": "happy:0.5,calm:0.5"
++    }
+   },
+   {
+     "id": "p1-03",
+     "scene": "P1",
+-    "text": "It replies with one command, then stops."
++    "text": "It replies with one command, then stops.",
++    "blockStart": true,
++    "cue": {
++      "emo": "melancholic:0.6,surprised:0.4",
++      "pause": 0.3
++    }
+   },
+   {
+     "id": "p1-04",
+     "scene": "P1",
+-    "text": "The command is right. But on its own, the model can only respond with text. It can't run the command, or see the result."
++    "text": "The command is right. But on its own, the model can only respond with text. It can't run the command, or see the result.",
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:0.6,melancholic:0.4",
++      "pause": 0.36
++    },
++    "take": [
++      1,
++      0,
++      0
++    ]
+   },
+   {
+     "id": "p1-05",
+     "scene": "P1",
+     "text": "So it falls to you: run it in your terminal, then paste the result back.",
+-    "beatStart": true
++    "beatStart": true,
++    "blockStart": true,
++    "cue": {
++      "emo": "melancholic:0.8,calm:0.2"
++    }
+   },
+   {
+     "id": "p1-06",
+     "scene": "P1",
+-    "text": "It has to see that there's a Python file before it can write the next command: run it."
++    "text": "It has to see that there's a Python file before it can write the next command: run it.",
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:0.5,surprised:0.5"
++    }
+   },
+   {
+     "id": "p1-07",
+     "scene": "P1",
+-    "text": "You run that one too, and paste again."
++    "text": "You run that one too, and paste again.",
++    "blockStart": true,
++    "cue": {
++      "emo": "melancholic:1"
++    }
+   },
+   {
+     "id": "p1-08",
+     "scene": "P1",
+-    "text": "On every round trip, you are the middleman."
++    "text": "On every round trip, you are the middleman.",
++    "blockStart": true,
++    "cue": {
++      "emo": "melancholic:0.5,angry:0.3,calm:0.2",
++      "pause": 0.3
++    }
+   },
+   {
+     "id": "p2-01",
+     "scene": "P2",
+     "text": "Now, let a program be the middleman.",
+-    "beatStart": true
++    "beatStart": true,
++    "blockStart": true,
++    "cue": {
++      "emo": "happy:0.6,surprised:0.4",
++      "pause": 0.3
++    }
+   },
+   {
+     "id": "p2-02",
+     "scene": "P2",
+-    "text": "Claude goes in the center. It's the model, and all it does is reason and decide."
++    "text": "Claude goes in the center. It's the model, and all it does is reason and decide.",
++    "ttsText": "<Claude|K L AO1 D> goes in the center. It's the model, and all it does is reason and decide.",
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:1"
++    }
+   },
+   {
+     "id": "p2-03",
+     "scene": "P2",
+-    "text": "Everything around it handles four things."
++    "text": "Everything around it handles four things.",
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:0.5,happy:0.5",
++      "pause": 0.3
++    },
++    "ttsText": "Everything around it, handles four things."
+   },
+   {
+     "id": "p2-04",
+     "scene": "P2",
+     "text": "First, what it gets to see: your messages, and the results that come back.",
+-    "beatStart": true
++    "beatStart": true,
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:0.8,happy:0.2"
++    },
++    "take": 1
+   },
+   {
+     "id": "p2-05",
+     "scene": "P2",
+-    "text": "Second, what it can touch: your files, and your terminal."
++    "text": "Second, what it can touch: your files, and your terminal.",
++    "blockStart": true,
++    "cue": {
++      "emo": "happy:0.5,calm:0.5"
++    }
+   },
+   {
+     "id": "p2-06",
+     "scene": "P2",
+-    "text": "Third, what it can do without asking, and what needs your okay first."
++    "text": "Third, what it can do without asking, and what needs your okay first.",
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:0.7,afraid:0.3"
++    }
+   },
+   {
+     "id": "p2-07",
+     "scene": "P2",
+-    "text": "Fourth, when to keep going, and when to stop."
++    "text": "Fourth, when to keep going, and when to stop.",
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:0.6,surprised:0.4",
++      "pause": 0.38
++    }
+   },
+   {
+     "id": "p2-08",
+     "scene": "P2",
+     "text": "Put those four together, and you have a harness.",
+-    "beatStart": true
++    "beatStart": true,
++    "blockStart": true,
++    "cue": {
++      "emo": "happy:0.6,surprised:0.4",
++      "pause": 0.28
++    }
+   },
+   {
+     "id": "p2-09",
+     "scene": "P2",
+-    "text": "Claude Code is a harness, and Claude is the model inside it."
++    "text": "Claude Code is a harness, and Claude is the model inside it.",
++    "ttsText": "<Claude|K L AO1 D> Code is a harness, and <Claude|K L AO1 D> is the model inside it.",
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:1"
++    }
+   },
+   {
+     "id": "p2-10",
+     "scene": "P2",
+-    "text": "It takes both to make an agent that gets work done."
++    "text": "It takes both to make an agent that gets work done.",
++    "blockStart": true,
++    "cue": {
++      "emo": "happy:0.7,calm:0.3"
++    }
+   },
+   {
+     "id": "p2-11",
+     "scene": "P2",
+-    "text": "It's still the same model. But now it can see, it can act, and it can be kept in check."
++    "text": "It's still the same model. But now it can see, it can act, and it can be kept in check.",
++    "blockStart": true,
++    "cue": {
++      "emo": "happy:1",
++      "pause": 0.3
++    }
+   },
+   {
+     "id": "p3-01",
+     "scene": "P3",
+     "text": "At the core of all this is the agentic loop. Thirty-odd lines of code are enough.",
+-    "beatStart": true
++    "beatStart": true,
++    "blockStart": true,
++    "cue": {
++      "emo": "surprised:0.7,happy:0.3"
++    }
+   },
+   {
+     "id": "p3-02",
+     "scene": "P3",
+-    "text": "Same request as before. Watch how it goes around."
++    "text": "Same request as before. Watch how it goes around.",
++    "blockStart": true,
++    "cue": {
++      "emo": "happy:0.6,calm:0.4",
++      "pause": 0.34
++    },
++    "take": [
++      0,
++      2
++    ]
+   },
+   {
+     "id": "p3-03",
+     "scene": "P3",
+     "text": "First time around, the program hands the model the whole conversation, plus a list of the tools it can use.",
+-    "beatStart": true
++    "beatStart": true,
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:1"
++    }
+   },
+   {
+     "id": "p3-04",
+     "scene": "P3",
+-    "text": "It doesn't know what's in the folder yet, so it replies with a tool call: please run this command for me."
++    "text": "It doesn't know what's in the folder yet, so it replies with a tool call: please run this command for me.",
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:0.5,surprised:0.5"
++    }
+   },
+   {
+     "id": "p3-05",
+     "scene": "P3",
+-    "text": "The program presses Enter for you, waits for the command to finish, and adds the result to the conversation."
++    "text": "The program presses Enter for you, waits for the command to finish, and adds the result to the conversation.",
++    "blockStart": true,
++    "cue": {
++      "emo": "happy:0.5,calm:0.5",
++      "pause": 0.34
++    }
+   },
+   {
+     "id": "p3-06",
+     "scene": "P3",
+     "text": "Second time around, the conversation is longer. It's still handed over in full, because the model doesn't remember the last round.",
+-    "beatStart": true
++    "beatStart": true,
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:0.6,melancholic:0.4"
++    }
+   },
+   {
+     "id": "p3-07",
+     "scene": "P3",
+-    "text": "Now it sees the Python file, and asks to run it."
++    "text": "Now it sees the Python file, and asks to run it.",
++    "blockStart": true,
++    "cue": {
++      "emo": "happy:0.7,surprised:0.3"
++    }
+   },
+   {
+     "id": "p3-08",
+     "scene": "P3",
+-    "text": "Without that result, it wouldn't even know which file to run."
++    "text": "Without that result, it wouldn't even know which file to run.",
++    "blockStart": true,
++    "cue": {
++      "emo": "afraid:0.5,melancholic:0.5",
++      "pause": 0.28
++    }
+   },
+   {
+     "id": "p3-09",
+     "scene": "P3",
+-    "text": "The program presses Enter again, and Hello World appears on the screen."
++    "text": "The program presses Enter again, and Hello World appears on the screen.",
++    "blockStart": true,
++    "cue": {
++      "emo": "happy:0.6,surprised:0.4",
++      "pause": 0.4
++    }
+   },
+   {
+     "id": "p3-10",
+     "scene": "P3",
+     "text": "Third time around, the model asks for no tools. It just tells you: it works.",
+-    "beatStart": true
++    "beatStart": true,
++    "blockStart": true,
++    "cue": {
++      "emo": "happy:0.8,calm:0.2"
++    }
+   },
+   {
+     "id": "p3-11",
+     "scene": "P3",
+-    "text": "The program has one rule: if there's a tool call, keep going. If not, stop."
++    "text": "The program has one rule: if there's a tool call, keep going. If not, stop.",
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:1",
++      "pause": 0.38
++    }
+   },
+   {
+     "id": "p3-12",
+     "scene": "P3",
+     "text": "This is the smallest version: one tool, no asking you first, and only a few obviously dangerous commands blocked.",
+-    "beatStart": true
++    "beatStart": true,
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:0.6,afraid:0.4"
++    }
+   },
+   {
+     "id": "p3-13",
+     "scene": "P3",
+-    "text": "To try it yourself, use a temporary folder and back up anything important, because it can still reach files outside that folder."
++    "text": "To try it yourself, use a temporary folder and back up anything important, because it can still reach files outside that folder.",
++    "blockStart": true,
++    "cue": {
++      "emo": "afraid:0.7,calm:0.3",
++      "pause": 0.3
++    }
+   },
+   {
+     "id": "p4-01",
+     "scene": "P4",
+     "text": "Want it to do more? Leave the loop as it is, and build around it.",
+-    "beatStart": true
++    "beatStart": true,
++    "blockStart": true,
++    "cue": {
++      "emo": "happy:0.7,calm:0.3"
++    },
++    "take": [
++      1,
++      0
++    ]
+   },
+   {
+     "id": "p4-02",
+     "scene": "P4",
+-    "text": "A few more tools, a few more permission checks, and some memory."
++    "text": "A few more tools, a few more permission checks, and some memory.",
++    "blockStart": true,
++    "cue": {
++      "emo": "happy:0.5,surprised:0.5"
++    }
+   },
+   {
+     "id": "p4-03",
+     "scene": "P4",
+-    "text": "This craft is called harness engineering."
++    "text": "This craft is called harness engineering.",
++    "blockStart": true,
++    "cue": {
++      "emo": "surprised:0.5,happy:0.5",
++      "pause": 0.3
++    }
+   },
+   {
+     "id": "p4-04",
+     "scene": "P4",
+-    "text": "Only a few companies train models like Claude. When most people build an agent, what they build is the harness."
++    "text": "Only a few companies train models like Claude. When most people build an agent, what they build is the harness.",
++    "ttsText": "Only a few companies train models like <Claude|K L AO1 D>. When most people build an agent, what they build is the harness.",
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:0.7,happy:0.3",
++      "pause": 0.4
++    }
+   },
+   {
+     "id": "p4-05",
+     "scene": "P4",
+     "text": "And you? You don't press Enter anymore. You can watch, step away, or jump in at any time.",
+-    "beatStart": true
++    "beatStart": true,
++    "blockStart": true,
++    "cue": {
++      "emo": "surprised:0.5,happy:0.5"
++    },
++    "take": [
++      2,
++      3,
++      0
++    ]
+   },
+   {
+     "id": "p4-06",
+     "scene": "P4",
+-    "text": "Two things stay in your hands. One is your approval: for anything that matters, set it to ask you first."
++    "text": "Two things stay in your hands. One is your approval: for anything that matters, set it to ask you first.",
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:1"
++    }
+   },
+   {
+     "id": "p4-07",
+     "scene": "P4",
+-    "text": "The other is Escape: if it goes off track, press once to stop it, then steer it in a new direction."
++    "text": "The other is Escape: if it goes off track, press once to stop it, then steer it in a new direction.",
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:0.5,happy:0.5",
++      "pause": 0.42
++    }
+   },
+   {
+     "id": "p4-08",
+     "scene": "P4",
+     "text": "This episode draws on the open-source course Learn Claude Code.",
+-    "beatStart": true
++    "beatStart": true,
++    "ttsText": "This episode draws on the open-source course Learn <Claude|K L AO1 D> Code.",
++    "blockStart": true,
++    "cue": {
++      "emo": "calm:1",
++      "alpha": 0.2
++    }
+   }
+ ]
+diff --git a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/narration.en.md b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/narration.en.md
+index a7e16fae..2e3050e6 100644
+--- a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/narration.en.md
++++ b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/narration.en.md
+@@ -9,8 +9,8 @@
+ > Frame: Close-up of the Enter key. Your pointer drags the command into the terminal, presses the key, and drags the result back to the chat window. When Claude Code is named, a tray with a low rim slides in and carries everything on it, with you outside the rim. The Claude mark never changes.
+ 
+ - [p0-01] This is the most tedious step of coding with AI: it hands you a command, and you copy, paste, press Enter, then paste the output back.
+-- [p0-02] With Claude Code, you say one sentence, and all that back and forth is off your hands.
+-- [p0-03] The model is still the Claude from the chat window. So why can it now finish the job by itself?
++- [p0-02] With <Claude|K L AO1 D> Code, you say one sentence, and all that back and forth is off your hands.
++- [p0-03] The model is still the <Claude|K L AO1 D> from the chat window. So why can it now finish the job by itself?
+ - [p0-04] The difference is everything around the model. It's called the harness.
+ 
+ ## P1 The Model Alone
+@@ -32,7 +32,7 @@
+ > Frame: The plug goes in, the cord closes into a loop, and the tray slides in with Claude standing in the center. One push-in for each of the four jobs: the conversation, the terminal, the approval card, the arrows on the cord. Pull back to the whole tray, and hang the Harness plate on its front rim.
+ 
+ - [p2-01] Now, let a program be the middleman.
+-- [p2-02] Claude goes in the center. It's the model, and all it does is reason and decide.
++- [p2-02] <Claude|K L AO1 D> goes in the center. It's the model, and all it does is reason and decide.
+ - [p2-03] Everything around it handles four things.
+ 
+ - [p2-04] First, what it gets to see: your messages, and the results that come back.
+@@ -41,7 +41,7 @@
+ - [p2-07] Fourth, when to keep going, and when to stop.
+ 
+ - [p2-08] Put those four together, and you have a harness.
+-- [p2-09] Claude Code is a harness, and Claude is the model inside it.
++- [p2-09] <Claude|K L AO1 D> Code is a harness, and <Claude|K L AO1 D> is the model inside it.
+ - [p2-10] It takes both to make an agent that gets work done.
+ - [p2-11] It's still the same model. But now it can see, it can act, and it can be kept in check.
+ 
+@@ -74,10 +74,10 @@
+ - [p4-01] Want it to do more? Leave the loop as it is, and build around it.
+ - [p4-02] A few more tools, a few more permission checks, and some memory.
+ - [p4-03] This craft is called harness engineering.
+-- [p4-04] Only a few companies train models like Claude. When most people build an agent, what they build is the harness.
++- [p4-04] Only a few companies train models like <Claude|K L AO1 D>. When most people build an agent, what they build is the harness.
+ 
+ - [p4-05] And you? You don't press Enter anymore. You can watch, step away, or jump in at any time.
+ - [p4-06] Two things stay in your hands. One is your approval: for anything that matters, set it to ask you first.
+ - [p4-07] The other is Escape: if it goes off track, press once to stop it, then steer it in a new direction.
+ 
+-- [p4-08] This episode draws on the open-source course Learn Claude Code.
++- [p4-08] This episode draws on the open-source course Learn <Claude|K L AO1 D> Code.
+diff --git a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/planning.md b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/planning.md
+index 004845d1..3b53498e 100644
+--- a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/planning.md
++++ b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/planning.md
+@@ -14,15 +14,15 @@
+ | 项 | 值 |
+ |---|---|
+ | 平台 | B 站 / YouTube 科技区，横屏 1080p30 |
+-| 时长目标 | 硬窗 3 到 5 分钟（[pipeline.toml](../pipeline.toml) 的 `target_minutes`），目标 3 到 4 分钟；[逐字稿](./narration.md) 中文 44 句 1108 字，[英文稿](./narration.en.md) 44 句 640 词，配音实测含停顿中文 3 分 44 秒、英文 3 分 37 秒 |
+-| 形态 | 中文是主人本人的克隆声音（2027-01-01 点名，一句话配一次），英文是 edge 预置音色；Remotion 里跑的 three.js 三维画面（[系列共用的画风](../../../../series-assets/claude-code-viral/README.md)，主人 12-31 定的），无真人，BGM 留空轨 |
++| 时长目标 | 硬窗 3 到 5 分钟（[pipeline.toml](../pipeline.toml) 的 `target_minutes`），目标 3 到 4 分钟；[逐字稿](./narration.md) 中文 44 句 1108 字，[英文稿](./narration.en.md) 44 句 640 词，配音实测含停顿中文 3 分 44 秒、英文 4 分 22 秒 |
++| 形态 | 中英都是主人本人的克隆声音（2027-01-01 各点名一次，一句话配一次）；Remotion 里跑的 three.js 三维画面（[系列共用的画风](../../../../series-assets/claude-code-viral/README.md)，主人 12-31 定的），无真人，BGM 留空轨 |
+ | 语言 | 中文主稿是唯一事实源；英文译稿按句 id 一对一对齐，窗口单独声明，也是 3 到 5 分钟 |
+ | 受众 | 用 AI 写过代码、没看过里面怎么转的人；不预设机器学习背景，「终端」「命令」都在画面上演给他看 |
+ | 核心内容范围 | 课程第 1 章 Agent Loop，加上官方对 Harness 的定义：光有模型会怎样、外面那一整套管哪四件事、最里面那个循环怎么转、你换到了什么位置。后面 16 章的机制只在 p4-02 点到名字 |
+ | 开场 | 冷开场，首句「这是 XXX」，不带系列片头，不设下期钩子 |
+ | 成本档位 | 正集，量级见本节末尾 |
+ 
+-语速写进 `pipeline.toml`，都含停顿、不算片头片尾的静音：中文 300 字/分，是本人声音配完整片折算的，同一份稿子用 edge 念是 279 字/分；英文 180 词/分，按 edge 样音定，整片折算 179 词/分，对得上。停顿照 [timing.json](../video/src/timing.json)：句间 0.32 秒，幕间再加 0.9 秒。
++语速写进 `pipeline.toml`，都含停顿、不算片头片尾的静音：中文 300 字/分，是本人声音配完整片折算的，同一份稿子用 edge 念是 279 字/分；英文 148 词/分，也是他的声音配完整片折算的，edge 念同一份稿子是 179 词/分。停顿照 [timing.json](../video/src/timing.json)：句间 0.32 秒，幕间再加 0.9 秒。
+ 
+ **观众最可能追问的三件事，片子都要接住：**
+ 
+@@ -34,7 +34,7 @@
+ 
+ | 环节 | 量级 | 依据 |
+ |---|---|---|
+-| 配音 | 中文一句半分钟上下，整片 47 句 26 分钟；英文几十秒 | 中文在本机克隆，改哪句只重配哪句；英文走 edge |
++| 配音 | 一句半分钟上下，中文整片 47 句 26 分钟，英文整片 60 句 | 都在本机克隆，改哪句只重配哪句 |
+ | 分镜 | 5 幕 14 拍，一拍一镜 | [分镜表](./storyboard.md)的句区间和逐字稿的拍一一对应 |
+ | 场景与动画 | 最花时间的一项 | 托盘那张桌子写一遍，十二镜共用，每镜只写时刻表 |
+ | 渲染 | 中文 6720 帧 41 分钟，英文 6518 帧 36 分 37 秒；改了按 Esc 那一下，只重渲 161 帧，2 分 12 秒 | 并发 3，机器上还有别的活，每秒 2.7 和 3.0 帧；空着时每秒 3.7 帧，[手册第 6 节](../../../../series-assets/claude-code-viral/README.md)量过 |
+@@ -68,7 +68,7 @@ H2 抛出的问题由 p0-03 接住（「为什么这回就能自己跑完」）
+ 
+ - **为什么这个顺序**：先让观众看见没有 Harness 时有多麻烦（P1），再看它补上了什么（P2），这时推近到最里面的循环（P3），他知道自己在看整套里的哪一样。反过来先讲循环，外行会以为 Agent 就是那三十多行。
+ - **为什么换例子**：「看看文件夹里有什么，再把里面的程序跑一遍」，第二条命令要看了第一条的结果才写得出来，所以「结果得送回去」这件事不用解释，演一遍就懂。
+-- **记忆点**（中文版的时间，英文版前一分钟只早几秒，到结尾早 25 秒上下）：0:03「最烦的一步」；0:17「为什么这回就能自己跑完」；0:23「行话叫 Harness」；1:03「你都在当中间人」；1:40「就是 Harness」；2:01「三十多行代码就够」；2:22 回车键自己按下去；2:45「Hello World」；2:57「没有，就停」；3:33「造的就是外面这一套」；3:52「按一下就停」。
++- **记忆点**（中文版的时间，英文版念得慢，过了一分钟晚 11 秒，到结尾晚 36 秒上下）：0:03「最烦的一步」；0:16「为什么这回就能自己跑完」；0:21「行话叫 Harness」；0:58「你都在当中间人」；1:31「就是 Harness」；1:51「三十多行代码就够」；2:11 回车键自己按下去；2:33「Hello World」；2:44「没有，就停」；3:17「造的就是外面这一套」；3:35「按一下就停」。
+ 
+ ### 标题暂定 T1：问的就是这一集答的事（三条候选，待人工复核）
+ 
+@@ -108,7 +108,7 @@ H2 抛出的问题由 p0-03 接住（「为什么这回就能自己跑完」）
+ | P3 最里面那一圈 | 1:48–2:59 | 走查 | 循环三十多行就够；同一句话转三圈，整份对话每圈都重新交过去；有工具调用就接着转，没有就停；最小的一版不先问你，也动得了文件夹外面的文件，自己跑先备份 | `hello.py` 在两处亮同一个颜色；回车键自己按两次；箭头停住；批准卡的地方空着；线从纸箱里伸出来，够到外面那一沓 | Harness、循环、对话、工具调用 |
+ | P4 你换了位置 | 2:59–3:42 | 回扣和署源 | 循环不用改，往外面加工具、关卡、记忆；这门手艺叫 Harness 工程；你可以看着、走开、插话，手上留两样：点头和 Esc，点头要自己先设好；片尾署源 | 托盘里一样样添东西；你拨到「先问我」，再点「允许」；你按 Esc | Harness、循环、工具、Agent |
+ 
+-时间取自中文版配音实测，片头另有 0.6 秒静默，片尾 2 秒。各幕中文 24、37、47、71、42 秒，英文 25、35、44、72、39 秒。P3 最长，因为三圈各有各的新东西：第一圈看它怎么请人跑命令，第二圈看结果为什么要送回去，第三圈看它怎么停。
++时间取自中文版配音实测，片头另有 0.6 秒静默，片尾 2 秒。各幕中文 24、37、47、71、42 秒，英文 29、43、52、85、51 秒。P3 最长，因为三圈各有各的新东西：第一圈看它怎么请人跑命令，第二圈看结果为什么要送回去，第三圈看它怎么停。
+ 
+ ## 5 生产管线图
+ 
+@@ -130,7 +130,7 @@ H2 抛出的问题由 p0-03 接住（「为什么这回就能自己跑完」）
+ - **活数据不进口播。** 行数、章节数、star 会变，口播只说「三十多行」，那是课程的原话，也跟钉死的提交里 `agent_loop` 的 31 行对得上。
+ - **不带系列片头，不设下期钩子，口播不出现别的集的标题和顺序词。** 这一集要能单独传播，换平台、换顺序都不用重配音。
+ - **不带 BGM。** 留空轨是 vibe-video 的缺省，这一集不另加。
+-- **渲染和发布有三个外部条件。** 渲染要一块像样的显卡，字体跟工程一起装；Remotion 对超过 3 人的公司要商业授权；中文是克隆声音，英文的 edge 是微软的在线语音，发布前看平台对合成语音的标注要求。
++- **渲染和发布有三个外部条件。** 渲染要一块像样的显卡，字体跟工程一起装；Remotion 对超过 3 人的公司要商业授权；中英都是克隆声音，发布前看平台对合成语音的标注要求。
+ 
+ ## 7 事实核对
+ 
+diff --git a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/storyboard.md b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/storyboard.md
+index f083954f..5626bc94 100644
+--- a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/storyboard.md
++++ b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/storyboard.md
+@@ -1,6 +1,6 @@
+ # 分镜表：AI 会写代码，为什么还要你替它按回车？
+ 
+-> 句 id 和 [narration.md](./narration.md) v5 一一对应，14 镜就是逐字稿的 14 拍。时长取自配音实测（2027-01-01，中文是本人声音，英文是 edge）。
++> 句 id 和 [narration.md](./narration.md) v5 一一对应，14 镜就是逐字稿的 14 拍。时长取自配音实测（2027-01-01，中英都是主人本人的声音）。
+ > **画风看[手册](../../../../series-assets/claude-code-viral/README.md)**，颜色、字号、角色都在那边定，这张表只写谁在画面里、做什么。逐字稿里「> 画面」那几段是写稿时的想法，以这张表为准。
+ > **动作全部踩在词上。** 动效列里「」括起来的是中文口播里的词，场景代码用 `c.word` 取它开口的那一帧，英文版踩译稿里对应的词，不写帧号。三维里的动作不走骨架的运动层，动效列因此没有 `@` 标签。
+ > **一样东西只代表一件事。** 托盘和它那道浅边 = 整套 Harness；正中的官方图标 = 模型 Claude；对话记录窗口 = 它看得见什么；开着终端的笔记本 = 它动得了什么；「允许运行吗？」那张卡 = 哪些得先问你；绕成一圈的黑线 = 循环；鼠标指针 = 你，站在边外面。
+@@ -9,20 +9,20 @@
+ 
+ | 幕 | 镜（句区间） | 中文 | 英文 |
+ |---|---|---|---|
+-| P0 | 0-A（p0-01..p0-04） | 23.8 秒 | 24.6 秒 |
+-| P1 | 1-A（p1-01..p1-04） | 19.3 秒 | 18.9 秒 |
+-| P1 | 1-B（p1-05..p1-08） | 17.7 秒 | 15.9 秒 |
+-| P2 | 2-A（p2-01..p2-03） | 11.6 秒 | 10.5 秒 |
+-| P2 | 2-B（p2-04..p2-07） | 17.0 秒 | 16.8 秒 |
+-| P2 | 2-C（p2-08..p2-11） | 18.2 秒 | 16.4 秒 |
+-| P3 | 3-A（p3-01..p3-02） | 8.7 秒 | 8.4 秒 |
+-| P3 | 3-B（p3-03..p3-05） | 18.3 秒 | 18.2 秒 |
+-| P3 | 3-C（p3-06..p3-09） | 20.1 秒 | 19.0 秒 |
+-| P3 | 3-D（p3-10..p3-11） | 10.3 秒 | 11.0 秒 |
+-| P3 | 3-E（p3-12..p3-13） | 14.1 秒 | 15.7 秒 |
+-| P4 | 4-A（p4-01..p4-04） | 19.4 秒 | 17.2 秒 |
+-| P4 | 4-B（p4-05..p4-07） | 19.3 秒 | 18.3 秒 |
+-| P4 | 4-C（p4-08） | 3.7 秒 | 4.0 秒 |
++| P0 | 0-A（p0-01..p0-04） | 23.8 秒 | 29.4 秒 |
++| P1 | 1-A（p1-01..p1-04） | 19.3 秒 | 23.7 秒 |
++| P1 | 1-B（p1-05..p1-08） | 17.7 秒 | 18.9 秒 |
++| P2 | 2-A（p2-01..p2-03） | 11.6 秒 | 14.3 秒 |
++| P2 | 2-B（p2-04..p2-07） | 17.0 秒 | 17.7 秒 |
++| P2 | 2-C（p2-08..p2-11） | 18.2 秒 | 19.8 秒 |
++| P3 | 3-A（p3-01..p3-02） | 8.7 秒 | 12.3 秒 |
++| P3 | 3-B（p3-03..p3-05） | 18.3 秒 | 19.6 秒 |
++| P3 | 3-C（p3-06..p3-09） | 20.1 秒 | 22.6 秒 |
++| P3 | 3-D（p3-10..p3-11） | 10.3 秒 | 13.7 秒 |
++| P3 | 3-E（p3-12..p3-13） | 14.1 秒 | 16.3 秒 |
++| P4 | 4-A（p4-01..p4-04） | 19.4 秒 | 23.4 秒 |
++| P4 | 4-B（p4-05..p4-07） | 19.3 秒 | 23.0 秒 |
++| P4 | 4-C（p4-08） | 3.7 秒 | 5.1 秒 |
+ 
+ ## P0 回车键（P0EnterKey.tsx）
+ 
+diff --git a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/voice-onsets.py b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/voice-onsets.py
+index 8096650d..09ba9c91 100644
+--- a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/voice-onsets.py
++++ b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/script/voice-onsets.py
+@@ -1,9 +1,9 @@
+ """量配音落点，生成 video/src/design/voice.ts：每句的 [起句静音秒, 发声秒]。
+ 
+-场景里的词级落点（look/clock.ts 的 word）查的是这份表。换配音（pipeline.py tts）之后跑一次，
+-用法（在工作区内，$P 是本集目录）：
++场景里的词级落点（look/clock.ts 的 word）查的是这份表。`pipeline.py tts` 配完音会自己跑一次，只量刚配的那种语言，
++另一种语言的那一半逐字留着。手动跑（在工作区内，$P 是本集目录，不写语言就是有配音的都量）：
+ 
+-    uv run --no-project python $P/script/voice-onsets.py
++    uv run --no-project python $P/script/voice-onsets.py [zh|en]
+ 
+ 量法：对 public/audio 里逐句 mp3 跑 ffmpeg silencedetect（-38dB，静音段 ≥60ms）。
+ 起句静音 = 片头第一段静音；片尾静音 = 一直延续到片尾的那段静音；发声秒 = 片长 − 起句静音 − 片尾静音。
+@@ -16,6 +16,8 @@ import json
+ import re
+ import shutil
+ import subprocess
++import sys
++from concurrent.futures import ThreadPoolExecutor
+ from pathlib import Path
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+@@ -28,8 +30,13 @@ MIN_SILENCE_SEC = 0.06
+ 
+ 
+ def ffmpeg() -> list[str]:
+-    exe = shutil.which("ffmpeg")
+-    return [exe] if exe else [str(VIDEO / "node_modules" / ".bin" / "remotion"), "ffmpeg"]
++    if exe := shutil.which("ffmpeg"):
++        return [exe]
++    # Remotion 自带的那份直接调，库就在它旁边；经 remotion ffmpeg 转一道，一条要多等两三秒
++    own = next(VIDEO.glob("node_modules/.pnpm/@remotion+compositor-*/node_modules/@remotion/compositor-*/ffmpeg"), None)
++    if own:
++        return ["env", *(f"{x}_LIBRARY_PATH={own.parent}" for x in ("DYLD", "LD")), str(own)]
++    return [str(VIDEO / "node_modules/.bin/remotion"), "ffmpeg"]
+ 
+ 
+ def measure(mp3: Path) -> dict[str, float]:
+@@ -62,36 +69,38 @@ def median(xs: list[float]) -> float:
+     return sorted(xs)[len(xs) // 2]
+ 
+ 
++def halves() -> dict[str, str]:
++    """→ {语言: 表里现在那一半，原样的字}。"""
++    old = OUT.read_text(encoding="utf-8") if OUT.is_file() else ""
++    return dict(re.findall(r"(?ms)^  (\w+): \{\n(.*?)^  \},$", old))
++
++
+ def main() -> None:
+-    rows: dict[str, list[dict[str, float]]] = {}
+-    for lang, rel in AUDIO_DIRS.items():
+-        items = json.loads((VIDEO / rel / "manifest.json").read_text(encoding="utf-8"))
+-        items = items if isinstance(items, list) else items["sentences"]
+-        rows[lang] = [measure(VIDEO / rel / f"{it['id']}.mp3") for it in items]
+-        print(f"{lang}：{len(rows[lang])} 句，片长合计 {sum(r['dur'] for r in rows[lang]):.2f} 秒，"
+-              f"起句静音中位 {median([r['lead'] for r in rows[lang]]):.2f} 秒，片尾静音中位 {median([r['tail'] for r in rows[lang]]):.2f} 秒")
+-    zh, en = rows["zh"], rows["en"]
+-    stat = lambda rs: f"起句静音中位 {median([r['lead'] for r in rs]):.2f} 秒、片尾静音中位 {median([r['tail'] for r in rs]):.2f} 秒"
+-    out = [
++    langs = sys.argv[1:] or [x for x, rel in AUDIO_DIRS.items() if (VIDEO / rel / "manifest.json").is_file()]
++    if not langs or not set(langs) <= set(AUDIO_DIRS):
++        raise SystemExit(f"要量哪种语言：{'、'.join(AUDIO_DIRS)}。还没配音的先配：pipeline.py tts --lang <语言>")
++    half = halves()
++    for lang in langs:
++        home = VIDEO / AUDIO_DIRS[lang]
++        items = json.loads((home / "manifest.json").read_text(encoding="utf-8"))
++        with ThreadPoolExecutor(6) as pool:
++            rows = list(pool.map(lambda it: measure(home / f"{it['id']}.mp3"), items))
++        half[lang] = "".join(f"    '{r['id']}': [{r['lead']:.3f}, {r['dur'] - r['lead'] - r['tail']:.3f}],\n" for r in rows)
++        print(f"{lang}：{len(rows)} 句，片长合计 {sum(r['dur'] for r in rows):.2f} 秒，"
++              f"起句静音中位 {median([r['lead'] for r in rows]):.2f} 秒，片尾静音中位 {median([r['tail'] for r in rows]):.2f} 秒")
++    head = [
+         "/** 配音落点数据：每句的 [起句静音秒, 发声秒]，按句 id 查。由 script/voice-onsets.py 生成，不手改。",
+         " *",
+         f" * 量法：对 public/audio 里逐句 mp3 跑 ffmpeg silencedetect（{NOISE_DB}dB，静音段 ≥{int(MIN_SILENCE_SEC * 1000)}ms），",
+         " * 起句静音 = 片头第一段静音，发声秒 = 片长 − 起句静音 − 片尾静音。",
+-        f" * zh {stat(zh)}；en {stat(en)}。",
+         " * 按片长比例估的话，句末的词会落晚 0.6 到 0.9 秒（差在片尾静音），所以词级落点一律走 look/clock.ts 的 word。",
+-        " * 换配音后重量一次（命令见集内 README 的「词级落点」）。",
++        " * 配完音（pipeline.py tts）会自己重量一次。",
+         " */",
+         "export const VOICE: Record<'zh' | 'en', Record<string, [number, number]>> = {",
+     ]
+-    for lang in ("zh", "en"):
+-        out.append(f"  {lang}: {{")
+-        out += [f"    '{r['id']}': [{r['lead']:.3f}, {r['dur'] - r['lead'] - r['tail']:.3f}]," for r in rows[lang]]
+-        out.append("  },")
+-    out.append("};")
+-    OUT.write_text("\n".join(out) + "\n", encoding="utf-8")
++    body = "".join(f"  {lang}: {{\n{half.get(lang, '')}  }},\n" for lang in AUDIO_DIRS)
++    OUT.write_text("\n".join(head) + f"\n{body}}};\n", encoding="utf-8")
+     print(f"已写入 {OUT.relative_to(ROOT)}")
+-    for r in (zh[0], en[0]):
+-        print(r)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/video/src/design/voice.ts b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/video/src/design/voice.ts
+index 135c4db3..b39c2f29 100644
+--- a/data/videos/source/episodes/claude-code-viral/s01-agent-loop/video/src/design/voice.ts
++++ b/data/videos/source/episodes/claude-code-viral/s01-agent-loop/video/src/design/voice.ts
+@@ -2,9 +2,8 @@
+  *
+  * 量法：对 public/audio 里逐句 mp3 跑 ffmpeg silencedetect（-38dB，静音段 ≥60ms），
+  * 起句静音 = 片头第一段静音，发声秒 = 片长 − 起句静音 − 片尾静音。
+- * zh 起句静音中位 0.00 秒、片尾静音中位 0.32 秒；en 起句静音中位 0.23 秒、片尾静音中位 0.33 秒。
+  * 按片长比例估的话，句末的词会落晚 0.6 到 0.9 秒（差在片尾静音），所以词级落点一律走 look/clock.ts 的 word。
+- * 换配音后重量一次（命令见集内 README 的「词级落点」）。
++ * 配完音（pipeline.py tts）会自己重量一次。
+  */
+ export const VOICE: Record<'zh' | 'en', Record<string, [number, number]>> = {
+   zh: {
+@@ -54,49 +53,49 @@ export const VOICE: Record<'zh' | 'en', Record<string, [number, number]>> = {
+     'p4-08': [0.000, 3.162],
+   },
+   en: {
+-    'p0-01': [0.230, 7.851],
+-    'p0-02': [0.233, 4.533],
+-    'p0-03': [0.235, 4.621],
+-    'p0-04': [0.227, 3.200],
+-    'p1-01': [0.238, 2.950],
+-    'p1-02': [0.237, 3.469],
+-    'p1-03': [0.229, 2.162],
+-    'p1-04': [0.229, 6.732],
+-    'p1-05': [0.231, 3.526],
+-    'p1-06': [0.230, 4.175],
+-    'p1-07': [0.229, 1.904],
+-    'p1-08': [0.237, 1.938],
+-    'p2-01': [0.240, 1.832],
+-    'p2-02': [0.237, 4.186],
+-    'p2-03': [0.230, 1.843],
+-    'p2-04': [0.258, 3.985],
+-    'p2-05': [0.234, 3.266],
+-    'p2-06': [0.299, 3.616],
+-    'p2-07': [0.242, 2.244],
+-    'p2-08': [0.230, 2.027],
+-    'p2-09': [0.230, 2.978],
+-    'p2-10': [0.238, 2.186],
+-    'p2-11': [0.230, 4.758],
+-    'p3-01': [0.230, 4.010],
+-    'p3-02': [0.234, 2.594],
+-    'p3-03': [0.258, 5.337],
+-    'p3-04': [0.236, 4.972],
+-    'p3-05': [0.228, 5.236],
+-    'p3-06': [0.236, 6.854],
+-    'p3-07': [0.229, 2.436],
+-    'p3-08': [0.232, 2.746],
+-    'p3-09': [0.233, 3.443],
+-    'p3-10': [0.275, 4.362],
+-    'p3-11': [0.231, 4.854],
+-    'p3-12': [0.233, 6.244],
+-    'p3-13': [0.227, 6.761],
+-    'p4-01': [0.222, 3.168],
+-    'p4-02': [0.227, 3.137],
+-    'p4-03': [0.231, 1.922],
+-    'p4-04': [0.236, 5.482],
+-    'p4-05': [0.230, 5.187],
+-    'p4-06': [0.230, 5.249],
+-    'p4-07': [0.231, 5.179],
+-    'p4-08': [0.232, 3.117],
++    'p0-01': [0.000, 7.641],
++    'p0-02': [0.000, 4.919],
++    'p0-03': [0.000, 7.379],
++    'p0-04': [0.000, 5.797],
++    'p1-01': [0.000, 4.286],
++    'p1-02': [0.000, 4.702],
++    'p1-03': [0.000, 3.015],
++    'p1-04': [0.000, 9.199],
++    'p1-05': [0.000, 4.494],
++    'p1-06': [0.000, 5.077],
++    'p1-07': [0.000, 3.026],
++    'p1-08': [0.000, 3.224],
++    'p2-01': [0.000, 2.849],
++    'p2-02': [0.000, 6.754],
++    'p2-03': [0.000, 2.865],
++    'p2-04': [0.000, 4.807],
++    'p2-05': [0.000, 3.382],
++    'p2-06': [0.000, 4.129],
++    'p2-07': [0.000, 3.019],
++    'p2-08': [0.000, 3.101],
++    'p2-09': [0.000, 3.536],
++    'p2-10': [0.000, 3.586],
++    'p2-11': [0.000, 6.355],
++    'p3-01': [0.000, 6.345],
++    'p3-02': [0.000, 4.732],
++    'p3-03': [0.000, 5.960],
++    'p3-04': [0.000, 5.779],
++    'p3-05': [0.000, 5.959],
++    'p3-06': [0.000, 8.913],
++    'p3-07': [0.000, 3.331],
++    'p3-08': [0.000, 3.413],
++    'p3-09': [0.000, 4.423],
++    'p3-10': [0.000, 6.580],
++    'p3-11': [0.000, 5.870],
++    'p3-12': [0.000, 6.780],
++    'p3-13': [0.000, 7.259],
++    'p4-01': [0.000, 5.859],
++    'p4-02': [0.000, 4.141],
++    'p4-03': [0.000, 3.107],
++    'p4-04': [0.000, 7.814],
++    'p4-05': [0.000, 7.654],
++    'p4-06': [0.000, 7.829],
++    'p4-07': [0.000, 5.759],
++    'p4-08': [0.000, 4.517],
+   },
+ };
+diff --git a/data/videos/source/series-assets/claude-code-viral/skeleton/script/voice-onsets.py b/data/videos/source/series-assets/claude-code-viral/skeleton/script/voice-onsets.py
+index 8096650d..09ba9c91 100644
+--- a/data/videos/source/series-assets/claude-code-viral/skeleton/script/voice-onsets.py
++++ b/data/videos/source/series-assets/claude-code-viral/skeleton/script/voice-onsets.py
+@@ -1,9 +1,9 @@
+ """量配音落点，生成 video/src/design/voice.ts：每句的 [起句静音秒, 发声秒]。
+ 
+-场景里的词级落点（look/clock.ts 的 word）查的是这份表。换配音（pipeline.py tts）之后跑一次，
+-用法（在工作区内，$P 是本集目录）：
++场景里的词级落点（look/clock.ts 的 word）查的是这份表。`pipeline.py tts` 配完音会自己跑一次，只量刚配的那种语言，
++另一种语言的那一半逐字留着。手动跑（在工作区内，$P 是本集目录，不写语言就是有配音的都量）：
+ 
+-    uv run --no-project python $P/script/voice-onsets.py
++    uv run --no-project python $P/script/voice-onsets.py [zh|en]
+ 
+ 量法：对 public/audio 里逐句 mp3 跑 ffmpeg silencedetect（-38dB，静音段 ≥60ms）。
+ 起句静音 = 片头第一段静音；片尾静音 = 一直延续到片尾的那段静音；发声秒 = 片长 − 起句静音 − 片尾静音。
+@@ -16,6 +16,8 @@ import json
+ import re
+ import shutil
+ import subprocess
++import sys
++from concurrent.futures import ThreadPoolExecutor
+ from pathlib import Path
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+@@ -28,8 +30,13 @@ MIN_SILENCE_SEC = 0.06
+ 
+ 
+ def ffmpeg() -> list[str]:
+-    exe = shutil.which("ffmpeg")
+-    return [exe] if exe else [str(VIDEO / "node_modules" / ".bin" / "remotion"), "ffmpeg"]
++    if exe := shutil.which("ffmpeg"):
++        return [exe]
++    # Remotion 自带的那份直接调，库就在它旁边；经 remotion ffmpeg 转一道，一条要多等两三秒
++    own = next(VIDEO.glob("node_modules/.pnpm/@remotion+compositor-*/node_modules/@remotion/compositor-*/ffmpeg"), None)
++    if own:
++        return ["env", *(f"{x}_LIBRARY_PATH={own.parent}" for x in ("DYLD", "LD")), str(own)]
++    return [str(VIDEO / "node_modules/.bin/remotion"), "ffmpeg"]
+ 
+ 
+ def measure(mp3: Path) -> dict[str, float]:
+@@ -62,36 +69,38 @@ def median(xs: list[float]) -> float:
+     return sorted(xs)[len(xs) // 2]
+ 
+ 
++def halves() -> dict[str, str]:
++    """→ {语言: 表里现在那一半，原样的字}。"""
++    old = OUT.read_text(encoding="utf-8") if OUT.is_file() else ""
++    return dict(re.findall(r"(?ms)^  (\w+): \{\n(.*?)^  \},$", old))
++
++
+ def main() -> None:
+-    rows: dict[str, list[dict[str, float]]] = {}
+-    for lang, rel in AUDIO_DIRS.items():
+-        items = json.loads((VIDEO / rel / "manifest.json").read_text(encoding="utf-8"))
+-        items = items if isinstance(items, list) else items["sentences"]
+-        rows[lang] = [measure(VIDEO / rel / f"{it['id']}.mp3") for it in items]
+-        print(f"{lang}：{len(rows[lang])} 句，片长合计 {sum(r['dur'] for r in rows[lang]):.2f} 秒，"
+-              f"起句静音中位 {median([r['lead'] for r in rows[lang]]):.2f} 秒，片尾静音中位 {median([r['tail'] for r in rows[lang]]):.2f} 秒")
+-    zh, en = rows["zh"], rows["en"]
+-    stat = lambda rs: f"起句静音中位 {median([r['lead'] for r in rs]):.2f} 秒、片尾静音中位 {median([r['tail'] for r in rs]):.2f} 秒"
+-    out = [
++    langs = sys.argv[1:] or [x for x, rel in AUDIO_DIRS.items() if (VIDEO / rel / "manifest.json").is_file()]
++    if not langs or not set(langs) <= set(AUDIO_DIRS):
++        raise SystemExit(f"要量哪种语言：{'、'.join(AUDIO_DIRS)}。还没配音的先配：pipeline.py tts --lang <语言>")
++    half = halves()
++    for lang in langs:
++        home = VIDEO / AUDIO_DIRS[lang]
++        items = json.loads((home / "manifest.json").read_text(encoding="utf-8"))
++        with ThreadPoolExecutor(6) as pool:
++            rows = list(pool.map(lambda it: measure(home / f"{it['id']}.mp3"), items))
++        half[lang] = "".join(f"    '{r['id']}': [{r['lead']:.3f}, {r['dur'] - r['lead'] - r['tail']:.3f}],\n" for r in rows)
++        print(f"{lang}：{len(rows)} 句，片长合计 {sum(r['dur'] for r in rows):.2f} 秒，"
++              f"起句静音中位 {median([r['lead'] for r in rows]):.2f} 秒，片尾静音中位 {median([r['tail'] for r in rows]):.2f} 秒")
++    head = [
+         "/** 配音落点数据：每句的 [起句静音秒, 发声秒]，按句 id 查。由 script/voice-onsets.py 生成，不手改。",
+         " *",
+         f" * 量法：对 public/audio 里逐句 mp3 跑 ffmpeg silencedetect（{NOISE_DB}dB，静音段 ≥{int(MIN_SILENCE_SEC * 1000)}ms），",
+         " * 起句静音 = 片头第一段静音，发声秒 = 片长 − 起句静音 − 片尾静音。",
+-        f" * zh {stat(zh)}；en {stat(en)}。",
+         " * 按片长比例估的话，句末的词会落晚 0.6 到 0.9 秒（差在片尾静音），所以词级落点一律走 look/clock.ts 的 word。",
+-        " * 换配音后重量一次（命令见集内 README 的「词级落点」）。",
++        " * 配完音（pipeline.py tts）会自己重量一次。",
+         " */",
+         "export const VOICE: Record<'zh' | 'en', Record<string, [number, number]>> = {",
+     ]
+-    for lang in ("zh", "en"):
+-        out.append(f"  {lang}: {{")
+-        out += [f"    '{r['id']}': [{r['lead']:.3f}, {r['dur'] - r['lead'] - r['tail']:.3f}]," for r in rows[lang]]
+-        out.append("  },")
+-    out.append("};")
+-    OUT.write_text("\n".join(out) + "\n", encoding="utf-8")
++    body = "".join(f"  {lang}: {{\n{half.get(lang, '')}  }},\n" for lang in AUDIO_DIRS)
++    OUT.write_text("\n".join(head) + f"\n{body}}};\n", encoding="utf-8")
+     print(f"已写入 {OUT.relative_to(ROOT)}")
+-    for r in (zh[0], en[0]):
+-        print(r)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/data/videos/source/series-assets/claude-code-viral/tests/test_s01.py b/data/videos/source/series-assets/claude-code-viral/tests/test_s01.py
+index a01c7c38..d27df54a 100644
+--- a/data/videos/source/series-assets/claude-code-viral/tests/test_s01.py
++++ b/data/videos/source/series-assets/claude-code-viral/tests/test_s01.py
+@@ -1,19 +1,22 @@
+ """第一集：中英两份稿子、配音、字幕和时间轴对不对得上。「清单 8」。
+ 
+-中文是主人本人的克隆声音，一句话配一次；英文还是 edge 预置音色。
++中英都是主人本人的克隆声音，一句话配一次。
+ 配音不进仓库，没有配音的机器上跳过后三条；成片的帧数由 frames.py 拿同一条时间轴去比。
+ """
+ 
+ from __future__ import annotations
+ 
++import contextlib
+ import hashlib
+ import importlib.util
++import io
+ import json
+ import math
+ import re
+ import shutil
+ import subprocess
+ import sys
++import tempfile
+ import tomllib
+ import unittest
+ from pathlib import Path
+@@ -25,7 +28,7 @@ AUDIO = EP / "video/public/audio"
+ SCRIPTS = next((p / "skills/arsenal/vibe-video/scripts" for p in HOME.parents if (p / "skills/arsenal/vibe-video/scripts/timeline.py").is_file()), None)
+ #: 语言 → 稿子、build 出来的那份、配音目录
+ LANGS = {"zh": ("narration.md", "narration.json", AUDIO), "en": ("narration.en.md", "narration.en.json", AUDIO / "en")}
+-#: 两半落点表在 v3（中英都是 edge）时的指纹。中文换了声音就得重量；英文没重配，一个字都不许变。
++#: 两半落点表在 v3（中英都是 edge）时的指纹。换了声音就得重量，量过就跟它不一样。
+ V3 = {"zh": "bc8b94a26310", "en": "4f5a5dd6139c"}
+ #: 用这一集的断句把每一句拆成几屏。一屏放得下 36 个汉字宽，英文字母算半个。
+ SPLIT = """
+@@ -59,6 +62,15 @@ def beats(lang: str) -> str:
+     return part[: part.index("\n  }")]
+ 
+ 
++def load(path: Path):
++    """把 voice-onsets.py 当模块读进来，不在它旁边留下 .pyc。"""
++    spec = importlib.util.spec_from_file_location("onsets", path)
++    onsets = importlib.util.module_from_spec(spec)
++    with mock.patch.object(sys, "dont_write_bytecode", True):
++        spec.loader.exec_module(onsets)
++    return onsets
++
++
+ class InStep(unittest.TestCase):
+     maxDiff = None
+ 
+@@ -88,17 +100,39 @@ class InStep(unittest.TestCase):
+             self.assertEqual(re.findall(r"'(p\d-\d\d)':", beats(lang)), [i for i, _ in script(lang)], lang)
+ 
+     def test_voices(self) -> None:
+-        """清单 8：中文用主人本人的声音，一句话配一次；英文写明还是 edge，不跟着中文继承。"""
++        """清单 8：中英都用主人本人的声音，样本和风格一样，一句话配一次。"""
+         tts = tomllib.loads((EP / "pipeline.toml").read_text(encoding="utf-8"))["tts"]
+-        zh = {k: tts.get(k) for k in ("engine", "ref_sha1", "style", "unit")}
+-        self.assertEqual(zh, {"engine": "indextts", "ref_sha1": "54b699cce97f", "style": "story", "unit": "sentence"}, "没过：中文版还没换成按句配的本人声音")
+-        self.assertEqual(tts.get("en", {}).get("engine"), "edge", "英文的克隆声音主人还没点头")
++        for lang in LANGS:
++            now = {k: {**tts, **tts.get(lang, {})}.get(k) for k in ("engine", "ref_sha1", "style", "unit")}
++            self.assertEqual(now, {"engine": "indextts", "ref_sha1": "54b699cce97f", "style": "story", "unit": "sentence"}, f"没过：{lang} 还没换成按句配的本人声音")
+ 
+-    def test_only_chinese_beats_moved(self) -> None:
+-        """清单 8：中文那半落点是照新配音重新量的，英文那半跟换声音之前逐字一样。"""
+-        now = {x: hashlib.sha1(beats(x).encode()).hexdigest()[:12] for x in LANGS}
+-        self.assertNotEqual(now["zh"], V3["zh"], "没过：中文换了声音，落点表还是旧的，重跑 voice-onsets.py")
+-        self.assertEqual(now["en"], V3["en"], "英文没重新配音，落点不该变")
++    def test_beats_are_measured_again(self) -> None:
++        """清单 8：换了声音，两半落点都是照新配音重新量的。"""
++        for lang in LANGS:
++            now = hashlib.sha1(beats(lang).encode()).hexdigest()[:12]
++            self.assertNotEqual(now, V3[lang], f"没过：{lang} 换了声音，落点表还是旧的，跑一次 pipeline.py tts --lang {lang}")
++
++    def test_measuring_one_language_keeps_the_other(self) -> None:
++        """清单 8：重配一种语言只重量它那一半，另一半逐字留着，没有那种语言的配音也照样量。"""
++        for src in (EP / "script/voice-onsets.py", HOME / "skeleton/script/voice-onsets.py"):
++            with tempfile.TemporaryDirectory() as tmp:
++                ep = Path(tmp)
++                table, home = ep / "video/src/design/voice.ts", ep / "video/public/audio/en"
++                for d in (ep / "script", table.parent, home):
++                    d.mkdir(parents=True)
++                shutil.copy(src, ep / "script")
++                shutil.copy(EP / "video/src/design/voice.ts", table)
++                (home / "manifest.json").write_text('[{"id": "p0-01"}]', encoding="utf-8")
++                onsets, was = load(ep / "script/voice-onsets.py"), beats("zh")
++                row = {"id": "p0-01", "dur": 3.0, "lead": 0.5, "tail": 0.25}
++                with mock.patch.object(onsets, "measure", return_value=row), mock.patch.object(sys, "argv", ["voice-onsets.py", "en"]), contextlib.redirect_stdout(io.StringIO()):
++                    try:
++                        onsets.main()
++                    except (OSError, SystemExit) as e:
++                        self.fail(f"没过：只有英文配音时量不了，{e}")
++                now = table.read_text(encoding="utf-8")
++                self.assertIn(was + "\n  },", now, "没过：重量英文，把中文那一半也动了")
++                self.assertIn("\n  en: {\n    'p0-01': [0.500, 2.250],\n  },\n", now)
+ 
+     def test_beats_match_the_voice(self) -> None:
+         """清单 8：落点表量的就是这台机器上的这版配音：开口加发声不超过片长，剩下的只有一小段收尾。"""
+@@ -110,10 +144,7 @@ class InStep(unittest.TestCase):
+     def test_tail_of_a_padded_mp3(self) -> None:
+         """清单 8：克隆声音的 mp3 文件头比真放出来的多写几十毫秒，句末那段静音照样要认出来，不然句末的词全落晚。"""
+         for path in (EP / "script/voice-onsets.py", HOME / "skeleton/script/voice-onsets.py"):
+-            spec = importlib.util.spec_from_file_location("onsets", path)
+-            onsets = importlib.util.module_from_spec(spec)
+-            with mock.patch.object(sys, "dont_write_bytecode", True):  # 别在共用那份里留下 .pyc
+-                spec.loader.exec_module(onsets)
++            onsets = load(path)
+             with mock.patch.object(onsets, "ffmpeg", return_value=["ffmpeg"]), mock.patch.object(onsets.subprocess, "run", return_value=mock.Mock(stderr=PADDED)):
+                 got = onsets.measure(Path("p0-01.mp3"))
+             self.assertAlmostEqual(got["dur"] - got["tail"], 7.738, 2, f"没过：{path.parts[-4]} 的 voice-onsets.py 没认出句末的静音")
+diff --git a/docs/.agents/issue.md b/docs/.agents/issue.md
+index e7bd3894..62c5c07a 100644
+--- a/docs/.agents/issue.md
++++ b/docs/.agents/issue.md
+@@ -331,6 +331,9 @@
+ | I-331 | 什么都没改，隔一天重量一次落点，锁单就报「锁住以后改过」：脚本把当天日期写进了 `voice.ts`。派生文件里不写日期 | ✅ 已完成 | 2027-01-01 | [详情](#I-331) |
+ | I-332 | 指针的影子每三帧缺一帧，放出来在闪：影子开不开只在指针自己走的那一支里写，别的画面看上一帧渲的是谁。每帧先复位，再加一条「同一帧渲两次要一样」的检查 | ✅ 已完成 | 2027-01-01 | [详情](#I-332) |
+ | I-333 | 逐字稿中间插一句，后面每句都拿到邻句的情绪，还得全部重配：台本按行号认句子。改成台本里记着这条说的是哪句，`build` 按字认人，编号自己顺延 | ✅ 已完成 | 2027-01-01 | [详情](#I-333) |
++| I-334 | 重配了音，忘了重跑量落点的脚本，画面上的词早或晚最多一秒，检查多半不报。`pipeline.py tts` 配完自己量一次 | ✅ 已完成 | 2027-01-01 | [详情](#I-334) |
++| I-335 | 英文配音转写逐字都对，听起来意思却变了：停顿放错了地方。看停顿落在哪两个词中间，换几条都错的，只在送去配音的文字里加个逗号 | ✅ 已完成 | 2027-01-01 | [详情](#I-335) |
++| I-336 | 配音要停下来重跑，只杀了外壳，里面的 `tts.py` 还在跑，跟后一次抢同一台服务，每句都合成两遍。停配音认 `tts.py` 这个进程 | ✅ 已完成 | 2027-01-01 | [详情](#I-336) |
+ 
+ ---
+ 
+@@ -6789,3 +6792,36 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
+ - **验证**：第一集真稿子五幕各在中间插一句，每次只发 1 次请求；删一句、对调、挪到别的幕、插一句同时改了邻句的字，都有测试。把代码换回旧的，新加的测试报没过。
+ - **后续防范**：测一条承诺，从人真正会动的那个文件走起。这条承诺是「只改逐字稿」，测试就只许改 `narration.md`，然后走完 `build` 再数请求。
+ - **同类问题影响**：没开按句配的老集，台本照旧按行号认，`build` 一个字都不写，插一句以后要自己把编号对好。分镜表的句区间、场景里写死的句子编号也按行号认，这次没管，插句以后要人照着改。
++
++<a id="I-334"></a>
++
++## I-334：重配了音，忘了重跑量落点的脚本，画面上的词早或晚最多一秒，检查多半不报。`pipeline.py tts` 配完自己量一次（2027-01-01）
++
++- **问题描述**：画面上的词几时出来，查的是 `voice.ts` 里量好的落点。换了配音要再跑一次 `voice-onsets.py`，README 写着，靠人记。评审试过：改一句、重配、不重量，检查多半是绿的，词却对不上声音，最多差一秒。
++- **表因 / 根因**：派生文件跟着谁变，就该由谁来触发重新生成。这份表跟着配音变，触发它的却是文档里的一句话。
++- **处理方式**：[pipeline.py](../../skills/arsenal/vibe-video/scripts/pipeline.py) 的 `tts` 配完接着跑集里的 `script/voice-onsets.py`，只量刚配的那种语言，另一种语言的那一半逐字留着；没量成就报错，写明音已经配好。脚本改成 6 条一起量，44 句几秒钟。
++- **验证**：英文整版重配，落点自己跟着换，中文那一半的指纹前后一样。对账、没配成、没量成、没有这个脚本的老集，各有测试。
++- **后续防范**：新加一份派生文件，先想好它跟着哪一步变，挂在那一步后面，不写「记得再跑一次」。
++- **同类问题影响**：不经 `pipeline.py tts`、手动换 mp3 的，还得自己跑一次。
++
++<a id="I-335"></a>
++
++## I-335：英文配音转写逐字都对，听起来意思却变了：停顿放错了地方。看停顿落在哪两个词中间，换几条都错的，只在送去配音的文字里加个逗号（2027-01-01）
++
++- **问题描述**：第一集英文版换成克隆声音，转写没有吞字也没有念错，可「Everything around it handles four things」念成了「Everything around. It handles four things」；另外几句停在「The model / is still」「The command / is right」中间，有一句开头前面多一小声，空了一秒多。
++- **表因 / 根因**：一句一配，短句没有上文，模型自己猜在哪换气，英文主语稍长就爱停在主语后面。无偏转写只比字，比不出停顿。
++- **处理方式**：拿转写的词边界去对每段停顿，7 句停错地方的各换一条录音，另有一句 it 听成 he，也换了。「Everything around it」换了四条都断错，改在台本的 `[say]` 里把送去配音的那句写成「Everything around it, handles four things.」，字幕不变，一次就对。
++- **验证**：换完再转写、再对一遍停顿：8 句里没有再断错意思的，还有几处停得偏久，不影响意思。
++- **后续防范**：验收口径写进 [VOICE-CLONING §4.6](../../skills/arsenal/vibe-video/references/VOICE-CLONING.md)：转写核完字，再看停顿落在哪两个词中间。
++- **同类问题影响**：中文那版没这样查过，是人听过定的。按块配的老集有上文，少见。
++
++<a id="I-336"></a>
++
++## I-336：配音要停下来重跑，只杀了外壳，里面的 `tts.py` 还在跑，跟后一次抢同一台服务，每句都合成两遍。停配音认 `tts.py` 这个进程（2027-01-01）
++
++- **问题描述**：英文配到一半要换读音标注，停掉重跑以后，一句要一分多钟。服务日志里从 p1-08 起，每句都出现两次。
++- **表因 / 根因**：停的是外面那层 shell 和 `uv`，`pipeline.py`、`tts.py` 是它们的子进程，被系统接过去接着跑。两次用的是同一份稿子、同一个库，结果没有错，只是白合成一遍。
++- **处理方式**：查出 13:34 起的那个 `tts.py`，单独停掉。
++- **验证**：停掉以后服务日志里每句只剩一次，一句三十几秒。
++- **后续防范**：停配音以后跑 `pgrep -fl tts.py`，空的才重跑；重跑后慢得不对劲，先看服务日志里同一句有没有出现两次。
++- **同类问题影响**：渲染也是外壳套子进程，停掉以后同样要看一眼还有没有在跑的。
+diff --git a/skills/arsenal/vibe-tts/CHANGELOG.md b/skills/arsenal/vibe-tts/CHANGELOG.md
+index 5e65609c..92217a3c 100644
+--- a/skills/arsenal/vibe-tts/CHANGELOG.md
++++ b/skills/arsenal/vibe-tts/CHANGELOG.md
+@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
+ 
+ ### Added
+ 
+-- 给 vibe-video 的按句配添两个库函数：[vibe_tts_textprep.py](scripts/vibe_tts_textprep.py) 的 `split_spoken` 把一行口播切成一句一句，小数、文件名、省略号、缩写、引号里的句号都不切；[vibe_tts_audio.py](scripts/vibe_tts_audio.py) 的 `join_spoken` 把各句录音修掉首尾空白、接上停顿，拼成一条 MP3。`vibe_tts.py say` 的行为没变。
++- 给 vibe-video 的按句配添两个库函数：[vibe_tts_textprep.py](scripts/vibe_tts_textprep.py) 的 `split_spoken` 把一行口播切成一句一句，小数、文件名、省略号、缩写、引号里的句号都不切，句子拿文件名、缩写或单个字母收尾的照样认得出来；[vibe_tts_audio.py](scripts/vibe_tts_audio.py) 的 `join_spoken` 把各句录音修掉首尾空白、接上停顿，拼成一条 MP3。`vibe_tts.py say` 的行为没变。
+ 
+ ## [0.1.1] - 2026-12-31
+ 
+diff --git a/skills/arsenal/vibe-tts/scripts/vibe_tts_textprep.py b/skills/arsenal/vibe-tts/scripts/vibe_tts_textprep.py
+index 0ea03dd0..f63fb3fb 100644
+--- a/skills/arsenal/vibe-tts/scripts/vibe_tts_textprep.py
++++ b/skills/arsenal/vibe-tts/scripts/vibe_tts_textprep.py
+@@ -73,13 +73,21 @@ def split_sentences(text: str) -> list[str]:
+ _PAIRS = dict(zip("“‘「『（(【《<", "”’」』）)】》>"))
+ #: 句点后面空一格也不算完的英文缩写；带点的（e.g.、U.S.、a.m.）和单个字母不用列，规则里管。
+ _ABBR = set(
+-    "mr mrs ms dr prof st vs etc no fig vol approx inc ltd co jr sr dept est".split()
++    "mr mrs ms dr prof st vs etc no fig vol approx inc ltd co jr sr dept est ph.d al cf ca pp"
++    " ch sec min max avg misc temp incl excl ext ver rev tel hrs mins secs".split()
++)
++#: 称呼后面一定是名字，不管跟着什么都不切（Dr. Who）。
++_TITLES = set("mr mrs ms dr prof st".split())
++#: 别的缩写和单个字母，后面跟着这些词（首字母大写）就是另起了一句。人名里的字母后面是姓，能当姓的
++#: （He、So、You）不列。
++_OPENERS = set(
++    "the then it it's its this that these those and but or now we they she i if when what why how"
++    " where who for from with by next after before once because there here let let's".split()
+ )
+-_WORD_BEFORE_DOT = re.compile(r"[A-Za-z][A-Za-z.]*$")
+ 
+ 
+ def _ends_sentence(text: str, i: int) -> bool:
+-    """text[i] 是 `.!?` 里的一个，问它是不是一句话的末尾。小数、文件名、省略号、缩写都不是。"""
++    """text[i] 是 `.!?` 里的一个，问它是不是一句话的末尾。小数、省略号、缩写都不是，文件名收尾的是。"""
+     rest = text[i + 1 :]
+     if rest and not rest[0].isspace():
+         return False
+@@ -87,13 +95,12 @@ def _ends_sentence(text: str, i: int) -> bool:
+         return True
+     if text[:i].endswith("."):
+         return False
+-    after = rest.lstrip()
+-    if after and after[0].islower():
+-        return False
+-    word = _WORD_BEFORE_DOT.search(text[:i])
+-    return not word or not (
+-        len(word[0]) == 1 or "." in word[0] or word[0].lower() in _ABBR
+-    )
++    word = re.search(r"[A-Za-z0-9_.-]*$", text[:i])[0].lower()
++    letters = all(len(x) == 1 and x.isalpha() for x in word.split("."))
++    if word not in _ABBR and not letters:
++        return True
++    after = re.match(r"\s*([A-Za-z'’]*)", rest)[1].replace("’", "'")
++    return word not in _TITLES and after[:1].isupper() and after.lower() in _OPENERS
+ 
+ 
+ def split_spoken(text: str) -> list[str]:
+diff --git a/skills/arsenal/vibe-video/CHANGELOG.md b/skills/arsenal/vibe-video/CHANGELOG.md
+index a9dbf733..533e8799 100644
+--- a/skills/arsenal/vibe-video/CHANGELOG.md
++++ b/skills/arsenal/vibe-video/CHANGELOG.md
+@@ -6,7 +6,8 @@ All notable changes to this project will be documented in this file.
+ 
+ ### Added
+ 
+-- **克隆声音可以一句话配一次，改哪句只重配哪句**：集的 `pipeline.toml` 里写 `tts.unit = "sentence"` 就开（[tts.py](scripts/tts.py) 对应 `--unit sentence`）。录音按「送去合成的字加参数」存进版本库，不看行号，插一句、挪一行都认得出来；一行的 mp3 由各句拼成，首尾空白修掉，停顿照标点和长短给。此前 story 档一块最多 3 句，改一句整块重录。台本多认一个键 `pause`（这一行念完多停几秒），`[take]` 一行有几句可以写几个数（`[0, 2]` 只换第二句）；这两样别的配法不认，写了直接报错。英文版也能按句给情绪，写在自己的 `narration.en.cues.toml` 里。台本的编号不用人管：只改 `narration.md`，插一句、删一句、两句对调，`build` 按字认出每条说的是哪句（记在 `said` 里），把编号顺延好写回去，认不准就停下来点名（[cue_follow.py](scripts/cue_follow.py)）。做法和代价见 [VOICE-CLONING §4.6](references/VOICE-CLONING.md)。自适配：不用动，没写开关的集，分块、缓存键、发出去的请求逐字节没变（[test_tts_sentence.py](tests/test_tts_sentence.py) 拿改之前的代码量过的指纹钉着）；要用的话跟 vibe-tts 一起更新，老集中途换过去是整集重录。
++- **克隆声音可以一句话配一次，改哪句只重配哪句**：集的 `pipeline.toml` 里写 `tts.unit = "sentence"` 就开（[tts.py](scripts/tts.py) 对应 `--unit sentence`）。录音按「送去合成的字加参数」存进版本库，不看行号，插一句、挪一行都认得出来；一行的 mp3 由各句拼成，首尾空白修掉，停顿照标点和长短给。此前 story 档一块最多 3 句，改一句整块重录。台本多认一个键 `pause`（这一行念完多停几秒），`[take]` 一行有几句可以写几个数（`[0, 2]` 只换第二句）；这两样别的配法不认，写了直接报错。英文版也能按句给情绪，写在自己的 `narration.en.cues.toml` 里。台本的编号不用人管：只改 `narration.md`，插一句、删一句、两句对调，`build` 按字认出每条说的是哪句（记在 `said` 里），把编号顺延好写回去，认不准就停下来点名（[cue_follow.py](scripts/cue_follow.py)）；一行里两句对调，`[take]` 的几个数也跟着自己那句走。做法和代价见 [VOICE-CLONING §4.6](references/VOICE-CLONING.md)。自适配：不用动，没写开关的集，分块、缓存键、发出去的请求逐字节没变（[test_tts_sentence.py](tests/test_tts_sentence.py) 拿改之前的代码量过的指纹钉着）；要用的话跟 vibe-tts 一起更新，老集中途换过去是整集重录。
++- **配完音自己重量落点**：集里有 `script/voice-onsets.py` 的，`pipeline.py tts` 配完接着跑它，只量刚配的那种语言；没量成就报错，说清楚音已经配好、修好重跑不会重配。此前要人记着单独跑，忘了画面上的词就早或晚最多一秒，检查多半不报。自适配：不用动，没有这个脚本的集什么都没变。
+ - **改一句只渲一句**：`render` 认 `pipeline.toml` 的 `[render] reuse = true`，也认 `--reuse`、`--no-reuse`。没变的段用上次渲好的，变了的才渲，接起来跟从头渲的一样，断了接着渲，见 [10「改一句只渲一句」](references/10-final-render.md#改一句只渲一句)。新集的模板里开着；老集不写这一项，渲染命令一个字没变。画面代码会报指纹的系列才用得上，眼下只有 claude-code-viral；别的集开着也照旧整片渲，会说一声。渲之前还会点名要闪的帧（同一帧换个次序算就不一样，[I-164](docs/.agents/issue.md#I-164)）。段库在 `~/Library/Application Support/vibe-video/render-store`，环境变量 `VIBE_VIDEO_RENDER_STORE` 可以换地方。
+ - **快片**：`render --quick` 出一版灯少、尺寸小的整片，走位、时间、字幕、声音跟草渲一样，先看内容和节奏，见 [09「快片」](references/09-render-qa.md#快片出草渲之前先看一版)。出在 `out/quick.mp4`，右上角一直写着「快片」，不记草渲的账。画面代码里有 `look/quick.json` 的集才有，眼下只有 claude-code-viral。
+ 
+diff --git a/skills/arsenal/vibe-video/references/PIPELINE.md b/skills/arsenal/vibe-video/references/PIPELINE.md
+index e5ae4ffb..21076d38 100644
+--- a/skills/arsenal/vibe-video/references/PIPELINE.md
++++ b/skills/arsenal/vibe-video/references/PIPELINE.md
+@@ -117,7 +117,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P     {status|doctor|build
+ | ③     | `build`          | narration.md → narration.json + video/src/chapters.json | 纯函数               |
+ | ④⑥    | `check`          | narration.json + storyboard.md + pipeline.toml → 门 | —                       |
+ | ⑤⑨    | `approve script` / `approve draft` | 用户原话 → script/approvals[.<lang>].json（规则见 [02](./02-planning.md)） | 文案、来源没变就一直有效 |
+-| ⑦     | `tts`（克隆档另加 `--plan`；实跑加 `--final-voice`） | narration.json（克隆档另需参考样本）→ 逐句 mp3 + manifest | sidecar 摘要 / 逐句续跑 |
++| ⑦     | `tts`（克隆档另加 `--plan`；实跑加 `--final-voice`） | narration.json（克隆档另需参考样本）→ 逐句 mp3 + manifest；集里有 `script/voice-onsets.py` 的，接着重量刚配那种语言的词级落点 | sidecar 摘要 / 逐句续跑 |
+ | ⑦+    | `captions`       | manifest + timing.json → out/captions.{srt,vtt}     | 纯函数                  |
+ | ⑨     | `render` + `qa`  | src + audio → draft.mp4 + 抽帧体检；`render --quick` 先出一版快片，见 [09](./09-render-qa.md#快片出草渲之前先看一版) | 渲染否 / 抽帧是         |
+ | ⑩     | `render --final` + `deliver` | 同上 → final.mp4 + 归档副本（前置：⑨ 过门）  | 否                      |
+diff --git a/skills/arsenal/vibe-video/references/VOICE-CLONING.md b/skills/arsenal/vibe-video/references/VOICE-CLONING.md
+index 2937e00e..8857304b 100644
+--- a/skills/arsenal/vibe-video/references/VOICE-CLONING.md
++++ b/skills/arsenal/vibe-video/references/VOICE-CLONING.md
+@@ -319,14 +319,14 @@ GPT 声码段的束搜索宽度，**缺省随风格**（多数预设 1、`sunny-
+ 
+ **什么时候用**：稿子还会一句一句地改，不想每次牵连整块。代价是 §4.5 那条根因又回来一半：句子各录各的，接不上前一句的语气。补法是每行单独给情绪、停顿不许一个样，开头那行单独定；配完跟按块的那版对着听一遍再定。
+ 
+-- **在哪切**：`。！？` 和后面空一格的 `.!?`。小数、文件名、省略号、缩写（e.g.、Dr.）、引号和括号里的句号都不切，`；` 也不切；拿不准就不切（vibe-tts 的 `split_spoken`）。
++- **在哪切**：`。！？` 和后面空一格的 `.!?`。小数、文件名、省略号、缩写（e.g.、Dr.）、引号和括号里的句号都不切，`；` 也不切；拿不准就不切（vibe-tts 的 `split_spoken`）。英文里句子拿文件名收尾的照切（`Open notes.txt. Then run it.`）；拿缩写或单个字母收尾的，后面是 The、Then、It 这类一看就是另起一句的词才切，`Dr. Who`、`J. Smith` 不切。
+ - **怎么存**：一句的录音存成 `<库>/<集>/say.<摘要>.mp3`，摘要只看送去合成的字和参数（§六同一条公式），不带行号。所以插一句、挪一行、后面编号全顺延，录过的都认得出来；改回旧词也不用重录。
+ - **怎么拼**：一行还是一个 `{id}.mp3`，由各句拼成：先修掉每句首尾的空白（开口前留 30 毫秒，收声后留 60 毫秒），再接停顿，用最高一档编一次 MP3。录音原样留在库里，改停顿、改拼法只重拼，不重录。
+ - **停顿**：念完一行多停多久，看它怎么收尾：问号、省略号 0.26 秒，冒号、逗号 0.02 秒，其余按长短 0.05 到 0.24 秒；时间轴还会照旧加 `sentenceGapSec`，行里两句之间也补上同样这一段。要自己定，在台本那一行写 `pause = 0.4`（0 到 3 秒）。
+ - **情绪**：`[block.<行 id>]` 只管这一行，不像按块那样往后传，所以一行一条；没写的用预设情绪。英文版另写一份 `narration.en.cues.toml`，写法一样，中文那份管不到它；不开按句配，英文台本写了会报错，不会悄悄忽略。
+-- **稿子改了，台本不用跟着改**：插一句、删一句、两句对调、挪到别的幕，都只动 `narration.md`，跑一次 `build`，台本的编号自己顺延，每句还是原来的情绪和 take，只配新的那句。靠的是每条 `[block]` 里的 `said`：build 记下这条说的是哪句话，下次拿它去新稿子里找（[cue_follow.py](../scripts/cue_follow.py)），平时别手改。改过字的，看它夹在哪两句中间、像哪一句，情绪沿用，说一声；认不准就停下来点名，两个文件都不动，照报错把 `said` 写成那句现在的字再跑。新插的句子先用预设情绪，要单独给，等 `build` 顺延完再写。
++- **稿子改了，台本不用跟着改**：插一句、删一句、两句对调、挪到别的幕，都只动 `narration.md`，跑一次 `build`，台本的编号自己顺延，每句还是原来的情绪和 take，只配新的那句。靠的是每条 `[block]` 里的 `said`：build 记下这条说的是哪句话，下次拿它去新稿子里找（[cue_follow.py](../scripts/cue_follow.py)），平时别手改。改过字的，看它夹在哪两句中间、像哪一句，情绪沿用，说一声；认不准就停下来点名，两个文件都不动，照报错把 `said` 写成那句现在的字再跑。新插的句子先用预设情绪，要单独给，等 `build` 顺延完再写。一行里两句对调、添一句、删一句也一样，`[take]` 的几个数跟着自己那句走。
+ - **换一条**：`[take]` 还是种子加几，一行有几句就写几个数：`p4-06 = [0, 2]` 只换第二句；只写一个数，整行每句都换。
+-- **验收**：没有切块，不会串句；§5.4 c) 的转写核对照做。老集中途换成按句配是整集重录，`.engine` 护栏会拦，要 `--allow-voice-switch`。
++- **验收**：没有切块，不会串句；§5.4 c) 的转写核对照做。转写逐字都对，也可能停错地方，英文短句尤其多：第一集「Everything around it handles four things」念成「Everything around. It handles…」，换了四条都一样。看行里每段停顿落在哪两个词中间，断在主谓中间的换一条；换几条都错，就用 `[say]` 在该停的地方加个逗号，字幕不变。老集中途换成按句配是整集重录，`.engine` 护栏会拦，要 `--allow-voice-switch`。
+ - 拼声音在本机做，`tts.py` 要带 `--with numpy --with soundfile`；走 `pipeline.py tts` 的自动带上。
+ 
+ ## 五、小样试听与逐集合成
+diff --git a/skills/arsenal/vibe-video/scripts/cue_follow.py b/skills/arsenal/vibe-video/scripts/cue_follow.py
+index f158ce27..7689b026 100644
+--- a/skills/arsenal/vibe-video/scripts/cue_follow.py
++++ b/skills/arsenal/vibe-video/scripts/cue_follow.py
+@@ -8,7 +8,9 @@
+   那里没新句  别处有一句像它的，就是挪走又改了字；没有，就是删了，它的台本也去掉。
+   分不清      不猜，把这一条和候选的句子都报出来，台本和 narration.json 都不动。
+ 
+-没有 said 的（刚手写的）按行号认。只改 said、行号和删掉的条目，注释和别的键一个字不碰。
++一行里有几句的，[take] 的几个数也跟着自己那句走：对调、添一句、删一句，换过的那条录音还是它的。
++
++没有 said 的（刚手写的）按行号认。只改 said、行号、take 和删掉的条目，注释和别的键一个字不碰。
+ """
+ 
+ from __future__ import annotations
+@@ -24,8 +26,9 @@ from pathlib import Path
+ LIKE = 0.6
+ 
+ _BLOCK = re.compile(r'^(\s*\[\s*block\s*\.\s*)("?)([\w-]+)\2(\s*\]\s*(?:#.*)?)$')
+-_TABLE = re.compile(r"^\s*\[\s*(?:take|say)\s*\]\s*(?:#.*)?$")
++_TABLE = re.compile(r"^\s*\[\s*(take|say)\s*\]\s*(?:#.*)?$")
+ _KEY = re.compile(r'^(\s*)("?)([\w-]+)\2(\s*=.*)$')
++_TAKE = re.compile(r"(?<==)(\s*)(?:\[[^\]]*\]|\d+)")
+ _SAID = re.compile(r"^\s*said\s*=")
+ 
+ 
+@@ -120,10 +123,44 @@ def follow(
+     return found, gone, unsure
+ 
+ 
+-def rewrite(text: str, ids: dict[str, str | None], said: dict[str, str]) -> str:
++def retake(old: str, new: str, take: int | list[int]) -> int | list[int] | None:
++    """一行里的句子变了 → 这一行的 take 现在该怎么写；都是头一条录音就 None。"""
++    import tts  # noqa: F401 - 切句归 vibe-tts，借它找到那个目录
++
++    from vibe_tts_textprep import split_spoken
++
++    was, now = split_spoken(old), split_spoken(new)
++    each = take if isinstance(take, list) else [take] * len(was)
++    if len(each) != len(was):
++        return take  # 本来就写错了，tts.py 会报
++    left, mine = list(range(len(was))), []
++    for part in now:
++        n = next((n for n in left if was[n] == part), None)
++        mine.append(n)
++        if n is not None:
++            left.remove(n)
++    # 剩下的是改了字的：一样多就按先后认，不然当新句子
++    rest = left if len(left) == mine.count(None) else []
++    got = []
++    for n in mine:
++        if n is None and rest:
++            n = rest.pop(0)
++        got.append(0 if n is None else each[n])
++    if not any(got):
++        return None
++    return got[0] if len(got) == 1 or got == [take] * len(got) else got
++
++
++def rewrite(
++    text: str,
++    ids: dict[str, str | None],
++    said: dict[str, str],
++    takes: dict[str, int | list[int] | None],
++) -> str:
+     """改台本：行号换成 ids 里的新行号（None＝去掉这条），每条 [block] 的头一行写 said。
+ 
+-    said 的键是新行号。只写了 take、say 没写 [block] 的句子，在最后补一条只有 said 的。
++    said 的键是新行号；takes 是要改的 take，键是旧行号，None＝去掉。只写了 take、say
++    没写 [block] 的句子，在最后补一条只有 said 的。
+     """
+     words = {k: f"said = {json.dumps(v, ensure_ascii=False)}" for k, v in said.items()}
+     out, have = "", set()
+@@ -145,11 +182,14 @@ def rewrite(text: str, ids: dict[str, str | None], said: dict[str, str]) -> str:
+             have.add(new)
+             head = f"{m[1]}{m[2]}{new}{m[2]}{m[4]}"
+             rows = [words[new], *rows] if new in words else rows
+-        elif _TABLE.match(head):
++        elif table := _TABLE.match(head):
+             for n, row in enumerate(rows):
+                 if m := _KEY.match(row):
+-                    new = ids.get(m[3], m[3])
+-                    rows[n] = new and f"{m[1]}{m[2]}{new}{m[2]}{m[4]}"
++                    new, value = ids.get(m[3], m[3]), m[4]
++                    if table[1] == "take" and m[3] in takes:
++                        new = new if takes[m[3]] is not None else None
++                        value = _TAKE.sub(rf"\g<1>{json.dumps(takes[m[3]])}", value, 1)
++                    rows[n] = new and f"{m[1]}{m[2]}{new}{m[2]}{value}"
+             rows = [x for x in rows if x is not None]
+         else:
+             out += part
+@@ -227,13 +267,23 @@ def sync(
+     ids: dict[str, str | None] = {x: lines[n][0] for x, n in found.items()}
+     ids |= dict.fromkeys(gone)
+     said = {lines[n][0]: lines[n][1] for n in sorted(found.values())}
++    takes = {
++        x: now
++        for x, n in found.items()
++        if isinstance(t := tables["take"].get(x), int | list)
++        and told.get(x, lines[n][1]) != lines[n][1]
++        and (now := retake(told[x], lines[n][1], t)) != t
++    }
++    tables["take"] = {
++        k: v for k, v in (tables["take"] | takes).items() if v is not None
++    }
+     want = {
+         name: {ids.get(k, k): v for k, v in t.items() if ids.get(k, k)}
+         for name, t in tables.items()
+     }
+     for x, words in said.items():
+         want["block"][x] = {**want["block"].get(x, {}), "said": words}
+-    new = rewrite(text, ids, said)
++    new = rewrite(text, ids, said, takes)
+     try:
+         now = tomllib.loads(new)
+     except ValueError:
+@@ -256,6 +306,10 @@ def sync(
+         for x, n in found.items()
+         if told.get(x, lines[n][1]) != lines[n][1]
+     ]
++    notes += [
++        f"take 跟着自己那句走：{ids[x]} 现在是 {'头一条' if t is None else t}"
++        for x, t in takes.items()
++    ]
+     notes += [f"稿子里删了，台本也去掉：{x}「{told[x]}」" for x in gone]
+     before = {r["text"] for r in last}
+     notes += [
+diff --git a/skills/arsenal/vibe-video/scripts/pipeline.py b/skills/arsenal/vibe-video/scripts/pipeline.py
+index e9b02b0e..d0aeec96 100644
+--- a/skills/arsenal/vibe-video/scripts/pipeline.py
++++ b/skills/arsenal/vibe-video/scripts/pipeline.py
+@@ -884,11 +884,27 @@ def cmd_tts(
+             # flag 即可审计的意图声明。刻意不按 engine 过滤——edge + 该 flag 交给
+             # tts.py clone_only 族硬失败（漏改 toml 引擎的 typo 检测同款）。
+             cmd.append("--final-voice")
+-        return run(cmd, cwd=root)
++        return run(cmd, cwd=root) or (0 if plan else measure_onsets(root, lang))
+ 
+     return per_lang("tts", langs or declared_langs(cfg), per)
+ 
+ 
++def measure_onsets(root: Path, lang: str) -> int:
++    """配完音重量落点：集里有 script/voice-onsets.py 就跑一次，只量刚配的这种语言。
++
++    画面上的词几时出来，查的是它写的表。靠人记着重跑会忘，忘了词就早或晚最多一秒，检查也不一定报。"""
++    script = root / "script" / "voice-onsets.py"
++    if not script.is_file():
++        return 0
++    rc = run(["uv", "run", "--no-project", "python", str(script), lang], cwd=root)
++    if rc:
++        print(
++            "\n❌ 音配好了，落点没量成，画面上的词还按旧配音出来。"
++            "照上面的报错修好，重跑这条 tts 就行，配好的不会重配。"
++        )
++    return rc
++
++
+ def cmd_captions(root: Path, _cfg: dict, langs: list[str] | None = None) -> int:
+     return per_lang(
+         "captions",
+diff --git a/skills/arsenal/vibe-video/tests/test_tts_sentence.py b/skills/arsenal/vibe-video/tests/test_tts_sentence.py
+index 9df8d9cf..890505bb 100644
+--- a/skills/arsenal/vibe-video/tests/test_tts_sentence.py
++++ b/skills/arsenal/vibe-video/tests/test_tts_sentence.py
+@@ -334,20 +334,42 @@ def test_where_a_sentence_ends(ep, line, want):
+     assert ep.said() == want
+ 
+ 
+-def test_english_lines_split_the_same_way(ep, monkeypatch):
+-    """清单 5：英文句点后面空一格才算完，缩写和小数不算。"""
+-    line = "It took 3.5 hours, e.g. on a Mac. Dr. Lee saw it at 5 a.m. today. Done?"
++@pytest.mark.parametrize(
++    ("line", "want"),
++    [
++        (
++            "It took 3.5 hours, e.g. on a Mac. Dr. Lee saw it at 5 a.m. today. Done?",
++            [
++                "It took 3.5 hours, e.g. on a Mac.",
++                "Dr. Lee saw it at 5 a.m. today.",
++                "Done?",
++            ],
++        ),
++        # 前一句拿文件名收尾
++        ("Open notes.txt. Then run it.", ["Open notes.txt.", "Then run it."]),
++        ("It reads main.c. Nothing else.", ["It reads main.c.", "Nothing else."]),
++        # 前一句拿单个字母收尾；人名里的缩写还是一句
++        ("Pick option A. Then run it.", ["Pick option A.", "Then run it."]),
++        ("Type y. It starts.", ["Type y.", "It starts."]),
++        ("Ask George W. Bush. He knows.", ["Ask George W. Bush.", "He knows."]),
++        ("It was Roe v. Wade. Yes.", ["It was Roe v. Wade.", "Yes."]),
++        ("Dr. Who left at 5 p.m. Then?", ["Dr. Who left at 5 p.m.", "Then?"]),
++        # 后一句小写开头
++        ("Open notes.txt. python runs it.", ["Open notes.txt.", "python runs it."]),
++        ("Use the shell. ls comes first.", ["Use the shell.", "ls comes first."]),
++        ("It took approx. five hours. OK.", ["It took approx. five hours.", "OK."]),
++        ("Files, tools, etc. and a loop.", ["Files, tools, etc. and a loop."]),
++    ],
++)
++def test_english_lines_split_the_same_way(ep, line, want):
++    """清单 5：英文句点后面空一格才算完，缩写、小数和人名里的单个字母不算；文件名收尾算。"""
+     ep.write("占位。")
+     for name in ("narration.json", "approvals.json"):
+         text = (ep.root / "script" / name).read_text(encoding="utf-8")
+         out = ep.root / "script" / name.replace(".json", ".en.json")
+         out.write_text(text.replace("占位。", line), encoding="utf-8")
+     approve_as_is(ep.root, "en")
+-    assert ep.said("--narration-lang", "en") == [
+-        "It took 3.5 hours, e.g. on a Mac.",
+-        "Dr. Lee saw it at 5 a.m. today.",
+-        "Done?",
+-    ]
++    assert ep.said("--narration-lang", "en") == want
+ 
+ 
+ # ---------------- 拼回一行 ----------------
+@@ -424,10 +446,9 @@ def test_switch_off_is_byte_for_byte_the_same(ep, style):
+     assert ep.run(style=style, unit=None) == []
+ 
+ 
+-def command(tmp_path, monkeypatch, extra: str) -> list[str]:
+-    """pipeline.py tts 实际起的那条命令。"""
++def episode(tmp_path, monkeypatch, extra: str) -> tuple[Path, dict]:
++    """只有 pipeline.toml 的一集 → (集目录, 配置)。"""
+     import config
+-    import pipeline
+ 
+     root = tmp_path / "ep"
+     root.mkdir()
+@@ -439,14 +460,51 @@ def command(tmp_path, monkeypatch, extra: str) -> list[str]:
+     )
+     (tmp_path / ".vibe-video-root").touch()
+     monkeypatch.setenv("VIBE_VIDEO_WORKSPACE", str(tmp_path))
++    return root, config.load(root, required=True)[0]
++
++
++def command(tmp_path, monkeypatch, extra: str) -> list[str]:
++    """pipeline.py tts 实际起的那条命令。"""
++    import pipeline
++
++    root, cfg = episode(tmp_path, monkeypatch, extra)
+     got: list[list[str]] = []
+     monkeypatch.setattr(pipeline, "run", lambda cmd, cwd=None: got.append(cmd) or 0)
+-    cfg, _, _, _ = config.load(root, required=True)
+     args = (root, cfg, False, False, None, None)
+     assert pipeline.cmd_tts(*args, skip_pre_tts=True, final_voice=True) == 0
+     return [str(x) for x in got[0]]
+ 
+ 
++@pytest.mark.parametrize(
++    "how, codes, want",
++    [
++        ("配完了", [0, 0], (0, ["tts.py", "voice-onsets.py"])),
++        ("只对账", [0], (0, ["tts.py"])),
++        ("没配成", [3], (3, ["tts.py"])),
++        ("没量成", [0, 1], (1, ["tts.py", "voice-onsets.py"])),
++    ],
++)
++def test_dubbing_measures_the_beats(tmp_path, monkeypatch, capsys, how, codes, want):
++    """配完音自己重量落点，只量刚配的这种语言；对账、没配成不量，没量成要说清楚。"""
++    import pipeline
++
++    root, cfg = episode(tmp_path, monkeypatch, "")
++    (root / "script").mkdir()
++    (root / "script/voice-onsets.py").touch()
++    left, ran = list(codes), []
++    monkeypatch.setattr(
++        pipeline, "run", lambda cmd, cwd=None: ran.append(cmd) or left.pop(0)
++    )
++    args = (root, cfg, how == "只对账", False, None, None)
++    rc = pipeline.cmd_tts(*args, skip_pre_tts=True, final_voice=True, langs=["en"])
++    names = [Path(next(x for x in cmd if x.endswith(".py"))).name for cmd in ran]
++    if (rc, names) != want:
++        pytest.fail(f"没过：{how}，退出码 {rc}，跑了 {names}")
++    if len(ran) == 2:
++        assert ran[1][-1] == "en"
++    assert ("落点没量成" in capsys.readouterr().out) == (how == "没量成")
++
++
+ def test_the_switch_lives_in_pipeline_toml(tmp_path, monkeypatch):
+     """清单 7：开关写在集的 pipeline.toml 里；写了才带参数和拼声音要的库，不写命令跟原来一样。"""
+     (tmp_path / "on").mkdir()
+@@ -869,6 +927,42 @@ def test_take_without_a_mood_follows_too(script):
+     assert {k: v for k, v in now.items() if k in first} == first
+ 
+ 
++@pytest.mark.parametrize(
++    "how, line, asks, take",
++    [
++        ("两句对调", "可它自己跑不了，也看不见结果。命令没写错。", 0, [2, 0]),
++        ("删了前一句", "可它自己跑不了，也看不见结果。", 0, 2),
++        ("删了换过的那句", "命令没写错。", 0, None),
++        (
++            "前面添一句",
++            "你看。命令没写错。可它自己跑不了，也看不见结果。",
++            1,
++            [0, 0, 2],
++        ),
++        ("换过的那句改了字", "命令没写错。可它自己跑不了，也看不到结果。", 1, [0, 2]),
++        ("对调又改了字", "可它自己跑不了，也看不见结果。命令没有错。", 1, [2, 0]),
++    ],
++)
++def test_take_stays_with_its_sentence(script, how, line, asks, take):
++    """清单 1、3：一行里的句子换了先后、多了少了，换过的那条录音还跟着自己那句话。"""
++    script.write(ACTS)
++    script.cues.write_text(CUES, encoding="utf-8")
++    script.build()
++    script.dub()
++    acts = [list(x) for x in ACTS]
++    acts[1][2] = line
++    script.write(acts)
++    try:
++        now = script.build()[line][1]
++        said = script.dub()
++    except (Exception, SystemExit) as e:
++        pytest.fail(f"没过：{how}，走不下去 {e}")
++    if (len(said), now) != (asks, take):
++        pytest.fail(f"没过：{how}，重配了 {said}，take 成了 {now}")
++    if take and "# 后半句念坏了" not in script.cues.read_text(encoding="utf-8"):
++        pytest.fail("没过：那一行的注释丢了")
++
++
+ def test_added_entries_come_in_script_order(script):
+     """台本里补上的几条照稿子的先后写，同一份输入每次写出来都一样。"""
+     script.write(ACTS)

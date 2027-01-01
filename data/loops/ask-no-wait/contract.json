@@ -1,0 +1,41 @@
+{
+ "name": "ask-no-wait",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "e2dcf9b353291c266bbc069ce57632c3f81f3ffd",
+ "goal": "问主人合不合不用等检查跑完；主人说合以后，检查全绿了才合",
+ "out_of_scope": "不改依据那套核对，不改别的脚本，不改规矩和文档的文字",
+ "check": "python3 -I -B skills/_evals/test_ask.py",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {},
+ "rounds": 10,
+ "usd": 40,
+ "until": "2027-01-01T21:00",
+ "risk": "中",
+ "created": "2027-01-01T20:27:48",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ],
+ "cases": [
+  "检查还在跑、没有红的也没有冲突时带 --pr 提问 | 马上发出去，不等",
+  "已经有一项红了、有冲突、头提交变了、PR 合了或关了时带 --pr 提问 | 不发，退出 1，说清是哪样",
+  "ask.py --green --pr 57 --head <提交>，不带事项号，检查从在跑到全绿 | 退出 0，什么都不发给 orca；有红的、有冲突、头提交变了、等满 30 分钟的退出 1，说清为什么",
+  "带 --pr 提问时连不上 GitHub | 隔 20 秒再问，满 2 分钟还连不上就不发，退出 1",
+  "问合不合没带 --pr | 照旧拦下"
+ ],
+ "tests": [
+  "skills/_evals/test_ask.py"
+ ]
+}

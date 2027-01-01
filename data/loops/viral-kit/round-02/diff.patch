@@ -1,0 +1,1764 @@
+diff --git a/data/videos/source/series-assets/claude-code-viral/README.md b/data/videos/source/series-assets/claude-code-viral/README.md
+index cafcd9c1..84893272 100644
+--- a/data/videos/source/series-assets/claude-code-viral/README.md
++++ b/data/videos/source/series-assets/claude-code-viral/README.md
+@@ -49,7 +49,14 @@ export const P1Nod: Act = ({w}) => [[w('p1-04'), nod]];
+ | 批准 | 立在线上的一张卡：「允许运行吗？」，两个按钮 | `Ask` | 站在 Claude 到电脑那一段上。落下来就拦住，你点了「允许」才放行；不用问的时候抬起来让路 |
+ | 说明 | 墨底小牌子，四五个字 | `tag()` | 一次只弹一块，说完就收 |
+ 
+-除了角色还有一批道具：吊牌、翻牌计数器、键帽（回车、Esc）、废纸篓、一沓剧本、图纸、放大镜、纸箱、配电箱、串在线上的保护装置，都在 [props.ts](./skeleton/video/src/look/props.ts)。托盘上东西怎么摆、机位放哪，第一集写在自己的 [bench.ts](../../episodes/claude-code-viral/s01-agent-loop/video/src/scenes/bench.ts)，工具单子也在里面；第二集一开工就抄一份进共用这里，别照着再写一遍。第一集已经发布、锁在 v3，它自己那份留在原处，搬走了就渲不出来。
++除了角色还有一批道具：吊牌、翻牌计数器、键帽（回车、Esc）、废纸篓、一沓剧本、图纸、放大镜、纸箱、记忆盒、「自动｜先问我」的拨片、配电箱、串在线上的保护装置，都在 [props.ts](./skeleton/video/src/look/props.ts)。
++
++托盘那张桌子在 [bench.ts](./skeleton/video/src/look/bench.ts)：`bench(c, {…})` 把对话记录、Claude、批准卡、笔记本和那圈线都摆好，集里只写时刻表（谁几时进来、哪条命令几时跑、线上哪一段几时亮、批准卡几时抬）。机位在 `EYE`，落下、收走、跳一下、弹出来、点头是 `fall`、`rise`、`hop`、`pop`、`nods`，工具单子是 `roster`。写法照第一集的 [P4Closing.tsx](../../episodes/claude-code-viral/s01-agent-loop/video/src/scenes/P4Closing.tsx) 抄，把 `./bench` 换成 `../look` 就能用，画出来跟第一集一样；`./common` 里的字每集自己写。两处要留神：
++
++- 下一镜从同一个画面接着拍的，这一镜写上 `next: c.at('p4-05')`，就是下一镜头一句的编号。箭头每一镜都从 0 走起，不写这一项，切过去那一帧会跳一下。
++- 拨片的位置 `DIAL` 在记忆盒 `MEMO` 正后面，两样一起摆，拨片就被挡住，第一集是分在两镜里的。要同时摆，把拨片挪到托盘左前方的 `[-13, UP, 10.6]`。
++
++第一集已经发布、锁着，它自己那份留在原处，不引共用的。
+ 
+ ## 3 17 讲各拍什么
+ 
+@@ -59,13 +66,13 @@ export const P1Nod: Act = ({w}) => [[w('p1-04'), nod]];
+ |---|---|---|---|
+ | <a id="s01"></a>1 Agent Loop | 光有模型只会回文字，能干活靠的是外面那一整套 Harness，最里面是一个循环 | 先是你在窗口和笔记本之间来回搬；一只带浅边的托盘端进来，Claude 立在正中，对话记录、终端、批准卡围着它，一圈线把它们串起来；同一句话转三圈，回车键自己按下去，最后你手边剩「允许」和 Esc | 齐了 |
+ | <a id="s02"></a>2 Tool Use | 多一个工具，循环一行不改 | 线的末端接一个五个插孔的排插，加一样本事就多插一个插头，线不动 | 排插 |
+-| <a id="s03"></a>3 Permission | 动手之前先过三道闸 | 命令沿着线走到配电箱，三道检查一格一格过，危险命令一到就跳闸，灯灭在那一格；要问你的那一格，弹的就是第一集那张批准卡 | 齐了（`breaker`、`Ask`；「自动｜先问我」那只拨片第一集 P4 里有，抄进共用） |
++| <a id="s03"></a>3 Permission | 动手之前先过三道闸 | 命令沿着线走到配电箱，三道检查一格一格过，危险命令一到就跳闸，灯灭在那一格；要问你的那一格，弹的就是第一集那张批准卡 | 齐了（`breaker`、`Ask`、拨片 `dial`） |
+ | <a id="s04"></a>4 Hooks | 扩展挂在循环外面，不改循环 | 线上固定留着四个夹子的位置，检查、记录这些东西往上一夹就能用，不用剪线 | 夹子、小仪表 |
+ | <a id="s05"></a>5 TodoWrite | 把计划摆在模型眼前，它才不会忘 | 聊天窗口边上贴一张清单，做完一条划一条；三轮没动，弹出一张便签催它 | 清单、便签 |
+ | <a id="s06"></a>6 Subagent | 脏活在另一个对话里干，只带回结论 | 给第二个 Claude 另开一个窗口，它在那边翻几十页，回来时只带一句话 | 一摞文件 |
+ | <a id="s07"></a>7 Skill Loading | 目录常驻，正文用到才读 | 书架上四本手册，平时只看见书脊，要用哪本抽哪本 | 书架、手册 |
+ | <a id="s08"></a>8 Context Compact | 窗口满了，先搬长结果，再总结 | 聊天窗口塞满，长结果收进抽屉，剩下的旧消息压成一条摘要 | 抽屉柜 |
+-| <a id="s09"></a>9 Memory | 对话会清空，记忆留在外面 | 窗口一关就空了，旁边的卡片盒还在；下次开窗，先从盒里抽几张 | 卡片盒（第一集 P4 里有一只，抄进共用） |
++| <a id="s09"></a>9 Memory | 对话会清空，记忆留在外面 | 窗口一关就空了，旁边的卡片盒还在；下次开窗，先从盒里抽几张 | 齐了（卡片盒 `memory`）；从盒里往外抽的那几张单独做 |
+ | <a id="s10"></a>10 Task System | 大目标拆成卡，前一张没完后一张动不了 | 任务卡用绳子串着，前一张没盖章，后一张怎么拉都拉不动 | 任务卡、印章 |
+ | <a id="s11"></a>11 Background Tasks | 慢活放到后台，先干别的 | 慢命令留在电脑上自己跑，先递给 Claude 一个取餐器，好了它会响 | 取餐器 |
+ | <a id="s12"></a>12 Cron Scheduler | 到点了自己开口 | 闹钟接着聊天窗口，九点一响，窗口里自己冒出一句 `run tests` | 闹钟 |
+@@ -108,9 +115,9 @@ export const P1Nod: Act = ({w}) => [[w('p1-04'), nod]];
+ ## 6 添道具、改画风、发布
+ 
+ - **添道具**：先翻 [props.ts](./skeleton/video/src/look/props.ts) 有没有现成的。没有就在集里用 [kit.ts](./skeleton/video/src/look/kit.ts) 的工具做（倒圆的方块 `box`、车床件 `lathe`、拉出厚度的平面 `extrude`、贴字 `print`），颜色只写 `look.json` 里的名字。别的集也要用它时，抄一份进 `props.ts`；已经锁住的那一集留着自己那份，不用跟着改。
+-- **改画风**：只改 `skeleton/` 这一份，改完跑 `python3 look.py sync`，没发布的集全部换新。忘了跑，或者在集里直接改了共用件，检查都会红，并且点名是哪个文件。
+-- **交付**：只放成片，不带 srt、vtt，所以 vibe-video 的 `captions` 那一步跳过，`deliver` 提醒缺字幕也不用理。字幕已经画在片子里，旁边再放一份同名的，播放器会自动加载，两层叠在一起。平台要传字幕时再单独导。
+-- **发布**：交付那天跑 `python3 look.py pin <集> <版本>`。锁住以后这一集只认自己那份，共用的怎么改都跟它没关系；它自己的场景、落点表、口播稿和 `pipeline.toml` 也一起记进锁单，改了、少了、多了都会红。要重做先 `unpin`。
++- **改画风**：只改 `skeleton/` 这一份，改完跑 `python3 look.py sync`，没发布的集全部换新。忘了跑，或者在集里直接改了共用件，检查都会红，并且点名是哪个文件。集里有自己写过、改过的同名文件（比如一份自己的 `Main.tsx`），`sync` 只点名、不盖，那一集一个字节不动；确定不要了，加 `--force` 再跑。
++- **交付**：只放成片，不带 srt、vtt。[series.toml](./series.toml) 里写着 `captions = false`，`deliver` 不带也不提醒，`pipeline.py all` 也不导，照集里自己的 README 往下走就行。字幕已经画在片子里，旁边再放一份同名的，播放器会自动加载，两层叠在一起。平台要传字幕时再单独跑 `pipeline.py captions`，它出在 `out/`，别跟成片放一起。
++- **发布**：交付那天跑 `python3 look.py pin <集> <版本>`。锁住以后这一集只认自己那份，共用的怎么改都跟它没关系；它自己的场景、落点表、口播稿、`pipeline.toml`，还有通用骨架铺过来的那几个（`Root.tsx`、`timing.ts`、`tsconfig.json`、`scripts/` 这些），也一起记进锁单，改了、少了、多了都会红。要重做先 `unpin`。第一集 v4 锁的时候还没记通用骨架那几个，下次锁会补上。
+ - **头一版先出快片**：`pipeline.py render --quick`，第一集中文整片三分二十秒出来。走位、时间、字幕、声音跟草渲一样，只是灯少、尺寸小，给主人定内容和节奏；影子、材质等草渲再看，见 [vibe-video 的说明](../../../../../skills/arsenal/vibe-video/references/09-render-qa.md#快片出草渲之前先看一版)。
+ - 渲染要显卡，并发用 3。一帧是 128 盏带影子的灯各拍一遍叠起来的，并发 3 已经把显卡占满，多开不会更快，只多吃内存。四分钟的片子从头渲按半小时算：2027-01-01 在 MacBook Air M4、24 GB 上，第一集英文版 7868 帧渲了 31 分钟，每秒 4.2 帧，旁边还有别的活，负载 20 到 60。第 3000 到 3239 帧单独量过，并发 3 要 62 秒，并发 5 要 66 秒，其中截图和编码只占 5 秒。边写边看时把 `lamps` 调到 32、`res` 调到 0.5，一帧不到一秒。
+ - **改一句只渲一句**：`pipeline.toml` 里写 `[render] reuse = true`（新集自带），改完照旧跑 `pipeline.py render`，只渲变了的那几段，见 [vibe-video 的说明](../../../../../skills/arsenal/vibe-video/references/10-final-render.md#改一句只渲一句)。布景收到的时刻已经从这一镜的头一帧算起，箭头直接写 `0.2 * t` 就行；别自己去拿片头起的帧号（`useCurrentFrame`）算动作，那样前面长出一帧，后面整片就都变了。位置、影子、露不露面，`pose` 里每一帧都要写全，不能指望上一帧留下的：第一集 v3 的指针影子就漏写了一种走法，3 分 40 秒那里每三帧缺一帧影子。共用件里加了新文件，它画出来的东西 [prints.tsx](./skeleton/video/src/look/prints.tsx) 要是逐帧都算得到，就写进 [prints.json](./skeleton/video/src/look/prints.json)；拿不准就不写，改它一次全片重渲一次，只是慢，不会错。
+@@ -119,9 +126,11 @@ export const P1Nod: Act = ({w}) => [[w('p1-04'), nod]];
+ 
+ | 谁查 | 什么时候 | 查什么 |
+ |---|---|---|
+-| [look.py](./look.py) `check` | 提交前、CI | 共用件没被改过，锁过的集连它自己的文件也没动过；场景里没有自己写颜色、字体、材质（色名藏在条件式、常量、渐变里，或者只改材质的参数，都算），没有直接读图标文件；图标文件还是官方那个；幕都登记了；策划案链到了第 3 节 |
+-| [frames.py](./frames.py) | 成片出来以后 | 图标以外没有橙色，图标没变色没变形；每块字够大、够清楚；没有空帧、闪帧和没登记的硬切；没有哪样东西一帧跳一大步（只看直接放在 `scene` 下的，会动的别套进组里）；同一帧先渲一次、去本镜别处转一圈再渲，显不显示、投不投影子、颜色和字都一样 |
++| [look.py](./look.py) `check` | 提交前、CI | 共用件没被改过，锁过的集连它自己的文件、通用骨架那几个也没动过；场景里没有自己写颜色、字体、材质（色名藏在条件式、常量、渐变里，在颜色对象上乘一下、转个色相，写成 `o['color']`，拿整数当颜色，或者只改材质的参数，都算），没有直接读图标文件；图标文件还是官方那个；幕都登记了；策划案链到了第 3 节 |
++| [frames.py](./frames.py) | 成片出来以后 | 图标以外没有橙色，图标没变色没变形；每块字够大、够清楚（整行前面放大读过，正敲着的半行才可以小）；没有空帧、闪帧和没登记的硬切；没有哪样东西一帧跳一大步（只看直接放在 `scene` 下的，会动的别套进组里）；同一帧先渲一次、去本镜别处转一圈再渲，显不显示、投不投影子、颜色和字都一样 |
+ | [scripts/check.py](./scripts/check.py) | 改稿以后、CI | 口播的字数、长句、问题多早问出口，有没有点别的集；画面上的英文是不是口播、课程或官方文档里的；分镜和出处对不对得上句子；17 集连着念，套话有没有超；英文口播跟中文是不是一句对一句 |
+ | [tests/](./tests/test_look.py) | CI | 上面每一条都有一个故意弄坏的样本，弄坏了必须红 |
+ 
++红绿灯这类状态，值写 `'stop'`、`'go'`，别写 `'red'`、`'green'`：类型和比较里写不报，当值传的时候跟颜色分不清，照样会红。
++
+ 机器看不出来的，出片前自己过一遍：草片每 8 帧抽一张从头看到尾，静帧看不出动作的毛病；新道具像不像真东西；一个画面是不是只有一个主角；镜头推得舒不舒服，气泡落下来有没有挡住正在念的东西；最后找个没看过课的人，看完问他这一集讲了什么。
+diff --git a/data/videos/source/series-assets/claude-code-viral/episode-README.md.tmpl b/data/videos/source/series-assets/claude-code-viral/episode-README.md.tmpl
+new file mode 100644
+index 00000000..7d0afd5a
+--- /dev/null
++++ b/data/videos/source/series-assets/claude-code-viral/episode-README.md.tmpl
+@@ -0,0 +1,68 @@
++# 《{{TITLE}}》科普视频工程
++
++> 交付状态：**脚手架已生成，内容待撰写**。发布顺序登记在工作区根的 [series.json](../../../series.json)，怎么拍照[系列手册](../../../series-assets/claude-code-viral/README.md)，动手前先读。
++
++## 目录结构
++
++| 路径 | 说明 |
++|---|---|
++| `research/` | Stage ① 取证产物，口播里每句说法都要能查回这里 |
++| `script/planning.md` | Stage ② 策划案；开头指向手册的那行链接留着，检查要认 |
++| `script/narration.md` | Stage ③ 逐字稿，**★单一事实源**；英文译稿是 `narration.en.md`，句 id 一对一对齐 |
++| `script/storyboard.md` | Stage ⑥ 分镜表，镜号 ↔ 句 id 区间 ↔ 画面 ↔ 动效 |
++| `script/voice-onsets.py` | 量配音落点，生成 `video/src/design/voice.ts` |
++| `video/src/scenes/` | 场景，一幕一个文件，登记在 `index.ts`。画面上只有这个目录是这一集自己写的 |
++| `video/src/look/` | 画风：灯光、镜头、角色、道具、布景。全系列共用，这里是拷过来的，要改去[共用那份](../../../series-assets/claude-code-viral/skeleton/video/src/look/index.ts)改 |
++| `look.lock.json` | 锁单，记着这一集用的是哪一份画风；`look.py` 写，别手改 |
++| `pipeline.toml` | 本集可执行参数的唯一来源，字段表见 [vibe-video 的 references/PIPELINE.md](https://github.com/ThreeFish-AI/maxwell/blob/main/skills/arsenal/vibe-video/references/PIPELINE.md)。`[narration]` 和 `[render]` 照[第一集](../s01-agent-loop/pipeline.toml)填：中英两版，草渲就出全尺寸 |
++| `out/`、`video/public/audio/` | 渲染产物和配音，不入库 |
++
++## 复现流水线
++
++```bash
++# 在工作区内执行。$T/$W 的定义见 vibe-video 的 references/PIPELINE.md 路径变量约定；A 是系列共用那份画风的目录
++P=$W/episodes/claude-code-viral/{{SLUG}}
++A=$W/series-assets/claude-code-viral
++
++# ① 信源核验
++uv run --no-project $T/scripts/source_ledger.py --project $P verify
++
++# ② 逐字稿派生 + 内容门，中英各查各的
++uv run --no-project $T/scripts/pipeline.py --project $P build
++uv run --no-project $T/scripts/pipeline.py --project $P check --check-scenes --check-motion
++
++# ③ 主人点头以后配音，配完会自己跑 voice-onsets.py，只重量刚配的那种语言的落点。--said 写主人原话，照抄占位符会被拒收
++uv run --no-project $T/scripts/pipeline.py --project $P approve script --lang zh --said '<用户原话>'
++uv run --no-project $T/scripts/pipeline.py --project $P tts --lang zh
++uv run --no-project $T/scripts/pipeline.py --project $P tts --lang en
++
++# ④ 场景：画风没走样、类型检查，先出几分钟一版的快片 out/quick.mp4 看内容和节奏，再出草渲并体检。英文版把 zh 换成 en，文件名换成 draft.en.mp4
++python3 $A/look.py check {{SLUG}}
++cd $P/video && pnpm install && ./node_modules/.bin/tsc --noEmit
++cd - && uv run --no-project $T/scripts/pipeline.py --project $P render --quick --lang zh
++uv run --no-project $T/scripts/pipeline.py --project $P render --lang zh &&
++  uv run --no-project $T/scripts/pipeline.py --project $P qa --video out/draft.mp4 --check --last-n 6 --lang zh &&
++  uv run --no-project --with numpy --with pillow --with av python $A/frames.py $P zh $P/out/draft.mp4
++
++# ⑤ 主人看过草渲点了头，出终片、交付，中英各一次。草渲和终渲的画质写成一样的，这一步一段都不用再渲
++uv run --no-project $T/scripts/pipeline.py --project $P approve draft --lang zh --said '<用户原话>'
++uv run --no-project $T/scripts/pipeline.py --project $P render --final --lang zh &&
++  uv run --no-project $T/scripts/pipeline.py --project $P deliver --lang zh
++
++# ⑥ 两版都交付了再锁：以后共用的画风怎么改都不动这一集，它自己的场景和稿子也不许再动
++python3 $A/look.py pin {{SLUG}} v1
++```
++
++`video/` 装依赖要 pnpm 12 以上。
++
++## 内容修改守则
++
++- 逐字稿只改 `script/narration.md`；`narration.json` 和 `manifest.json` 是派生物。改了中文主稿要同步英文译稿，再跑 `build --lang en`，对不上的句会被点名。
++- 配音只走 `pipeline.py tts`，它配完会重量落点；绕开它换了 mp3，要自己跑一次 `voice-onsets.py`，不然画面的落点还按旧配音算。
++- 场景里不写帧号，时间从句子编号取；颜色、字体、材质也不自己写，都从 `../look` 引。
++- 托盘、机位、气泡怎么飞、批准卡几时落，都在共用的 `bench` 里，这一集只写时刻表，写法见[手册](../../../series-assets/claude-code-viral/README.md)第 2 节。
++- **口播永不出现他集标题与集数序号**，顺序只在视觉层和 `series.json`（`check_series.py` 执法）。
++
++## 许可
++
++信源版权归原作者；画面和口播文本为原创。
+diff --git a/data/videos/source/series-assets/claude-code-viral/frames.py b/data/videos/source/series-assets/claude-code-viral/frames.py
+index 66b2f066..0182cf7f 100644
+--- a/data/videos/source/series-assets/claude-code-viral/frames.py
++++ b/data/videos/source/series-assets/claude-code-viral/frames.py
+@@ -15,8 +15,9 @@ import re
+ import subprocess
+ import sys
+ import tempfile
+-from collections.abc import Callable, Iterator
++from collections.abc import Callable, Iterator, Sequence
+ from concurrent.futures import ThreadPoolExecutor
++from itertools import groupby
+ from pathlib import Path
+ 
+ import numpy as np
+@@ -75,15 +76,19 @@ def light(rgb: np.ndarray) -> np.ndarray:
+ 
+ 
+ def contrast(img: np.ndarray, box: Box) -> float:
+-    """框里的字跟它的底差多少。大多数像素是底，离底最远的那 3% 当字。"""
+-    y = light(crop(img, box)).ravel()
++    """框里的字跟它的底差多少。大多数像素是底。字在大半的行和列里都露得出来，旁边的细线只占几行或者几列，
++    所以每行、每列各取最清楚的一点，从高往低数到四分之一处，横着竖着两个数取小的。"""
++    y = light(crop(img, box))
+     if not y.size:
+         return 1.0
+     ground = np.median(y)
+-    far = np.sort(np.abs(y - ground))[-max(1, y.size * 3 // 100) :].min()
+-    ink = np.median(y[np.abs(y - ground) >= far])
+-    hi, lo = max(ground, ink), min(ground, ink)
+-    return float((hi + 0.05) / (lo + 0.05))
++    clear = (np.maximum(y, ground) + 0.05) / (np.minimum(y, ground) + 0.05)
++    found = []
++    for way in (0, 1):
++        peak = clear.max(way)
++        peak = np.sort(peak[peak > 1.1])[::-1]  # 没有笔画的不数，「一」就占那么两三行
++        found.append(peak[len(peak) // 4] if len(peak) else 1.0)
++    return float(min(found))
+ 
+ 
+ def empty(img: np.ndarray, look: dict) -> bool:
+@@ -158,8 +163,46 @@ def first_read(rows: list[dict], look: dict) -> dict[tuple[str, str], int]:
+     return seen
+ 
+ 
+-def judge_row(img: np.ndarray, row: dict, look: dict, read: dict[tuple[str, str], int]) -> list[str]:
+-    """细看一帧。row 是 look-probe.mjs 报的那一行，read 是每行字头一回读得清的帧。"""
++def beside(x: dict, w: dict) -> bool:
++    """跟 w 在同一列、一样大，当它俩在同一块屏幕上。镜头刚起步会歪一点，左右放一个字。"""
++    return x["kind"] == w["kind"] and bool(x["s"].strip()) and abs(x["box"][0] - w["box"][0]) <= w["px"] and abs(x["px"] - w["px"]) <= w["px"] / 10
++
++
++def moved(w: dict, now: dict, then: dict) -> bool:
++    """两次细看之间镜头动没动：w 那一列以外的字，一半以上挪了地方或者不见了，就是动了。"""
++    far = []
++    for x in now["words"]:
++        if x["s"].strip() and x["kind"] != "subtitle" and not beside(x, w):
++            at = [math.dist(x["box"][:2], y["box"][:2]) for y in then["words"] if (y["kind"], y["s"]) == (x["kind"], x["s"])]
++            far.append(min(at, default=math.inf) > w["px"] / 4)
++    return bool(far) and sum(far) * 2 >= len(far)
++
++
++def typing(w: dict, f: int, read: dict[tuple[str, str], int], rows: Sequence[dict]) -> bool:
++    """这几个字是正敲着的半行：整行前面读过，前后几次细看，这一行就是它多敲几个字的样子。停在那里不变的，是另外写的一块小字。
++
++    行会挪地方。终端往上滚，原地换成了别的行，它在上面；镜头动了，位置作不得数，只看紧挨着的下一次画面上有没有。挪完还是那几个字的，不是在敲。
++    """
++    lines = [s for (kind, s), at in read.items() if kind == w["kind"] and at <= f and s.startswith(w["s"])]
++    now = next((r for r in rows if r["f"] == f), None)
++    for later, side in ((False, [r for r in reversed(rows) if r["f"] < f]), (True, [r for r in rows if r["f"] > f])):
++        for r in side:
++            same = [x for x in r["words"] if x["kind"] == w["kind"] and x["s"].strip()]
++            here = [x["s"] for x in same if abs(x["box"][0] - w["box"][0]) <= w["px"] and abs(x["box"][1] - w["box"][1]) <= w["px"] / 2]
++            if w["s"] in here:
++                continue
++            if later and now and moved(w, now, r):
++                here = [x["s"] for x in same if r["f"] - f <= STEP]
++            elif later and here:
++                here += [x["s"] for x in same if beside(x, w) and x["box"][1] < w["box"][1]]
++            if w["s"] not in here and any(s.startswith(w["s"]) and any(x.startswith(s) for x in lines) for s in here):
++                return True
++            break
++    return False
++
++
++def judge_row(img: np.ndarray, row: dict, look: dict, read: dict[tuple[str, str], int], rows: Sequence[dict] = ()) -> list[str]:
++    """细看一帧。row 是 look-probe.mjs 报的那一行，read 是每行字头一回读得清的帧，rows 是整部片子的各行。"""
+     bad = []
+     least, need, last = look["type"]["min"], look["contrast"], row["f"] >= row["total"] - FADE
+     if (n := strays(img, row["icons"])) > look["icon"]["stray"]:
+@@ -172,8 +215,7 @@ def judge_row(img: np.ndarray, row: dict, look: dict, read: dict[tuple[str, str]
+     for w in row["words"]:
+         if last or not w["ok"] or not re.search(r"\w", w["s"]):  # 光是标点的不算字
+             continue
+-        # 正敲着的半行，整行前面读过就算读过
+-        if not big_enough(w, look) and not any(k == w["kind"] and s.startswith(w["s"]) and f <= row["f"] for (k, s), f in read.items()):
++        if not big_enough(w, look) and read.get((w["kind"], w["s"]), math.inf) > row["f"] and not typing(w, row["f"], read, rows):
+             bad.append(f"「{w['s']}」只有 {w['px']:g} 像素，最小 {least[w['kind']]}")
+         want = need["large"] if w["px"] >= need["largePx"] else need["text"]
+         if (c := contrast(img, w["box"])) < want:
+@@ -183,14 +225,25 @@ def judge_row(img: np.ndarray, row: dict, look: dict, read: dict[tuple[str, str]
+     return bad
+ 
+ 
++def blanks(look: dict, rows: list[dict], thumbs: np.ndarray) -> list[Bad]:
++    """两次细看中间夹着的空帧。镜头快的时候前后帧本来就差很多，从帧间差看不出来，得一张张看画面。"""
++    bad, seen = [], {r["f"] for r in rows}  # 细看过的那几帧，judge_row 已经报了
++    end = min([len(thumbs), *(r["total"] - FADE for r in rows)])
++    for void, part in groupby(range(end), lambda i: empty(thumbs[i], look)):
++        run = list(part)
++        if void and seen.isdisjoint(run):
++            bad.append((run[0], "空帧，桌上什么都没有"))
++    return bad
++
++
+ def judge(look: dict, rows: list[dict], frame: Callable[[int], np.ndarray], thumbs: np.ndarray) -> list[Bad]:
+     """整部片子。frame(f) 给第 f 帧的画面，thumbs 是每一帧的小图。"""
+     # 布景里自己切的那几刀，只有放到那一镜时才报，所以要把各行的合起来；切点照念到的词算，会落在两帧中间，从后一帧起换
+     cuts, read = {math.ceil(c) for r in rows for c in r["cuts"]}, first_read(rows, look)
+     with ThreadPoolExecutor(6) as pool:
+-        seen = pool.map(lambda r: [(r["f"], x) for x in judge_row(frame(r["f"]), r, look, read)], rows)
++        seen = pool.map(lambda r: [(r["f"], x) for x in judge_row(frame(r["f"]), r, look, read, rows)], rows)
+         bad = [x for part in seen for x in part]
+-    return sorted(bad + [x for r in rows for x in [*jumps(r, cuts), *unsure(r)]] + flashes(thumbs, cuts))
++    return sorted(bad + [x for r in rows for x in [*jumps(r, cuts), *unsure(r)]] + flashes(thumbs, cuts) + blanks(look, rows, thumbs))
+ 
+ 
+ def tell(bad: list[Bad], fps: int = 30) -> Iterator[str]:
+diff --git a/data/videos/source/series-assets/claude-code-viral/look.py b/data/videos/source/series-assets/claude-code-viral/look.py
+index 6b74ac89..e2186efd 100644
+--- a/data/videos/source/series-assets/claude-code-viral/look.py
++++ b/data/videos/source/series-assets/claude-code-viral/look.py
+@@ -2,8 +2,9 @@
+ """这个系列的画风：共用的只有 skeleton/ 一份，每集带一份拷贝，加一张锁单 look.lock.json。
+ 
+   python3 look.py sync [集 …]       把共用那份盖到集上，更新锁单；不写集就是全部带锁单的，锁过的跳过
++                                    集里有自己写过、改过的同名文件就点名、不盖；确定不要了，加 --force
+   python3 look.py check [集 …]      查有没有走样，有一条不过就退出 1
+-  python3 look.py pin <集> <版本>   发布了，锁住：以后共用的怎么改都不动它，它自己的场景和稿子也不许再动
++  python3 look.py pin <集> <版本>   发布了，锁住：以后共用的怎么改都不动它，它自己的场景、稿子和通用骨架那几个文件也不许再动
+   python3 look.py unpin <集>        要重做，解开
+ 
+ 集写目录名或者路径。只用标准库。要渲画面才查得了的四条（橙色、字号、对比度、闪帧）在 frames.py。
+@@ -66,6 +67,13 @@ def authored(ep: Path, lock: dict) -> dict[str, str]:
+     return {rel: digest(ep / rel, rel) for rel in rels if rel not in lock["files"]}
+ 
+ 
++def generic(ep: Path, lock: dict) -> dict[str, str]:
++    """通用骨架铺到集里的那几个文件。这个系列不改它们，锁住的时候也记，谁动了都认得出。"""
++    files = [*(ep / "video/src" / x for x in GENERIC), *(p for x in AROUND for p in ep.glob(x))]
++    rels = (p.relative_to(ep).as_posix() for p in sorted(files) if p.is_file())
++    return {rel: digest(ep / rel, rel) for rel in rels if rel not in lock["files"]}
++
++
+ def read_lock(ep: Path) -> dict | None:
+     path = ep / LOCK
+     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+@@ -81,14 +89,17 @@ def lesson(ep: Path) -> str:
+     return m[0] if m else ""
+ 
+ 
+-def sync(ep: Path) -> str:
++def sync(ep: Path, force: bool = False) -> str:
++    """盖共用件、写锁单。集里有跟共用那份不一样、也不是上次盖过去的文件，就是有人写过的：点名，不盖，除非 force。"""
+     lock = read_lock(ep) or {"look": SERIES, "pinned": None, "files": {}}
+     if lock["pinned"]:
+         return f"{ep.name} 锁在 {lock['pinned']}，没动"
+     now, old = shared(), lock["files"]
+-    touched = [r for r in old if (ep / r).is_file() and digest(ep / r, r) not in (old[r], now.get(r))]
+-    if touched:
+-        raise Stop(f"{ep.name} 里有人改过共用件：{'、'.join(touched)}。要留的改动搬进 {SERIES}/skeleton/，不要的删掉集里这个文件，再 sync")
++    touched = [r for r in sorted(now.keys() | old.keys()) if (ep / r).is_file() and digest(ep / r, r) not in (old.get(r), now.get(r))]
++    if touched and not force:
++        edited, mine = [r for r in touched if r in old], [r for r in touched if r not in old]
++        said = [f"{what}：{'、'.join(rs)}" for what, rs in (("里有人改过共用件", edited), ("里有自己写的，跟共用件重名", mine)) if rs]
++        raise Stop(f"{ep.name} {'；'.join(said)}。没盖。要留的改动搬进 {SERIES}/skeleton/，不要的加上 --force 再 sync，集里这几份就没了")
+     changed = 0
+     for rel in now:
+         src, dst = SKELETON / rel, ep / rel
+@@ -111,17 +122,20 @@ def sync(ep: Path) -> str:
+             (ep / rel).parent.mkdir(parents=True, exist_ok=True)
+             (ep / rel).write_text((SKELETON / rel).read_text(encoding="utf-8").replace("{{LESSON}}", lesson(ep) or "课号"), encoding="utf-8")
+     write_lock(ep, lock | {"files": now})
+-    return f"{ep.name} 换了 {changed} 个文件" if changed else f"{ep.name} 本来就是最新的"
++    over = f"，盖掉了集里原来的 {'、'.join(touched)}" if touched else ""
++    return f"{ep.name} 换了 {changed} 个文件{over}" if changed else f"{ep.name} 本来就是最新的"
+ 
+ 
+ # ── 扫代码 ───────────────────────────────────────────────────────────
+ 
+-#: 通用骨架带来的件，这个系列不用，但也不改，所以不扫，锁的时候也不记。写死确切的名字，别的一律扫。
++#: 通用骨架带来的件，这个系列不用，也不改，所以不扫。写死确切的名字，别的一律扫。
+ GENERIC = {
+     *("index.ts", "Root.tsx", "types.ts", "timing.ts", "i18n.tsx", "Main.tsx", "design/theme.ts", "visual/index.ts"),
+     *(f"components/{x}.tsx" for x in ("NarrationAudio", "Subtitle", "SceneFade", "ChapterProgress", "cards", "VisualLayer", "motifs")),
+     *(f"motion/{x}" for x in ("tokens.ts", "window.ts", "schedule.ts", "hooks.ts", "index.ts", "gallery.tsx")),
+ }
++#: 通用骨架铺在 src 外面的。
++AROUND = ("scripts/*.py", "video/tsconfig.json", "video/pnpm-workspace.yaml", "video/scripts/*.ts", "video/tests/unit/*.ts")
+ CODE = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".css"}
+ NAMED = set(
+     "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split()
+@@ -129,35 +143,42 @@ NAMED = set(
+ #: 样式值里常跟色名写在一起的词。
+ BESIDE = set("solid dashed dotted double groove ridge inset outset none thin medium thick to from at in top right bottom left center circle ellipse transparent currentcolor important no-repeat repeat cover contain fixed".split())
+ #: 念的词、写给人看的字，碰巧是色名不算。
+-SPOKEN = re.compile(r"(?:\bword\s*\([^()]*|\b(?:zh|en)\s*:\s*)$")
++SPOKEN = re.compile(r"(?:\bword\s*\([^()]*|\b(?:zh|en)\s*:\s*|\btext\s*\(\s*[\w.]+\s*,\s*)$")
++#: 属性名、常量名里带这些词，挂的就是颜色。
++TINT = set("color colour ink tint paint hue shade palette fill stroke background bg border outline shadow glow skin".split())
+ PARTS = r"(?:roughness|metalness|clearcoat\w*|sheen\w*|transmission|ior|iridescence\w*|reflectivity|refractionRatio|envMap\w*|emissive\w*|specular\w*|shininess|bumpScale|normalScale|flatShading|wireframe|toneMapped)"
+ SET = r"\s*[-+*/]?=(?!=)"
++HUE = r"(?:\w*[cC]olor|emissive)"
++#: 在颜色对象上改：调它的方法，或者直接写红绿蓝。
++MIX = rf"(?:\.clone\(\))?\.(?:(?:set\w*|copy\w*|lerp\w*|add\w*|sub|multiply\w*|offsetHSL|convert\w*|applyMatrix3|from(?:Array|BufferAttribute))\s*\(|[rgb]{SET})"
+ COLOR = "颜色只认 look.json 里的名字，写成 color: 'ink' 这样"
+ FONT = "字体只有 'text' 和 'code' 两种，写成 font: 'code' 这样"
+ MATTER = "材质、灯光、镜头都由 look 管，用 mesh、box、extrude、stage、cam"
+ ICON = "官方图标只有 claude() 和气泡能放，别处不直接读图片"
+-#: 去掉注释以后整行找，字符串留着。
++#: 去掉注释以后整行找，字符串留着。o['color'] 这类写法先由 flatten 换成 o.color，这里只写一种。
+ IN_CODE = [
+-    (r"\b0x[0-9a-fA-F]{6}\b", COLOR),
++    (r"\b0[xX](?:_?[0-9a-fA-F]){6}\b", COLOR),
++    (rf"(?<![\w$]){HUE}\s*[:=]\s*(?:[^,;{{}}()\[\]\n]*[?:|&]\s*)?(?:0[xX](?:_?[0-9a-fA-F]){{1,5}}|\d[\d_]*)(?![\w.])", COLOR),
+     (r"\bnew\s+(?:\w+\.)?Color\s*\(", COLOR),
+-    (r"\.(?:setRGB|setHSL|setHex|setStyle|setColorName)\s*\(", COLOR),
+-    (rf"\.(?:color|emissive)\.(?:(?:set\w*|copy|lerp\w*)\s*\(|[rgb]{SET})", COLOR),
+-    (r"\b(?:fillStyle|strokeStyle|shadowColor)\s*=(?!=)[^;\n\[('\"`]*['\"`]", COLOR),
++    (r"\.(?:setRGB|setHSL|setHex|setStyle|setColorName|offsetHSL|lerpHSL|lerpColors|addColors)\s*\(", COLOR),
++    (rf"(?:\.|(?<![\w$.])){HUE}{MIX}", COLOR),
++    (r"\b(?:fillStyle|strokeStyle|shadowColor)\s*=(?!=)[^;\n\[('\"`]*['\"`]|\.addColorStop\s*\([^,()]*,\s*['\"`](?!transparent|\$\{)", COLOR),
+     (r"\bfontFamily\b|\bfont-family\b|\bFontFace\b|\.font\s*=(?!=)|@fontsource|@remotion/(?:google-)?fonts|\bloadFont\w*\s*\(", FONT),
+     (r"\bfont\s*:(?:[^,;{}\n'\"`]|(['\"])(?:text|code)\1)*(['\"`])(?!(?:text|code)\2)", FONT),
+     (r"\bnew\s+(?:\w+\.)?\w*(?:Material|Light|Camera|Renderer)\s*\(|\bnew\s+(?:\w+\.)?Scene\s*\(|\.material\s*=(?!=)", MATTER),
+-    (rf"\.material(?:\s+as\s+[\w.]+\))?\.(?!opacity\b)\w+{SET}|\.{PARTS}{SET}|[{{,]\s*{PARTS}\s*:", MATTER),
++    (rf"\.material(?:\s+as\s+[\w.]+\))?\.(?!(?:opacity|transparent)\b)\w+{SET}|\.{PARTS}{SET}|[{{,]\s*{PARTS}\s*:", MATTER),
+     (r"claude-mark|\.svg\b|\bnew\s+Image\s*\(|\bdrawImage\s*\(|\bcreateImageBitmap\s*\(|\b\w*TextureLoader\b|<[Ii]mg\b", ICON),
+     (r"\.scale\.[xyz]\s*[-+*/]?=(?!=)", "只许等比缩放，用 setScalar，不然图标会被拉歪"),
+     (r"from\s+['\"][^'\"]*\blook/[^'\"]+['\"]", "只从 look 的出口引，不直接进 look/ 里面的文件"),
+     (r"from\s+['\"][^'\"]*(?:design/theme|components/(?:motifs|cards|Subtitle|ChapterProgress|SceneFade|VisualLayer)|motion/gallery|/visual)['\"]", "这是通用骨架的深底件，这个系列不用"),
+ ]
+-#: 只在字符串里找。
++#: 只在字符串里找。'#133' 这样三四位全是数字的多半是课号，归 paints 看。括号后面紧跟着空格的，是 rgb(${r}, …) 抹掉了变量。
+ IN_TEXT = [
+-    (r"(?:^|[\s(,:])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])", COLOR),
+-    (r"\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\([^)]*[\d%]", COLOR),
++    (r"(?:^|[\s(,:])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|(?!\d+(?![\w-]))[0-9a-fA-F]{3,4})(?![\w-])", COLOR),
++    (r"\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\((?:[^)\n]*[\d%]|\s[\s,/]*\)?|(?:in|from|srgb|xyz)\s)", COLOR),
+ ]
+-STYLE = re.compile(r"\b(color|background|backgroundColor|border\w*|fill|stroke|outline\w*|stopColor|floodColor|caretColor|textShadow|boxShadow)\s*[:=]\s*\{?\s*(['\"`])([^'\"`\n]*)\2")
++NUMBER = re.compile(r"(?<![\w&/])#\d{3,4}(?![\w-])")
++STYLE = re.compile(r"\b(color|background\w*|border\w*|fill|stroke|outline\w*|stopColor|floodColor|caretColor|textShadow|boxShadow)\s*[:=]\s*\{?\s*(['\"`])([^'\"`\n]*)\2")
+ 
+ 
+ def strip(src: str) -> tuple[str, str, list[tuple[int, str]]]:
+@@ -203,10 +224,45 @@ def strip(src: str) -> tuple[str, str, list[tuple[int, str]]]:
+     return "".join(code), "".join(text), strings
+ 
+ 
+-def paints(value: str) -> bool:
+-    """整串就是一个样式值，里头又有色名：'orange'、'1px solid red'、'linear-gradient(red, orange)'。句子和路径不算。"""
+-    words = set(re.findall(r"(?<![\w.%#/-])[a-z][\w-]*(?![\w(-])", value.lower()))
+-    return value.isascii() and bool(words & NAMED) and words <= NAMED | BESIDE
++#: 第一种：点号，前后可以有 ?、! 和换行；第二种：o['color']；第三种：{'color': …}。
++MEMBER = re.compile(r"""(?<=[\w$)\]])\s*(?:[?!]\s*)?(?:\.\s*(?=[A-Za-z_$])|(?:\.\s*)?\[\s*(['"`])([A-Za-z_$][\w$]*)\1\s*\])|(?<=[{,])\s*(\[\s*)?(['"`])([A-Za-z_$][\w$]*)\4\s*(?(3)\]\s*)(?=:)""")
++
++
++def flatten(code: str, text: str) -> tuple[str, list[int]]:
++    """取属性的几种写法都换成 o.color 这一种，规则就不用一条写几遍。另一份是每个字符在原来的代码里排第几个。"""
++    flat, spot, at = [], [], 0
++    for m in MEMBER.finditer(code):
++        start = m.end() - len(m[0].lstrip())
++        if text[start].strip():  # 字符串里的句号不算
++            continue
++        new = m[5] or "." + (m[2] or "")
++        flat += code[at : m.start()], new
++        spot += [*range(at, m.start()), *(start if i < 2 else m.end() - 1 for i in range(len(new)))]
++        at = m.end()
++    return "".join([*flat, code[at:]]), [*spot, *range(at, len(code))]
++
++
++def paints(value: str, near: bool = False) -> bool:
++    """整串就是一个样式值，里头又有颜色：'orange'、'1px solid red'、'conic-gradient(in oklch, red, gold)'。句子、路径、文件名不算。
++    'Gold' 多半是个名字，'#133' 多半是课号，挂在 color、INKS 这类名字底下（near）才算颜色。"""
++    words = set(re.findall(r"(?<![\w.%#/-])[a-z][\w-]*(?![\w(-]|[./]\w)", value.lower()))
++    if value.isascii() and words & NAMED and (words <= NAMED | BESIDE or "gradient(" in value):
++        return near or value == value.lower() or not re.fullmatch(r"[A-Za-z\s]+", value)
++    styled = near or re.fullmatch(r"#(\d)\1+", value) or re.search(r"\d(?:px|em)\b|\bsolid\b|gradient\(", value)
++    return bool(NUMBER.search(value) and styled)
++
++
++def tinted(code: str, at: int) -> bool:
++    """这个值挂在颜色的名字底下：看它自己的属性名，和外面那个 const 的名字。"""
++    head = re.split(r";|=>", code[max(0, at - 400) : at])[-1]
++    names = re.findall(r"\b(?:const|let|var)\s+(\w+)", head)[-1:] + re.findall(r"(\w+)\s*(?=(?::|=\{?)\s*[^,;{}\[\]]*(?:\([^;{}()\[\]]*)?$)", head)
++    return bool(TINT & {w.lower().removesuffix("s") for x in names for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+", x)})
++
++
++def symbol(code: str, at: int, end: int) -> bool:
++    """这个字符串是个代号，不上色：类型里拿 | 隔开的，type X = 后面的，拿来比较的。"""
++    before, after = code[max(0, at - 80) : at].rstrip(), code[end : end + 80].lstrip()
++    return bool(re.search(r"(?:(?<!\|)\||[=!]=|\bcase|\btype\s+\w+\s*=)$", before) or re.match(r"\|(?!\|)|[=!]==?", after))
+ 
+ 
+ def scan(src: str, inks: set[str], roles: set[str], css: bool = False) -> list[tuple[int, str, str]]:
+@@ -214,31 +270,38 @@ def scan(src: str, inks: set[str], roles: set[str], css: bool = False) -> list[t
+     code, text, strings = strip(src)
+     if css:  # 样式表里的值不带引号，整份当字符串看；'ink' 这样的名字在这里也不认
+         text, strings, inks = code, [(m.start(1), m[1].strip()) for m in re.finditer(r":\s*([^:;{}]+)", code)], set()
++    flat, spot = (code, range(len(code))) if css else flatten(code, text)
+     hits: dict[tuple[int, str], str] = {}
+     styled = set()  # 这几个字符串连同属性名一起报过了
+ 
+-    def add(at: int, found: str, why: str) -> None:
+-        hits.setdefault((src.count("\n", 0, at) + 1, " ".join(found.split())), why)
++    def add(at: int, end: int, why: str) -> None:
++        hits.setdefault((src.count("\n", 0, at) + 1, " ".join(code[at:end].split())), why)
+ 
+-    for where, rules in ((code, IN_CODE), (text, IN_TEXT)):
++    # const c = m.color; 以后在 c 上改，也是改颜色
++    other = re.findall(rf"\b(?:const|let|var)\s+(\w+)[^=;\n]*=[^;\n]*\.{HUE}\s*(?:as\s[^;\n]*)?[;\n]", flat)
++    for where, at, rules in ((flat, spot, IN_CODE + [(rf"(?<![\w$.]){x}{MIX}", COLOR) for x in other]), (text, range(len(text)), IN_TEXT)):
+         for pattern, why in rules:
+             for m in re.finditer(pattern, where):
+                 lead = len(m[0]) - len(m[0].lstrip(" \n(,:{"))
+-                add(m.start() + lead, m[0][lead:], why)
+-    for m in STYLE.finditer(code):
+-        key, value = m[1], m[3]
+-        if NAMED & set(re.findall(r"[a-z]+", value.lower())) and not (key == "color" and value in inks):
+-            add(m.start(), m[0], COLOR)
+-            styled.add(m.start(2))
++                add(at[m.start() + lead], at[m.end() - 1] + 1, why)
++    for m in STYLE.finditer(flat):
++        key, value, at, end = m[1], m[3], spot[m.start(2)], spot[m.end() - 1] + 1
++        if (NAMED & set(re.findall(r"[a-z]+", value.lower())) or NUMBER.search(value)) and not (key == "color" and value in inks) and not symbol(code, at, end):
++            add(spot[m.start()], end, COLOR)
++            styled.add(at)
+     for at, value in strings:
+-        if at not in styled and value not in inks and paints(value) and not SPOKEN.search(code, max(0, at - 200), at):
+-            add(at, value, COLOR)
+-    for m in re.finditer(r"\.scale\.set\s*\(([^()]*)\)", code):
++        start = at if css else at + 1
++        if at in styled or value in inks or not paints(value, near=True):
++            continue
++        name = SPOKEN.search(code, max(0, at - 200), at) or symbol(code, at, start + len(value) + 1)
++        if not name and paints(value, near=css or tinted(code, at)):
++            add(start, start + len(value), COLOR)
++    for m in re.finditer(r"\.scale\.set\s*\(([^()]*)\)", flat):
+         if len({x.strip() for x in m[1].split(",")}) > 1:
+-            add(m.start(), m[0], "只许等比缩放，用 setScalar，不然图标会被拉歪")
++            add(spot[m.start()], spot[m.end() - 1] + 1, "只许等比缩放，用 setScalar，不然图标会被拉歪")
+     if roles:
+         for m in re.finditer(rf"\b(?:const|let|var|function|class)\s+({'|'.join(sorted(roles))})\b", code):
+-            add(m.start(), m[0], "跟固定角色重名，角色只用共用的那个")
++            add(m.start(), m.end(), "跟固定角色重名，角色只用共用的那个")
+     return sorted((line, found, why) for (line, found), why in hits.items())
+ 
+ 
+@@ -311,6 +374,8 @@ def check(ep: Path) -> list[str]:
+         if was is None:
+             bad.append(f"{LOCK}  锁的时候没记这一集自己的文件，先 look.py unpin {ep.name}，再锁一次")
+         else:
++            if "generic" in lock:  # 第一集 v3 锁的时候还没记这一项，没记过的不比
++                now, was = now | generic(ep, lock), was | lock["generic"]
+             for rel in sorted(r for r in now.keys() | was.keys() if now.get(r) != was.get(r)):
+                 bad.append(f"{rel}  锁住以后{'不见了' if rel not in now else '多出来的' if rel not in was else '改过'}；这一集锁在 {lock['pinned']}，要改先 look.py unpin {ep.name}")
+     else:
+@@ -351,6 +416,7 @@ def main(argv: list[str] | None = None) -> int:
+     sub = ap.add_subparsers(dest="cmd", required=True)
+     for cmd in ("sync", "check"):
+         sub.add_parser(cmd).add_argument("episodes", nargs="*")
++    sub.choices["sync"].add_argument("--force", action="store_true", help="集里自己写过、改过的同名文件也盖掉")
+     pin = sub.add_parser("pin")
+     pin.add_argument("episode")
+     pin.add_argument("version")
+@@ -358,9 +424,14 @@ def main(argv: list[str] | None = None) -> int:
+     a = ap.parse_args(argv)
+     try:
+         if a.cmd == "sync":
++            stuck = 0
+             for ep in find(a.episodes, every=False):
+-                print(sync(ep))
+-            return 0
++                try:
++                    print(sync(ep, a.force))
++                except Stop as e:  # 一集盖不了，别的照盖
++                    stuck += 1
++                    print(f"✗ {e}", file=sys.stderr)
++            return 1 if stuck else 0
+         if a.cmd == "check":
+             own = check_book() + [f"skeleton/video/src/look/{x}" for x in check_icon(SKELETON / "video/src/look")]
+             results = [("共用那份", own)] + [(ep.name, check(ep)) for ep in find(a.episodes, every=True)]
+@@ -378,11 +449,11 @@ def main(argv: list[str] | None = None) -> int:
+         if a.cmd == "pin":
+             if bad := check(ep):
+                 raise Stop(f"{ep.name} 还没查过，不能锁：\n    " + "\n    ".join(bad))
+-            mine = authored(ep, lock)
+-            write_lock(ep, lock | {"pinned": a.version, "own": mine})
+-            print(f"{ep.name} 锁在 {a.version}，以后共用的怎么改都不动它；它自己的 {len(mine)} 个文件也记下了，再动就红")
++            mine, bones = authored(ep, lock), generic(ep, lock)
++            write_lock(ep, lock | {"pinned": a.version, "own": mine, "generic": bones})
++            print(f"{ep.name} 锁在 {a.version}，以后共用的怎么改都不动它；它自己的 {len(mine)} 个文件、通用骨架的 {len(bones)} 个也记下了，再动就红")
+         else:
+-            write_lock(ep, {k: v for k, v in lock.items() if k != "own"} | {"pinned": None})
++            write_lock(ep, {k: v for k, v in lock.items() if k not in ("own", "generic")} | {"pinned": None})
+             print(f"{ep.name} 解开了，跑一次 sync 换成最新的")
+         return 0
+     except Stop as e:
+diff --git a/data/videos/source/series-assets/claude-code-viral/series.toml b/data/videos/source/series-assets/claude-code-viral/series.toml
+new file mode 100644
+index 00000000..1b6b94ae
+--- /dev/null
++++ b/data/videos/source/series-assets/claude-code-viral/series.toml
+@@ -0,0 +1,4 @@
++# 全系列的开关，vibe-video 的 series_look.py 读。
++
++# 成片旁边不放 srt、vtt：字幕已经画在片子里，播放器会自动加载同名的那份，叠出第二层，还可能是乱码（I-329）。
++captions = false
+diff --git a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/bench.ts b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/bench.ts
+new file mode 100644
+index 00000000..dd0d36bc
+--- /dev/null
++++ b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/bench.ts
+@@ -0,0 +1,313 @@
++/** 托盘这张桌子：对话记录、Claude、批准卡、笔记本都摆在托盘里，一圈线串着，你在边外。
++ *  一集里大半的镜头都在这里拍，每一镜只写时刻表。从第一集的 scenes/bench.ts、P4Closing.tsx 搬来，画出来一样。 */
++import * as THREE from 'three';
++import {cam, proj, unproj} from './camera';
++import type {Cam} from './camera';
++import {Ask, Chat, claude, Cord, Laptop, pointer, TRAY, tray} from './cast';
++import type {Bubble, Sign} from './cast';
++import type {Clock} from './clock';
++import type {Show} from './Film';
++import {bar, box, extrude, plate, put, sheet, stage, text, wide} from './kit';
++import {add3, bez, blink, clamp, glide, into, mix, mix3, nudge, out, press, soft, typed} from './move';
++import type {P3, Pair, UV} from './tokens';
++
++export const YOU: Pair = {zh: '你', en: 'You'};
++export const LOG: Pair = {zh: '对话记录', en: 'Conversation'};
++export const TOOLS: Pair = {zh: '能用的工具', en: 'Tools'};
++/** 批准卡：问一句，两个按钮。 */
++export const ALLOW: [Pair, Pair, Pair] = [{zh: '允许运行吗？', en: 'Allow this?'}, {zh: '拒绝', en: 'Deny'}, {zh: '允许', en: 'Allow'}];
++/** 第 1 章只有一个工具，第 2 章加到五个。 */
++export const KIT = ['bash', 'read_file', 'write_file', 'edit_file', 'glob'];
++
++/** agent_loop 的几句，去掉缩进连成一行，印在线皮上。 */
++export const PRINTED = ['while True:', 'response = client.messages.create(', 'messages.append({"role": "assistant", "content": response.content})', 'if not tool_calls:', 'return', 'output = run_bash(block.input["command"])', 'messages.append({"role": "user", "content": results})'].join('   ') + '   ';
++
++/** 对话记录、Claude、批准卡、笔记本各在横向哪里；托盘中心的深度；盘底高度；前沿的深度。 */
++export const [CX, TX, DX, LX] = [-19.4, -0.9, 8.75, 20.2];
++const MZ = 1.4;
++export const UP = TRAY.floor;
++export const RIM = MZ + TRAY.d / 2;
++/** Claude 正中间的座位。 */
++export const SEAT: P3 = [TX, UP, -3.4];
++/** 气泡从牌子顶上冒出来。 */
++const MOUTH: P3 = [TX + 1, UP + 9.6, -4.4];
++
++const far = (c: Parameters<typeof cam>[0]) => cam({d: 130, ...c});
++/** 机位。黑线在托盘前沿绕着走，推近了容易从字幕底下穿过去，所以每个机位都按「线和牌子的下沿不低于 880」解出来：
++ *  整只托盘、对话记录、Claude、Claude 连同前沿的牌子、笔记本、批准卡、递卡、电脑和 Claude、俯看一圈、贴着前面那段线。 */
++export const EYE = {
++  whole: far({p: [0, 0, 8], k: 28.4, uv: [960, 790]}),
++  talk: far({p: [CX, UP + 9.6, -5.1], k: 36, uv: [960, 393], e: 0.2}),
++  tile: far({p: [TX, UP + 5.2, -3.4], k: 48.5, uv: [960, 348]}),
++  named: far({p: [TX, UP + 5.2, -3.4], k: 43, uv: [960, 322], e: 0.3}),
++  desk: far({p: [LX, UP + 5, -1.6], k: 50, uv: [960, 520]}),
++  gate: far({p: [DX - 0.5, UP + 3.4, -0.6], k: 65, uv: [960, 527], e: 0.2}),
++  read: far({p: [-6.4, 0, 3], k: 38, uv: [960, 845], e: 0.3}),
++  work: far({p: [7.6, 0, 1], k: 44, uv: [960, 812], e: 0.3}),
++  over: far({p: [0, 0, 1.6], k: 28.6, uv: [960, 486], e: 0.82}),
++  code: far({p: [-1, 0.97, 7.4], k: 50.5, uv: [960, 716], e: 0.3}),
++};
++/** 推到批准卡上时，「允许」按钮在画面哪里。 */
++export const YES: UV = [1126, 650];
++/** 托盘里另外三样摆哪：工具单子立在批准卡后面、抬这么高五行才都露得出来（CLEAR），记忆盒，「自动｜先问我」的拨片。 */
++export const BOARD: P3 = [DX, UP, -7.4];
++export const CLEAR = 3.8;
++export const MEMO: P3 = [19.6, UP, 9.4];
++export const DIAL: P3 = [18.2, UP, 5.6];
++/** 拨片和批准卡放在一个画面里的机位。 */
++export const BOTH = far({p: [DX + 1.2, UP + 3.4, -0.6], k: 54, uv: [960, 470], e: 0.2});
++
++/** 窗口里的一句话。怎么来的：一开始就在、你递进来、从 Claude 那飞过来、从电脑贴着线飞过来、镜头不在时已经记上；a 是出发的帧（你递进来的是放手的帧，d 是从画面外递到窗口上走几帧）。 */
++export type Say = {b: Bubble; how: 'here' | 'hand' | 'claude' | 'pc' | 'log'; a?: number; d?: number};
++const FLY = {here: 0, hand: 0, claude: 32, pc: 40, log: 0};
++export type Run = {cmd: string; rows: string[]; type: number; hit: number; out: number};
++/** 三段线：对话记录到 Claude、Claude 到电脑、电脑到对话记录。 */
++export type Leg = 'ask' | 'run' | 'back';
++export type Plan = {
++  view: (t: number) => Cam;
++  says: Say[];
++  runs?: Run[];
++  /** 终端里垫亮哪几个字。 */
++  lit?: (f: number) => string;
++  /** 终端的字贴着下沿排，推到键盘上时才看得见。 */
++  low?: boolean;
++  /** 托盘和里面的东西一起挪到哪；tile 是 Claude 离开正中多远，它可以单独走。 */
++  slide?: (t: number) => P3;
++  tile?: (t: number) => P3;
++  /** 线跟 Claude 接上几成。 */
++  joined?: (t: number) => number;
++  nod?: (t: number) => number;
++  /** 批准卡抬起多高，单位跟场景一样；不写就是一直立在线上。 */
++  gate?: (t: number) => number;
++  /** 几时按「允许」。 */
++  allow?: number[];
++  /** 在线上走的包：哪一段、几时出发、走几帧、过后还亮多久；停在 hold 那里就是走到几成停住、几时再走。 */
++  go?: {leg: Leg; a: number; d: number; stay?: number; hold?: [at: number, until: number]}[];
++  /** 整圈的箭头亮几成。 */
++  live?: (t: number) => number;
++  /** 箭头停下，又几时接着走。 */
++  halt?: [stop: number, again?: number];
++  /** 下一镜几时从同一个画面接着拍。它的箭头从 0 起步，这一镜最后一秒半就悄悄走到整格上，切过去看不出来。 */
++  next?: number;
++  /** 前面那段线印代码的时候；印什么，不写就是 agent_loop 那几句。 */
++  code?: (t: number) => boolean;
++  printed?: string;
++  /** 挂在托盘前沿的牌子：几时挂好，几时翻面，几时收走。 */
++  sign?: {o: Sign; a: number; turn?: number; off?: number};
++  /** 你：指针几时在画面哪里，离镜头多近，几时按一下；bare 的时候不落影子，免得影子单独掉在画面底边，像一团脏。 */
++  you?: {keys: [number, UV][]; z?: number; size?: (t: number) => number; hits?: number[]; bare?: (t: number) => boolean};
++  /** 弹出来的小牌子。 */
++  tags?: {o: THREE.Object3D; p: P3 | ((t: number) => P3); a: number; b: number}[];
++  /** 念到哪句话，那条气泡鼓一下。 */
++  bump?: [b: Bubble, a: number][];
++  /** 这一镜自己添的东西。 */
++  more?: {o: THREE.Object3D; at: (t: number, v: Cam) => void}[];
++} & Pick<Show, 'chapter' | 'card' | 'halo' | 'reach' | 'focus' | 'shutter'>;
++
++/** 从上面落下来，落地一瞬轻轻弹一下。返回离落点多高。 */
++export const fall = (t: number, a: number, from = 26, d = 14) => {
++  const u = clamp((t - (a - d)) / d);
++  return from * (1 - u ** 2.4) + 0.4 * nudge(t, a, 8);
++};
++/** 从桌上收走，往上飞出画面。返回离原处多高。 */
++export const rise = (t: number, a: number) => 34 * into(t, a, 16);
++/** 原地跳一下。 */
++export const hop = (t: number, a: number, h = 1, d = 16) => h * nudge(t, a, d);
++/** 小牌子弹出来，再收回去。 */
++export const pop = (o: THREE.Object3D, p: P3, t: number, a: number, b = Infinity) => {
++  const u = out(t, a, 9) * (1 - soft(t, b, 8));
++  o.visible = u > 0.01;
++  put(o, add3(p, 0, -0.4 * (1 - u), 0)).scale.setScalar(Math.max(0.01, u));
++};
++/** 点几次头，每次从哪一帧起。 */
++export const nods = (t: number, ...at: number[]) => at.reduce((s, a) => s + nudge(t, a, 18), 0);
++/** 工具单子：白卡，一行一个工具名，能一行行长出来。原点在底边中心，tools 是写哪几样。 */
++export const roster = (c: Clock, rows = 1, w = 8.2, tools = KIT) => {
++  const [head, step, fs] = [2.7, 1.42, 1.06];
++  const h = head + rows * step + 0.7;
++  const g = new THREE.Group();
++  const b = extrude(plate(w, h, 0.9), 0.5, 0.14, 'white', 0.6);
++  const s = sheet(w, h, 128);
++  b.position.y = h / 2;
++  s.m.position.set(0, h / 2, 0.012);
++  g.add(b, s.m);
++  const show = (n: number) =>
++    s.draw(`${n}`, (q) => {
++      text(q, c.t(TOOLS), w / 2, 1.62, 1.14, {align: 'center'});
++      bar(q, 0.7, 2.24, w - 1.4, 0.06, 'line');
++      tools.slice(0, n).forEach((x, i) => text(q, x, 1.1, head + (i + 0.72) * step, fs, {font: 'code'}));
++    });
++  show(rows);
++  return {g, show, h};
++};
++
++export const bench = (c: Clock, plan: Plan): Show => {
++  const {view, says, runs = [], low = false, slide = () => [0, 0, 0], tile: off = () => [0, 0, 0], joined = () => 1, nod = () => 0, gate: lift = () => 0, allow = [], go = [], live = () => 0, halt: [stop, again = Infinity] = [Infinity], next = Infinity, code, sign, you, tags = [], bump = [], more = []} = plan;
++  const scene = stage();
++  /** 托盘和里面不自己动的东西，一起挪；会自己动的直接放在桌上，体检才看得见它们怎么走。 */
++  const kit = new THREE.Group();
++  const panel = new Chat(c.t(LOG), 15.4, 16.6);
++  put(panel.g, [CX, UP + 1.25, -5.6]);
++  const tile = claude(10.4);
++  const lap = new Laptop(0.92);
++  put(lap.g, [LX, UP, -1.6]);
++  const [q1, no, yes] = ALLOW.map((x) => c.t(x));
++  const gate = new Ask(q1, no, yes);
++  const cord = {ask: new Cord(0.42, '', [true, true], 1.2), run: new Cord(0.42, '', [true, true], 1.2, 260, 1.32), back: new Cord(0.42, '', [true, true], 1, 260, 1.32)};
++  const coded = code ? new Cord(0.5, plan.printed ?? PRINTED, [true, true], 1, 420, 1.2) : null;
++  const me = pointer(c.t(YOU), 1);
++  const shades: THREE.Object3D[] = [];
++  me.traverse((o) => o.castShadow && shades.push(o));
++  kit.add(put(tray(), [0, 0, MZ]), box(14.2, 1.5, 3.9, 0.5, 'body', CX, UP + 0.75, -5.9, 0.45, 6), panel.g, lap.g, ...Object.values(cord).map((x) => x.g), ...(coded ? [coded.g] : []));
++  scene.add(kit, tile, gate.g, me, ...says.map((x) => x.b.g), ...(sign ? [sign.o.g] : []), ...tags.map((x) => x.o), ...more.map((x) => x.o));
++  const seen = lap.spot(8, 2, 0.5);
++  const list = says.map((x) => ({b: x.b, a: x.how === 'here' ? -99 : x.a! + FLY[x.how] - 4}));
++
++  /** 这一段线上的包走到几成，不在路上就是 -1。 */
++  const lump = (leg: Leg, t: number) => {
++    for (const {leg: g, a, d, hold} of go) {
++      if (g !== leg || t < a) {
++        continue;
++      }
++      const [at, until] = hold ?? [2, 0];
++      const run = (t - a) / d;
++      const u = run < at ? run : t < until ? at - 0.02 * Math.exp((a + at * d - t) / 5) : at + (t - until) / d;
++      if (u <= 1.02) {
++        return mix(-0.02, 1.02, clamp(u));
++      }
++    }
++    return -1;
++  };
++  /** 走到 next 那一刻，离最近的整格还差多少。 */
++  const even = (len: number) => (next < Infinity ? (Math.round((0.2 * next) / len) - (0.2 * next) / len) * len : 0);
++  const glow = (leg: Leg, t: number) => go.reduce((s, {leg: g, a, d, stay = 0, hold}) => (g === leg ? s + soft(t, a - 4, 6) * (1 - soft(t, a + d + stay + (hold ? hold[1] - a - hold[0] * d : 0), 14)) : s), 0);
++
++  return {
++    scene,
++    chapter: plan.chapter,
++    card: plan.card,
++    halo: plan.halo,
++    reach: plan.reach ?? 40,
++    focus: plan.focus ?? [0, 0, 2],
++    shutter: plan.shutter,
++    shape: (f) => {
++      const t = f + 0.25;
++      const rows: string[] = [];
++      let caret: [number, number] | undefined;
++      for (const r of runs) {
++        if (f < r.type) {
++          break;
++        }
++        const n = typed(f, r.cmd.length, r.type, Math.min(16, r.cmd.length * 2.2));
++        rows.push(`$ ${r.cmd.slice(0, n)}`);
++        if (f < r.hit + 3) {
++          caret = [2 + n, 0];
++          break;
++        }
++        rows.push(...r.rows.slice(0, f < r.out ? 0 : 1 + Math.floor((f - r.out) / 5)));
++      }
++      if (!rows.length) {
++        rows.push('$');
++        caret = blink(f) ? [2, 0] : undefined;
++      }
++      const all = low ? [...Array(5).fill(''), ...rows].slice(-5) : rows.slice(-5);
++      lap.show(all, caret && [caret[0], all.length - 1], plan.lit?.(f));
++      const [y, j] = [UP + 0.42, joined(t)];
++      cord.ask.shape([[CX + 7, y + 0.3, -5.2], [CX + 8.4, y + 0.15, -4.7], [CX + 10.4, y, -3.4], mix3([TX - 7.6, y, -1.6], [TX - 7, y + 0.7, -3.5], j), mix3([TX - 6.2, y + 0.14, -0.6], [TX - 5.15, y + 1.9, -4.3], j)], 1, lump('ask', f));
++      cord.run.shape([mix3([TX + 5.4, y + 0.14, 0.4], [TX + 5.15, y + 1.9, -4.3], j), mix3([TX + 6.6, y, -0.4], [TX + 6.3, y + 1, -3.4], j), [TX + 7.6, y, -1.8], [DX, y, -1.4], [DX + 3, y + 0.14, -1.4], [LX - 7.3, y + 0.14, -1.4]], 1, lump('run', f));
++      const front: P3[] = [[LX - 7.3, y + 0.14, 1.5], [LX - 9, y + 0.12, 1.6], [LX - 10.7, y, 3.6], [LX - 13, y, 6.2], [4, y, 7.3], [-8, y, 7.4], [-15.4, y, 6.2], [CX + 0.2, y, 2.6], [CX, y + 0.2, -3.95]];
++      cord.back.shape(front, 1, lump('back', f));
++      // 字要从左往右读，所以印字的线从左边起头；字照旧往左走
++      coded?.shape([...front].reverse().map((p) => add3(p, 0, 0.08, 0)));
++    },
++    pose: (t) => {
++      const v = view(t);
++      const s = slide(t);
++      const on = (p: P3) => add3(p, ...s);
++      put(kit, s);
++      // 托盘挪开的时候，窗口也跟着挪，标题照原来的位置算会晃，就一直亮着
++      if (s[0] || s[1]) {
++        panel.title(1);
++      } else {
++        panel.clip(v);
++      }
++      put(tile, add3(SEAT, ...off(t))).rotation.x = nod(t) * 0.07;
++      put(gate.g, on([DX, UP + lift(t), -0.6]));
++      gate.g.visible = lift(t) < 40;
++      gate.press(allow.reduce((q, a) => q + press(t, a), 0));
++      lap.press(runs.reduce((q, r) => q + press(t, r.hit), 0));
++
++      // 每一帧先摆回原样，下面哪一支只改自己要改的；只在某一支里写，这一帧长什么样就看上一帧渲的是谁
++      me.visible = false;
++      shades.forEach((o) => (o.castShadow = true));
++      const at = panel.feed(list, t);
++      says.forEach(({b, how, a = 0, d = 56}, i) => {
++        const g = b.g;
++        g.visible = t >= (how === 'here' ? -Infinity : how === 'hand' ? a - d : a) && at[i].s > 0.01;
++        if (!g.visible) {
++          return;
++        }
++        const {s: size} = at[i];
++        const seat = on(at[i].p);
++        let k = size;
++        put(g, seat);
++        if (how === 'claude') {
++          const u = soft(t, a, FLY.claude);
++          put(g, bez(MOUTH, add3(MOUTH, -5, 4.4, 3), add3(seat, 5, 2, 7), seat, u));
++          k *= mix(0.55, 1, clamp(u * 1.7));
++        } else if (how === 'pc') {
++          // 贴着前面那段线走，从 Claude 底下过去，不挡图标
++          const u = soft(t, a, FLY.pc);
++          put(g, bez(seen, [LX - 7, 0.8, 11], [CX + 11, 0.4, 11], seat, u));
++          k *= mix(0.86, 1, clamp(u * 2));
++        } else if (how === 'hand') {
++          const grab: P3 = [b.w / 2 - 0.55, -0.5, 0];
++          const spot = proj(v, add3(seat, ...grab));
++          const tip = glide(t, [[a - d, [-260, spot[1] + 150]], [a - 14, [spot[0] - 60, spot[1] + 70]], [a - 10, [spot[0] - 60, spot[1] + 70]], [a, spot], [a + 7, spot], [a + 7 + d / 2, [-300, spot[1] + 120]]]);
++          me.visible = t < a + 7 + d / 2;
++          put(me, unproj(v, tip, 4)).scale.setScalar(0.86);
++          put(g, mix3(seat, add3(unproj(v, tip, 3), -grab[0], -grab[1], 0), 1 - soft(t, a, 9)));
++        }
++        k *= 1 + 0.07 * bump.reduce((q, [x, w]) => q + (x === b ? nudge(t, w, 20) : 0), 0);
++        g.scale.setScalar(Math.max(0.001, k));
++      });
++      // 指针正拿着话往窗口里递的时候，别又把它摆到别处
++      const busy = says.some(({how, a = 0, d = 56}) => how === 'hand' && t >= a - d && t < a + 7 + d / 2);
++      if (you && !busy && t > you.keys[0][0] && t < you.keys[you.keys.length - 1][0]) {
++        const z = you.z ?? 20;
++        const tip = glide(t, you.keys);
++        // 走到画面外面就收起来，从另一边再进来时不算跳
++        me.visible = tip[0] > -250 && tip[0] < 2050;
++        shades.forEach((o) => (o.castShadow = !you.bare?.(t)));
++        put(me, unproj(v, tip, z)).scale.setScalar((you.size?.(t) ?? 1) * (1 - 0.09 * (you.hits ?? []).reduce((q, a) => q + press(t, a), 0)));
++      }
++      if (sign) {
++        const off = sign.off ?? Infinity;
++        sign.o.g.visible = t > sign.a - 18 && t < off + 16;
++        // 来去都顺着前沿从右边滑，不从图标前面过
++        put(sign.o.g, on([46 * (1 - out(t, sign.a - 18, 22)) + 1.5 * rise(t, off), 1.63, RIM + 0.42]));
++        sign.o.turn(sign.turn === undefined ? 0 : soft(t, sign.turn - 6, 16));
++      }
++      tags.forEach(({o, p, a, b}) => pop(o, typeof p === 'function' ? p(t) : p, t, a, b));
++      more.forEach((x) => x.at(t, v));
++
++      const still = t > stop && t < again;
++      const dist = 0.2 * (t <= stop ? t : still ? stop + 10 * (1 - Math.exp((stop - t) / 10)) : stop + 10 + t - again);
++      const all = live(t) * (1 - 0.72 * soft(t, stop + 6, 22) * (1 - soft(t, again, 8)));
++      (Object.keys(cord) as Leg[]).forEach((x) => cord[x].flow(dist + even(cord[x].len) * soft(t, next - 45, 45), clamp(all + glow(x, t))));
++      if (coded) {
++        const now = code!(t);
++        coded.g.visible = now;
++        cord.back.g.visible = !now;
++        coded.flow(-t * 0.11, 1);
++      }
++      return v;
++    },
++  };
++};
++/** 字幕什么时候压在托盘或者笔记本上：那几段的柔光用它们的米色，别的时候用桌面的绿。 */
++export const onTray = (...spans: [number, number][]) => (t: number) => (spans.some(([a, b]) => t >= a && t < b) ? 'you' as const : 'mark' as const);
++/** 推到回车键上的机位，跟桌上那台笔记本的位置对死。 */
++export const KEY = cam({p: [21.6, 3.4, -2.8], k: 82, uv: [1040, 500], e: 0.56, ap: 0.3, fz: -2.8, d: 92});
++/** 名字放得下就用大一点的字。 */
++export const fit = (s: string, max: number, size: number) => Math.min(size, max / wide(s, 1));
+diff --git a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/index.ts b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/index.ts
+index 0d404770..22a2acda 100644
+--- a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/index.ts
++++ b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/index.ts
+@@ -1,4 +1,6 @@
+ /** 画风的唯一出口。集里的代码只从这里引，不直接进 look/ 里面的文件。 */
++export {ALLOW, bench, BOARD, BOTH, CLEAR, CX, DIAL, DX, EYE, fall, fit, hop, KEY, KIT, LOG, LX, MEMO, nods, onTray, pop, PRINTED, RIM, rise, roster, SEAT, TOOLS, TX, UP, YES, YOU} from './bench';
++export type {Leg, Plan, Run, Say} from './bench';
+ export {above, cam, proj, travel, unproj} from './camera';
+ export type {Cam, Move} from './camera';
+ export {Ask, Bubble, Chat, claude, Cord, Laptop, plug, pointer, Sign, socket, tag, TRAY, tray} from './cast';
+@@ -10,7 +12,7 @@ export {bar, box, extrude, hook, lathe, mesh, plate, print, put, rope, sheet, st
+ export type {Pen} from './kit';
+ export {add3, bez, blink, clamp, during, glide, into, mix, mix3, nudge, out, press, soft, spaced, typed} from './move';
+ export type {Card, Name, Row} from './overlay';
+-export {basket, breaker, carton, enter, Flip, guard, hang, hung, keycap, loupe, paper, script} from './props';
++export {basket, breaker, carton, dial, enter, Flip, guard, hang, hung, keycap, loupe, memory, paper, script} from './props';
+ export type {Line} from './props';
+ export {QUICK, QuickMark} from './quick';
+ export type {Ink, P3, Pair, UV} from './tokens';
+diff --git a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/prints.json b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/prints.json
+index 5bd2b990..e15e1a66 100644
+--- a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/prints.json
++++ b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/prints.json
+@@ -1,4 +1,4 @@
+ {
+   "about": "render_reuse.py 读这张单子。seen 里的文件画出来什么、什么时候画，prints.tsx 逐帧都算得到，改了只重渲变了的段；src 里没写进来的，一改就整片重渲。拿不准的不要写进来；脚本会自动重写的一定要写进来，不然改一句配音就整片重渲。",
+-  "seen": ["scenes/", "look/cast.ts", "look/kit.ts", "look/props.ts", "look/move.ts", "look/clock.ts", "look/subtitle.ts", "look/probe.ts", "look/prints.json", "look/quick.", "design/voice.ts", "chapters.json", "timing.json", "series-layers.json"]
++  "seen": ["scenes/", "look/index.ts", "look/bench.ts", "look/cast.ts", "look/kit.ts", "look/props.ts", "look/move.ts", "look/clock.ts", "look/subtitle.ts", "look/probe.ts", "look/prints.json", "look/quick.", "design/voice.ts", "chapters.json", "timing.json", "series-layers.json"]
+ }
+diff --git a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/props.ts b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/props.ts
+index 8c975275..ea690dfb 100644
+--- a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/props.ts
++++ b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/props.ts
+@@ -1,9 +1,11 @@
+-/** 道具：吊牌、翻牌计数器、键帽、废纸篓、剧本、纸、放大镜、纸箱、配电箱、线上的保护装置。前脸一律在 z = 0。
++/** 道具：吊牌、翻牌计数器、键帽、废纸篓、剧本、纸、放大镜、纸箱、记忆盒、拨片、配电箱、线上的保护装置。前脸一律在 z = 0。
+  *  新一集要添道具，先看这里有没有；没有就用 kit.ts 里的工具在集里做，用到第二集再搬进来。 */
+ import * as THREE from 'three';
++import type {Clock} from './clock';
+ import type {Face} from './fonts';
+ import {bar, box, extrude, hook, lathe, mesh, plate, print, put, rope, sheet, text, wide} from './kit';
+ import type {Pen, Sheet} from './kit';
++import {mix} from './move';
+ import {hex} from './tokens';
+ import type {Ink, P3} from './tokens';
+ 
+@@ -330,6 +332,43 @@ export const carton = (w: number, h: number, d: number, draw: (q: Pen) => void)
+   return g;
+ };
+ 
++/** 记忆：一只敞口的卡片盒，插着几张卡，正面写着名字。原点在底面中心。 */
++export const memory = (c: Clock) => {
++  const [w, h, d] = [8.4, 4, 5];
++  const g = new THREE.Group();
++  const wall = (bw: number, bh: number, bd: number, x: number, y: number, z: number) => box(bw, bh, bd, 0.16, 'knob', x, y, z, 0.6, 4);
++  g.add(wall(w, 0.4, d, 0, 0.2, 0), wall(w, h, 0.4, 0, h / 2, d / 2 - 0.2), wall(w, h + 0.6, 0.4, 0, h / 2 + 0.3, 0.2 - d / 2), wall(0.4, h, d, 0.2 - w / 2, h / 2, 0), wall(0.4, h, d, w / 2 - 0.2, h / 2, 0));
++  [0, 1, 2, 3].forEach((i) => g.add(box(w - 1.1, h + 0.5, 0.12, 0.05, i % 2 ? 'white' : 'claude', (i % 2 ? 0.12 : -0.12), h / 2 + 0.9 + i * 0.28, 1.3 - i * 0.78, 0.8, 2)));
++  g.add(put(print(w, h, (q) => text(q, c.t({zh: '记忆', en: 'Memory'}), w / 2, h / 2 + 0.55, 1.6, {align: 'center'}), 128), [0, h / 2, d / 2 + 0.012]));
++  return g;
++};
++/** 「要紧的事」怎么办：一条拨片，左边自动，右边先问我。原点在底边中心，set 是拨过去几成。 */
++export const dial = (c: Clock) => {
++  const [w, h, tw, th, ty] = [9.4, 4.5, 8.1, 1.9, 1.45];
++  const half = tw / 2;
++  const words = [c.t({zh: '自动', en: 'Auto'}), c.t({zh: '先问我', en: 'Ask first'})];
++  const fs = Math.min(1.1, ...words.map((s) => (half - 0.8) / wide(s, 1)));
++  const g = new THREE.Group();
++  g.add(
++    put(extrude(plate(w, h, 0.95), 1.2, 0.2, 'white', 0.55), [0, h / 2, 0]),
++    put(print(w, h, (q) => text(q, c.t({zh: '要紧的事', en: 'What matters'}), w / 2, 1.62, 1.25, {align: 'center'}), 128), [0, h / 2, 0.012]),
++    put(extrude(plate(tw, th, 0.6), 0.14, 0.05, 'you', 0.8), [0, ty, 0.1]),
++    put(print(tw, th, (q) => words.forEach((s, i) => text(q, s, half * (i + 0.5), th / 2 + fs * 0.35, fs, {align: 'center'})), 128), [0, ty, 0.112]),
++  );
++  /** 拨片是墨底的，停在谁那边，就写谁的字。 */
++  const knob = new THREE.Group();
++  const faces = words.map((s) => put(print(half, th, (q) => text(q, s, half / 2, th / 2 + fs * 0.35, fs, {color: 'light', align: 'center'}), 128), [0, 0, 0.015]));
++  knob.add(extrude(plate(half - 0.14, th - 0.24, 0.5), 0.42, 0.12, 'ink', 0.5), ...faces);
++  g.add(knob);
++  const set = (u: number) => {
++    put(knob, [mix(-half / 2, half / 2, u), ty, 0.5]);
++    faces.forEach((m, i) => (m.visible = i === (u < 0.5 ? 0 : 1)));
++  };
++  set(0);
++  /** 右半边的中间，指针按这里。 */
++  return {g, set, ask: [half / 2 + 1.2, ty, 0.5] as P3};
++};
++
+ // ── 线上的装置 ───────────────────────────────────────────────────────
+ 
+ /** 配电箱：一格一道检查。开关推在上面是通，掉下来是断，露出来的那半截写着字。原点在底边中心，at 是每一格顶上接线的位置。 */
+diff --git a/data/videos/source/series-assets/claude-code-viral/tests/test_frames.py b/data/videos/source/series-assets/claude-code-viral/tests/test_frames.py
+index 49d639ab..f17eae6c 100644
+--- a/data/videos/source/series-assets/claude-code-viral/tests/test_frames.py
++++ b/data/videos/source/series-assets/claude-code-viral/tests/test_frames.py
+@@ -6,6 +6,7 @@ import json
+ import sys
+ import unittest
+ from pathlib import Path
++from unittest import mock
+ 
+ import numpy as np
+ from PIL import Image, ImageDraw, ImageFont
+@@ -26,8 +27,8 @@ ICON = [60, 120, 120, 180]
+ WORD = "Learn"
+ 
+ 
+-def draw(*, ground: str = GROUND, icon: str | None = ORANGE, blob: str | None = None, ink: str = INK, desk: bool = True) -> np.ndarray:
+-    """一张桌子：左边图标，中间一块深色东西，右边一个词。"""
++def draw(*, ground: str = GROUND, icon: str | None = ORANGE, blob: str | None = None, ink: str = INK, desk: bool = True, line: tuple[int, ...] = ()) -> np.ndarray:
++    """一张桌子：左边图标，中间一块深色东西，右边一个词，要的话词旁边再画一条细深线。"""
+     img = Image.new("RGB", SIZE, ground)
+     d = ImageDraw.Draw(img)
+     if not desk:
+@@ -38,6 +39,8 @@ def draw(*, ground: str = GROUND, icon: str | None = ORANGE, blob: str | None =
+     d.text((440, 130), WORD, font=ImageFont.load_default(44), fill=ink)
+     if blob:
+         d.rectangle((260, 110, 300, 130), fill=blob)
++    if line:
++        d.line(line, fill=INK, width=4)
+     return np.asarray(img)
+ 
+ 
+@@ -62,6 +65,17 @@ def film(*shots: tuple[int, np.ndarray]) -> tuple[list[dict], dict[int, np.ndarr
+     return [row(i) for i in big], big, thumbs
+ 
+ 
++def terminal(f: int, runs: list[tuple[str, str, int]], low: bool) -> list[str]:
++    """终端第 f 帧是哪几行，照 bench.ts 的 shape() 算：命令一个个敲，十二帧后回车，再过五帧出字，只留最后五行。low 贴着下沿排，每多一行都滚。"""
++    rows: list[str] = []
++    for cmd, out, at in runs:
++        if f >= at:
++            rows.append("$ " + cmd[: int(len(cmd) * min(1, (f - at) / min(16, len(cmd) * 2.2)) + 0.5)])
++        if f >= at + 17:
++            rows.append(out)
++    return ([""] * 5 * low + (rows or ["$"]))[-5:]
++
++
+ class Judge(unittest.TestCase):
+     def setUp(self) -> None:
+         if frames is None:
+@@ -96,6 +110,24 @@ class Judge(unittest.TestCase):
+         """清单 6：字色太浅。"""
+         self.red(f"第 0.0 秒  「{WORD}」的对比度只有", self.judge(*film((30, draw(ink="#8fa8a0")))))
+ 
++    def test_thin_line_does_not_stand_in_for_pale_words(self) -> None:
++        """浅字旁边有一条细深线，竖的、横的、斜着擦过去的，照样报字太浅；字够深的，有没有线都不报。"""
++        lines = {"竖": (549, 130, 549, 180), "横": (436, 173, 556, 173), "斜": (436, 176, 556, 168), "一左一右": (442, 130, 442, 180, 442, 176, 549, 176)}
++        for way, line in lines.items():
++            with self.subTest(way):
++                self.assertEqual(self.judge(*film((30, draw(line=line)))), [])
++                if way != "一左一右":  # 横竖都有线的认不出来，见 frames.contrast
++                    self.red("的对比度只有 1", self.judge(*film((30, draw(ink="#93aaa2", line=line)))))
++
++    def test_word_of_one_stroke(self) -> None:
++        """「一」只占两三行，剩下的行都是空的，不能当成没有字。"""
++        for ink, want in ((INK, True), ("#93aaa2", False)):
++            img = draw(ground=GROUND, desk=False).copy()
++            img[150:154, 445:480] = [int(ink[i : i + 2], 16) for i in (1, 3, 5)]
++            self.assertEqual(frames.contrast(img, [440, 130, 485, 176]) > 4.5, want)
++        self.assertEqual(frames.contrast(draw(desk=False), [440, 130, 485, 176]), 1.0)
++        self.assertEqual(frames.contrast(draw(), [700, 400, 720, 420]), 1.0)  # 框在画面外头
++
+     def test_small_words(self) -> None:
+         """清单 6：字号低于下限。还在动的字不算，光是标点的不算，前面放大给人读过的也不算。"""
+         rows, big, thumbs = film((30, draw()))
+@@ -113,6 +145,68 @@ class Judge(unittest.TestCase):
+         dots["words"][0]["s"] = "    …"
+         self.assertEqual(self.judge([dots], big, thumbs), [])
+ 
++    def test_small_label_is_not_a_line_being_typed(self) -> None:
++        """整行前面读过，也只放过正敲着的半行：同一个地方后来敲全了，或者刚才是全的、正在删。另一处写一块小字，碰巧是那行的开头，照样报。"""
++        whole, place = "python hello.py", [440, 134, 552, 176]
++
++        def shot(*words: tuple[str, float, list[int]]) -> dict:
++            r = row(px=44)
++            r["words"] = [{"s": s, "kind": "read", "px": px, "box": box, "ok": True} for s, px, box in words]
++            return r
++
++        def small(*rows: dict) -> list[str]:
++            _, big, thumbs = film((15 * len(rows), draw()))
++            return [x for x in self.judge([r | {"f": i * 15} for i, r in enumerate(rows)], big, thumbs) if "像素，最小" in x]
++
++        said = (whole, 44, place)
++        there = [300, 134, 340, 160]
++        label = ("python", 20, there)
++        self.red("「python」只有 20 像素", small(shot(said), shot(said, label), shot(said, label)))  # 整行也在画面上
++        self.red("「python」只有 20 像素", small(shot(said), shot(label), shot(label)))  # 整行早就过去了
++        self.red("「python」只有 20 像素", small(shot(said), shot(label), shot(("python3 -V", 44, there))))  # 换成了别的一行
++        for n in ((6, 9, 15), (15, 9, 6), (6, 6, 15)):  # 敲着、删着、敲到一半停了一下；字一边多一边挪两个像素
++            typed = [shot((whole[:k], 20, [300 + 2 * i, 134, 340, 160])) for i, k in enumerate(n)]
++            self.assertEqual(small(shot(said), *typed), [])
++        self.red("「pyth」只有 20 像素", small(shot(("pyth", 20, there)), shot((whole, 20, there)), shot(said)))  # 整行还没读过
++        sign, near = ("对话记录", 44, [40, 40, 200, 84]), ("对话记录", 60, [80, 80, 300, 140])  # 镜头推近前后
++        late, big = ("python", 30, [400, 180, 460, 215]), (whole, 44, [300, 250, 500, 290])
++        self.red("「python」只有 20 像素", small(shot(said), shot(sign, label), shot(near, late, big)))  # 推近以后还是那几个字
++        self.red("「python」只有 20 像素", small(shot(said), shot(sign, label), shot(sign, label), shot(near, big)))  # 停了两次，推近时撤了
++        self.assertEqual(small(shot(said), shot(sign, label), shot(near, big)), [])  # 推近时敲全了
++
++    def scrolled(self, *, low: bool = False, push: int = 999, labels: dict[str, int] | None = None) -> list[set[str]]:
++        """远景里挨着敲三条命令，第三条敲到一半终端滚一行，再过 push 帧镜头推近。跟细看的那几帧有 15 种错位，各跑一遍，看点了哪几行小字的名。
++
++        labels 是终端那一列里另外写着的小字，在第几行的位置上，不跟着滚。第二条命令的输出没有放大给人读过。
++        """
++        got = []
++        for late in range(15):
++            runs = [("ls", "hello.py  notes.txt", 20 + late), ("ls *.py", "hello.py", 65 + late), ("python hello.py", "Hello, World!", 110 + late)]
++            rows = [row() | {"words": [{"s": s, "kind": "code", "px": 44, "box": [0, 0, 9, 9], "ok": True} for cmd, out, _ in runs for s in (f"$ {cmd}", out) if s != "hello.py"]}]
++            for f in range(15, 200, 15):
++                k = 1 + 0.0005 * f + 0.02 * min(25, max(0, f - runs[2][2] - push))  # 平时慢慢往前漂
++                lines = [*enumerate(terminal(f, runs, low)), *((i, s) for s, i in (labels or {}).items())]
++                texts = [("对话记录", "read", 40, 300, 200), *((s, "code", 22.3, 1100, 400 + i * 36) for i, s in lines)]
++                rows.append(row(f) | {"words": [{"s": s, "kind": kind, "px": px * k if s else None, "box": [round(960 + (x - 960) * k), round(540 + (y - 540) * k), 0, 0], "ok": s != ""} for s, kind, px, x, y in texts]})
++            read = frames.first_read(rows, LOOK)
++            with mock.patch.object(frames, "contrast", return_value=21):
++                bad = [x for r in rows for x in frames.judge_row(np.zeros((9, 16, 3), np.uint8), r, LOOK, read, rows)]
++            got.append({x.split("「")[1].split("」")[0] for x in bad if "像素，最小" in x})
++        return got
++
++    def test_line_being_typed_moves(self) -> None:
++        """终端往上滚、镜头推近，正敲着的半行都会挪地方，还是那一行，不报。low 档头一条命令就滚，旁边没有别的行可以对照。"""
++        for how in ({}, {"low": True}, {"push": 9}, {"push": 9, "low": True}):
++            with self.subTest(how):
++                self.assertEqual(self.scrolled(**how), [{"hello.py"}] * 15)
++
++    def test_small_text_in_the_same_column(self) -> None:
++        """跟终端同一列、一样大，可是不跟着滚的小字，照样报；紧贴在上面、下面都一样。滚上去还是那几个字的输出也报。"""
++        labels = {"$ pyth": -1, "$ python": 5}
++        for how in ({}, {"low": True}, {"push": 9}):
++            with self.subTest(how):
++                self.assertEqual(self.scrolled(labels=labels, **how), [{"hello.py", *labels}] * 15)
++
+     def test_icon_stretched_or_recoloured(self) -> None:
+         """清单 5：上场时宽高不等比，或者颜色不是官方那个。"""
+         _, big, thumbs = film((30, draw()))
+@@ -168,6 +262,26 @@ class Judge(unittest.TestCase):
+         thumbs = np.stack([np.asarray(Image.fromarray(base[i * 9 : i * 9 + 270, i * 16 : i * 16 + 480]).resize(frames.THUMB)) for i in range(30)])
+         self.assertEqual(frames.flashes(thumbs, set()), [])
+ 
++    def test_blank_frame_while_camera_flies(self) -> None:
++        """镜头横着飞、推近的时候，帧帧都差很多；夹在里头的空帧照样点名是第几帧，空了几帧都只报一次。没有空帧的不报。"""
++        wide = Image.new("RGB", (2400, 1080), GROUND)
++        d = ImageDraw.Draw(wide)
++        for i in range(0, 2400, 120):
++            d.rectangle((i, 0, i + 62, 1080), fill=("#30302e", "#fbfaf6", "#3a3936")[i // 120 % 3])
++        across = [(40 + i * 34, 100, 1000 + i * 34, 640) for i in range(34)]
++        closer = [(1200 - 1000 / 1.06**i, 540 - 506 / 1.06**i, 1200 + 1000 / 1.06**i, 540 + 506 / 1.06**i) for i in range(34)]
++        for way, boxes in (("横着飞", across), ("推近", closer)):
++            thumbs = np.stack([np.asarray(wide.crop([round(x) for x in box]).resize(frames.THUMB)) for box in boxes])
++            rows = [row(f) for f in range(0, len(boxes), frames.STEP)]
++            big = {r["f"]: draw() for r in rows}
++            for n in (0, 1, 3, 6):
++                with self.subTest(way, n=n):
++                    shown = thumbs.copy()
++                    shown[20 : 20 + n] = np.asarray(Image.new("RGB", frames.THUMB, GROUND))
++                    bad = frames.judge(LOOK, rows, big.__getitem__, shown)
++                    self.assertEqual([f for f, what in bad if what.startswith("空帧")], [20] if n else [], bad)
++                    self.assertTrue(n or not bad, bad)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/data/videos/source/series-assets/claude-code-viral/tests/test_look.py b/data/videos/source/series-assets/claude-code-viral/tests/test_look.py
+index 3e023fe7..07775043 100644
+--- a/data/videos/source/series-assets/claude-code-viral/tests/test_look.py
++++ b/data/videos/source/series-assets/claude-code-viral/tests/test_look.py
+@@ -145,6 +145,38 @@ class Sync(Space):
+         self.red("✗ s02-tool-use", "video/src/look/kit.ts  共用件在集里被改过")
+         self.red("s02-tool-use 里有人改过共用件：video/src/look/kit.ts", argv=("sync",))
+ 
++    def test_sync_never_buries_someone_elses_file(self) -> None:
++        """集里自己写的 Main.tsx，套没套过画风都一样：先点名，一个字节不盖，锁单也不写；加了 --force 才盖。"""
++        mine = "export const Main = () => null; // 我自己写的\n"
++        main, lock = self.new / "video/src/Main.tsx", self.new / self.look.LOCK
++        kit = self.new / "video/src/look/kit.ts"
++        for state in ("套过", "还没锁单"):
++            with self.subTest(state):
++                main.write_text(mine, encoding="utf-8")
++                if state == "还没锁单":
++                    lock.unlink()
++                    kit.write_text("export {};\n", encoding="utf-8")
++                before = {p: p.read_bytes() for p in self.new.rglob("*") if p.is_file()}
++                out = self.red("video/src/Main.tsx", "--force", argv=("sync", "s02-tool-use"))
++                self.assertIn("改过共用件" if state == "套过" else "自己写的，跟共用件重名：video/src/Main.tsx、video/src/look/kit.ts", out)
++                self.assertEqual(before, {p: p.read_bytes() for p in self.new.rglob("*") if p.is_file()})
++                self.assertIn("盖掉了集里原来的 video/src/Main.tsx", self.ok("sync", "s02-tool-use", "--force"))
++                self.assertEqual(main.read_bytes(), (self.home / "skeleton/video/src/Main.tsx").read_bytes())
++                self.ok("check")
++
++    def test_one_stuck_episode_does_not_hold_up_the_rest(self) -> None:
++        """一集盖不了，排在后面的照样换新，退出码还是 1；--force 也不动锁住的。"""
++        self.ok("unpin", "s03-permission")
++        (self.new / "video/src/Main.tsx").write_text("// 改过\n", encoding="utf-8")
++        self.edit(self.home / "skeleton/video/src/look/look.json", '"subtitle": 48', '"subtitle": 50')
++        self.red("s02-tool-use 里有人改过共用件", "s03-permission 换了 1 个文件", argv=("sync",))
++        self.ok("sync", "--force")
++        self.ok("pin", "s03-permission", "v2")
++        main = self.old / "video/src/Main.tsx"
++        main.write_text("// 改过\n", encoding="utf-8")
++        self.assertIn("s03-permission 锁在 v2，没动", self.ok("sync", "s03-permission", "--force"))
++        self.assertEqual(main.read_text(encoding="utf-8"), "// 改过\n")
++
+     def test_pinned_episode_touched(self) -> None:
+         """清单 3：锁过的集被动了。"""
+         with (self.old / "video/src/Main.tsx").open("a", encoding="utf-8") as f:
+@@ -165,6 +197,36 @@ class Sync(Space):
+         self.ok("unpin", "s03-permission")
+         self.ok("check")
+ 
++    def test_pinned_episode_generic_files(self) -> None:
++        """锁的时候通用骨架那几个文件也记，改了、少了、多了都点名；没锁的集不管；解开就不记了。"""
++        bones = ("video/src/Root.tsx", "video/src/timing.ts", "video/src/motion/window.ts", "video/tsconfig.json", "scripts/tts.py")
++        for ep in (self.new, self.old):
++            for rel in bones:
++                (ep / rel).parent.mkdir(parents=True, exist_ok=True)
++                (ep / rel).write_text("//\n", encoding="utf-8")
++        self.ok("unpin", "s03-permission")
++        self.ok("pin", "s03-permission", "v2")
++        self.assertEqual(set(bones), set(json.loads((self.old / self.look.LOCK).read_text(encoding="utf-8"))["generic"]))
++        self.ok("check")
++        for ep in (self.new, self.old):
++            (ep / "video/src/timing.ts").unlink()
++            (ep / "video/src/types.ts").write_text("//\n", encoding="utf-8")
++            for rel in ("video/src/Root.tsx", "video/tsconfig.json", "scripts/tts.py"):
++                (ep / rel).write_text("// 动了\n", encoding="utf-8")
++        out = self.red("✗ s03-permission", *(f"{x}  锁住以后改过" for x in ("video/src/Root.tsx", "video/tsconfig.json", "scripts/tts.py")), "video/src/timing.ts  锁住以后不见了", "video/src/types.ts  锁住以后多出来的")
++        self.assertIn("✓ s02-tool-use", out)
++        self.ok("unpin", "s03-permission")
++        self.assertNotIn("generic", json.loads((self.old / self.look.LOCK).read_text(encoding="utf-8")))
++        self.ok("check")
++
++    def test_old_lock_without_generic_files_stays_green(self) -> None:
++        """第一集 v3 那张锁单里没有这一项，没记过的不比，也不冒红。"""
++        path = self.old / self.look.LOCK
++        lock = json.loads(path.read_text(encoding="utf-8"))
++        path.write_text(json.dumps({k: v for k, v in lock.items() if k != "generic"}), encoding="utf-8")
++        (self.old / "video/src/Root.tsx").write_text("//\n", encoding="utf-8")
++        self.ok("check")
++
+     def test_pin_without_own_files(self) -> None:
+         """锁单里没记它自己的文件，等于没锁住，也要红。"""
+         path = self.old / self.look.LOCK
+@@ -240,6 +302,9 @@ BAD = [
+     ("q.fillStyle = hot ? 'white' : INK;", "fillStyle = hot ? '"),
+     ("const s = {color: hot ? 'tomato' : 'ink'};", "tomato"),
+     ("const s = {background: hot ? 'red' : 'blue'};", "blue"),
++    ("<path fill={on ? '#245' : 'none'} />;", "#245"),
++    ("<path stroke={on ? 'none' : 'Gold'} />;", "Gold"),
++    ("<path fill={pick(on, '#245')} />;", "#245"),
+     ("export const HOT = 'orange';", "orange"),
+     ("const INKS = {hot: 'Crimson'};", "Crimson"),
+     ("const EDGE = '1px solid red';", "1px solid red"),
+@@ -253,6 +318,50 @@ BAD = [
+     ("(o.material as THREE.MeshStandardMaterial).metalness = 1;", ".metalness ="),
+     ("const m = o.material; m.roughness *= 0.5;", ".roughness *="),
+     ("Object.assign(o.material, {roughness: 0.1});", "roughness:"),
++    # 不换颜色对象，在它上面改
++    ("o.material.color.multiplyScalar(0.3);", ".color.multiplyScalar("),
++    ("(o.material as THREE.MeshStandardMaterial).color.multiplyScalar(dim);", ".color.multiplyScalar("),
++    ("o.material.color.offsetHSL(0.5, 0, 0);", ".offsetHSL("),
++    ("c.offsetHSL(a, b, d);", ".offsetHSL("),
++    ("m.emissive.addScalar(0.2);", ".emissive.addScalar("),
++    ("m.sheenColor.set(x);", ".sheenColor.set("),
++    ("const c = m.color; c.multiplyScalar(0.5);", "c.multiplyScalar("),
++    ("const {color} = m; color.multiplyScalar(0.5);", "color.multiplyScalar("),
++    ("m.color = m.color.clone().multiplyScalar(0.5);", ".color.clone().multiplyScalar("),
++    # 取属性换个写法
++    ("o['color'].set(tint);", "['color'].set("),
++    ('o.material["color"].copy(tint);', '["color"].copy('),
++    ("o.material['color']['r'] = 1;", "['color']['r'] ="),
++    ("o?.color?.set(x);", ".color?.set("),
++    ("o.material['roughness'] = 0.1;", "['roughness'] ="),
++    ("q['fillStyle'] = 'white';", "['fillStyle'] = '"),
++    ("const s = {'background': 'white'};", "'background': 'white'"),
++    # 颜色函数里全是变量
++    ("const pen = `rgb(${r}, ${g}, ${b})`;", "rgb(${r}, ${g}, ${b})"),
++    ("const wash = `rgba(${r}, ${g}, ${b}, ${k})`;", "rgba(${r}"),
++    ("const s = 'rgb(' + [r, g, b].join() + ')';", "rgb("),
++    ("const s = `hsl(${h} ${k} ${l})`;", "hsl(${h}"),
++    ("const s = `color-mix(in srgb, ${a}, ${b})`;", "color-mix(in"),
++    # 渐变里还写着别的词
++    ("const s = {backgroundImage: 'radial-gradient(closest-side, red, transparent)'};", "radial-gradient(closest-side"),
++    ("const s = {backgroundImage: 'conic-gradient(in oklch longer hue, red, blue)'};", "conic-gradient(in oklch"),
++    ("const s = 'repeating-linear-gradient(45deg in oklch, red, blue 10px)';", "repeating-linear-gradient(45deg"),
++    ("const s = 'conic-gradient(from 45deg, white, black)';", "conic-gradient(from"),
++    ("g.addColorStop(0, 'white');", ".addColorStop(0, '"),
++    # 整数当颜色
++    ("const skin = {color: 16711680};", "color: 16711680"),
++    ("const wall = {at: 1, 'color': 65280};", "'color': 65280"),
++    ("m.color = on ? 16711680 : 255;", "color = on ? 16711680"),
++    ("const skin = {emissive: 0xff};", "emissive: 0xff"),
++    ("const c = 0XFF_88_00;", "0XFF_88_00"),
++    # 三四位全是数字的井号，挂在颜色的名字底下，或者旁边有线宽，就是颜色；#333 这样重复的也是
++    ("const s = {color: '#133'};", "color: '#133'"),
++    ("const s = {color: on ? 'ink' : '#133'};", "#133"),
++    ("const BG = '#369';", "#369"),
++    ("const EDGE = '1px solid #133';", "1px solid #133"),
++    ("const c = '#333';", "#333"),
++    ("const s = {color: 'Gold'};", "color: 'Gold'"),
++    ("const lineColor = on ? 'Gold' : x;", "Gold"),
+ ]
+ #: 看着像、其实没问题的写法，不能误报。
+ FINE = """
+@@ -273,6 +382,31 @@ const says = c.t({zh: '橙子', en: 'orange'});
+ const line = ['Claude is orange', '把 red 改成 blue', './red', 'to the right'];
+ const ink = {color: hot ? 'white' : 'ink', font: big ? 'text' : 'code'};
+ q.fillStyle = look.color[hot ? 'ink' : 'mute'];
++const lesson = '#133'; // 课号、PR 号
++text(q, c.t({zh: '第 #133 课', en: 'Lesson #133'}), 1, 2, 1.2);
++const row = {color: 'ink', no: '#254', list: ['#546', 'Issue #1234']};
++export const LIST = ['red.txt', 'gold.png', 'red/blue.txt'];
++text(q, 'Gold', 1, 2, 1.2);
++text(q, 'orange', 1, 2, 1.2);
++const tiers = [{name: 'Gold'}, {name: 'Silver'}];
++type Light = 'red' | 'green';
++type Shown = {
++  color:
++    | 'red'
++    | 'green';
++};
++const lamp = (light: 'red' | 'green') => (light === 'red' ? 1 : 'green' !== light ? 2 : 3);
++switch (light) { case 'red': break; }
++o.material.transparent = true;
++(o.material as THREE.Material)['transparent'] = true;
++const away = new THREE.Vector3(1, 0, 0).multiplyScalar(2).add(b);
++g.scale.multiplyScalar(0.8);
++const at = {color: inks[on ? 1 : 0], ratio: 0.5, total: 16711680};
++const shade = look['color'];
++const was = m.color.getHexString();
++v.addColorStop(0, 'transparent');
++v.addColorStop(1, `${hex('pc')}33`);
++const told = '颜色函数写 rgb()。 color.set 在第 3 节';
+ """
+ 
+ 
+@@ -287,6 +421,14 @@ class Scan(Space):
+     def test_fine_samples_pass(self) -> None:
+         self.assertEqual(look.scan(FINE, INKS, ROLES), [])
+ 
++    def test_line_numbers_survive_odd_layout(self) -> None:
++        """一串点号拆成几行写、方括号里有空格、前面垫一大段注释，报的还是原来那一行、原来那句话。"""
++        src = f"/* {'字 ' * 4000}\n */\no.material\n  .color\n  .multiplyScalar(0.3);\nq\n  [ 'fillStyle' ] = 'white';\nconst s = {{\n  ['background']: 'gold',\n}};\n"
++        hits = [(line, what) for line, what, _ in look.scan(src, INKS, ROLES)]
++        self.assertEqual(hits, [(4, ".color .multiplyScalar("), (7, "[ 'fillStyle' ] = '"), (9, "['background']: 'gold'")])
++        fold = "const s = {\n  color:\n    on\n      ? '#245'\n      : 'ink',\n};\n"  # 条件式太长，prettier 会折成这样
++        self.assertEqual([(line, "#245" in what) for line, what, _ in look.scan(fold, INKS, ROLES)], [(4, True)])
++
+     def test_shared_code_defines_every_rule_target(self) -> None:
+         """固定角色的名单是从 cast.ts 现读的，读空了这条规则就白写了。"""
+         src = (HOME / "skeleton/video/src/look/cast.ts").read_text(encoding="utf-8")
+diff --git a/docs/.agents/issue.md b/docs/.agents/issue.md
+index 2e8efa3b..4b0d9738 100644
+--- a/docs/.agents/issue.md
++++ b/docs/.agents/issue.md
+@@ -335,6 +335,8 @@
+ | I-335 | 英文配音转写逐字都对，听起来意思却变了：停顿放错了地方。看停顿落在哪两个词中间，换几条都错的，只在送去配音的文字里加个逗号 | ✅ 已完成 | 2027-01-01 | [详情](#I-335) |
+ | I-336 | 配音要停下来重跑，只杀了外壳，里面的 `tts.py` 还在跑，跟后一次抢同一台服务，每句都合成两遍。停配音认 `tts.py` 这个进程 | ✅ 已完成 | 2027-01-01 | [详情](#I-336) |
+ | I-337 | 一次写 16 集文案，单看每集都立得住，连着念才发现 13 集用同一句报幕；教学版的做法一批批被说成真产品的。先定一张表，每四集找人核一遍，最后用脚本数套话（2027-01-01） | ✅ 已完成 | 2027-01-01 | [详情](#I-337) |
++| I-338 | 给集套画风，第一次 `sync` 会把集里自己写的 `Main.tsx` 一声不吭盖掉：只比锁单里记过的文件，第一次还没有锁单。改成凡是会被盖的都比一遍，不一样就点名、不盖，加 `--force` 才盖 | ✅ 已完成 | 2027-01-01 | [详情](#I-338) |
++| I-339 | 查颜色的规则只认写过的那几种写法，`multiplyScalar`、`o['color']`、`rgb(${r}, …)` 都漏，`#133` 这样的课号反倒被当成颜色。先把写法归成一种再判，改完拿全仓的代码和真成片新旧各跑一遍，只看差在哪 | ✅ 已完成 | 2027-01-01 | [详情](#I-339) |
+ | I-344 | 检查还红着就去问主人合不合，话里写的是「检查全绿」：重等的那次跑完了，结果没看清就发了。改成脚本等、脚本拦 | ✅ 已完成 | 2027-01-01 | [详情](#I-344) |
+ 
+ ---
+@@ -6748,8 +6750,8 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
+ - **表因 / 根因**：字幕已经画在画面里了，`captions` 又导出一份 srt 和一份 vtt，`deliver` 照成片的名字放在旁边。播放器看到同名字幕会自动加载。两份文件都是正常的 UTF-8，不带 BOM，乱码多半是播放器猜错了编码；这一点没在播放器里复现过，是推断。
+ - **处理方式**：v3 的 srt、vtt 从交付目录和 `out/` 里撤掉，英文版不导。[画风手册](../../data/videos/source/series-assets/claude-code-viral/README.md)第 6 节和[这一集的复现步骤](../../data/videos/source/episodes/claude-code-viral/s01-agent-loop/README.md)都写明跳过 `captions`。
+ - **验证**：撤掉以后 v3 旁边没有同名的 srt、vtt，中文成片的 md5 没变。
+-- **后续防范**：`deliver` 只在 `out/captions*` 存在时才带字幕，不导就不会带；它提醒缺字幕，不用补。平台要传字幕时再单独导，别跟成片放在一个目录。
+-- **同类问题影响**：`deliver` 缺省就会带同名字幕，字幕画进画面的系列都会这样。本系列 v2 和以前交付的几个系列，成片旁边也还有同名字幕。
++- **后续防范**：系列的 [series.toml](../../data/videos/source/series-assets/claude-code-viral/series.toml) 里写着 `captions = false`，这个系列的集，`deliver` 不带也不提醒，`pipeline.py all` 也不导，靠人记着跳过那一步的做法作废。平台要传字幕时再单独导，别跟成片放在一个目录。
++- **同类问题影响**：`deliver` 缺省就会带同名字幕，字幕画进画面的系列都会这样，别的系列要关，照样放一份 `series.toml`。本系列 v2 和以前交付的几个系列，成片旁边也还有同名字幕。
+ 
+ <a id="I-330"></a>
+ 
+@@ -6839,6 +6841,28 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
+ - **后续防范**：改任何一集都跑全系列那一遍：套话的上限是 17 集合着算的，这一集多一句，超的可能就是它。
+ - **同类问题影响**：一次写好几集的系列都会这样。译成英文的那一版也会，`check.py` 另数它的开头：五个词一样的最多 4 集。核稿的人给的分和条数，是改稿以前的，不是成稿的。
+ 
++<a id="I-338"></a>
++
++## I-338：给集套画风，第一次 `sync` 会把集里自己写的 `Main.tsx` 一声不吭盖掉。凡是会被盖的都比一遍，不一样就点名，加 `--force` 才盖（2027-01-01）
++
++- **问题描述**：集里已经有一份自己写的 `video/src/Main.tsx`，跑 `look.py sync`，直接换成共用那份，输出只说「换了 24 个文件」，不说盖掉了谁的。没提交过就找不回来。
++- **表因 / 根因**：`sync` 只拿锁单里记过的文件比「是不是有人改过」。第一次套的时候没有锁单，共用那份后来新添的文件锁单里也没有，这两种情况一律当成可以盖。
++- **处理方式**：拿「共用那份现在有的」加「锁单里记过的」一起比，集里的既不是上次盖过去的、也不是现在这份，就点名退出，那一集一个字节不动，锁单也不写。确定不要了加 `--force`，盖完说清楚盖掉了哪几份。建集脚本刚铺完通用骨架就套画风，那几份不是谁写的，它自己带 `--force`。
++- **验证**：[test_look.py](../../data/videos/source/series-assets/claude-code-viral/tests/test_look.py) 两条：套过画风的、还没有锁单的各试一遍，比整个目录的字节；一集盖不了，排在后面的照样换新。
++- **后续防范**：会覆盖别人文件的命令，先问「第一次跑的时候，我凭什么知道这份不是人写的」。
++- **同类问题影响**：`scaffold.py --force` 重建已有目录时照旧会盖，它的说明里写着危险；套过画风的集它不让重建。
++
++<a id="I-339"></a>
++
++## I-339：查颜色的规则只认写过的那几种写法，换个写法就漏，课号倒被当成颜色。先把写法归成一种再判，改完拿全仓的代码和真成片新旧各跑一遍，只看差在哪（2027-01-01）
++
++- **问题描述**：[look.py](../../data/videos/source/series-assets/claude-code-viral/look.py) 认得 `.color.set(`，认不得 `.color.multiplyScalar(`、`o['color'].set(`、`` `rgb(${r}, ${g}, ${b})` `` 和 `color: 16711680`；`'#133'`、`'red.txt'`、`'red' | 'green'` 又被当成颜色。[frames.py](../../data/videos/source/series-assets/claude-code-viral/frames.py) 也漏三处：浅字旁边有一条细深线，量到的是线；镜头飞着的时候夹一张空帧；另写的一块小字碰巧是某句话的开头。半行字起初改成「前后两次细看，同一个地方变长了才算在敲」，又多出一种误报：共用的终端只留最后 5 行，第三条命令敲到一半往上滚一行，位置就对不上了，评审模拟的 15 种错位里误报 13 种。
++- **表因 / 根因**：规则照着想得到的样本一条条加，同一件事换个写法就不在里面。体检那三处都是拿一个旁证当结论：最深的那 3% 像素就是字，帧间差突然变大才是闪，开头几个字对得上就是正在敲。滚行那处是拿「位置没变」认同一样东西，没想它自己会不会滚。
++- **处理方式**：取属性的几种写法先换成 `o.color` 一种，再套规则；`Gold`、`#133` 要挂在 `color`、`INKS` 这类名字底下才算颜色，`|` 隔开的和拿来比较的不算。字的深浅改成每行每列各取一点，数到四分之一处；空帧直接看画面；半行字要前后几次细看真的变长才放过，行会挪地方：终端往上滚就到上面找，镜头动了就看紧挨着的下一次画面上有没有。
++- **验证**：仓库里 1,069 个前端文件新旧各扫一遍：不再报的 9 行全是课号和类型，新报的全是拿变量拼的颜色，只有两行 `addColorStop` 是误报，当场收窄。第一集中英两版成片 6,356 块字，新办法没有多报一处；挑镜头最快的 24 帧各换成空桌子，新的全点到，旧的一个没点到。半行字另写了一个知道答案的随机模拟（命令条数、节奏、`low` 档、推镜头、旁边停着的小字都随机）：6,000 局、7,259 处半行，只认原地的那版误报 1,856 处，现在 42 处：33 处旁边正好另写着一块一模一样的小字，6 处镜头一推终端出了画面，1 处整行滚没了，2 处没认出来。停着的小字看到两次以上的有 1,859 块，漏报从 34 块降到 3 块。代价在只露面一次、不到一秒的那 1,028 块：漏报从 25 块升到 48 块，多出来的是镜头正在推、下一次细看它已经没了的。
++- **后续防范**：改检查，光过样本不够，还要拿现成的代码和成片跑一遍新旧对照。量对比度时试过先删掉整行整列都深的线，能多认一种，可第一集里「你」从 5.8 掉到 3.9，好字判成坏字，没用。拿位置认东西的规则，先问它会不会滚、镜头会不会推；测试照着会滚的那段代码（`bench.ts`）算每一帧，别手写两三帧静止的。
++- **同类问题影响**：框里横竖都有线、又压着浅字的，现在还认不出来。没挂在颜色名字底下的整数（`const HOT = 16711680`）不报，跟普通的大数分不开；拿它给共用件上色，类型检查会拦。
++
+ <a id="I-344"></a>
+ 
+ ## I-344：检查还红着就去问主人合不合，话里写的是「检查全绿」：重等的那次跑完了，结果没看清就发了。改成脚本等、脚本拦（2027-01-01）
+diff --git a/skills/arsenal/vibe-video/CHANGELOG.md b/skills/arsenal/vibe-video/CHANGELOG.md
+index d4fce4a2..457077ae 100644
+--- a/skills/arsenal/vibe-video/CHANGELOG.md
++++ b/skills/arsenal/vibe-video/CHANGELOG.md
+@@ -11,10 +11,13 @@ All notable changes to this project will be documented in this file.
+ - **一次写一整个系列的做法**：[03](references/03-narration.md#一次写一整个系列) 多一节：先定主线和「每集交出去哪件活」的表，再一集一集写；信源和官方文档不一样的地方先查再写；每四集派没写过稿的人核一遍；最后各集连着念，用脚本数套话。来路是 16 集一起写的那一回，见 maxwell 的 [I-337](https://github.com/ThreeFish-AI/maxwell/blob/main/docs/.agents/issue.md#I-337)。
+ - **改一句只渲一句**：`render` 认 `pipeline.toml` 的 `[render] reuse = true`，也认 `--reuse`、`--no-reuse`。没变的段用上次渲好的，变了的才渲，接起来跟从头渲的一样，断了接着渲，见 [10「改一句只渲一句」](references/10-final-render.md#改一句只渲一句)。新集的模板里开着；老集不写这一项，渲染命令一个字没变。画面代码会报指纹的系列才用得上，眼下只有 claude-code-viral；别的集开着也照旧整片渲，会说一声。渲之前还会点名要闪的帧（同一帧换个次序算就不一样，[I-164](docs/.agents/issue.md#I-164)）。段库在 `~/Library/Application Support/vibe-video/render-store`，环境变量 `VIBE_VIDEO_RENDER_STORE` 可以换地方。
+ - **快片**：`render --quick` 出一版灯少、尺寸小的整片，走位、时间、字幕、声音跟草渲一样，先看内容和节奏，见 [09「快片」](references/09-render-qa.md#快片出草渲之前先看一版)。出在 `out/quick.mp4`，右上角一直写着「快片」，不记草渲的账。画面代码里有 `look/quick.json` 的集才有，眼下只有 claude-code-viral。调它的灯数、尺寸和角上那句话，存好的段照用，点过的头也照样算（[I-167](docs/.agents/issue.md#I-167)）；`qa --check` 按它自己的尺寸折算。
++- **一个系列可以不要字幕文件**：工作区 `series-assets/<系列>/series.toml` 里写 `captions = false`，套了这个系列画风的集，`deliver` 不把 srt、vtt 放到成片旁边，也不提醒缺；`pipeline.py all` 跳过 `captions` 那一步。字幕已经画在片子里时，旁边同名的会被播放器自动加载，叠出第二层。没写的系列、没套画风的集，输出逐字不变。
++- **系列可以自带新集的 README 模板**：`series-assets/<系列>/episode-README.md.tmpl`，建集时用它，不放就用通用骨架那份。
+ 
+ ### Changed
+ 
+ - **只改画面时声音不重混**：`reuse` 开着时，改场景、改道具用上次混好的声音，省一分多钟。换配音、改句间停顿、改管全片的代码照旧重混。
++- **套画风时 `look.py sync` 带上 `--force`**：[scaffold.py](scripts/scaffold.py) 建集时跑的是 `look.py sync <集> --force`。**自适配**：自己写过 `look.py` 的系列，让 `sync` 认这个参数。
+ 
+ ## [0.1.2] - 2026-12-31
+ 
+diff --git a/skills/arsenal/vibe-video/references/08-remotion-implementation.md b/skills/arsenal/vibe-video/references/08-remotion-implementation.md
+index 90e2c294..2b65950b 100644
+--- a/skills/arsenal/vibe-video/references/08-remotion-implementation.md
++++ b/skills/arsenal/vibe-video/references/08-remotion-implementation.md
+@@ -216,16 +216,18 @@ Motion Blur 只在场景明确 opt-in 时启用；本规格不新增依赖、不
+ | `README.md` | 手册：怎么拍、哪些画法被否过、每一讲拍什么。动手前先读 |
+ | `skeleton/` | 共用件，按工程里的相对路径放。能换掉通用骨架的 `Main.tsx`、`package.json`、`remotion.config.ts`，新加的都放 `video/src/look/` |
+ | `skeleton/video/src/look/look.json` | 颜色、字号、安全带。画面代码和检查脚本读的是同一份 |
+-| `look.py` | `sync <集>` 盖共用件、写锁单；`check <集>` 查有没有走样；发布以后锁住，共用件再改也不动它 |
++| `look.py` | `sync <集>` 盖共用件、写锁单，集里有自己写过、改过的同名文件就点名不盖，加 `--force` 才盖；`check <集>` 查有没有走样；发布以后锁住，共用件再改也不动它 |
+ | `frames.py` | 成片出来再看画面，查什么由系列自己定 |
++| `series.toml` | 全系列的开关，可以不放。眼下只有 `captions`：写 `false`，成片旁边就不放 srt、vtt，见 [10「交付归档」](./10-final-render.md#交付归档deliver) |
++| `episode-README.md.tmpl` | 新集的 README 模板，可以不放，不放就用通用骨架那份。认 `{{SLUG}}`、`{{TITLE}}` 两个空 |
+ 
+-**怎么接上**：建集带 `--series <系列>`，脚手架铺完通用骨架就接着跑 `look.py sync`，集里多一张锁单 `look.lock.json`。各脚本只认这张锁单（[series_look.py](../scripts/series_look.py)），没有锁单的集走原来的路，输出逐行不变：
++**怎么接上**：建集带 `--series <系列>`，脚手架铺完通用骨架就接着跑 `look.py sync <集> --force`（刚铺的 `Main.tsx`、`package.json` 不是谁写的，该盖），集里多一张锁单 `look.lock.json`。各脚本只认这张锁单（[series_look.py](../scripts/series_look.py)），没有锁单的集走原来的路，输出逐行不变：
+ 
+ - [verify_skeleton.py](../scripts/verify_skeleton.py) 和渲英文前的预检：锁单里列的文件不跟通用模板比，没列的照比；
+ - `pipeline.py check`：最后多一步 `look.py check`；
+ - `qa --check`：浅底深字，字幕和画面内容改按「离底色多远」认，「字幕带侵入」不查；`--check-theme` 照 `look.json` 的 `on` 表（哪种字写在哪种底上）逐对算对比度。橙色跑没跑出图标、字够不够大这类，抽帧看不出来，归系列的 `frames.py`。
+ 
+-换一套画风时，`look.py` 至少要认 `sync` 和 `check`，锁单里要有 `files`（键是它盖过去的相对路径），`look.json` 里要有 `ground`、`color`、`on`、`contrast.text` 四项，别的随系列自己定。
++换一套画风时，`look.py` 至少要认 `sync <集> --force` 和 `check <集>`，锁单里要有 `files`（键是它盖过去的相对路径），`look.json` 里要有 `ground`、`color`、`on`、`contrast.text` 四项，别的随系列自己定。
+ 
+ **整片三维的做法**（Remotion 4.0.552、three 0.188，第一集量出来的）：
+ 
+diff --git a/skills/arsenal/vibe-video/references/10-final-render.md b/skills/arsenal/vibe-video/references/10-final-render.md
+index 8c5de4f0..e978d5ce 100644
+--- a/skills/arsenal/vibe-video/references/10-final-render.md
++++ b/skills/arsenal/vibe-video/references/10-final-render.md
+@@ -59,7 +59,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver
+ **双语集（en 版）**：英文草渲过 ⑨ 门 → 终渲 `pipeline.py --project $P render --final --lang en` → `out/final.en.mp4`；字幕 `captions --lang en` → `out/captions.en.{srt,vtt}`；归档 `deliver --lang en` → `<根>/<系列id>/<集标题> vN.en.mp4`（**版本号按语言独立**，与 zh 版互不抬号；标题暂仍取 series.json 的 zh 标题——英文标题字段属后续演进），字幕按 `captions.en.{srt,vtt}` 同名带出为 `<集标题> vN.en.{srt,vtt}`。完成行按语言分打（`>> render 完成（en，…s）`），某语言失败不打该语言完成行。Agent 自动化抽帧自检一律走 Headless `qa_frames.py` / `remotion still`（严禁自动拉起可见浏览器窗口）；仅当用户显式要求人工交互预览英文版时才运行 `remotion studio --props='{"lang":"en"}'`。
+ 
+ - [ ] `out/final.mp4`（1080p30，h264/aac192K；`remotion ffmpeg -i` 核流摘要）
+-- [ ] `out/captions.srt` + `out/captions.vtt`
++- [ ] `out/captions.srt` + `out/captions.vtt`（系列说了不要字幕文件的跳过）
+ - [ ] 封面帧（可从 `qa_frames.py` 挑一张标题卡帧，或 `remotion still` 单渲）
+ - [ ] 全片逐幕抽帧复检 + `--last-n 6 --check`（时长在末次 TTS 后又位移过——edge 或克隆皆同，勿复用此前结论）
+ - [ ] 交付时长以 `total_duration_in_frames`（timeline.py 纯函数）**现算**，登记时连复算式一起写（`= 23820 帧 @30fps = 794.00s` 形态）——勿抄上次输出/README/series.json 里的旧数字：四集曾统一短 2.19s（登记值取了音轨末点而非含 `tailSec` 的片尾），有复算式的那一集才对（ISSUE-171）
+@@ -69,7 +69,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver
+ 
+ ## 交付归档（deliver）
+ 
+-`out/final.mp4` 是**新鲜渲槽位**（重渲即覆盖、gitignored）；`deliver` 把成片复制进统一归档根 `<根>/<系列id>/<集标题> v<N>.mp4`——系列子目录与集标题取自 `$W/series.json`（发布顺序 SSOT），版本号扫目录自增：首投 v1，**内容变化才升版**，同字节重投打印跳过不产生重复副本；改题后新题另起 v1、旧版本原样保留。成片落位的同段把 out/ 下 captions[.en].{srt,vtt} 按同名带出（缺失格式打提示且不阻塞成片交付）。
++`out/final.mp4` 是**新鲜渲槽位**（重渲即覆盖、gitignored）；`deliver` 把成片复制进统一归档根 `<根>/<系列id>/<集标题> v<N>.mp4`——系列子目录与集标题取自 `$W/series.json`（发布顺序 SSOT），版本号扫目录自增：首投 v1，**内容变化才升版**，同字节重投打印跳过不产生重复副本；改题后新题另起 v1、旧版本原样保留。成片落位的同段把 out/ 下 captions[.en].{srt,vtt} 按同名带出（缺失格式打提示且不阻塞成片交付）。字幕已经画在片子里的系列，旁边再放一份同名的，播放器会自动加载、叠出第二层：在工作区的 `series-assets/<系列>/series.toml` 里写 `captions = false`，这个系列套了画风的集，`deliver` 不带也不提醒，`all` 也不导；单独跑 `captions` 照样能导到 `out/`。
+ 
+ - **配置渠道**：`--root ~/Documents/video`（一次性 / prompt 指定）或 `export VIBE_VIDEO_DELIVER_ROOT=~/Documents/video`（持久统一配置，可写 shell profile / Claude Code settings env）。根路径是机器属性，不写进受版本控制的 toml（同 tts.server / tts-store 立场）；两渠道皆无时 deliver 大声退出并列出用法。
+ - **agent 契约**：用户在 prompt 中给出目标路径时，`render --final` 成功后**显式**执行 `pipeline.py --project $P deliver --root <路径>`，并建议用户以 env 固化。`render --final` 刻意不自动串联 deliver——本规格把编排层 `>> render 完成` 标记钉为判完成唯一信号，串联外部写操作会在失败时产生「标记已打 + 退出码非零」的混合信号。
+diff --git a/skills/arsenal/vibe-video/references/PIPELINE.md b/skills/arsenal/vibe-video/references/PIPELINE.md
+index b9260a7d..5d667586 100644
+--- a/skills/arsenal/vibe-video/references/PIPELINE.md
++++ b/skills/arsenal/vibe-video/references/PIPELINE.md
+@@ -122,7 +122,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P     {status|doctor|build
+ | ⑨     | `render` + `qa`  | src + audio → draft.mp4 + 抽帧体检；`render --quick` 先出一版快片，见 [09](./09-render-qa.md#快片出草渲之前先看一版) | 渲染否 / 抽帧是         |
+ | ⑩     | `render --final` + `deliver` | 同上 → final.mp4 + 归档副本（前置：⑨ 过门）  | 否                      |
+ 
+-`status` 为派生式新鲜度表（无状态文件——幂等已由内容摘要提供，再存阶段状态即第二事实源），每种语言末尾一行报归档现状，两处点没点头读 `approve` 的记录；`doctor` 自检配置/时序 SSOT/样本指纹/IndexTTS 服务与自动化浏览器孤儿（`--clean-browsers` 回收）。`all` 一键链（build→check→tts→captions→render）是**草声链专用**：indextts 集在入口即拒（I-040，规则见 [07-tts-voice.md](./07-tts-voice.md)）。
++`status` 为派生式新鲜度表（无状态文件——幂等已由内容摘要提供，再存阶段状态即第二事实源），每种语言末尾一行报归档现状，两处点没点头读 `approve` 的记录；`doctor` 自检配置/时序 SSOT/样本指纹/IndexTTS 服务与自动化浏览器孤儿（`--clean-browsers` 回收）。`all` 一键链（build→check→tts→captions→render，系列说了不要字幕文件的没有 captions 那一步）是**草声链专用**：indextts 集在入口即拒（I-040，规则见 [07-tts-voice.md](./07-tts-voice.md)）。
+ 
+ 归档行形如 `归档  v10（2026-03-07），之后旁白改了 2 句`，都是现算的：版本号扫归档目录；日期取那个文件的修改时间，也就是成片渲好的时间；句数拿 `deliver` 随那一版带出的字幕（`<集标题> v10.srt`，一句一条）和现在的旁白按顺序比，改字、新增、删除各算一句，读音标注和句尾的句号不算。只比最新那一版，它没带字幕就写「这一版没带字幕，比不出之后旁白改了几句」。查不到、没找到或比不出时，这一行会写明原因，退出码仍是 0，别当成没归档过，也别当成没改。成片后改过稿、配过音，或字幕旧于配音清单、timing.json 的，`deliver` 不带字幕。
+ 
+@@ -152,7 +152,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P     {status|doctor|build
+ | [scripts/check_playbook.py](../scripts/check_playbook.py) | 建模手册有界门（RSI 建模经验分支）：字数水位（CAP/HIGH/TARGET 滞回）+ 条目结构/权重/证锚点规则的唯一实现；零依赖、不需工作区 | `uv run --no-project $T/scripts/check_playbook.py` |
+ | [scripts/check_series.py](../scripts/check_series.py) | 系列一致性规则（口播反串线——narration.md 与组件口播字面量容器 NARRATION/SUBS 同扫 / 多标题顺序 / 序号绑定 / 清单完整性 / 死链 / 可渲染性 / 去站点化（首尾既定署源位按 `source_credit` 白名单豁免）/ 下期卡同步），执法 `$W/series.json`；**工程级受检面（project_globs）、课程/下期卡系列 id 集与规则 7 署源豁免位（source_credit）由工作区 vibe-video.toml 声明** | 工作区内任意目录：`uv run --no-project $T/scripts/check_series.py`（工作区侧可挂 pre-commit）；加 `--project $P` 只查这一集，别的集的旧账不报 |
+ | [scripts/captions.py](../scripts/captions.py) | 导出 srt/vtt（cue 终点不含句间停顿——外挂字幕静默期不留字） | `uv run --no-project scripts/captions.py` |
+-| [scripts/deliver.py](../scripts/deliver.py) | ⑩ 交付归档：out/final.mp4 → `<根>/<系列id>/<集标题> vN.mp4`（版本扫目录自增、同字节跳过；根路径两渠道见下方「交付归档」节），并把 out/ 下 captions[.en].{srt,vtt} 按同名带出为 `<集标题> vN[.en].{srt,vtt}`（缺失格式打提示且不阻塞成片交付） | `uv run --no-project $T/scripts/pipeline.py --project $P deliver` |
++| [scripts/deliver.py](../scripts/deliver.py) | ⑩ 交付归档：out/final.mp4 → `<根>/<系列id>/<集标题> vN.mp4`（版本扫目录自增、同字节跳过；根路径两渠道见下方「交付归档」节），并把 out/ 下 captions[.en].{srt,vtt} 按同名带出为 `<集标题> vN[.en].{srt,vtt}`（缺失格式打提示且不阻塞成片交付；系列的 `series.toml` 写了 `captions = false` 的不带、不提示） | `uv run --no-project $T/scripts/pipeline.py --project $P deliver` |
+ | [scripts/qa_frames.py](../scripts/qa_frames.py) | 抽帧 QA（幕/句/`--last-n` 末 N 句/Transition/Loop 窗口）+ `--check` 五项自动体检（黑帧/字幕带侵入/冻帧/字幕缺失/纯底色段）+ `--check-theme` WCAG 对比度 | `uv run --no-project --with pillow --with numpy scripts/qa_frames.py out/draft.mp4 --last-n 6 --check`（工程根；视频路径按 CWD 解析，$T 直调须写全 `$P/out/draft.mp4`；过渡/loop 见 [09](./09-render-qa.md)） |
+ | [scripts/paper_extract.py](../scripts/paper_extract.py) | Stage ① 取证工具箱（§→页映射 / 分栏取文 / caption 收割 / 定点 find / 页面光栅化） | `uv run --no-project --with pymupdf $T/scripts/paper_extract.py "<PDF>" find "原文措辞"` |
+ | [scripts/refs.py](../scripts/refs.py) | 参考样本可复现清单（verify/rebuild；指纹在 `$W/voices/refs.toml`——工作区内容，只存哈希不存音频） | `uv run --no-project $T/scripts/refs.py verify` |
+diff --git a/skills/arsenal/vibe-video/scripts/deliver.py b/skills/arsenal/vibe-video/scripts/deliver.py
+index d02b4bae..9cf0a750 100644
+--- a/skills/arsenal/vibe-video/scripts/deliver.py
++++ b/skills/arsenal/vibe-video/scripts/deliver.py
+@@ -41,6 +41,7 @@ tests/test_config.py::test_machine_property_never_in_toml）——~/Documents/vi
+     字幕更新随成片下一版本进档，版本快照语义与成片一致；dry-run 全程
+     零写入，跳过分支的补档也只打计划行。升版和补档都只带成片念的那一版字幕：
+     成片之后又改过稿、配过音的，或者字幕比配音清单、timing.json 旧的，不带，打印原因。
++  - 系列说了不要字幕文件的（series_look.captions），上面这条整个不走：不带、不补、不提醒。
+ 
+ 用法：
+   uv run --no-project $T/scripts/deliver.py --project $P [--lang zh|en]
+@@ -64,6 +65,7 @@ from typing import NamedTuple
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+ import langs  # noqa: E402 - 后缀/命名规则的单一事实源（pipeline.py 家族）
+ import paths  # noqa: E402 - 导入边界见 paths.py 文件头（pipeline.py 家族）
++import series_look  # noqa: E402 - 系列自带的画风，和它要不要字幕文件
+ 
+ #: 持久统一配置渠道（机器属性注册处 = references/PIPELINE.md「环境变量」节，同 VIBE_VIDEO_TTS_STORE）。
+ ENV_ROOT = "VIBE_VIDEO_DELIVER_ROOT"
+@@ -482,12 +484,15 @@ def main() -> int:
+     title = checked_name("集标题", ep["title"])
+     dest_dir = root / sid
+     warn_if_inside_workspace(root)
++    beside = series_look.captions(project)
+ 
+     versions = list_versions(dest_dir, title, sfx)
+     try:
+         if versions and sha1_of(dest_dir / versions[-1][1]) == sha1_of(src_mp4):
+             latest = dest_dir / versions[-1][1]
+             print(f">> 与最新版本字节一致，跳过（{latest.name}）——内容变化才会升号")
++            if not beside:
++                return 0
+             # 跳过不豁免字幕补档：首投时字幕尚未产出、后补 captions 的集在此补齐
+             # （dry-run 只打补档计划行，零写入——「不写入」契约不因跳过分支豁免）。
+             s_plan, s_missing = caption_sidecars(project, args.lang, latest)
+@@ -532,7 +537,9 @@ def main() -> int:
+     # 字幕目的地同款覆写守卫：升号后的新版本号不应有既存字幕，dry-run 即拦
+     # （「计划必须真实可落地」与成片守卫同一原则）。
+     cap_plan, cap_missing = caption_sidecars(project, args.lang, dest)
+-    if why := film_outdated(project, args.lang, src_mp4):
++    if not beside:
++        cap_plan, cap_missing, why = [], [], ""
++    elif why := film_outdated(project, args.lang, src_mp4):
+         cap_plan, cap_missing = [], []  # 这时重跑 captions 出来的也不是成片念的那一版
+     else:
+         cap_plan, why = drop_old_captions(project, args.lang, cap_plan)
+diff --git a/skills/arsenal/vibe-video/scripts/pipeline.py b/skills/arsenal/vibe-video/scripts/pipeline.py
+index dda16344..f1fff393 100644
+--- a/skills/arsenal/vibe-video/scripts/pipeline.py
++++ b/skills/arsenal/vibe-video/scripts/pipeline.py
+@@ -1292,6 +1292,7 @@ def qa_scale(root: Path, cfg: dict, video: str | Path | None) -> float | None:
+ 
+ def cmd_all(root: Path, cfg: dict, langs: list[str] | None = None) -> int:
+     """build → check → tts → captions → render --draft → qa 抽帧（含自动体检）。
++    系列说了不要字幕文件的，captions 那一步不跑。
+ 
+     语言语义：all 属昂贵命令，缺省只跑主语言，别的语言须显式 --lang；
+     显式多值时逐语言跑完整链（每语言一条独立产物链，语言完成行由各步分打）。"""
+@@ -1308,6 +1309,7 @@ def cmd_all(root: Path, cfg: dict, langs: list[str] | None = None) -> int:
+                 "（跨会话整集重配＝新的一次显式要求；流程见 references/07-tts-voice.md「重配」）"
+             )
+             return 2
++    beside = series_look.captions(root)
+     for lang in lang_list:
+         t0 = time.time()
+         for step in (
+@@ -1324,7 +1326,7 @@ def cmd_all(root: Path, cfg: dict, langs: list[str] | None = None) -> int:
+                 style=None,
+                 langs=[lang],
+             ),
+-            lambda: cmd_captions(root, cfg, [lang]),
++            lambda: cmd_captions(root, cfg, [lang]) if beside else 0,
+             lambda: cmd_render(root, cfg, final=False, langs=[lang]),
+         ):
+             if rc := step():
+diff --git a/skills/arsenal/vibe-video/scripts/scaffold.py b/skills/arsenal/vibe-video/scripts/scaffold.py
+index 61d5d70b..6f4e09b0 100644
+--- a/skills/arsenal/vibe-video/scripts/scaffold.py
++++ b/skills/arsenal/vibe-video/scripts/scaffold.py
+@@ -29,7 +29,8 @@
+ 引擎按系列固定，判定见 references/ENGINE-ROUTING.md。
+ 
+ `--series` 建到 episodes/<系列目录名>/ 下。这个系列自带画风（工作区里有
+-series-assets/<系列目录名>/skeleton/）就接着跑它的 look.py sync，把共用件盖上、写好锁单。
++series-assets/<系列目录名>/skeleton/）就接着跑它的 look.py sync，把共用件盖上、写好锁单；
++它给了 episode-README.md.tmpl，集的 README 就照那份写。
+ 不带它，产物跟没有这个参数时逐字节相同；工作区里有自带画风的系列时，末尾多打一行点出名字。
+ 
+ slug 即分集目录名（= series.json 的 slug），机制对 -video 后缀无假设；
+@@ -216,12 +217,15 @@ def main() -> int:
+         "STYLE": args.style,
+     }
+ 
++    own_readme = series_look.readme(args.series) if dressed else None
+     copied, rendered = 0, 0
+     for src in sorted(template.rglob("*")):
+         if not src.is_file() or src.name in TEMPLATE_ONLY:
+             continue
+         rel = src.relative_to(template)
+         if src.suffix == ".tmpl":
++            if rel.as_posix() == "README.md.tmpl":
++                src = own_readme or src
+             target = dest / rel.with_suffix("")  # 去掉 .tmpl
+             target.parent.mkdir(parents=True, exist_ok=True)
+             target.write_text(
+@@ -261,11 +265,12 @@ def _dress(dest: Path) -> int:
+     series, home = dest.parent.name, series_look.home(dest.parent.name)
+     tool = home / "look.py"
+     print(f">> 套上 {series} 的画风：", end="", flush=True)
++    # --force：Main.tsx、package.json 这几份是刚铺的通用骨架，不是谁写的，该盖
+     if rc := subprocess.run(
+-        [sys.executable, str(tool), "sync", dest.name], check=False
++        [sys.executable, str(tool), "sync", dest.name, "--force"], check=False
+     ).returncode:
+         print(
+-            f"\n❌ 画风没套上（退出码 {rc}）。按上面说的改好，再跑：python3 {tool} sync {dest.name}"
++            f"\n❌ 画风没套上（退出码 {rc}）。按上面说的改好，再跑：python3 {tool} sync {dest.name} --force"
+         )
+         return rc
+     print(
+diff --git a/skills/arsenal/vibe-video/scripts/series_look.py b/skills/arsenal/vibe-video/scripts/series_look.py
+index a8c752f4..d2547d23 100644
+--- a/skills/arsenal/vibe-video/scripts/series_look.py
++++ b/skills/arsenal/vibe-video/scripts/series_look.py
+@@ -5,12 +5,16 @@
+ 
+ 集里有没有锁单 `look.lock.json` 是唯一的判据。有：锁单里列的文件归 `look.py` 查，骨架门不再拿通用模板去比，
+ 颜色和对比度认 `look.json`。没有：各脚本照原来的路走，输出一个字都不变。这里只读不写，锁单格式归 `look.py` 定。
++
++系列还可以放两样，不放就照通用的走：`series.toml` 写全系列的开关，眼下只有 `captions`；
++`episode-README.md.tmpl` 是新集的 README 模板，认 `{{SLUG}}`、`{{TITLE}}`。
+ """
+ 
+ from __future__ import annotations
+ 
+ import json
+ import sys
++import tomllib
+ from pathlib import Path
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+@@ -18,6 +22,8 @@ import paths  # noqa: E402
+ 
+ LOCK = "look.lock.json"
+ LOOK = "video/src/look/look.json"
++SETTINGS = "series.toml"
++README = "episode-README.md.tmpl"
+ 
+ 
+ def home(series: str) -> Path:
+@@ -55,3 +61,25 @@ def checker(root: Path) -> Path | None:
+         if (root / LOCK).is_file()
+         else None
+     )
++
++
++def readme(series: str) -> Path | None:
++    """这个系列给新集用的 README 模板；没有就是 None，用通用骨架那份。"""
++    path = home(series) / README
++    return path if path.is_file() else None
++
++
++def captions(root: Path) -> bool:
++    """成片旁边放不放字幕文件（srt、vtt）。系列写了 `captions = false` 才不放。"""
++    if not (root / LOCK).is_file():
++        return True
++    path = home(root.resolve().parent.name) / SETTINGS
++    if not path.is_file():
++        return True
++    try:
++        said = tomllib.loads(path.read_text(encoding="utf-8")).get("captions", True)
++    except (OSError, ValueError) as e:
++        sys.exit(f"FAIL: {path} 读不了：{e}")
++    if not isinstance(said, bool):
++        sys.exit(f"FAIL: {path} 的 captions 只认 true、false，现在写的是 {said!r}")
++    return said
+diff --git a/skills/arsenal/vibe-video/tests/test_series_look.py b/skills/arsenal/vibe-video/tests/test_series_look.py
+index e8a531aa..dd3247db 100644
+--- a/skills/arsenal/vibe-video/tests/test_series_look.py
++++ b/skills/arsenal/vibe-video/tests/test_series_look.py
+@@ -176,6 +176,116 @@ def test_real_series_passes_its_own_check(tmp_path):
+     assert all((ep / rel).read_bytes() == (skel / rel).read_bytes() for rel in same)
+ 
+ 
++def test_series_can_bring_its_own_readme(tmp_path):
++    """系列给了 README 模板，新集的 README 照它写，别的文件不受影响。"""
++    ws = workspace(tmp_path, "demo")
++    (ws / "series-assets/demo/episode-README.md.tmpl").write_text(
++        "# {{TITLE}}\nP=$W/episodes/demo/{{SLUG}}\n", encoding="utf-8"
++    )
++    r = scaffold(ws, "s02-x", "--series", "demo")
++    assert r.returncode == 0, r.stdout + r.stderr
++    got = tree(ws / "episodes/demo/s02-x")
++    del got["look.lock.json"]
++    want = from_template("remotion", "s02-x")
++    want |= {rel: text.encode("utf-8") for rel, text in SHARED.items()}
++    assert got == {**want, "README.md": "# 标题\nP=$W/episodes/demo/s02-x\n".encode()}
++
++
++# ── 成片旁边不放字幕文件 ──────────────────────────────────────────────
++
++
++def film(ws: Path, ep: str) -> Path:
++    """→ 集的工程根，out/ 里有一版成片，也有导出过的字幕。"""
++    out = ws / "episodes" / ep / "out"
++    out.mkdir(parents=True, exist_ok=True)
++    for name in ("captions.srt", "captions.vtt", "final.mp4"):
++        (out / name).write_bytes(name.encode())
++    return out.parent
++
++
++def archived(ws: Path) -> list[str]:
++    return sorted(p.name for p in (ws / "done").rglob("*") if p.is_file())
++
++
++@pytest.fixture()
++def quiet(tmp_path) -> Path:
++    """→ 工作区：demo 说了不要字幕文件，loud 没说；各一集，都套了画风，都有成片。"""
++    ws = workspace(tmp_path, "demo", "loud")
++    (ws / "series-assets/demo/series.toml").write_text("captions = false\n")
++    for series in ("demo", "loud"):
++        r = scaffold(ws, "ep", "--series", series)
++        assert r.returncode == 0, r.stdout + r.stderr
++        film(ws, f"{series}/ep")
++    register(ws, demo=["ep"], loud=["ep"])
++    return ws
++
++
++@pytest.mark.parametrize("dry", [(), ("--dry-run",)], ids=["real", "dry"])
++def test_deliver_ships_the_film_alone(quiet, dry):
++    """out/ 里有字幕也不带、不补、不提醒；同一版再跑一次、换一版再跑，都一样。"""
++    args = ("--project", "episodes/demo/ep", "--root", "done", *dry)
++    for version in (1, 1, 2):
++        (quiet / "episodes/demo/ep/out/final.mp4").write_bytes(b"v%d" % version)
++        r = run("deliver.py", *args, ws=quiet)
++        assert r.returncode == 0, r.stdout + r.stderr
++        assert "字幕" not in r.stdout and "captions" not in r.stdout, r.stdout
++    assert archived(quiet) == ([] if dry else ["ep v1.mp4", "ep v2.mp4"])
++
++
++def test_other_series_still_get_captions(quiet):
++    """没说不要的系列，还有没套画风的集，照旧带字幕。"""
++    run("deliver.py", "--project", "episodes/loud/ep", "--root", "done", ws=quiet)
++    assert archived(quiet) == ["ep v1.mp4", "ep v1.srt", "ep v1.vtt"]
++    film(quiet, "demo/bare")  # 在 demo 下面，没有锁单
++    register(quiet, demo=["bare"])
++    run("deliver.py", "--project", "episodes/demo/bare", "--root", "done", ws=quiet)
++    assert "bare v1.srt" in archived(quiet)
++
++
++@pytest.mark.parametrize("series, runs", [("demo", False), ("loud", True)])
++def test_all_skips_captions(quiet, monkeypatch, series, runs):
++    """pipeline.py all：不要字幕文件的系列跳过 captions，别的系列照跑，其余几步都在。"""
++    pipeline = mod("pipeline")
++    monkeypatch.setenv("VIBE_VIDEO_WORKSPACE", str(quiet))
++    did = []
++    for step in ("build", "check", "tts", "captions", "render"):
++        monkeypatch.setattr(
++            pipeline, f"cmd_{step}", lambda *a, _s=step, **k: did.append(_s) or 0
++        )
++    assert pipeline.cmd_all(quiet / f"episodes/{series}/ep", {}, ["zh"]) == 0
++    want = ["build", "check", "tts", "captions", "render"]
++    assert did == [s for s in want if runs or s != "captions"]
++
++
++@pytest.mark.parametrize("text", ["captions = ", 'captions = "no"'])
++def test_broken_series_settings_stop_the_delivery(quiet, text):
++    """开关写坏了就停下说清楚，不猜，也不先把成片放过去。"""
++    (quiet / "series-assets/demo/series.toml").write_text(text)
++    args = ("--project", "episodes/demo/ep", "--root", "done")
++    r = run("deliver.py", *args, ws=quiet)
++    assert r.returncode != 0 and "series.toml" in r.stderr, r.stdout + r.stderr
++    assert "Traceback" not in r.stderr and archived(quiet) == []
++
++
++@real
++def test_real_series_ships_the_film_alone(tmp_path):
++    """真的那个系列：新集的 README 一个字不提字幕文件，路径照着就能用，交付只有成片。"""
++    ws = workspace(tmp_path)
++    skip = shutil.ignore_patterns("tests", "node_modules", "__pycache__")
++    home = WS / "series-assets" / SERIES
++    shutil.copytree(home, ws / "series-assets" / SERIES, ignore=skip)
++    r = scaffold(ws, "s02-tool-use", "--series", SERIES)
++    assert r.returncode == 0, r.stdout + r.stderr
++    readme = (film(ws, f"{SERIES}/s02-tool-use") / "README.md").read_text("utf-8")
++    assert not re.search(r"字幕|srt|vtt|caption", readme, re.I)
++    home_of = re.search(r"^P=\$W/(\S+)$", readme, re.M)[1]
++    assert (ws / home_of / "pipeline.toml").is_file()
++    register(ws, **{SERIES: ["s02-tool-use"]})
++    r = run("deliver.py", "--project", home_of, "--root", "done", ws=ws)
++    assert r.returncode == 0, r.stdout + r.stderr
++    assert archived(ws) == ["s02-tool-use v1.mp4"]
++
++
+ @pytest.mark.parametrize("engine", TEMPLATES)
+ def test_without_series_nothing_changes_but_one_line(tmp_path, engine):
+     """清单 1：不带 --series，建出来的逐字节是模板那份；有自带画风的系列时，只在末尾多一行点名。"""

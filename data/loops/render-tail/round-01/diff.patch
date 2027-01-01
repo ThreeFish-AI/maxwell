@@ -1,0 +1,288 @@
+diff --git a/data/videos/source/series-assets/claude-code-viral/README.md b/data/videos/source/series-assets/claude-code-viral/README.md
+index faacda6e..b944eddc 100644
+--- a/data/videos/source/series-assets/claude-code-viral/README.md
++++ b/data/videos/source/series-assets/claude-code-viral/README.md
+@@ -111,7 +111,8 @@ export const P1Nod: Act = ({w}) => [[w('p1-04'), nod]];
+ - **改画风**：只改 `skeleton/` 这一份，改完跑 `python3 look.py sync`，没发布的集全部换新。忘了跑，或者在集里直接改了共用件，检查都会红，并且点名是哪个文件。
+ - **交付**：只放成片，不带 srt、vtt，所以 vibe-video 的 `captions` 那一步跳过，`deliver` 提醒缺字幕也不用理。字幕已经画在片子里，旁边再放一份同名的，播放器会自动加载，两层叠在一起。平台要传字幕时再单独导。
+ - **发布**：交付那天跑 `python3 look.py pin <集> <版本>`。锁住以后这一集只认自己那份，共用的怎么改都跟它没关系；它自己的场景、落点表、口播稿和 `pipeline.toml` 也一起记进锁单，改了、少了、多了都会红。要重做先 `unpin`。
+-- 渲染要显卡，并发用 3。一帧是 128 盏带影子的灯各拍一遍叠起来的，并发 3 已经把显卡占满（99%），多开不会更快，只多吃内存。拿第一集最重的 240 帧量过（2027-01-01，MacBook Air M4、24 GB，开渲前负载 2 上下）：并发 3、5、7 都是每秒 3.7 帧，内存最高 2.5、3.5、4.4 GB，画面逐帧一样。这台没有风扇，连着渲十分钟慢了 7%，四分钟的片子按 35 分钟算；机器忙、负载 30 以上时，掉到每秒 2.5 帧上下。边写边看时把 `lamps` 调到 32、`res` 调到 0.5，一帧不到一秒。
++- **头一版先出快片**：`pipeline.py render --quick`，第一集中文整片三分二十秒出来。走位、时间、字幕、声音跟草渲一样，只是灯少、尺寸小，给主人定内容和节奏；影子、材质等草渲再看，见 [vibe-video 的说明](../../../../../skills/arsenal/vibe-video/references/09-render-qa.md#快片出草渲之前先看一版)。
++- 渲染要显卡，并发用 3。一帧是 128 盏带影子的灯各拍一遍叠起来的，并发 3 已经把显卡占满，多开不会更快，只多吃内存。四分钟的片子从头渲按半小时算：2027-01-01 在 MacBook Air M4、24 GB 上，第一集英文版 7868 帧渲了 31 分钟，每秒 4.2 帧，旁边还有别的活，负载 20 到 60。第 3000 到 3239 帧单独量过，并发 3 要 62 秒，并发 5 要 66 秒，其中截图和编码只占 5 秒。边写边看时把 `lamps` 调到 32、`res` 调到 0.5，一帧不到一秒。
+ - **改一句只渲一句**：`pipeline.toml` 里写 `[render] reuse = true`（新集自带），改完照旧跑 `pipeline.py render`，只渲变了的那几段，见 [vibe-video 的说明](../../../../../skills/arsenal/vibe-video/references/10-final-render.md#改一句只渲一句)。布景收到的时刻已经从这一镜的头一帧算起，箭头直接写 `0.2 * t` 就行；别自己去拿片头起的帧号（`useCurrentFrame`）算动作，那样前面长出一帧，后面整片就都变了。位置、影子、露不露面，`pose` 里每一帧都要写全，不能指望上一帧留下的：第一集 v3 的指针影子就漏写了一种走法，3 分 40 秒那里每三帧缺一帧影子。共用件里加了新文件，它画出来的东西 [prints.tsx](./skeleton/video/src/look/prints.tsx) 要是逐帧都算得到，就写进 [prints.json](./skeleton/video/src/look/prints.json)；拿不准就不写，改它一次全片重渲一次，只是慢，不会错。
+ 
+ ## 7 机器查什么，人看什么
+diff --git a/skills/arsenal/vibe-video/CHANGELOG.md b/skills/arsenal/vibe-video/CHANGELOG.md
+index a9dbf733..aa55e848 100644
+--- a/skills/arsenal/vibe-video/CHANGELOG.md
++++ b/skills/arsenal/vibe-video/CHANGELOG.md
+@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
+ 
+ - **克隆声音可以一句话配一次，改哪句只重配哪句**：集的 `pipeline.toml` 里写 `tts.unit = "sentence"` 就开（[tts.py](scripts/tts.py) 对应 `--unit sentence`）。录音按「送去合成的字加参数」存进版本库，不看行号，插一句、挪一行都认得出来；一行的 mp3 由各句拼成，首尾空白修掉，停顿照标点和长短给。此前 story 档一块最多 3 句，改一句整块重录。台本多认一个键 `pause`（这一行念完多停几秒），`[take]` 一行有几句可以写几个数（`[0, 2]` 只换第二句）；这两样别的配法不认，写了直接报错。英文版也能按句给情绪，写在自己的 `narration.en.cues.toml` 里。台本的编号不用人管：只改 `narration.md`，插一句、删一句、两句对调，`build` 按字认出每条说的是哪句（记在 `said` 里），把编号顺延好写回去，认不准就停下来点名（[cue_follow.py](scripts/cue_follow.py)）。做法和代价见 [VOICE-CLONING §4.6](references/VOICE-CLONING.md)。自适配：不用动，没写开关的集，分块、缓存键、发出去的请求逐字节没变（[test_tts_sentence.py](tests/test_tts_sentence.py) 拿改之前的代码量过的指纹钉着）；要用的话跟 vibe-tts 一起更新，老集中途换过去是整集重录。
+ - **改一句只渲一句**：`render` 认 `pipeline.toml` 的 `[render] reuse = true`，也认 `--reuse`、`--no-reuse`。没变的段用上次渲好的，变了的才渲，接起来跟从头渲的一样，断了接着渲，见 [10「改一句只渲一句」](references/10-final-render.md#改一句只渲一句)。新集的模板里开着；老集不写这一项，渲染命令一个字没变。画面代码会报指纹的系列才用得上，眼下只有 claude-code-viral；别的集开着也照旧整片渲，会说一声。渲之前还会点名要闪的帧（同一帧换个次序算就不一样，[I-164](docs/.agents/issue.md#I-164)）。段库在 `~/Library/Application Support/vibe-video/render-store`，环境变量 `VIBE_VIDEO_RENDER_STORE` 可以换地方。
+-- **快片**：`render --quick` 出一版灯少、尺寸小的整片，走位、时间、字幕、声音跟草渲一样，先看内容和节奏，见 [09「快片」](references/09-render-qa.md#快片出草渲之前先看一版)。出在 `out/quick.mp4`，右上角一直写着「快片」，不记草渲的账。画面代码里有 `look/quick.json` 的集才有，眼下只有 claude-code-viral。
++- **快片**：`render --quick` 出一版灯少、尺寸小的整片，走位、时间、字幕、声音跟草渲一样，先看内容和节奏，见 [09「快片」](references/09-render-qa.md#快片出草渲之前先看一版)。出在 `out/quick.mp4`，右上角一直写着「快片」，不记草渲的账。画面代码里有 `look/quick.json` 的集才有，眼下只有 claude-code-viral。调它的灯数、尺寸和角上那句话，存好的段照用，点过的头也照样算（[I-167](docs/.agents/issue.md#I-167)）；`qa --check` 按它自己的尺寸折算。
+ 
+ ### Changed
+ 
+diff --git a/skills/arsenal/vibe-video/docs/.agents/issue.md b/skills/arsenal/vibe-video/docs/.agents/issue.md
+index 05a299cf..d0608a7b 100644
+--- a/skills/arsenal/vibe-video/docs/.agents/issue.md
++++ b/skills/arsenal/vibe-video/docs/.agents/issue.md
+@@ -171,6 +171,7 @@
+ | I-164 | 场景里有东西不是每帧都写，整片渲会一闪一闪，抽帧看不出来 | ✅ 已完成 | 2027-01-01 | [详情](#I-164) |
+ | I-165 | 只渲变了的段：重配一句音，实际会整片重渲；屏幕上只改一个小数，认不出来 | ✅ 已完成 | 2027-01-01 | [详情](#I-165) |
+ | I-166 | 叠灯的画面，一帧的时间有三成花在来回搬整屏上，不在画东西 | ✅ 已完成 | 2027-01-01 | [详情](#I-166) |
++| I-167 | 给画面代码加了一份不影响正片的文件，点过的头跟着作废 | ✅ 已完成 | 2027-01-01 | [详情](#I-167) |
+ 
+ ---
+ 
+@@ -2640,3 +2641,18 @@
+ **后续防范**：显卡占满不等于在画东西。先关掉一步看省多少，再决定改哪里。
+ 
+ **同类问题影响**：自己写多遍叠加、每遍换画布的画面代码都会碰到；通用骨架不画三维，没有这一处。
++
++<a id="I-167"></a>
++## I-167：给画面代码加了一份不影响正片的文件，点过的头跟着作废
++
++**表因**：（2027-01-01 登记）快片的灯数、尺寸和角上那句话写在 `look/quick.json`、`look/quick.tsx`。用户看过草渲、点了头以后，只把快片的灯从 8 盏调成 12 盏，终渲就被拦，报「之后画面或配音又变了：video/src/look/quick.json」。正片一个像素没变，却要重出草渲、再请用户点一次头。评审查出来的，合进去以后修的。
++
++**根因**：一份文件变了算不算「成片变了」，有三本账各记各的：段库（`prints.json` 的 `seen`）、声音（`sound_key()`）、点头记录（[approvals.py](../../scripts/approvals.py) 的 `sources()`）。加快片时查了前两本，漏了第三本；点头记录把 `video/` 下的文件全算来源。
++
++**定性**：修缺陷 · T1。
++
++**处理方式**：`sources()` 不算 `look/quick.*`；已经记在账里的，比的时候也跳过。测试走一遍「渲草渲、点头、改快片、要终渲」，再改一次灯光代码，看它照旧拦得住。
++
++**后续防范**：给画面代码加一份不进正片的文件，三本账各查一遍它算不算变。
++
++**同类问题影响**：抽帧体检也有一处认文件名的：`qa_scale()` 原来只认 `draft` 开头的是缩小过的，快片会按全尺寸量，一起改了。
+diff --git a/skills/arsenal/vibe-video/references/09-render-qa.md b/skills/arsenal/vibe-video/references/09-render-qa.md
+index 5e18b60e..fec88ee7 100644
+--- a/skills/arsenal/vibe-video/references/09-render-qa.md
++++ b/skills/arsenal/vibe-video/references/09-render-qa.md
+@@ -63,7 +63,7 @@ uv run --no-project --with pillow --with numpy $T/scripts/qa_frames.py \
+ 
+ ### 快片：出草渲之前先看一版
+ 
+-一帧要叠一百多盏灯的系列，草渲一版要半个多小时。先出一版快片，内容、节奏、字幕、声音有问题，在这一版上就改掉：
++一帧要叠一百多盏灯的系列，四分钟的片子草渲一版要半小时，快片三分多钟。先出一版快片，内容、节奏、字幕、声音有问题，在这一版上就改掉：
+ 
+ ```bash
+ # 出在 out/quick.mp4，英文是 out/quick.en.mp4
+@@ -73,7 +73,8 @@ uv run --no-project $T/scripts/pipeline.py --project $P render --quick
+ - **跟草渲一样的**：每样东西在哪、什么时候动、镜头怎么走、字幕、上屏的字、声音。一帧都不少。
+ - **不一样的**：960×540，8 盏灯（草渲 128 盏）。墙上、桌上的影子一层一层的，边上有颗粒；字能读清，边缘发软。影子、材质、细小的字不在这一版上判。
+ - **认得出来**：文件名是 `quick`，画面右上角一直写着「快片」。它不记草渲的账，`approve draft` 只认草渲。
+-- **哪些集能用**：画面代码里有 `video/src/look/quick.json` 的，眼下只有 [claude-code-viral](https://github.com/ThreeFish-AI/maxwell/blob/main/data/videos/source/series-assets/claude-code-viral/README.md)。灯数、尺寸、角上那句话都写在那里，改它不影响草渲存好的段。别的集会说一声没有这一档，退出码 2。
++- **哪些集能用**：画面代码里有 `video/src/look/quick.json` 的，眼下只有 [claude-code-viral](https://github.com/ThreeFish-AI/maxwell/blob/main/data/videos/source/series-assets/claude-code-viral/README.md)。灯数、尺寸、角上那句话都写在那里，改它不影响草渲存好的段，也不作废点过的头。别的集会说一声没有这一档，退出码 2。
++- **抽帧体检也认它**：`pipeline.py qa --video out/quick.mp4 --check` 会按它的尺寸折算，不用写 `--scale`；直调 `qa_frames.py` 的话自己写 `--scale 0.5`。
+ 
+ ## Transition/Loop 抽帧契约
+ 
+diff --git a/skills/arsenal/vibe-video/scripts/approvals.py b/skills/arsenal/vibe-video/scripts/approvals.py
+index e900ab49..f1492110 100644
+--- a/skills/arsenal/vibe-video/scripts/approvals.py
++++ b/skills/arsenal/vibe-video/scripts/approvals.py
+@@ -346,6 +346,8 @@ def require_script(root: Path, lang: str, engine: str) -> int:
+ #: 渲染都重编的 index.html。点开头的文件和目录（.hyperframes/ 等）一律不算。
+ _SKIP_TOP = {"tests", "scripts", "out", "index.html", "pnpm-lock.yaml"}
+ _SKIP_SUFFIX = (".md", ".test.ts", ".test.tsx", ".tsbuildinfo")
++# 快片的灯数、尺寸和角上那句话：正片里没有，动了不算画面变了
++_QUICK = "video/src/look/quick."
+ 
+ 
+ def sources(root: Path, lang: str) -> dict[str, str]:
+@@ -398,7 +400,12 @@ def sources(root: Path, lang: str) -> dict[str, str]:
+     files.sort()
+     with ThreadPoolExecutor(8) as ex:
+         rel = (p.relative_to(root).as_posix() for p in files)
+-        return dict(zip(rel, ex.map(digest, files)))
++        return _real(dict(zip(rel, ex.map(digest, files))))
++
++
++def _real(files: dict[str, str]) -> dict[str, str]:
++    """→ 去掉快片自己的那两份。"""
++    return {f: files[f] for f in files if not f.startswith(_QUICK)}
+ 
+ 
+ def _chapters(p: Path, lang: str) -> bytes:
+@@ -435,6 +442,7 @@ def _ids(audio_dir: Path) -> set[str]:
+ 
+ def moved_files(was: dict[str, str], now: dict[str, str]) -> list[str]:
+     """→ 两次来源之间变了的文件。"""
++    was = _real(was)  # 早先记的账里有快片那两份
+     return (
+         [f for f in now if f in was and now[f] != was[f]]
+         + [f"{f}（新加的）" for f in now if f not in was]
+diff --git a/skills/arsenal/vibe-video/scripts/pipeline.py b/skills/arsenal/vibe-video/scripts/pipeline.py
+index e9b02b0e..23825301 100644
+--- a/skills/arsenal/vibe-video/scripts/pipeline.py
++++ b/skills/arsenal/vibe-video/scripts/pipeline.py
+@@ -1110,6 +1110,21 @@ def no_quick(what: str) -> int:
+     return 2
+ 
+ 
++def quick_spec(root: Path) -> dict | None:
++    """→ 快片的灯数和尺寸（look/quick.json）；这一集没有快片是 None。写坏了就点名是哪个文件，不往下走。"""
++    path = root / "video/src/look/quick.json"
++    if not path.is_file():
++        return None
++    try:
++        got = json.loads(path.read_text(encoding="utf-8"))
++        if got["lamps"] >= 1 and 0 < got["res"] <= 1:
++            return got
++        why = "lamps 至少是 1，res 要大于 0、不超过 1"
++    except (OSError, ValueError, KeyError, TypeError) as e:
++        why = f"少了 {e}" if isinstance(e, KeyError) else str(e)
++    sys.exit(f"❌ {path} 写坏了：{why}")
++
++
+ def render_ready(root: Path, lang: str) -> int:
+     """Remotion 集渲染前的两步：非主语言查骨架，没装依赖先装。"""
+     if lang != LANG_PRIMARY and (rc := check_skeleton_for_lang(root, lang)):
+@@ -1129,17 +1144,14 @@ def render_quick(root: Path, lang: str) -> int:
+     """快片：灯少、尺寸小，几分钟一版，先看内容、节奏、字幕和声音。
+ 
+     灯数、尺寸和角上那句话由画面代码自己定（look/quick.json）。出在 out/quick.mp4，不记草渲的账，点头还得看草渲。"""
+-    video = root / "video"
+-    spec = video / "src/look/quick.json"
+-    if not spec.is_file():
++    if not (spec := quick_spec(root)):
+         return no_quick("这一集的画面代码")
+     if rc := render_ready(root, lang):
+         return rc
+     props = {"quick": True, **({} if lang == LANG_PRIMARY else {"lang": lang})}
+-    res = json.loads(spec.read_text(encoding="utf-8"))["res"]
+     cmd = ["./node_modules/.bin/remotion", "render", "Main"]
+-    cmd += [f"../out/quick{lang_suffix(lang)}.mp4", "--scale", str(res)]
+-    return run([*cmd, "--props", json.dumps(props)], cwd=video)
++    cmd += [f"../out/quick{lang_suffix(lang)}.mp4", "--scale", str(spec["res"])]
++    return run([*cmd, "--props", json.dumps(props)], cwd=root / "video")
+ 
+ 
+ def reuse_on(cfg: dict, flag: bool | None) -> bool:
+@@ -1237,7 +1249,7 @@ def cmd_qa(
+         if eff is not None:
+             cmd += ["--scale", str(eff)]
+         else:
+-            print("  ⚠️  未指定 --scale 且产物非 draft.mp4：按全分辨率（1.0）体检")
++            print("  ⚠️  未指定 --scale，文件名也不是 draft、quick 开头：按全分辨率（1.0）体检")
+     if video:
+         cmd.append(video)
+     cmd += ids
+@@ -1249,10 +1261,13 @@ def qa_scale(root: Path, cfg: dict, video: str | Path | None) -> float | None:
+ 
+     字幕带/亮块间隔是全分辨率像素常数：草渲（0.5x）不折算则带高×2、间隔×2，侵入判据
+     双向失真。引擎的草渲不降采样时取事实表的固定值（HF 恒 1.0）；Remotion 的 draft 产物取
+-    render.draft_scale。"""
++    render.draft_scale，快片取它自己的 res。"""
+     if (fixed := engines.spec(root).qa_scale) is not None:
+         return fixed
+-    if video and Path(video).name.startswith("draft"):
++    name = Path(video).name if video else ""
++    if name.startswith("quick") and (spec := quick_spec(root)):
++        return spec["res"]
++    if name.startswith("draft"):
+         return cfg.get("render", {}).get(
+             "draft_scale", config.default("render.draft_scale")
+         )
+@@ -1615,7 +1630,7 @@ def main() -> None:
+     p.add_argument(
+         "--scale",
+         type=float,
+-        help="产物缩放系数（草渲不传时按 draft.mp4 自动取 pipeline.toml 的 draft_scale）",
++        help="产物缩放系数（不传时按文件名取：draft 取 pipeline.toml 的 draft_scale，quick 取 look/quick.json 的 res）",
+     )
+     p.add_argument("ids", nargs="*")
+     sub.add_parser(
+diff --git a/skills/arsenal/vibe-video/tests/test_render_reuse.py b/skills/arsenal/vibe-video/tests/test_render_reuse.py
+index 169acf42..88851735 100644
+--- a/skills/arsenal/vibe-video/tests/test_render_reuse.py
++++ b/skills/arsenal/vibe-video/tests/test_render_reuse.py
+@@ -875,3 +875,86 @@ def test_picture_only_change_keeps_the_sound(rr, episode, tmp_path):
+         path.write_bytes(path.read_bytes() + b"\n")
+         assert cam.sound_key() != sound, path
+         sound = cam.sound_key()
++
++
++@real
++def test_quick_film_settings_do_not_void_the_approval(episode, capsys):
++    """看过草渲、点了头，再调快片的灯数或者换角上那句话：终渲照放，不用再请人点一次头。
++    点头时记的账里已经有这两份文件的也一样。正片的灯光代码动了，照旧拦。"""
++    import approvals
++
++    video, _ = episode
++    root, look = video.parent, video / "src/look"
++    (root / "out").mkdir()
++    (root / "out/draft.mp4").write_bytes(b"draft")
++    assert approvals.render_draft(root, "zh", lambda: 0) == 0
++    approvals.approve_draft(root, "zh", "可以，出终版")
++    (look / "quick.json").write_text('{"lamps": 12, "res": 0.25}', encoding="utf-8")
++    (look / "quick.tsx").write_text("// 换了句话\n", encoding="utf-8")
++    ok = approvals.require_draft(root, "zh", "edge") == 0
++    assert ok, f"没过：只动了快片，点过的头就作废了\n{capsys.readouterr().out}"
++    rec = approvals.load(root, "zh")
++    rec["draft"]["files"] |= {"video/src/look/quick.json": "旧", "video/src/look/quick.tsx": "旧"}  # fmt: skip
++    approvals._save(root, "zh", rec)
++    assert approvals.require_draft(root, "zh", "edge") == 0
++    (look / "studio.ts").write_text("// 换了灯\n", encoding="utf-8")
++    assert approvals.require_draft(root, "zh", "edge") == 1
++    told = capsys.readouterr().out
++    assert "look/studio.ts" in told and "look/quick" not in told
++    for junk in ("[]", "null", "{"):  # 草渲旁边那份来源记录坏了：拦下来说清楚，不是崩掉
++        approvals.draft_stamp(root, "zh").write_text(junk, encoding="utf-8")
++        with pytest.raises(approvals.Refused, match="认不出|比来源旧"):
++            approvals.approve_draft(root, "zh", "行")
++
++
++@real
++def test_only_the_quick_film_carries_the_mark(episode):
++    """角上那句话只在 quick 打开时画，正片上没有；快片每一帧都有，中英都写了。"""
++    look = episode[0] / "src/look"
++    main = (episode[0] / "src/Main.tsx").read_text(encoding="utf-8")
++    assert main.count("<QuickMark") == 1
++    assert "{quick ? <QuickMark /> : null}" in main and "quick = false" in main
++    mark = (look / "quick.tsx").read_text(encoding="utf-8")
++    assert "useCurrentFrame" not in mark and "{quick.mark[useLang()]}" in mark
++    words = json.loads((look / "quick.json").read_text(encoding="utf-8"))["mark"]
++    assert "快片" in words["zh"] and "Quick look" in words["en"]
++
++
++@real
++def test_qa_measures_the_quick_film_at_its_own_size(episode):
++    """拿快片跑体检，按它自己的尺寸折算；草渲、终渲照旧。"""
++    import pipeline
++
++    video, _ = episode
++    cfg = {"render": {"draft_scale": 1.0}}
++    (video / "src/look/quick.json").write_text('{"lamps": 8, "res": 0.4}')
++    size = lambda name: pipeline.qa_scale(video.parent, cfg, f"out/{name}")  # noqa: E731
++    got = [size("quick.mp4"), size("quick.en.mp4")]
++    assert got == [0.4, 0.4], "没过：快片还按全尺寸体检"
++    assert [size("draft.mp4"), size("final.mp4")] == [1.0, None]
++
++
++@pytest.mark.parametrize(
++    "text",
++    [
++        '{"lamps": 8, "res": 0.5,}',
++        '{"lamps": 8}',
++        '{"lamps": 8, "res": 0}',
++        '{"lamps": "8", "res": 0.5}',
++        "[]",
++        "",
++    ],
++)
++def test_broken_quick_settings_name_the_file(quick, text):
++    """quick.json 手写坏了：点名是哪个文件，什么都不渲。"""
++    root, ran, go = quick
++    (root / "video/src/look/quick.json").write_text(text, encoding="utf-8")
++    try:
++        go("zh")
++        why = "没有报错"
++    except SystemExit as e:
++        why = str(e.code)
++    except Exception as e:  # noqa: BLE001 - 旧代码直接抛 JSON、KeyError，不说是哪个文件
++        why = repr(e)
++    assert "look/quick.json 写坏了" in why, f"没过：{why}"
++    assert ran == []

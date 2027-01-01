@@ -1,0 +1,8 @@
+写入 /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/tmp.Wxngg3gP4p/skills/arsenal/guided-learn/.temp/guided-learn-eval/gates/fixtures/clean：21 个文件 + 符号链接 doc/linked -> ../ext
+SR-01（在夹具上生成覆盖表冻结件）：COV FROZEN: 8 行 sha256=5f50a0d2daa422f11e52504994519233f8b38d344139ee6b1357e40a08e3f25f
+FP-07（在夹具上生成 polish/lay）：
+open 64 行 · listen 58 行
+== 视觉依赖候选（逐条确认同段已用文字说出结论）==
+（无）
+== END ==
+夹具指纹 97e5c68921e72ed5… 已写入 /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/tmp.Wxngg3gP4p/skills/arsenal/guided-learn/.temp/guided-learn-eval/gates/fixtures/clean.fingerprint

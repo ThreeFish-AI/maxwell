@@ -1,0 +1,2 @@
+[(28, 'render-speed'), (53, 'render-tail'), (72, 'viral-kit'), (84, 'render-reuse'), (92, 'viral-style-2'), (102, 's01-own-voice'), (112, 'work-report'), (127, 'site-leftovers'), (138, 's01-own-voice-en'), (141, 'arsenal')]
+中位 97.0 分，90 分钟以内 4 件

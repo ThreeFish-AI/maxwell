@@ -1,0 +1,46 @@
+{
+ "name": "onset-by-sentence",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "3761e9305101d254f338d1f315905d82b01ab75f",
+ "goal": "一行配音里停过的，画面上的词等停完再出来，不再抢在声音前面：第一集真录音里差超过半秒的地方归零",
+ "out_of_scope": "不动第一集；不动别的系列；不改画风；不重配音；不合并",
+ "check": "python3 -B /Users/cm.huang/.orca/bots/attention/data/checks/onset-by-sentence/check.py \"$PWD\"",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/data/checks/onset-by-sentence/truth.json": "714d5698557fd9619d966fc11e81df0deab3c1c94e8a191a62a4e4c93aa4567e",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/onset-by-sentence/recordings.json": "e95d298c106940de7a1ca94350f4bfa7aa1c71d46b04735dab6a9d38fcee3011",
+  "/Users/cm.huang/.orca/bots/attention/data/checks/onset-by-sentence/check.py": "8a48920657bee29bdfd775cefb5fff4f98bf48f292df92711a1d1901d27b4be9"
+ },
+ "rounds": 10,
+ "usd": 40,
+ "until": null,
+ "risk": "中",
+ "created": "2027-01-01T17:01:24",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ],
+ "cases": [
+  "第一集中英真录音，194 处画面词 | 离真开口都在半秒以内",
+  "一行两句、中间停 0.6 秒 | 第二句开口的词差不超过 0.1 秒，句中的词不超过 0.2 秒",
+  "一行三句，中间有只有一个字的；对调、插一句、删一句 | 词都落在自己那句里",
+  "一行从头响到尾，中间没停 | 跟改之前逐帧一样",
+  "小数、文件名、缩写、引号里的句号 | 不被当成两句，开口的词差不超过 0.1 秒",
+  "没按句配、行里照样停过的 | 也等停完才出来；听不出停顿的照旧",
+  "量两遍；只重配一种语言；换回旧录音 | 结果一个字节不变，另一种语言不动",
+  "量到一半断了、缺一条录音 | 报错退出，原来的表不动",
+  "第一集自己的文件夹 | 一个字节不动"
+ ]
+}

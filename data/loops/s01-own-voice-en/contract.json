@@ -1,0 +1,39 @@
+{
+ "name": "s01-own-voice-en",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "0366ffea89922c8db3e5b4b931da3e664cda482c",
+ "base": "0366ffea89922c8db3e5b4b931da3e664cda482c",
+ "goal": "第一集英文版也换成主人本人的克隆声音，一句话单独配一次；同一行里两句话对调次序，录音跟着自己那句走，不重配",
+ "out_of_scope": "不改中文那一版的录音、落点和画面；不改逐字稿里没说要改的字；不让老集的配音缓存失效；不改共用的画风；不锁 v4；不合并",
+ "check": "test -f skills/arsenal/vibe-video/tests/test_tts_sentence.py && uv run --no-project --no-build --with pytest==9.2.0 --with numpy==2.6.0 --with pillow==13.0.0 --with mutagen==1.48.1 --with soundfile==0.14.0 python -m pytest skills/arsenal/vibe-video/tests/test_tts_sentence.py -q -p no:cacheprovider; a=$?; uv run --no-project --with numpy --with pillow python -m unittest discover -s data/videos/source/series-assets/claude-code-viral/tests && (exit $a)",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {},
+ "rounds": 6,
+ "usd": 40.0,
+ "until": null,
+ "risk": "中",
+ "created": "2027-01-01T15:28:46",
+ "cases": [
+  "一行里有两句话，对调次序再配 | 一次合成请求都不发，两句各用各的旧录音",
+  "英文句子拿文件名（notes.txt.）、单个字母（Plan B.）收尾，后面还有一句 | 在那里切成两句；小数、缩写、文件名中间不切",
+  "英文版配完音 | 落点表自己跟着重量，不用人记着另跑一条命令",
+  "第一集英文版 | 44 行都有他声音的配音和落点，总帧数跟配音对得上",
+  "第一集中文版 | 录音、落点、每一段的指纹跟 #54 合进去的那份一样",
+  "没开按句配的老集 | 分块、缓存键、发出去的请求跟改之前逐字节一样"
+ ],
+ "tests": [
+  "skills/arsenal/vibe-video/tests/test_tts_sentence*",
+  "data/videos/source/series-assets/claude-code-viral/tests/**"
+ ]
+}

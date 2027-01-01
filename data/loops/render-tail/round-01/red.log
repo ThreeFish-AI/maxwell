@@ -1,0 +1,265 @@
+$ test -f skills/arsenal/vibe-video/tests/test_render_reuse.py && uv run --no-project --no-build --with pytest==9.2.0 --with numpy==2.6.0 --with pillow==13.0.0 --with mutagen==1.48.1 --with soundfile==0.14.0 python -m pytest skills/arsenal/vibe-video/tests/test_render_reuse.py -q -p no:cacheprovider
+..........................................................F.FFFFFFF      [100%]
+=================================== FAILURES ===================================
+______________ test_quick_film_settings_do_not_void_the_approval _______________
+
+episode = (PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-1004/test_quick_film_settings_do_no1/ep/video'), <bound method Remotion.key of <render_reuse.Remotion object at 0x107d09230>>)
+capsys = <_pytest.capture.CaptureFixture object at 0x107e17820>
+
+    @real
+    def test_quick_film_settings_do_not_void_the_approval(episode, capsys):
+        """看过草渲、点了头，再调快片的灯数或者换角上那句话：终渲照放，不用再请人点一次头。
+        点头时记的账里已经有这两份文件的也一样。正片的灯光代码动了，照旧拦。"""
+        import approvals
+    
+        video, _ = episode
+        root, look = video.parent, video / "src/look"
+        (root / "out").mkdir()
+        (root / "out/draft.mp4").write_bytes(b"draft")
+        assert approvals.render_draft(root, "zh", lambda: 0) == 0
+        approvals.approve_draft(root, "zh", "可以，出终版")
+        (look / "quick.json").write_text('{"lamps": 12, "res": 0.25}', encoding="utf-8")
+        (look / "quick.tsx").write_text("// 换了句话\n", encoding="utf-8")
+        ok = approvals.require_draft(root, "zh", "edge") == 0
+>       assert ok, f"没过：只动了快片，点过的头就作废了\n{capsys.readouterr().out}"
+E       AssertionError: 没过：只动了快片，点过的头就作废了
+E         ✅ 记下了：用户看过草渲，同意出终版，「可以，出终版」（记在 script/approvals.json）
+E         
+E         ❌ 先不出终版：2027-01-01 点过头，「可以，出终版」，之后画面或配音又变了：video/src/look/quick.json、video/src/look/quick.tsx。
+E              配音不进 Git，这里还没有：先重跑 tts。别的没动过，点过的头就还算数。
+E            草渲比来源旧，开渲之后又变了：video/src/look/quick.json、video/src/look/quick.tsx。先出一份新的，抽帧 QA 过了再给用户看：
+E              uv run --no-project /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-t_g_8yoi/skills/arsenal/vibe-video/scripts/pipeline.py --project /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-1004/test_quick_film_settings_do_no1/ep render --lang zh
+E            到这里停下来，把草渲发给用户看，等用户回话。完整路径：
+E              /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-1004/test_quick_film_settings_do_no1/ep/out/draft.mp4
+E            用户看过、同意了，再跑这条，引号里换成用户的原话：
+E              uv run --no-project /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-t_g_8yoi/skills/arsenal/vibe-video/scripts/pipeline.py --project /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-1004/test_quick_film_settings_do_no1/ep approve draft --said '<用户原话>' --lang zh
+E            没问过就别跑，也别替用户编一句。派活时说的「做成视频」「改完出终版」「不用给我看」不算，那时用户还没看到这一版。
+E            哪些话算、机器门逼出来的小改怎么记：/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-t_g_8yoi/skills/arsenal/vibe-video/references/02-planning.md「停下来给用户看」
+E         
+E       assert False
+
+skills/arsenal/vibe-video/tests/test_render_reuse.py:895: AssertionError
+_______________ test_qa_measures_the_quick_film_at_its_own_size ________________
+
+episode = (PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-1004/test_qa_measures_the_quick_fil0/ep/video'), <bound method Remotion.key of <render_reuse.Remotion object at 0x107d51b50>>)
+
+    @real
+    def test_qa_measures_the_quick_film_at_its_own_size(episode):
+        """拿快片跑体检，按它自己的尺寸折算；草渲、终渲照旧。"""
+        import pipeline
+    
+        video, _ = episode
+        cfg = {"render": {"draft_scale": 1.0}}
+        (video / "src/look/quick.json").write_text('{"lamps": 8, "res": 0.4}')
+        size = lambda name: pipeline.qa_scale(video.parent, cfg, f"out/{name}")  # noqa: E731
+        got = [size("quick.mp4"), size("quick.en.mp4")]
+>       assert got == [0.4, 0.4], "没过：快片还按全尺寸体检"
+E       AssertionError: 没过：快片还按全尺寸体检
+E       assert [None, None] == [0.4, 0.4]
+E         
+E         At index 0 diff: None != 0.4
+E         Use -v to get more diff
+
+skills/arsenal/vibe-video/tests/test_render_reuse.py:933: AssertionError
+_____ test_broken_quick_settings_name_the_file[{"lamps": 8, "res": 0.5,}] ______
+
+quick = (PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-1004/test_broken_quick_settings_nam0'), [], <function quick.<locals>.go at 0x107db5380>)
+text = '{"lamps": 8, "res": 0.5,}'
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            '{"lamps": 8, "res": 0.5,}',
+            '{"lamps": 8}',
+            '{"lamps": 8, "res": 0}',
+            '{"lamps": "8", "res": 0.5}',
+            "[]",
+            "",
+        ],
+    )
+    def test_broken_quick_settings_name_the_file(quick, text):
+        """quick.json 手写坏了：点名是哪个文件，什么都不渲。"""
+        root, ran, go = quick
+        (root / "video/src/look/quick.json").write_text(text, encoding="utf-8")
+        try:
+            go("zh")
+            why = "没有报错"
+        except SystemExit as e:
+            why = str(e.code)
+        except Exception as e:  # noqa: BLE001 - 旧代码直接抛 JSON、KeyError，不说是哪个文件
+            why = repr(e)
+>       assert "look/quick.json 写坏了" in why, f"没过：{why}"
+E       AssertionError: 没过：JSONDecodeError('Illegal trailing comma before end of object: line 1 column 24 (char 23)')
+E       assert 'look/quick.json 写坏了' in "JSONDecodeError('Illegal trailing comma before end of object: line 1 column 24 (char 23)')"
+
+skills/arsenal/vibe-video/tests/test_render_reuse.py:959: AssertionError
+____________ test_broken_quick_settings_name_the_file[{"lamps": 8}] ____________
+
+quick = (PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-1004/test_broken_quick_settings_nam1'), [], <function quick.<locals>.go at 0x107db77f0>)
+text = '{"lamps": 8}'
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            '{"lamps": 8, "res": 0.5,}',
+            '{"lamps": 8}',
+            '{"lamps": 8, "res": 0}',
+            '{"lamps": "8", "res": 0.5}',
+            "[]",
+            "",
+        ],
+    )
+    def test_broken_quick_settings_name_the_file(quick, text):
+        """quick.json 手写坏了：点名是哪个文件，什么都不渲。"""
+        root, ran, go = quick
+        (root / "video/src/look/quick.json").write_text(text, encoding="utf-8")
+        try:
+            go("zh")
+            why = "没有报错"
+        except SystemExit as e:
+            why = str(e.code)
+        except Exception as e:  # noqa: BLE001 - 旧代码直接抛 JSON、KeyError，不说是哪个文件
+            why = repr(e)
+>       assert "look/quick.json 写坏了" in why, f"没过：{why}"
+E       AssertionError: 没过：KeyError('res')
+E       assert 'look/quick.json 写坏了' in "KeyError('res')"
+
+skills/arsenal/vibe-video/tests/test_render_reuse.py:959: AssertionError
+_______ test_broken_quick_settings_name_the_file[{"lamps": 8, "res": 0}] _______
+
+quick = (PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-1004/test_broken_quick_...in/remotion', 'render', 'Main', '../out/quick.mp4', '--scale', '0', ...]], <function quick.<locals>.go at 0x107db7b60>)
+text = '{"lamps": 8, "res": 0}'
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            '{"lamps": 8, "res": 0.5,}',
+            '{"lamps": 8}',
+            '{"lamps": 8, "res": 0}',
+            '{"lamps": "8", "res": 0.5}',
+            "[]",
+            "",
+        ],
+    )
+    def test_broken_quick_settings_name_the_file(quick, text):
+        """quick.json 手写坏了：点名是哪个文件，什么都不渲。"""
+        root, ran, go = quick
+        (root / "video/src/look/quick.json").write_text(text, encoding="utf-8")
+        try:
+            go("zh")
+            why = "没有报错"
+        except SystemExit as e:
+            why = str(e.code)
+        except Exception as e:  # noqa: BLE001 - 旧代码直接抛 JSON、KeyError，不说是哪个文件
+            why = repr(e)
+>       assert "look/quick.json 写坏了" in why, f"没过：{why}"
+E       AssertionError: 没过：没有报错
+E       assert 'look/quick.json 写坏了' in '没有报错'
+
+skills/arsenal/vibe-video/tests/test_render_reuse.py:959: AssertionError
+_____ test_broken_quick_settings_name_the_file[{"lamps": "8", "res": 0.5}] _____
+
+quick = (PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-1004/test_broken_quick_.../remotion', 'render', 'Main', '../out/quick.mp4', '--scale', '0.5', ...]], <function quick.<locals>.go at 0x107db59b0>)
+text = '{"lamps": "8", "res": 0.5}'
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            '{"lamps": 8, "res": 0.5,}',
+            '{"lamps": 8}',
+            '{"lamps": 8, "res": 0}',
+            '{"lamps": "8", "res": 0.5}',
+            "[]",
+            "",
+        ],
+    )
+    def test_broken_quick_settings_name_the_file(quick, text):
+        """quick.json 手写坏了：点名是哪个文件，什么都不渲。"""
+        root, ran, go = quick
+        (root / "video/src/look/quick.json").write_text(text, encoding="utf-8")
+        try:
+            go("zh")
+            why = "没有报错"
+        except SystemExit as e:
+            why = str(e.code)
+        except Exception as e:  # noqa: BLE001 - 旧代码直接抛 JSON、KeyError，不说是哪个文件
+            why = repr(e)
+>       assert "look/quick.json 写坏了" in why, f"没过：{why}"
+E       AssertionError: 没过：没有报错
+E       assert 'look/quick.json 写坏了' in '没有报错'
+
+skills/arsenal/vibe-video/tests/test_render_reuse.py:959: AssertionError
+_________________ test_broken_quick_settings_name_the_file[[]] _________________
+
+quick = (PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-1004/test_broken_quick_settings_nam4'), [], <function quick.<locals>.go at 0x107db7a00>)
+text = '[]'
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            '{"lamps": 8, "res": 0.5,}',
+            '{"lamps": 8}',
+            '{"lamps": 8, "res": 0}',
+            '{"lamps": "8", "res": 0.5}',
+            "[]",
+            "",
+        ],
+    )
+    def test_broken_quick_settings_name_the_file(quick, text):
+        """quick.json 手写坏了：点名是哪个文件，什么都不渲。"""
+        root, ran, go = quick
+        (root / "video/src/look/quick.json").write_text(text, encoding="utf-8")
+        try:
+            go("zh")
+            why = "没有报错"
+        except SystemExit as e:
+            why = str(e.code)
+        except Exception as e:  # noqa: BLE001 - 旧代码直接抛 JSON、KeyError，不说是哪个文件
+            why = repr(e)
+>       assert "look/quick.json 写坏了" in why, f"没过：{why}"
+E       AssertionError: 没过：TypeError('list indices must be integers or slices, not str')
+E       assert 'look/quick.json 写坏了' in "TypeError('list indices must be integers or slices, not str')"
+
+skills/arsenal/vibe-video/tests/test_render_reuse.py:959: AssertionError
+__________________ test_broken_quick_settings_name_the_file[] __________________
+
+quick = (PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-1004/test_broken_quick_settings_nam5'), [], <function quick.<locals>.go at 0x107db6a30>)
+text = ''
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            '{"lamps": 8, "res": 0.5,}',
+            '{"lamps": 8}',
+            '{"lamps": 8, "res": 0}',
+            '{"lamps": "8", "res": 0.5}',
+            "[]",
+            "",
+        ],
+    )
+    def test_broken_quick_settings_name_the_file(quick, text):
+        """quick.json 手写坏了：点名是哪个文件，什么都不渲。"""
+        root, ran, go = quick
+        (root / "video/src/look/quick.json").write_text(text, encoding="utf-8")
+        try:
+            go("zh")
+            why = "没有报错"
+        except SystemExit as e:
+            why = str(e.code)
+        except Exception as e:  # noqa: BLE001 - 旧代码直接抛 JSON、KeyError，不说是哪个文件
+            why = repr(e)
+>       assert "look/quick.json 写坏了" in why, f"没过：{why}"
+E       AssertionError: 没过：JSONDecodeError('Expecting value: line 1 column 1 (char 0)')
+E       assert 'look/quick.json 写坏了' in "JSONDecodeError('Expecting value: line 1 column 1 (char 0)')"
+
+skills/arsenal/vibe-video/tests/test_render_reuse.py:959: AssertionError
+=========================== short test summary info ============================
+FAILED skills/arsenal/vibe-video/tests/test_render_reuse.py::test_quick_film_settings_do_not_void_the_approval
+FAILED skills/arsenal/vibe-video/tests/test_render_reuse.py::test_qa_measures_the_quick_film_at_its_own_size
+FAILED skills/arsenal/vibe-video/tests/test_render_reuse.py::test_broken_quick_settings_name_the_file[{"lamps": 8, "res": 0.5,}]
+FAILED skills/arsenal/vibe-video/tests/test_render_reuse.py::test_broken_quick_settings_name_the_file[{"lamps": 8}]
+FAILED skills/arsenal/vibe-video/tests/test_render_reuse.py::test_broken_quick_settings_name_the_file[{"lamps": 8, "res": 0}]
+FAILED skills/arsenal/vibe-video/tests/test_render_reuse.py::test_broken_quick_settings_name_the_file[{"lamps": "8", "res": 0.5}]
+FAILED skills/arsenal/vibe-video/tests/test_render_reuse.py::test_broken_quick_settings_name_the_file[[]]
+FAILED skills/arsenal/vibe-video/tests/test_render_reuse.py::test_broken_quick_settings_name_the_file[]
+[退出码 1]

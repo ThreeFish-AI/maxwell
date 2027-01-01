@@ -1,0 +1,457 @@
+脚本	Set up job	﻿2027-01-01T12:41:50.0154170Z Current runner version: '2.338.2'
+脚本	Set up job	2027-01-01T12:41:50.0182370Z ##[group]Runner Image Provisioner
+脚本	Set up job	2027-01-01T12:41:50.0183160Z Hosted Compute Agent
+脚本	Set up job	2027-01-01T12:41:50.0183850Z Version: 20261207.648
+脚本	Set up job	2027-01-01T12:41:50.0184380Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+脚本	Set up job	2027-01-01T12:41:50.0184930Z Build Date: 2026-12-07T12:11:09Z
+脚本	Set up job	2027-01-01T12:41:50.0185560Z Worker ID: {fcd4726c-387e-4e43-abed-823582674f23}
+脚本	Set up job	2027-01-01T12:41:50.0186070Z Region: westus
+脚本	Set up job	2027-01-01T12:41:50.0186520Z Cloud: MacCloud
+脚本	Set up job	2027-01-01T12:41:50.0186990Z ##[endgroup]
+脚本	Set up job	2027-01-01T12:41:50.0188220Z ##[group]Operating System
+脚本	Set up job	2027-01-01T12:41:50.0188700Z macOS
+脚本	Set up job	2027-01-01T12:41:50.0189130Z 26.7.3
+脚本	Set up job	2027-01-01T12:41:50.0189580Z 25G342
+脚本	Set up job	2027-01-01T12:41:50.0189970Z ##[endgroup]
+脚本	Set up job	2027-01-01T12:41:50.0190350Z ##[group]Runner Image
+脚本	Set up job	2027-01-01T12:41:50.0190760Z Image: macos-26-arm64
+脚本	Set up job	2027-01-01T12:41:50.0191160Z Version: 20261215.0569.1
+脚本	Set up job	2027-01-01T12:41:50.0192040Z Included Software: https://github.com/actions/runner-images/blob/macos-26-arm64/20261215.0569/images/macos/macos-26-arm64-Readme.md
+脚本	Set up job	2027-01-01T12:41:50.0193500Z Image Release: https://github.com/actions/runner-images/releases/tag/macos-26-arm64%2F20261215.0569
+脚本	Set up job	2027-01-01T12:41:50.0194340Z ##[endgroup]
+脚本	Set up job	2027-01-01T12:41:50.0195340Z ##[group]GITHUB_TOKEN Permissions
+脚本	Set up job	2027-01-01T12:41:50.0196930Z Contents: read
+脚本	Set up job	2027-01-01T12:41:50.0197340Z Metadata: read
+脚本	Set up job	2027-01-01T12:41:50.0197920Z ##[endgroup]
+脚本	Set up job	2027-01-01T12:41:50.0201320Z Secret source: Actions
+脚本	Set up job	2027-01-01T12:41:50.0202210Z Cache mode: write
+脚本	Set up job	2027-01-01T12:41:50.0202720Z Prepare workflow directory
+脚本	Set up job	2027-01-01T12:41:50.0648830Z Prepare all required actions
+脚本	Set up job	2027-01-01T12:41:50.0711800Z Getting action download info
+脚本	Set up job	2027-01-01T12:41:50.4615030Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+脚本	Set up job	2027-01-01T12:41:51.0147590Z Download action repository 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0' (SHA:6d4fd22b20465ccc0f7354476588e8df7c9ca0e0)
+脚本	Set up job	2027-01-01T12:41:51.1309780Z Download action repository 'astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951' (SHA:36300bab3f61b84e19f32b6bd26b7897f3c7e951)
+脚本	Set up job	2027-01-01T12:41:51.7235200Z Complete job name: 脚本
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	﻿2027-01-01T12:41:51.8044940Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8046070Z with:
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8046420Z   fetch-depth: 0
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8046770Z   persist-credentials: false
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8047160Z   repository: ThreeFish-AI/maxwell
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8050200Z   token: ***
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8050560Z   ssh-strict: true
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8050930Z   ssh-user: git
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8051240Z   clean: true
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8051570Z   sparse-checkout-cone-mode: true
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8051990Z   fetch-tags: false
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8052370Z   show-progress: true
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8052700Z   lfs: false
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8053010Z   submodules: false
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8053380Z   set-safe-directory: true
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8053800Z   allow-unsafe-pr-checkout: false
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8054520Z env:
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8054880Z   UV_VERSION: 0.13.16
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:51.8055280Z ##[endgroup]
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.5438650Z Syncing repository: ThreeFish-AI/maxwell
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.5441670Z ##[group]Getting Git version info
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.5442310Z Working directory is '/Users/runner/work/maxwell/maxwell'
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.5443100Z [command]/opt/homebrew/bin/git version
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.5754250Z git version 2.56.1
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.5769750Z ##[endgroup]
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.5780900Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/7cf5722f-cefa-41e6-8996-19758279b15e/.gitconfig'
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.5783950Z Temporarily overriding HOME='/Users/runner/work/_temp/7cf5722f-cefa-41e6-8996-19758279b15e' before making global git config changes
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.5786600Z Adding repository directory to the temporary git global config as a safe directory
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.5789250Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/maxwell/maxwell
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.5908280Z Deleting the contents of '/Users/runner/work/maxwell/maxwell'
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.5912160Z ##[group]Determining repository object format
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.5914140Z ##[endgroup]
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.5915720Z ##[group]Initializing the repository
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.5917360Z [command]/opt/homebrew/bin/git init /Users/runner/work/maxwell/maxwell
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6200930Z hint: Using 'master' as the name for the initial branch. This default branch name
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6203400Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6205380Z hint: to use in all of your new repositories, which will suppress this warning,
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6207230Z hint: call:
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6209670Z hint:
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6210410Z hint: 	git config --global init.defaultBranch <name>
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6210910Z hint:
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6211430Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6212240Z hint: 'development'. The just-created branch can be renamed via this command:
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6212960Z hint:
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6213360Z hint: 	git branch -m <name>
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6213810Z hint:
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6214290Z hint: Disable this message with "git config set advice.defaultBranchName false"
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6223010Z Initialized empty Git repository in /Users/runner/work/maxwell/maxwell/.git/
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6234630Z [command]/opt/homebrew/bin/git remote add origin https://github.com/ThreeFish-AI/maxwell
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6345760Z ##[endgroup]
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6346770Z ##[group]Disabling automatic garbage collection
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6364590Z [command]/opt/homebrew/bin/git config --local gc.auto 0
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6462710Z ##[endgroup]
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6463540Z ##[group]Setting up auth
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6464270Z Removing SSH command configuration
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6465570Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.6546480Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.8124050Z Removing HTTP extra header
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.8127550Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.8242740Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.9823420Z Removing includeIf entries pointing to credentials config files
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.9825570Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:52.9873390Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:53.0875600Z [command]/opt/homebrew/bin/git config --file /Users/runner/work/_temp/git-credentials-e8127341-8ee9-4bfc-8bec-37a8f75459da.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:53.1209680Z [command]/opt/homebrew/bin/git config --local includeIf.gitdir:/Users/runner/work/maxwell/maxwell/.git.path /Users/runner/work/_temp/git-credentials-e8127341-8ee9-4bfc-8bec-37a8f75459da.config
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:53.1340040Z [command]/opt/homebrew/bin/git config --local includeIf.gitdir:/Users/runner/work/maxwell/maxwell/.git/worktrees/*.path /Users/runner/work/_temp/git-credentials-e8127341-8ee9-4bfc-8bec-37a8f75459da.config
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:53.1409730Z [command]/opt/homebrew/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-e8127341-8ee9-4bfc-8bec-37a8f75459da.config
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:53.1488200Z [command]/opt/homebrew/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-e8127341-8ee9-4bfc-8bec-37a8f75459da.config
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:53.1563990Z ##[endgroup]
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:53.1565500Z ##[group]Fetching the repository
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:41:53.1568610Z [command]/opt/homebrew/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +55eedbafc955cbaa1b81328eee72b596f77730b9:refs/remotes/pull/62/merge
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3514030Z From https://github.com/ThreeFish-AI/maxwell
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3528720Z  * [new branch]        arsenal                                  -> origin/arsenal
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3533870Z  * [new branch]        arsenal-scan-cmd                         -> origin/arsenal-scan-cmd
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3546050Z  * [new branch]        ask-green                                -> origin/ask-green
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3546840Z  * [new branch]        ask-no-wait                              -> origin/ask-no-wait
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3547740Z  * [new branch]        auto-checks                              -> origin/auto-checks
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3548270Z  * [new branch]        bot-docs                                 -> origin/bot-docs
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3549050Z  * [new branch]        ci-docs                                  -> origin/ci-docs
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3549660Z  * [new branch]        ci-slow                                  -> origin/ci-slow
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3550260Z  * [new branch]        data-memory                              -> origin/data-memory
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3550860Z  * [new branch]        docs-sync-2                              -> origin/docs-sync-2
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3551490Z  * [new branch]        docs-tune                                -> origin/docs-tune
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3552180Z  * [new branch]        docs-tune-2                              -> origin/docs-tune-2
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3552810Z  * [new branch]        docs-tune-3                              -> origin/docs-tune-3
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3553650Z  * [new branch]        external-skills                          -> origin/external-skills
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3554240Z  * [new branch]        faculty-flow                             -> origin/faculty-flow
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3559220Z  * [new branch]        faculty-icons                            -> origin/faculty-icons
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3560000Z  * [new branch]        faculty-names                            -> origin/faculty-names
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3560560Z  * [new branch]        leftovers                                -> origin/leftovers
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3561250Z  * [new branch]        leftovers-6                              -> origin/leftovers-6
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3561780Z  * [new branch]        main                                     -> origin/main
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3562470Z  * [new branch]        off-old-repo                             -> origin/off-old-repo
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3563080Z  * [new branch]        onset-by-sentence                        -> origin/onset-by-sentence
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3563840Z  * [new branch]        plan-align                               -> origin/plan-align
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3564580Z  * [new branch]        plan-closed                              -> origin/plan-closed
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3565290Z  * [new branch]        pr37-leftovers                           -> origin/pr37-leftovers
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3565950Z  * [new branch]        readme                                   -> origin/readme
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3568250Z  * [new branch]        readme-rewrite                           -> origin/readme-rewrite
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3569080Z  * [new branch]        render-reuse                             -> origin/render-reuse
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3569690Z  * [new branch]        render-speed                             -> origin/render-speed
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3572390Z  * [new branch]        render-tail                              -> origin/render-tail
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3573140Z  * [new branch]        reviewer-gate                            -> origin/reviewer-gate
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3582350Z  * [new branch]        rsi-orca-sync                            -> origin/rsi-orca-sync
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3584070Z  * [new branch]        rules/2026-12-27-3                       -> origin/rules/2026-12-27-3
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3585750Z  * [new branch]        rules/2026-12-28                         -> origin/rules/2026-12-28
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3587890Z  * [new branch]        rules/2026-12-29                         -> origin/rules/2026-12-29
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3589910Z  * [new branch]        rules/2026-12-29-2                       -> origin/rules/2026-12-29-2
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3591940Z  * [new branch]        rules/2026-12-30                         -> origin/rules/2026-12-30
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3593470Z  * [new branch]        rules/2027-01-01                         -> origin/rules/2027-01-01
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3594930Z  * [new branch]        s01-own-voice                            -> origin/s01-own-voice
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3596570Z  * [new branch]        s01-own-voice-en                         -> origin/s01-own-voice-en
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3598780Z  * [new branch]        s01-viral                                -> origin/s01-viral
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3602300Z  * [new branch]        site-leftovers                           -> origin/site-leftovers
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3605030Z  * [new branch]        site-leftovers-2                         -> origin/site-leftovers-2
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3607790Z  * [new branch]        skeleton-drift                           -> origin/skeleton-drift
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3610030Z  * [new branch]        skills-anywhere                          -> origin/skills-anywhere
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3614910Z  * [new branch]        small-fixes                              -> origin/small-fixes
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3618590Z  * [new branch]        viral-kit                                -> origin/viral-kit
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3619820Z  * [new branch]        viral-scripts                            -> origin/viral-scripts
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3623350Z  * [new branch]        viral-style                              -> origin/viral-style
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3627130Z  * [new branch]        wiki-count-171                           -> origin/wiki-count-171
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3633180Z  * [new branch]        wiki-maxwell-route                       -> origin/wiki-maxwell-route
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3636010Z  * [new branch]        wiki-nextjs-16-5-3                       -> origin/wiki-nextjs-16-5-3
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3638120Z  * [new branch]        wiki-publish                             -> origin/wiki-publish
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3639410Z  * [new branch]        work-report                              -> origin/work-report
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3643440Z  * [new branch]        worker-skills                            -> origin/worker-skills
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3645780Z  * [new ref]           55eedbafc955cbaa1b81328eee72b596f77730b9 -> pull/62/merge
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3667490Z ##[endgroup]
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3670630Z ##[group]Determining the checkout info
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3672330Z ##[endgroup]
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3674250Z [command]/opt/homebrew/bin/git sparse-checkout disable
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3824540Z [command]/opt/homebrew/bin/git config --local --unset-all extensions.worktreeConfig
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3916560Z ##[group]Checking out the ref
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:04.3920950Z [command]/opt/homebrew/bin/git checkout --progress --force refs/remotes/pull/62/merge
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:05.5582540Z Updating files:  12% (780/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:05.7042010Z Updating files:  13% (787/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.0097560Z Updating files:  14% (847/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.0195120Z Updating files:  15% (908/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.0314890Z Updating files:  16% (968/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.0567170Z Updating files:  17% (1029/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.1091050Z Updating files:  18% (1089/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.1252160Z Updating files:  19% (1150/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.1527540Z Updating files:  20% (1210/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.1677570Z Updating files:  21% (1271/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.1845030Z Updating files:  22% (1331/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.2025910Z Updating files:  23% (1392/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.2159130Z Updating files:  24% (1452/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.2256350Z Updating files:  25% (1513/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.2392120Z Updating files:  26% (1573/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.2601210Z Updating files:  27% (1634/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.2754510Z Updating files:  28% (1694/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.2930700Z Updating files:  29% (1755/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.3098880Z Updating files:  30% (1815/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.3451430Z Updating files:  31% (1876/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.3731550Z Updating files:  32% (1936/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.3834690Z Updating files:  33% (1997/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.4094870Z Updating files:  34% (2057/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.4231120Z Updating files:  35% (2118/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.4248600Z Updating files:  36% (2178/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.4470200Z Updating files:  36% (2181/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.4621650Z Updating files:  37% (2239/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.4757980Z Updating files:  38% (2299/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.4878380Z Updating files:  39% (2360/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.5027440Z Updating files:  40% (2420/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.5171350Z Updating files:  41% (2481/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.5278210Z Updating files:  42% (2541/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.5379760Z Updating files:  43% (2602/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.5479150Z Updating files:  44% (2662/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.5571660Z Updating files:  45% (2723/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.5711130Z Updating files:  46% (2783/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.5833870Z Updating files:  47% (2844/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.5934470Z Updating files:  48% (2904/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.6059000Z Updating files:  49% (2965/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.6161210Z Updating files:  50% (3025/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.6257370Z Updating files:  51% (3086/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.6378780Z Updating files:  52% (3146/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.6518720Z Updating files:  53% (3207/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.6627450Z Updating files:  54% (3267/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.6738640Z Updating files:  55% (3328/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.6838600Z Updating files:  56% (3388/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.6953900Z Updating files:  57% (3449/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.7084340Z Updating files:  58% (3509/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.7186050Z Updating files:  59% (3570/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.7287780Z Updating files:  60% (3630/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.7409670Z Updating files:  61% (3691/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.7520640Z Updating files:  62% (3751/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.7611100Z Updating files:  63% (3812/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.7716280Z Updating files:  64% (3872/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.7820230Z Updating files:  65% (3933/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.7969730Z Updating files:  66% (3993/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.8027020Z Updating files:  67% (4054/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.8168130Z Updating files:  68% (4114/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.8264020Z Updating files:  69% (4175/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.8417810Z Updating files:  70% (4235/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.8566370Z Updating files:  71% (4296/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:06.9894110Z Updating files:  72% (4356/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:07.2438560Z Updating files:  73% (4417/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:07.3983890Z Updating files:  74% (4477/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:07.4293810Z Updating files:  75% (4538/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:07.5472470Z Updating files:  75% (4544/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:07.6913500Z Updating files:  76% (4598/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:07.9787540Z Updating files:  77% (4659/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:08.0909210Z Updating files:  78% (4719/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:08.2685530Z Updating files:  79% (4780/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:08.4318350Z Updating files:  80% (4840/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:08.4342380Z Updating files:  80% (4900/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:08.5962740Z Updating files:  81% (4901/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:08.7413900Z Updating files:  82% (4961/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:08.7506650Z Updating files:  83% (5022/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:08.7974680Z Updating files:  84% (5082/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.0034300Z Updating files:  85% (5143/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.0808420Z Updating files:  86% (5203/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.0951140Z Updating files:  87% (5264/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.1084890Z Updating files:  88% (5324/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.1273790Z Updating files:  89% (5385/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.1456520Z Updating files:  90% (5445/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.1796430Z Updating files:  91% (5506/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.2085430Z Updating files:  92% (5566/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.2236660Z Updating files:  93% (5627/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.2383860Z Updating files:  94% (5687/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.2669540Z Updating files:  95% (5748/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.3407560Z Updating files:  96% (5808/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.3562550Z Updating files:  97% (5869/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.3687940Z Updating files:  98% (5929/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.3897010Z Updating files:  99% (5990/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.3900950Z Updating files: 100% (6050/6050)
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.3901690Z Updating files: 100% (6050/6050), done.
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.4123270Z HEAD is now at 55eedbaf Merge 27008ad683fe0946624378764044980988636313 into e2dcf9b353291c266bbc069ce57632c3f81f3ffd
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.4280090Z ##[endgroup]
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.4568030Z [command]/opt/homebrew/bin/git log -1 --format=%H
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.4765790Z 55eedbafc955cbaa1b81328eee72b596f77730b9
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.4776840Z ##[group]Removing auth
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.4777190Z Removing SSH command configuration
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.4780870Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.4890850Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.6551320Z Removing HTTP extra header
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.6555330Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.6651660Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.8958520Z Removing includeIf entries pointing to credentials config files
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.9080600Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.9193790Z includeif.gitdir:/Users/runner/work/maxwell/maxwell/.git.path
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.9294190Z includeif.gitdir:/Users/runner/work/maxwell/maxwell/.git/worktrees/*.path
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.9294830Z includeif.gitdir:/github/workspace/.git.path
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.9295290Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.9444340Z [command]/opt/homebrew/bin/git config --local --get-all includeif.gitdir:/Users/runner/work/maxwell/maxwell/.git.path
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.9547800Z /Users/runner/work/_temp/git-credentials-e8127341-8ee9-4bfc-8bec-37a8f75459da.config
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:09.9855140Z [command]/opt/homebrew/bin/git config --local --unset includeif.gitdir:/Users/runner/work/maxwell/maxwell/.git.path \/Users\/runner\/work\/_temp\/git\-credentials\-e8127341\-8ee9\-4bfc\-8bec\-37a8f75459da\.config
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:10.0200590Z [command]/opt/homebrew/bin/git config --local --get-all includeif.gitdir:/Users/runner/work/maxwell/maxwell/.git/worktrees/*.path
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:10.0274360Z /Users/runner/work/_temp/git-credentials-e8127341-8ee9-4bfc-8bec-37a8f75459da.config
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:10.0406800Z [command]/opt/homebrew/bin/git config --local --unset includeif.gitdir:/Users/runner/work/maxwell/maxwell/.git/worktrees/*.path \/Users\/runner\/work\/_temp\/git\-credentials\-e8127341\-8ee9\-4bfc\-8bec\-37a8f75459da\.config
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:10.0413330Z [command]/opt/homebrew/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:10.0417840Z /github/runner_temp/git-credentials-e8127341-8ee9-4bfc-8bec-37a8f75459da.config
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:10.0424950Z [command]/opt/homebrew/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-e8127341\-8ee9\-4bfc\-8bec\-37a8f75459da\.config
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:10.0437030Z [command]/opt/homebrew/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:10.0437950Z /github/runner_temp/git-credentials-e8127341-8ee9-4bfc-8bec-37a8f75459da.config
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:10.0440020Z [command]/opt/homebrew/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-e8127341\-8ee9\-4bfc\-8bec\-37a8f75459da\.config
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:10.0765970Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:10.2629200Z Removing credentials config '/Users/runner/work/_temp/git-credentials-e8127341-8ee9-4bfc-8bec-37a8f75459da.config'
+脚本	Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:42:10.2658550Z ##[endgroup]
+脚本	Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	﻿2027-01-01T12:42:10.3298360Z ##[group]Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+脚本	Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	2027-01-01T12:42:10.3298770Z with:
+脚本	Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	2027-01-01T12:42:10.3298930Z   python-version: 3.15
+脚本	Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	2027-01-01T12:42:10.3299130Z   check-latest: false
+脚本	Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	2027-01-01T12:42:10.3301210Z   token: ***
+脚本	Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	2027-01-01T12:42:10.3301520Z   mirror: https://raw.githubusercontent.com/actions/python-versions/main
+脚本	Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	2027-01-01T12:42:10.3301850Z   update-environment: true
+脚本	Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	2027-01-01T12:42:10.3302030Z   allow-prereleases: false
+脚本	Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	2027-01-01T12:42:10.3302200Z   freethreaded: false
+脚本	Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	2027-01-01T12:42:10.3302350Z env:
+脚本	Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	2027-01-01T12:42:10.3302480Z   UV_VERSION: 0.13.16
+脚本	Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	2027-01-01T12:42:10.3302640Z ##[endgroup]
+脚本	Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	2027-01-01T12:42:10.6217540Z ##[group]Installed versions
+脚本	Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	2027-01-01T12:42:10.6473830Z Successfully set up CPython (3.15.3)
+脚本	Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	2027-01-01T12:42:10.6477380Z ##[endgroup]
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	﻿2027-01-01T12:42:10.6960540Z ##[group]Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6961040Z with:
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6961200Z   version: 0.13.16
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6961350Z   enable-cache: false
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6961540Z   activate-environment: false
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6961740Z   no-project: false
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6961960Z   working-directory: /Users/runner/work/maxwell/maxwell
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6962220Z   require-checksums: false
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6964300Z   github-token: ***
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6964830Z   cache-dependency-glob: **/*requirements*.txt
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	**/*requirements*.in
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	**/*constraints*.txt
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	**/*constraints*.in
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	**/pyproject.toml
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	**/uv.lock
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	**/*.py.lock
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6965320Z   restore-cache: true
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6965470Z   save-cache: auto
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6965640Z   prune-cache: false
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6965820Z   cache-python: false
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6965980Z   ignore-nothing-to-cache: false
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6966210Z   ignore-empty-workdir: false
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6966490Z   download-from-astral-mirror: true
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6966710Z   add-problem-matchers: true
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6967050Z   quiet: false
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6967260Z   resolution-strategy: highest
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6967470Z env:
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6967620Z   UV_VERSION: 0.13.16
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6967910Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6968450Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.15.3/arm64/lib/pkgconfig
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6968900Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6969270Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6969620Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.6969900Z ##[endgroup]
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:10.8977900Z Fetching manifest data from https://releases.astral.sh/github/versions/main/v1/uv.ndjson ...
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:11.0484320Z Downloading uv from "https://releases.astral.sh/github/uv/releases/download/0.13.16/uv-aarch64-apple-darwin.tar.gz" ...
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:11.3192310Z [command]/usr/bin/tar xz -C /Users/runner/work/_temp/dea3260c-bd99-4fb9-9386-010c9730e1ce -f /Users/runner/work/_temp/0ed691c0-a7be-4eca-86d9-8390055ef594
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:11.5068420Z Added /Users/runner/.local/bin to the path
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:11.5078550Z Added /Users/runner/hostedtoolcache/uv/0.13.16/aarch64 to the path
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:11.5079600Z Set UV_PYTHON_INSTALL_DIR to /Users/runner/work/_temp/uv-python-dir
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:11.5080950Z Added /Users/runner/work/_temp/uv-python-dir to the path
+脚本	Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:42:11.5099670Z Successfully installed uv version 0.13.16
+脚本	装 poppler	﻿2027-01-01T12:42:12.1846650Z ##[group]Run brew install --quiet poppler
+脚本	装 poppler	2027-01-01T12:42:12.1848060Z ^[[36;1mbrew install --quiet poppler^[[0m
+脚本	装 poppler	2027-01-01T12:42:12.2095470Z shell: /bin/bash -e {0}
+脚本	装 poppler	2027-01-01T12:42:12.2096650Z env:
+脚本	装 poppler	2027-01-01T12:42:12.2097330Z   UV_VERSION: 0.13.16
+脚本	装 poppler	2027-01-01T12:42:12.2098250Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	装 poppler	2027-01-01T12:42:12.2099200Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.15.3/arm64/lib/pkgconfig
+脚本	装 poppler	2027-01-01T12:42:12.2099790Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	装 poppler	2027-01-01T12:42:12.2100350Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	装 poppler	2027-01-01T12:42:12.2100970Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	装 poppler	2027-01-01T12:42:12.2101530Z   UV_PYTHON_INSTALL_DIR: /Users/runner/work/_temp/uv-python-dir
+脚本	装 poppler	2027-01-01T12:42:12.2102480Z   HOMEBREW_NO_AUTO_UPDATE: 1
+脚本	装 poppler	2027-01-01T12:42:12.2102700Z ##[endgroup]
+脚本	装 poppler	2027-01-01T12:42:16.2285200Z ^[[32m==>^[[0m ^[[1mDownloading bottle manifests^[[0m
+脚本	装 poppler	2027-01-01T12:42:16.2338960Z ✔︎ Bottle Manifest poppler (26.12.0)
+脚本	装 poppler	2027-01-01T12:42:16.6277980Z ^[[34m==>^[[0m ^[[1mWould install 1 formula:^[[0m
+脚本	装 poppler	2027-01-01T12:42:16.6322760Z poppler 26.12.0 (10MB)
+脚本	装 poppler	2027-01-01T12:42:16.6349260Z ^[[34m==>^[[0m ^[[1mWould install 5 dependencies for poppler:^[[0m
+脚本	装 poppler	2027-01-01T12:42:16.6349810Z gpgme     2.3.1
+脚本	装 poppler	2027-01-01T12:42:16.6350610Z gpgmepp   2.2.0
+脚本	装 poppler	2027-01-01T12:42:16.6351140Z nspr      4.41
+脚本	装 poppler	2027-01-01T12:42:16.6352260Z nss       3.135
+脚本	装 poppler	2027-01-01T12:42:16.6352850Z openjpeg  2.5.4_1
+脚本	装 poppler	2027-01-01T12:42:17.4109970Z ^[[32m==>^[[0m ^[[1mFetching downloads for: ^[[32mpoppler^[[39m^[[0m
+脚本	装 poppler	2027-01-01T12:42:17.4113480Z ✔︎ Bottle Manifest gpgme (2.3.1)
+脚本	装 poppler	2027-01-01T12:42:17.6732730Z ✔︎ Bottle Manifest gpgmepp (2.2.0)
+脚本	装 poppler	2027-01-01T12:42:17.6834310Z ✔︎ Bottle Manifest nspr (4.41)
+脚本	装 poppler	2027-01-01T12:42:17.6938600Z ✔︎ Bottle Manifest nss (3.135)
+脚本	装 poppler	2027-01-01T12:42:17.7445410Z ✔︎ Bottle Manifest openjpeg (2.5.4_1)
+脚本	装 poppler	2027-01-01T12:42:22.1697020Z ✔︎ Bottle gpgme (2.3.1)
+脚本	装 poppler	2027-01-01T12:42:22.5070200Z ✔︎ Bottle gpgmepp (2.2.0)
+脚本	装 poppler	2027-01-01T12:42:22.6633620Z ✔︎ Bottle nspr (4.41)
+脚本	装 poppler	2027-01-01T12:42:22.7494780Z ✔︎ Bottle openjpeg (2.5.4_1)
+脚本	装 poppler	2027-01-01T12:42:22.7598390Z ✔︎ Bottle nss (3.135)
+脚本	装 poppler	2027-01-01T12:42:22.7700490Z ✔︎ Bottle poppler (26.12.0)
+脚本	装 poppler	2027-01-01T12:42:23.0889100Z ^[[32m==>^[[0m ^[[1mInstalling dependencies for poppler:^[[0m ^[[32mgpgme^[[39m, ^[[32mgpgmepp^[[39m, ^[[32mnspr^[[39m, ^[[32mnss^[[39m and ^[[32mopenjpeg^[[39m^[[0m
+脚本	装 poppler	2027-01-01T12:42:23.0989730Z ^[[32m==>^[[0m ^[[1mInstalling poppler dependency: ^[[32mgpgme^[[39m (2.3.1)^[[0m
+脚本	装 poppler	2027-01-01T12:42:23.2803120Z ^[[34m==>^[[0m ^[[1mPouring gpgme--2.3.1.arm64_tahoe.bottle.tar.gz^[[0m
+脚本	装 poppler	2027-01-01T12:42:25.3759870Z 🍺  /opt/homebrew/Cellar/gpgme/2.3.1: 29 files, 2.7MB
+脚本	装 poppler	2027-01-01T12:42:25.3763280Z ^[[32m==>^[[0m ^[[1mInstalling poppler dependency: ^[[32mgpgmepp^[[39m (2.2.0)^[[0m
+脚本	装 poppler	2027-01-01T12:42:25.6000010Z ^[[34m==>^[[0m ^[[1mPouring gpgmepp--2.2.0.arm64_tahoe.bottle.tar.gz^[[0m
+脚本	装 poppler	2027-01-01T12:42:27.6072550Z 🍺  /opt/homebrew/Cellar/gpgmepp/2.2.0: 73 files, 850.8KB
+脚本	装 poppler	2027-01-01T12:42:27.6076800Z ^[[32m==>^[[0m ^[[1mInstalling poppler dependency: ^[[32mnspr^[[39m (4.41)^[[0m
+脚本	装 poppler	2027-01-01T12:42:27.6104310Z ^[[34m==>^[[0m ^[[1mPouring nspr--4.41.arm64_tahoe.bottle.tar.gz^[[0m
+脚本	装 poppler	2027-01-01T12:42:29.5839200Z 🍺  /opt/homebrew/Cellar/nspr/4.41: 80 files, 1.2MB
+脚本	装 poppler	2027-01-01T12:42:29.5842330Z ^[[32m==>^[[0m ^[[1mInstalling poppler dependency: ^[[32mnss^[[39m (3.135)^[[0m
+脚本	装 poppler	2027-01-01T12:42:29.5967090Z ^[[34m==>^[[0m ^[[1mPouring nss--3.135.arm64_tahoe.bottle.tar.gz^[[0m
+脚本	装 poppler	2027-01-01T12:42:31.5707570Z 🍺  /opt/homebrew/Cellar/nss/3.135: 217 files, 19MB
+脚本	装 poppler	2027-01-01T12:42:31.5710830Z ^[[32m==>^[[0m ^[[1mInstalling poppler dependency: ^[[32mopenjpeg^[[39m (2.5.4_1)^[[0m
+脚本	装 poppler	2027-01-01T12:42:31.6463080Z ^[[34m==>^[[0m ^[[1mPouring openjpeg--2.5.4_1.arm64_tahoe.bottle.tar.gz^[[0m
+脚本	装 poppler	2027-01-01T12:42:33.3473680Z 🍺  /opt/homebrew/Cellar/openjpeg/2.5.4_1: 518 files, 14.9MB
+脚本	装 poppler	2027-01-01T12:42:33.3482770Z ^[[32m==>^[[0m ^[[1mInstalling ^[[32mpoppler^[[39m^[[0m
+脚本	装 poppler	2027-01-01T12:42:33.3489030Z ^[[34m==>^[[0m ^[[1mPouring poppler--26.12.0.arm64_tahoe.bottle.tar.gz^[[0m
+脚本	装 poppler	2027-01-01T12:42:35.5133830Z 🍺  /opt/homebrew/Cellar/poppler/26.12.0: 446 files, 34.6MB
+脚本	备好旧版扫描规则	﻿2027-01-01T12:42:35.5395430Z ##[group]Run git init -q --bare data/repos/maxwell.git
+脚本	备好旧版扫描规则	2027-01-01T12:42:35.5395970Z ^[[36;1mgit init -q --bare data/repos/maxwell.git^[[0m
+脚本	备好旧版扫描规则	2027-01-01T12:42:35.5396680Z ^[[36;1mgit -C data/repos/maxwell.git fetch -q "$GITHUB_WORKSPACE" refs/remotes/origin/main:refs/remotes/origin/main^[[0m
+脚本	备好旧版扫描规则	2027-01-01T12:42:35.5449980Z shell: /bin/bash -e {0}
+脚本	备好旧版扫描规则	2027-01-01T12:42:35.5450380Z env:
+脚本	备好旧版扫描规则	2027-01-01T12:42:35.5450680Z   UV_VERSION: 0.13.16
+脚本	备好旧版扫描规则	2027-01-01T12:42:35.5451020Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	备好旧版扫描规则	2027-01-01T12:42:35.5451770Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.15.3/arm64/lib/pkgconfig
+脚本	备好旧版扫描规则	2027-01-01T12:42:35.5452270Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	备好旧版扫描规则	2027-01-01T12:42:35.5452750Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	备好旧版扫描规则	2027-01-01T12:42:35.5453220Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	备好旧版扫描规则	2027-01-01T12:42:35.5453770Z   UV_PYTHON_INSTALL_DIR: /Users/runner/work/_temp/uv-python-dir
+脚本	备好旧版扫描规则	2027-01-01T12:42:35.5454260Z ##[endgroup]
+脚本	脚本测试	﻿2027-01-01T12:42:41.7987660Z ##[group]Run python3 -I -X cpu_count=6 skills/_evals/run.py --max-skips 0
+脚本	脚本测试	2027-01-01T12:42:41.7988240Z ^[[36;1mpython3 -I -X cpu_count=6 skills/_evals/run.py --max-skips 0^[[0m
+脚本	脚本测试	2027-01-01T12:42:41.8112030Z shell: /bin/bash -e {0}
+脚本	脚本测试	2027-01-01T12:42:41.8112330Z env:
+脚本	脚本测试	2027-01-01T12:42:41.8112580Z   UV_VERSION: 0.13.16
+脚本	脚本测试	2027-01-01T12:42:41.8112840Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	脚本测试	2027-01-01T12:42:41.8113360Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.15.3/arm64/lib/pkgconfig
+脚本	脚本测试	2027-01-01T12:42:41.8113940Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	脚本测试	2027-01-01T12:42:41.8114410Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	脚本测试	2027-01-01T12:42:41.8114760Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.15.3/arm64
+脚本	脚本测试	2027-01-01T12:42:41.8115860Z   UV_PYTHON_INSTALL_DIR: /Users/runner/work/_temp/uv-python-dir
+脚本	脚本测试	2027-01-01T12:42:41.8118400Z ##[endgroup]
+脚本	脚本测试	2027-01-01T12:42:42.8179120Z 对数：源码里没收进来的用例 0 个
+脚本	脚本测试	2027-01-01T12:51:38.1421600Z 法器 guided-learn 这次没改到，没跑整套，只跑了快检，3 秒
+脚本	脚本测试	2027-01-01T12:51:38.1426380Z 法器 vibe-stock 这次没改到，没跑整套，只跑了快检，4 秒
+脚本	脚本测试	2027-01-01T12:51:38.1427390Z 法器 vibe-tts 这次没改到，没跑整套，只跑了快检，1 秒
+脚本	脚本测试	2027-01-01T12:51:38.1428440Z 法器 vibe-video 这次没改到，没跑整套，只跑了快检，10 秒
+脚本	脚本测试	2027-01-01T12:51:38.1429690Z 837 项，0 项没过，535 秒
+脚本	Post Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	﻿2027-01-01T12:51:38.1957770Z Post job cleanup.
+脚本	Post Run astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951	2027-01-01T12:51:38.7468290Z UV_PYTHON_INSTALL_DIR is already set to /Users/runner/work/_temp/uv-python-dir
+脚本	Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0	﻿2027-01-01T12:51:38.7591700Z Post job cleanup.
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	﻿2027-01-01T12:51:38.9166680Z Post job cleanup.
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:51:39.0500780Z [command]/opt/homebrew/bin/git version
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:51:39.0590240Z git version 2.56.1
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:51:39.0617840Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/17867c46-ffed-4d00-8fda-3d39ea613eef/.gitconfig'
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:51:39.0625810Z Temporarily overriding HOME='/Users/runner/work/_temp/17867c46-ffed-4d00-8fda-3d39ea613eef' before making global git config changes
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:51:39.0626920Z Adding repository directory to the temporary git global config as a safe directory
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:51:39.0629720Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/maxwell/maxwell
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:51:39.0722650Z Removing SSH command configuration
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:51:39.0727800Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:51:39.0805860Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:51:39.1909380Z Removing HTTP extra header
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:51:39.1915080Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:51:39.2004730Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:51:39.3517240Z Removing includeIf entries pointing to credentials config files
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:51:39.3618830Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+脚本	Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1	2027-01-01T12:51:39.3761770Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+脚本	Complete job	﻿2027-01-01T12:51:39.5206850Z Cleaning up orphan processes

@@ -1,0 +1,42 @@
+{
+ "name": "gl-source-check",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "8ec741d2faa518a6c66a701d66ef9d249ed2b5c1",
+ "goal": "精读的源稿对账改成：脚本把每句引的原文剪到一起，一个核对员读一遍，只报有问题的行",
+ "out_of_scope": "不动四测、判分、盲评、复用检测，不动否定性断言由作者代跑检索；不改别的技能",
+ "check": "python3 -B skills/arsenal/guided-learn/evals/scripts/source_packet.py --selftest",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {},
+ "rounds": 10,
+ "usd": 40,
+ "until": "2027-01-01T23:30",
+ "risk": "高",
+ "created": "2027-01-01T22:14:08",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ],
+ "cases": [
+  "一行引 S0 L6400 | 这句下面贴着 L6398 到 L6402 的原文，每行带行号",
+  "一行引实测日志的第 3c 条 | 贴的是标题行加它下面缩进的正文",
+  "一行是推断，没有行号 | 写「没有行号锚点」，出处那一栏原样带上",
+  "一行引的行号超出快照，或快照里没有这份 | 列进「对不上」，退出码不是 0",
+  "一行引了 3 处锚点 | 3 处都贴上",
+  "154 行的待核表 | 154 行都在单子里，末尾写明几句、多少字，10 秒内跑完"
+ ],
+ "tests": [
+  "skills/arsenal/guided-learn/evals/scripts/source_packet.py"
+ ]
+}
