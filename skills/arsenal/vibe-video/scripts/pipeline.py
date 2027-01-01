@@ -1073,10 +1073,18 @@ def cmd_render(
     langs: list[str] | None = None,
     reuse: bool | None = None,
 ) -> int:
+    def whole(lang: str) -> int:
+        if reuse_on(cfg, reuse):
+            print(
+                "ℹ️  HyperFrames 的集还不会算指纹，认不出哪里变了，照旧整片渲",
+                flush=True,
+            )
+        return render_hyperframes(root, final, lang)
+
     per = engines.pick(
         engines.engine_of(root),
         remotion=lambda lang: render_remotion(root, cfg, final, lang, reuse),
-        hyperframes=lambda lang: render_hyperframes(root, final, lang),
+        hyperframes=whole,
     )
 
     def step(lang: str) -> int:
@@ -1086,6 +1094,13 @@ def cmd_render(
         return per(lang)
 
     return per_lang("render", langs or declared_langs(cfg), step)
+
+
+def reuse_on(cfg: dict, flag: bool | None) -> bool:
+    """这次要不要只渲变了的段：命令行写了听命令行的，没写看 render.reuse。"""
+    if flag is not None:
+        return flag
+    return cfg.get("render", {}).get("reuse", config.default("render.reuse"))
 
 
 def render_remotion(
@@ -1126,7 +1141,7 @@ def render_remotion(
     if lang != LANG_PRIMARY:
         # 仅非主语言注入语言 props——zh 命令 token 序列与单语言时代逐字一致
         cmd += ["--props", f'{{"lang":"{lang}"}}']
-    if r.get("reuse", config.default("render.reuse")) if reuse is None else reuse:
+    if reuse_on(cfg, reuse):
         if render_reuse.supports(video):
             cmd = ["uv", "run", "--no-project", "--with", "pillow", "--with", "numpy"]
             cmd += [str(SCRIPTS / "render_reuse.py"), "--project", str(root)]
