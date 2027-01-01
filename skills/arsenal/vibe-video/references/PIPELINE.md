@@ -117,7 +117,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P     {status|doctor|build
 | ③     | `build`          | narration.md → narration.json + video/src/chapters.json | 纯函数               |
 | ④⑥    | `check`          | narration.json + storyboard.md + pipeline.toml → 门 | —                       |
 | ⑤⑨    | `approve script` / `approve draft` | 用户原话 → script/approvals[.<lang>].json（规则见 [02](./02-planning.md)） | 文案、来源没变就一直有效 |
-| ⑦     | `tts`（克隆档另加 `--plan`；实跑加 `--final-voice`） | narration.json（克隆档另需参考样本）→ 逐句 mp3 + manifest | sidecar 摘要 / 逐句续跑 |
+| ⑦     | `tts`（克隆档另加 `--plan`；实跑加 `--final-voice`） | narration.json（克隆档另需参考样本）→ 逐句 mp3 + manifest；集里有 `script/voice-onsets.py` 的，接着重量刚配那种语言的词级落点 | sidecar 摘要 / 逐句续跑 |
 | ⑦+    | `captions`       | manifest + timing.json → out/captions.{srt,vtt}     | 纯函数                  |
 | ⑨     | `render` + `qa`  | src + audio → draft.mp4 + 抽帧体检；`render --quick` 先出一版快片，见 [09](./09-render-qa.md#快片出草渲之前先看一版) | 渲染否 / 抽帧是         |
 | ⑩     | `render --final` + `deliver` | 同上 → final.mp4 + 归档副本（前置：⑨ 过门）  | 否                      |
