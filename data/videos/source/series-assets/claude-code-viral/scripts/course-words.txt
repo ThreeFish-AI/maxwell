@@ -1,0 +1,97 @@
+# 画面上用到、口播没念的英文：课程里的原句，或者官方文档里观众自己会敲的命令。
+# 一行一个：词、制表符、在材料里的哪个文件。查稿子时不在这张单子上、口播也没念的英文就报。
+# 材料不进仓库，有材料的机器上加 --material，会逐个回去搜，搜不到就报。
+fresh messages[]	course/README-zh.md
+Hello, World!	course/s01_agent_loop/README.zh.md
+hello.py	course/s01_agent_loop/README.zh.md
+Error	course/s02_tool_use/README.zh.md
+README.md	course/s02_tool_use/README.zh.md
+TOOLS	course/s02_tool_use/README.zh.md
+TOOL_HANDLERS	course/s02_tool_use/README.zh.md
+TOOL_HANDLERS[block.name]	course/s02_tool_use/README.zh.md
+bash	course/s02_tool_use/README.zh.md
+cat	course/s02_tool_use/README.zh.md
+edit_file	course/s02_tool_use/README.zh.md
+glob	course/s02_tool_use/README.zh.md
+new_text	course/s02_tool_use/README.zh.md
+old_text	course/s02_tool_use/README.zh.md
+path	course/s02_tool_use/README.zh.md
+read_file	course/s02_tool_use/README.zh.md
+safe_path	course/s02_tool_use/README.zh.md
+sed	course/s02_tool_use/README.zh.md
+test.py	course/s02_tool_use/README.zh.md
+write_file	course/s02_tool_use/README.zh.md
+/etc	course/s03_permission/README.zh.md
+/etc/	course/s03_permission/README.zh.md
+Permission denied.	course/s03_permission/README.zh.md
+check_permission	course/s03_permission/README.zh.md
+rm	course/s03_permission/README.zh.md
+rm -rf /	course/s03_permission/README.zh.md
+sudo	course/s03_permission/README.zh.md
+test.txt	course/s03_permission/README.zh.md
+/tmp	course/s04_hooks/README.zh.md
+Large output	course/s04_hooks/README.zh.md
+PostToolUse	course/s04_hooks/README.zh.md
+PreToolUse	course/s04_hooks/README.zh.md
+Stop	course/s04_hooks/README.zh.md
+UserPromptSubmit	course/s04_hooks/README.zh.md
+git add	course/s04_hooks/README.zh.md
+log	course/s04_hooks/README.zh.md
+register_hook	course/s04_hooks/README.zh.md
+trigger_hooks	course/s04_hooks/README.zh.md
+<reminder>	course/s05_todo_write/README.zh.md
+<reminder>Update your todos.</reminder>	course/s05_todo_write/README.zh.md
+in_progress	course/s05_todo_write/README.zh.md
+todo_write	course/s05_todo_write/README.zh.md
+Subagent	course/s06_subagent/README.zh.md
+WORKDIR	course/s06_subagent/README.zh.md
+string_tools.py	course/s06_subagent/README.zh.md
+task	course/s06_subagent/README.zh.md
+SKILL.md	course/s07_skill_loading/README.zh.md
+load_skill	course/s07_skill_loading/README.zh.md
+.task_outputs/	course/s08_context_compact/README.zh.md
+.transcripts/	course/s08_context_compact/README.zh.md
+prompt is too long	course/s08_context_compact/README.zh.md
+.memory/*.md	course/s09_memory/README.zh.md
+MEMORY.md	course/s09_memory/README.zh.md
+current_task	course/s09_memory/README.zh.md
+persistent	course/s09_memory/README.zh.md
+.tasks/	course/s10_task_system/README.zh.md
+blockedBy	course/s10_task_system/README.zh.md
+completed	course/s10_task_system/README.zh.md
+docs	course/s10_task_system/README.zh.md
+endpoints	course/s10_task_system/README.zh.md
+owner	course/s10_task_system/README.zh.md
+schema	course/s10_task_system/README.zh.md
+status	course/s10_task_system/README.zh.md
+subject	course/s10_task_system/README.zh.md
+tests	course/s10_task_system/README.zh.md
+bg_0001	course/s11_background_tasks/README.zh.md
+config	course/s11_background_tasks/README.zh.md
+npm install	course/s11_background_tasks/README.zh.md
+package.json	course/s11_background_tasks/README.zh.md
+.scheduled_tasks.json	course/s12_cron_scheduler/README.zh.md
+[Scheduled] run tests	course/s12_cron_scheduler/README.zh.md
+agent_lock	course/s12_cron_scheduler/README.zh.md
+cancel_cron	course/s12_cron_scheduler/README.zh.md
+list_crons	course/s12_cron_scheduler/README.zh.md
+run tests	course/s12_cron_scheduler/README.zh.md
+schedule_cron	course/s12_cron_scheduler/README.zh.md
+auth	course/s12_cron_scheduler/code.py
+.worktrees/auth-refactor	course/s13_agent_teams/README.zh.md
+/<name>	course/s13_agent_teams/README.zh.md
+assemble_tool_pool	course/s14_mcp_plugin/README.zh.md
+connect_mcp	course/s14_mcp_plugin/README.zh.md
+mcp__docs__get_version	course/s14_mcp_plugin/README.zh.md
+mcp__docs__search	course/s14_mcp_plugin/README.zh.md
+review-changes	course/s16_workflow_runtime/README.zh.md
+/goal	course/s17_goal_loop/README.zh.md
+pytest tests/auth	course/s17_goal_loop/README.zh.md
+/compact	docs/agent-sdk_agent-loop.md
+CLAUDE.md	docs/agent-sdk_agent-loop.md
+Ctrl+T	docs/agent-teams.md
+/batch	docs/best-practices.md
+/code-review	docs/best-practices.md
+/loop	docs/best-practices.md
+Ctrl+B	docs/interactive-mode.md
+/workflows	docs/workflows.md
