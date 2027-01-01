@@ -41,6 +41,7 @@ V=$W/voices                   # 音色样本目录（整目录 gitignored，生�
 | `VIBE_VIDEO_INDEX_TTS_ROOT` | IndexTTS 服务仓（`tts_resume` 冷重启与 `tts_bench` 的运行环境；服务脚本本身住 [vibe-tts](https://github.com/ThreeFish-AI/maxwell/tree/main/skills/arsenal/vibe-tts)，其 `VIBE_TTS_INDEX_TTS_ROOT` 同义、各读各的） | `~/tools/index-tts` |
 | `VIBE_TTS_HOME` | vibe-tts skill 根（TTS 机制原语的 SSOT；`tts.py` 定位顺序 `VIBE_TTS_HOME` → `~/.claude/skills/vibe-tts` → `~/.agents/skills/vibe-tts`，缺位即大声退出，不降级到内联副本） | 无（靠软链命中） |
 | `INDEXTTS_SERVER` | IndexTTS 服务地址，覆盖 `pipeline.toml` 的 `tts.server`（见下方字段表） | 无（回落 `tts.server` 缺省 `http://127.0.0.1:8766`） |
+| `DASHSCOPE_API_KEY` | 阿里云百炼的 key，只有 `tts.engine = "qwenaudio"` 的集、有要发的行时才读；不打印、不落盘。`sk-sp-` 开头的套餐专用 key 不收 | 无（没有就一行都不发） |
 | `VIBE_VIDEO_DELIVER_ROOT` | 交付归档根路径：`deliver` 往这里归档（`--root` 一次性优先于此），`status` 到这里查归档到第几版 | 无（未配置时 deliver 大声退出并列两渠道，`status` 的归档行写「查不到」） |
 | `VIBE_VIDEO_TEST_WORKSPACE` | 测试集成模式：指向真实内容工作区做真树回归 | 无（单测用 fixture） |
 | `VIBE_VIDEO_FFMPEG` | 完整 ffmpeg 路径（须含 psnr/afade/alimiter，ffprobe 取同目录），只给 `render.engine = "hyperframes"` 的集用：HF 渲染、该集抽帧 QA 与 archify 录制（`--project` 指向该集时）都读它；Remotion 集不读，照旧用 remotion 内置 ffmpeg | 无（HF 集未设即大声退出） |
@@ -176,7 +177,7 @@ schema、默认值与校验的单一事实源是 [scripts/config.py](../scripts/
 | `episode.slug`                  | ✅               | —                       | 须等于工程目录名（拦手抄来的陈旧 toml）；**是否登记进 series.json 不在此校验**，那归 `verify_skeleton.py` 的孤儿警告（非阻塞） |
 | `narration.target_minutes`      | ✅               | —                       | `[下限, 上限]` 分钟；缺失会让时长预算门**点名跳过**                                                                            |
 | `narration.chars_per_min`       |                 | `280`（story 档默认层 `254`） | 机制常数：含停顿等效语速，**默认层按 `tts.style` 分档**（`config.STYLE_CHARS_PER_MIN`，仅 story 有整集实测）；本集实测校准写 toml 覆写（references/07 完成门）                                             |
-| `tts.engine`                    |                 | `edge`                  | **策略声明**（草声 edge \| 终声 indextts 两档，受 `.engine` 签名护栏约束；indextts 实跑须 `--final-voice` 具名授权（I-040）），故保留在 toml |
+| `tts.engine`                    |                 | `edge`                  | **策略声明**（草声 edge \| 终声 indextts 或 qwenaudio，受 `.engine` 签名护栏约束；后两个实跑须 `--final-voice` 具名授权（I-040）；[qwenaudio 怎么用](./07-tts-voice.md#阿里的声音engine--qwenaudio)），故保留在 toml |
 | `tts.ref`                       | engine=indextts | —                       | **工作区根相对**（如 `voices/me-bright.wav`）；内容入缓存摘要（改拼法不失效缓存）                                             |
 | `tts.ref_sha1`                  | engine=indextts | —                       | 12 位，同 tts.py 口径                                                                                                          |
 | `tts.style`                     | engine=indextts | —                       | STYLE_PRESETS 档名（新集缺省 story＝段落演绎）；engine=edge 时兼作**终声档锚点**（估算口径分档＋实测门跳过，以 edge 为终声不得挂） |

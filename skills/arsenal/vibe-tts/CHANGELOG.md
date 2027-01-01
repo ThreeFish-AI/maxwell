@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 阿里 qwen-audio-4-tts 引擎 [vibe_tts_engine_qwenaudio.py](scripts/vibe_tts_engine_qwenaudio.py)，眼下只给 vibe-video 用，`vibe_tts.py say` 还不认它。传声音样本是里面单独一条命令 `upload-sample`，要写主人点头的原话；[VOICE-REFS](references/VOICE-REFS.md) 里「样本不外传」写明了唯一的例外。
 - 给 vibe-video 的按句配添两个库函数：[vibe_tts_textprep.py](scripts/vibe_tts_textprep.py) 的 `split_spoken` 把一行口播切成一句一句，小数、文件名、省略号、缩写、引号里的句号都不切，句子拿文件名、缩写或单个字母收尾的照样认得出来；[vibe_tts_audio.py](scripts/vibe_tts_audio.py) 的 `join_spoken` 把各句录音修掉首尾空白、接上停顿，拼成一条 MP3。`vibe_tts.py say` 的行为没变。
 
 ## [0.1.1] - 2026-12-31

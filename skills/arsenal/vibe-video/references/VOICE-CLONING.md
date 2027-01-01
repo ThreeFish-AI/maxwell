@@ -545,7 +545,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P render   # 草渲；过 
 ## 八、许可与合规
 
 - **模型许可**：IndexTTS-2.5 按 [bilibili 模型使用许可协议](https://github.com/index-tts/index-tts/blob/main/LICENSE)（bilibili Model Use License）发布——**个人/研究用途可用；商用需联系 indexspeech@bilibili.com**。制作对外发布的视频前请自行评估许可范围。
-- **声音权利**：克隆他人声音必须获得本人书面同意；`$V/`（工作区 `voices/`）下样本已被工作区根 `.gitignore` 忽略，绝不入库。
+- **声音权利**：克隆他人声音必须获得本人书面同意；`$V/`（工作区 `voices/`）下样本已被工作区根 `.gitignore` 忽略，绝不入库，也不外传。唯一的例外：主人 2027-01-01 点头，样本传给阿里云百炼建过一次音色；传给别家、再传一次，都要先问主人。
 - **edge-tts 义务**：edge-tts 为微软服务免费接口，成品需遵守微软服务条款；全程（含终渲与交付）草声默认走 edge（I-034 两档策略），克隆仅本人显式点名（`--final-voice`，I-040 人为触发），见 07-tts-voice.md。
 
 ## 九、备选方案与参考文献
@@ -560,6 +560,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P render   # 草渲；过 
 | index-tts-2.5-mlx（社区 MLX 移植） | ✅ | ❌ 砍掉全部情感控制 | ✅ 最省内存 | 0.1.1（2026-08-14）**已支持 2.5**、自带 int8 GPT 权重、uvx 一键；但主动放弃 `emo_vector`/`emo_audio_prompt`/`emo_text` 与束搜索 ⇒ 本 skill 风格体系与 alpha 标定全部失效，不可直接替换（评估前置动作见进阶篇 §6） |
 | GPT-SoVITS | ✅ 微调最佳 | 依赖参考音频 | 推理可/训练差 | 需训练工作流，过重 |
 | CosyVoice 2 | ✅ 3–10s | instruct 指令 | ✅ | 克隆相似度略逊 |
+| qwen-audio-4-tts（阿里云） | ✅ | ✅ 一句 instruction | 无需 | 主人 2027-01-01 听过三版选用；花钱，稿子会发出去，用法见 [07](07-tts-voice.md#阿里的声音engine--qwenaudio) |
 | 云端（Azure Custom Voice 等） | ✅ | ✅ | 无需 | 收费/审核/隐私，不采纳 |
 
 ### 9.2 参考文献（IEEE）
