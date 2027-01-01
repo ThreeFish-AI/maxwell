@@ -1,0 +1,215 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "一句话怎么变成声音",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/assets/architecture/multimodal-models/qa4--one-sentence-path.html",
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "你这边"
+        },
+        "backend": {
+          "label": "云端处理"
+        },
+        "cloud": {
+          "label": "模型合成"
+        },
+        "messagebus": {
+          "label": "先等着"
+        },
+        "security": {
+          "label": "被退回"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "lanes": [
+    {
+      "id": "you",
+      "label": "你这边"
+    },
+    {
+      "id": "cloud",
+      "label": "云端服务"
+    },
+    {
+      "id": "stop",
+      "label": "没马上念的",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "script",
+    "quota",
+    "split",
+    "reading",
+    "synth",
+    "result"
+  ],
+  "nodes": [
+    {
+      "id": "script",
+      "lane": "you",
+      "type": "external",
+      "label": "稿子和标记",
+      "sublabel": "你写的字"
+    },
+    {
+      "id": "quota",
+      "lane": "cloud",
+      "type": "backend",
+      "label": "查发送次数",
+      "sublabel": "每分钟限 180 次"
+    },
+    {
+      "id": "split",
+      "lane": "cloud",
+      "type": "backend",
+      "label": "切成句子",
+      "sublabel": "说完一句念一句"
+    },
+    {
+      "id": "hold",
+      "lane": "stop",
+      "type": "messagebus",
+      "label": "半句先存着",
+      "sublabel": "等它说完整"
+    },
+    {
+      "id": "reading",
+      "lane": "cloud",
+      "type": "backend",
+      "label": "定好读法",
+      "sublabel": "305 怎么念"
+    },
+    {
+      "id": "synth",
+      "lane": "cloud",
+      "type": "cloud",
+      "label": "合成声音",
+      "sublabel": "内部没公开"
+    },
+    {
+      "id": "result",
+      "lane": "you",
+      "type": "external",
+      "label": "音频和时刻",
+      "sublabel": "每个字几毫秒开口"
+    },
+    {
+      "id": "reject",
+      "lane": "stop",
+      "type": "security",
+      "label": "退回 429",
+      "sublabel": "这次没有声音"
+    },
+    {
+      "id": "wait",
+      "lane": "stop",
+      "type": "messagebus",
+      "label": "等一会",
+      "sublabel": "通常一分钟内恢复"
+    }
+  ],
+  "edges": [
+    {
+      "id": "send",
+      "from": "script",
+      "to": "quota",
+      "label": "发出",
+      "variant": "emphasis"
+    },
+    {
+      "id": "accept",
+      "from": "quota",
+      "to": "split",
+      "label": "没超",
+      "variant": "emphasis"
+    },
+    {
+      "id": "whole",
+      "from": "split",
+      "to": "reading",
+      "label": "完整的一句",
+      "variant": "emphasis"
+    },
+    {
+      "id": "say",
+      "from": "reading",
+      "to": "synth",
+      "label": "照定好的读法",
+      "variant": "emphasis"
+    },
+    {
+      "id": "back",
+      "from": "synth",
+      "to": "result",
+      "label": "边念边传回",
+      "variant": "emphasis"
+    },
+    {
+      "id": "half",
+      "from": "split",
+      "to": "hold",
+      "label": "没说完",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "filled",
+      "from": "hold",
+      "to": "reading",
+      "label": "补齐或发完",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "over",
+      "from": "quota",
+      "to": "reject",
+      "label": "超了",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "pause",
+      "from": "reject",
+      "to": "wait",
+      "label": "别急着重发",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "resend",
+      "from": "wait",
+      "to": "quota",
+      "label": "再发一次",
+      "variant": "dashed",
+      "role": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "钱按字算",
+      "items": [
+        "一个汉字算 2 个字符，字母和标点算 1 个",
+        "北京地域 1.4 元念 1 万个字符，出来的声音不另收钱"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "看得到的和看不到的",
+      "items": [
+        "这几步按接口发回来的内容排，内部真正的先后没写",
+        "第四代里面怎么合成，官方没有公开"
+      ]
+    }
+  ]
+}
