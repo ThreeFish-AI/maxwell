@@ -3,234 +3,466 @@
     "id": "p0-01",
     "scene": "P0",
     "text": "This is the most tedious step of coding with AI: it hands you a command, and you copy, paste, press Enter, then paste the output back.",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "melancholic:0.5,angry:0.3,surprised:0.2",
+      "alpha": 0.32,
+      "pause": 0.3
+    }
   },
   {
     "id": "p0-02",
     "scene": "P0",
-    "text": "With Claude Code, you say one sentence, and all that back and forth is off your hands."
+    "text": "With Claude Code, you say one sentence, and all that back and forth is off your hands.",
+    "ttsText": "With <Claude|K L AO1 D> Code, you say one sentence, and all that back and forth is off your hands.",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.8,calm:0.2"
+    }
   },
   {
     "id": "p0-03",
     "scene": "P0",
-    "text": "The model is still the Claude from the chat window. So why can it now finish the job by itself?"
+    "text": "The model is still the Claude from the chat window. So why can it now finish the job by itself?",
+    "ttsText": "The model is still the <Claude|K L AO1 D> from the chat window. So why can it now finish the job by itself?",
+    "blockStart": true,
+    "cue": {
+      "emo": "surprised:1",
+      "pause": 0.4
+    },
+    "take": [
+      2,
+      0
+    ]
   },
   {
     "id": "p0-04",
     "scene": "P0",
-    "text": "The difference is everything around the model. It's called the harness."
+    "text": "The difference is everything around the model. It's called the harness.",
+    "blockStart": true,
+    "cue": {
+      "emo": "surprised:0.5,happy:0.5",
+      "pause": 0.35
+    },
+    "take": [
+      1,
+      1
+    ]
   },
   {
     "id": "p1-01",
     "scene": "P1",
     "text": "Let's take that away first, and see how the model does on its own.",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.7,surprised:0.3"
+    }
   },
   {
     "id": "p1-02",
     "scene": "P1",
-    "text": "You say: see what's in this folder, then run the program inside."
+    "text": "You say: see what's in this folder, then run the program inside.",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.5,calm:0.5"
+    }
   },
   {
     "id": "p1-03",
     "scene": "P1",
-    "text": "It replies with one command, then stops."
+    "text": "It replies with one command, then stops.",
+    "blockStart": true,
+    "cue": {
+      "emo": "melancholic:0.6,surprised:0.4",
+      "pause": 0.3
+    }
   },
   {
     "id": "p1-04",
     "scene": "P1",
-    "text": "The command is right. But on its own, the model can only respond with text. It can't run the command, or see the result."
+    "text": "The command is right. But on its own, the model can only respond with text. It can't run the command, or see the result.",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.6,melancholic:0.4",
+      "pause": 0.36
+    },
+    "take": [
+      1,
+      0,
+      0
+    ]
   },
   {
     "id": "p1-05",
     "scene": "P1",
     "text": "So it falls to you: run it in your terminal, then paste the result back.",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "melancholic:0.8,calm:0.2"
+    }
   },
   {
     "id": "p1-06",
     "scene": "P1",
-    "text": "It has to see that there's a Python file before it can write the next command: run it."
+    "text": "It has to see that there's a Python file before it can write the next command: run it.",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.5,surprised:0.5"
+    }
   },
   {
     "id": "p1-07",
     "scene": "P1",
-    "text": "You run that one too, and paste again."
+    "text": "You run that one too, and paste again.",
+    "blockStart": true,
+    "cue": {
+      "emo": "melancholic:1"
+    }
   },
   {
     "id": "p1-08",
     "scene": "P1",
-    "text": "On every round trip, you are the middleman."
+    "text": "On every round trip, you are the middleman.",
+    "blockStart": true,
+    "cue": {
+      "emo": "melancholic:0.5,angry:0.3,calm:0.2",
+      "pause": 0.3
+    }
   },
   {
     "id": "p2-01",
     "scene": "P2",
     "text": "Now, let a program be the middleman.",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.6,surprised:0.4",
+      "pause": 0.3
+    }
   },
   {
     "id": "p2-02",
     "scene": "P2",
-    "text": "Claude goes in the center. It's the model, and all it does is reason and decide."
+    "text": "Claude goes in the center. It's the model, and all it does is reason and decide.",
+    "ttsText": "<Claude|K L AO1 D> goes in the center. It's the model, and all it does is reason and decide.",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:1"
+    }
   },
   {
     "id": "p2-03",
     "scene": "P2",
-    "text": "Everything around it handles four things."
+    "text": "Everything around it handles four things.",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.5,happy:0.5",
+      "pause": 0.3
+    },
+    "ttsText": "Everything around it, handles four things."
   },
   {
     "id": "p2-04",
     "scene": "P2",
     "text": "First, what it gets to see: your messages, and the results that come back.",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.8,happy:0.2"
+    },
+    "take": 1
   },
   {
     "id": "p2-05",
     "scene": "P2",
-    "text": "Second, what it can touch: your files, and your terminal."
+    "text": "Second, what it can touch: your files, and your terminal.",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.5,calm:0.5"
+    }
   },
   {
     "id": "p2-06",
     "scene": "P2",
-    "text": "Third, what it can do without asking, and what needs your okay first."
+    "text": "Third, what it can do without asking, and what needs your okay first.",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.7,afraid:0.3"
+    }
   },
   {
     "id": "p2-07",
     "scene": "P2",
-    "text": "Fourth, when to keep going, and when to stop."
+    "text": "Fourth, when to keep going, and when to stop.",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.6,surprised:0.4",
+      "pause": 0.38
+    }
   },
   {
     "id": "p2-08",
     "scene": "P2",
     "text": "Put those four together, and you have a harness.",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.6,surprised:0.4",
+      "pause": 0.28
+    }
   },
   {
     "id": "p2-09",
     "scene": "P2",
-    "text": "Claude Code is a harness, and Claude is the model inside it."
+    "text": "Claude Code is a harness, and Claude is the model inside it.",
+    "ttsText": "<Claude|K L AO1 D> Code is a harness, and <Claude|K L AO1 D> is the model inside it.",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:1"
+    }
   },
   {
     "id": "p2-10",
     "scene": "P2",
-    "text": "It takes both to make an agent that gets work done."
+    "text": "It takes both to make an agent that gets work done.",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.7,calm:0.3"
+    }
   },
   {
     "id": "p2-11",
     "scene": "P2",
-    "text": "It's still the same model. But now it can see, it can act, and it can be kept in check."
+    "text": "It's still the same model. But now it can see, it can act, and it can be kept in check.",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:1",
+      "pause": 0.3
+    }
   },
   {
     "id": "p3-01",
     "scene": "P3",
     "text": "At the core of all this is the agentic loop. Thirty-odd lines of code are enough.",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "surprised:0.7,happy:0.3"
+    }
   },
   {
     "id": "p3-02",
     "scene": "P3",
-    "text": "Same request as before. Watch how it goes around."
+    "text": "Same request as before. Watch how it goes around.",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.6,calm:0.4",
+      "pause": 0.34
+    },
+    "take": [
+      0,
+      2
+    ]
   },
   {
     "id": "p3-03",
     "scene": "P3",
     "text": "First time around, the program hands the model the whole conversation, plus a list of the tools it can use.",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:1"
+    }
   },
   {
     "id": "p3-04",
     "scene": "P3",
-    "text": "It doesn't know what's in the folder yet, so it replies with a tool call: please run this command for me."
+    "text": "It doesn't know what's in the folder yet, so it replies with a tool call: please run this command for me.",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.5,surprised:0.5"
+    }
   },
   {
     "id": "p3-05",
     "scene": "P3",
-    "text": "The program presses Enter for you, waits for the command to finish, and adds the result to the conversation."
+    "text": "The program presses Enter for you, waits for the command to finish, and adds the result to the conversation.",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.5,calm:0.5",
+      "pause": 0.34
+    }
   },
   {
     "id": "p3-06",
     "scene": "P3",
     "text": "Second time around, the conversation is longer. It's still handed over in full, because the model doesn't remember the last round.",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.6,melancholic:0.4"
+    }
   },
   {
     "id": "p3-07",
     "scene": "P3",
-    "text": "Now it sees the Python file, and asks to run it."
+    "text": "Now it sees the Python file, and asks to run it.",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.7,surprised:0.3"
+    }
   },
   {
     "id": "p3-08",
     "scene": "P3",
-    "text": "Without that result, it wouldn't even know which file to run."
+    "text": "Without that result, it wouldn't even know which file to run.",
+    "blockStart": true,
+    "cue": {
+      "emo": "afraid:0.5,melancholic:0.5",
+      "pause": 0.28
+    }
   },
   {
     "id": "p3-09",
     "scene": "P3",
-    "text": "The program presses Enter again, and Hello World appears on the screen."
+    "text": "The program presses Enter again, and Hello World appears on the screen.",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.6,surprised:0.4",
+      "pause": 0.4
+    }
   },
   {
     "id": "p3-10",
     "scene": "P3",
     "text": "Third time around, the model asks for no tools. It just tells you: it works.",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.8,calm:0.2"
+    }
   },
   {
     "id": "p3-11",
     "scene": "P3",
-    "text": "The program has one rule: if there's a tool call, keep going. If not, stop."
+    "text": "The program has one rule: if there's a tool call, keep going. If not, stop.",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:1",
+      "pause": 0.38
+    }
   },
   {
     "id": "p3-12",
     "scene": "P3",
     "text": "This is the smallest version: one tool, no asking you first, and only a few obviously dangerous commands blocked.",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.6,afraid:0.4"
+    }
   },
   {
     "id": "p3-13",
     "scene": "P3",
-    "text": "To try it yourself, use a temporary folder and back up anything important, because it can still reach files outside that folder."
+    "text": "To try it yourself, use a temporary folder and back up anything important, because it can still reach files outside that folder.",
+    "blockStart": true,
+    "cue": {
+      "emo": "afraid:0.7,calm:0.3",
+      "pause": 0.3
+    }
   },
   {
     "id": "p4-01",
     "scene": "P4",
     "text": "Want it to do more? Leave the loop as it is, and build around it.",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.7,calm:0.3"
+    },
+    "take": [
+      1,
+      0
+    ]
   },
   {
     "id": "p4-02",
     "scene": "P4",
-    "text": "A few more tools, a few more permission checks, and some memory."
+    "text": "A few more tools, a few more permission checks, and some memory.",
+    "blockStart": true,
+    "cue": {
+      "emo": "happy:0.5,surprised:0.5"
+    }
   },
   {
     "id": "p4-03",
     "scene": "P4",
-    "text": "This craft is called harness engineering."
+    "text": "This craft is called harness engineering.",
+    "blockStart": true,
+    "cue": {
+      "emo": "surprised:0.5,happy:0.5",
+      "pause": 0.3
+    }
   },
   {
     "id": "p4-04",
     "scene": "P4",
-    "text": "Only a few companies train models like Claude. When most people build an agent, what they build is the harness."
+    "text": "Only a few companies train models like Claude. When most people build an agent, what they build is the harness.",
+    "ttsText": "Only a few companies train models like <Claude|K L AO1 D>. When most people build an agent, what they build is the harness.",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.7,happy:0.3",
+      "pause": 0.4
+    }
   },
   {
     "id": "p4-05",
     "scene": "P4",
     "text": "And you? You don't press Enter anymore. You can watch, step away, or jump in at any time.",
-    "beatStart": true
+    "beatStart": true,
+    "blockStart": true,
+    "cue": {
+      "emo": "surprised:0.5,happy:0.5"
+    },
+    "take": [
+      2,
+      3,
+      0
+    ]
   },
   {
     "id": "p4-06",
     "scene": "P4",
-    "text": "Two things stay in your hands. One is your approval: for anything that matters, set it to ask you first."
+    "text": "Two things stay in your hands. One is your approval: for anything that matters, set it to ask you first.",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:1"
+    }
   },
   {
     "id": "p4-07",
     "scene": "P4",
-    "text": "The other is Escape: if it goes off track, press once to stop it, then steer it in a new direction."
+    "text": "The other is Escape: if it goes off track, press once to stop it, then steer it in a new direction.",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:0.5,happy:0.5",
+      "pause": 0.42
+    }
   },
   {
     "id": "p4-08",
     "scene": "P4",
     "text": "This episode draws on the open-source course Learn Claude Code.",
-    "beatStart": true
+    "beatStart": true,
+    "ttsText": "This episode draws on the open-source course Learn <Claude|K L AO1 D> Code.",
+    "blockStart": true,
+    "cue": {
+      "emo": "calm:1",
+      "alpha": 0.2
+    }
   }
 ]

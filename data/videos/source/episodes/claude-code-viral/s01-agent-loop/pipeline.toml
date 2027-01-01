@@ -29,10 +29,8 @@ style = "story"
 # 一句话配一次、按内容存：以后改哪句，只重配哪句。情绪和停顿在 script/narration.cues.toml。
 unit = "sentence"
 
-[tts.en]
-# 英文版还是 edge 预置音色。克隆声音中英各算一次，英文没点名不合成；style 置空，免得跟着中文挂上终声档。
-engine = "edge"
-style = ""
+# 英文版也用主人本人的声音（2027-01-01 点名），引擎、样本、风格、按句配都跟上面一样，不另写 [tts.en]。
+# 情绪和停顿在 script/narration.en.cues.toml。
 
 [render]
 # 渲染引擎按 references/ENGINE-ROUTING.md 判：双语（R3）只能用 remotion，系列内固定。
