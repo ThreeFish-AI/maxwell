@@ -1,4 +1,4 @@
 {
-  "about": "render_reuse.py 读这张单子。seen 里的文件画出来什么、什么时候画，prints.tsx 逐帧都算得到，改了只重渲变了的段；src 里没写进来的，一改就整片重渲。拿不准的不要写进来。",
-  "seen": ["scenes/", "look/cast.ts", "look/kit.ts", "look/props.ts", "look/move.ts", "look/clock.ts", "look/subtitle.ts", "look/probe.ts", "look/prints.json", "chapters.json", "timing.json", "series-layers.json"]
+  "about": "render_reuse.py 读这张单子。seen 里的文件画出来什么、什么时候画，prints.tsx 逐帧都算得到，改了只重渲变了的段；src 里没写进来的，一改就整片重渲。拿不准的不要写进来；脚本会自动重写的一定要写进来，不然改一句配音就整片重渲。",
+  "seen": ["scenes/", "look/cast.ts", "look/kit.ts", "look/props.ts", "look/move.ts", "look/clock.ts", "look/subtitle.ts", "look/probe.ts", "look/prints.json", "design/voice.ts", "chapters.json", "timing.json", "series-layers.json"]
 }

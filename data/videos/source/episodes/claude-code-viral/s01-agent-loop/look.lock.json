@@ -20,10 +20,11 @@
     "video/src/look/look.json": "ff34193896aa47fc",
     "video/src/look/move.ts": "d7f9069859ee164a",
     "video/src/look/overlay.tsx": "feed4e8e3e0b3953",
-    "video/src/look/prints.json": "335d9c4fe10b5e9f",
-    "video/src/look/prints.tsx": "bacf5b0baf00dce2",
+    "video/src/look/prints.json": "82d000c108b263f5",
+    "video/src/look/prints.tsx": "451431292f6eb096",
     "video/src/look/probe.ts": "58f8ea945f8b5c0d",
     "video/src/look/props.ts": "ea5640b6b603f5d7",
+    "video/src/look/steady.ts": "adb6733f3ca23efb",
     "video/src/look/studio.ts": "5160bd289d14e7c7",
     "video/src/look/subtitle.ts": "88fafe3978383fae",
     "video/src/look/tokens.ts": "c529204a193eabcc"
