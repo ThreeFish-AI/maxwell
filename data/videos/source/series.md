@@ -71,8 +71,32 @@
 
 ## Claude Code 爆款科普（文档/代码型选题 · 每集独立成片）
 
-同信源（Learn Claude Code，MIT）的短视频系列（2026-12-30 建档）：每集只讲一个机制，3 到 5 分钟，中英双语；配音缺省用 edge 预置音色，主人点名的用他本人的克隆声音，一句话配一次。各集独立成片，口播互不引用，不带系列片头，首句冷开场。画风全系列共用一份，新集用 `scaffold.py <slug> --series claude-code-viral` 建，动手前先读[手册](./series-assets/claude-code-viral/README.md)。信源是课程钉死的提交和 Claude Code 官方文档，登记在各集自己的信源台账；对 Claude Code 源码的说法都带归属句，行数、star 这类活数据不进口播。
+同信源（Learn Claude Code，MIT）的短视频系列（2026-12-30 建档）：每集只讲一个机制，3 到 5 分钟，中英双语；配音用主人本人的声音：第 1 集是本机克隆的，第 2 集起用阿里云的，建好以后照[下面](#第-2-集起的配音)改 `pipeline.toml`。各集独立成片，口播互不引用，不带系列片头，首句冷开场。画风全系列共用一份，新集用 `scaffold.py <slug> --series claude-code-viral` 建，动手前先读[手册](./series-assets/claude-code-viral/README.md)。信源是课程钉死的提交和 Claude Code 官方文档，登记在各集自己的信源台账；对 Claude Code 源码的说法都带归属句，行数、star 这类活数据不进口播。
 
 | # | 作品 | 一句话主题 | 视觉契约（主色） | 信源 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | 1 | [《AI 会写代码，为什么还要你替它按回车？》](./episodes/claude-code-viral/s01-agent-loop/README.md) | 能干活靠的是模型外面那一整套 Harness，最里面是一个循环 | [系列共用的画风](./series-assets/claude-code-viral/README.md)：米白、灰、黑，只有官方图标是橙；画面照[画面表 s01 那一行](./series-assets/claude-code-viral/README.md#s01) | s01 和总说明钉 main `448c75b`，Harness 的定义照官方词汇表（2027-01-01） | **中英两版 v4 都已交付**（2027-01-01，归档 ~/Documents/video/claude-code-viral/；都换成主人本人的克隆声音，中文 6720 帧 224.0 秒 md5 `8aabbc570165356e0efb54340935a0f1`，英文 7868 帧 262.27 秒 md5 `c643faccd7188b8fcbcb7bb52b8b781d`）；v3（中文 241.13 秒 md5 `ce453425add10ded4c7c6a40fc7197fb`、英文 217.27 秒 md5 `e79e6d6dd825facf4ce0875006189352`）和 v2 留在同一个目录（v2 2026-12-30 交付，中文 268.84 秒 md5 `de2c975bf54fec59c2d0bfe7006c70f9`、英文 254.19 秒 md5 `4037edc6b3831f9f16d0e7c1ec9c7b79`），v1 留作历史 |
+
+### 第 2 集起的配音
+
+中英都用阿里云上主人本人的声音，引擎名 `qwenaudio`，主人 2027-01-01 听过三版选的。第 1 集已经交付，不换。
+
+`scaffold.py` 建好的 `pipeline.toml` 里还是 edge。把 `[tts]` 整段，从这一行到文件末尾，换成这几行：
+
+```toml
+[tts]
+engine = "qwenaudio"
+ref = "voices/me-bright.wav"
+ref_sha1 = "54b699cce97f"
+style = "story"
+```
+
+`[narration]`、`[narration.en]`、`[render]` 照[第一集](./episodes/claude-code-viral/s01-agent-loop/pipeline.toml)抄，`langs` 那行管着出中英两版。`chars_per_min`、`words_per_min` 两行别抄，那是第 1 集那版声音量出来的语速。
+
+主人看过中英两份稿子、都点了头，一条命令配完两版。它要花钱，稿子会发给阿里；先把 `--final-voice` 换成 `--plan` 跑一遍，看要发几行、多少钱：
+
+```sh
+zsh -ic "uv run --no-project $T/scripts/pipeline.py --project $P tts --lang all --final-voice"
+```
+
+断了重跑、免费额度用完、逐字时间哪几行靠不住，看 [vibe-video 的说明](../../../skills/arsenal/vibe-video/references/07-tts-voice.md#阿里的声音engine--qwenaudio)。
