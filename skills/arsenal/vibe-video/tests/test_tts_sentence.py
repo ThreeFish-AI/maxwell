@@ -372,6 +372,57 @@ def test_english_lines_split_the_same_way(ep, line, want):
     assert ep.said("--narration-lang", "en") == want
 
 
+#: 「|」是该切的地方。
+ENGLISH = """
+Go with Plan B. | You can watch.
+Go with Plan B. | Run the tests.
+Go with Plan B. | So it works.
+Go with Plan B. | Two things stay.
+Go with Plan B. | Nothing else changes.
+Go with Plan B. | Don't wait.
+Go with Plan B. | Claude takes over.
+It stops at 5 p.m. | You start again.
+Is it done? | No. | Hand it back.
+Ask J. Smith. | You will see.
+It was J. Smith who ran it.
+It was Dr. Who who ran it.
+Look at Fig. 3 and No. 5 again.
+Use it esp. on a Mac.
+It shipped in Sept. of last year.
+It shipped in Sept. | You got it in Oct. | Then it broke.
+Acme Corp. makes it.
+It took one hr. or so.
+It weighs one lb. at most.
+Pick one, e.g. The Terminal app.
+Pick one, i.e. The Terminal app.
+It is humans vs. The Machine.
+It sits on the var. side of things.
+No, it can't. | You can.
+Don't. | Ever.
+It won't. | Claude stops.
+The job is Claude's. | You watch.
+It’s what they don’t. | Tools do.
+Run it. | npm does the rest.
+Open it. | hello.py is next.
+It looks around. | read_file comes first.
+"""
+
+
+def test_english_sentence_ends():
+    """清单 5：字母、缩写收尾，后一句是常见开头才切；缩写后面跟小写词不切，撇号不算断开。"""
+    import tts  # noqa: F401 - 切句归 vibe-tts，借它找到那个目录
+
+    from vibe_tts_textprep import split_spoken
+
+    wrong = []
+    for row in ENGLISH.strip().splitlines():
+        want = row.split(" | ")
+        if (got := split_spoken(" ".join(want))) != want:
+            wrong.append(f"{row}  切成了 {got}")
+    if wrong:
+        pytest.fail("没过：\n" + "\n".join(wrong))
+
+
 # ---------------- 拼回一行 ----------------
 
 
@@ -502,6 +553,42 @@ def test_dubbing_measures_the_beats(tmp_path, monkeypatch, capsys, how, codes, w
         pytest.fail(f"没过：{how}，退出码 {rc}，跑了 {names}")
     if len(ran) == 2:
         assert ran[1][-1] == "en"
+    assert ("落点没量成" in capsys.readouterr().out) == (how == "没量成")
+
+
+@pytest.mark.parametrize(
+    "how, codes, want",
+    [
+        ("配完了", [0, 0], (0, ["tts", "en"])),
+        ("断过一次", [3, 0, 0], (0, ["tts", "tts", "en"])),
+        ("只对账", [0], (0, ["tts"])),
+        ("没量成", [0, 1], (1, ["tts", "en"])),
+    ],
+)
+def test_long_dubbing_measures_too(tmp_path, monkeypatch, capsys, how, codes, want):
+    """走 tts_resume.py 配的，配完一样自己重量落点：跟 pipeline.py tts 用同一个函数。"""
+    import pipeline
+    import tts_resume
+
+    (tmp_path / "script").mkdir()
+    (tmp_path / "script/voice-onsets.py").touch()
+    left, ran = list(codes), []
+    monkeypatch.setattr(tts_resume, "server_healthy", lambda *a, **k: True)
+    monkeypatch.setattr(tts_resume, "cold_restart", lambda **k: True)
+    for name in ("script_approval", "client_deps"):
+        monkeypatch.setattr(tts_resume, f"require_{name}", lambda *a: None)
+    monkeypatch.setattr(
+        tts_resume, "run_tts", lambda argv: ran.append("tts") or left.pop(0)
+    )
+    monkeypatch.setattr(
+        pipeline, "run", lambda cmd, cwd=None: ran.append(cmd[-1]) or left.pop(0)
+    )
+    argv = ["--index-tts-root", str(tmp_path), "--", "--engine", "indextts"]
+    argv += ["--project", str(tmp_path), "--narration-lang", "en"]
+    argv += ["--plan" if how == "只对账" else "--final-voice"]
+    rc = tts_resume.main(argv)
+    if (rc, ran) != want:
+        pytest.fail(f"没过：{how}，退出码 {rc}，跑了 {ran}")
     assert ("落点没量成" in capsys.readouterr().out) == (how == "没量成")
 
 
@@ -961,6 +1048,38 @@ def test_take_stays_with_its_sentence(script, how, line, asks, take):
         pytest.fail(f"没过：{how}，重配了 {said}，take 成了 {now}")
     if take and "# 后半句念坏了" not in script.cues.read_text(encoding="utf-8"):
         pytest.fail("没过：那一行的注释丢了")
+
+
+@pytest.mark.parametrize(
+    "how, before, after, asks",
+    [
+        ("take 也跟着对调好了", "[0, 2]", "[2, 0]", []),
+        ("对调时新写的", "", "[1, 0]", ["可它自己跑不了，也看不见结果。"]),
+        ("对调时换了数", "[0, 2]", "[0, 3]", ["命令没写错。"]),
+    ],
+)
+def test_take_changed_by_hand_is_left_alone(script, how, before, after, asks):
+    """清单 1：人改稿子的时候把 take 也改好了，build 照写的来，不再替他换一遍。"""
+
+    def takes(value: str) -> str:
+        line = f"p1-03 = {value}" if value else "# 还没换过"
+        return CUES.replace("p1-03 = [0, 2]", line)
+
+    script.write(ACTS)
+    script.cues.write_text(takes(before), encoding="utf-8")
+    script.build()
+    script.dub()
+    told = script.cues.read_text(encoding="utf-8")
+    was, now = takes(before).split("[take]")[1], takes(after).split("[take]")[1]
+    script.cues.write_text(told.replace(was, now), encoding="utf-8")
+    acts = [list(x) for x in ACTS]
+    acts[1][2] = line = "可它自己跑不了，也看不见结果。命令没写错。"
+    script.write(acts)
+    take = script.build()[line][1]
+    said = script.dub()
+    if (take, said) != (json.loads(after), asks):
+        pytest.fail(f"没过：{how}，写的是 {after}，build 成了 {take}，重配了 {said}")
+    assert script.build()[line][1] == take, "再 build 一次又变了"
 
 
 def test_added_entries_come_in_script_order(script):

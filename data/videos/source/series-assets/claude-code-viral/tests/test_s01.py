@@ -134,6 +134,41 @@ class InStep(unittest.TestCase):
                 self.assertIn(was + "\n  },", now, "没过：重量英文，把中文那一半也动了")
                 self.assertIn("\n  en: {\n    'p0-01': [0.500, 2.250],\n  },\n", now)
 
+    def test_a_torn_table_is_never_written_over(self) -> None:
+        """清单 8：落点表写到一半断了，原来那份还在；表已经残了，就停下来，不拿空的盖掉另一种语言。"""
+
+        def half(path: Path, text: str, **_: object) -> None:
+            path.write_bytes(text.encode()[: len(text) // 2])
+            raise OSError("磁盘满了")
+
+        good = (EP / "video/src/design/voice.ts").read_text(encoding="utf-8")
+        torn = "\n".join(good.splitlines()[:30]) + "\n"
+        empty = (HOME / "skeleton/video/src/design/voice.ts").read_text(encoding="utf-8")
+        for src in (EP / "script/voice-onsets.py", HOME / "skeleton/script/voice-onsets.py"):
+            for how, was, broken, kept in (("写到一半断了", good, True, True), ("表是残的", torn, False, True), ("还没量过", empty, False, False)):
+                with self.subTest(how), tempfile.TemporaryDirectory() as tmp:
+                    ep = Path(tmp)
+                    table, home = ep / "video/src/design/voice.ts", ep / "video/public/audio/en"
+                    for d in (ep / "script", table.parent, home):
+                        d.mkdir(parents=True)
+                    shutil.copy(src, ep / "script")
+                    table.write_text(was, encoding="utf-8")
+                    (home / "manifest.json").write_text('[{"id": "p0-01"}]', encoding="utf-8")
+                    onsets, stopped = load(ep / "script/voice-onsets.py"), False
+                    row = {"id": "p0-01", "dur": 3.0, "lead": 0.5, "tail": 0.25}
+                    with contextlib.ExitStack() as on:
+                        on.enter_context(mock.patch.object(onsets, "measure", return_value=row))
+                        on.enter_context(mock.patch.object(sys, "argv", ["voice-onsets.py", "en"]))
+                        on.enter_context(contextlib.redirect_stdout(io.StringIO()))
+                        if broken:
+                            on.enter_context(mock.patch.object(Path, "write_text", half))
+                        try:
+                            onsets.main()
+                        except (OSError, SystemExit):
+                            stopped = True
+                    now = table.read_text(encoding="utf-8")
+                    self.assertEqual((stopped, now == was), (kept, kept), f"没过：{how}，落点表被盖掉了")
+
     def test_beats_match_the_voice(self) -> None:
         """清单 8：落点表量的就是这台机器上的这版配音：开口加发声不超过片长，剩下的只有一小段收尾。"""
         for lang in LANGS:
