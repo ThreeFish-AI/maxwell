@@ -934,7 +934,7 @@ def push(why, names=()):
     if broke := clone(got.new): print(f"先别推：导出的树照 README 跑不通：{broke}"); return 1
     day = f"rules/{dt.date.today()}"; taken = {n for n, _ in remotes()}
     to = "main" if not got.at else got.branch or next(n for n in [day, *(f"{day}-{i}" for i in range(2, 99))] if n not in taken and not states(n))  # 开过 PR 的名字不再用
-    by = os.environ.get("MAXWELL_BY") or "Claude Opus 5.6"  # 别的模型推的时候自己报名字
+    by = os.environ.get("MAXWELL_BY") or "Claude Sonnet 5.6"  # 别的模型推的时候自己报名字
     done = git("commit-tree", got.new, *(x for p in got.parents for x in ("-p", p)), feed=f"{why}\n\nCo-Authored-By: {by} <noreply@anthropic.com>\n".encode())
     git("push", "-q", "origin", f"{done}:refs/heads/{to}")
     st = got.st

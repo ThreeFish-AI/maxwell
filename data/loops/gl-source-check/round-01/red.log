@@ -1,0 +1,13 @@
+$ python3 -B skills/arsenal/guided-learn/evals/scripts/source_packet.py --selftest
+过 清单1_引一行贴上下各两行
+过 清单2_引日志条目贴标题行和缩进正文
+过 清单3_推断没有行号
+过 清单4_对不上就列出来并退一
+过 清单5_引了三处都贴上
+过 清单6_154行都在单子里
+过 改后表_数字要在所引原文里
+过 覆盖行_贴稿子落点和这些节引过的原文
+没过 口径同步_单子的回执表头跟_source_reading_一致：AssertionError source-reading.md 里没有 | K# | 问题 | 改法 |
+没过 口径同步_自检清单登记了本脚本：AssertionError test_arsenal.py 的 guided-learn 自检清单里没有 source_packet.py --selftest
+自测 10 项，有没过的，0.9 秒
+[退出码 1]

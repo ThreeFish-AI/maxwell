@@ -1,0 +1,12 @@
+SR-01  references/source-reading.md:48-101  「2. 通读与快照」#1  executable=True  subs=1  bash_n=ok
+SR-03  references/source-reading.md:152-197  「6. 何时停」#1  executable=True  subs=1  bash_n=ok
+SR-04  references/source-reading.md:234-450  「9. 源稿对账」#1  executable=True  subs=1  bash_n=ok
+SR-05  references/browser-hygiene.md:24-49  「11. 浏览器使用纪律」#1  executable=False  subs=1  bash_n=ok
+SR-06  references/browser-hygiene.md:53-124  「11. 浏览器使用纪律」#2  executable=False  subs=1  bash_n=ok
+FP-04  references/final-polish.md:266-561  「4.1 不变量、代码块、参考条目与限定词」#1  executable=True  subs=1  bash_n=ok
+FP-05  references/final-polish.md:579-637  「4.2 锚点」#1  executable=True  subs=1  bash_n=ok
+FP-06  references/final-polish.md:659-706  「4.4 入站引用全量扫描（整篇重写 / 重排编号时）」#1  executable=True  subs=3  bash_n=ok
+FP-07  references/final-polish.md:759-807  「5.2 外行四测施测」#1  executable=True  subs=1  bash_n=ok
+FP-08  references/final-polish.md:811-888  「5.2 外行四测施测」#2  executable=True  subs=2  bash_n=ok
+FP-09  references/final-polish.md:892-996  「5.2 外行四测施测」#3  executable=True  subs=1  bash_n=ok
+写入 /private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/tmp.ZkPiBURKO7/skills/arsenal/guided-learn/.temp/guided-learn-eval/gates/index.json：脚本 11/11；bash -n 未通过 0 段

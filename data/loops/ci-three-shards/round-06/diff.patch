@@ -1,0 +1,296 @@
+diff --git a/.github/workflows/checks.yml b/.github/workflows/checks.yml
+index ec6516be..461d7a32 100644
+--- a/.github/workflows/checks.yml
++++ b/.github/workflows/checks.yml
+@@ -80,9 +80,14 @@ jobs:
+           MAXWELL_HOME="$RUNNER_TEMP/scan" python3 -I skills/influence/scripts/public_check.py --git . --base "$base"
+ 
+   skills:
+-    name: 脚本
++    name: 脚本 (${{ matrix.shard }}/3)
+     needs: changes
+     if: needs.changes.outputs.skills == 'true'
++    # 用例清单照量过的秒数分成三份，三台 macOS 机器同时跑；哪一份红了，下面「全部通过」照样红
++    strategy:
++      fail-fast: false # 一份红了，别的份照样跑完，三份各用了几秒才留得住
++      matrix:
++        shard: [1, 2, 3]
+     runs-on: macos-26 # 脚本要 sandbox-exec、APFS 克隆和 osascript，只能在 macOS 上跑
+     timeout-minutes: 25
+     steps:
+@@ -107,8 +112,9 @@ jobs:
+           git init -q --bare data/repos/maxwell.git
+           git -C data/repos/maxwell.git fetch -q "$GITHUB_WORKSPACE" refs/remotes/origin/main:refs/remotes/origin/main
+       - name: 脚本测试
+-        # 机器只有 3 个核，#12 之后一个用例一个进程，多开几个才不贴着 15 分钟
+-        run: python3 -I -X cpu_count=6 skills/_evals/run.py --max-skips 0
++        # 机器只有 3 个核，#12 之后一个用例一个进程，多开几个才不贴着 15 分钟；并发还是 6，再加会把量时间的用例挤红
++        # 三份占三台 macOS 机器。免费档同时跑的 macOS 任务上限是 5 个，再碰上别的 PR 就排队
++        run: python3 -I -X cpu_count=6 skills/_evals/run.py --max-skips 0 --shard ${{ matrix.shard }}/3
+ 
+   look:
+     name: 视频画风
+diff --git a/skills/_evals/README.md b/skills/_evals/README.md
+index b2cbfe6f..e01e592f 100644
+--- a/skills/_evals/README.md
++++ b/skills/_evals/README.md
+@@ -10,8 +10,8 @@ PR 改到 `skills/`、推进 `main` 时，GitHub 的[自动检查](../../.github
+ 
+ | 改了什么 | 跑什么 | 要多久 | 最近一次结果（不带日期的是 2026-12-27） |
+ |---|---|---|---|
+-| 任何脚本 | `python3 -I skills/_evals/run.py` | 没改到法器的三到七分钟，机器越忙越久；四个法器都改到的，CI 上 8 到 10 分钟 | 821 项全过，没有跳过（2027-01-01 在 CI 上跑的）：脚本 282，同步 183，小毛病 117，日报 66，派活流程 38，法器 38，巡检 33，扫描 21，转换 19，论文 18，挡旧仓 6 |
+-| `skills/arsenal/` 下的 | 同一条命令，改到哪个就多跑它自己的整套 | CI 上四个都改到，整遍 8 到 10 分钟，平时 7 分钟上下。本机忙、只开 4 个并行时，`vibe-video` 要六七分钟，别的三个各半分钟上下 | 见下面「法器」两条 |
++| 任何脚本 | `python3 -I skills/_evals/run.py` | 没改到法器的三到七分钟，机器越忙越久。CI 上「脚本」分三份在三台 macOS 机器上同时跑，测试这一步每份两到四分钟；macOS 机器要排队时另算 | 844 项全过，没有跳过（2027-01-01 在 CI 上分三份跑的，三份 282、282、280） |
++| `skills/arsenal/` 下的 | 同一条命令，改到哪个就多跑它自己的整套 | CI 上也在那三份里，四个都改到要多久还没量过；平时 7 分钟上下。本机忙、只开 4 个并行时，`vibe-video` 要六七分钟，别的三个各半分钟上下 | 见下面「法器」两条 |
+ | `kb.py` 或索引 | `python3 skills/_evals/run_search.py` | 几秒 | 有答案的 30 题全部排进前三，第 1 名 17 题；没答案的 10 题有 9 题提示了查不到（输出在 `data/evals/search-2026-12-27.txt`） |
+ | `.claude/settings.json` | `python3 skills/_evals/run_isolation.py` | 半分钟，会用一点额度 | 该拦的 11 条全拦，该放的 4 条全放，没有多出来的工具（输出在 `data/evals/isolation-2026-12-27.txt`） |
+ | 描述、`SOUL.md` 的路由表 | `python3 skills/_evals/run_triggers.py`，用 `--only` 分两半同时跑 | 一分钟，会用额度 | 2026-12-29：新增的 6 句（叫系部名的 5 句、只是提到这类词的 1 句）各 3 次，原来 21 句各 1 次，39 次全对（输出在 `data/evals/triggers/`） |
+diff --git a/skills/_evals/run.py b/skills/_evals/run.py
+index e6945cfc..c601bcbf 100644
+--- a/skills/_evals/run.py
++++ b/skills/_evals/run.py
+@@ -1,4 +1,4 @@
+-"""脚本测试全跑一遍：python3 -I skills/_evals/run.py。一个用例一个进程，本机有几个核就几个一起跑，CI 上开到核数的两倍，只打印没过的。"""
++"""脚本测试全跑一遍：python3 -I skills/_evals/run.py。一个用例一个进程，本机有几个核就几个一起跑，CI 上开到核数的两倍，只打印没过的。带 --shard k/n 只跑分出来的第 k 份（共 n 份），CI 把三份分给三台机器同时跑。"""
+ import ast, concurrent.futures, os, pathlib, re, subprocess, sys, time
+ 
+ # 跳过的项数；带 --max-skips N 时，多过 N 的算没过
+@@ -17,7 +17,13 @@ def cases(f):
+ 
+ 
+ jobs = [(f, c) for f in sorted(HERE.glob("test_*.py")) for c in cases(f)]
+-run = lambda j: (j, subprocess.run([sys.executable, "-I", str(j[0]), j[1]], capture_output=True, text=True, timeout=600))
++# --shard k/n 只跑第 k 份（共 n 份）；份号写错了就退，不悄悄全跑
++part = None
++if "--shard" in sys.argv:
++    try: k, n = map(int, sys.argv[sys.argv.index("--shard") + 1].split("/")); part = (k - 1, n) if 1 <= k <= n else None
++    except (IndexError, ValueError): pass
++    if part is None: print("用法：--shard k/n，k 从 1 数到 n，比如 --shard 2/3", file=sys.stderr); sys.exit(2)
++run = lambda j: (j, time.time(), subprocess.run([sys.executable, "-I", str(j[0]), j[1]], capture_output=True, text=True, timeout=600))
+ def missed(jobs):
+     """源码里写了 test_、却没收进 jobs 的用例，和重名盖掉前一个的用例、顶层类。jobs 里的名字是类名或「类.方法」，同一个文件里的父类跟着算收到。
+     只认本文件里写的 def 和本文件里的父类。"""
+@@ -40,10 +46,111 @@ def missed(jobs):
+ if "--max-skips" in sys.argv:
+     lost = missed(jobs); print(f"对数：源码里没收进来的用例 {len(lost)} 个", flush=True)
+     if lost: sys.exit("\n".join(["这些不会跑，算没过：", *lost]))
++# 分份照秒数配：重的先挑眼下最空的一份，份里也重的排前面，尾巴短。表里是 2027-01-01 在 12 个并发的本机上量的，表里没有的按 USUAL 算，一样重的照顺序轮着分。
++# 加了慢的用例，照日志里「这份最慢的 15 条」补表；改名了的按没量过的算，分不匀也只是一份多跑十几秒
++USUAL, HEAVY = 3.1, {
++    "test_arsenal.py": {"Wiring.test_清单8_弄坏一条就红_点的是那一个_跑不完掐得掉": 17,
++        "Wiring.test_清单8_谁弄坏的谁那个PR就红_断链_name改错_自检碰不到的脚本语法错": 24},
++    "test_flow.py": {"Tests.test_清单2_旧代码上到点被掐_不算红过": 11, "Tests.test_清单2_旧代码上命令找不到_不算红过": 11,
++        "Tests.test_清单5_干净目录缺依赖_说的是环境": 10, "Tests.test_清单6_怎么结束都收拾干净": 10, "Walls.test_护标准答案_别的归worker": 13,
++        "Rounds.test_清单21_同一份评过几次认最后一次": 11},
++    "test_report.py": {"Checks.test_清单3_草稿写坏了说清是哪里": 11, "Windows.test_清单4_周报填到一半_另要一份_两份都存得下_立的计划下一份都问": 13,
++        "Blind.test_清单6_GitHub读不到_说清报错_隔天补回来": 11, "Blind.test_清单6_名单读不到_不当成没有PR": 10,
++        "Local.test_清单9_不进公开仓库_留底里有": 12},
++    "test_scripts.py": {"Loop.test_新加的配置和藏起来的改动_都算动了受保护文件": 14, "Loop.test_有依赖目录时说一声没查": 13,
++        "Loop.test_隔离设置被动过就作废_没有记录的只提醒": 11, "Repo.test_PDF两种读法里行号列号长度都一样的两处_各认各的": 15,
++        "Repo.test_上次推过的原样不再扫_规则或词表一变就全部重扫": 17, "Repo.test_别人在GitHub上改过就停_看过才往下走": 13,
++        "Repo.test_新文件单独列出_点到名才推": 12, "Repo.test_有命中就不推_扫描器自己也不例外": 11,
++        "Repo.test_看过的命中按整行登记才放行_文件一变又拦_别的种类登记了也不放": 13, "Repo.test_语料库的PDF链接放行_批注附件表单和查不成的拦下": 38,
++        "Repo.test_语料库里的图和PDF里的图放行_别处和读不出字的照旧拦": 19, "Repo.test_超过200页的新目录_两份名单都没写就停": 23, "Scan.test_中英文混排也扫得到": 12,
++        "Scan.test_推送前一个提交一个提交地看_藏不住": 14, "Scan.test_整段历史_换了词表规则或脚本_记过的作废": 57,
++        "Scan.test_整段历史_有过命中的仓库又有新提交_重跑照样点名": 21, "Scan.test_整段历史从头看_先认对照的key_名单空了要停": 19,
++        "Scan.test_整段历史扫完一个记一个_停了接着来": 26, "Scan.test_每周只报新推送的_分支tag和PR都看_新仓库从头看_fork只看多出来的_断了下次重看": 17},
++    "test_small_fixes.py": {"Marks.test_写中的_只提交_只并基线_改了又改回来_都不算修了": 23, "Marks.test_写高的_同一份评两次_后一次干净_没改也不算修了": 11,
++        "Marks.test_同一轮评两次序号接着编_标了修了的内容要改过再评": 16, "Marks.test_哪一轮的必改没标都一直挡着_后一轮评审干净也一样": 12,
++        "Verdict.test_since_patch只有评审以后的改动": 12, "Verdict.test_写中的评一轮_改完不用再评": 13, "Base.test_从更早的提交切的分支要先并基线": 13,
++        "Mentions.test_仓库外像是自己写出去的要人定_别的记内容_没记的打出来": 13, "Mentions.test_清单是现算的要停_开口说别的不护才立": 24,
++        "Mentions.test_软链_指到的文件和中间经过的都护上": 24, "Stale.test_动一个字就要重判": 16, "Stale.test_并进基线后自己的改动变了要重评": 41,
++        "Stale.test_并进基线要重判_自己的改动没变就沿用评审": 15, "Stale.test_缓存和临时目录里的不算": 10, "Unsaved.test_以前几轮验收生成的没人动过就不算": 18,
++        "Unsaved.test_子模块里没提交的也算": 34, "Unsaved.test_忽略目录里夹着受管文件_剩下的按目录折": 13,
++        "Unsaved.test_新文件_暂存的_删掉的_改权限的_嵌套仓库都算": 65, "Unsaved.test_每次验收都改同一个受管文件_提示像是验收生成的": 13,
++        "Unsaved.test_没提交的修复不算达标": 12, "Unsaved.test_点名那一行没忽略的在前_忽略目录折成一项": 11, "Unsaved.test_稀疏检出里没放出来的文件不算没提交": 12,
++        "Unsaved.test_验收自己生成的新文件不算": 11, "Unsaved.test_验收跑着的时候多了提交或改了文件要重判": 38,
++        "Unsaved.test_验收途中冒出来的没跟踪和忽略的单列一行": 25, "Unsaved.test_验收途中只_git_add_的要重判": 11, "Recheck.test_只放宽的不用重判": 11,
++        "Recheck.test_换过验收文件要重新判红": 23, "Extra.test_假的缓存不影响结果": 11, "Extra.test_新加的配置作废_原有的改了不算": 21,
++        "Signing.test_开着坏掉的提交签名_巡检自测照样过": 43},
++    "test_sync.py": {"Push.test_固定规则和gitignore对得上": 11, "Push.test_图和PDF和大文件照旧拦_放行名单按blob记_内容一变重看": 29,
++        "Gate.test_第一次以后_新增和改过的都要点名_别处照旧": 19, "Home.test_分支上别人加的本机没有_认过以后原样带着": 14, "Home.test_断在一半_不让推_重跑接得上": 13,
++        "Home.test_没拿回家之前_推送不把它们从仓库里删掉": 11, "Home.test_清单6_法器从main拉回家_马上看要推0份_跑过以后还是0份": 19,
++        "Home.test_第一次拿docs和apps_拿回来以后改了能推": 19, "Home.test_软链和撞名和往外跳的_停": 17,
++        "Home.test_远端删掉的_家里没改过就删_改过就停_删之前留底": 11, "Kept.test_PR关了没合_saw只认状态_main上的还得pull": 20,
++        "Kept.test_main上撤掉过合过的改动以后才合PR_拿回家要主人定": 17, "Kept.test_main上有别人的改动_只让跑pull": 14,
++        "Kept.test_main倒回又关了PR_别人改回的跟倒回后的main一样_saw照样点名": 19, "Kept.test_main合进了PR分支_没拿回家不许接着推": 16,
++        "Kept.test_main撤掉过提交_开着的分支还带着_先关PR才认": 19, "Kept.test_main被倒回又往前走_saw退到分叉点": 13,
++        "Kept.test_pull冲突_合好点名_别的照写": 15, "Kept.test_倒回以后别人又加了一笔再合掉_撤回过的照样要问": 17,
++        "Kept.test_关过PR又开着一个_saw认过接着推": 11, "Kept.test_关过几次跟着分支走_换了分支重新数": 11,
++        "Kept.test_分支倒回不加东西就合掉_推过的拿不准_不推回去": 22, "Kept.test_分支倒回到起点又关了PR_main往前走过_saw照样点名": 24,
++        "Kept.test_分支合掉以后家里改我们没碰过的文件_不算两边都改过": 15, "Kept.test_分支没了_saw以后main上的还得pull": 11,
++        "Kept.test_分支被倒回_saw认过接着推_别人那一版还要点名": 16, "Kept.test_分支里合进过main_先pull才认得分支上的改动": 11,
++        "Kept.test_别人只把main合进分支_不算别人的改动": 13, "Kept.test_别人在我们分支上改的_saw要逐个点名才算用家里的": 19,
++        "Kept.test_别人把main合进分支时去掉了我们的_push停": 16, "Kept.test_只在旧分支上的文件_新分支从没碰过_不算别人改的": 17,
++        "Kept.test_合过的内容不在main上了_saw认过另开分支": 14, "Kept.test_家里跟着main改过了_基线拿不准也直接拿": 10,
++        "Kept.test_换了分支_新分支上撤回删掉的要问": 39, "Kept.test_换了分支_新分支没碰过认下的文件_照推": 17,
++        "Kept.test_推过的在合掉时没进main_main也改过同一个文件_pull要问": 43, "Kept.test_没点头的语料被别人在分支上改过_没有要推的不算看过_点了头要问": 11,
++        "Kept.test_第二笔把第一笔撤回_倒回到第一笔再合掉_pull要问": 34, "Kept.test_网页上解冲突选了main那版_拿回家按两边都改过": 12,
++        "Kept.test_网页上解过冲突_没拿回家不许接着推": 12, "Kept.test_认过的分支关了_又认另一条_合掉又被撤销就要问": 16,
++        "Kept.test_认过的分支关了_同样的改动又在另一条分支上_要问": 14, "KeptSquashed.test_PR关了没合_saw只认状态_main上的还得pull": 11,
++        "KeptSquashed.test_main倒回又关了PR_别人改回的跟倒回后的main一样_saw照样点名": 13, "KeptSquashed.test_main合进了PR分支_没拿回家不许接着推": 10,
++        "KeptSquashed.test_main撤掉过提交_开着的分支还带着_先关PR才认": 16, "KeptSquashed.test_pull冲突_合好点名_别的照写": 14,
++        "KeptSquashed.test_pull断在一半_重跑拿完再推": 10, "KeptSquashed.test_位置被别的东西占着_不能点名跳过": 11,
++        "KeptSquashed.test_倒回以后别人又加了一笔再合掉_撤回过的照样要问": 19, "KeptSquashed.test_倒回掉的那笔main上本来就有了_家里又改_不问": 12,
++        "KeptSquashed.test_关过PR又开着一个_saw认过接着推": 14, "KeptSquashed.test_关过几次跟着分支走_换了分支重新数": 14,
++        "KeptSquashed.test_分支倒回不加东西就合掉_推过的拿不准_不推回去": 26, "KeptSquashed.test_分支倒回到起点又关了PR_main往前走过_saw照样点名": 25,
++        "KeptSquashed.test_分支合掉以后家里改我们没碰过的文件_不算两边都改过": 16, "KeptSquashed.test_分支合进了main带来的没点头语料_不挡记看过_倒回了要问": 10,
++        "KeptSquashed.test_分支没了_saw以后main上的还得pull": 12, "KeptSquashed.test_分支被倒回_saw认过接着推_别人那一版还要点名": 17,
++        "KeptSquashed.test_分支里合进过main_先pull才认得分支上的改动": 12, "KeptSquashed.test_别人只把main合进分支_不算别人的改动": 13,
++        "KeptSquashed.test_别人在我们分支上改的_saw要逐个点名才算用家里的": 18, "KeptSquashed.test_别人把main合进分支时去掉了我们的_push停": 16,
++        "KeptSquashed.test_只在旧分支上的文件_新分支从没碰过_不算别人改的": 17, "KeptSquashed.test_合过的内容不在main上了_saw认过另开分支": 13,
++        "KeptSquashed.test_换了分支_新分支上撤回删掉的要问": 41, "KeptSquashed.test_换了分支_新分支没碰过认下的文件_照推": 17,
++        "KeptSquashed.test_推过的在合掉时没进main_main也改过同一个文件_pull要问": 47,
++        "KeptSquashed.test_没点头的语料被别人在分支上改过_没有要推的不算看过_点了头要问": 11, "KeptSquashed.test_第二笔把第一笔撤回_倒回到第一笔再合掉_pull要问": 37,
++        "KeptSquashed.test_网页上解冲突选了main那版_拿回家按两边都改过": 12, "KeptSquashed.test_网页上解过冲突_没拿回家不许接着推": 12,
++        "KeptSquashed.test_认过的分支关了_又认另一条_合掉又被撤销就要问": 20, "KeptSquashed.test_认过的分支关了_同样的改动又在另一条分支上_要问": 16,
++        "Published.test_main上原样公开的不挡_改过就照扫": 12, "Published.test_书比对也一样_main上原样的只打出来_改过就拦": 11,
++        "Sneaky.test_名字像公开文件的新文件_密钥和抄书照拦": 11, "Remote.test_PR关掉以后拿回家_照样停": 10, "Remote.test_PR关掉没合_停_看过了另开分支": 11,
++        "Remote.test_冲突里data和MEMORY的新内容照样要点名": 16, "Remote.test_冲突里家里删掉的_合并时一起删": 14, "Remote.test_分支没了又没合_停": 11,
++        "Remote.test_别人在我们的分支上提交_停_看过才走": 13, "Remote.test_合掉了_合并提交和压成一个都接着走_不算别人改的": 23,
++        "Remote.test_合掉以后家里又改过_拿回家不算冲突": 22, "Remote.test_合过的PR分支没删_main被倒回_停": 12,
++        "Remote.test_合进main又改回去_看得出来": 20, "Remote.test_同一分支关过PR又开着一个_也停_看过一次就接着推": 14,
++        "Remote.test_开着PR的分支被倒回_停_看过才接着推": 15, "Remote.test_拿回家以后分支跟main冲突_照家里的做合并提交_PR合得了": 13,
++        "Remote.test_拿回家以后接着推_分支里合进main_PR只剩自己的改动": 11, "Remote.test_老版本的同步记录接得上": 13,
++        "Names.test_main上已有的文件名撞上新加的项目名_只打出来不挡": 13, "Exits.test_main上有写不进家里的东西_main改好以后拿回家接着推": 35,
++        "Exits.test_main倒回和PR关了_分支没了和倒回_saw认了接着推_压成一个": 37, "Exits.test_main倒回和PR关了_分支没了和倒回_saw认了接着推_合并提交": 37,
++        "Exits.test_扫到和扣下过一字不差_改掉或拿走以后推上去的不带它": 26, "Exits.test_清点名单_名单里找不到_没点名_反斜杠_照提示办完合进main": 24,
++        "Masked.test_别的几种停下和清单_名字带项目名也打码": 20, "Masked.test_名字命中的文件_整段输出哪儿都不带原字": 19,
++        "Again.test_PR合了以后saw认别的_合掉的分支还记得": 12, "Again.test_saw忘掉分支之前_倒回和分支没了_别人在分支上改过删过的先点名": 46,
++        "Again.test_saw忘掉分支之前_关了和倒回_别人在分支上改过删过的先点名": 43, "Again.test_分支上别人删了_家里只改了大小写_saw要点名": 26,
++        "Again.test_分支上撤回_saw点名用家里的_合进main是家里的": 23, "Again.test_分支上撤回_停下以后照提示合进main再拿_撤掉的不回来": 43,
++        "Again.test_分支上撤回又合了_main写回撤回的那版_不悄悄压掉": 20, "Again.test_分支改写过才合掉_推过的拿不准_要主人定": 27,
++        "Again.test_分支没合进main_look和pull都说出来": 24, "Again.test_只改大小写_家里没推的改动哪一步断了都还在": 20,
++        "Again.test_合掉A_B开着_撤销A再关B_照提示做完A不回来": 16, "Again.test_合掉又撤销掉_家里那版不当别人没看过": 10,
++        "Again.test_推了还没合的新文件家里删掉_中间pull过_合进去不写回来": 14, "Again.test_自己撤回过的那版_别人写回main_拿得回来": 13,
++        "Again.test_自己的PR合掉以后连推两次_只要求pull一次": 11},
++}
++def seconds(j): return HEAVY.get(j[0].name, {}).get(j[1], USUAL)
++def split(jobs, n):
++    load, out = [0] * n, [[] for _ in range(n)]
++    for j in sorted(jobs, key=lambda j: -seconds(j)):
++        i = load.index(min(load)); out[i].append(j); load[i] += seconds(j)
++    return out
+ t, total, bad = time.time(), 0, 0
++todo = jobs
++if part: todo = split(jobs, part[1])[part[0]]; print(f"第 {part[0] + 1}/{part[1]} 份，{len(todo)} 条", flush=True)
++slow = []  # 这份里各条用了几秒
+ # 用例大半时间在等自己起的子进程，并发比核多才喂得饱：CI 的 macOS 机器 3 个核、上面给的是 cpu_count=6，6 个并发时「脚本测试」一步 485 秒，12 个 348 秒。再多不见效（四倍 359 秒），还会把量时间的几条用例挤红，别往上加
+ with concurrent.futures.ThreadPoolExecutor((os.cpu_count() or 4) * (2 if os.environ.get("GITHUB_ACTIONS") == "true" else 1)) as ex:
+-    for (f, c), r in ex.map(run, jobs):
++    for (f, c), t0, r in ex.map(run, todo):
++        slow.append((time.time() - t0, f.name, c))
+         n = re.search(r"Ran (\d+) test", r.stderr); total += int(n[1]) if n else 0
+         if k := re.search(r"(?m)^(?:OK|FAILED) \([^)]*skipped=(\d+)", r.stderr):  # 只有跳过了才重跑一遍带名字的
+             skips += int(k[1]); v = subprocess.run([sys.executable, "-I", str(f), c, "-v"], capture_output=True, text=True, timeout=600).stderr
+@@ -51,5 +158,6 @@ with concurrent.futures.ThreadPoolExecutor((os.cpu_count() or 4) * (2 if os.envi
+             if skips > most: bad += 1; print(f"累计跳过 {skips} 项，多过允许的 {most} 项")
+         print("".join(re.findall(r"(?m)^法器 .*\n", r.stderr)), end="")  # 哪个法器跑了整套、哪个没跑，test_arsenal.py 写在这里
+         if r.returncode or not n: bad += 1; print(f"没过  {f.name} {c}\n{r.stderr[-1500:]}")
++if part: print("这份最慢的 15 条：" + "，".join(f"{f} {c} {s:.0f} 秒" for s, f, c in sorted(slow, reverse=True)[:15]))
+ print(f"{total} 项，{bad} 项没过，{time.time() - t:.0f} 秒")
+ sys.exit(bool(bad))
+diff --git a/skills/_evals/test_run_shards.py b/skills/_evals/test_run_shards.py
+new file mode 100644
+index 00000000..c3251f8b
+--- /dev/null
++++ b/skills/_evals/test_run_shards.py
+@@ -0,0 +1,98 @@
++"""分份跑脚本测试的自测：python3 -I skills/_evals/test_run_shards.py。run.py 带 --shard k/n 只跑第 k 份，CI 把三份分给三台机器；这里拿临时目录里的假用例数它到底跑了谁。"""
++import pathlib, re, shutil, subprocess, sys, tempfile, unittest
++
++sys.dont_write_bytecode = True
++SKILLS = pathlib.Path(__file__).resolve().parents[1]
++
++# 假测试文件的底座：每个用例一跑，就把「类.方法 文件名」记到同目录的 ran 里
++BASE = 'import pathlib, unittest\nclass TestCase(unittest.TestCase):\n    def setUp(self): pathlib.Path(__file__).with_name("ran").open("a").write(f"{type(self).__name__}.{self._testMethodName} {pathlib.Path(__file__).name}\\n")\n\n'
++
++
++def fake(*classes):
++    """一个假测试文件：classes 是（类名, 父类, 方法名们），父类可以是同一个文件里前面的类。"""
++    return BASE + "".join(f"class {c}({base}):\n" + "".join(f"    def {m}(self): pass\n" for m in ms) + "\n" for c, base, *ms in classes) + "unittest.main()\n"
++
++
++# 三个文件十五个用例；B 接着 A，父类那三条在 B 名下再算一遍
++FAKE = [("test_a.py", fake(("A", "TestCase", "test_1", "test_2", "test_3"), ("B", "A", "test_4", "test_5"))), ("test_b.py", fake(("C", "TestCase", "test_1", "test_2", "test_3", "test_4", "test_5"))), ("test_c.py", fake(("D", "TestCase", "test_1", "test_2")))]
++WANT = {("test_a.py", f"{c}.test_{i}") for c, n in (("A", 3), ("B", 5)) for i in range(1, n + 1)} | {("test_b.py", f"C.test_{i}") for i in range(1, 6)} | {("test_c.py", f"D.test_{i}") for i in range(1, 3)}
++# 表里没有的用例一样重：照排好的顺序轮着分，第 2 份拿的是排第 2、5、8、11、14 的那五条
++SECOND = {("test_a.py", "A.test_2"), ("test_a.py", "B.test_2"), ("test_a.py", "B.test_5"), ("test_b.py", "C.test_3"), ("test_c.py", "D.test_1")}
++
++
++def go(d, *args):
++    """跑一遍 d 里的 run.py，回（退出码, 输出, 跑了谁）。时限设在这：卡住了算这条没过，不等外面来掐。"""
++    (d / "ran").unlink(missing_ok=True)
++    r = subprocess.run([sys.executable, "-I", str(d / "run.py"), *args], capture_output=True, text=True, timeout=120)
++    ran = [(f, c) for c, f in (l.split(" ") for l in (d / "ran").read_text().splitlines())] if (d / "ran").exists() else []
++    return r.returncode, r.stdout + r.stderr, ran
++
++
++class Shards(unittest.TestCase):
++    def yard(self, *extra):
++        """临时目录里放一份 run.py 和三个假测试文件，extra 是再放的（文件名, 内容）。"""
++        d = pathlib.Path(tempfile.mkdtemp(prefix="maxwell-shards-"))
++        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
++        shutil.copy(SKILLS / "_evals/run.py", d)
++        for name, text in FAKE + list(extra): (d / name).write_text(text)
++        return d
++
++    def test_清单1_三份合起来跟不拆时一条不差(self):
++        d = self.yard(); code, out, whole = go(d)
++        self.assertEqual((code, sorted(whole)), (0, sorted(WANT)), out)  # 不拆的时候就是这十五条
++        parts = [go(d, "--shard", f"{k}/3") for k in (1, 2, 3)]
++        for code, out, _ in parts: self.assertEqual(code, 0, out)
++        ran = [c for _, _, one in parts for c in one]
++        self.assertCountEqual(ran, WANT, "三份合起来得多一条、少一条或者跑两遍")  # 比的是多重集：同一条跑两次也算不对
++        self.assertTrue(all(one for _, _, one in parts), "有空着的份")
++
++    def test_清单2_指定一份只跑这一份里的用例(self):
++        d = self.yard(); code, out, mine = go(d, "--shard", "2/3")
++        self.assertEqual((code, set(mine)), (0, SECOND), out)
++        self.assertEqual(set(go(d, "--shard", "2/3")[2]), SECOND)  # 同一份每次分到的一样
++        others = {c for k in (1, 3) for c in go(d, "--shard", f"{k}/3")[2]}
++        self.assertFalse(mine and set(mine) & others, f"跑到别的份里去了：{sorted(set(mine) & others)}")
++        self.assertEqual(set(mine) | others, WANT)
++
++    def test_清单3_份号写错了报错退出不悄悄全跑(self):
++        d = self.yard()
++        for bad in ("0/3", "4/3", "3", "2/0", "a/3", "1/2/3", "--shard"):
++            with self.subTest(bad=bad):
++                code, out, ran = go(d, *([bad] if bad == "--shard" else ["--shard", bad]))
++                self.assertNotEqual(code, 0, out); self.assertEqual(ran, [], f"--shard {bad} 写错了却跑了用例"); self.assertIn("--shard", out)  # 说得出错在哪
++
++    def test_清单4_不带shard跟以前一样全跑_最后一行格式不变(self):
++        d = self.yard(); code, out, whole = go(d)
++        self.assertEqual(code, 0, out); self.assertCountEqual(whole, WANT)
++        self.assertRegex(out, r"\A15 项，0 项没过，\d+ 秒\n\Z")  # 都过的时候只有这一行，跟以前一字不差
++        code, out, whole = go(d, "--max-skips", "0")
++        self.assertEqual(code, 0, out); self.assertCountEqual(whole, WANT)
++        self.assertRegex(out, r"\A对数：源码里没收进来的用例 0 个\n15 项，0 项没过，\d+ 秒\n\Z")
++
++    def test_清单5_有一份里没过_就这一份退出不是0(self):
++        d = self.yard(("test_e.py", fake(("E", "TestCase", "test_1", "test_2")).replace("def test_1(self): pass", "def test_1(self): self.fail('故意没过')")))
++        parts = [go(d, "--shard", f"{k}/3") for k in (1, 2, 3)]
++        self.assertEqual([k for k, (code, _, _) in zip((1, 2, 3), parts) if code], [1])  # test_e.py 排第十五，落在第 1 份；别的份照常是 0
++        self.assertIn("没过  test_e.py E.test_1", parts[0][1]); self.assertIn("故意没过", parts[0][1])
++        self.assertRegex(parts[0][1].splitlines()[-1], r"^\d+ 项，1 项没过，\d+ 秒$")
++
++    def test_清单5_没收进来的用例_每一份都退出不是0(self):
++        d = self.yard(("test_e.py", "import unittest\ndef test_loose(): pass\n"))  # 写了 test_ 却没挂在 TestCase 底下
++        for k in (1, 2, 3):
++            with self.subTest(shard=k):
++                code, out, ran = go(d, "--max-skips", "0", "--shard", f"{k}/3")
++                self.assertEqual(code, 1, out); self.assertEqual(ran, [], out); self.assertIn("test_e.py  test_loose", out)
++
++    def test_清单2_PR上脚本那一格分三份同时跑(self):
++        where = SKILLS.parent / ".github/workflows/checks.yml"
++        if not where.exists(): self.skipTest("这里没有 .github：家目录只同步 PUBLIC 里的目录，workflow 只在仓库和 CI 上有，这条到那里再跑")
++        yml = where.read_text()
++        job = yml[yml.index("\n  skills:\n"):yml.index("\n  look:\n")]
++        self.assertIn("shard: [1, 2, 3]", job)
++        self.assertIn("fail-fast: false", job)  # 一份红了，别的份照样跑完，日志才留得下来
++        self.assertIn("python3 -I -X cpu_count=6 skills/_evals/run.py --max-skips 0 --shard ${{ matrix.shard }}/3", job)  # 并发还是 6
++        self.assertRegex(yml[yml.index("name: 全部通过"):], r"needs: \[[^\]]*\bskills\b[^\]]*\]")  # 份数变了，「全部通过」还认得它
++
++
++if __name__ == "__main__":
++    unittest.main()

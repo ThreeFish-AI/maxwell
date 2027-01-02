@@ -1,0 +1,14 @@
+{
+  "说明": "新冒出来的难认标题，在 rules 里加一行就行，不用动代码。starts 是现在标题的开头，title 是想显示的名字。越靠前越先用。",
+  "generic_names": ["Home", "自动化", "Automation"],
+  "rules": [
+    {"starts": "Look around:", "title": "Look around：找等你处理的事"},
+    {"starts": "你是 Gemini，这个系列的总编剧", "title": "Gemini 试写：爆款科普第 2 集"},
+    {"starts": "你是 Gemini，这份题目由你来写", "title": "Gemini 试写：按题目作答"},
+    {"starts": "先用 ToolSearch 加载", "title": "连接器检查：Slack 等工具能不能用"},
+    {"starts": "同时调用两次 slack_search", "title": "连接器检查：Slack 搜索"},
+    {"starts": "只读检查。同时调用", "title": "连接器检查：六个工具各调一次"},
+    {"starts": "这是一次只读的连通检查", "title": "连接器检查：连通性"},
+    {"starts": "不要调用任何工具。把下面几个工具的说明", "title": "连接器检查：抄工具说明"}
+  ]
+}

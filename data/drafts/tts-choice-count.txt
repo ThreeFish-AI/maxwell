@@ -1,0 +1,4 @@
+本机：第 2 集中文 45 句，合计 191.8 秒，平均 4.26 秒，最长 5.96 秒（afinfo 量的）
+阿里按博客实测每句 1.7 到 3 秒，45 句排队：76.5 到 135 秒
+中文盲听榜：Qwen-Audio-4-TTS 1373，Breeze TTS 2 994，差 379；Fish Audio Drama 3 Preview 993，差 380
+英文盲听榜：Qwen-Audio-4-TTS 1274，Ming-3.0-tts 1072，差 202；Fish Audio Drama 3 1071，差 203；Breeze TTS 2 1017，差 257；Chatterbox 934，差 340

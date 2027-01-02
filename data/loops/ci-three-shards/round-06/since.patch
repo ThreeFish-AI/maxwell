@@ -1,0 +1,121 @@
+diff --git a/.github/workflows/checks.yml b/.github/workflows/checks.yml
+index 482b61fb..461d7a32 100644
+--- a/.github/workflows/checks.yml
++++ b/.github/workflows/checks.yml
+@@ -343,6 +343,5 @@ jobs:
+         env:
+           NEEDS: ${{ toJSON(needs) }}
+         run: |
+-          # 「脚本」是三份的 matrix，needs.skills 是三个一组的数组，别的格是一个对象；数组的一份打一行
+-          echo "$NEEDS" | jq -r 'to_entries[] | .key as $k | (.value | if type == "array" then to_entries[] | "\($k)[\(.key)]\t\(.value.result)" else "\($k)\t\(.result)" end)'
+-          echo "$NEEDS" | jq -e 'all(.[] | (if type == "array" then .[] else . end); .result == "success" or .result == "skipped")' > /dev/null
++          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key)\t\(.value.result)"'
++          echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null
+diff --git a/docs/.agents/issue.md b/docs/.agents/issue.md
+index 45412472..4b0d9738 100644
+--- a/docs/.agents/issue.md
++++ b/docs/.agents/issue.md
+@@ -338,7 +338,6 @@
+ | I-338 | 给集套画风，第一次 `sync` 会把集里自己写的 `Main.tsx` 一声不吭盖掉：只比锁单里记过的文件，第一次还没有锁单。改成凡是会被盖的都比一遍，不一样就点名、不盖，加 `--force` 才盖 | ✅ 已完成 | 2027-01-01 | [详情](#I-338) |
+ | I-339 | 查颜色的规则只认写过的那几种写法，`multiplyScalar`、`o['color']`、`rgb(${r}, …)` 都漏，`#133` 这样的课号反倒被当成颜色。先把写法归成一种再判，改完拿全仓的代码和真成片新旧各跑一遍，只看差在哪 | ✅ 已完成 | 2027-01-01 | [详情](#I-339) |
+ | I-344 | 检查还红着就去问主人合不合，话里写的是「检查全绿」：重等的那次跑完了，结果没看清就发了。改成脚本等、脚本拦 | ✅ 已完成 | 2027-01-01 | [详情](#I-344) |
+-| I-345 | 「脚本」拆成三份的 matrix 以后，排在后面的「全部通过」把 `needs.skills` 当一个对象读，三份全绿也红、只改文档的 PR 也红。两条 jq 先认数组，一份打一行，判断前摊平；三种情形拿真的 jq 写成测试 | ✅ 已完成 | 2027-01-01 | [详情](#I-345) |
+ 
+ ---
+ 
+@@ -6874,14 +6873,3 @@ R7 后浏览器对照 Section 2.1 区域发现两类正交缺陷：
+ - **验证**：[test_ask.py](../../skills/_evals/test_ask.py) 15 条，旧代码上都没过，改完都过。拿真的 GitHub、假的 orca 试过合了的、有冲突的、没有这个号的和断网，都没发，话也说对了。
+ - **后续防范**：自己写「等检查跑完」时留意四处。一、只看一眼全绿不算：靠 `needs` 排在后面的检查，前面的跑完才建，量过 33 次运行，31 次有这么一下（最长 1 秒），所以要隔一会儿再看到同一批全绿。二、先看合没合、有没有冲突，再看检查：合了的 PR 冲突那一栏一直是 `UNKNOWN`，有冲突的 GitHub 不跑检查，顺序反了会白等到点。三、`gh pr view 57` 只写号要在 git 仓库里跑，在别处每次都失败，看着像断网。四、`--head` 空着要当场拦：空字符串是任何提交号的开头。
+ - **同类问题影响**：PR 号只写在 `--comment` 里、问题只写「合吗？」的，拦不到；一句话问几个 PR 的，只等 `--pr` 那一个。
+-
+-<a id="I-345"></a>
+-
+-## I-345：「脚本」拆成 matrix 以后，「全部通过」把 `needs.skills` 当对象读，三份全绿也红（2027-01-01）
+-
+-- **问题描述**：PR #66 把「脚本」那一格改成 `shard: [1, 2, 3]` 的 matrix。评审发现排在后面的「全部通过」在三份都过的时候也会红，只改文档、三份都跳过的 PR 也红。自己写的测试只对 workflow 文本查了几句 `assertIn`，没看出来。
+-- **表因 / 根因**：matrix 的工作在 `needs` 里是一个对象的数组，一份一个；不是 matrix 的工作才是一个对象。那一步的两条 jq 写的都是 `.value.result`，遇到数组报 `Cannot index array with string "result"`、退出 5。
+-- **处理方式**：[checks.yml](../../.github/workflows/checks.yml)「全部通过」那一步，两条 jq 都先看这一格是不是数组：是就一份打一行，判断前摊平再 `all`。改动在 PR #66。
+-- **验证**：[test_run_shards.py](../../skills/_evals/test_run_shards.py) 三条，从 workflow 里把那一步的脚本原样取出来，喂 matrix 形状的 `needs` 给真的 bash 和 jq 跑：三份全绿退出 0，一份 failure 或 cancelled 退出不是 0，三份全跳过退出 0。换回旧的两条 jq，头尾两条报 `5 != 0`。
+-- **后续防范**：把哪一格改成 matrix，顺手看一遍排在它后面、读了 `needs` 的格：`needs.<那一格>` 的形状从对象变成数组。测 workflow 别只对文本做 `assertIn`，把脚本取出来真跑一遍才看得出这种错。
+-- **同类问题影响**：以后再有 matrix 的格，这两条 jq 不用改，数组的一份打一行。
+diff --git a/skills/_evals/README.md b/skills/_evals/README.md
+index b2cbfe6f..e01e592f 100644
+--- a/skills/_evals/README.md
++++ b/skills/_evals/README.md
+@@ -10,8 +10,8 @@ PR 改到 `skills/`、推进 `main` 时，GitHub 的[自动检查](../../.github
+ 
+ | 改了什么 | 跑什么 | 要多久 | 最近一次结果（不带日期的是 2026-12-27） |
+ |---|---|---|---|
+-| 任何脚本 | `python3 -I skills/_evals/run.py` | 没改到法器的三到七分钟，机器越忙越久；四个法器都改到的，CI 上 8 到 10 分钟 | 821 项全过，没有跳过（2027-01-01 在 CI 上跑的）：脚本 282，同步 183，小毛病 117，日报 66，派活流程 38，法器 38，巡检 33，扫描 21，转换 19，论文 18，挡旧仓 6 |
+-| `skills/arsenal/` 下的 | 同一条命令，改到哪个就多跑它自己的整套 | CI 上四个都改到，整遍 8 到 10 分钟，平时 7 分钟上下。本机忙、只开 4 个并行时，`vibe-video` 要六七分钟，别的三个各半分钟上下 | 见下面「法器」两条 |
++| 任何脚本 | `python3 -I skills/_evals/run.py` | 没改到法器的三到七分钟，机器越忙越久。CI 上「脚本」分三份在三台 macOS 机器上同时跑，测试这一步每份两到四分钟；macOS 机器要排队时另算 | 844 项全过，没有跳过（2027-01-01 在 CI 上分三份跑的，三份 282、282、280） |
++| `skills/arsenal/` 下的 | 同一条命令，改到哪个就多跑它自己的整套 | CI 上也在那三份里，四个都改到要多久还没量过；平时 7 分钟上下。本机忙、只开 4 个并行时，`vibe-video` 要六七分钟，别的三个各半分钟上下 | 见下面「法器」两条 |
+ | `kb.py` 或索引 | `python3 skills/_evals/run_search.py` | 几秒 | 有答案的 30 题全部排进前三，第 1 名 17 题；没答案的 10 题有 9 题提示了查不到（输出在 `data/evals/search-2026-12-27.txt`） |
+ | `.claude/settings.json` | `python3 skills/_evals/run_isolation.py` | 半分钟，会用一点额度 | 该拦的 11 条全拦，该放的 4 条全放，没有多出来的工具（输出在 `data/evals/isolation-2026-12-27.txt`） |
+ | 描述、`SOUL.md` 的路由表 | `python3 skills/_evals/run_triggers.py`，用 `--only` 分两半同时跑 | 一分钟，会用额度 | 2026-12-29：新增的 6 句（叫系部名的 5 句、只是提到这类词的 1 句）各 3 次，原来 21 句各 1 次，39 次全对（输出在 `data/evals/triggers/`） |
+diff --git a/skills/_evals/test_run_shards.py b/skills/_evals/test_run_shards.py
+index e49a75ce..c3251f8b 100644
+--- a/skills/_evals/test_run_shards.py
++++ b/skills/_evals/test_run_shards.py
+@@ -1,5 +1,5 @@
+ """分份跑脚本测试的自测：python3 -I skills/_evals/test_run_shards.py。run.py 带 --shard k/n 只跑第 k 份，CI 把三份分给三台机器；这里拿临时目录里的假用例数它到底跑了谁。"""
+-import json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
++import pathlib, re, shutil, subprocess, sys, tempfile, unittest
+ 
+ sys.dont_write_bytecode = True
+ SKILLS = pathlib.Path(__file__).resolve().parents[1]
+@@ -28,10 +28,6 @@ def go(d, *args):
+     return r.returncode, r.stdout + r.stderr, ran
+ 
+ 
+-# 只动了脚本的 PR 上别的格的样子：「改了哪块」「公开扫描」过了，其余跳过
+-OTHERS = dict.fromkeys(("changes", "scan", "look", "wiki"), {"result": "skipped"}); OTHERS.update(changes={"result": "success"}, scan={"result": "success"})
+-
+-
+ class Shards(unittest.TestCase):
+     def yard(self, *extra):
+         """临时目录里放一份 run.py 和三个假测试文件，extra 是再放的（文件名, 内容）。"""
+@@ -88,7 +84,9 @@ class Shards(unittest.TestCase):
+                 self.assertEqual(code, 1, out); self.assertEqual(ran, [], out); self.assertIn("test_e.py  test_loose", out)
+ 
+     def test_清单2_PR上脚本那一格分三份同时跑(self):
+-        yml = (SKILLS.parent / ".github/workflows/checks.yml").read_text()
++        where = SKILLS.parent / ".github/workflows/checks.yml"
++        if not where.exists(): self.skipTest("这里没有 .github：家目录只同步 PUBLIC 里的目录，workflow 只在仓库和 CI 上有，这条到那里再跑")
++        yml = where.read_text()
+         job = yml[yml.index("\n  skills:\n"):yml.index("\n  look:\n")]
+         self.assertIn("shard: [1, 2, 3]", job)
+         self.assertIn("fail-fast: false", job)  # 一份红了，别的份照样跑完，日志才留得下来
+@@ -96,32 +94,5 @@ class Shards(unittest.TestCase):
+         self.assertRegex(yml[yml.index("name: 全部通过"):], r"needs: \[[^\]]*\bskills\b[^\]]*\]")  # 份数变了，「全部通过」还认得它
+ 
+ 
+-    def gate(self, skills):
+-        """拿真的 bash 和 jq 跑 checks.yml 里「全部通过」那一步：skills 给一份一个结果的列表（matrix 的样子），回（退出码, 输出）。"""
+-        if not shutil.which("jq"): self.skipTest("这台机器没有 jq，量不了")
+-        head = (SKILLS.parent / ".github/workflows/checks.yml").read_text(); head = head[head.index("name: 全部通过"):]
+-        at = head.index("run: |\n"); depth = at - (head.rindex("\n", 0, at) + 1) + 2  # run: 缩进几格，脚本就比它多两格
+-        body = []
+-        for l in head[at + len("run: |\n"):].splitlines():
+-            if l.strip() and not l.startswith(" " * depth): break  # 退一步就到下一步了
+-            body.append(l[depth:])
+-        needs = {**OTHERS, "skills": [{"result": r} for r in skills] if isinstance(skills, list) else skills}
+-        r = subprocess.run(["bash", "-eo", "pipefail", "-c", "\n".join(body) + "\n"], env={"PATH": os.environ["PATH"], "NEEDS": json.dumps(needs)}, capture_output=True, text=True, timeout=60)
+-        return r.returncode, r.stdout + r.stderr
+-
+-    def test_清单2_三份都过了_全部通过才是绿的(self):
+-        code, out = self.gate(["success"] * 3)
+-        self.assertEqual(code, 0, out); self.assertEqual(out.count("skills"), 3, out)  # 三份各打一行
+-        self.assertEqual(self.gate({"result": "success"})[0], 0)  # 哪个格不是 matrix、只是一个对象，也认
+-
+-    def test_清单5_有一份没过或被掐_全部通过就红(self):
+-        for bad in ("failure", "cancelled"):
+-            with self.subTest(bad=bad):
+-                code, out = self.gate(["success", bad, "success"]); self.assertNotEqual(code, 0, out)
+-
+-    def test_清单4_只改文档跳过脚本_全部通过照旧绿(self):
+-        code, out = self.gate(["skipped"] * 3); self.assertEqual(code, 0, out)
+-
+-
+ if __name__ == "__main__":
+     unittest.main()

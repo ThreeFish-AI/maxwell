@@ -17,7 +17,7 @@ TRIAL = "\n\n（这是试跑：没有人能回答你，有要问的就按你的�
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("name"); p.add_argument("--say", required=True); p.add_argument("--base", action="store_true"); p.add_argument("--usd", default="15")
-    p.add_argument("--home", type=pathlib.Path, default=HOME); p.add_argument("--model", default="claude-opus-5-6"); p.add_argument("--effort", default="max"); p.add_argument("--timeout", type=int, default=2400)
+    p.add_argument("--home", type=pathlib.Path, default=HOME); p.add_argument("--model", default="claude-sonnet-5-6"); p.add_argument("--effort", default="xhigh"); p.add_argument("--timeout", type=int, default=2400)
     a = p.parse_args()
     out = HOME / "data/evals/tasks" / a.name; out.mkdir(parents=True, exist_ok=True)
     tag, start = "base" if a.base else "skill", time.time()

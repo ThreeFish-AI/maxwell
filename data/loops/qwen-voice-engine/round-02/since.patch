@@ -1,0 +1,248 @@
+diff --git a/data/videos/source/series-assets/claude-code-viral/episode-README.md.tmpl b/data/videos/source/series-assets/claude-code-viral/episode-README.md.tmpl
+index 7d0afd5a..c9b45c3a 100644
+--- a/data/videos/source/series-assets/claude-code-viral/episode-README.md.tmpl
++++ b/data/videos/source/series-assets/claude-code-viral/episode-README.md.tmpl
+@@ -14,7 +14,7 @@
+ | `video/src/scenes/` | 场景，一幕一个文件，登记在 `index.ts`。画面上只有这个目录是这一集自己写的 |
+ | `video/src/look/` | 画风：灯光、镜头、角色、道具、布景。全系列共用，这里是拷过来的，要改去[共用那份](../../../series-assets/claude-code-viral/skeleton/video/src/look/index.ts)改 |
+ | `look.lock.json` | 锁单，记着这一集用的是哪一份画风；`look.py` 写，别手改 |
+-| `pipeline.toml` | 本集可执行参数的唯一来源，字段表见 [vibe-video 的 references/PIPELINE.md](https://github.com/ThreeFish-AI/maxwell/blob/main/skills/arsenal/vibe-video/references/PIPELINE.md)。`[narration]` 和 `[render]` 照[第一集](../s01-agent-loop/pipeline.toml)填：中英两版，草渲就出全尺寸 |
++| `pipeline.toml` | 本集可执行参数的唯一来源，字段表见 [vibe-video 的 references/PIPELINE.md](https://github.com/ThreeFish-AI/maxwell/blob/main/skills/arsenal/vibe-video/references/PIPELINE.md)。`[narration]` 和 `[render]` 照[第一集](../s01-agent-loop/pipeline.toml)填：中英两版，草渲就出全尺寸；`[tts]` 照[系列说明](../../../series.md#第-2-集起的配音)换成阿里的声音 |
+ | `out/`、`video/public/audio/` | 渲染产物和配音，不入库 |
+ 
+ ## 复现流水线
+@@ -31,10 +31,11 @@ uv run --no-project $T/scripts/source_ledger.py --project $P verify
+ uv run --no-project $T/scripts/pipeline.py --project $P build
+ uv run --no-project $T/scripts/pipeline.py --project $P check --check-scenes --check-motion
+ 
+-# ③ 主人点头以后配音，配完会自己跑 voice-onsets.py，只重量刚配的那种语言的落点。--said 写主人原话，照抄占位符会被拒收
++# ③ 主人点头以后配音，中英一次配完，配完会自己跑 voice-onsets.py，只重量刚配的那种语言的落点。--said 写主人原话，照抄占位符会被拒收
++#    先把 --final-voice 换成 --plan 跑一遍，看要发几行、多少钱
+ uv run --no-project $T/scripts/pipeline.py --project $P approve script --lang zh --said '<用户原话>'
+-uv run --no-project $T/scripts/pipeline.py --project $P tts --lang zh
+-uv run --no-project $T/scripts/pipeline.py --project $P tts --lang en
++uv run --no-project $T/scripts/pipeline.py --project $P approve script --lang en --said '<用户原话>'
++zsh -ic "uv run --no-project $T/scripts/pipeline.py --project $P tts --lang all --final-voice"
+ 
+ # ④ 场景：画风没走样、类型检查，先出几分钟一版的快片 out/quick.mp4 看内容和节奏，再出草渲并体检。英文版把 zh 换成 en，文件名换成 draft.en.mp4
+ python3 $A/look.py check {{SLUG}}
+diff --git a/data/videos/source/series.md b/data/videos/source/series.md
+index 3828f109..579baadb 100644
+--- a/data/videos/source/series.md
++++ b/data/videos/source/series.md
+@@ -71,8 +71,32 @@
+ 
+ ## Claude Code 爆款科普（文档/代码型选题 · 每集独立成片）
+ 
+-同信源（Learn Claude Code，MIT）的短视频系列（2026-12-30 建档）：每集只讲一个机制，3 到 5 分钟，中英双语；配音缺省用 edge 预置音色，主人点名的用他本人的克隆声音，一句话配一次。各集独立成片，口播互不引用，不带系列片头，首句冷开场。画风全系列共用一份，新集用 `scaffold.py <slug> --series claude-code-viral` 建，动手前先读[手册](./series-assets/claude-code-viral/README.md)。信源是课程钉死的提交和 Claude Code 官方文档，登记在各集自己的信源台账；对 Claude Code 源码的说法都带归属句，行数、star 这类活数据不进口播。
++同信源（Learn Claude Code，MIT）的短视频系列（2026-12-30 建档）：每集只讲一个机制，3 到 5 分钟，中英双语；配音用主人本人的声音：第 1 集是本机克隆的，第 2 集起用阿里云的，建好以后照[下面](#第-2-集起的配音)改 `pipeline.toml`。各集独立成片，口播互不引用，不带系列片头，首句冷开场。画风全系列共用一份，新集用 `scaffold.py <slug> --series claude-code-viral` 建，动手前先读[手册](./series-assets/claude-code-viral/README.md)。信源是课程钉死的提交和 Claude Code 官方文档，登记在各集自己的信源台账；对 Claude Code 源码的说法都带归属句，行数、star 这类活数据不进口播。
+ 
+ | # | 作品 | 一句话主题 | 视觉契约（主色） | 信源 | 状态 |
+ | --- | --- | --- | --- | --- | --- |
+ | 1 | [《AI 会写代码，为什么还要你替它按回车？》](./episodes/claude-code-viral/s01-agent-loop/README.md) | 能干活靠的是模型外面那一整套 Harness，最里面是一个循环 | [系列共用的画风](./series-assets/claude-code-viral/README.md)：米白、灰、黑，只有官方图标是橙；画面照[画面表 s01 那一行](./series-assets/claude-code-viral/README.md#s01) | s01 和总说明钉 main `448c75b`，Harness 的定义照官方词汇表（2027-01-01） | **中英两版 v4 都已交付**（2027-01-01，归档 ~/Documents/video/claude-code-viral/；都换成主人本人的克隆声音，中文 6720 帧 224.0 秒 md5 `8aabbc570165356e0efb54340935a0f1`，英文 7868 帧 262.27 秒 md5 `c643faccd7188b8fcbcb7bb52b8b781d`）；v3（中文 241.13 秒 md5 `ce453425add10ded4c7c6a40fc7197fb`、英文 217.27 秒 md5 `e79e6d6dd825facf4ce0875006189352`）和 v2 留在同一个目录（v2 2026-12-30 交付，中文 268.84 秒 md5 `de2c975bf54fec59c2d0bfe7006c70f9`、英文 254.19 秒 md5 `4037edc6b3831f9f16d0e7c1ec9c7b79`），v1 留作历史 |
++
++### 第 2 集起的配音
++
++中英都用阿里云上主人本人的声音，引擎名 `qwenaudio`，主人 2027-01-01 听过三版选的。第 1 集已经交付，不换。
++
++`scaffold.py` 建好的 `pipeline.toml` 里还是 edge。把 `[tts]` 整段，从这一行到文件末尾，换成这几行：
++
++```toml
++[tts]
++engine = "qwenaudio"
++ref = "voices/me-bright.wav"
++ref_sha1 = "54b699cce97f"
++style = "story"
++```
++
++`[narration]`、`[narration.en]`、`[render]` 照[第一集](./episodes/claude-code-viral/s01-agent-loop/pipeline.toml)抄，`langs` 那行管着出中英两版。`chars_per_min`、`words_per_min` 两行别抄，那是第 1 集那版声音量出来的语速。
++
++主人看过中英两份稿子、都点了头，一条命令配完两版。它要花钱，稿子会发给阿里；先把 `--final-voice` 换成 `--plan` 跑一遍，看要发几行、多少钱：
++
++```sh
++zsh -ic "uv run --no-project $T/scripts/pipeline.py --project $P tts --lang all --final-voice"
++```
++
++断了重跑、免费额度用完、逐字时间哪几行靠不住，看 [vibe-video 的说明](../../../skills/arsenal/vibe-video/references/07-tts-voice.md#阿里的声音engine--qwenaudio)。
+diff --git a/skills/arsenal/vibe-video/scripts/tts.py b/skills/arsenal/vibe-video/scripts/tts.py
+index 71a76794..6191fb1e 100644
+--- a/skills/arsenal/vibe-video/scripts/tts.py
++++ b/skills/arsenal/vibe-video/scripts/tts.py
+@@ -1638,9 +1638,21 @@ async def main() -> None:
+             if val and not (args.engine == "qwenaudio" and flag in QWEN_FLAGS)
+         ]
+         if clone_only:
++            both = [x for x in clone_only if x in QWEN_FLAGS]
++            local = [x for x in clone_only if x not in QWEN_FLAGS]
++            said = [
++                f"以下参数仅对 --engine indextts 或 qwenaudio 生效: {' '.join(both)}"
++            ]
++            said = (said if both else []) + (
++                [f"以下参数仅对 --engine indextts 生效: {' '.join(local)}"]
++                if local
++                else []
++            )
+             parser.error(
+-                f"以下参数仅对 --engine indextts 生效: {' '.join(clone_only)}"
+-                "（是否漏写 --engine indextts？若确实要用 edge 预置音色，请去掉这些参数）"
++                "\n".join(said)
++                + "\n漏写引擎了？本人的声音有两个：indextts（本机克隆）、"
++                "qwenaudio（阿里云）。集里写在 pipeline.toml 的 [tts] engine，命令里是 --engine。"
++                f"确实要用 {args.engine}，就去掉这些参数"
+             )
+         # 无副作用的旁路参数：给不到默认值也不会改变输出，只提示不失败
+         benign = [
+diff --git a/skills/arsenal/vibe-video/tests/test_engine_guard.py b/skills/arsenal/vibe-video/tests/test_engine_guard.py
+index eeac63c7..da2f0c62 100644
+--- a/skills/arsenal/vibe-video/tests/test_engine_guard.py
++++ b/skills/arsenal/vibe-video/tests/test_engine_guard.py
+@@ -151,8 +151,7 @@ def test_final_voice_with_edge_engine_hard_fails(tmp_path):
+     )
+     assert r.returncode != 0
+     combined = r.stderr + r.stdout
+-    assert "仅对 --engine indextts 生效" in combined
+-    assert "--final-voice" in combined
++    assert "仅对 --engine indextts 或 qwenaudio 生效: --final-voice" in combined
+ 
+ 
+ def test_preexisting_indextts_marker_still_blocks_without_flag(tmp_path):
+diff --git a/skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py b/skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py
+index 9e81cc09..76c01cbf 100644
+--- a/skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py
++++ b/skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py
+@@ -815,6 +815,135 @@ def test_one_command_for_the_whole_episode(ep, monkeypatch):
+     assert pipeline.cmd_all(ep.root, cfg) == 2, "一键链不该顺手花钱配音"
+ 
+ 
++#: 爆款系列的说明，在同一个仓库的内容工作区里；技能单独拿出去用的时候没有它
++GUIDE = next(
++    (
++        d / "data/videos/source/series.md"
++        for d in Path(__file__).resolve().parents
++        if (d / "data/videos/source/series.md").is_file()
++    ),
++    None,
++)
++ZH = """# 逐字稿：试一集
++
++## P0 开头
++
++- [p0-01] 第二集也用同一个声音。
++- [p0-02] 照着说明换几行，就能配。
++
++## P1 结尾
++
++- [p1-01] 中文配完，接着配英文。
++"""
++EN = """# Script: a trial episode
++
++## P0 Opening
++
++- [p0-01] Episode two keeps the same voice.
++- [p0-02] Change a few lines, and it just works.
++
++## P1 Ending
++
++- [p1-01] Chinese first, then English.
++"""
++
++
++def table(text: str, name: str) -> str:
++    """toml 里的一整段，从 [name] 到下一段之前。"""
++    found = re.search(rf"(?ms)^\[{re.escape(name)}\]\n.*?(?=^\[|\Z)", text)
++    return found[0].rstrip() + "\n\n" if found else ""
++
++
++@pytest.mark.skipif(GUIDE is None, reason="旁边没有内容工作区 data/videos/source")
++def test_new_episode_by_the_series_guide(ep, monkeypatch):
++    """清单 1：照 series.md 新建一集，换上它给的那几行，跑它给的那条命令，中英一次配完。
++
++    没换之前跑，停下来的那句话两个引擎都写着，不把人只指到 indextts。"""
++    import pipeline
++
++    guide = GUIDE.read_text("utf-8").split("## Claude Code 爆款科普")[1]
++    lines = re.search(r"(?ms)^```toml\n(\[tts\]\n.*?)^```", guide)
++    line = re.search(r"pipeline\.py (--project \$P tts [^\"\n]+)", guide)
++    if not (lines and line):
++        pytest.fail(
++            "没过：series.md 没写第 2 集起要往 pipeline.toml 里换哪几行、跑哪条命令"
++        )
++    how = re.search(r"`scaffold\.py <slug> ([^`]+)`", guide)[1].split()
++
++    ws, series = ep.tmp / "ws", "claude-code-viral"
++    skip = shutil.ignore_patterns("tests", "scripts", "node_modules", "__pycache__")
++    home = GUIDE.parent / "series-assets" / series
++    shutil.copytree(home, ws / "series-assets" / series, ignore=skip)
++    (ws / ".vibe-video-root").touch()
++    monkeypatch.setenv("VIBE_VIDEO_WORKSPACE", str(ws))
++    tool = Path(pipeline.__file__).with_name("scaffold.py")
++    cmd = [sys.executable, tool, "s02-trial", "--title", "试一集", *how]
++    r = subprocess.run(cmd, cwd=ws, capture_output=True, text=True, timeout=LIMIT)
++    assert r.returncode == 0, r.stdout + r.stderr
++    root = ws / "episodes" / series / "s02-trial"
++    (root / "script" / "narration.md").write_text(ZH, encoding="utf-8")
++    (root / "script" / "narration.en.md").write_text(EN, encoding="utf-8")
++
++    def here(cmd: list) -> list[str]:
++        """uv run … 某脚本 → 就用这里的 python 跑，不联网装东西。"""
++        at = next(k for k, x in enumerate(cmd) if str(x).endswith(".py"))
++        return [sys.executable, *map(str, cmd[at:])]
++
++    def run(cmd: list, cwd: Path | None = None, env: dict | None = None) -> int:
++        cmd = here(cmd)
++        if cmd[1].endswith("voice-onsets.py") and not shutil.which("ffmpeg"):
++            return 0
++        if cmd[1] != str(root / "scripts" / "tts.py"):
++            return subprocess.run(cmd, cwd=cwd, env=env, timeout=LIMIT).returncode
++        # 薄包装只补一个 --project；在这个进程里跑，请求才到得了假接口
++        argv = ["tts.py", "--project", str(root), *cmd[2:]]
++        monkeypatch.setattr(sys, "argv", argv)
++        try:
++            asyncio.run(asyncio.wait_for(tts.main(), LIMIT))
++        except SystemExit as e:
++            print(e.code)
++            return 1
++        return 0
++
++    real = pipeline.run_capture
++    monkeypatch.setattr(pipeline, "run", run)
++    monkeypatch.setattr(pipeline, "run_capture", lambda c, cwd=None: real(here(c), cwd))
++
++    def do(args: str) -> tuple[int, str]:
++        argv = ["pipeline.py", *args.replace("$P", str(root)).split()]
++        monkeypatch.setattr(sys, "argv", argv)
++        with pytest.raises(SystemExit) as e:
++            pipeline.main()
++        return e.value.code or 0, ep.heard()
++
++    # 别的几段照第一集抄，时长按本集填；[tts] 先留着脚手架给的
++    toml = root / "pipeline.toml"
++    made = toml.read_text("utf-8")
++    first = (GUIDE.parent / "episodes" / series / "s01-agent-loop/pipeline.toml").read_text("utf-8")  # fmt: skip
++    rest = "".join(table(first, x) for x in ("narration", "narration.en", "render"))
++    rest = re.sub(r"(?m)^(chars|words)_per_min.*\n", "", rest)
++    rest = re.sub(r"target_minutes = .*", "target_minutes = [0.01, 5.0]", rest)
++    toml.write_text(table(made, "episode") + rest + table(made, "tts"), "utf-8")
++    code, said = do("--project $P build")
++    assert code == 0, said
++    for lang in ("zh", "en"):
++        approve_as_is(root, lang)
++    code, said = do(line[1])
++    why = said.split("error:")[-1]  # 前面是用法说明，那里什么引擎都列着
++    assert code and "indextts" in why and "qwenaudio" in why, said
++    assert ep.ali.asked == []
++
++    toml.write_text(table(made, "episode") + rest + lines[1], "utf-8")
++    code, said = do(line[1])
++    assert code == 0, said
++    assert len(ep.ali.said()) == 6
++    audio = root / "video" / "public" / "audio"
++    for where in (audio, audio / "en"):
++        for sid in ("p0-01", "p0-02", "p1-01"):
++            assert (where / f"{sid}.mp3").stat().st_size
++            assert json.loads((where / f"{sid}.words.json").read_text("utf-8"))["words"]
++
++
+ def test_draft_gate_knows_the_voice(ep):
+     """清单 5：音频是阿里配的，终渲那道门按本人的声音算，不当成草声放过去。"""
+     import approvals

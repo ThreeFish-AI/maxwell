@@ -1,0 +1,39 @@
+{
+ "name": "read-voicestudio",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "e2dcf9b353291c266bbc069ce57632c3f81f3ffd",
+ "goal": "把开源项目 VoiceStudio 通读拆解成一篇外行读得懂的精读，入库编号 265；先交一份照需求清单逐条答过的应用评估",
+ "out_of_scope": "不安装、不运行 VoiceStudio，不起任何语音服务；不改已有的精读和技能，不改配音脚本，不比另一家，不替主人下结论",
+ "check": "python3 -B /Users/cm.huang/.orca/bots/attention/skills/internalization/scripts/reading_check.py --number 265 --group multimodal-models --corpus \"$PWD/.temp/source\" --limit 6000",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {
+  "/Users/cm.huang/.orca/bots/attention/skills/internalization/scripts/reading_check.py": "4f5b17d0c68a94a9b710040d0eaa751af8ca469c5447a758247086e6b98f4019"
+ },
+ "rounds": 10,
+ "usd": 40,
+ "until": null,
+ "risk": "中",
+ "created": "2027-01-01T18:09:50",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ],
+ "cases": [
+  "只读过这篇、没用过它的外行 | 说得出它是什么、一句话怎么变成声音、哪些事它做不到",
+  "正文里每个数字、价格、版本号 | 点得回原文的那一行，或者是亲手跑出来的并写明怎么跑的",
+  "官方没公开、没写的地方 | 写明没公开，不拿上一代或同类产品的说法顶替",
+  "厂商自己测的分数 | 写明是谁测的、跟谁比、哪些没比"
+ ]
+}

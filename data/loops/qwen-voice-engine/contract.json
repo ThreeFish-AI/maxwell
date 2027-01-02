@@ -1,0 +1,41 @@
+{
+ "name": "qwen-voice-engine",
+ "repo": "/Users/cm.huang/Documents/projects/aurelius/maxwell",
+ "base_ref": "origin/main",
+ "base": "e2dcf9b353291c266bbc069ce57632c3f81f3ffd",
+ "goal": "把阿里的配音接进视频流程，第 2 集起用主人选中的那版声音，一条命令配完一集",
+ "out_of_scope": "不做画面落点（下一个 PR），不重配第一集，不起本机语音服务，不上传声音样本，不改别的系列的配音设置",
+ "check": "test -f skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py && uv run --no-project --no-build --with pytest==9.2.0 --with numpy==2.6.0 --with pillow==13.0.0 --with mutagen==1.48.1 --with soundfile==0.14.0 python -m pytest skills/arsenal/vibe-video/tests/test_tts_qwenaudio.py -q -p no:cacheprovider",
+ "protect": [
+  "**/.pytest.ini",
+  "**/.pytest.toml",
+  "**/GNUmakefile",
+  "**/Makefile",
+  "**/conftest.py",
+  "**/pytest.ini",
+  "**/pytest.toml",
+  "**/tox.ini",
+  ".github/**",
+  ".pre-commit-config.yaml"
+ ],
+ "outside": {},
+ "rounds": 10,
+ "usd": 40,
+ "until": "2027-01-01T22:16",
+ "risk": "中",
+ "created": "2027-01-01T20:51:17",
+ "remote": [
+  "origin",
+  "5938b0a72561a2e7"
+ ],
+ "cases": [
+  "一行带注音标记、一行带情绪，跑一次配音 | 发出去的是 SSML 注音和 100 字符以内的 instruction，用主人选中的那种学法；每行旁边存下 mp3 和逐字时间；拼音个数跟汉字对不上的，发之前就停，点名是哪一行",
+  "配过一遍以后改一行、中间插一行、删一行、两行对调，各跑一次 | 只有字变了的那行重新发请求，别的直接用存着的；什么都没改再跑一遍，一个请求都不发",
+  "跑到一半断网、被限流（429）、有一行一直失败，再重跑 | 配好的不重配，失败的那行点名；限流的自己隔开再试；免费额度用完（403）马上停，说清怎么办",
+  "没有 key、key 是套餐专用的（sk-sp- 开头）、本机没记着这个样本的音色 | 一个合成请求都不发，也不自己上传样本，说清怎么办；报错、日志和存下的文件里都搜不到 key",
+  "从本机引擎换到阿里，再换回去 | 没加 --allow-voice-switch 就停；换回去以后，以前本机配的一行都不用重配"
+ ],
+ "tests": [
+  "skills/arsenal/vibe-video/tests/test_tts_qwenaudio*"
+ ]
+}

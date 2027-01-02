@@ -1,0 +1,16 @@
+开 PR 之前，worker 的时间（合计 12.9 小时，1146 次回复，输出 2300k）
+  想和说明 32%  248 分
+  跑测试和检查 17%  131 分
+  读代码查情况 12%  93 分
+  等 CI/别人 9%  71 分
+  写代码 7%  53 分
+  写文档和 PR 正文 7%  52 分
+  渲染/配音 5%  41 分
+  读规矩和技能 4%  32 分
+  扫描和引用核对 4%  28 分
+  提交推送 3%  24 分
+点头到开 PR [('site-leftovers', 144), ('arsenal', 137), ('work-report', 124), ('viral-style-2', 97), ('render-reuse', 60), ('render-speed', 11), ('s01-own-voice', 84), ('render-tail', 45), ('s01-own-voice-en', 160), ('viral-kit', 43)] 中位 91
+最后一笔提交到合并 [('site-leftovers', 27), ('arsenal', 39509), ('work-report', 28), ('viral-style-2', 12), ('render-reuse', 51), ('render-speed', 44), ('s01-own-voice', 34), ('render-tail', 28), ('s01-own-voice-en', 22), ('viral-kit', 41)] 中位 31
+改动行数跟用时相关 0.65
+12-31 以来 PR 检查 41 次 {'success': 28, 'cancelled': 6, 'failure': 7} 中位 11.0 分
+没过的 [('viral-scripts', 53102710994, '01-01T06:47'), ('s01-own-voice', 53092362198, '01-01T05:06'), ('s01-own-voice', 53091021348, '01-01T04:53'), ('arsenal', 52967479923, '12-31T12:48'), ('arsenal', 52957563319, '12-31T11:36'), ('arsenal', 52948330381, '12-31T10:30'), ('site-leftovers', 52869451821, '12-31T00:20')]

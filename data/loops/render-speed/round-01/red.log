@@ -1,0 +1,43 @@
+$ test -f skills/arsenal/vibe-video/tests/test_render_reuse.py && uv run --no-project --no-build --with pytest==9.2.0 --with numpy==2.6.0 --with pillow==13.0.0 --with mutagen==1.48.1 --with soundfile==0.14.0 python -m pytest skills/arsenal/vibe-video/tests/test_render_reuse.py -q -p no:cacheprovider
+......................................................EEFF               [100%]
+==================================== ERRORS ====================================
+_________ ERROR at setup of test_quick_film_never_passes_for_the_draft _________
+没过：render 还没有快片这一档
+______ ERROR at setup of test_quick_film_says_so_where_the_look_has_none _______
+没过：render 还没有快片这一档
+=================================== FAILURES ===================================
+______________ test_quick_film_settings_do_not_drop_the_real_one _______________
+没过：画风骨架里还没有快片这一档
+___________________ test_picture_only_change_keeps_the_sound ___________________
+
+rr = <module 'render_reuse' from '/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-a43_0j6p/skills/arsenal/vibe-video/scripts/render_reuse.py'>
+episode = (PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-914/test_picture_only_change_keeps0/ep/video'), <bound method Remotion.key of <render_reuse.Remotion object at 0x10c01b930>>)
+tmp_path = PosixPath('/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/pytest-of-cm.huang/pytest-914/test_picture_only_change_keeps0')
+
+    @real
+    def test_picture_only_change_keeps_the_sound(rr, episode, tmp_path):
+        """只改了场景、道具、快片：声音不重混。换一条配音、改句间停顿、改放声音的组件，都得重混。"""
+        video, key = episode
+        voice = video / "public/audio"
+        voice.mkdir(parents=True)
+        (voice / "p0-01.mp3").write_bytes(b"1")
+        cam = key.__self__
+        sound = cam.sound_key()
+        for rel in ("scenes/P0.tsx", "look/props.ts", "design/voice.ts"):
+            path = video / "src" / rel
+            path.parent.mkdir(exist_ok=True)
+            path.write_text("// 改过", encoding="utf-8")
+>           assert cam.sound_key() == sound, f"没过：改 {rel} 也要重混一遍声音"
+E           AssertionError: 没过：改 scenes/P0.tsx 也要重混一遍声音
+E           assert '56e9a1fe8879...074cf44d74829' == 'b9c8a4e52540...22b9dd957644a'
+E             
+E             - b9c8a4e5254072a01d1f8666e5a0ceb5b943ef9011d3fd3c57722b9dd957644a
+E             + 56e9a1fe8879c8c9c200e80e224f52927aa25c5ad2087425bc4074cf44d74829
+
+skills/arsenal/vibe-video/tests/test_render_reuse.py:868: AssertionError
+=========================== short test summary info ============================
+FAILED skills/arsenal/vibe-video/tests/test_render_reuse.py::test_quick_film_settings_do_not_drop_the_real_one
+FAILED skills/arsenal/vibe-video/tests/test_render_reuse.py::test_picture_only_change_keeps_the_sound
+ERROR skills/arsenal/vibe-video/tests/test_render_reuse.py::test_quick_film_never_passes_for_the_draft
+ERROR skills/arsenal/vibe-video/tests/test_render_reuse.py::test_quick_film_says_so_where_the_look_has_none
+[退出码 1]

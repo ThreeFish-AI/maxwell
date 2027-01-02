@@ -69,3 +69,13 @@
 {"at": "2026-12-31T21:11:21", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/work-report", "sha": "11a4ad695adc640d9a895babc4832542210583556f6b5ec070cf3f71ad37f712", "seal": 1}
 {"at": "2027-01-01T11:31:30", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/s01-own-voice", "sha": "11a4ad695adc640d9a895babc4832542210583556f6b5ec070cf3f71ad37f712", "seal": 1}
 {"at": "2027-01-01T11:31:31", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/render-reuse", "sha": "11a4ad695adc640d9a895babc4832542210583556f6b5ec070cf3f71ad37f712", "seal": 1}
+{"at": "2027-01-01T13:55:45", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/viral-kit", "sha": "11a4ad695adc640d9a895babc4832542210583556f6b5ec070cf3f71ad37f712", "seal": 1}
+{"at": "2027-01-01T18:06:38", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/read-qwen-audio-4", "sha": "11a4ad695adc640d9a895babc4832542210583556f6b5ec070cf3f71ad37f712", "seal": 1}
+{"at": "2027-01-01T18:06:38", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/read-voicestudio", "sha": "11a4ad695adc640d9a895babc4832542210583556f6b5ec070cf3f71ad37f712", "seal": 1}
+{"at": "2027-01-01T18:53:06", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/qwen-voice-trial", "sha": "11a4ad695adc640d9a895babc4832542210583556f6b5ec070cf3f71ad37f712", "seal": 1}
+{"at": "2027-01-01T20:27:57", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/ask-no-wait", "sha": "11a4ad695adc640d9a895babc4832542210583556f6b5ec070cf3f71ad37f712", "seal": 1}
+{"at": "2027-01-01T22:10:04", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/ci-three-shards", "sha": "11a4ad695adc640d9a895babc4832542210583556f6b5ec070cf3f71ad37f712", "seal": 1}
+{"at": "2027-01-01T22:11:21", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/gl-source-check", "sha": "11a4ad695adc640d9a895babc4832542210583556f6b5ec070cf3f71ad37f712", "seal": 1}
+{"at": "2027-01-01T23:54:01", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/gl-source-check", "sha": "11a4ad695adc640d9a895babc4832542210583556f6b5ec070cf3f71ad37f712", "seal": 1}
+{"at": "2027-01-02T00:14:16", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/one-review", "sha": "11a4ad695adc640d9a895babc4832542210583556f6b5ec070cf3f71ad37f712", "seal": 1}
+{"at": "2027-01-02T10:51:18", "worktree": "/Users/cm.huang/orca/workspaces/maxwell/design-sync", "sha": "f19b7a4a6ee431e2f8e4a1c9965b28a33532b1c85c29e6f0b734585f1915e754", "seal": 1}

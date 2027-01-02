@@ -1,0 +1,157 @@
+$ python3 -I -B skills/_evals/test_run_shards.py
+FFFFFFFFFFF.F.F.
+======================================================================
+FAIL: test_清单1_三份合起来跟不拆时一条不差 (__main__.Shards.test_清单1_三份合起来跟不拆时一条不差)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-7jaqtulb/skills/_evals/test_run_shards.py", line 50, in test_清单1_三份合起来跟不拆时一条不差
+    self.assertCountEqual(ran, WANT, "三份合起来得多一条、少一条或者跑两遍")  # 比的是多重集：同一条跑两次也算不对
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Element counts were not equal:
+
+Diff is 809 characters long. Set self.maxDiff to None to see it. : 三份合起来得多一条、少一条或者跑两遍
+
+======================================================================
+FAIL: test_清单2_PR上脚本那一格分三份同时跑 (__main__.Shards.test_清单2_PR上脚本那一格分三份同时跑)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-7jaqtulb/skills/_evals/test_run_shards.py", line 93, in test_清单2_PR上脚本那一格分三份同时跑
+    self.assertIn("shard: [1, 2, 3]", job)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'shard: [1, 2, 3]' not found in '\n  skills:\n    name: 脚本\n    needs: changes\n    if: needs.changes.outputs.skills == \'true\'\n    runs-on: macos-26 # 脚本要 sandbox-exec、APFS 克隆和 osascript，只能在 macOS 上跑\n    timeout-minutes: 25\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          fetch-depth: 0 # 下面要从历史里取旧版扫描规则\n          persist-credentials: false\n      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0\n        with:\n          python-version: "3.15"\n      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2\n        with:\n          version: ${{ env.UV_VERSION }}\n          enable-cache: false\n      - name: 装 poppler\n        env:\n          HOMEBREW_NO_AUTO_UPDATE: "1"\n        run: brew install --quiet poppler\n      - name: 备好旧版扫描规则\n        # 拿现在的扫描规则跟旧版比的测试要从 data/repos/maxwell.git 取旧版，没有它会跳过\n        run: |\n          git init -q --bare data/repos/maxwell.git\n          git -C data/repos/maxwell.git fetch -q "$GITHUB_WORKSPACE" refs/remotes/origin/main:refs/remotes/origin/main\n      - name: 脚本测试\n        # 机器只有 3 个核，#12 之后一个用例一个进程，多开几个才不贴着 15 分钟\n        run: python3 -I -X cpu_count=6 skills/_evals/run.py --max-skips 0\n'
+
+======================================================================
+FAIL: test_清单2_三份都过了_全部通过才是绿的 (__main__.Shards.test_清单2_三份都过了_全部通过才是绿的)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-7jaqtulb/skills/_evals/test_run_shards.py", line 114, in test_清单2_三份都过了_全部通过才是绿的
+    self.assertEqual(code, 0, out); self.assertEqual(out.count("skills"), 3, out)  # 三份各打一行
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 5 != 0 : changes	success
+scan	success
+look	skipped
+wiki	skipped
+jq: error (at <stdin>:1): Cannot index array with string "result"
+
+
+======================================================================
+FAIL: test_清单2_指定一份只跑这一份里的用例 (__main__.Shards.test_清单2_指定一份只跑这一份里的用例)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-7jaqtulb/skills/_evals/test_run_shards.py", line 55, in test_清单2_指定一份只跑这一份里的用例
+    self.assertEqual((code, set(mine)), (0, SECOND), out)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (0, {('test_a.py', 'A.test_1'), ('test_a.py', 'B.test_2'), ('[344 chars]1')}) != (0, {('test_a.py', 'B.test_2'), ('test_c.py', 'D.test_1'), ('[74 chars]5')})
+
+First differing element 1:
+{('test_a.py', 'A.test_1'), ('test_a.py', 'B.test_2'), ('[343 chars]_1')}
+{('test_a.py', 'B.test_2'), ('test_c.py', 'D.test_1'), ('[73 chars]_5')}
+
+Diff is 651 characters long. Set self.maxDiff to None to see it. : 15 项，0 项没过，1 秒
+
+
+======================================================================
+FAIL: test_清单3_份号写错了报错退出不悄悄全跑 (__main__.Shards.test_清单3_份号写错了报错退出不悄悄全跑) (bad='0/3')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-7jaqtulb/skills/_evals/test_run_shards.py", line 66, in test_清单3_份号写错了报错退出不悄悄全跑
+    self.assertNotEqual(code, 0, out); self.assertEqual(ran, [], f"--shard {bad} 写错了却跑了用例"); self.assertIn("--shard", out)  # 说得出错在哪
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 0 == 0 : 15 项，0 项没过，0 秒
+
+
+======================================================================
+FAIL: test_清单3_份号写错了报错退出不悄悄全跑 (__main__.Shards.test_清单3_份号写错了报错退出不悄悄全跑) (bad='4/3')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-7jaqtulb/skills/_evals/test_run_shards.py", line 66, in test_清单3_份号写错了报错退出不悄悄全跑
+    self.assertNotEqual(code, 0, out); self.assertEqual(ran, [], f"--shard {bad} 写错了却跑了用例"); self.assertIn("--shard", out)  # 说得出错在哪
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 0 == 0 : 15 项，0 项没过，1 秒
+
+
+======================================================================
+FAIL: test_清单3_份号写错了报错退出不悄悄全跑 (__main__.Shards.test_清单3_份号写错了报错退出不悄悄全跑) (bad='3')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-7jaqtulb/skills/_evals/test_run_shards.py", line 66, in test_清单3_份号写错了报错退出不悄悄全跑
+    self.assertNotEqual(code, 0, out); self.assertEqual(ran, [], f"--shard {bad} 写错了却跑了用例"); self.assertIn("--shard", out)  # 说得出错在哪
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 0 == 0 : 15 项，0 项没过，1 秒
+
+
+======================================================================
+FAIL: test_清单3_份号写错了报错退出不悄悄全跑 (__main__.Shards.test_清单3_份号写错了报错退出不悄悄全跑) (bad='2/0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-7jaqtulb/skills/_evals/test_run_shards.py", line 66, in test_清单3_份号写错了报错退出不悄悄全跑
+    self.assertNotEqual(code, 0, out); self.assertEqual(ran, [], f"--shard {bad} 写错了却跑了用例"); self.assertIn("--shard", out)  # 说得出错在哪
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 0 == 0 : 15 项，0 项没过，0 秒
+
+
+======================================================================
+FAIL: test_清单3_份号写错了报错退出不悄悄全跑 (__main__.Shards.test_清单3_份号写错了报错退出不悄悄全跑) (bad='a/3')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-7jaqtulb/skills/_evals/test_run_shards.py", line 66, in test_清单3_份号写错了报错退出不悄悄全跑
+    self.assertNotEqual(code, 0, out); self.assertEqual(ran, [], f"--shard {bad} 写错了却跑了用例"); self.assertIn("--shard", out)  # 说得出错在哪
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 0 == 0 : 15 项，0 项没过，0 秒
+
+
+======================================================================
+FAIL: test_清单3_份号写错了报错退出不悄悄全跑 (__main__.Shards.test_清单3_份号写错了报错退出不悄悄全跑) (bad='1/2/3')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-7jaqtulb/skills/_evals/test_run_shards.py", line 66, in test_清单3_份号写错了报错退出不悄悄全跑
+    self.assertNotEqual(code, 0, out); self.assertEqual(ran, [], f"--shard {bad} 写错了却跑了用例"); self.assertIn("--shard", out)  # 说得出错在哪
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 0 == 0 : 15 项，0 项没过，1 秒
+
+
+======================================================================
+FAIL: test_清单3_份号写错了报错退出不悄悄全跑 (__main__.Shards.test_清单3_份号写错了报错退出不悄悄全跑) (bad='--shard')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-7jaqtulb/skills/_evals/test_run_shards.py", line 66, in test_清单3_份号写错了报错退出不悄悄全跑
+    self.assertNotEqual(code, 0, out); self.assertEqual(ran, [], f"--shard {bad} 写错了却跑了用例"); self.assertIn("--shard", out)  # 说得出错在哪
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 0 == 0 : 15 项，0 项没过，1 秒
+
+
+======================================================================
+FAIL: test_清单4_只改文档跳过脚本_全部通过照旧绿 (__main__.Shards.test_清单4_只改文档跳过脚本_全部通过照旧绿)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-7jaqtulb/skills/_evals/test_run_shards.py", line 123, in test_清单4_只改文档跳过脚本_全部通过照旧绿
+    code, out = self.gate(["skipped"] * 3); self.assertEqual(code, 0, out)
+                                            ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 5 != 0 : changes	success
+scan	success
+look	skipped
+wiki	skipped
+jq: error (at <stdin>:1): Cannot index array with string "result"
+
+
+======================================================================
+FAIL: test_清单5_有一份里没过_就这一份退出不是0 (__main__.Shards.test_清单5_有一份里没过_就这一份退出不是0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/9_/1t5y2715501bn6plsq7fdk6c0000gn/T/maxwell-judge-7jaqtulb/skills/_evals/test_run_shards.py", line 79, in test_清单5_有一份里没过_就这一份退出不是0
+    self.assertEqual([k for k, (code, _, _) in zip((1, 2, 3), parts) if code], [1])  # test_e.py 排第十五，落在第 1 份；别的份照常是 0
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [1, 2, 3] != [1]
+
+First list contains 2 additional elements.
+First extra element 1:
+2
+
+- [1, 2, 3]
++ [1]
+
+----------------------------------------------------------------------
+Ran 10 tests in 10.856s
+
+FAILED (failures=13)
+[退出码 1]

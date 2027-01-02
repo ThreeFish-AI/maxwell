@@ -1,0 +1,550 @@
+diff --git a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/Main.tsx b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/Main.tsx
+index 523b225a..7ba9bddd 100644
+--- a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/Main.tsx
++++ b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/Main.tsx
+@@ -2,18 +2,20 @@ import React from 'react';
+ import {NarrationAudio} from './components/NarrationAudio';
+ import {LangProvider} from './i18n';
+ import type {Lang} from './i18n';
+-import {Film} from './look';
++import {Film, QUICK, QuickMark} from './look';
+ import type {FilmProps} from './look';
+ import {SCENES} from './scenes';
+ import {computeTimeline} from './timing';
+ import type {ManifestItem} from './types';
+ 
+-export type MainProps = {manifest: ManifestItem[]; lang?: Lang} & FilmProps;
++/** quick 是快片：灯少、尺寸小，角上挂一句话。 */
++export type MainProps = {manifest: ManifestItem[]; lang?: Lang; quick?: boolean} & FilmProps;
+ 
+ /** 整片三维一块画布到底，字幕、章节点、上屏的字都由 look 管；幕登记在 scenes/index.ts。 */
+-export const Main: React.FC<MainProps> = ({manifest, lang, ...film}) => (
++export const Main: React.FC<MainProps> = ({manifest, lang, quick = false, ...film}) => (
+   <LangProvider lang={lang}>
+-    <Film manifest={manifest} acts={SCENES} {...film} />
++    <Film manifest={manifest} acts={SCENES} {...(quick ? QUICK : {})} {...film} />
++    {quick ? <QuickMark /> : null}
+     <NarrationAudio timed={computeTimeline(manifest).timed} />
+   </LangProvider>
+ );
+diff --git a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/index.ts b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/index.ts
+index 0e3664b4..0d404770 100644
+--- a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/index.ts
++++ b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/index.ts
+@@ -12,4 +12,5 @@ export {add3, bez, blink, clamp, during, glide, into, mix, mix3, nudge, out, pre
+ export type {Card, Name, Row} from './overlay';
+ export {basket, breaker, carton, enter, Flip, guard, hang, hung, keycap, loupe, paper, script} from './props';
+ export type {Line} from './props';
++export {QUICK, QuickMark} from './quick';
+ export type {Ink, P3, Pair, UV} from './tokens';
+diff --git a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/prints.json b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/prints.json
+index b928a03f..5bd2b990 100644
+--- a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/prints.json
++++ b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/prints.json
+@@ -1,4 +1,4 @@
+ {
+   "about": "render_reuse.py 读这张单子。seen 里的文件画出来什么、什么时候画，prints.tsx 逐帧都算得到，改了只重渲变了的段；src 里没写进来的，一改就整片重渲。拿不准的不要写进来；脚本会自动重写的一定要写进来，不然改一句配音就整片重渲。",
+-  "seen": ["scenes/", "look/cast.ts", "look/kit.ts", "look/props.ts", "look/move.ts", "look/clock.ts", "look/subtitle.ts", "look/probe.ts", "look/prints.json", "design/voice.ts", "chapters.json", "timing.json", "series-layers.json"]
++  "seen": ["scenes/", "look/cast.ts", "look/kit.ts", "look/props.ts", "look/move.ts", "look/clock.ts", "look/subtitle.ts", "look/probe.ts", "look/prints.json", "look/quick.", "design/voice.ts", "chapters.json", "timing.json", "series-layers.json"]
+ }
+diff --git a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/quick.json b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/quick.json
+new file mode 100644
+index 00000000..23eabd3f
+--- /dev/null
++++ b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/quick.json
+@@ -0,0 +1,5 @@
++{
++  "lamps": 8,
++  "res": 0.5,
++  "mark": {"zh": "快片：灯少、尺寸小，看内容和节奏", "en": "Quick look: fewer lamps, smaller size"}
++}
+diff --git a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/quick.tsx b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/quick.tsx
+new file mode 100644
+index 00000000..2ce503bd
+--- /dev/null
++++ b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/quick.tsx
+@@ -0,0 +1,12 @@
++/** 快片：几分钟出一版，给主人先看内容、节奏、字幕和声音。走位和时间跟正片一样，只是灯少、尺寸小。灯数、尺寸和角上那句话写在 quick.json，命令是 pipeline.py render --quick。 */
++import React from 'react';
++import {useLang} from '../i18n';
++import {SERIF} from './fonts';
++import quick from './quick.json';
++import {hex, look} from './tokens';
++
++export const QUICK = {lamps: quick.lamps, res: quick.res};
++/** 右上角一直挂着的那句话，免得跟正片弄混。 */
++export const QuickMark: React.FC = () => (
++  <div style={{position: 'absolute', top: 36, right: look.margin / 2, padding: '8px 22px', borderRadius: 12, background: hex('ink'), color: hex('light'), fontFamily: SERIF, fontWeight: 600, fontSize: look.type.min.read, lineHeight: 1.3, whiteSpace: 'nowrap'}}>{quick.mark[useLang()]}</div>
++);
+diff --git a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/studio.ts b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/studio.ts
+index 0c23c77a..62828897 100644
+--- a/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/studio.ts
++++ b/data/videos/source/series-assets/claude-code-viral/skeleton/video/src/look/studio.ts
+@@ -45,11 +45,13 @@ export const beat = (i: number) => ((i * Math.SQRT2 + 0.5) % 1) - 0.5;
+ const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+ const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+ const vert = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
++/** 攒几盏灯的画面再往总和里叠。总和是 32 位浮点的整屏，显卡每换一次画布就把它读一遍、存一遍，一盏叠一次，一帧要搬 128 个来回；攒 8 盏连着叠，只搬 16 个。次序没变，一个像素都不差。 */
++const STACK = 8;
+ 
+ export type Take = {scene: THREE.Scene; reach: number; focus: P3; pose: (t: number) => Cam};
+ export class Studio {
+   private renderer: THREE.WebGLRenderer;
+-  private one: THREE.WebGLRenderTarget;
++  private ones: THREE.WebGLRenderTarget[];
+   private sum: THREE.WebGLRenderTarget;
+   private sun = new THREE.DirectionalLight('#ffffff', 1);
+   /** 地面反上来的光：只照朝旁边和朝下的面，地面自己不受影响。 */
+@@ -71,9 +73,9 @@ export class Studio {
+     const gl = this.renderer.getContext();
+     gl.getExtension('EXT_color_buffer_float');
+     const blend = gl.getExtension('EXT_float_blend');
+-    this.one = new THREE.WebGLRenderTarget(w, h, {type: THREE.HalfFloatType});
++    this.ones = Array.from({length: Math.min(STACK, lamps)}, () => new THREE.WebGLRenderTarget(w, h, {type: THREE.HalfFloatType}));
+     this.sum = new THREE.WebGLRenderTarget(w, h, {type: blend ? THREE.FloatType : THREE.HalfFloatType, depthBuffer: false});
+-    this.add = new THREE.ShaderMaterial({uniforms: {t: {value: this.one.texture}, k: {value: 1}}, vertexShader: vert, fragmentShader: 'uniform sampler2D t;uniform float k;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb*k,1.);}', depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true});
++    this.add = new THREE.ShaderMaterial({uniforms: {t: {value: this.ones[0].texture}, k: {value: 1}}, vertexShader: vert, fragmentShader: 'uniform sampler2D t;uniform float k;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb*k,1.);}', depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true});
+     this.show = new THREE.ShaderMaterial({uniforms: {t: {value: this.sum.texture}}, vertexShader: vert, fragmentShader: `uniform sampler2D t;varying vec2 u;
+       vec3 o(vec3 c){return mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));}
+       void main(){vec3 c=texture2D(t,u).rgb;vec3 s=.9+.1*(1.-exp(-(c-.9)/.1));c=mix(c,s,step(.9,c));gl_FragColor=vec4(o(c),1.);}`, depthTest: false, depthWrite: false});
+@@ -116,12 +118,20 @@ export class Studio {
+       sun.intensity = Math.PI * rig[i].w * n;
+       // 每盏灯影子的柔度都不一样，叠起来才没有台阶
+       sun.shadow.radius = look.shoot.blur * (0.3 + 1.4 * ((i * 0.6180339887) % 1));
+-      r.setRenderTarget(this.one);
+-      r.clear();
++      const at = i % STACK;
++      r.setRenderTarget(this.ones[at]);
++      // 让 three 画完影子图再清这张。自己先清的话，中间隔着影子图，清好的整屏要白存一遍、白读一遍
++      r.autoClear = true;
+       r.render(scene, lens);
+-      quad.material = this.add;
+-      r.setRenderTarget(this.sum);
+-      r.render(quad, flat);
++      r.autoClear = false;
++      if (at === STACK - 1 || i === n - 1) {
++        quad.material = this.add;
++        r.setRenderTarget(this.sum);
++        for (const one of this.ones.slice(0, at + 1)) {
++          this.add.uniforms.t.value = one.texture;
++          r.render(quad, flat);
++        }
++      }
+     }
+     quad.material = this.show;
+     r.setRenderTarget(null);
+diff --git a/skills/arsenal/vibe-video/CHANGELOG.md b/skills/arsenal/vibe-video/CHANGELOG.md
+index 8066fd16..9ea443a0 100644
+--- a/skills/arsenal/vibe-video/CHANGELOG.md
++++ b/skills/arsenal/vibe-video/CHANGELOG.md
+@@ -7,6 +7,11 @@ All notable changes to this project will be documented in this file.
+ ### Added
+ 
+ - **改一句只渲一句**：`render` 认 `pipeline.toml` 的 `[render] reuse = true`，也认 `--reuse`、`--no-reuse`。没变的段用上次渲好的，变了的才渲，接起来跟从头渲的一样，断了接着渲，见 [10「改一句只渲一句」](references/10-final-render.md#改一句只渲一句)。新集的模板里开着；老集不写这一项，渲染命令一个字没变。画面代码会报指纹的系列才用得上，眼下只有 claude-code-viral；别的集开着也照旧整片渲，会说一声。渲之前还会点名要闪的帧（同一帧换个次序算就不一样，[I-164](docs/.agents/issue.md#I-164)）。段库在 `~/Library/Application Support/vibe-video/render-store`，环境变量 `VIBE_VIDEO_RENDER_STORE` 可以换地方。
++- **快片**：`render --quick` 出一版灯少、尺寸小的整片，走位、时间、字幕、声音跟草渲一样，先看内容和节奏，见 [09「快片」](references/09-render-qa.md#快片出草渲之前先看一版)。出在 `out/quick.mp4`，右上角一直写着「快片」，不记草渲的账。画面代码里有 `look/quick.json` 的集才有，眼下只有 claude-code-viral。
++
++### Changed
++
++- **只改画面时声音不重混**：`reuse` 开着时，改场景、改道具用上次混好的声音，省一分多钟。换配音、改句间停顿、改管全片的代码照旧重混。
+ 
+ ## [0.1.2] - 2026-12-31
+ 
+diff --git a/skills/arsenal/vibe-video/README.md b/skills/arsenal/vibe-video/README.md
+index e462f5a3..abe363c8 100644
+--- a/skills/arsenal/vibe-video/README.md
++++ b/skills/arsenal/vibe-video/README.md
+@@ -41,7 +41,7 @@
+ | ⑥ 分镜表生成 | storyboard.md（`check` 执法 beat 覆盖与分镜↔代码互比） |
+ | ⑦ TTS 配音 | 逐句 mp3 + 时长 manifest（`tts`，幂等续跑），`captions` 导出 srt/vtt |
+ | ⑧ 场景实现 | 全代码动画：Remotion 集写 React 场景组件（tsc + 运动层单测），HyperFrames 集写 HTML 子合成加 GSAP（hyperframes lint）；引擎按 [路由协议](references/ENGINE-ROUTING.md) 判定，系列内固定 |
+-| ⑨ 草渲 + 抽帧 QA | draft.mp4（Remotion 半分辨率，HyperFrames 全分辨率）+ 抽帧自动体检（`render` / `qa`） |
++| ⑨ 草渲 + 抽帧 QA | draft.mp4（Remotion 半分辨率，HyperFrames 全分辨率）+ 抽帧自动体检（`render` / `qa`）；灯光重、渲得慢的系列先用 `render --quick` 出一版快片看内容 |
+ | ⑩ 终渲与交付 | 1080p30 final.mp4（`render --final`）+ `deliver` 按系列子目录与集标题 vN 归档到可配根路径 |
+ 
+ 全部阶段的唯一声明源是 [`references/stages.toml`](references/stages.toml)；各阶段**通过门**的权威速查见 [SKILL.md 十阶段速查](SKILL.md)（门列与 `stages.toml` 的 `gate` 逐字同源、测试执法），本表不再抄录——无执法的抄本必漂移（② 门曾缺「钩子候选矩阵」而无人察觉）。每阶段的代理规格见 [`references/`](references/)。
+diff --git a/skills/arsenal/vibe-video/SKILL.md b/skills/arsenal/vibe-video/SKILL.md
+index 417804f6..94bd16ff 100644
+--- a/skills/arsenal/vibe-video/SKILL.md
++++ b/skills/arsenal/vibe-video/SKILL.md
+@@ -79,7 +79,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P deliver   # → <根>/<
+ | ⑥ 分镜表 | 前四列 + 可选 Visual Lock；Morph 见 06 | [06](references/06-storyboard.md) | `check --check-scenes` | beat 覆盖率无缺句（--check-scenes 分镜↔代码互比） |
+ | ⑦ TTS 配音 | edge 草声直配（全程默认）；IndexTTS-2.5 克隆本人点名后升档（manifest 契约一致） | [07](references/07-tts-voice.md) | `tts` / `captions` | edge 草声直行；indextts 另过本人显式授权（--final-voice）+ refs 指纹门 + 试听定档 + ETA 排期 |
+ | ⑧ 场景实现 | 代码动画；动效走 `src/motion/` | [08](references/08-remotion-implementation.md) | 工程内直调 `tsc --noEmit` 与 motion 测试 | tsc --noEmit 零错误 + 七条渲染红线 + 运动层铁律；HF 集 lint 零 error + seek 红线 |
+-| ⑨ 草渲 + 抽帧 QA | 草渲与 Transition/Loop 抽帧 | [09](references/09-render-qa.md) | `render` + `qa` + `approve draft` | qa --check 自动体检零 FAIL（含尾幕渐黑必查）；用户看过草渲、点过头（草集不用） |
++| ⑨ 草渲 + 抽帧 QA | 快片、草渲与 Transition/Loop 抽帧 | [09](references/09-render-qa.md) | `render` + `qa` + `approve draft` | qa --check 自动体检零 FAIL（含尾幕渐黑必查）；用户看过草渲、点过头（草集不用） |
+ | ⑩ 终渲 + 交付 | 1080p30 成片 + srt/vtt 字幕 + 按系列/标题 vN 归档；终渲沿用既有音轨（未显式重配即 edge 成片） | [10](references/10-final-render.md) | `render --final` + `captions` + `deliver` | 实测时长落在 pipeline.toml 的预算窗内 |
+ 
+ ## 关键不变量
+diff --git a/skills/arsenal/vibe-video/docs/.agents/issue.md b/skills/arsenal/vibe-video/docs/.agents/issue.md
+index c53258a7..05a299cf 100644
+--- a/skills/arsenal/vibe-video/docs/.agents/issue.md
++++ b/skills/arsenal/vibe-video/docs/.agents/issue.md
+@@ -170,6 +170,7 @@
+ | I-163 | qa 一帧没抽到，也报 FAIL 0 全过 | 🔄 进行中 | — | [详情](#I-163) |
+ | I-164 | 场景里有东西不是每帧都写，整片渲会一闪一闪，抽帧看不出来 | ✅ 已完成 | 2027-01-01 | [详情](#I-164) |
+ | I-165 | 只渲变了的段：重配一句音，实际会整片重渲；屏幕上只改一个小数，认不出来 | ✅ 已完成 | 2027-01-01 | [详情](#I-165) |
++| I-166 | 叠灯的画面，一帧的时间有三成花在来回搬整屏上，不在画东西 | ✅ 已完成 | 2027-01-01 | [详情](#I-166) |
+ 
+ ---
+ 
+@@ -2622,3 +2623,20 @@
+ **后续防范**：会自动重写 `video/src` 的脚本，加一份就往 `seen` 和那条测试里各添一笔。
+ 
+ **同类问题影响**：改稿、配音会重写的一共三份：`chapters.json`、`series-layers.json`、`design/voice.ts`，逐个核过。`public/audio/` 下的配音和 `manifest.json` 不在 `src` 里，走的是时间轴和声音那一路。
++
++<a id="I-166"></a>
++## I-166：叠灯的画面，一帧的时间有三成花在来回搬整屏上，不在画东西
++
++**表因**：（2027-01-01 登记）claude-code-viral 一帧是 128 盏灯各拍一遍叠起来的，四分钟的片子渲 40 分钟，显卡一直占满。
++
++**根因**：两处都在灯光代码 `studio.ts`，单看都没写错。第一处，每拍完一盏灯就往总和里叠一次，总和是 32 位浮点的整屏；苹果的显卡每换一次画布，就把整屏从内存读进来、画完再存回去，一帧要搬 128 个来回。第二处，代码先清画布、再叫 three 渲；three 进去先画影子图，清好的整屏又白存一遍、白读一遍。
++
++**定性**：提速 · T1。
++
++**处理方式**：攒 8 盏，连着叠进总和，次序不变，128 个来回变成 16 个；清画布交给 three，让它画完影子图再清。全尺寸 PNG 抽 10 帧，新旧两版逐字节一样。一帧的时间三处各量了几遍：第 1000 帧 294 毫秒降到 180，第 3000 帧 289 降到 203，第 6000 帧 303 降到 223。
++
++**试过不用的**：一个着色器里一次叠好几盏，更快一点，但 Metal 的编译器会调换加法的次序，八百多万个数里有十几个差 1，不要；影子图去掉用不上的颜色附件，只快 2% 到 3%；不动的镜头里影子图不重画，只有不到两成的帧用得上，整片省不到 2%，每个页面还要多占 2 GB。
++
++**后续防范**：显卡占满不等于在画东西。先关掉一步看省多少，再决定改哪里。
++
++**同类问题影响**：自己写多遍叠加、每遍换画布的画面代码都会碰到；通用骨架不画三维，没有这一处。
+diff --git a/skills/arsenal/vibe-video/references/09-render-qa.md b/skills/arsenal/vibe-video/references/09-render-qa.md
+index ccde3a00..5e18b60e 100644
+--- a/skills/arsenal/vibe-video/references/09-render-qa.md
++++ b/skills/arsenal/vibe-video/references/09-render-qa.md
+@@ -2,7 +2,7 @@
+ 
+ > 草渲的意义：半分辨率快速出片，把「时长/分镜/画面」问题在终渲前暴露。渲染缺陷的**七条红线**沉淀在 [08-remotion-implementation.md](./08-remotion-implementation.md)（SSOT，此处不复制）；本文件覆盖抽帧与自动体检的操作契约。
+ 
+-**目录**：命令闭环 · Transition/Loop 抽帧契约 · 双语集 · 自动体检判据与处置 · 人工目检清单 · ★ 分幕音画复检（TTS 长跑期间做） · 修复回路
++**目录**：命令闭环（含快片） · Transition/Loop 抽帧契约 · 双语集 · 自动体检判据与处置 · 人工目检清单 · ★ 分幕音画复检（TTS 长跑期间做） · 修复回路
+ 
+ 使用 SVG Visual Renderer 的镜头，除 beat 头部和句中抽帧外，必须执行 `--transition` 抽样，覆盖路径描画起点、Morph 中间态、终点和文字交接；不得以首尾两张静帧替代中间态验收。`Visual Lock` 中的身份锚点、禁止项和连续性要求仍由人工对照。
+ 
+@@ -61,6 +61,20 @@ uv run --no-project --with pillow --with numpy $T/scripts/qa_frames.py \
+ #    （该轮改的是 P0/P6 的层板，坏的却是 P1–P6 的常驻条——只看改动幕会全过）
+ ```
+ 
++### 快片：出草渲之前先看一版
++
++一帧要叠一百多盏灯的系列，草渲一版要半个多小时。先出一版快片，内容、节奏、字幕、声音有问题，在这一版上就改掉：
++
++```bash
++# 出在 out/quick.mp4，英文是 out/quick.en.mp4
++uv run --no-project $T/scripts/pipeline.py --project $P render --quick
++```
++
++- **跟草渲一样的**：每样东西在哪、什么时候动、镜头怎么走、字幕、上屏的字、声音。一帧都不少。
++- **不一样的**：960×540，8 盏灯（草渲 128 盏）。墙上、桌上的影子一层一层的，边上有颗粒；字能读清，边缘发软。影子、材质、细小的字不在这一版上判。
++- **认得出来**：文件名是 `quick`，画面右上角一直写着「快片」。它不记草渲的账，`approve draft` 只认草渲。
++- **哪些集能用**：画面代码里有 `video/src/look/quick.json` 的，眼下只有 [claude-code-viral](https://github.com/ThreeFish-AI/maxwell/blob/main/data/videos/source/series-assets/claude-code-viral/README.md)。灯数、尺寸、角上那句话都写在那里，改它不影响草渲存好的段。别的集会说一声没有这一档，退出码 2。
++
+ ## Transition/Loop 抽帧契约
+ 
+ 这两种模式是**直接句锚定的纯抽帧**，不读取 `Visual Lock` 元数据，也不新增机器标签。两个参数都可重复传，彼此可组合；均允许附加 `--scene Pn` 过滤。它们与 `--beat-heads`、`--last-n`、裸句 id、`--compare` 互斥；`--transition` 的 `N` 没有默认值，必须是正整数。未知句 id、跨幕或反序 loop、过渡窗口超出视频时间轴，以及过滤后没有样本，均硬失败，不静默跳过。
+diff --git a/skills/arsenal/vibe-video/references/10-final-render.md b/skills/arsenal/vibe-video/references/10-final-render.md
+index 68598929..8c5de4f0 100644
+--- a/skills/arsenal/vibe-video/references/10-final-render.md
++++ b/skills/arsenal/vibe-video/references/10-final-render.md
+@@ -39,6 +39,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P render --final
+ - **怎么认出变没变**：不打灯把全片跑一遍，每一帧按摆好以后的样子算指纹：每盏灯那一刻的机位，每样东西的位置、形状、材质、贴图上画的字，再加画面那一层的字。算的是样子，不是代码，所以前面一句变长、后面整体往后挪，指纹不变。位置、透明度这些小数取整，屏幕上的字一个字符都不差才算没变。照镜头和句子切段，一段里各帧的指纹合起来就是这段的名字。灯光代码、颜色表、字体、依赖版本、浏览器、系统版本、渲染参数也算在名字里，改了就全部重渲。
+ - **宁可多渲**：认不出来的东西、没收到指纹的帧，当成变了。接好以后还要核：总帧数、每帧放的时刻、每帧的字节跟段里的一样，声音跟画面一样长；再抽 4 帧旧段重渲，跟整片里的比，对不上就报错，不交片，上一版原样留着。
+ - **重配音不会整片作废**：改稿、重配音以后脚本会自动重写 `video/src` 里的三份文件：`chapters.json`、`series-layers.json`（`build` 写的）和 `design/voice.ts`（`voice-onsets.py` 写的，中英共用一份）。它们画出来什么，指纹逐帧算得到，记在 `prints.json` 的 `seen` 里，不算管全片的。系列要是多了一份会自动重写的文件，得添进 `seen`，不然改一句就整片重渲，见 [台账 I-165](../docs/.agents/issue.md#I-165)。
++- **声音另外算**：换了配音、改了句间停顿，或者管全片的代码变了，才重混一遍，一分多钟。只改场景和道具，用上次混好的。
+ - **断了接着渲**：一段渲好就入库，再跑一次只渲剩下的。库里的段被截断、是空的、帧数不对，用之前都认得出来，只重渲那一段。
+ - **段库**：`~/Library/Application Support/vibe-video/render-store/<集>/<语言>/`，在工作区外面，工作区删了它还在。一版片子多大它就多大（第一集四分钟 1080p，一种语言 59 MB），之后每改一次只多出变了的那几段。30 天没用过的段，渲染的时候自己会清；整个文件夹删掉也没事，下次全渲一遍就又有了。
+ - **哪些集能用**：画面代码要会报指纹，认的是 `video/src/look/prints.json` 这张单子，眼下只有自带画风的系列有（[claude-code-viral](https://github.com/ThreeFish-AI/maxwell/blob/main/data/videos/source/series-assets/claude-code-viral/README.md)）。通用骨架和 HyperFrames 的集开着也照旧整片渲，会说一声。
+diff --git a/skills/arsenal/vibe-video/references/PIPELINE.md b/skills/arsenal/vibe-video/references/PIPELINE.md
+index 41cd0bb1..faff821d 100644
+--- a/skills/arsenal/vibe-video/references/PIPELINE.md
++++ b/skills/arsenal/vibe-video/references/PIPELINE.md
+@@ -119,7 +119,7 @@ uv run --no-project $T/scripts/pipeline.py --project $P     {status|doctor|build
+ | ⑤⑨    | `approve script` / `approve draft` | 用户原话 → script/approvals[.<lang>].json（规则见 [02](./02-planning.md)） | 文案、来源没变就一直有效 |
+ | ⑦     | `tts`（克隆档另加 `--plan`；实跑加 `--final-voice`） | narration.json（克隆档另需参考样本）→ 逐句 mp3 + manifest | sidecar 摘要 / 逐句续跑 |
+ | ⑦+    | `captions`       | manifest + timing.json → out/captions.{srt,vtt}     | 纯函数                  |
+-| ⑨     | `render` + `qa`  | src + audio → draft.mp4 + 抽帧体检                  | 渲染否 / 抽帧是         |
++| ⑨     | `render` + `qa`  | src + audio → draft.mp4 + 抽帧体检；`render --quick` 先出一版快片，见 [09](./09-render-qa.md#快片出草渲之前先看一版) | 渲染否 / 抽帧是         |
+ | ⑩     | `render --final` + `deliver` | 同上 → final.mp4 + 归档副本（前置：⑨ 过门）  | 否                      |
+ 
+ `status` 为派生式新鲜度表（无状态文件——幂等已由内容摘要提供，再存阶段状态即第二事实源），每种语言末尾一行报归档现状，两处点没点头读 `approve` 的记录；`doctor` 自检配置/时序 SSOT/样本指纹/IndexTTS 服务与自动化浏览器孤儿（`--clean-browsers` 回收）。`all` 一键链（build→check→tts→captions→render）是**草声链专用**：indextts 集在入口即拒（I-040，规则见 [07-tts-voice.md](./07-tts-voice.md)）。
+diff --git a/skills/arsenal/vibe-video/scripts/pipeline.py b/skills/arsenal/vibe-video/scripts/pipeline.py
+index fc557e39..c0de1537 100644
+--- a/skills/arsenal/vibe-video/scripts/pipeline.py
++++ b/skills/arsenal/vibe-video/scripts/pipeline.py
+@@ -1069,6 +1069,7 @@ def cmd_render(
+     final: bool,
+     langs: list[str] | None = None,
+     reuse: bool | None = None,
++    quick: bool = False,
+ ) -> int:
+     def whole(lang: str) -> int:
+         if reuse_on(cfg, reuse):
+@@ -1084,6 +1085,14 @@ def cmd_render(
+         hyperframes=whole,
+     )
+ 
++    if quick:
++        step = engines.pick(
++            engines.engine_of(root),
++            remotion=lambda lang: render_quick(root, lang),
++            hyperframes=lambda lang: no_quick("HyperFrames 的集"),
++        )
++        return per_lang("render", langs or declared_langs(cfg), step)
++
+     def step(lang: str) -> int:
+         # 终渲的门先于依赖安装与骨架预检：没点头就什么都不用做
+         if final and approvals.require_draft(root, lang, tts_engine(cfg, lang)):
+@@ -1093,6 +1102,43 @@ def cmd_render(
+     return per_lang("render", langs or declared_langs(cfg), step)
+ 
+ 
++def no_quick(what: str) -> int:
++    print(f"❌ {what}没有快片这一档，直接出草渲看：去掉 --quick")
++    return 2
++
++
++def render_ready(root: Path, lang: str) -> int:
++    """Remotion 集渲染前的两步：非主语言查骨架，没装依赖先装。"""
++    if lang != LANG_PRIMARY and (rc := check_skeleton_for_lang(root, lang)):
++        return rc
++    video = root / "video"
++    if (video / "node_modules").is_dir():
++        return 0
++    print("先安装依赖（嵌套 workspace 自锚隔离）…")
++    # 裸 install：pnpm ≥12 加 --ignore-workspace 会把工程自身 pnpm-workspace.yaml
++    # 的 allowBuilds 一并忽略 ⇒ ERR_PNPM_IGNORED_BUILDS 非零退出、node_modules
++    # 半残；对根 workspace 的隔离由 video/pnpm-workspace.yaml（packages:[] 自锚）
++    # 真正兜住——「能装」≠「装全」，见源仓 ISSUE-175 的结论反转。
++    return run(["pnpm", "install"], cwd=video)
++
++
++def render_quick(root: Path, lang: str) -> int:
++    """快片：灯少、尺寸小，几分钟一版，先看内容、节奏、字幕和声音。
++
++    灯数、尺寸和角上那句话由画面代码自己定（look/quick.json）。出在 out/quick.mp4，不记草渲的账，点头还得看草渲。"""
++    video = root / "video"
++    spec = video / "src/look/quick.json"
++    if not spec.is_file():
++        return no_quick("这一集的画面代码")
++    if rc := render_ready(root, lang):
++        return rc
++    props = {"quick": True, **({} if lang == LANG_PRIMARY else {"lang": lang})}
++    res = json.loads(spec.read_text(encoding="utf-8"))["res"]
++    cmd = ["./node_modules/.bin/remotion", "render", "Main"]
++    cmd += [f"../out/quick{lang_suffix(lang)}.mp4", "--scale", str(res)]
++    return run([*cmd, "--props", json.dumps(props)], cwd=video)
++
++
+ def reuse_on(cfg: dict, flag: bool | None) -> bool:
+     """这次要不要只渲变了的段：命令行写了听命令行的，没写看 render.reuse。"""
+     if flag is not None:
+@@ -1106,18 +1152,9 @@ def render_remotion(
+     """Remotion 集渲染：草渲按 render.draft_scale 降采样，非主语言注入语言 props。
+ 
+     reuse 是命令行的 --reuse / --no-reuse，没写就看 render.reuse：开着时只渲变了的段（render_reuse.py）。"""
+-    if lang != LANG_PRIMARY and (rc := check_skeleton_for_lang(root, lang)):
++    if rc := render_ready(root, lang):
+         return rc
+     video = root / "video"
+-    if not (video / "node_modules").is_dir():
+-        print("先安装依赖（嵌套 workspace 自锚隔离）…")
+-        # 裸 install：pnpm ≥12 加 --ignore-workspace 会把工程自身 pnpm-workspace.yaml
+-        # 的 allowBuilds 一并忽略 ⇒ ERR_PNPM_IGNORED_BUILDS 非零退出、node_modules
+-        # 半残；对根 workspace 的隔离由 video/pnpm-workspace.yaml（packages:[] 自锚）
+-        # 真正兜住——「能装」≠「装全」，见源仓 ISSUE-175 的结论反转。
+-        rc = run(["pnpm", "install"], cwd=video)
+-        if rc:
+-            return rc
+     r = cfg.get("render", {})
+     sfx = lang_suffix(lang)
+     out = f"../out/{'final' if final else 'draft'}{sfx}.mp4"
+@@ -1519,11 +1556,17 @@ def main() -> None:
+     )
+     p.add_argument("--lang", metavar="zh|en", help="一次一种语言，缺省主语言")
+     p = sub.add_parser("render", parents=[lang_flag], help="⑨⑩ 渲染")
+-    p.add_argument(
++    which = p.add_mutually_exclusive_group()
++    which.add_argument(
+         "--final",
+         action="store_true",
+         help="终渲（默认草渲；沿用既有音轨，不触发 TTS）",
+     )
++    which.add_argument(
++        "--quick",
++        action="store_true",
++        help="快片：灯少、尺寸小，几分钟一版，先看内容和节奏，出在 out/quick.mp4；点头还得看草渲",
++    )
+     p.add_argument(
+         "--reuse",
+         action=argparse.BooleanOptionalAction,
+@@ -1646,7 +1689,9 @@ def main() -> None:
+         ),
+         "captions": lambda: cmd_captions(root, cfg, lang_list),
+         "deliver": lambda: cmd_deliver(root, cfg, args.root, args.dry_run, lang_list),
+-        "render": lambda: cmd_render(root, cfg, args.final, lang_list, args.reuse),
++        "render": lambda: cmd_render(
++            root, cfg, args.final, lang_list, args.reuse, args.quick
++        ),
+         "qa": lambda: cmd_qa(
+             root,
+             cfg,
+diff --git a/skills/arsenal/vibe-video/scripts/render_reuse.py b/skills/arsenal/vibe-video/scripts/render_reuse.py
+index 6a2aca47..41fff8b0 100644
+--- a/skills/arsenal/vibe-video/scripts/render_reuse.py
++++ b/skills/arsenal/vibe-video/scripts/render_reuse.py
+@@ -565,11 +565,15 @@ class Remotion:
+             for p in sorted(files)
+         }
+ 
+-    def key(self) -> dict[str, str]:
+-        """管全片的东西，各是什么样。哪一样变了，所有旧段都不再用。"""
++    def _common(self) -> dict[str, str]:
++        """src 里管全片的那些文件：去掉 seen 里的，它们画出来什么逐帧都算得到。"""
+         seen = tuple(
+             json.loads((self.video / "src" / SEEN).read_text(encoding="utf-8"))["seen"]
+         )
++        return {k: v for k, v in self._sources().items() if not k.startswith(seen)}
++
++    def key(self) -> dict[str, str]:
++        """管全片的东西，各是什么样。哪一样变了，所有旧段都不再用。"""
+         conf = (self.video / "remotion.config.ts").read_text(encoding="utf-8")
+         jpeg = self.jpeg or next(
+             iter(
+@@ -578,7 +582,7 @@ class Remotion:
+             "缺省",
+         )
+         return {
+-            **{k: v for k, v in self._sources().items() if not k.startswith(seen)},
++            **self._common(),
+             **self._versions(),
+             "算指纹的脚本": _hash(Path(__file__).with_name("frame_prints.mjs"))[:16],
+             "语言": self.lang,
+@@ -592,14 +596,14 @@ class Remotion:
+         }
+ 
+     def sound_key(self) -> str:
+-        """声音由配音文件和整份代码定：代码动了一个字就重混，混一遍一分钟，不值得去分辨。"""
+-        voice = self.video / "public" / "audio"
++        """声音由配音、时间轴和管全片的代码定。场景和道具不算：只要声音时布景不搭，它们出不了声。"""
++        voice, pace = self.video / "public/audio", self.video / "src/timing.json"
+         files = {
+-            p.relative_to(voice).as_posix(): _hash(p)
+-            for p in sorted(voice.rglob("*"))
++            p.relative_to(self.video).as_posix(): _hash(p)
++            for p in [*sorted(voice.rglob("*")), pace]
+             if p.is_file()
+         }
+-        return sha(files, self._sources(), self._versions(), self.lang)
++        return sha(files, self._common(), self._versions(), self.lang)
+ 
+     def render(self, a: int, b: int, out: Path) -> None:
+         self._render(out, f"--frames={a}-{b - 1}", "--muted", "--concurrency=1")
+diff --git a/skills/arsenal/vibe-video/tests/test_render_reuse.py b/skills/arsenal/vibe-video/tests/test_render_reuse.py
+index da9480c9..169acf42 100644
+--- a/skills/arsenal/vibe-video/tests/test_render_reuse.py
++++ b/skills/arsenal/vibe-video/tests/test_render_reuse.py
+@@ -750,7 +750,7 @@ def test_numbers_on_screen_are_never_rounded_away(rr):
+             code,
+             url,
+             json.dumps(pages),
+-        ],  # fmt: skip
++        ],
+         capture_output=True,
+         text=True,
+         timeout=60,
+@@ -783,3 +783,95 @@ def test_hyperframes_says_it_renders_the_whole_film(rr, monkeypatch, tmp_path, c
+         pipeline.cmd_render(tmp_path, cfg, False, ["zh"], flag)
+         assert ("照旧整片渲" in capsys.readouterr().out) is told
+     assert "render" in ran[-1]
++
++
++# ── 快片：几分钟出一版先看 ───────────────────────────────────────────
++
++
++@pytest.fixture
++def quick(rr, monkeypatch, tmp_path):
++    """→ (集, 跑过的命令, 渲)。命令都不真跑。旧代码里没有快片这一档：接住，明说没过。"""
++    import inspect
++
++    import pipeline
++
++    if "quick" not in inspect.signature(pipeline.cmd_render).parameters:
++        pytest.fail("没过：render 还没有快片这一档", pytrace=False)
++    (tmp_path / "video/node_modules").mkdir(parents=True)
++    (tmp_path / "video/src/look").mkdir(parents=True)
++    ran = []
++    monkeypatch.setattr(
++        pipeline, "run", lambda cmd, cwd=None, env=None: ran.append(cmd) or 0
++    )
++    monkeypatch.setattr(pipeline, "check_skeleton_for_lang", lambda root, lang: 0)
++
++    def go(*lang_list: str) -> int:
++        cfg = {"render": {"reuse": True}}
++        return pipeline.cmd_render(tmp_path, cfg, False, [*lang_list], quick=True)
++
++    return tmp_path, ran, go
++
++
++def test_quick_film_never_passes_for_the_draft(quick):
++    """快片有自己的文件名，不碰草渲，也不记草渲的账：拿它点不了头。"""
++    root, ran, go = quick
++    (root / "video/src/look/quick.json").write_text('{"lamps": 8, "res": 0.5}')
++    assert go("zh", "en") == 0
++    zh, en = ran
++    for cmd, name, props in [
++        (zh, "../out/quick.mp4", {"quick": True}),
++        (en, "../out/quick.en.mp4", {"quick": True, "lang": "en"}),
++    ]:
++        assert cmd[:4] == ["./node_modules/.bin/remotion", "render", "Main", name]
++        assert cmd[cmd.index("--scale") + 1] == "0.5"
++        assert json.loads(cmd[cmd.index("--props") + 1]) == props
++    assert not (root / "out").exists()
++
++
++def test_quick_film_says_so_where_the_look_has_none(quick, capsys):
++    """画面代码里没有这一档的集：说清楚，不拿草渲顶替。"""
++    root, ran, go = quick
++    assert go("zh") and ran == []
++    assert "没有快片这一档" in capsys.readouterr().out
++    (root / "pipeline.toml").write_text('[render]\nengine = "hyperframes"\n')
++    assert go("zh") and ran == []
++    assert "没有快片这一档" in capsys.readouterr().out
++
++
++@real
++def test_quick_film_settings_do_not_drop_the_real_one(episode):
++    """快片调灯数、换角上那句话，正片的段照用；真骨架里这一档写全了，正片默认不带它。"""
++    video, key = episode
++    spec = video / "src/look/quick.json"
++    if not spec.is_file():
++        pytest.fail("没过：画风骨架里还没有快片这一档", pytrace=False)
++    got, before = json.loads(spec.read_text(encoding="utf-8")), key()
++    assert 0 < got["res"] < 1 and got["lamps"] < 128 and got["mark"]["zh"]
++    assert "quick = false" in (video / "src/Main.tsx").read_text(encoding="utf-8")
++    spec.write_text('{"lamps": 4, "res": 0.25}')
++    assert key() == before
++
++
++@real
++def test_picture_only_change_keeps_the_sound(rr, episode, tmp_path):
++    """只改了场景、道具、快片：声音不重混。换一条配音、改句间停顿、改放声音的组件，都得重混。"""
++    video, key = episode
++    voice = video / "public/audio"
++    voice.mkdir(parents=True)
++    (voice / "p0-01.mp3").write_bytes(b"1")
++    cam = key.__self__
++    sound = cam.sound_key()
++    for rel in ("scenes/P0.tsx", "look/props.ts", "design/voice.ts"):
++        path = video / "src" / rel
++        path.parent.mkdir(exist_ok=True)
++        path.write_text("// 改过", encoding="utf-8")
++        assert cam.sound_key() == sound, f"没过：改 {rel} 也要重混一遍声音"
++    for path in (
++        voice / "p0-01.mp3",
++        video / "src/timing.json",
++        video / "src/components/NarrationAudio.tsx",
++        video / "src/look/Film.tsx",
++    ):
++        path.write_bytes(path.read_bytes() + b"\n")
++        assert cam.sound_key() != sound, path
++        sound = cam.sound_key()

@@ -1,0 +1,1325 @@
+diff --git a/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.browser-check.json b/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.browser-check.json
+index 97cabaf3..d78e185a 100644
+--- a/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.browser-check.json
++++ b/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.browser-check.json
+@@ -6,11 +6,11 @@
+   "status": "pass",
+   "visualReview": "not-requested",
+   "provenance": "current",
+-  "deliveryReceiptId": "7c7cdfc2-0706-41b9-af79-c25f3afd609c",
++  "deliveryReceiptId": "5cba6f07-ff30-410b-b9fa-084562a9bb9b",
+   "artifact": {
+     "path": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
+-    "sha256": "9361d40ed9ede7b84c5346c801ce20371cd5b83d33de9cb4da9d04809b96ab07",
+-    "bytes": 1223595
++    "sha256": "6555d3324b12cba13b70c4b29220171f5c61be31e4a6b39c81fc0c60d71f5802",
++    "bytes": 1223601
+   },
+   "state": {
+     "detail": "read",
+@@ -45,8 +45,8 @@
+         "primaryLabelCollisions": [],
+         "primaryLabelCheckStatus": "checked",
+         "ok": true,
+-        "readerWidth": 1220,
+-        "diagramWidth": 1190,
++        "readerWidth": 1215,
++        "diagramWidth": 1185,
+         "pageComposition": {
+           "bodyPaddingPx": 12,
+           "headerPx": 52,
+@@ -55,7 +55,7 @@
+           "cardsPx": 0,
+           "viewBoxHeight": 652
+         },
+-        "viewBoxWidth": 1040,
++        "viewBoxWidth": 1036,
+         "workflowLanes": [
+           {
+             "frameId": "lane-0",
+@@ -152,8 +152,8 @@
+         "primaryLabelCollisions": [],
+         "primaryLabelCheckStatus": "checked",
+         "ok": true,
+-        "readerWidth": 1274,
+-        "diagramWidth": 1244,
++        "readerWidth": 1269,
++        "diagramWidth": 1239,
+         "pageComposition": {
+           "bodyPaddingPx": 64,
+           "headerPx": 60,
+@@ -162,7 +162,7 @@
+           "cardsPx": 0,
+           "viewBoxHeight": 652
+         },
+-        "viewBoxWidth": 1040,
++        "viewBoxWidth": 1036,
+         "workflowLanes": [
+           {
+             "frameId": "lane-0",
+@@ -259,8 +259,8 @@
+         "primaryLabelCollisions": [],
+         "primaryLabelCheckStatus": "checked",
+         "ok": true,
+-        "readerWidth": 1402,
+-        "diagramWidth": 1372,
++        "readerWidth": 1397,
++        "diagramWidth": 1367,
+         "pageComposition": {
+           "bodyPaddingPx": 64,
+           "headerPx": 60,
+@@ -269,7 +269,7 @@
+           "cardsPx": 0,
+           "viewBoxHeight": 652
+         },
+-        "viewBoxWidth": 1040,
++        "viewBoxWidth": 1036,
+         "workflowLanes": [
+           {
+             "frameId": "lane-0",
+@@ -366,8 +366,8 @@
+         "primaryLabelCollisions": [],
+         "primaryLabelCheckStatus": "checked",
+         "ok": true,
+-        "readerWidth": 1776,
+-        "diagramWidth": 1726,
++        "readerWidth": 1769,
++        "diagramWidth": 1719,
+         "pageComposition": {
+           "bodyPaddingPx": 64,
+           "headerPx": 68,
+@@ -376,7 +376,7 @@
+           "cardsPx": 0,
+           "viewBoxHeight": 652
+         },
+-        "viewBoxWidth": 1040,
++        "viewBoxWidth": 1036,
+         "workflowLanes": [
+           {
+             "frameId": "lane-0",
+@@ -526,8 +526,8 @@
+         "primaryLabelCollisions": [],
+         "primaryLabelCheckStatus": "checked",
+         "ok": true,
+-        "readerWidth": 1220,
+-        "diagramWidth": 1190,
++        "readerWidth": 1215,
++        "diagramWidth": 1185,
+         "pageComposition": {
+           "bodyPaddingPx": 12,
+           "headerPx": 52,
+@@ -536,7 +536,7 @@
+           "cardsPx": 0,
+           "viewBoxHeight": 652
+         },
+-        "viewBoxWidth": 1040,
++        "viewBoxWidth": 1036,
+         "workflowLanes": [
+           {
+             "frameId": "lane-0",
+@@ -633,8 +633,8 @@
+         "primaryLabelCollisions": [],
+         "primaryLabelCheckStatus": "checked",
+         "ok": true,
+-        "readerWidth": 1274,
+-        "diagramWidth": 1244,
++        "readerWidth": 1269,
++        "diagramWidth": 1239,
+         "pageComposition": {
+           "bodyPaddingPx": 64,
+           "headerPx": 60,
+@@ -643,7 +643,7 @@
+           "cardsPx": 0,
+           "viewBoxHeight": 652
+         },
+-        "viewBoxWidth": 1040,
++        "viewBoxWidth": 1036,
+         "workflowLanes": [
+           {
+             "frameId": "lane-0",
+@@ -740,8 +740,8 @@
+         "primaryLabelCollisions": [],
+         "primaryLabelCheckStatus": "checked",
+         "ok": true,
+-        "readerWidth": 1402,
+-        "diagramWidth": 1372,
++        "readerWidth": 1397,
++        "diagramWidth": 1367,
+         "pageComposition": {
+           "bodyPaddingPx": 64,
+           "headerPx": 60,
+@@ -750,7 +750,7 @@
+           "cardsPx": 0,
+           "viewBoxHeight": 652
+         },
+-        "viewBoxWidth": 1040,
++        "viewBoxWidth": 1036,
+         "workflowLanes": [
+           {
+             "frameId": "lane-0",
+@@ -847,8 +847,8 @@
+         "primaryLabelCollisions": [],
+         "primaryLabelCheckStatus": "checked",
+         "ok": true,
+-        "readerWidth": 1776,
+-        "diagramWidth": 1726,
++        "readerWidth": 1769,
++        "diagramWidth": 1719,
+         "pageComposition": {
+           "bodyPaddingPx": 64,
+           "headerPx": 68,
+@@ -857,7 +857,7 @@
+           "cardsPx": 0,
+           "viewBoxHeight": 652
+         },
+-        "viewBoxWidth": 1040,
++        "viewBoxWidth": 1036,
+         "workflowLanes": [
+           {
+             "frameId": "lane-0",
+@@ -959,8 +959,8 @@
+         "primaryLabelCollisions": [],
+         "primaryLabelCheckStatus": "checked",
+         "ok": true,
+-        "readerWidth": 1220,
+-        "diagramWidth": 1190,
++        "readerWidth": 1215,
++        "diagramWidth": 1185,
+         "pageComposition": {
+           "bodyPaddingPx": 12,
+           "headerPx": 52,
+@@ -969,7 +969,7 @@
+           "cardsPx": 0,
+           "viewBoxHeight": 652
+         },
+-        "viewBoxWidth": 1040,
++        "viewBoxWidth": 1036,
+         "workflowLanes": [
+           {
+             "frameId": "lane-0",
+@@ -1066,8 +1066,8 @@
+         "primaryLabelCollisions": [],
+         "primaryLabelCheckStatus": "checked",
+         "ok": true,
+-        "readerWidth": 1274,
+-        "diagramWidth": 1244,
++        "readerWidth": 1269,
++        "diagramWidth": 1239,
+         "pageComposition": {
+           "bodyPaddingPx": 64,
+           "headerPx": 60,
+@@ -1076,7 +1076,7 @@
+           "cardsPx": 0,
+           "viewBoxHeight": 652
+         },
+-        "viewBoxWidth": 1040,
++        "viewBoxWidth": 1036,
+         "workflowLanes": [
+           {
+             "frameId": "lane-0",
+@@ -1173,8 +1173,8 @@
+         "primaryLabelCollisions": [],
+         "primaryLabelCheckStatus": "checked",
+         "ok": true,
+-        "readerWidth": 1402,
+-        "diagramWidth": 1372,
++        "readerWidth": 1397,
++        "diagramWidth": 1367,
+         "pageComposition": {
+           "bodyPaddingPx": 64,
+           "headerPx": 60,
+@@ -1183,7 +1183,7 @@
+           "cardsPx": 0,
+           "viewBoxHeight": 652
+         },
+-        "viewBoxWidth": 1040,
++        "viewBoxWidth": 1036,
+         "workflowLanes": [
+           {
+             "frameId": "lane-0",
+@@ -1280,8 +1280,8 @@
+         "primaryLabelCollisions": [],
+         "primaryLabelCheckStatus": "checked",
+         "ok": true,
+-        "readerWidth": 1776,
+-        "diagramWidth": 1726,
++        "readerWidth": 1769,
++        "diagramWidth": 1719,
+         "pageComposition": {
+           "bodyPaddingPx": 64,
+           "headerPx": 68,
+@@ -1290,7 +1290,7 @@
+           "cardsPx": 0,
+           "viewBoxHeight": 652
+         },
+-        "viewBoxWidth": 1040,
++        "viewBoxWidth": 1036,
+         "workflowLanes": [
+           {
+             "frameId": "lane-0",
+diff --git a/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.delivery.json b/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.delivery.json
+index ae0962b4..b40a999c 100644
+--- a/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.delivery.json
++++ b/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.delivery.json
+@@ -1,17 +1,17 @@
+ {
+   "schemaVersion": 1,
+-  "receiptId": "7c7cdfc2-0706-41b9-af79-c25f3afd609c",
++  "receiptId": "5cba6f07-ff30-410b-b9fa-084562a9bb9b",
+   "status": "current",
+   "command": "deliver",
+   "type": "workflow",
+   "input": "docs/diagrams/vs--one-line-to-sound/vs--one-line-to-sound.json",
+   "output": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
+   "specification": {
+-    "sha256": "97c24551cbc2dc78f86302119ab3e24aaa80ded44a8860a5373eee1c9854bf29",
+-    "bytes": 4052
++    "sha256": "e977ca731c15ab6cc5d689f919dde6d4dd6604ade00fc361dbc72026133f73e4",
++    "bytes": 4054
+   },
+   "artifact": {
+-    "sha256": "9361d40ed9ede7b84c5346c801ce20371cd5b83d33de9cb4da9d04809b96ab07",
+-    "bytes": 1223595
++    "sha256": "6555d3324b12cba13b70c4b29220171f5c61be31e4a6b39c81fc0c60d71f5802",
++    "bytes": 1223601
+   }
+ }
+diff --git a/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.finalize-summary.json b/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.finalize-summary.json
+index a1b33165..ee1a5981 100644
+--- a/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.finalize-summary.json
++++ b/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.finalize-summary.json
+@@ -7,13 +7,13 @@
+   "quality": "showcase",
+   "specification": {
+     "path": "docs/diagrams/vs--one-line-to-sound/vs--one-line-to-sound.json",
+-    "sha256": "97c24551cbc2dc78f86302119ab3e24aaa80ded44a8860a5373eee1c9854bf29",
+-    "bytes": 4052
++    "sha256": "e977ca731c15ab6cc5d689f919dde6d4dd6604ade00fc361dbc72026133f73e4",
++    "bytes": 4054
+   },
+   "artifact": {
+     "path": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
+-    "sha256": "9361d40ed9ede7b84c5346c801ce20371cd5b83d33de9cb4da9d04809b96ab07",
+-    "bytes": 1223595
++    "sha256": "6555d3324b12cba13b70c4b29220171f5c61be31e4a6b39c81fc0c60d71f5802",
++    "bytes": 1223601
+   },
+   "gates": {
+     "validate": "pass",
+@@ -51,7 +51,7 @@
+     "eventKey": "archify@sha256:beaf5f36a6d929fcc8bde223c71ead1480236e4d7345e633d905bf366fa7d1cc"
+   },
+   "visualReview": "not-requested",
+-  "durationMs": 3543,
++  "durationMs": 2689,
+   "browserCheck": {
+     "requested": true,
+     "ran": true
+diff --git a/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.finalize.json b/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.finalize.json
+index 39800b91..1a4f7871 100644
+--- a/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.finalize.json
++++ b/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.finalize.json
+@@ -5,16 +5,16 @@
+   "status": "pass",
+   "type": "workflow",
+   "quality": "showcase",
+-  "startedAt": "2027-01-01T12:27:08.270Z",
++  "startedAt": "2027-01-01T13:30:56.650Z",
+   "specification": {
+     "path": "docs/diagrams/vs--one-line-to-sound/vs--one-line-to-sound.json",
+-    "sha256": "97c24551cbc2dc78f86302119ab3e24aaa80ded44a8860a5373eee1c9854bf29",
+-    "bytes": 4052
++    "sha256": "e977ca731c15ab6cc5d689f919dde6d4dd6604ade00fc361dbc72026133f73e4",
++    "bytes": 4054
+   },
+   "artifact": {
+     "path": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
+-    "sha256": "9361d40ed9ede7b84c5346c801ce20371cd5b83d33de9cb4da9d04809b96ab07",
+-    "bytes": 1223595
++    "sha256": "6555d3324b12cba13b70c4b29220171f5c61be31e4a6b39c81fc0c60d71f5802",
++    "bytes": 1223601
+   },
+   "stages": {
+     "validate": {
+@@ -40,8 +40,8 @@
+         "ok": true,
+         "command": "validate",
+         "specification": {
+-          "sha256": "97c24551cbc2dc78f86302119ab3e24aaa80ded44a8860a5373eee1c9854bf29",
+-          "bytes": 4052
++          "sha256": "e977ca731c15ab6cc5d689f919dde6d4dd6604ade00fc361dbc72026133f73e4",
++          "bytes": 4054
+         },
+         "validation": {
+           "checksPassed": 9,
+@@ -56,7 +56,7 @@
+     "deliver": {
+       "status": "pass",
+       "exitCode": 0,
+-      "durationMs": 736,
++      "durationMs": 322,
+       "command": [
+         "node",
+         "archify/bin/archify.mjs",
+@@ -72,19 +72,19 @@
+       ],
+       "receipt": {
+         "schemaVersion": 1,
+-        "receiptId": "7c7cdfc2-0706-41b9-af79-c25f3afd609c",
++        "receiptId": "5cba6f07-ff30-410b-b9fa-084562a9bb9b",
+         "ok": true,
+         "command": "deliver",
+         "type": "workflow",
+         "input": "docs/diagrams/vs--one-line-to-sound/vs--one-line-to-sound.json",
+         "output": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
+         "specification": {
+-          "sha256": "97c24551cbc2dc78f86302119ab3e24aaa80ded44a8860a5373eee1c9854bf29",
+-          "bytes": 4052
++          "sha256": "e977ca731c15ab6cc5d689f919dde6d4dd6604ade00fc361dbc72026133f73e4",
++          "bytes": 4054
+         },
+         "artifact": {
+-          "sha256": "9361d40ed9ede7b84c5346c801ce20371cd5b83d33de9cb4da9d04809b96ab07",
+-          "bytes": 1223595
++          "sha256": "6555d3324b12cba13b70c4b29220171f5c61be31e4a6b39c81fc0c60d71f5802",
++          "bytes": 1223601
+         },
+         "validation": {
+           "checksPassed": 9,
+@@ -115,7 +115,7 @@
+     "check": {
+       "status": "pass",
+       "exitCode": 0,
+-      "durationMs": 146,
++      "durationMs": 129,
+       "command": [
+         "node",
+         "archify/bin/archify.mjs",
+@@ -127,8 +127,8 @@
+         "ok": true,
+         "file": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
+         "artifact": {
+-          "sha256": "9361d40ed9ede7b84c5346c801ce20371cd5b83d33de9cb4da9d04809b96ab07",
+-          "bytes": 1223595
++          "sha256": "6555d3324b12cba13b70c4b29220171f5c61be31e4a6b39c81fc0c60d71f5802",
++          "bytes": 1223601
+         },
+         "checks": [
+           {
+@@ -198,7 +198,7 @@
+             "minLabelRouteClearance": 16,
+             "desktopReadabilityIssues": 0,
+             "viewportHeightIssues": 0,
+-            "minProjectedNodeTextPx": 7.153846153846154,
++            "minProjectedNodeTextPx": 7.181467181467181,
+             "maxBends": 0,
+             "routesOverSuggestedBends": 0,
+             "maxStretch": 1,
+@@ -239,19 +239,19 @@
+               "id": "voice"
+             },
+             "minimumSourceTextPx": 8,
+-            "minimumProjectedTextPx": 7.153846153846154,
++            "minimumProjectedTextPx": 7.181467181467181,
+             "semanticTextCount": 31
+           },
+           "issues": []
+         },
+         "provenance": "current",
+-        "deliveryReceiptId": "7c7cdfc2-0706-41b9-af79-c25f3afd609c"
++        "deliveryReceiptId": "5cba6f07-ff30-410b-b9fa-084562a9bb9b"
+       }
+     },
+     "browser-check": {
+       "status": "pass",
+       "exitCode": 0,
+-      "durationMs": 2423,
++      "durationMs": 2036,
+       "command": [
+         "node",
+         "archify/bin/archify.mjs",
+@@ -269,11 +269,11 @@
+         "status": "pass",
+         "visualReview": "not-requested",
+         "provenance": "current",
+-        "deliveryReceiptId": "7c7cdfc2-0706-41b9-af79-c25f3afd609c",
++        "deliveryReceiptId": "5cba6f07-ff30-410b-b9fa-084562a9bb9b",
+         "artifact": {
+           "path": "docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html",
+-          "sha256": "9361d40ed9ede7b84c5346c801ce20371cd5b83d33de9cb4da9d04809b96ab07",
+-          "bytes": 1223595
++          "sha256": "6555d3324b12cba13b70c4b29220171f5c61be31e4a6b39c81fc0c60d71f5802",
++          "bytes": 1223601
+         },
+         "state": {
+           "detail": "read",
+@@ -308,8 +308,8 @@
+               "primaryLabelCollisions": [],
+               "primaryLabelCheckStatus": "checked",
+               "ok": true,
+-              "readerWidth": 1220,
+-              "diagramWidth": 1190,
++              "readerWidth": 1215,
++              "diagramWidth": 1185,
+               "pageComposition": {
+                 "bodyPaddingPx": 12,
+                 "headerPx": 52,
+@@ -318,7 +318,7 @@
+                 "cardsPx": 0,
+                 "viewBoxHeight": 652
+               },
+-              "viewBoxWidth": 1040,
++              "viewBoxWidth": 1036,
+               "workflowLanes": [
+                 {
+                   "frameId": "lane-0",
+@@ -415,8 +415,8 @@
+               "primaryLabelCollisions": [],
+               "primaryLabelCheckStatus": "checked",
+               "ok": true,
+-              "readerWidth": 1274,
+-              "diagramWidth": 1244,
++              "readerWidth": 1269,
++              "diagramWidth": 1239,
+               "pageComposition": {
+                 "bodyPaddingPx": 64,
+                 "headerPx": 60,
+@@ -425,7 +425,7 @@
+                 "cardsPx": 0,
+                 "viewBoxHeight": 652
+               },
+-              "viewBoxWidth": 1040,
++              "viewBoxWidth": 1036,
+               "workflowLanes": [
+                 {
+                   "frameId": "lane-0",
+@@ -522,8 +522,8 @@
+               "primaryLabelCollisions": [],
+               "primaryLabelCheckStatus": "checked",
+               "ok": true,
+-              "readerWidth": 1402,
+-              "diagramWidth": 1372,
++              "readerWidth": 1397,
++              "diagramWidth": 1367,
+               "pageComposition": {
+                 "bodyPaddingPx": 64,
+                 "headerPx": 60,
+@@ -532,7 +532,7 @@
+                 "cardsPx": 0,
+                 "viewBoxHeight": 652
+               },
+-              "viewBoxWidth": 1040,
++              "viewBoxWidth": 1036,
+               "workflowLanes": [
+                 {
+                   "frameId": "lane-0",
+@@ -629,8 +629,8 @@
+               "primaryLabelCollisions": [],
+               "primaryLabelCheckStatus": "checked",
+               "ok": true,
+-              "readerWidth": 1776,
+-              "diagramWidth": 1726,
++              "readerWidth": 1769,
++              "diagramWidth": 1719,
+               "pageComposition": {
+                 "bodyPaddingPx": 64,
+                 "headerPx": 68,
+@@ -639,7 +639,7 @@
+                 "cardsPx": 0,
+                 "viewBoxHeight": 652
+               },
+-              "viewBoxWidth": 1040,
++              "viewBoxWidth": 1036,
+               "workflowLanes": [
+                 {
+                   "frameId": "lane-0",
+@@ -789,8 +789,8 @@
+               "primaryLabelCollisions": [],
+               "primaryLabelCheckStatus": "checked",
+               "ok": true,
+-              "readerWidth": 1220,
+-              "diagramWidth": 1190,
++              "readerWidth": 1215,
++              "diagramWidth": 1185,
+               "pageComposition": {
+                 "bodyPaddingPx": 12,
+                 "headerPx": 52,
+@@ -799,7 +799,7 @@
+                 "cardsPx": 0,
+                 "viewBoxHeight": 652
+               },
+-              "viewBoxWidth": 1040,
++              "viewBoxWidth": 1036,
+               "workflowLanes": [
+                 {
+                   "frameId": "lane-0",
+@@ -896,8 +896,8 @@
+               "primaryLabelCollisions": [],
+               "primaryLabelCheckStatus": "checked",
+               "ok": true,
+-              "readerWidth": 1274,
+-              "diagramWidth": 1244,
++              "readerWidth": 1269,
++              "diagramWidth": 1239,
+               "pageComposition": {
+                 "bodyPaddingPx": 64,
+                 "headerPx": 60,
+@@ -906,7 +906,7 @@
+                 "cardsPx": 0,
+                 "viewBoxHeight": 652
+               },
+-              "viewBoxWidth": 1040,
++              "viewBoxWidth": 1036,
+               "workflowLanes": [
+                 {
+                   "frameId": "lane-0",
+@@ -1003,8 +1003,8 @@
+               "primaryLabelCollisions": [],
+               "primaryLabelCheckStatus": "checked",
+               "ok": true,
+-              "readerWidth": 1402,
+-              "diagramWidth": 1372,
++              "readerWidth": 1397,
++              "diagramWidth": 1367,
+               "pageComposition": {
+                 "bodyPaddingPx": 64,
+                 "headerPx": 60,
+@@ -1013,7 +1013,7 @@
+                 "cardsPx": 0,
+                 "viewBoxHeight": 652
+               },
+-              "viewBoxWidth": 1040,
++              "viewBoxWidth": 1036,
+               "workflowLanes": [
+                 {
+                   "frameId": "lane-0",
+@@ -1110,8 +1110,8 @@
+               "primaryLabelCollisions": [],
+               "primaryLabelCheckStatus": "checked",
+               "ok": true,
+-              "readerWidth": 1776,
+-              "diagramWidth": 1726,
++              "readerWidth": 1769,
++              "diagramWidth": 1719,
+               "pageComposition": {
+                 "bodyPaddingPx": 64,
+                 "headerPx": 68,
+@@ -1120,7 +1120,7 @@
+                 "cardsPx": 0,
+                 "viewBoxHeight": 652
+               },
+-              "viewBoxWidth": 1040,
++              "viewBoxWidth": 1036,
+               "workflowLanes": [
+                 {
+                   "frameId": "lane-0",
+@@ -1222,8 +1222,8 @@
+               "primaryLabelCollisions": [],
+               "primaryLabelCheckStatus": "checked",
+               "ok": true,
+-              "readerWidth": 1220,
+-              "diagramWidth": 1190,
++              "readerWidth": 1215,
++              "diagramWidth": 1185,
+               "pageComposition": {
+                 "bodyPaddingPx": 12,
+                 "headerPx": 52,
+@@ -1232,7 +1232,7 @@
+                 "cardsPx": 0,
+                 "viewBoxHeight": 652
+               },
+-              "viewBoxWidth": 1040,
++              "viewBoxWidth": 1036,
+               "workflowLanes": [
+                 {
+                   "frameId": "lane-0",
+@@ -1329,8 +1329,8 @@
+               "primaryLabelCollisions": [],
+               "primaryLabelCheckStatus": "checked",
+               "ok": true,
+-              "readerWidth": 1274,
+-              "diagramWidth": 1244,
++              "readerWidth": 1269,
++              "diagramWidth": 1239,
+               "pageComposition": {
+                 "bodyPaddingPx": 64,
+                 "headerPx": 60,
+@@ -1339,7 +1339,7 @@
+                 "cardsPx": 0,
+                 "viewBoxHeight": 652
+               },
+-              "viewBoxWidth": 1040,
++              "viewBoxWidth": 1036,
+               "workflowLanes": [
+                 {
+                   "frameId": "lane-0",
+@@ -1436,8 +1436,8 @@
+               "primaryLabelCollisions": [],
+               "primaryLabelCheckStatus": "checked",
+               "ok": true,
+-              "readerWidth": 1402,
+-              "diagramWidth": 1372,
++              "readerWidth": 1397,
++              "diagramWidth": 1367,
+               "pageComposition": {
+                 "bodyPaddingPx": 64,
+                 "headerPx": 60,
+@@ -1446,7 +1446,7 @@
+                 "cardsPx": 0,
+                 "viewBoxHeight": 652
+               },
+-              "viewBoxWidth": 1040,
++              "viewBoxWidth": 1036,
+               "workflowLanes": [
+                 {
+                   "frameId": "lane-0",
+@@ -1543,8 +1543,8 @@
+               "primaryLabelCollisions": [],
+               "primaryLabelCheckStatus": "checked",
+               "ok": true,
+-              "readerWidth": 1776,
+-              "diagramWidth": 1726,
++              "readerWidth": 1769,
++              "diagramWidth": 1719,
+               "pageComposition": {
+                 "bodyPaddingPx": 64,
+                 "headerPx": 68,
+@@ -1553,7 +1553,7 @@
+                 "cardsPx": 0,
+                 "viewBoxHeight": 652
+               },
+-              "viewBoxWidth": 1040,
++              "viewBoxWidth": 1036,
+               "workflowLanes": [
+                 {
+                   "frameId": "lane-0",
+@@ -1660,8 +1660,8 @@
+     "count": 0,
+     "guidance": "For a repository diagram, pin meta.repository and cite the source ranges on its primary elements, then rerun finalize."
+   },
+-  "finishedAt": "2027-01-01T12:27:11.814Z",
+-  "durationMs": 3543,
++  "finishedAt": "2027-01-01T13:30:59.339Z",
++  "durationMs": 2689,
+   "update": {
+     "status": "update_available",
+     "installedVersion": "3.4.0",
+diff --git a/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html b/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html
+index 249ba9b0..e66d6755 100644
+--- a/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html
++++ b/docs/assets/architecture/multimodal-models/vs--one-line-to-sound.html
+@@ -7561,7 +7561,7 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
+     <!-- Main Diagram -->
+     <div class="diagram-container" data-detail-level="read"
+          data-preset-badge-editorial-plate="ARCHIFY / 图版 04">
+-      <svg viewBox="0 0 1040 652" data-layout-contract="readable-v2" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="">
++      <svg viewBox="0 0 1036 652" data-layout-contract="readable-v2" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="">
+         <title id="archify-diagram-title">VoiceStudio：一句话怎样变成声音</title>
+         <desc id="archify-diagram-description">由 Archify 生成的工作流图。</desc>
+         <!-- Definitions -->
+@@ -7620,17 +7620,17 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
+         <rect width="100%" height="100%" fill="url(#grid)" />
+ 
+         <!-- Swimlanes -->
+-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-0" x="16" y="52" width="1008" height="104" rx="10" class="c-lane" stroke-width="1"/>
++        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-0" x="16" y="52" width="1004" height="104" rx="10" class="c-lane" stroke-width="1"/>
+         <text x="30" y="74" class="t-heading" font-size="10" font-weight="600">01 / 你</text>
+ 
+-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-1" x="16" y="176" width="1008" height="104" rx="10" class="c-lane" stroke-width="1"/>
++        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-1" x="16" y="176" width="1004" height="104" rx="10" class="c-lane" stroke-width="1"/>
+         <text x="30" y="198" class="t-heading" font-size="10" font-weight="600">02 / 外壳 VoiceStudio</text>
+ 
+-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-2" x="16" y="300" width="1008" height="104" rx="10" class="c-lane" stroke-width="1"/>
++        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-2" x="16" y="300" width="1004" height="104" rx="10" class="c-lane" stroke-width="1"/>
+         <text x="30" y="322" class="t-heading" font-size="10" font-weight="600">03 / 别人的模型</text>
+ 
+-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-3" x="16" y="424" width="1008" height="104" rx="10" class="c-lane" stroke-width="1"/>
+-        <rect data-graph-role="structural-frame" data-composition-frame-kind="exception-lane" data-composition-frame-id="lane-3-exception" x="22" y="430" width="996" height="92" rx="8" class="c-security-group" stroke-width="1"/>
++        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-3" x="16" y="424" width="1004" height="104" rx="10" class="c-lane" stroke-width="1"/>
++        <rect data-graph-role="structural-frame" data-composition-frame-kind="exception-lane" data-composition-frame-id="lane-3-exception" x="22" y="430" width="992" height="92" rx="8" class="c-security-group" stroke-width="1"/>
+         <text x="30" y="446" class="t-security" font-size="10" font-weight="600">EX / 例外</text>
+ 
+         <!-- Phase headers -->
+@@ -7640,17 +7640,17 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
+ 
+ 
+         <!-- Edge paths -->
+-        <path data-edge-from="gen" data-edge-to="level" data-edge-label="交回声音" data-edge-key="0" data-edge-id="gen-level" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="401,374;497,374;497,269" d="M 401 374 L 485 374 Q 497 374 497 362 L 497 269" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+-        <path data-edge-from="level" data-edge-to="mark" data-edge-label="音量调好" data-edge-key="1" data-edge-id="level-mark" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="553,243;609.4,243" d="M 553 243 L 609.4 243" class="a-emphasis" data-animate="edge" style="--step:4" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+-        <path data-edge-from="mark" data-edge-to="nomark" data-edge-label="标记模型没装上" data-edge-key="2" data-edge-id="mark-nomark" data-composition-routing="workflow-v2-auto" data-edge-role="error" data-composition-points="665.4,269;665.4,465" d="M 665.4 269 L 665.4 465" class="a-security" data-animate="edge" style="--step:10" stroke-width="1.4" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
+-        <path data-edge-from="mark" data-edge-to="store" data-edge-label="盖好" data-edge-key="3" data-edge-id="mark-store" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="721.4,243;759.4,243" d="M 721.4 243 L 759.4 243" class="a-emphasis" data-animate="edge" style="--step:5" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+-        <path data-edge-from="nomark" data-edge-to="store" data-edge-label="照样存" data-edge-key="4" data-edge-id="nomark-store" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="711.4,491;809.4,491;809.4,269" d="M 711.4 491 L 797.4 491 Q 809.4 491 809.4 479 L 809.4 269" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
+-        <path data-edge-from="out" data-edge-to="align" data-edge-label="要字幕" data-edge-key="5" data-edge-id="out-align" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="855.4,119;953.4,119;953.4,217" d="M 855.4 119 L 941.4 119 Q 953.4 119 953.4 131 L 953.4 217" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
++        <path data-edge-from="gen" data-edge-to="level" data-edge-label="交回声音" data-edge-key="0" data-edge-id="gen-level" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="401,374;495,374;495,269" d="M 401 374 L 483 374 Q 495 374 495 362 L 495 269" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
++        <path data-edge-from="level" data-edge-to="mark" data-edge-label="音量调好" data-edge-key="1" data-edge-id="level-mark" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="549,243;605.4,243" d="M 549 243 L 605.4 243" class="a-emphasis" data-animate="edge" style="--step:4" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
++        <path data-edge-from="mark" data-edge-to="nomark" data-edge-label="标记模型没装上" data-edge-key="2" data-edge-id="mark-nomark" data-composition-routing="workflow-v2-auto" data-edge-role="error" data-composition-points="661.4,269;661.4,465" d="M 661.4 269 L 661.4 465" class="a-security" data-animate="edge" style="--step:10" stroke-width="1.4" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
++        <path data-edge-from="mark" data-edge-to="store" data-edge-label="盖好" data-edge-key="3" data-edge-id="mark-store" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="717.4,243;755.4,243" d="M 717.4 243 L 755.4 243" class="a-emphasis" data-animate="edge" style="--step:5" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
++        <path data-edge-from="nomark" data-edge-to="store" data-edge-label="照样存" data-edge-key="4" data-edge-id="nomark-store" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="707.4,491;805.4,491;805.4,269" d="M 707.4 491 L 793.4 491 Q 805.4 491 805.4 479 L 805.4 269" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
++        <path data-edge-from="out" data-edge-to="align" data-edge-label="要字幕" data-edge-key="5" data-edge-id="out-align" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="851.4,119;949.4,119;949.4,217" d="M 851.4 119 L 937.4 119 Q 949.4 119 949.4 131 L 949.4 217" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
+         <path data-edge-from="pick" data-edge-to="prep" data-edge-label="定好在哪算" data-edge-key="6" data-edge-id="pick-prep" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="227,243;293,243" d="M 227 243 L 293 243" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+         <path data-edge-from="prep" data-edge-to="gen" data-edge-label="一块一块送" data-edge-key="7" data-edge-id="prep-gen" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="351,269;351,341" d="M 351 269 L 351 341" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+-        <path data-edge-from="store" data-edge-to="out" data-edge-label="取用" data-edge-key="8" data-edge-id="store-out" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="809.4,217;809.4,145" d="M 809.4 217 L 809.4 145" class="a-emphasis" data-animate="edge" style="--step:6" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
++        <path data-edge-from="store" data-edge-to="out" data-edge-label="取用" data-edge-key="8" data-edge-id="store-out" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="805.4,217;805.4,145" d="M 805.4 217 L 805.4 145" class="a-emphasis" data-animate="edge" style="--step:6" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+         <path data-edge-from="text" data-edge-to="pick" data-edge-label="交给外壳" data-edge-key="9" data-edge-id="text-pick" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="169,145;169,217" d="M 169 145 L 169 217" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-start="url(#edge-port-emphasis)" marker-end="url(#arrowhead-emphasis)"/>
+-        <path data-edge-from="voice" data-edge-to="gen" data-edge-label="当嗓子的样本" data-edge-key="10" data-edge-id="voice-gen" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="497,93;497,77;436,77;436,325;375,325;375,341" d="M 497 93 L 497 84.68 Q 497 77 489.32 77 L 444 77 Q 436 77 436 85 L 436 317 Q 436 325 428 325 L 379 325 Q 375 325 375 329 L 375 341" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
++        <path data-edge-from="voice" data-edge-to="gen" data-edge-label="当嗓子的样本" data-edge-key="10" data-edge-id="voice-gen" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="495,93;495,77;435,77;435,325;375,325;375,341" d="M 495 93 L 495 84.68 Q 495 77 487.32 77 L 443 77 Q 435 77 435 85 L 435 317 Q 435 325 427 325 L 379 325 Q 375 325 375 329 L 375 341" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+ 
+         <!-- Nodes -->
+         <g id="node-text" data-node-id="text" data-node-label="要念的文字" tabindex="0" role="button" aria-label="聚焦要念的文字，你" aria-pressed="false" data-node-kind="external" data-node-context="你" data-node-card="">
+@@ -7666,25 +7666,25 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
+ 
+         <g id="node-voice" data-node-id="voice" data-node-label="几秒录音" tabindex="0" role="button" aria-label="聚焦几秒录音，附对得上的文字稿, 你" aria-pressed="false" data-node-kind="external" data-node-sublabel="附对得上的文字稿" data-node-context="你" data-node-card="">
+           <title>几秒录音 · 附对得上的文字稿 · 你</title>
+-          <rect x="447" y="93" width="100" height="52" rx="8" class="c-mask"/>
+-          <rect x="447" y="93" width="100" height="52" rx="8" class="c-external" data-animate="node" style="--step:9" stroke-width="1.5"/>
+-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(456 113) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++          <rect x="445" y="93" width="100" height="52" rx="8" class="c-mask"/>
++          <rect x="445" y="93" width="100" height="52" rx="8" class="c-external" data-animate="node" style="--step:9" stroke-width="1.5"/>
++          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(454 113) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
+             <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+           </g>
+-          <text data-node-label="" data-detail-anchor="" x="476" y="114.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="65">几秒录音</text>
+-          <text data-detail="context" x="476" y="131" class="t-muted" font-size="8" text-anchor="start" data-card-width="65">附对得上的文字稿</text>
++          <text data-node-label="" data-detail-anchor="" x="474" y="114.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="65">几秒录音</text>
++          <text data-detail="context" x="474" y="131" class="t-muted" font-size="8" text-anchor="start" data-card-width="65">附对得上的文字稿</text>
+         </g>
+ 
+         <g id="node-out" data-node-id="out" data-node-label="成品声音" tabindex="0" role="button" aria-label="聚焦成品声音，你" aria-pressed="false" data-node-kind="external" data-node-context="你" data-node-card="">
+           <title>成品声音 · 你</title>
+-          <rect x="763.4" y="93" width="92" height="52" rx="8" class="c-mask"/>
+-          <rect x="763.4" y="93" width="92" height="52" rx="8" class="c-external" data-animate="node" style="--step:7" stroke-width="1.5"/>
+-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(772.4 113) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++          <rect x="759.4" y="93" width="92" height="52" rx="8" class="c-mask"/>
++          <rect x="759.4" y="93" width="92" height="52" rx="8" class="c-external" data-animate="node" style="--step:7" stroke-width="1.5"/>
++          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(768.4 113) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
+             <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+           </g>
+-          <text data-node-label="" x="792.4" y="123" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="57">成品声音</text>
++          <text data-node-label="" x="788.4" y="123" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="57">成品声音</text>
+         </g>
+ 
+         <g id="node-pick" data-node-id="pick" data-node-label="挑引擎和设备" tabindex="0" role="button" aria-label="聚焦挑引擎和设备，报告的不一定是真用的, 外壳 VoiceStudio" aria-pressed="false" data-node-kind="backend" data-node-sublabel="报告的不一定是真用的" data-node-context="外壳 VoiceStudio" data-node-card="">
+@@ -7709,50 +7709,50 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
+           <text data-detail="context" x="322" y="255" class="t-muted" font-size="8" text-anchor="start" data-card-width="81">中文每块最多 320 字</text>
+         </g>
+ 
+-        <g id="node-level" data-node-id="level" data-node-label="调音量" tabindex="0" role="button" aria-label="聚焦调音量，最响处拉到 -2 分贝, 外壳 VoiceStudio" aria-pressed="false" data-node-kind="backend" data-node-sublabel="最响处拉到 -2 分贝" data-node-context="外壳 VoiceStudio" data-node-card="">
+-          <title>调音量 · 最响处拉到 -2 分贝 · 外壳 VoiceStudio</title>
+-          <rect x="441" y="217" width="112" height="52" rx="8" class="c-mask"/>
+-          <rect x="441" y="217" width="112" height="52" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
++        <g id="node-level" data-node-id="level" data-node-label="调音量" tabindex="0" role="button" aria-label="聚焦调音量，故事页和有声书不做, 外壳 VoiceStudio" aria-pressed="false" data-node-kind="backend" data-node-sublabel="故事页和有声书不做" data-node-context="外壳 VoiceStudio" data-node-card="">
++          <title>调音量 · 故事页和有声书不做 · 外壳 VoiceStudio</title>
++          <rect x="441" y="217" width="108" height="52" rx="8" class="c-mask"/>
++          <rect x="441" y="217" width="108" height="52" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
+           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(450 237) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
+             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+           </g>
+-          <text data-node-label="" data-detail-anchor="" x="470" y="238.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="77">调音量</text>
+-          <text data-detail="context" x="470" y="255" class="t-muted" font-size="8" text-anchor="start" data-card-width="77">最响处拉到 -2 分贝</text>
++          <text data-node-label="" data-detail-anchor="" x="470" y="238.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="73">调音量</text>
++          <text data-detail="context" x="470" y="255" class="t-muted" font-size="8" text-anchor="start" data-card-width="73">故事页和有声书不做</text>
+         </g>
+ 
+         <g id="node-mark" data-node-id="mark" data-node-label="加听不见的标记" tabindex="0" role="button" aria-label="聚焦加听不见的标记，默认开，可以关, 外壳 VoiceStudio" aria-pressed="false" data-node-kind="security" data-node-sublabel="默认开，可以关" data-node-context="外壳 VoiceStudio" data-node-card="">
+           <title>加听不见的标记 · 默认开，可以关 · 外壳 VoiceStudio</title>
+-          <rect x="609.4" y="217" width="112" height="52" rx="8" class="c-mask"/>
+-          <rect x="609.4" y="217" width="112" height="52" rx="8" class="c-security" data-animate="node" style="--step:5" stroke-width="1.5"/>
+-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(618.4 237) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++          <rect x="605.4" y="217" width="112" height="52" rx="8" class="c-mask"/>
++          <rect x="605.4" y="217" width="112" height="52" rx="8" class="c-security" data-animate="node" style="--step:5" stroke-width="1.5"/>
++          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(614.4 237) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
+             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+             <path d="m5.8 8 1.5 1.5 3-3"/>
+           </g>
+-          <text data-node-label="" data-detail-anchor="" x="638.4" y="238.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="77">加听不见的标记</text>
+-          <text data-detail="context" x="638.4" y="255" class="t-muted" font-size="8" text-anchor="start" data-card-width="77">默认开，可以关</text>
++          <text data-node-label="" data-detail-anchor="" x="634.4" y="238.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="77">加听不见的标记</text>
++          <text data-detail="context" x="634.4" y="255" class="t-muted" font-size="8" text-anchor="start" data-card-width="77">默认开，可以关</text>
+         </g>
+ 
+-        <g id="node-store" data-node-id="store" data-node-label="存录音" tabindex="0" role="button" aria-label="聚焦存录音，有声书按内容认行, 外壳 VoiceStudio" aria-pressed="false" data-node-kind="database" data-node-sublabel="有声书按内容认行" data-node-context="外壳 VoiceStudio" data-node-card="">
+-          <title>存录音 · 有声书按内容认行 · 外壳 VoiceStudio</title>
+-          <rect x="759.4" y="217" width="100" height="52" rx="8" class="c-mask"/>
+-          <rect x="759.4" y="217" width="100" height="52" rx="8" class="c-database" data-animate="node" style="--step:6" stroke-width="1.5"/>
+-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(768.4 237) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++        <g id="node-store" data-node-id="store" data-node-label="存录音" tabindex="0" role="button" aria-label="聚焦存录音，故事页按内容认行, 外壳 VoiceStudio" aria-pressed="false" data-node-kind="database" data-node-sublabel="故事页按内容认行" data-node-context="外壳 VoiceStudio" data-node-card="">
++          <title>存录音 · 故事页按内容认行 · 外壳 VoiceStudio</title>
++          <rect x="755.4" y="217" width="100" height="52" rx="8" class="c-mask"/>
++          <rect x="755.4" y="217" width="100" height="52" rx="8" class="c-database" data-animate="node" style="--step:6" stroke-width="1.5"/>
++          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(764.4 237) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
+             <ellipse cx="8" cy="4" rx="5" ry="2"/>
+             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+           </g>
+-          <text data-node-label="" data-detail-anchor="" x="788.4" y="238.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="65">存录音</text>
+-          <text data-detail="context" x="788.4" y="255" class="t-muted" font-size="8" text-anchor="start" data-card-width="65">有声书按内容认行</text>
++          <text data-node-label="" data-detail-anchor="" x="784.4" y="238.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="65">存录音</text>
++          <text data-detail="context" x="784.4" y="255" class="t-muted" font-size="8" text-anchor="start" data-card-width="65">故事页按内容认行</text>
+         </g>
+ 
+         <g id="node-align" data-node-id="align" data-node-label="听写一遍，对时间" tabindex="0" role="button" aria-label="聚焦听写一遍，对时间，要字幕才做, 外壳 VoiceStudio" aria-pressed="false" data-node-kind="backend" data-node-sublabel="要字幕才做" data-node-context="外壳 VoiceStudio" data-node-card="">
+           <title>听写一遍，对时间 · 要字幕才做 · 外壳 VoiceStudio</title>
+-          <rect x="891.4" y="217" width="124" height="52" rx="8" class="c-mask"/>
+-          <rect x="891.4" y="217" width="124" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(900.4 237) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++          <rect x="887.4" y="217" width="124" height="52" rx="8" class="c-mask"/>
++          <rect x="887.4" y="217" width="124" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
++          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(896.4 237) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
+             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+           </g>
+-          <text data-node-label="" data-detail-anchor="" x="920.4" y="238.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="89">听写一遍，对时间</text>
+-          <text data-detail="context" x="920.4" y="255" class="t-muted" font-size="8" text-anchor="start" data-card-width="89">要字幕才做</text>
++          <text data-node-label="" data-detail-anchor="" x="916.4" y="238.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="89">听写一遍，对时间</text>
++          <text data-detail="context" x="916.4" y="255" class="t-muted" font-size="8" text-anchor="start" data-card-width="89">要字幕才做</text>
+         </g>
+ 
+         <g id="node-gen" data-node-id="gen" data-node-label="模型出声" tabindex="0" role="button" aria-label="聚焦模型出声，默认 OmniVoice, 别人的模型" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="默认 OmniVoice" data-node-context="别人的模型" data-node-card="">
+@@ -7768,40 +7768,40 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
+ 
+         <g id="node-nomark" data-node-id="nomark" data-node-label="没有标记" tabindex="0" role="button" aria-label="聚焦没有标记，声音照常给你, 例外" aria-pressed="false" data-node-kind="security" data-node-sublabel="声音照常给你" data-node-context="例外" data-node-card="">
+           <title>没有标记 · 声音照常给你 · 例外</title>
+-          <rect x="619.4" y="465" width="92" height="52" rx="8" class="c-mask"/>
+-          <rect x="619.4" y="465" width="92" height="52" rx="8" class="c-security" data-animate="node" style="--step:12" stroke-width="1.5"/>
+-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(628.4 485) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
++          <rect x="615.4" y="465" width="92" height="52" rx="8" class="c-mask"/>
++          <rect x="615.4" y="465" width="92" height="52" rx="8" class="c-security" data-animate="node" style="--step:12" stroke-width="1.5"/>
++          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(624.4 485) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
+             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+             <path d="m5.8 8 1.5 1.5 3-3"/>
+           </g>
+-          <text data-node-label="" data-detail-anchor="" x="648.4" y="486.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="57">没有标记</text>
+-          <text data-detail="context" x="648.4" y="503" class="t-muted" font-size="8" text-anchor="start" data-card-width="57">声音照常给你</text>
++          <text data-node-label="" data-detail-anchor="" x="644.4" y="486.5" class="t-primary" font-size="11" font-weight="600" text-anchor="start" data-card-width="57">没有标记</text>
++          <text data-detail="context" x="644.4" y="503" class="t-muted" font-size="8" text-anchor="start" data-card-width="57">声音照常给你</text>
+         </g>
+ 
+         <!-- Edge labels -->
+         <g data-detail="context" data-edge-from="gen" data-edge-to="level" data-edge-label="交回声音" data-edge-key="0" data-edge-id="gen-level">
+-          <rect x="424.8" y="354" width="48.4" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+-          <text x="449" y="364" class="t-edge-emphasis" font-size="8" text-anchor="middle">交回声音</text>
++          <rect x="423.8" y="354" width="48.4" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
++          <text x="448" y="364" class="t-edge-emphasis" font-size="8" text-anchor="middle">交回声音</text>
+         </g>
+         <g data-detail="context" data-edge-from="level" data-edge-to="mark" data-edge-label="音量调好" data-edge-key="1" data-edge-id="level-mark">
+-          <rect x="557" y="221" width="48.4" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+-          <text x="581.2" y="231" class="t-edge-emphasis" font-size="8" text-anchor="middle">音量调好</text>
++          <rect x="553" y="221" width="48.4" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
++          <text x="577.2" y="231" class="t-edge-emphasis" font-size="8" text-anchor="middle">音量调好</text>
+         </g>
+         <g data-detail="context" data-edge-from="mark" data-edge-to="nomark" data-edge-label="标记模型没装上" data-edge-key="2" data-edge-id="mark-nomark">
+-          <rect x="626.8" y="357" width="77.2" height="14" rx="7" class="c-mask c-pill c-pill-security"/>
+-          <text x="665.4" y="367" class="t-edge-security" font-size="8" text-anchor="middle">标记模型没装上</text>
++          <rect x="622.8" y="357" width="77.2" height="14" rx="7" class="c-mask c-pill c-pill-security"/>
++          <text x="661.4" y="367" class="t-edge-security" font-size="8" text-anchor="middle">标记模型没装上</text>
+         </g>
+         <g data-detail="context" data-edge-from="mark" data-edge-to="store" data-edge-label="盖好" data-edge-key="3" data-edge-id="mark-store">
+-          <rect x="725.4" y="221" width="30" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+-          <text x="740.4" y="231" class="t-edge-emphasis" font-size="8" text-anchor="middle">盖好</text>
++          <rect x="721.4" y="221" width="30" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
++          <text x="736.4" y="231" class="t-edge-emphasis" font-size="8" text-anchor="middle">盖好</text>
+         </g>
+         <g data-detail="context" data-edge-from="nomark" data-edge-to="store" data-edge-label="照样存" data-edge-key="4" data-edge-id="nomark-store">
+-          <rect x="741" y="471" width="38.8" height="14" rx="7" class="c-mask c-pill c-pill-dashed"/>
+-          <text x="760.4" y="481" class="t-edge-dashed" font-size="8" text-anchor="middle">照样存</text>
++          <rect x="737" y="471" width="38.8" height="14" rx="7" class="c-mask c-pill c-pill-dashed"/>
++          <text x="756.4" y="481" class="t-edge-dashed" font-size="8" text-anchor="middle">照样存</text>
+         </g>
+         <g data-detail="context" data-edge-from="out" data-edge-to="align" data-edge-label="要字幕" data-edge-key="5" data-edge-id="out-align">
+-          <rect x="885" y="99" width="38.8" height="14" rx="7" class="c-mask c-pill c-pill-dashed"/>
+-          <text x="904.4" y="109" class="t-edge-dashed" font-size="8" text-anchor="middle">要字幕</text>
++          <rect x="881" y="99" width="38.8" height="14" rx="7" class="c-mask c-pill c-pill-dashed"/>
++          <text x="900.4" y="109" class="t-edge-dashed" font-size="8" text-anchor="middle">要字幕</text>
+         </g>
+         <g data-detail="context" data-edge-from="pick" data-edge-to="prep" data-edge-label="定好在哪算" data-edge-key="6" data-edge-id="pick-prep">
+           <rect x="231" y="221" width="58" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+@@ -7812,16 +7812,16 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
+           <text x="351" y="305" class="t-edge-emphasis" font-size="8" text-anchor="middle">一块一块送</text>
+         </g>
+         <g data-detail="context" data-edge-from="store" data-edge-to="out" data-edge-label="取用" data-edge-key="8" data-edge-id="store-out">
+-          <rect x="794.4" y="171" width="30" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+-          <text x="809.4" y="181" class="t-edge-emphasis" font-size="8" text-anchor="middle">取用</text>
++          <rect x="790.4" y="171" width="30" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
++          <text x="805.4" y="181" class="t-edge-emphasis" font-size="8" text-anchor="middle">取用</text>
+         </g>
+         <g data-detail="context" data-edge-from="text" data-edge-to="pick" data-edge-label="交给外壳" data-edge-key="9" data-edge-id="text-pick">
+           <rect x="144.8" y="171" width="48.4" height="14" rx="7" class="c-mask c-pill c-pill-emphasis"/>
+           <text x="169" y="181" class="t-edge-emphasis" font-size="8" text-anchor="middle">交给外壳</text>
+         </g>
+         <g data-detail="context" data-edge-from="voice" data-edge-to="gen" data-edge-label="当嗓子的样本" data-edge-key="10" data-edge-id="voice-gen">
+-          <rect x="432.7" y="57" width="67.6" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
+-          <text x="466.5" y="67" class="t-muted" font-size="8" text-anchor="middle">当嗓子的样本</text>
++          <rect x="431.2" y="57" width="67.6" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
++          <text x="465" y="67" class="t-muted" font-size="8" text-anchor="middle">当嗓子的样本</text>
+         </g>
+ 
+         <!-- Legend -->
+@@ -8091,7 +8091,7 @@ Licensed under the SIL Open Font License, Version 1.1 (full text above).
+           <h3>省掉重做</h3>
+         </div>
+         <ul>
+-          <li>有声书里改一行，只重做一行</li>
++          <li>故事页里改一行，只重做一行</li>
+           <li>换一段录音，每一行都重做</li>
+         </ul>
+       </div>
+diff --git a/docs/assets/mermaid/multimodal-models/vs--one-line-to-sound.mmd b/docs/assets/mermaid/multimodal-models/vs--one-line-to-sound.mmd
+index a1613be5..c1dd10c8 100644
+--- a/docs/assets/mermaid/multimodal-models/vs--one-line-to-sound.mmd
++++ b/docs/assets/mermaid/multimodal-models/vs--one-line-to-sound.mmd
+@@ -11,9 +11,9 @@ flowchart LR
+     subgraph SHELL["外壳 VoiceStudio"]
+         PICK["挑引擎和设备<br/>报告的不一定是真用的"]
+         PREP["改写、切块<br/>中文每块最多 320 字"]
+-        LEVEL["调音量<br/>最响处拉到 -2 分贝"]
++        LEVEL["调音量<br/>故事页和有声书不做"]
+         MARK["加听不见的标记<br/>默认开，可以关"]
+-        STORE["存录音<br/>有声书按内容认行"]
++        STORE["存录音<br/>故事页按内容认行"]
+         ALIGN["听写一遍，对时间<br/>要字幕才做"]
+     end
+     subgraph MODEL["别人的模型"]
+diff --git a/docs/diagrams/vs--one-line-to-sound/vs--one-line-to-sound.json b/docs/diagrams/vs--one-line-to-sound/vs--one-line-to-sound.json
+index fafb6bb7..797a74a5 100644
+--- a/docs/diagrams/vs--one-line-to-sound/vs--one-line-to-sound.json
++++ b/docs/diagrams/vs--one-line-to-sound/vs--one-line-to-sound.json
+@@ -30,10 +30,10 @@
+     { "id": "pick", "lane": "shell", "col": 0, "type": "backend", "label": "挑引擎和设备", "sublabel": "报告的不一定是真用的" },
+     { "id": "prep", "lane": "shell", "col": 1, "type": "backend", "label": "改写、切块", "sublabel": "中文每块最多 320 字" },
+     { "id": "gen", "lane": "model", "col": 1, "type": "cloud", "label": "模型出声", "sublabel": "默认 OmniVoice" },
+-    { "id": "level", "lane": "shell", "col": 2, "type": "backend", "label": "调音量", "sublabel": "最响处拉到 -2 分贝" },
++    { "id": "level", "lane": "shell", "col": 2, "type": "backend", "label": "调音量", "sublabel": "故事页和有声书不做" },
+     { "id": "mark", "lane": "shell", "col": 3, "type": "security", "label": "加听不见的标记", "sublabel": "默认开，可以关" },
+     { "id": "nomark", "lane": "ex", "col": 3, "type": "security", "label": "没有标记", "sublabel": "声音照常给你" },
+-    { "id": "store", "lane": "shell", "col": 4, "type": "database", "label": "存录音", "sublabel": "有声书按内容认行" },
++    { "id": "store", "lane": "shell", "col": 4, "type": "database", "label": "存录音", "sublabel": "故事页按内容认行" },
+     { "id": "out", "lane": "you", "col": 4, "type": "external", "label": "成品声音" },
+     { "id": "align", "lane": "shell", "col": 5, "type": "backend", "label": "听写一遍，对时间", "sublabel": "要字幕才做" }
+   ],
+@@ -53,6 +53,6 @@
+   "cards": [
+     { "dot": "cyan", "title": "只有一步归模型", "items": ["出声之前：挑设备、改写、切块", "出声之后：调音量、加标记、存档、对时间", "声音像不像，主要看模型（推断）"] },
+     { "dot": "rose", "title": "两处容易信错", "items": ["报告写着 CPU，引擎可能在用苹果显卡", "标记默认开着，它的模型没装上就没有"] },
+-    { "dot": "emerald", "title": "省掉重做", "items": ["有声书里改一行，只重做一行", "换一段录音，每一行都重做"] }
++    { "dot": "emerald", "title": "省掉重做", "items": ["故事页里改一行，只重做一行", "换一段录音，每一行都重做"] }
+   ]
+ }
+diff --git a/docs/research/multimodal-models/265-voicestudio.md b/docs/research/multimodal-models/265-voicestudio.md
+index 4f2b5a10..3cb481d0 100644
+--- a/docs/research/multimodal-models/265-voicestudio.md
++++ b/docs/research/multimodal-models/265-voicestudio.md
+@@ -9,12 +9,12 @@ last_update:
+ 
+ # VoiceStudio 精读与通俗拆解
+ 
+-> [1] debpalash and contributors, "VoiceStudio," v0.6.3, commit ff65067, Dec. 24, 2026. https://github.com/debpalash/VoiceStudio/tree/ff6506738292e7e176636712f827606db72f66bd 截至 2027-01-01，所据版本即最新发布版（开发中的 main 上另有尚未发布的改动）。
++> [1] debpalash and contributors, "VoiceStudio," v0.6.3, commit ff65067, Dec. 24, 2026. https://github.com/debpalash/VoiceStudio/tree/ff6506738292e7e176636712f827606db72f66bd 截至 2027-01-01，所据版本即最新发布版。
+ 
+ VoiceStudio 是装在自己电脑上的配音软件：给它几秒录音和一段文字，它就用录音里那副嗓子把文字念出来 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/README.md#L6-L8)。
+ 
+ > [!TIP] 白话主线
+-> 会照着录音学嗓子的语音模型已经不少，它们交给你的主要是声音。长文怎么切、音量怎么齐、每个字几秒开口、改一句要不要全部重来，多半还得有人管。VoiceStudio 就是套在这些模型外面的一层壳，下文叫外壳。出声之前，它备好引擎、录音和文字稿，把要念的文字改写、切块；出声之后，它调音量、加听不见的标记、按需对时间、存文件。所以有两件事外壳管不了，要看里面那个模型：声音像不像（推断），能不能商用（看它的许可）。本文的机制都是读代码和文档得来的，没有安装实跑；能脱离模型验证的规则，用小程序复刻，再逐处改动，看结果怎么变。
++> 会照着录音学嗓子的语音模型已经不少，它们交给你的主要是声音。长文怎么切、音量怎么齐、每个字几秒开口、改一句要不要全部重来，多半还得有人管。VoiceStudio 就是套在这些模型外面的一层壳，下文叫外壳。出声之前，它备好引擎、录音和文字稿，把要念的文字改写、切块；出声之后，它加听不见的标记、存文件，看情况调音量、对时间。所以有两件事外壳管不了，要看里面那个模型：声音像不像（推断），能不能商用（看它的许可）。本文的机制读自代码和文档，没有安装实跑；不靠模型也能验的规则，用小程序复刻，再逐处改动着试。
+ 
+ 语音模型是输入文字、输出声音的程序；它内部的一大堆数叫权重，是听大量录音调出来的，别人公开给你下载的就是它。外壳把一个模型连同启动它的代码叫引擎。跑模型要做海量的乘法和加法，电脑的主处理器（CPU）能做，显卡通常快得多。音量用分贝记，0 是文件能存的最响，负得越多越轻。
+ 
+@@ -22,7 +22,7 @@ VoiceStudio 是装在自己电脑上的配音软件：给它几秒录音和一
+ 
+ 假设你想用自己的声音，给家里人录一份下面条的做法，一共五句，中间还要改一句。直接用语音模型，就得自己装环境、写代码、拼声音；外壳接手的就是这些杂活。后面都拿它当例子。
+ 
+-图 1 是一句话走过的全程：出声那一步归别人的模型，前后的活大多归外壳。
++一句话走过的全程见图 1。
+ 
+ ![一句话从输入到成品的流程](../../assets/architecture/multimodal-models/vs--one-line-to-sound-dark.png)
+ 
+@@ -30,7 +30,7 @@ VoiceStudio 是装在自己电脑上的配音软件：给它几秒录音和一
+ 
+ v0.6.3 登记了 25 个引擎编号，其中 4 个跑的都是 OmniVoice [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/tts_backend.py#L4630-L4761)；你不挑，外壳就用它 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/tts_backend.py#L5483-L5487)。
+ 
+-许可跟着分两层。外壳的代码按 AGPL-3.0 开源，可以免费商用，公司内部用也行，想嵌进不公开代码的产品得另买许可；下载来的模型权重它没有重新授权，各守各的条款 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/LICENSE-NOTICE.md#L11-L56)。OmniVoice 出自 Han Zhu 等人，模型卡（发布页上的说明书）写着权重按 CC-BY-NC 发布，NC 就是不许商用 [[2]](https://huggingface.co/k2-fsa/OmniVoice)。拿它做商用配音，外壳自带的许可表标的是 restricted（受限）；配出来的声音能不能商用，标的是 unknown（不清楚） [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/config/model_licenses.json#L7-L26)。所以软件能商用，推不出声音也能商用，要看引擎。
++许可跟着分两层。外壳的代码按 AGPL-3.0 开源，可以免费商用，想嵌进不公开代码的产品得另买许可；下载来的模型权重它没有重新授权，各守各的条款 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/LICENSE-NOTICE.md#L11-L56)。OmniVoice 出自 Han Zhu 等人，模型卡（发布页上的说明书）写着权重按 CC-BY-NC 发布，NC 就是不许商用 [[2]](https://huggingface.co/k2-fsa/OmniVoice)。拿它做商用配音，外壳自带的许可表标的是 restricted（受限）；配出来的声音能不能商用，标的是 unknown（不清楚） [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/config/model_licenses.json#L7-L26)。所以软件能商用，推不出声音也能商用，要看引擎。
+ 
+ ## 2. 开口之前：在哪块芯片上算、学谁的嗓子、文字怎么切
+ 
+@@ -58,7 +58,7 @@ v0.6.3 登记了 25 个引擎编号，其中 4 个跑的都是 OmniVoice [[1]](h
+ | Confucius4 | CPU，苹果显卡更慢 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/engines/confucius4/main.py#L196-L197) | Apache-2.0 |
+ | Ming-TTS | 用不了，只认英伟达 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/engines/ming_tts/__init__.py#L16-L22) | MIT |
+ 
+-登记表跟实际对不上的，就是刚走过的两个。写着 Apache-2.0 或 MIT 的有四个，这两种许可本身允许商用；可外壳的许可表把四个都标成「未复核」，商用一栏填的也是否 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/config/model_licenses.json#L170-L3050)。
++写着 Apache-2.0 或 MIT 的有四个，这两种许可本身允许商用；可外壳的许可表把四个都标成「未复核」，商用一栏填的也是否 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/config/model_licenses.json#L170-L3050)。
+ 
+ 本文把这套规则抄进了小程序 [voicestudio_lab.py](./assets/voicestudio_lab.py)。运行 `python3 voicestudio_lab.py --selftest --experiments`，就能得到本文标着「实测」的每个数。
+ 
+@@ -76,7 +76,7 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯
+ 
+ 设备定了，接着要让模型学你的嗓子。默认的 OmniVoice 不改动模型里的任何一个数，只把你的录音摆在要念的句子前面，让它照着往下接。声音按每秒 25 格切开 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/engines/omnivoice_mlx/backend.py#L342)，每格记成几个编号；编号能换回声音，所以念一句话就等于写出一排编号。
+ 
+-为什么接出来的还是你的嗓子？这个模型当初训练时做的就是这种题：一段录音留着开头，后面随机盖住一些格，让它猜回来 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/omnivoice/data/processor.py#L136-L149)。一段录音要是从头到尾都是同一个人在说，想猜得准，就得让后面跟前面一致（推断）。
++为什么接出来的还是你的嗓子？这个模型当初训练时做的就是这种题：一段录音留着开头，后面随机盖住一些格，让它猜回来 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/omnivoice/data/processor.py#L136-L149)。一段录音从头到尾都是同一个人在说，想猜得准，就得让后面跟前面一致（推断）。
+ 
+ 拿做法里的两句走一遍。你录了 6 秒，念的是「大锅里先倒半锅水开大火烧，水一开就把面条全部放进去。」，共 24 个字；现在要它念「煮三分钟以后放青菜和鸡蛋。」，共 12 个字。
+ 
+@@ -102,16 +102,16 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯
+ 
+ 嗓子备好了，长文却不能整段塞进去：一次念得太长，模型会重复、漏念、念错 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/chunked_tts.py#L31-L102)。所以外壳先改写文字，再切成块。默认的 OmniVoice 自己还有一道：估出来超过 30 秒，就再分成每段 15 秒左右 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/omnivoice/models/omnivoice.py#L190-L217)。
+ 
+-改写有固定的先后：先规整数字、缩写这类写法（中日韩文字里的数字不动），再查读法词典。词典存的是换个写法，比如把 GIF 换成 jiff。停顿写成 `[pause]`，默认停 350 毫秒，最长 10 秒；外壳直接插一段静音，所以每个引擎都能用。放慢、加快、强调、拼读也有专门的标记，不会念出来；其余的方括号标记，引擎不认就会当成字念出来 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/expressive-speech.md#L60-L169)。
++改写有固定的先后：先规整数字、缩写这类写法（中日韩文字里的数字不动），再查读法词典。词典存的是换个写法，比如把 GIF 换成 jiff。停顿写成 `[pause]`，默认停 350 毫秒，最长 10 秒；外壳直接插一段静音，所以每个引擎都能用。放慢、强调这类也有专门的标记；其余的方括号标记，引擎不认就会当成字念出来 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/expressive-speech.md#L60-L169)。
+ 
+ 假设这份做法写得很细，共 720 字，每句 30 字：
+ 
+-1. 先数中日韩文字占几成。占到三成，每块的上限就从 800 个字符降到 320（除以 2.5）。一个汉字差不多就是一个音节，比一个英文字母念得久得多，800 个汉字大约要念 4 到 5 分钟。
++1. 先数中日韩文字占几成。占到三成，每块的上限就从 800 个字符降到 320（除以 2.5）。一个汉字差不多就是一个音节，比一个英文字母念得久得多；源码注释估计，800 个汉字要念 4 到 5 分钟。
+ 2. 在前 320 字里找最后一个句末标点。第 10 句正好停在第 300 字，就从那里切开。
+ 3. 剩下 420 字，照样切走 300 字；再剩 120 字，没到上限，不用切。结果是 300、300、120 三块（实测）。
+ 4. 每块单独交给模型，念完再拼，接头处默认让前后两块重叠 50 毫秒，声音才不会突然断开。
+ 
+-第二个实验去掉「降到 320」，720 字就成了一整块，约 4 分钟（实测，按 800 字 4.5 分钟折算），引擎自己不切的话，又回到容易漏念的长度。上限该跟着「念多久」走，不能只数字符。
++第二个实验去掉「降到 320」，720 字就成了一整块（实测），按源码注释折算约 4 分钟，照上一节那段录音的语速也要将近 3 分钟。引擎自己不切的话，又回到容易漏念的长度。上限该跟着「念多久」走，不能只数字符。
+ 
+ 找切点时先找句末标点，再找英文的逗号、分号、冒号和破折号（后面要有空格），再找空格，都没有就在上限处硬切 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/chunked_tts.py#L170-L473)，中文逗号不在里面。一段 400 字的中文，只有逗号、没有句号，第一刀就硬切在第 320 字（实测）。照录音念的时候，哪一块没念出声，外壳会重试一次；还不行，就告诉你丢了几块，因为成品听起来正常，只是短了一截 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/chunked_tts.py#L544-L636)。
+ 
+@@ -127,16 +127,16 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯
+ 
+ ### 3.1 音量刚找平，最后一步又按最响的一下拉开
+ 
+-五句话分开念，有的轻有的响，拼起来忽大忽小。外壳默认的处理主要有四步 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L63-L77)：
++五句话分开念，有的轻有的响，拼起来忽大忽小。单独生成一句时，外壳默认先做一道轻压缩，把超过 -15 分贝的部分压掉三分之一 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L153-L156)，VoxCPM2 这类自带处理的引擎不做这一道；接着主要有四步：
+ 
+ 1. 滤掉 80 赫兹以下嗡嗡的低音。
+-2. 找平：以 0.4 秒为一段看平均音量，轻的抬、响的压，往整句说话的平均挪七成，最多动 8 分贝，再把整句的平均靠到 -20 分贝 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L73)。
++2. 找平：以 0.4 秒为一段看平均音量，轻的抬、响的压，往整句说话的平均挪七成，最多动 8 分贝，再把整句的平均靠到 -20 分贝 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L63-L77)。
+ 3. 提一点低音和高音，再压住过响的尖峰。
+-4. 把整条最响的一下拉到 -2 分贝，其余按同样的倍数跟着变；整条都低于 -50 分贝就不拉，免得把底噪放成沙沙声 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L173-L192)。
++4. 把这一句最响的一下拉到 -2 分贝，其余按同样的倍数跟着变 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/audio_dsp.py#L173-L192)。
+ 
+-毛病出在第 4 步只看最响的一下。第三个实验拿两句话试：一句平稳，一句有一个字喊得特别响。找平以后，两句的平均音量只差 0.1 分贝；做完第 4 步，平稳的一句平均 -5.0 分贝，另一句 -12.5 分贝，差到 7 分贝以上（实测，只抄了第 2、4 步）。因为平稳的一句离 -2 还远，能整体抬很多；另一句最响处本来就高，能抬的只有前一句的一半左右。「最响处一样高」的几句话，听起来仍会一响一轻。想自己调，就把声音预设选成 raw（原样），这几步全部跳过 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/api/routers/generation.py#L942-L956)。
++毛病出在第 4 步只看最响的一下。第三个实验拿两句话试：一句平稳，一句有个字喊得特别响。找平以后平均都是 -20 分贝；做完第 4 步，平稳的一句 -5.3 分贝，另一句 -11.8 分贝，差 6 分贝多（实测，只抄了轻压缩和第 2、4 步）。平稳的一句离 -2 还远，能抬很多；另一句最响处本来就高，抬得就少。「最响处一样高」的几句话，听起来仍会一响一轻。想自己调，声音预设选 raw（原样），几步全跳过 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/api/routers/generation.py#L916-L956)。配长稿的故事页（Stories）和有声书页（Audiobook）不走这几步，声音直接接上；统一响度的选项默认关着 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/specs/longform/28-two-pass-acx-mastering.md#L13-L28)。
+ 
+-存盘之前，外壳默认还加一个听不见的标记：16 个 0 和 1 排成的一串数，表明声音出自 VoiceStudio，用的是 Meta 的模型 AudioSeal [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L4-L7)。标记默认开着，配音时可以关；这个模型得另外下载，装不上或加载失败时，声音照常给你，只是没有标记 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L521-L576)。
++存盘之前，外壳还加一个听不见的标记：16 个 0 和 1 排成的一串数，表明声音出自 VoiceStudio，用的是 Meta 的模型 AudioSeal [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L4-L7)。标记默认开着，配音时可以关；这个模型没装好时，声音照常给你，只是没有标记 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L521-L576)。
+ 
+ 同一句话配了两遍，第二遍末尾多了一声很响的咳嗽。哪一遍说话的声音更轻？
+ 
+@@ -167,20 +167,20 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯
+ 
+ </details>
+ 
+-### 3.3 改一行只重做一行，靠一把按内容算的钥匙
++### 3.3 故事页里改一行只重做一行，靠一把按内容算的钥匙
+ 
+-五句都配完了，你想把「煮三分钟。」改成「煮四分钟。」。只重配这一行，外壳得认得出哪几行没变。它给每行录音取的文件名，就是用内容算出来的一把钥匙（代码里叫 key）[[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/longform_render.py#L438-L479)。
++五句都配完了，你想把「煮三分钟。」改成「煮四分钟。」。只重配这一行，外壳得认得出哪几行没变。在故事页里，一行至少单独算一段 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/electron/src/shared/utils/storyToSpans.js#L37-L61)，每段存一个文件，文件名就是用内容算出来的一把钥匙 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/longform_render.py#L438-L479)。
+ 
+-1. 外壳把这行的文字、引擎、声音签名、语速、采样率（每秒存几个数）等排成一串，算出 20 个字符当文件名。内容一样，结果就一样；改一个字就全变，所以看钥匙就知道内容变没变。
++1. 外壳把这行的文字、引擎、声音签名、语速等排成一串，算出 20 个字符当文件名。内容一样，结果就一样；改一个字就全变。
+ 2. 头一遍，五把钥匙都找不到文件，五行全配，配完一行存一行。
+ 3. 把「三」改成「四」再配，四行的钥匙没变，直接读文件；改过的那行钥匙变了，只配它。
+ 4. 换一段录音再配，五行都要重配，因为声音签名里有录音文件的路径、文字稿和随机种子（决定模型每次怎么猜的一个数），五把钥匙全变 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/api/routers/audiobook.py#L818-L819)。
+ 
+-第五个实验把声音签名从钥匙里拿掉。头一遍和改一行都看不出毛病；换了录音以后，本该重配的 5 行一行也没重配，听到的全是旧嗓子（实测）。
++第五个实验把声音签名从钥匙里拿掉。头一遍和改一行都看不出毛病；换了录音，本该重配的 5 行一行也没重配，听到的全是旧嗓子（实测）。
+ 
+-这把钥匙用在有声书和故事里 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/api/routers/audiobook.py#L937-L941)；平时单配一句不查它，点一次就重新配一次（推断）。
++有声书页也用这种钥匙，切法不同：整份稿子一起送，碰到换章、换声音、停顿这类标记才断开 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/longform_parser.py#L134-L147)。同样五句，一副嗓子、不加标记，合成一段，改一个字，五句全重配；句子之间加停顿标记，每句才各成一段（实测）。单独生成一句不查钥匙，点一次重配一次（推断）。
+ 
+-五行里有两行一字不差，嗓子也一样。头一遍要配几行？
++故事页的五行里有两行一字不差，嗓子也一样。头一遍要配几行？
+ 
+ <details><summary>答案与解析</summary>
+ 
+@@ -190,23 +190,23 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯
+ 
+ ## 4. 三条规律能带走，水印该不该默认开还没谈拢
+ 
+-规律 1（能力）：外壳能把事办顺，不能把嗓子变好。它一键安装的 IndexTTS 2.5，用的就是原作者公开的同一份代码 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/sidecar_install.py#L610-L634)，多给的是界面、切块和存档，声音的底子一样（推断）。例外是音量和高低音，外壳会改。
++规律 1（能力）：外壳能把事办顺，不能把嗓子变好。它一键安装的 IndexTTS 2.5，用的就是原作者公开的同一份代码 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/sidecar_install.py#L610-L634)，多给的是界面、切块和存档，声音的底子一样（推断）。例外是单独生成时，默认会调音量、提一点低音和高音。
+ 
+ 规律 2（可信）：软件报告的状态和真正发生的事，中间隔着一段代码。设备报告、recognized 标签、水印开关，三处都见过对不上。要紧的一项，就直接去量结果。
+ 
+ 规律 3（复用）：想省掉重做，就把所有会改变结果的条件都算进钥匙。多算一项，顶多多做几遍；漏掉一项，旧结果就会冒充新结果。
+ 
+-没谈拢的是水印，就是那个听不见的标记。主张默认打开的，靠的是法律：欧盟《人工智能法》第 50 条要求提供这类系统的一方，给合成的声音带上机器读得出、能认出是合成的标记，2026 年 8 月 2 日起适用 [[4]](https://artificialintelligenceact.eu/article/50/)，外壳的代码注释引的就是这一条 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L548-L592)。想关掉的是使用者：有人在另一个语音模型 Chatterbox 的讨论区里问怎么去掉水印，说自己做的是私人的非商业研究 [[5]](https://github.com/resemble-ai/chatterbox/issues/142)。VoiceStudio 现在默认开、允许关、加不上也不拦，代价是查不到标记并不能说明声音不是合成的（推断）。
++没谈拢的是水印，就是那个听不见的标记。主张默认打开的，靠的是法律：欧盟《人工智能法》第 50 条要求提供这类系统的一方，给合成的声音带上机器读得出、能认出是合成的标记，2026 年 8 月 2 日起适用 [[4]](https://artificialintelligenceact.eu/article/50/)，外壳的代码注释引的就是这一条 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/watermark.py#L548-L592)。想关掉的是使用者：有人在另一个语音模型 Chatterbox 的讨论区里问怎么去掉水印，说做的是私人的非商业研究 [[5]](https://github.com/resemble-ai/chatterbox/issues/142)。VoiceStudio 现在默认开、允许关、加不上也不拦，代价是查不到标记并不能说明声音不是合成的（推断）。
+ 
+-## 5. 像不像没人证明，速度只有零散的几个数
++## 5. 像不像只找到模型作者自测的分，速度只有零散的几个数
+ 
+-有三句话容易被当真，材料里的证据却撑不起来：
++三句话容易被当真，证据却没那么足：
+ 
+-1. 「它学得很像。」它的代码里带着给相似度和自然度打分的工具 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/evaluation.md#L3)，可本文读过的文档里没有公布分数。OmniVoice 的模型卡自称克隆质量最好、最快比实时快 40 倍（1 秒算出 40 秒的声音） [[2]](https://huggingface.co/k2-fsa/OmniVoice)，那是模型作者自己的说法，没写用什么电脑测、跟谁比。
+-2. 「官方有速度表。」表是有，里面还没有一行核实过的数据 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/benchmarks.md#L31)。文档和代码里只散着几个数，比如默认引擎在 32 GB 内存的苹果电脑上，同一句话头一次生成 15.7 到 21.6 秒，第二次 2.5 秒，差的 13 到 19 秒花在加载模型上 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/perf/baseline.md#L99-L118)；一台 8 GB 内存的 M1 苹果电脑内存吃紧，1 分 43 秒的声音跑了 496 秒 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/engine_routing.py#L152-L155)。换一台电脑要多久，多半查不到。
+-3. 「在自己电脑上跑，就不联网。」默认设置确实收着：接口（给别的程序用的入口）只有本机能连 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/main.py#L2811-L2817)，使用统计关着 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/core/analytics.py#L138-L145)。但模型要先从网上下载 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/services/endpoint_race.py#L3-L8)，桌面应用还会每 6 小时查一次更新 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/electron/src/main/index.ts#L771-L776)。
++1. 「它学得很像。」分数有，是模型作者自己测的。OmniVoice 的论文请人听中英文，按「像不像录音里的人」打 0 到 5 分：它得 3.80，Qwen3-TTS 3.65，ZipVoice 3.35，MaskGCT 3.20，真人原声也只有 3.02 [[6]](https://arxiv.org/html/2604.00688v3#S4.T2)。只领先第二名 0.15 分，比误差（上下 0.17 分）还小；没请人比第 2 节表里的其他引擎，也没写请了几个人。套上外壳的成品，本文没找到谁测过；外壳自带打分工具，也没见公布分数 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/evaluation.md#L3)。
++2. 「官方有速度表。」表有，里面一行数据都还没有 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/benchmarks.md#L31)。OmniVoice 的模型卡自称最快比实时快 40 倍（1 秒算出 40 秒的声音） [[2]](https://huggingface.co/k2-fsa/OmniVoice)；论文用英伟达 H20 显卡测，拿 3 秒录音念 10 秒，一次一句、猜 16 轮，约 31 倍（由 0.0319 折算） [[6]](https://arxiv.org/html/2604.00688v3#S4.T8)。外壳的文档里散着几个数，比如默认引擎在 32 GB 内存的苹果电脑上，同一句话头一次要 15.7 到 21.6 秒，第二次 2.5 秒，差在加载模型 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/perf/baseline.md#L99-L118)。
++3. 「在自己电脑上跑，就不联网。」默认时，接口（给别的程序用的入口）只有本机能连 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/main.py#L2811-L2817)，使用统计关着 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/backend/core/analytics.py#L138-L145)。但模型要先从网上下载，桌面应用还每 6 小时查一次更新 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/electron/src/main/index.ts#L771-L776)。
+ 
+-它做不到的有三件：给不准中文的逐字时间；替你拿不到模型的商用许可；也保证不了学得像，那主要看模型（推断）。桌面专业版每人每年 99 美元，或每人一次付清 199 美元，卖的是远程算力和共享显卡；免费版保留不限量的本机配音 [[1]](https://github.com/debpalash/VoiceStudio/blob/ff6506738292e7e176636712f827606db72f66bd/docs/specs/desktop-pro-page.md#L3-L5)。
++它做不到的有三件：带时间的配音接口给不准中文的逐字时间；替你拿不到模型的商用许可；也保证不了学得像，那主要看模型（推断）。
+ 
+ ## 6. 用户自测与费曼研讨套件
+ 
+@@ -221,3 +221,4 @@ Ming-TTS 只登记了英伟达显卡，加载时也只认它。装在苹果芯
+ - [3] index-tts, "infer_v2_5.py." [Online]. Available: https://github.com/index-tts/index-tts/blob/bf2e967fac7933197143b017a60820b1ad40c448/indextts/infer_v2_5.py (accessed Jan. 1, 2027).
+ - [4] European Union, "Article 50," *Artificial Intelligence Act*. [Online]. Available: https://artificialintelligenceact.eu/article/50/ (accessed Jan. 1, 2027).
+ - [5] "How to disable or remove watermark during generation?" resemble-ai/chatterbox, Issue #142, Jun. 9, 2025. [Online]. Available: https://github.com/resemble-ai/chatterbox/issues/142 (accessed Jan. 1, 2027).
++- [6] H. Zhu *et al.*, "OmniVoice: Towards Omnilingual Zero-Shot Text-to-Speech with Diffusion Language Models," arXiv:2604.00688v3, Apr. 21, 2026. [Online]. Available: https://arxiv.org/abs/2604.00688v3 (accessed Jan. 1, 2027).
+diff --git a/docs/research/multimodal-models/assets/voicestudio_lab.py b/docs/research/multimodal-models/assets/voicestudio_lab.py
+index 3f69e881..bb0168fc 100644
+--- a/docs/research/multimodal-models/assets/voicestudio_lab.py
++++ b/docs/research/multimodal-models/assets/voicestudio_lab.py
+@@ -123,7 +123,7 @@ def split_text(text, max_chars=MAX_CHARS, dense_rule=True):
+     return out + ([(rest, "收尾")] if rest else [])
+ 
+ 
+-# ── 4. 调音量（backend/services/audio_dsp.py，没带上压缩、均衡和限幅）─────────
++# ── 4. 调音量（backend/services/audio_dsp.py，单独生成一句时用，故事页和有声书页不走；没带上滤低音、均衡和限幅）───────
+ def db(x):
+     return 20 * math.log10(x)
+ 
+@@ -147,6 +147,17 @@ def box_mean(values, width):
+     return [(total[b] - total[a]) / (b - a) for a, b in spans]
+ 
+ 
++def compress(samples, threshold=-15.0, ratio=1.5, attack=2.0, release=100.0, rate=24000):
++    """找平之前的轻压缩：跟着音量走的一条线超过 -15 分贝，多出来的压到三分之二。线升得快（2 毫秒）、降得慢（100 毫秒）。"""
++    up, down = (math.exp(-2 * math.pi * 1000 / rate / ms) for ms in (attack, release))
++    line, edge, out = 0.0, 10 ** (threshold / 20), []
++    for x in samples:
++        now = abs(x)
++        line = now + (up if now > line else down) * (line - now)
++        out.append(x * (line / edge) ** (1 / ratio - 1) if line >= edge else x)
++    return out
++
++
+ def level(samples, target=-20.0, amount=0.7, max_gain=8.0, rate=24000):
+     """找平：每 0.4 秒往整条的平均音量靠七成，最多动 8 分贝，再把整条的平均挪到 -20 分贝。停顿不放大。"""
+     hop, power_db = rate // 100, lambda p: 10 * math.log10(p + 1e-20)
+@@ -243,7 +254,16 @@ def spoken(first=5, syllable=0.2, pause=0.8):
+     return [(c, round(i * syllable + (pause if i >= first else 0), 3)) for i, c in enumerate(chars)]
+ 
+ 
+-# ── 6. 按内容存（backend/services/longform_render.py）───────────────────────
++# ── 6. 按内容存（backend/services/longform_parser.py 分段，longform_render.py 认段）──
++MARK = re.compile(r"\[(?:voice:[^\[\]]*|pause[^\[\]]*)\]")
++
++
++def pieces(lines, page):
++    """一段存一个文件。故事页一行一行送，一行至少一段；有声书页整份送，碰到换声音、停顿这类标记才断开。"""
++    bodies = lines if page == "故事页" else ["\n".join(lines)]
++    return [p.strip() for body in bodies for p in MARK.split(body) if p.strip()]
++
++
+ def segment_key(text, voice, engine="omnivoice", speed=None, skip=()):
+     """会改变声音的每一项都进钥匙。voice 是这副声音的签名：录音|文字稿|说明|种子。"""
+     fields = {"engine": engine, "text": text, "speed": speed, "voice_sig": voice, "sr": 24000}
+@@ -252,22 +272,23 @@ def segment_key(text, voice, engine="omnivoice", speed=None, skip=()):
+ 
+ 
+ class Cache:
+-    def __init__(self, skip=()):
+-        self.store, self.skip, self.made = {}, skip, 0
++    def __init__(self, page="故事页", skip=()):
++        self.store, self.page, self.skip, self.made = {}, page, skip, 0
+ 
+     def render(self, lines, voice):
+-        """返回每一行听到的是哪副声音念的哪句话，顺便数这次重做了几行。"""
+-        self.made, heard = 0, []
+-        for line in lines:
+-            key = segment_key(line, voice, skip=self.skip)
++        """一段配一次。返回这一遍里还在用旧声音的有几行，顺便数重做了几行。"""
++        self.made = stale = 0
++        for piece in pieces(lines, self.page):
++            size, key = piece.count("\n") + 1, segment_key(piece, voice, skip=self.skip)
+             if key not in self.store:
+-                self.store[key] = f"{voice.split('|')[0]} 念「{line}」"
+-                self.made += 1
+-            heard.append(self.store[key])
+-        return heard
++                self.store[key] = voice
++                self.made += size
++            stale += size * (self.store[key] != voice)
++        return stale
+ 
+ 
+ LINES = ["水先烧开。", "面条下锅。", "煮三分钟。", "放一把青菜。", "关火出锅。"]
++EDITED = LINES[:2] + ["煮四分钟。"] + LINES[3:]
+ OLD_VOICE, NEW_VOICE = "旧录音.wav|文字稿甲||7", "新录音.wav|文字稿乙||7"
+ 
+ 
+@@ -291,11 +312,15 @@ def selftest():
+         ("Dr. 后面的点不当句末", cut_point("Ask Dr. Smith about it. Then go", 31)[0] == 22),
+         ("方括号标记不被切断", all(p.count("[") == p.count("]") for p, _ in split_text("好" * 318 + "[pause 2s]" + "好" * 9))),
+         ("最响处拉到 -2 分贝", abs(db(peak(peak_normalize(tone(0.3)))) + 2) < 1e-9),
++        ("轻压缩：-10.5 分贝的长音压到 -12 分贝，-20 分贝的不动",
++         abs(db(peak(compress([10 ** (-10.5 / 20)] * 24000)[-9:])) + 12) < 1e-3 and compress([0.1] * 99) == [0.1] * 99),
+         ("近乎无声的不放大", peak_normalize(tone(0.001)) == level(tone(0.001)) == tone(0.001)),
+         ("找平以后，两句的平均音量都落在 -20 分贝上下 1 分贝", all(abs(db(average(level(t))) + 20) < 1 for t in TAKES.values())),
+         ("英文按词对上", align("Add eggs now.", [("add", 0.1, 0.4), ("eggs", 0.9, 1.2), ("now", 1.3, 1.6)], (0.1, 1.6))[3] == ("e", 0.9)),
+         ("同样内容同样的钥匙", segment_key("好", OLD_VOICE) == segment_key("好", OLD_VOICE)),
+         ("换了录音，钥匙就变", segment_key("好", OLD_VOICE) != segment_key("好", NEW_VOICE)),
++        ("故事页五行是五段；有声书页不加标记，五行合成一段", (len(pieces(LINES, "故事页")), len(pieces(LINES, "有声书页"))) == (5, 1)),
++        ("有声书页在行与行之间加停顿标记，又是五段", pieces(["[pause 0.2s]".join(LINES)], "有声书页") == LINES),
+     ]
+     for name, ok in checks:
+         print(("通过  " if ok else "不通过  ") + name)
+@@ -331,12 +356,15 @@ def experiments():
+         sizes = [len(p) for p, _ in split_text(text, dense_rule=rule)]
+         print(f"  {label}：{len(sizes)} 块 {sizes}，最长一块约 {max(sizes) / 800 * 4.5:.1f} 分钟的声音")
+     print("  分钟数照源码注释折算：800 个汉字约 4 到 5 分钟，取中间 4.5")
++    print(f"  换成 6 秒念 24 个字、2 个标点的那段录音来估，{len(text)} 字（里面 {len(re.findall('[，。]', text))} 个是标点，一个标点只算六分之一个汉字）是 {room(text, REF_FULL, 6) / 60:.1f} 分钟")
+ 
+-    print("\nE3 找平以后，再按最响的一下拉一遍")
+-    for label, last_step in (("原版，找平以后把最响处拉到 -2 分贝", True), ("改后，到找平为止", False)):
++    print("\nE3 找平以后，再按最响的一下拉一遍（单独生成一句时的做法）")
++    for label, squeeze, last_step in (("原版，轻压缩、找平、把最响处拉到 -2 分贝", True, True), ("改后，到找平为止", True, False),
++                                      ("不算轻压缩，找平、把最响处拉到 -2 分贝", False, True)):
+         levels = []
+         for name, take in TAKES.items():
+-            done = peak_normalize(level(take)) if last_step else level(take)
++            done = level(compress(take) if squeeze else take)
++            done = peak_normalize(done) if last_step else done
+             levels.append(db(average(done)))
+             print(f"  {label}：{name}，最响处 {db(peak(done)):.1f} 分贝，平均 {levels[-1]:.1f} 分贝")
+         print(f"    两句的平均音量差 {abs(levels[0] - levels[1]):.1f} 分贝")
+@@ -352,17 +380,13 @@ def experiments():
+         print(f"  {label}：差得最多的是「{worst[1]}」，排在 {worst[2]:.2f} 秒，其实 {worst[3]:.2f} 秒开口，差 {worst[0]:.2f} 秒"
+               if worst[0] > 1e-9 else f"  {label}：{len(errors)} 个字全对，差 0.00 秒")
+ 
+-    print("\nE5 存录音的钥匙漏了声音这一项")
+-    for label, skip in (("原版", ()), ("漏了声音", ("voice_sig",))):
+-        cache = Cache(skip)
+-        cache.render(LINES, OLD_VOICE)
+-        first = cache.made
+-        edited = LINES[:2] + ["煮四分钟。"] + LINES[3:]
+-        cache.render(edited, OLD_VOICE)
+-        second = cache.made
+-        heard = cache.render(edited, NEW_VOICE)
+-        stale = sum(h.startswith("旧录音") for h in heard)
+-        print(f"  {label}：头一遍做 {first} 行，改一行重做 {second} 行，换录音重做 {cache.made} 行，还在用旧声音的有 {stale} 行")
++    print("\nE5 存录音的钥匙漏了声音这一项；同样五行，放在有声书页")
++    for label, page, skip in (("故事页，原版", "故事页", ()), ("故事页，漏了声音", "故事页", ("voice_sig",)), ("有声书页，不加标记", "有声书页", ())):
++        cache, counts = Cache(page, skip), []
++        for lines, voice in ((LINES, OLD_VOICE), (EDITED, OLD_VOICE), (EDITED, NEW_VOICE)):
++            stale = cache.render(lines, voice)
++            counts.append(cache.made)
++        print(f"  {label}：{len(pieces(LINES, page))} 段，头一遍做 {counts[0]} 行，改一行重做 {counts[1]} 行，换录音重做 {counts[2]} 行，还在用旧声音的有 {stale} 行")
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/docs/research/readme.md b/docs/research/readme.md
+index d57d0a8d..5fe7d983 100644
+--- a/docs/research/readme.md
++++ b/docs/research/readme.md
+@@ -155,7 +155,7 @@ last_update:
+ | [Can Visual Generation Expand What Unified Multimodal Models Know? 精读与通俗拆解](./multimodal-models/240-visual-generation-knowledge-transfer.md) | arXiv:2610.21459v1（Tsinghua × Z.AI）首读：KTP 用只藏在训练图里的虚构事实做探针，测统一多模态模型学画图学到的知识能否在纯文字问答里说出来——直接迁移画得出远多于说得出（BAGEL / GLM-Omni / SenseNova-U1 平均落差 +22.57 / +39.43 / +41.14 个百分点），一半实体加问答样本能让另一半在多数模型上平均更会说，同一回答里先画、再看、再答的交错样本平均最好且很大一部分来自图像损失（GLM-Omni 消融 26.86% → 13.71%），推理时先画再读把号码从 0% 拉到 4% / 36% / 20%；补读八篇对齐口径，五条规律、两个争议与「材料没有证明的事」五条（样本粒度、表 2 分母、全合成数据、两把尺子松紧、跨模型混杂）；配表格复算与玩具模型原型（E1–E5 破坏实验）、两张 archify 图与 7 张论文原图 |
+ | [From Fragmentation to Fusion: Omnimodal Embeddings 综述精读](./multimodal-models/253-omnimodal-embeddings-survey.md) | arXiv:2611.00172v1（Ant Group × 上交/ANU/同济/NUS，2026-10-30）首读：各模态嵌入研究表面碎片化（1,352 篇普查跨模态 <5%）、底下四轴收敛（同一对比目标/Transformer 骨干/预训练-微调配方/粒度上移）；五件套解剖（数据单元→tokenizer→编码器→聚合→表征对象，模态差异住 tokenizer、表征对象定生死）+ 3C 能力阶梯（覆盖→可比→组合，逐级更难分立举证）× 三条统一路径（变换换覆盖、对齐换可比、融合瞄准组合且是对齐的严格泛化，Δcomp 为真融合判据）；modality gap 三成因（锥效应/初始化/低温局部最优）；MAEB 53 编码器无一家占优、Table 13 十系统 9P+1D（唯一强证据仅两模态），「融合终局」在统一基准建成前是假说；五规律三争议、45 行 Checker 对账全绿、确定性原型（26 断言 + E1–E5 破坏实验：错配正对检索 1.0→0.0 且无报警、交互项清零退化为相加检索）、两张 archify 图与 4 张论文原图，字数门 6000 |
+ | [IndexTTS 2.5 与 Breeze TTS 2 精读对比（255）](./multimodal-models/255-index-tts-vs-breeze-tts.md) | 两条开放权重 zero-shot TTS 路线对照首读（IndexTTS 2.5 TR arXiv:2601.03888v5 · breeze-tts repo daa6cb2 无论文，配 HF 模型卡/官方博客/AA 榜 2026-11-15 快照）：级联可控（T2S 语义码 25Hz + S2M flow matching mel + BigVGAN，0.8B 五语，时长嵌入共享位置表钉死说多长，GRL 解耦情感，GRPO 组相对奖励 WER 6.75→6.00，RTF 2.28×）vs 单模型实时（Sesame CSM 一派双自回归：backbone 12.5Hz 第 1 层码 + depth decoder 并行补 RVQ + Qwen3-TTS 流式 codec，3.47B 中英，克隆/凭描述造声/边克隆边指挥全走 CFG 双前向外推，五段 CUDA Graph 预热重放换 TTFA<40ms@H100）；口径核验（Breeze「开源第一胜闭源」为 2026-08 时点、本地 TTFA/RTF 无公开复现、IndexTTS TR 自述约 100K 小时与五个分项之和对不上、两系统零同基准对拍、许可两极）；五规律三争议与批判边界；配套 [tts_compare_lab.py](./multimodal-models/assets/tts_compare_lab.py)（纯标准库五机制、D1–D5 破坏实验）、本机 IndexTTS 2.5 实测、4 张信源原图与 1 张 archify 双泳道同轴对照图；字数门 5000（4922） |
+-| [VoiceStudio 精读与通俗拆解](./multimodal-models/265-voicestudio.md) | VoiceStudio v0.6.3（2026-12-24 发布）首读，机制都读自代码和文档，没有安装实跑：它是套在别人语音模型外面的配音外壳，登记了 25 个引擎编号，默认用 OmniVoice（权重不许商用）。讲六段机制：设备报告和真正用的芯片会对不上；不训练，靠几秒录音和文字稿学嗓子；中文每块最多 320 字；音量找平以后又被最响的一下拉开；字幕时间是把成品重新听写再对出来的，中文整行只能平均分；有声书改一行只重做一行。另有三条规律、一处争议（水印该不该默认开）和三件没证明的事；配纯标准库小程序（19 条自检、五个对照实验）和一张流程图 |
++| [VoiceStudio 精读与通俗拆解](./multimodal-models/265-voicestudio.md) | VoiceStudio v0.6.3（2026-12-24 发布）首读，机制都读自代码和文档，没有安装实跑：它是套在别人语音模型外面的配音外壳，登记了 25 个引擎编号，默认用 OmniVoice（权重不许商用）。讲六段机制：设备报告和真正用的芯片会对不上；不训练，靠几秒录音和文字稿学嗓子；中文每块最多 320 字；单独生成一句时，音量找平以后又被最响的一下拉开，故事页和有声书页默认不调；字幕时间是把成品重新听写再对出来的，中文整行只能平均分；故事页改一行只重做一行，有声书页不加标记就整段重做。另有三条规律、一处争议（水印该不该默认开）和三句容易当真的话（比如像不像，只找到模型作者自测的分，成品没找到谁测过）；配纯标准库小程序（22 条自检、五个对照实验）和一张流程图 |
+ 
+ ---
+ 
+二进制文件，内容不列：docs/assets/architecture/multimodal-models/vs--one-line-to-sound-dark.png
+二进制文件，内容不列：docs/assets/architecture/multimodal-models/vs--one-line-to-sound-light.png

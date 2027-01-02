@@ -1,0 +1,8 @@
+通过  改动都提交了
+不通过  只动了 docs/
+        一个文件都没改
+通过  新增的文件里没有本机路径
+不通过  docs/research/multimodal-models/ 下新增了一篇 265
+        []
+
+不通过：只动了 docs/；docs/research/multimodal-models/ 下新增了一篇 265
