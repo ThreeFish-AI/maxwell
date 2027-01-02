@@ -30,7 +30,7 @@ def one(a, flip):
 只输出一个 JSON，不加别的字：
 {{"better": "甲" 或 "乙" 或 "平", "甲": 0到100的分, "乙": 0到100的分, "why": "两三句，说最要紧的差别", "甲的问题": ["…"], "乙的问题": ["…"]}}"""
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
-    r = subprocess.run(["claude", "-p", say, "--agent", "reviewer", "--model", "claude-opus-5-6", "--effort", a.effort, "--setting-sources=user,project,local", "--dangerously-skip-permissions",
+    r = subprocess.run(["claude", "-p", say, "--agent", "reviewer", "--model", "claude-sonnet-5-6", "--effort", a.effort, "--setting-sources=user,project,local", "--dangerously-skip-permissions",
                         "--max-budget-usd", "4", "--output-format", "json"], cwd=box, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=1200)
     out = json.loads(r.stdout); d = json.loads(re.search(r"\{.*\}", out["result"], re.S).group(0)); shutil.rmtree(box)
     return {"better": names.get(d["better"], "平"), "skill": d["甲" if names["甲"] == "skill" else "乙"], "base": d["甲" if names["甲"] == "base" else "乙"], "first": order[0], "why": "".join(names.get(c, c) for c in d["why"]),

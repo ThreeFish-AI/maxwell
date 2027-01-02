@@ -13,7 +13,7 @@
                                                          验收脚本由我改过之后重记哈希；主人点头放宽的（受保护文件、不做什么、花费、轮次）、补的准备命令改进契约。都换新指纹
   loop.py fence --worktree 路径 [--allow-claude]         把隔离设置和六个技能的链接放进去，派 worker 之前跑。活里要试跑 claude -p 的才加后面那个
   loop.py judge 任务名 --worktree 路径 --digest 指纹     核对隔离设置和受保护文件，写好给评审的补丁就打出路径，再跑验收命令。验收脚本自己崩了的记「没验成」，不占轮次
-  loop.py review 任务名 --file review-<轮次>.json --worktree 路径 [--round 第几轮] [--model claude-opus-5-6]
+  loop.py review 任务名 --file review-<轮次>.json --worktree 路径 [--round 第几轮] [--model claude-sonnet-5-6]
                                                          记到评审看的那一轮，文件名里没有轮次就写 --round。先到会话记录里核它用的模型。别的 Agent 评的、本机没有记录，--worktree 换成 --unchecked '哪个 Agent、为什么'。
                                                          一件活只评一次，评过再记就拒收；记成「未评」的不算，可以重评
   loop.py mark 任务名 --round 第几轮 --note '1 修了' --note '2 判错了：理由' --note '3 不重要：理由'
@@ -1311,7 +1311,7 @@ if __name__ == "__main__":
     q = s.add_parser("recheck"); q.add_argument("name"); q.add_argument("--why", required=True); q.add_argument("--allow", action="append", default=[]); q.add_argument("--out"); q.add_argument("--usd", type=float); q.add_argument("--rounds", type=int); q.add_argument("--setup")
     q = s.add_parser("fence"); q.add_argument("--worktree", required=True); q.add_argument("--allow-claude", action="store_true")
     q = s.add_parser("judge"); q.add_argument("name"); q.add_argument("--worktree", required=True); q.add_argument("--digest", required=True); q.add_argument("--timeout", type=int, default=900)
-    q = s.add_parser("review"); q.add_argument("name"); q.add_argument("--file", required=True); q.add_argument("--round", type=int); q.add_argument("--model", default="claude-opus-5-6"); g = q.add_mutually_exclusive_group(required=True); g.add_argument("--worktree"); g.add_argument("--unchecked")
+    q = s.add_parser("review"); q.add_argument("name"); q.add_argument("--file", required=True); q.add_argument("--round", type=int); q.add_argument("--model", default="claude-sonnet-5-6"); g = q.add_mutually_exclusive_group(required=True); g.add_argument("--worktree"); g.add_argument("--unchecked")
     q = s.add_parser("mark"); q.add_argument("name"); q.add_argument("--round", type=int, required=True); q.add_argument("--note", action="append", required=True)
     q = s.add_parser("merged"); q.add_argument("name"); q.add_argument("--pr", required=True)
     s.add_parser("reviews")

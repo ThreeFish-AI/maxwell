@@ -1,6 +1,9 @@
 # Memory
 
 One line per fact, newest first. Longer notes go in memory/<topic>.md.
+- 2027-01-02 你定的：所有用 Claude Code 的地方（我、worker、评审、定时、别的会话）都用 Sonnet 5.6，思考级别 XHigh 及以下，暂时不轻易用 Opus 5.6。已改 Maxwell 和 Lovelace 的默认、两套 Claude 设置和钉着 Opus 的子代理；要换回时说一声。
+- 2027-01-02 你定的：所有要你拍板的事，都用 Orca Bot 带选项的提问让你答复（事项上的 Needs you），不要只在对话框里问，不然你容易漏掉。
+- 2027-01-02 你纠正的：派 worker 时，任务标题和头部第一句写成「角色：目的」，一眼看出这件活要干什么、由哪个角色干；不要拿角色设定或 prompt 前缀开头，也别只写目的、丢了角色。
 - 2027-01-02 你要的：同一件活来回开「护道人 · 评审」不值（首轮 17 次抓出 32 条必改，第 2 轮起 6 次只抓出 2 条），改成一件活只评一次、8 分钟、只报必改最多 5 条、每条带能重跑的复现；改完我跑复现就来问你，不再复评，风险高的也一样。真数据试跑最多两次。规矩在 SOUL.md、`.claude/agents/reviewer.md`、`skills/action/references/lead.md`。 · from: another agent
 - 2027-01-01 你定的：先把效率大幅提上来，保质门槛可以适当放低，效果不明显的环节可以砍，长尾以后慢慢补。活按大小分档给时限：大活从点头到合并中位不超过 1.6 小时；大部分不太大的活，几分钟就要结束。表在 SOUL.md「都有时限」，数和改动记在事项「保质提效」上。 · from: another agent
 - 2027-01-01 你点头的新流程：单写验收脚本、留着不告诉 worker 的检查，只给退不回去的活（迁移、删除、发布）；评审只打回主线问题，别的进事项「长尾清单」，每周日修一批；问你合不合不等 CI，你说合、检查全绿了才合；两个文件以内的小活用 high 档先试三件，量完报给你定。头 5 件合进去以后冒出来的主线毛病超过 1 处，就把能拦住它的检查加回来。做法在 `skills/action/references/lead.md`。 · from: Automation 任务巡检：收尾与推进; another agent
@@ -15,8 +18,6 @@ One line per fact, newest first. Longer notes go in memory/<topic>.md.
 - 2026-12-31 Wiki 的站名、图标、路由前缀，从哪发布、推到哪、不许写哪些路径，动 Wiki 前先看：memory/wiki.md
 - 2026-12-31 从旧工程 negentropy 转换时定的事（转什么、旧视频不重做、丢的图先不找回），和旧 PDF 转换、巡检规则的出处：memory/negentropy.md
 - 2026-12-30 你定的：音视频不进公开仓库 maxwell，main 上原有的 1 个 mp3 移出去。图片：仓库里现有的 709 张留着；以后正文引用的图可以进，进之前我逐张看过，不在正文里的不进。
-- 2026-12-30 你纠正的：Maxwell 不绑 Claude Code，Orca 里能调用的本地 Agent 都能派来干活；到现在派的 worker 都是 Claude Code，默认还是 Claude Code + Opus 5.6 + max。README 和说明页里不写「用 Claude Code 干活」。
-- 2026-12-29 你定的：以后派的 worker 默认用 Claude Code + Opus 5.6 + max，派的时候写明 `--model claude-opus-5-6 --effort max`，12-27 定的 Sonnet 5.6 作废。`send` 换不了模型，所以后面的活都新开 worker，不续旧会话。 · from: another agent
 - 2026-12-29 你定的：五个角色照一核五翼的系部叫，图和文都照这套：慧眼 · 感知、本心 · 内化、元神 · 坐照、妙手 · 知行、喉舌 · 影响。每日简报叫听潮亭，评审叫护道人，会话叫化身。不用研究员、工程师这类职业名；再给别的角色起名，参考「修仙文明」的风格。
 - 2026-12-29 你定的：旧仓 negentropy 不动，留作参考和回顾，不归档、不转私有；旧库也留着没删，「封旧仓、删旧库」那件已经关掉。所有业务都在本 Bot，不用并行跑 30 天。 · from: another agent; Automation 额度重置后接着跑; Automation 额度清零后接着跑（第二次）; Automation 任务巡检：收尾与推进
 - 2026-12-28 我查到的：在事项上问你的题，答复送回当时问的那段对话，不看事项归哪段（99、106 两次都这样）。所以谁问谁接着做；要交给别的对话做的，收到答复当场转过去。 · from: Automation 任务巡检：收尾与推进; another agent
@@ -29,7 +30,6 @@ One line per fact, newest first. Longer notes go in memory/<topic>.md.
 - 2026-12-27 你定的：除了视频，家目录里的内容都放进公开仓库 `ThreeFish-AI/maxwell` 统一管理，包括收录的原文、`MEMORY.md` 和 `data/`。就用现在这个仓库，17:48 已经切成公开，不重建。推之前扫密钥和公司词，命中的先不进，列给你看。视频按 vibe-video 的规则放 `~/Documents/video/`；`data/videos/` 里那份成片和配音的拷贝先留着，不进仓库。 · from: another agent
 - 2026-12-27 你定的：不主动读写 Notion，你明确下指令才碰。`.claude/settings.json` 已经挡掉，worker 的隔离设置跟着它走；你点名要用时再临时放开。 · from: another agent
 - 2026-12-27 你定的：定时的名字要让你一眼看出它是做什么的，用业务的话起，别只写「巡检」这种词。 · from: another agent; Automation 暂停任务巡检：收尾与推进
-- 2026-12-26 你定的：我跑在 Claude Code + Opus 5.6 + max 上。公司那边的连接器、目录和命令靠家目录的 `.claude/settings.json` 挡掉，挡住了就是不该碰，不要绕。
 - 2026-12-26 出简报的步骤、脚本和格式都在技能 `daily-brief`。新闻来源的清单在 `data/brief/config/horizon.json`，你说多看、少看某个来源时改它。
 - 2026-12-25 你看过样稿后定的：工作日 09:00 出简报；周一的近 30 天讨论除了 AI，也带一般时事；信息要精简、准确，每条带一手来源链接。 · from: Automation 每日简报
 - 2026-12-25 你常用的工具：Claude Code、Antigravity、Codex、Orca。它们的大改动、涨价和停服优先报。
