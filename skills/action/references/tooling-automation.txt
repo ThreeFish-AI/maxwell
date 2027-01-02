@@ -11,6 +11,8 @@ python3 -B skills/action/scripts/tooling.py
 - 「缺 data/tooling/skip-prefixes.txt」
 - 「建议删除 N 个」且 N 大于 0
 
+「升了 N 个」且 N 大于 0，或者有「拉了 …：进了 N 个提交」且 N 大于 0 的行：发一份简报，写三样。「升级 」开头的行原样；进了提交的仓库，只写仓库名，不写路径；「落后 N 个」还剩几个。同一遍里上面那些行也有的，一起说，不另起一份。
+
 一样都没有，只回 NO_REPLY。
 
 「建议删除 N 个」且 N 大于 0 时：读 data/tooling/remove-candidates.json，里面只有还没问过的。在事项上用带选项的提问让主人选删哪些，一个技能一个选项，写上理由和最后用的日期。自己不删，不改任何技能目录和锁文件。
