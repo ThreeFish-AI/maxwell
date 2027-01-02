@@ -3,7 +3,8 @@ import collections, json, pathlib
 
 books = sorted(pathlib.Path('data/loops').glob('*/ledger.jsonl'))
 first, later, judges = collections.Counter(), collections.Counter(), collections.Counter()
-crash = base_ok = void = 0
+crash = 0
+models = collections.Counter()
 for f in books:
     rows = [json.loads(x) for x in f.read_text().splitlines() if x.strip()]
     nth = 0
@@ -11,6 +12,7 @@ for f in books:
         k = r.get('kind')
         if k == 'judge': judges[r['result']] += 1
         if k == 'crash': crash += 1
+        if k == 'review' and r.get('result') == '已评' and r.get('model'): models[r['model']] += 1
         if k == 'review' and r.get('result') == '已评' and r.get('findings') is not None:
             nth += 1
             c = first if nth == 1 else later
@@ -20,3 +22,4 @@ print('账本', len(books), '份')
 print('首次评审', first['次'], '次，必改', first['必改'], '条')
 print('第 2 次起', later['次'], '次，必改', later['必改'], '条')
 print('判定', dict(judges), '；没验成', crash, '次')
+print('记了模型的评审', dict(models))
