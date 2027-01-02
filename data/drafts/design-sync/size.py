@@ -14,7 +14,7 @@ for f in sorted(pathlib.Path('data/loops').glob('*/ledger.jsonl')):
 for lo, hi, name in ((0, 100, '100 行以内'), (100, 1000, '101 到 1000 行'), (1000, 10**9, '1000 行以上')):
     g = [m for n, m, _ in pairs if lo < n <= hi]
     print(f'{name}：首次评审 {len(g)} 次，有必改 {sum(m > 0 for m in g)} 次，必改 {sum(g)} 条')
-got = json.loads(subprocess.run(['gh', 'pr', 'list', '-R', 'ThreeFish-AI/maxwell', '--state', 'merged', '--limit', '100', '--json', 'number,changedFiles,additions,deletions'], capture_output=True, text=True, check=True).stdout)
+got = json.loads(subprocess.run(['gh', 'pr', 'list', '-R', 'ThreeFish-AI/maxwell', '--state', 'merged', '--limit', '1000', '--json', 'number,changedFiles,additions,deletions'], capture_output=True, text=True, check=True).stdout)
 got = [p for p in got if p['number'] <= 68]
 small = [p for p in got if p['changedFiles'] <= 2]
 big = [p for p in small if p['additions'] + p['deletions'] > 100]

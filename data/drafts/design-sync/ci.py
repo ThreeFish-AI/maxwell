@@ -1,6 +1,8 @@
-"""PR 检查要等多久，其中排队和执行各多少。在仓库根跑：python3 data/drafts/design-sync/ci.py [截止时间]。
-取最近 100 次运行里、截止时间之前成功的 PR 检查，用 gh 读每个作业的开始和结束时间。"""
-import collections, datetime as dt, json, statistics as st, subprocess, sys
+"""PR 检查要等多久，其中排队和执行各多少。在仓库根跑：python3 data/drafts/design-sync/ci.py
+默认读同目录的快照 ci-runs.json，重跑多少次都是同一组数。
+--fetch 用 gh 重取快照：截止 2027-01-02T03:00:00Z 建的、成功的、只跑过一次的全部 PR 检查。
+重跑过的不算：它的结束时间是重跑那次的，中间等人的时间会算进时长。"""
+import collections, datetime as dt, json, pathlib, statistics as st, subprocess, sys
 
 T = lambda s: dt.datetime.fromisoformat(s.replace('Z', '+00:00'))
 
@@ -11,13 +13,18 @@ def gh(*a):
         if not r.returncode: return json.loads(r.stdout)
         if not left: sys.exit(r.stderr.strip())
 
-end = T(sys.argv[1] if len(sys.argv) > 1 else '2027-01-02T03:00:00Z')
-runs = [r for r in gh('run', 'list', '--limit', '100', '--json', 'databaseId,conclusion,createdAt,updatedAt,event')
-        if r['event'] == 'pull_request' and r['conclusion'] == 'success' and T(r['createdAt']) < end]
+SNAP = pathlib.Path(__file__).with_name('ci-runs.json')
+if '--fetch' in sys.argv:
+    runs = [r for r in gh('run', 'list', '--limit', '1000', '--created', '<=2027-01-02T03:00:00Z', '--json', 'databaseId,conclusion,createdAt,updatedAt,event,attempt')
+            if r['event'] == 'pull_request' and r['conclusion'] == 'success' and r['attempt'] == 1]
+    for r in runs:
+        r['jobs'] = [{k: j[k] for k in ('name', 'conclusion', 'startedAt', 'completedAt')} for j in gh('run', 'view', str(r['databaseId']), '--json', 'jobs')['jobs']]
+    SNAP.write_text('[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False) for r in sorted(runs, key=lambda r: r['createdAt'])) + '\n]\n')
+runs = json.loads(SNAP.read_text())
 total, wait, ran = [], collections.defaultdict(list), collections.defaultdict(list)
 for r in runs:
     total.append((T(r['updatedAt']) - T(r['createdAt'])).total_seconds() / 60)
-    for j in gh('run', 'view', str(r['databaseId']), '--json', 'jobs')['jobs']:
+    for j in r['jobs']:
         if j['conclusion'] != 'success': continue
         wait[j['name']].append((T(j['startedAt']) - T(r['createdAt'])).total_seconds() / 60)
         ran[j['name']].append((T(j['completedAt']) - T(j['startedAt'])).total_seconds() / 60)

@@ -11,7 +11,7 @@ flowchart LR
         size["分档定时限<br/>小改 10 到大 90 分钟"]
         prep["立契约、放隔离<br/>契约只给中、大"]
         judge["重跑验收<br/>放后台跑"]
-        decide["合并意见<br/>只打回三种"]
+        decide["合并意见<br/>超限就停"]
         replay["跑复现、再判<br/>不再开评审"]
         green["等检查全绿<br/>ask.py --green"]
         done["合并、结案<br/>PR 合了才算完"]
@@ -32,14 +32,15 @@ flowchart LR
     prep -->|"派活"| work
     work -->|"推上去"| judge
     judge -->|"补丁一出就开"| review
+    judge -->|"验收结果"| decide
     review -->|"必改带复现"| decide
-    decide -->|"没有必改"| owner
+    decide -->|"验收过、没必改"| owner
     owner -->|"认可"| green
     green -->|"全绿"| done
     work -.->|"小改：看一遍就问"| owner
-    decide -.->|"打回一次"| fix
+    decide -.->|"验收红或有必改"| fix
     fix -.->|"改完"| replay
-    replay -.->|"复现都过"| owner
+    replay -.->|"验收和复现都过"| owner
     owner -.->|"没认可"| fix
     green -.->|"红了发回"| fix
     replay -.->|"改两次不过"| stop

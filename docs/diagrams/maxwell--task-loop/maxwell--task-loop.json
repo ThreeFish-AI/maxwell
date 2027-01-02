@@ -171,7 +171,7 @@
       "lane": "main",
       "type": "backend",
       "label": "合并意见",
-      "sublabel": "只打回三种",
+      "sublabel": "超限就停",
       "sources": [
         {
           "path": "skills/action/references/lead.md",
@@ -179,7 +179,11 @@
         },
         {
           "path": "skills/action/references/lead.md",
-          "line": 24
+          "line": 83
+        },
+        {
+          "path": "skills/action/scripts/loop.py",
+          "line": 1255
         }
       ]
     },
@@ -375,6 +379,23 @@
       ]
     },
     {
+      "id": "judge_decide",
+      "from": "judge",
+      "to": "decide",
+      "label": "验收结果",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 83
+        },
+        {
+          "path": "skills/action/scripts/loop.py",
+          "line": 1243
+        }
+      ]
+    },
+    {
       "id": "review_decide",
       "from": "review",
       "to": "decide",
@@ -395,12 +416,16 @@
       "id": "decide_owner",
       "from": "decide",
       "to": "owner",
-      "label": "没有必改",
+      "label": "验收过、没必改",
       "variant": "emphasis",
       "citations": [
         {
           "path": "skills/action/references/lead.md",
           "line": 81
+        },
+        {
+          "path": "skills/action/scripts/loop.py",
+          "line": 1243
         }
       ]
     },
@@ -452,7 +477,7 @@
       "id": "decide_fix",
       "from": "decide",
       "to": "fix",
-      "label": "打回一次",
+      "label": "验收红或有必改",
       "variant": "dashed",
       "role": "branch",
       "citations": [
@@ -463,6 +488,10 @@
         {
           "path": "skills/action/references/lead.md",
           "line": 78
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 83
         }
       ]
     },
@@ -484,13 +513,17 @@
       "id": "replay_owner",
       "from": "replay",
       "to": "owner",
-      "label": "复现都过",
+      "label": "验收和复现都过",
       "variant": "dashed",
       "role": "branch",
       "citations": [
         {
           "path": "skills/action/references/lead.md",
           "line": 24
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 81
         }
       ]
     },

@@ -74,7 +74,7 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，�
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/maxwell/maxwell--task-loop-dark.png">
-  <img src="docs/assets/architecture/maxwell/maxwell--task-loop-light.png" alt="任务闭环图：分档定时限、立契约放隔离、worker 改代码开 PR、重跑验收和一次评审同时开、打回一次、问你合不合、检查全绿后合并">
+  <img src="docs/assets/architecture/maxwell/maxwell--task-loop-light.png" alt="任务闭环图：分档定时限、立契约放隔离、worker 改代码开 PR、重跑验收和一次评审同时开、验收红或有必改打回、问你合不合、检查全绿后合并">
 </picture>
 
 模型说「好了」不算，关键卡点由程序把关：

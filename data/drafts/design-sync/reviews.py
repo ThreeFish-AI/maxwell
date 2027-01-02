@@ -1,12 +1,14 @@
-"""设计同步这件事引用的本机数字。在仓库根跑：python3 data/drafts/design-sync/reviews.py。只读 data/loops/*/ledger.jsonl。"""
+"""设计同步这件事引用的本机数字。在仓库根跑：python3 data/drafts/design-sync/reviews.py。只读 data/loops/*/ledger.jsonl，
+只数 2027-01-02T11:00:00 以前记的行：账本还在长，不钉时间下次跑就不是这组数。"""
 import collections, json, pathlib
 
-books = sorted(pathlib.Path('data/loops').glob('*/ledger.jsonl'))
+books = [f for f in sorted(pathlib.Path('data/loops').glob('*/ledger.jsonl'))
+         if json.loads(f.read_text().split('\n', 1)[0]).get('at', '') < '2027-01-02T11:00:00']
 first, later, judges = collections.Counter(), collections.Counter(), collections.Counter()
 crash = 0
 models = collections.Counter()
 for f in books:
-    rows = [json.loads(x) for x in f.read_text().splitlines() if x.strip()]
+    rows = [r for r in (json.loads(x) for x in f.read_text().splitlines() if x.strip()) if r.get('at', '') < '2027-01-02T11:00:00']
     nth = 0
     for r in rows:
         k = r.get('kind')
