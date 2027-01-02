@@ -183,13 +183,15 @@ def present(paths): return any((p / "SKILL.md").is_file() for p in paths)
 
 
 def busy():
-    """除自己以外有没有会话在跑。没有回空串，否则回原因；读不到、看不懂都算有。"""
+    """名下自己的工作区里，除自己以外有没有会话在跑。没有回空串，否则回原因；读不到、看不懂都算有。
+    Bot 的会话不算：Bot 自己的工作区、Bot 派出去的活（公司仓库里的也在里面）不等这个脚本，worktree 里带着 bot 名。"""
     r = run(ORCA, "worktree", "ps", "--limit", "1000", "--json", timeout=60)
     mine, pane, n = os.environ.get("ORCA_AGENT_SESSION_ID"), os.environ.get("ORCA_PANE_KEY"), 0
     try:
         got = json.loads(r.stdout)["result"]
         if r.returncode or got.get("truncated") or got.get("hostScope", {}).get("omittedHostIds"): return f"orca worktree ps 看不全（{why(r)}），当作有 worker 在跑"
         for w in got["worktrees"]:
+            if w.get("bot") or w.get("botHome") or w.get("botOwner"): continue  # Bot 的会话：不等它
             for a in w["agents"]:
                 if mine and mine in str(a.get("orcaSessionId")) or pane and a.get("paneKey") == pane: continue
                 n += a["state"] != "done"

@@ -38,7 +38,9 @@ if me == "orca" and args[:2] == ["worktree", "ps"]:
     if ps == "garbage": emit("不是 JSON")
     if ps == "truncated": emit(json.dumps({"ok": True, "result": {"worktrees": [], "truncated": True, "hostScope": {"hostIds": ["h"], "omittedHostIds": []}}}))
     mine = {"paneKey": "p:mine", "orcaSessionId": "me", "state": "working", "children": []}  # 自己这个会话：在跑也不算
-    emit(json.dumps({"ok": True, "result": {"worktrees": [{"status": "inactive", "agents": [mine, *ps], "liveTerminalCount": 0}], "truncated": False, "hostScope": {"hostIds": ["h"], "omittedHostIds": []}}}))
+    bots = [{"status": "working", "bot": "other", **({"botOwner": {"botId": "b-other"}} if kind == "派出去的活" else {"botHome": "/x/.orca/bots/other"}),  # 别的 Bot 的两种：派出去的活、Bot 自己的工作区
+             "agents": [{"paneKey": f"p:{name}{kind}", "orcaSessionId": f"s-{name}{kind}", "state": state, "children": []}]} for name, state in cfg.get("bots", []) for kind in ("派出去的活", "自己的工作区")]
+    emit(json.dumps({"ok": True, "result": {"worktrees": [{"status": "inactive", "agents": [mine, *ps]}, *bots], "truncated": False, "hostScope": {"hostIds": ["h"], "omittedHostIds": []}}}))
 if me == "uv": emit("Removed 12 files (3.4 MB)\n")
 if me == "npm": emit("Content garbage-collected: 5.6 MB\n")
 emit("")
@@ -300,6 +302,18 @@ class Tooling(unittest.TestCase):
         self.assertIn("跳过：有 worker 在跑", out); self.assertIn("升了 0 个", out); self.assertIn("清回收站：1 个目录", out)
         self.assertEqual([c for c in self.calls("npx")], [["--yes", "skills", "check", "-g", "--json"]]); self.assertEqual(self.calls("git"), []); self.assertFalse((self.home / ".claude/skills/.trash/old").exists())
         self.assertIn("第 4 步 升级（现在真跑会跳过；空闲时是下面这些）：1 个", self.ran(dry=True)[1])
+
+    def test_认谁算在跑_别的Bot不算_自己的工作区算_done不算(self):
+        """输入：样例机器、一个干净仓库，连跑三遍。一：别的 Bot 派出去的活（公司仓库里的）在跑，别的 Bot 自己的工作区里也有会话在跑。二：名下自己的工作区里有一个会话在跑。三：自己的、别的 Bot 的会话全是 done。
+        期望：一和三不忙：照常升 beta、拉仓库、清缓存，总结里没有「跳过」。二算忙：不升级、不拉取，总结写「跳过：有 worker 在跑」，缓存照清。"""
+        self.machine(); a = self.repo("repo-a", n=2); self.put(self.data / "tooling/repos.txt", a + "\n")
+        def go(bots, mine):  # 换一种机器再跑一遍，回总结的各行
+            self.cfg["bots"], self.cfg["ps"] = bots, mine; return self.ran()[1].splitlines()
+        other = {"orcaSessionId": "s2", "paneKey": "p:2", "state": "working", "children": []}
+        one = go([["worker-a", "working"]], []); two = go([], [other]); three = go([["worker-a", "done"]], [{**other, "state": "done"}])
+        for out in (one, two, three): self.assertIn("清 uv 缓存：Removed 12 files (3.4 MB)", out)  # 三遍缓存都照清
+        for out in (one, three): self.assertFalse([l for l in out if l.startswith("跳过")], out); self.assertIn("升了 1 个：beta", out); self.assertIn(f"拉了 {a}：进了 2 个提交", out)
+        self.assertTrue([l for l in two if l.startswith("跳过：有 worker 在跑")], two); self.assertIn("升了 0 个", two); self.assertFalse([l for l in two if "仓库" in l], two)
 
     def test_orca看不懂或看不全_当作有worker在跑(self):
         """输入：orca 输出不是 JSON、被截断、找不到命令。期望：都不升级不拉取，总结写原因。只有自己这个会话、或别的会话做完了，照常升级。"""
