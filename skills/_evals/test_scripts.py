@@ -1836,7 +1836,10 @@ class Place(unittest.TestCase):
           ".local/share/uv/python")  # 只读：简报第三方工具用的 Python
     # 单个文件的放行，只认这个文件：Session 标题脚本改的是 coding-proxy 自己的库，撤回用的旧标题带公司项目名、不能进家目录；各个 Bot 的名字只读（主人 2027-01-02 点头）
     ONLY = {"action/scripts/session_titles.py": (".coding-proxy", ".orca/bots"),
-            "action/references/patrol.md": (".coding-proxy/title-undo",)}
+            "action/references/patrol.md": (".coding-proxy/title-undo",),
+            # 每天的工具升级：读这几处的清单，删 .trash 和插件 cache 里没装着的旧版本；只有升级后 SKILL.md 丢了才写回技能目录和锁文件（主人 2027-01-02 在事项 209 放行的就这五处）
+            "action/scripts/tooling.py": (".claude/plugins", ".claude/skills", ".claude.json", ".agents/.skill-lock.json", ".agents/skills")}
+    OUTSIDE = re.compile(r"""(?:~/|\$HOME/|/Users/[^/\s]+/|\.home\(\) / ["'])([^\s"'`）)，。；]+)""")
 
     def test_家目录外只碰说好的几处(self):
         bad = []
@@ -1845,6 +1848,16 @@ class Place(unittest.TestCase):
             for m in re.findall(r"""(?:~/|\$HOME/|/Users/[^/\s]+/|\.home\(\) / ["'])([^\s"'`）)，。；]+)""", f.read_text()):
                 if not m.startswith(self.OK + self.ONLY.get(f.relative_to(SKILLS).as_posix(), ())): bad.append(f"{f.relative_to(SKILLS)}：{m}")
         self.assertEqual(bad, [])
+
+    def test_工具升级放行的五处_只认它自己_别的脚本碰到照样红(self):
+        """输入：另一个脚本里逐个写上放行的五处，再写 tooling.py 自己。期望：别的脚本五处全红；只认这一个文件，同目录的也不行；tooling.py 自己是绿的。"""
+        five = self.ONLY["action/scripts/tooling.py"]
+        self.assertEqual(len(five), 5)
+        for path in five:
+            for other in ("action/scripts/other.py", "action/scripts/tooling/parts.py", "action/references/tooling-automation.txt"):
+                text = f'pathlib.Path.home() / "{path}"\n'; self.assertEqual(re.findall(self.OUTSIDE, text), [path]); self.assertFalse(re.findall(self.OUTSIDE, text)[0].startswith(self.OK + self.ONLY.get(other, ())), (other, path))
+            self.assertTrue(five[0].startswith(path) or path in self.OK or path in five)
+        text = (SKILLS / "action/scripts/tooling.py").read_text(); self.assertTrue(all(m.startswith(self.OK + five) for m in re.findall(self.OUTSIDE, text)))
 
 
 class Wiki(unittest.TestCase):
