@@ -4,6 +4,7 @@ import datetime as dt, hashlib, importlib.util, json, os, pathlib, shutil, subpr
 sys.dont_write_bytecode = True
 SKILLS = pathlib.Path(__file__).resolve().parents[1]
 SCRIPT = SKILLS / "action/scripts/tooling.py"
+PROMPT = SKILLS / "action/references/tooling-automation.txt"  # 定时用的提示词：总结里哪些行要告诉主人
 FAKE = r'''
 import json, os, sys, time
 me, args = os.path.basename(sys.argv[0]), sys.argv[1:]  # 只导入这几个：假命令起得快，整套测试才跑得进 30 秒
@@ -59,6 +60,9 @@ def call(n, skill, key=None, file="1"):  # 一行会话记录：Skill 工具加�
 def row(name, **x): return {"name": name, "scope": "global", "status": "up_to_date", **x}
 
 
+def alone(method): method.alone = True; return method  # 这条测试直接改脚本模块的全局变量：别的测试同时跑的时候不能跑它
+
+
 class Tooling(unittest.TestCase):
     def setUp(self):
         self.d = pathlib.Path(tempfile.mkdtemp(prefix="tooling-test-")); self.addCleanup(shutil.rmtree, self.d, True)
@@ -84,13 +88,13 @@ class Tooling(unittest.TestCase):
 
     def pulls(self): return [c[c.index("-C") + 1] for c in self.calls("git") if "pull" in c]  # 对哪些仓库跑了 pull
 
-    def ran(self, dry=False):
-        """跑一遍脚本，回 (退出码, 总结文本, 报错输出)。"""
+    def ran(self, dry=False, args=()):
+        """跑一遍脚本，回 (退出码, 总结文本, 报错输出)。演练和 --answer 回的是它打出来的字。"""
         self.put(self.d / "setup.json", json.dumps(self.cfg))
         env = {"HOME": str(self.home), "PATH": str(self.d / "bin"), "FAKE_SETUP": str(self.d / "setup.json"), "FAKE_LOG": str(self.log),
                "ORCA_AGENT_SESSION_ID": "me", "ORCA_PANE_KEY": "p:mine", "MAXWELL_HOME": str(self.root), "TMPDIR": str(self.d), "LANG": "en_US.UTF-8"}
-        r = subprocess.run([sys.executable, "-B", str(SCRIPT), *(["--dry-run"] if dry else [])], env=env, cwd=self.root, capture_output=True, text=True, timeout=90)
-        return r.returncode, r.stdout if dry else self.read("summary.txt"), r.stderr
+        r = subprocess.run([sys.executable, "-B", str(SCRIPT), *(["--dry-run"] if dry else []), *args], env=env, cwd=self.root, capture_output=True, text=True, timeout=90)
+        return r.returncode, r.stdout if dry or args else self.read("summary.txt"), r.stderr
 
     def touch(self, p, days): os.utime(p, (time.time() - days * 86400,) * 2)
 
@@ -152,6 +156,7 @@ class Tooling(unittest.TestCase):
         with f.open("a") as h: h.write("\n" + cut[:30])  # 文件后来又长了：只读到上次记下的大小
         self.assertEqual([x[0] for x in tooling.loads(f, size)], ["alpha", "beta", "idle"]); self.assertEqual(len(list(tooling.loads(f))), 3)  # 不限大小读到尾，写了一半的那行也不数
 
+    @alone
     def test_扫描开始以后才写进来的调用_这次不算_下次算(self):
         """输入：脚本记下第一份会话记录有多大以后、还没读它的时候，这份记录又被追加了一次调用（时间不早于开扫）。记完存盘，再扫一次。期望：第一次不数这一次；第二遍算的是累计次数，它恰好一回（没改过的那份不重数，重读的那份里旧的调用不再数）。"""
         d = self.d / "p"; first, late = self.put(d / "a.jsonl", call(1, "alpha", "k1") + "\n"), []
@@ -169,6 +174,7 @@ class Tooling(unittest.TestCase):
             tooling.PROJECTS, tooling.DATA = saved
         self.assertEqual([{k: v["count"] for k, v in run["skills"].items()} for run in (one, two)], [{"alpha": 1, "idle": 1}, {"alpha": 1, "idle": 1, "beta": 1}])
 
+    @alone
     def test_第二遍只读上次开扫以后改过的文件(self):
         """输入：三份会话记录，第一遍都读。之后往一份里追加一次调用，再碰一份（只改修改时间、内容不变），第三份没动。第二遍。第二遍（记完存盘再扫）。期望：第一遍读三份，第二遍只读前两份。"""
         d = self.d / "p"; files = [self.put(d / f"{n}.jsonl", call(1, n, n) + "\n") for n in ("alpha", "beta", "idle")]
@@ -232,14 +238,43 @@ class Tooling(unittest.TestCase):
         self.assertEqual(len(saved), 1); self.assertEqual(json.loads(saved[0].read_text()), json.loads((self.home / ".agents/.skill-lock.json").read_text()))
 
     def test_升级后SKILL_md丢了_从升级前的拷贝恢复_锁文件那一条放回去(self):
-        """输入：假的 npx 升 beta、alpha 时把真目录里的 SKILL.md 删了（beta 是软链接，alpha 是实目录）。期望：SKILL.md 都放回原处，软链接还在，锁文件一个字没变，后面照常拉取、清缓存。"""
-        self.machine(); self.cfg["drop"] = ["beta", "alpha"]; self.cfg["check"][0]["status"] = "outdated"; self.cfg["check"][0]["latestHash"] = "8" * 64; before = (self.home / ".agents/.skill-lock.json").read_text()
+        """输入：alpha 落后，假的 npx 升 alpha（实目录）时把 SKILL.md 删了；beta 排在它后面也该升。期望：alpha 的 SKILL.md 放回原处，锁文件一个字没变；alpha 不算升成，没升成就停，beta 没轮到，仓库不拉、缓存不清。"""
+        self.machine(); self.cfg["drop"] = ["alpha"]; self.cfg["check"][0]["status"] = "outdated"; self.cfg["check"][0]["latestHash"] = "8" * 64; before = (self.home / ".agents/.skill-lock.json").read_text()
         code, out, err = self.ran()
-        self.assertEqual((code, err), (0, ""), out)
-        self.assertIn("升了 2 个：alpha、beta", out); self.assertIn("恢复了 beta", out); self.assertIn("恢复了 alpha", out); self.assertIn("name: beta", (self.home / ".claude/skills/beta/SKILL.md").read_text())
-        self.assertIn("name: alpha", (self.home / ".agents/skills/alpha/SKILL.md").read_text())  # 实目录的也放回去
-        self.assertTrue((self.home / ".claude/skills/beta").is_symlink()); self.assertEqual(json.loads((self.home / ".agents/.skill-lock.json").read_text()), json.loads(before))  # 两条都放回去了，别的没动
+        self.assertEqual((code, err), (1, ""), out)
+        self.assertIn("升了 0 个", out); self.assertIn("恢复了 alpha：升完 SKILL.md 不在，放回了升级前的那份，没升成", out); self.assertIn("跳过：前面有失败，缓存没清", out); self.assertIn("落后 3 个", out)  # alpha、beta、idle 都还落后
+        self.assertEqual(self.updates(), [["alpha", "-g", "-y"]]); self.assertIn("name: alpha", (self.home / ".agents/skills/alpha/SKILL.md").read_text())
+        self.assertEqual(json.loads((self.home / ".agents/.skill-lock.json").read_text()), json.loads(before)); self.assertEqual(self.pulls(), [])
         self.assertEqual([p.name for p in self.d.iterdir() if p.name.startswith("tooling-")], [], "升级前的拷贝跑完就清")
+
+    def test_升完SKILL_md不在_恢复了也不算升成(self):
+        """输入：假的 npx 升 beta（软链接）时把真目录里的 SKILL.md 删了；清单里一个干净仓库。期望：总结写「升了 0 个」「恢复了 beta」「跳过：前面有失败，缓存没清」，仓库不拉、缓存不清，退出码 1；表里 beta 落后、上游最新是新哈希；SKILL.md 回到真目录，软链接还在，锁文件一个字没变。"""
+        self.machine(); self.cfg["drop"] = ["beta"]; a = self.repo("repo-a", n=3); self.put(self.data / "tooling/repos.txt", a + "\n"); before = (self.home / ".agents/.skill-lock.json").read_text()
+        code, out, err = self.ran()
+        self.assertEqual((code, err), (1, ""), out)
+        self.assertEqual(out.splitlines()[1:4], ["升了 0 个", "恢复了 beta：升完 SKILL.md 不在，放回了升级前的那份，没升成", "跳过：前面有失败，缓存没清"]); self.assertIn("落后 2 个", out)
+        self.assertEqual((self.updates(), self.pulls(), self.calls("uv")), ([["beta", "-g", "-y"]], [], [])); self.assertTrue((self.home / ".claude/skills/.trash/old").is_dir())
+        beta = {(r["种类"], r["名字"]): r for r in self.lines("versions.jsonl")}[SKILL, "beta"]
+        self.assertEqual((beta["状态"], beta["装着的"], beta["上游最新"]), ("落后", "b" * 12, "c" * 12))  # 放回去的是旧的那份，上游最新的照旧记新哈希
+        self.assertIn("name: beta", (self.home / ".claude/skills/beta/SKILL.md").read_text()); self.assertTrue((self.home / ".claude/skills/beta").is_symlink())
+        self.assertEqual(json.loads((self.home / ".agents/.skill-lock.json").read_text()), json.loads(before))
+        self.assertEqual([p.name for p in self.d.iterdir() if p.name.startswith("tooling-")], [], "升级前的拷贝跑完就清")
+
+    def test_升级或拉取被跳过的每种原因_提示词都让主人看得到(self):
+        """输入：提示词一份；再跑四遍脚本：orca 找不到命令；有 worker 在跑；四个仓库各因为一种原因不能拉（不在分支上、工作区不干净、拉取报错、不是仓库根目录），另一个干净；升级报错。
+        期望：四遍总结里说升级或拉取没做的行一共 7 行，内容如下；每一行都按提示词的上报清单要告诉主人，不然定时天天回 NO_REPLY，主人不知道升级和拉取停了。"""
+        rules = [l.split("「")[1].split("」")[0] for l in PROMPT.read_text().splitlines() if l.startswith("- 「")]  # 上报清单：每条是行首该有的字（「建议删除 N 个」那条带条件，这里用不上）
+        self.machine(); a = self.repo("repo-a"); b, c, e = self.repo("repo-b", detached=True), self.repo("repo-c", dirty=True), self.d / "repo-e"
+        d = self.repo("repo-d", fail=True); self.put(self.data / "tooling/repos.txt", f"{a}\n{b}\n{c}\n{d}\n{e}\n")
+        (self.d / "bin/orca").unlink(); lost = self.ran()[1]; os.symlink(self.d / "bin/fake", self.d / "bin/orca")
+        self.cfg["ps"] = [{"orcaSessionId": "s2", "paneKey": "p:2", "state": "working", "children": []}]; worker = self.ran()[1]
+        self.cfg["ps"] = []; repos = self.ran()[1]
+        self.cfg["fail"] = ["beta"]; broke = self.ran()[1]
+        skipped = [l for l in (lost + worker + repos + broke).splitlines() if any(n in l for n in ("orca worktree ps", "有 worker 在跑", "跳过仓库", "前面有失败"))]
+        self.assertEqual(skipped, [
+            "跳过：升级和拉取。orca worktree ps 读不出来（找不到命令），当作有 worker 在跑", "跳过：有 worker 在跑",
+            f"跳过仓库 {b}：不在分支上", f"跳过仓库 {c}：工作区不干净", f"跳过仓库 {d}：拉取报错（退出码 1），没有强行合", f"跳过仓库 {e}：不是仓库根目录", "跳过：前面有失败，缓存没清"])
+        self.assertEqual([l for l in skipped if not any(l.startswith(r) for r in rules)], [], "有哪种没做，没让主人看到")
 
     def test_升级失败就停_不拉仓库_不清缓存(self):
         """输入：beta 升的时候 npx 报错，清单里有一个干净仓库。期望：总结写失败，仓库不拉、缓存不清，退出码 1；beta 在表里仍落后。"""
@@ -398,6 +433,23 @@ class Tooling(unittest.TestCase):
         self.assertEqual([(g["名字"], g["理由"], g["最后用"]) for g in got], [("gone", ["上游没了", "SKILL.md 不在"], "")]); self.assertNotIn("idle", self.read("remove-candidates.json"))
         self.assertEqual(sorted(got[0]), ["名字", "最后用", "来源", "理由"]); self.assertTrue((self.home / ".agents/skills/gone").is_dir(), "只写清单，不删")
 
+    def test_建议删除_问过的不再问_只问新来的(self):
+        """输入：用量记录满 8 天，gone 上游没了、SKILL.md 也不在。演练一遍；真跑一遍，再跑一遍；主人答「保留」，用 --answer 记下；然后 idle 的 SKILL.md 也没了（新来的候选），再跑一遍。
+        之后把两条记录都改成 31 天前问的，再跑一遍；另外试一次答复写成别的词。
+        期望：演练不写记录；第一遍问 gone，脚本记下今天问过；第二遍不问，总结写「问过的 1 个不再问」；第三遍只问 idle。隔 31 天：答过的 gone 还是不问，问过没答的 idle 再问一回。答复记在本机 data/tooling/ 下；答复不是保留、删除、没回的不记，退出码 2。"""
+        self.machine(); (self.home / ".agents/skills/gone/SKILL.md").unlink(); self.put(self.data / "tooling/usage.json", json.dumps({"skills": {}, "started": iso(8), "since": "2020-01-01", "scanned": 0}))
+        asked, book = lambda: [g["名字"] for g in json.loads(self.read("remove-candidates.json"))], self.data / "tooling/remove-answers.json"
+        self.assertIn("建议删除 1 个", self.ran(dry=True)[1]); self.assertFalse(book.exists())
+        self.assertIn("建议删除 1 个", self.ran()[1]); self.assertEqual(asked(), ["gone"]); self.assertEqual(json.loads(book.read_text()), {"gone": {"问的": TODAY.isoformat()}})
+        self.assertIn("建议删除 0 个（问过的 1 个不再问）", self.ran()[1]); self.assertEqual(asked(), [])
+        self.assertEqual(self.ran(args=["--answer", "gone=也许"])[0], 2); self.assertEqual(json.loads(book.read_text()), {"gone": {"问的": TODAY.isoformat()}})
+        self.assertEqual(self.ran(args=["--answer", "gone=保留"])[:2], (0, "记下了 1 个\n"))
+        (self.home / ".agents/skills/idle/SKILL.md").unlink(); out = self.ran()[1]
+        self.assertEqual([(g["名字"], g["理由"]) for g in json.loads(self.read("remove-candidates.json"))], [("idle", ["SKILL.md 不在"])]); self.assertIn("建议删除 1 个（问过的 1 个不再问）", out)
+        old = json.loads(book.read_text()); self.assertEqual(old, {"gone": {"问的": TODAY.isoformat(), "答的": TODAY.isoformat(), "答案": "保留"}, "idle": {"问的": TODAY.isoformat()}})
+        book.write_text(json.dumps({k: {**v, "问的": iso(31)} for k, v in old.items()})); out = self.ran()[1]
+        self.assertEqual(asked(), ["idle"]); self.assertIn("建议删除 1 个（问过的 1 个不再问）", out)  # 答过的不再问；问过没答的隔 30 天再问一回
+
     def test_没调用过的技能_记录够不到90天就不进建议(self):
         """输入：记录满 100 天、够到 40 天前；alpha 的目录是 200 天前建的，从没调用。期望：记录够不到 90 天前，alpha 不因为没调用进建议，只出上游没了的 gone。"""
         self.machine(); self.ran(); u = json.loads(self.read("usage.json")); u["started"] = iso(100); (self.data / "tooling/usage.json").write_text(json.dumps(u))
@@ -422,4 +474,27 @@ class Tooling(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    import concurrent.futures, threading
+
+    class Together(unittest.TextTestResult):  # 几条测试同时跑，往同一个结果里记的时候排队
+        lock = threading.RLock()
+
+    def queued(method):
+        def in_turn(self, *a, **k):
+            with self.lock: return method(self, *a, **k)
+        return in_turn
+
+    for name in ("startTest", "stopTest", "addFailure", "addError", "addSubTest", "addSkip", "addExpectedFailure", "addUnexpectedSuccess"):
+        setattr(Together, name, queued(getattr(unittest.TextTestResult, name)))
+
+    class SideBySide(unittest.TestSuite):  # 每条测试各用各的临时家目录和假命令，互不相干，几条一起跑，整份才跑得进 30 秒；标了 alone 的等它们跑完再跑
+        def run(self, result, debug=False):
+            mine = [t for t in self if isinstance(t, unittest.TestCase) and getattr(getattr(t, t._testMethodName, None), "alone", False)]
+            with concurrent.futures.ThreadPoolExecutor(min(8, os.cpu_count() or 1)) as pool: list(pool.map(lambda t: t(result), [t for t in self if t not in mine]))
+            for t in mine: t(result)
+            return result
+
+    class Runner(unittest.TextTestRunner): resultclass = Together
+
+    loader = unittest.TestLoader(); loader.suiteClass = SideBySide
+    unittest.main(testLoader=loader, testRunner=Runner)

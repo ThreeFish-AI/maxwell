@@ -2,8 +2,10 @@
 
   tooling.py             跑一遍，结果在 data/tooling/summary.txt
   tooling.py --dry-run   只读：打印升级、拉取、清缓存会做什么，一个文件都不写
+  tooling.py --answer 名字=保留 …   只记主人对「建议删除」的答复，不跑每天的流程
 
-本机文件，不进仓库：data/tooling/repos.txt 一行一个要拉的仓库；data/tooling/skip-prefixes.txt 一行一个路径或网址前缀，命中的只数个数。
+本机文件，不进仓库：data/tooling/repos.txt 一行一个要拉的仓库；data/tooling/skip-prefixes.txt 一行一个路径或网址前缀，命中的只数个数；
+data/tooling/remove-answers.json 记着建议删除的每个候选哪天问过、主人答了什么：问过的不再问。
 外部命令的报错只记退出码：原文里可能带着网址参数和环境变量的值。
 """
 import argparse, datetime as dt, json, mmap, os, pathlib, re, shutil, subprocess, sys, tempfile, time, urllib.parse
@@ -17,11 +19,12 @@ CONFIG = pathlib.Path.home() / ".claude.json"
 AGENTS = pathlib.Path.home() / ".agents/skills"
 LOCK = pathlib.Path.home() / ".agents/.skill-lock.json"
 ORCA = os.environ.get("ORCA_CLI_COMMAND") or "orca"
-RECENT, STALE, LEARN, TRASH_DAYS, BACKUPS, VERSIONS = 30, 90, 7, 30, 7, 2  # 天、天、天、天、份、个
+RECENT, STALE, LEARN, TRASH_DAYS, BACKUPS, VERSIONS, ASK_AGAIN = 30, 90, 7, 30, 7, 2, 30  # 天、天、天、天、份、个、天
 NAME = re.compile(r"[^\W_][\w.:-]{0,99}")  # 能当命令参数和目录名的技能名
 RUNNERS, YES = ("npx", "uvx", "bunx"), ("-y", "--yes", "-q", "--quiet", "--prefer-offline", "--prefer-online", "-p", "--package", "--from")
 PACKAGE = re.compile(r"(@[a-z0-9~][\w.~-]*/)?[A-Za-z0-9][\w.-]*(\[[\w,.-]+\])?((@|==)[\w.^~-]+)?")
 SECRET = re.compile(r"(?i)key|token|secret|password")
+ANSWERS = ("保留", "删除", "没回")  # 主人对「建议删除」能给的答复
 KINDS = ("技能", "插件", "MCP")  # 版本表按这个先后排，再按名字
 
 
@@ -224,7 +227,7 @@ def upgrade(name, paths, kept):
             now, old = load(LOCK, {"skills": {}}), load(kept, {"skills": {}})
             if name in old["skills"]:
                 now.setdefault("skills", {})[name] = old["skills"][name]; save(LOCK, json.dumps(now, ensure_ascii=False, indent=2) + "\n")
-            return not said, [f"恢复了 {name}", *said]
+            return False, [f"恢复了 {name}：升完 SKILL.md 不在，放回了升级前的那份，没升成", *said]  # 放回的是旧的那份，不算升成，按失败停下
         except (OSError, shutil.Error, ValueError, KeyError) as e: return False, [*said, f"失败：{name} 的 SKILL.md 丢了，没恢复成（{type(e).__name__}）"]
 
 
@@ -412,12 +415,39 @@ def candidates(rows, inv, checked, u, today):
     return out
 
 
+def unasked(gone, today):
+    """去掉问过的，回 (还要问的, 要存回去的记录)。每个候选第一次问的那天记在 data/tooling/remove-answers.json，主人答了什么也记在那里：答过的不再问；
+    问过却一直没记下答复的（那次提问没送到主人手上），隔 ASK_AGAIN 天再问一回。文件读不懂就抛 ValueError，那天一个都不问。"""
+    got, out = load(DATA / "remove-answers.json", {}), []
+    for c in gone:
+        old = got.get(c["名字"])
+        if isinstance(old, dict) and ("答案" in old or since(old["问的"], today) < ASK_AGAIN): continue
+        got[c["名字"]] = {"问的": today.isoformat()}; out.append(c)
+    return out, got
+
+
+def answer(pairs):
+    """--answer 名字=保留、名字=删除，主人没等到答复的记 名字=没回。写进 data/tooling/remove-answers.json。"""
+    try: got = load(DATA / "remove-answers.json", {})
+    except ValueError: print("失败：读 data/tooling/remove-answers.json，没记下答复"); return 1
+    bad, today = [], dt.date.today().isoformat()
+    for pair in pairs:
+        name, _, said = pair.partition("=")
+        if NAME.fullmatch(name) and said in ANSWERS: got[name] = {**got.get(name, {}), "问的": today, "答的": today, "答案": said}
+        else: bad.append(pair)
+    if bad: print("没记。要写成 名字=保留、名字=删除 或 名字=没回，不对的有：" + "、".join(bad)); return 2
+    save(DATA / "remove-answers.json", json.dumps(got, ensure_ascii=False, indent=1) + "\n"); print(f"记下了 {len(pairs)} 个"); return 0
+
+
 # ---------- 主流程 ----------
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="升技能、拉仓库、清缓存、记版本")
     ap.add_argument("--dry-run", action="store_true")
-    dry = ap.parse_args(argv).dry_run
+    ap.add_argument("--answer", nargs="+", metavar="名字=保留|删除|没回", help="只记主人对建议删除的答复，不跑别的")
+    args = ap.parse_args(argv)
+    if args.answer: return answer(args.answer)
+    dry = args.dry_run
     now = time.time(); today = dt.date.fromtimestamp(now)
     if not dry: save(DATA / "summary.txt", "失败：脚本没跑完\n")  # 中途崩了，读到的不会是昨天那份
     company, lines, failed = Company(), [], False
@@ -463,9 +493,15 @@ def main(argv=None):
         try: rows += get()
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as e: lines.append(f"失败：读{label}清单（{type(e).__name__}）")
     rows.sort(key=lambda r: (KINDS.index(r["种类"]), r["名字"]))
-    gone = [] if company.missing else candidates(rows, inv, checked, u, today)
-    lines += [f"落后 {sum(r['状态'] == '落后' for r in rows)} 个", f"不在锁文件里 {outside} 个",
-              f"坏掉的 {sum(r['状态'] == '启动失败' for r in rows)} 个", f"建议删除 {len(gone)} 个", f"公司相关的 {len(company.seen)} 项没看"]
+    gone, asked = [] if company.missing else candidates(rows, inv, checked, u, today), 0
+    if gone:
+        asked = len(gone)
+        try: gone, answers = unasked(gone, today)
+        except (ValueError, TypeError, KeyError): gone, failed = [], True; lines.append("失败：读 data/tooling/remove-answers.json，今天不出建议删除")
+        else:
+            if gone and not dry: save(DATA / "remove-answers.json", json.dumps(answers, ensure_ascii=False, indent=1) + "\n")  # 记下今天问了谁；演练不写
+    lines += [f"落后 {sum(r['状态'] == '落后' for r in rows)} 个", f"不在锁文件里 {outside} 个", f"坏掉的 {sum(r['状态'] == '启动失败' for r in rows)} 个",
+              f"建议删除 {len(gone)} 个" + (f"（问过的 {asked - len(gone)} 个不再问）" if asked > len(gone) else ""), f"公司相关的 {len(company.seen)} 项没看"]
     if company.missing: lines.append("缺 data/tooling/skip-prefixes.txt：认不出公司相关的，建议删除没出（没有公司相关的就建个空文件）")
 
     if dry: print("\n".join(["只读演练，什么都没改", *lines])); return 0
@@ -473,7 +509,7 @@ def main(argv=None):
     save(DATA / "remove-candidates.json", json.dumps(gone, ensure_ascii=False, indent=1) + "\n")
     text = "\n".join([f"{dt.datetime.fromtimestamp(now):%F %H:%M}", *lines]) + "\n"
     save(DATA / "summary.txt", text); print(text, end="")
-    return int(any(l.startswith("失败") for l in lines))
+    return int(failed or any(l.startswith("失败") for l in lines))
 
 
 if __name__ == "__main__":
