@@ -6,7 +6,7 @@
 本机文件，不进仓库：data/tooling/repos.txt 一行一个要拉的仓库；data/tooling/skip-prefixes.txt 一行一个路径或网址前缀，命中的只数个数。
 外部命令的报错只记退出码：原文里可能带着网址参数和环境变量的值。
 """
-import argparse, datetime as dt, hashlib, json, mmap, os, pathlib, re, shutil, subprocess, sys, tempfile, time, urllib.parse
+import argparse, datetime as dt, json, mmap, os, pathlib, re, shutil, subprocess, sys, tempfile, time, urllib.parse
 
 ROOT = pathlib.Path(os.environ.get("MAXWELL_HOME") or pathlib.Path(__file__).resolve().parents[3])
 DATA = ROOT / "data/tooling"
@@ -22,6 +22,7 @@ NAME = re.compile(r"[^\W_][\w.:-]{0,99}")  # 能当命令参数和目录名的�
 RUNNERS, YES = ("npx", "uvx", "bunx"), ("-y", "--yes", "-q", "--quiet", "--prefer-offline", "--prefer-online", "-p", "--package", "--from")
 PACKAGE = re.compile(r"(@[a-z0-9~][\w.~-]*/)?[A-Za-z0-9][\w.-]*(\[[\w,.-]+\])?((@|==)[\w.^~-]+)?")
 SECRET = re.compile(r"(?i)key|token|secret|password")
+KINDS = ("技能", "插件", "MCP")  # 版本表按这个先后排，再按名字
 
 
 def run(*cmd, timeout=600):
@@ -91,13 +92,16 @@ class Company:
 
 # ---------- 1 用量 ----------
 
-def loads(f):
-    """一份会话记录里 Skill 工具的每次加载：(技能名, 调用 id, 时间戳秒)。别的内容一概不取。"""
+def loads(f, limit=None):
+    """一份会话记录里 Skill 工具的每次加载：(技能名, 调用 id, 时间戳秒)。只认前 limit 个字节里写完了的行，别的内容一概不取。"""
     try:
         with f.open("rb") as fh, mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ) as m:
-            at = m.find(b'"Skill"')
+            limit = len(m) if limit is None else min(limit, len(m))
+            whole = limit == len(m) or m[limit:limit + 1] == b"\n"  # 扫完为止，或者后来接上的正好是换行：边上的那行是写完的
+            end_of_lines = limit + 1 if whole and limit < len(m) else limit if whole else m.rfind(b"\n", 0, limit) + 1  # 不然最后一行没写完，不算
+            at = m.find(b'"Skill"', 0, end_of_lines)
             while at >= 0:
-                end = m.find(b"\n", at); end = len(m) if end < 0 else end
+                end = m.find(b"\n", at, end_of_lines); end = end_of_lines if end < 0 else end
                 try:
                     o = json.loads(m[m.rfind(b"\n", 0, at) + 1:end])
                     when = dt.datetime.fromisoformat(o["timestamp"].replace("Z", "+00:00")).timestamp()
@@ -106,27 +110,29 @@ def loads(f):
                             name = str(b["input"]["skill"]).lstrip("/")
                             if re.fullmatch(r"[\w.:/-]{1,100}", name): yield name, str(b["id"]), when
                 except (ValueError, KeyError, TypeError, AttributeError): pass  # 半行、别的格式
-                at = m.find(b'"Skill"', end)
+                at = m.find(b'"Skill"', end, end_of_lines)
     except (OSError, ValueError): return  # 空文件 mmap 不了
 
 
 def usage(now):
-    """第一次全扫，以后只扫上次之后改过的文件，只数上次之后的调用；分叉出来的会话带着同一批调用，按调用 id 去重。"""
-    today, digest = dt.date.fromtimestamp(now), lambda key: hashlib.sha256(key.encode()).hexdigest()[:24]
+    """第一次全扫，以后只扫上次开扫之后改过的文件，只数上次开扫之后的调用。存下来的只有技能名、次数、日期。
+    续上的会话会把之前的记录原样带进新文件：同一次调用按调用 id 在这一轮里只数一回，早于上次开扫的在那一轮就滤掉了。"""
+    today = dt.date.fromtimestamp(now)
     u = load(DATA / "usage.json", {})
-    last, skills, seen, oldest = u.get("scanned", 0), u.setdefault("skills", {}), dict.fromkeys(u.get("ids", []), 0), now
+    last, skills, seen, oldest = u.get("scanned", 0), u.setdefault("skills", {}), set(), now
+    files = []
     for f in PROJECTS.rglob("*.jsonl"):
-        try: changed = f.stat().st_mtime
+        try: st = f.stat()
         except OSError: continue
-        if changed < last - 60: continue  # 上次开扫前一分钟内改过的再读一遍：扫的时候还在写的会话不漏
-        for name, key, when in loads(f):
-            if (key := digest(key)) in seen or last and when < last: continue  # 只数上次开扫之后的
-            seen[key] = when; day = dt.date.fromtimestamp(when).isoformat()
+        if st.st_mtime >= last: files.append((f, st.st_size))  # 先记下每个文件多大，等下只读这么多：扫的那会儿还在写的，留给下次
+    for f, size in files:
+        for name, key, when in loads(f, size):
+            if key in seen or last and when < last: continue  # 只数上次开扫之后的
+            seen.add(key); day = dt.date.fromtimestamp(when).isoformat()
             s = skills.setdefault(name, {"count": 0, "last": day, "days": {}})
             s["count"] += 1; s["last"] = max(s["last"], day); s["days"][day] = s["days"].get(day, 0) + 1
             oldest = min(oldest, when)
     for s in skills.values(): s["days"] = {d: n for d, n in s["days"].items() if since(d, today) <= RECENT}
-    u["ids"] = sorted(k for k, t in seen.items() if t >= last - 60) if last else sorted(seen)  # 调用 id 的摘要，不带内容：第一次全留，以后只留上次开扫前一分钟以来的
     u.setdefault("started", today.isoformat())  # 开始记的那天
     u.setdefault("since", dt.date.fromtimestamp(oldest).isoformat())  # 记录往前够到哪天：最早一次调用
     u["scanned"] = now
@@ -165,6 +171,7 @@ def inventory(lock, company):
     out = {}
     for name in sorted({*found, *lock}):
         entry, paths = lock.get(name) or {}, found.get(name, [])
+        if not entry and not present(paths): continue  # 不在锁文件里、又没有 SKILL.md 的目录不是技能（比如装同步技能用的那个目录），不列
         if not company.hit(("技能", name), *(h for p in paths for h in hops(p)), entry.get("source"), entry.get("sourceUrl")): out[name] = (entry, paths)
     return out
 
@@ -342,7 +349,7 @@ def skill_rows(inv, checked, upgraded, u, today):
             if top and top not in repos: repos[top] = [r.stdout.strip()[:12] if not r.returncode else "" for r in (git(top, "rev-parse", ref) for ref in ("HEAD", "@{upstream}"))]
             installed, upstream = repos.get(top, ["", ""])
             status, source = "不在锁文件里", short(real)
-        if not present(paths) and status != "上游没了": status = "启动失败"  # 上游没了的照写上游没了，建议删除靠它认
+        if not present(paths): status = "启动失败"  # 连 SKILL.md 都没有，别的状态都谈不上；上游没了由建议删除那一步另看
         rows.append(row("技能", name, source, installed, upstream, status, *used(u, today, [name])))
     return rows
 
@@ -357,7 +364,7 @@ def plugin_rows(company, u, today):
         dirs = [e.get("installPath") for e in entries]
         if company.hit(("插件", key), source, *(h for d in dirs if d for h in hops(d))): continue
         installed = "、".join(sorted({f"{e.get('version', '')} {str(e.get('gitCommitSha') or '')[:12]}".strip() for e in entries}))
-        ok = all(d and (pathlib.Path(d) / ".claude-plugin" / "plugin.json").is_file() for d in dirs)
+        ok = all(d and os.path.isdir(d) for d in dirs)  # 装着的目录不在了才算坏；清单文件各插件放的地方不一样，不拿它判
         rows.append(row("插件", key, scrub(source), installed, "", "没查上游" if ok else "启动失败", *used(u, today, [n for n in u["skills"] if n.startswith(plugin + ":")])))
     return rows
 
@@ -387,14 +394,14 @@ def mcp_rows(company):
     return rows
 
 
-def candidates(rows, inv, u, today):
+def candidates(rows, inv, checked, u, today):
     """只写清单，不删。用量记录满 7 天才出。"""
     if since(u["started"], today) < LEARN: return []
     out = []
     for r in rows:
         if r["种类"] != "技能": continue
         entry, paths = inv[r["名字"]]
-        why_ = [r["状态"]] if r["状态"] == "上游没了" else []
+        why_ = ["上游没了"] if upstream_state(checked.get(r["名字"])) == "上游没了" else []
         if not present(paths): why_.append("SKILL.md 不在")
         if r["最后用"]: quiet = since(r["最后用"], today) > STALE
         else:  # 一次没见过：记录要够到 90 天前，技能装了也超过 90 天
@@ -455,8 +462,8 @@ def main(argv=None):
     for label, get in (("插件", lambda: plugin_rows(company, u, today)), ("MCP", lambda: mcp_rows(company))):
         try: rows += get()
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as e: lines.append(f"失败：读{label}清单（{type(e).__name__}）")
-    rows.sort(key=lambda r: (r["种类"], r["名字"]))
-    gone = [] if company.missing else candidates(rows, inv, u, today)
+    rows.sort(key=lambda r: (KINDS.index(r["种类"]), r["名字"]))
+    gone = [] if company.missing else candidates(rows, inv, checked, u, today)
     lines += [f"落后 {sum(r['状态'] == '落后' for r in rows)} 个", f"不在锁文件里 {outside} 个",
               f"坏掉的 {sum(r['状态'] == '启动失败' for r in rows)} 个", f"建议删除 {len(gone)} 个", f"公司相关的 {len(company.seen)} 项没看"]
     if company.missing: lines.append("缺 data/tooling/skip-prefixes.txt：认不出公司相关的，建议删除没出（没有公司相关的就建个空文件）")

@@ -1,25 +1,27 @@
-"""tooling.py 自测：python3 -B test_tooling.py。全用临时家目录；npx、git、uv、npm、orca 换成假的，各记下自己被怎么调用。"""
-import datetime as dt, hashlib, json, os, pathlib, shutil, subprocess, sys, tempfile, time, unittest
+"""tooling.py 自测：python3 -B test_tooling.py。全用临时家目录；npx、git、uv、npm、orca 换成假的，每次被调用都记进一个文件。"""
+import datetime as dt, hashlib, importlib.util, json, os, pathlib, shutil, subprocess, sys, tempfile, time, types, unittest
 
 sys.dont_write_bytecode = True
 SKILLS = pathlib.Path(__file__).resolve().parents[1]
 SCRIPT = SKILLS / "action/scripts/tooling.py"
 FAKE = r'''
-import json, os, pathlib, sys
-me, args = pathlib.Path(sys.argv[0]).name, sys.argv[1:]
-cfg, log = json.loads(pathlib.Path(os.environ["FAKE_SETUP"]).read_text()), pathlib.Path(os.environ["FAKE_LOG"])
-with log.open("a") as f: f.write(json.dumps([me, *args]) + "\n")
+import json, os, sys, time
+me, args = os.path.basename(sys.argv[0]), sys.argv[1:]  # 只导入这几个：假命令起得快，整套测试才跑得进 30 秒
+cfg, log = json.load(open(os.environ["FAKE_SETUP"])), os.environ["FAKE_LOG"]
+with open(log, "a") as f: f.write(json.dumps([me, *args]) + "\n")  # 每次调用都先记下来，再干活
 def emit(s): print(s); sys.exit(0)
 def same(a, b): return os.path.expanduser(a).rstrip("/") == os.path.expanduser(b).rstrip("/").removesuffix("/.git")
 
 if me == "npx" and args[:2] == ["--yes", "skills"]:
     if args[2:4] == ["check", "-g"]:  # 查上游：清单读不出来的时候什么都不打、退出 1
+        for path, text in cfg.get("append", []):  # 脚本扫完用量以后，会话又写了一行
+            t = time.time()
+            with open(path, "a") as h: h.write(text.replace("{now}", time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(t)) + ".%03dZ" % int(t % 1 * 1000)))
         if cfg.get("check") != "": emit(json.dumps(cfg.get("check", [])))
-    if args[2] == "update":  # 升级：可以配成报错、把真目录里的 SKILL.md 删掉、连目录一起端走
-        name = args[3]; real = pathlib.Path(cfg["home"]) / ".agents/skills" / name
+    if args[2] == "update":  # 升级：可以配成报错、把真目录里的 SKILL.md 删掉
+        name = args[3]; real = os.path.join(cfg["home"], ".agents/skills", name)
         if name in cfg.get("fail", []): sys.exit(1)
-        if name in cfg.get("drop", []) and real.is_dir(): (real / "SKILL.md").unlink()
-        if name in cfg.get("vanish", []) and real.is_dir(): __import__("shutil").rmtree(real)
+        if name in cfg.get("drop", []) and os.path.isdir(real): os.remove(os.path.join(real, "SKILL.md"))
 if me == "git":  # 脚本调的是 git --no-optional-locks -C <仓库> <子命令>…
     rest = args[args.index("-C") + 1:] if "-C" in args else []
     repo = next((cfg["git"][k] for k in cfg.get("git", {}) if rest and same(rest[0], k)), None)
@@ -44,12 +46,13 @@ emit("")
 SECRET = "zk" + hashlib.sha256(b"tooling-test").hexdigest()[:20]  # 假密钥，现拼：写死的密钥不让进仓库
 TODAY = dt.date.today()
 SKILL, PLUGIN, MCP = "技能", "插件", "MCP"
+spec = importlib.util.spec_from_file_location("tooling", SCRIPT); tooling = importlib.util.module_from_spec(spec); spec.loader.exec_module(tooling)  # 只为单测读会话记录的那一个函数
 
 
 def iso(n): return (TODAY - dt.timedelta(days=n)).isoformat()
 
 
-def call(n, skill, key=None, file="1"):  # 一行会话记录：Skill 工具加载了一次。key 省略时按 天数+技能+文件名 编号：同一份记录里每次调用不同，分叉出来的会话原样带着同一条
+def call(n, skill, key=None, file="1"):  # 一行会话记录：Skill 工具加载了一次。key 省略时按 天数+技能+文件名 编号；续上的会话原样带着同一条，所以同一个 key 就是同一次调用
     return json.dumps({"type": "assistant", "timestamp": f"{iso(n)}T08:00:00.000Z", "message": {"content": [{"type": "tool_use", "id": key or f"k{n}{skill}{file}", "name": "Skill", "input": {"skill": skill}}]}})
 
 
@@ -62,14 +65,24 @@ class Tooling(unittest.TestCase):
         self.home, self.root, self.data = self.d / "h", self.d / "home", self.d / "home/data"  # 家目录和 Maxwell 家目录各一个
         self.home.mkdir(); (self.root / "skills").mkdir(parents=True); (self.data / "tooling").mkdir(parents=True)
         (self.d / "bin").mkdir(); fake = self.d / "bin/fake"; fake.write_text(f"#!{sys.executable}\n" + FAKE); os.chmod(fake, 0o755)
-        for name in ("npx", "git", "uv", "npm", "orca"): os.symlink(fake.name, self.d / "bin" / name)
+        for name in ("npx", "git", "uv", "npm", "orca", "uvx", "node"): os.symlink(fake.name, self.d / "bin" / name)
         self.cfg, self.log = {"home": str(self.home), "git": {}}, self.d / "calls.log"
         self.put = lambda p, text: (pathlib.Path(p).parent.mkdir(parents=True, exist_ok=True), pathlib.Path(p).write_text(text))[1] and pathlib.Path(p)
         self.read = lambda p: (self.data / "tooling" / p).read_text()
         self.lines = lambda p: [json.loads(l) for l in (self.data / "tooling" / p).read_text().splitlines()]
-        self.calls = lambda name: [c[1:] for c in map(json.loads, self.log.read_text().splitlines()) if c[0] == name] if self.log.exists() else []  # 每次调用去掉命令名，剩下参数
-        self.updates = lambda: [c[c.index("update") + 1:] for c in self.calls("npx") if "update" in c]  # 升级了哪些：[技能名, -g, -y]
-        self.pulls = lambda: [c[c.index("-C") + 1] for c in self.calls("git") if "pull" in c]  # 对哪些仓库跑了 pull
+        self.everything = lambda: {p for p in self.home.rglob("*")} | {p for p in self.root.rglob("*")}  # 家目录和 Maxwell 家目录里的每一样东西
+
+    def all_calls(self):  # 假命令记下的每一次调用：[命令名, 参数…]
+        return [json.loads(l) for l in self.log.read_text().splitlines()] if self.log.exists() else []
+
+    def calls(self, name): return [c[1:] for c in self.all_calls() if c[0] == name]  # 去掉命令名，剩下参数
+
+    def changing(self):  # 会改东西的调用：升级、拉取、清缓存
+        return [c for c in self.all_calls() if c[0] in ("uv", "npm") or c[0] == "npx" and "update" in c or c[0] == "git" and "pull" in c]
+
+    def updates(self): return [c[c.index("update") + 1:] for c in self.calls("npx") if "update" in c]  # 升级了哪些：[技能名, -g, -y]
+
+    def pulls(self): return [c[c.index("-C") + 1] for c in self.calls("git") if "pull" in c]  # 对哪些仓库跑了 pull
 
     def ran(self, dry=False):
         """跑一遍脚本，回 (退出码, 总结文本, 报错输出)。"""
@@ -85,7 +98,8 @@ class Tooling(unittest.TestCase):
         (self.d / name / ".git").mkdir(parents=True); self.cfg["git"][str(self.d / name)] = {"head": "1" * 40, **x}
         return str(self.d / name)
 
-    # 一台样例机器：alpha 最新；beta 落后、在用；idle 落后、40 天没用；gone 上游没了；corp-skill 是公司链接过来的
+    # 一台样例机器：alpha 最新；beta 落后、在用；idle 落后、40 天没用；gone 上游没了；corp-skill 是公司链接过来的。
+    # 插件：beta@market 装着（装着的目录里没有 .claude-plugin/plugin.json，各插件放的地方不一样，不能拿它判好坏）；gamma@market 装着的目录不在了；corp-plugin 是公司的
     def machine(self):
         (self.home / ".claude/skills").mkdir(parents=True)
         for n in ("alpha", "beta", "idle", "gone"): self.put(self.home / f".agents/skills/{n}/SKILL.md", f"---\nname: {n}\n---\n")
@@ -98,8 +112,8 @@ class Tooling(unittest.TestCase):
         self.cfg["check"] = [row("alpha", hash="a" * 64), row("beta", status="outdated", hash="b" * 64, latestHash="c" * 64, compareUrl="https://github.com/o/r/compare/bbbbbbbbbbbb...cccccccccccc"),
                              row("idle", status="outdated", hash="d" * 64, latestHash="9" * 64), row("gone", status="skipped", reason="Deleted upstream"), row("corp-skill")]
         self.put(self.data / "tooling/skip-prefixes.txt", f"{self.d}/corp\n")
-        self.put(self.home / ".claude/projects/p/1.jsonl", "\n".join(["半行", json.dumps({"type": "user", "message": {"content": "提到 Skill 工具"}}), call(1, "alpha"), call(2, "beta"), call(40, "idle"), call(40, "idle", "k2")]))
-        self.put(self.home / ".claude/projects/p/2.jsonl", "\n".join([call(40, "beta", "k40beta1"), call(40, "beta", file="2"), call(3, "/beta", "k3"), call(3, "beta", "k4")]))
+        self.put(self.home / ".claude/projects/p/1.jsonl", "\n".join(["半行", json.dumps({"type": "user", "message": {"content": "提到 Skill 工具"}}), call(1, "alpha"), call(2, "beta"), call(40, "idle"), call(40, "idle", "k2")]) + "\n")
+        self.put(self.home / ".claude/projects/p/2.jsonl", "\n".join([call(40, "beta", "k40beta1"), call(40, "beta", file="2"), call(3, "/beta", "k3"), call(3, "beta", "k4")]) + "\n")
         for name, days in (("old", 31), ("new", 29)): self.put(self.home / f".claude/skills/.trash/{name}/x", "x"); self.touch(self.home / ".claude/skills/.trash" / name, days)
         os.symlink(self.d / "corp", self.home / ".claude/skills/.trash/link")  # 链接不删
         base = self.home / ".claude/plugins"
@@ -107,13 +121,14 @@ class Tooling(unittest.TestCase):
                                                                                                    "corp-plugin@market": [{"version": "9", "installPath": str(self.d / "corp/plugin/9")}],
                                                                                                    "gamma@market": [{"version": "1", "installPath": str(self.d / "没有这个目录")}]}}))
         self.put(base / "known_marketplaces.json", json.dumps({"market": {"source": {"source": "github", "repo": "o/market"}}, "corp-market": {"source": {"source": "github", "repo": f"{self.d}/corp"}}}))
-        self.put(base / "cache/market/beta/2.0.0/.claude-plugin/plugin.json", "{}")
-        for v, days in (("2.0.0", 0), ("1.9.0", 40), ("1.8.0", 50)): (base / "cache/market/beta" / v).mkdir(parents=True, exist_ok=True); self.touch(base / "cache/market/beta" / v, days)
+        for v, days in (("2.0.0", 0), ("1.9.0", 40), ("1.8.0", 50)): (base / "cache/market/beta" / v).mkdir(parents=True); self.touch(base / "cache/market/beta" / v, days)
         for v, days in (("c1", 40), ("c2", 45), ("c3", 60)): (base / "cache/market/other" / v).mkdir(parents=True); self.touch(base / "cache/market/other" / v, days)
-        (base / "cache/market/busy/3.0.0/.in_use" / str(os.getpid())).mkdir(parents=True); self.touch(base / "cache/market/busy/3.0.0", 80)  # 进程还活着：在用
-        (base / "cache/market/free/4.0.0/.in_use/999999").mkdir(parents=True); self.touch(base / "cache/market/free/4.0.0", 80)  # 记号里的进程早没了
-        (base / "cache/market/empty/5.0.0/.in_use").mkdir(parents=True); self.touch(base / "cache/market/empty/5.0.0", 80)  # 记号是空的：看不穿，当在用
-        (base / "cache/market/free/3.0.0").mkdir(parents=True); self.touch(base / "cache/market/free/3.0.0", 90); (base / "cache/market/free/5.0.0").mkdir(parents=True); self.touch(base / "cache/market/free/5.0.0", 100)  # 每个插件留最近 2 个：这三个里 5.0.0 删
+        for v, days in (("3.0.0", 100), ("2.0.0", 50), ("2.5.0", 60), ("1.0.0", 80)): (base / "cache/market/busy" / v).mkdir(parents=True); self.touch(base / "cache/market/busy" / v, days)
+        (base / "cache/market/busy/3.0.0/.in_use" / str(os.getpid())).mkdir(parents=True)  # 最老的那个还有会话在用（进程活着）：不占「留最近 2 个」的名额，删的是 1.0.0
+        for v, days in (("5.0.0", 100), ("4.0.0", 50), ("4.5.0", 60), ("3.0.0", 80)): (base / "cache/market/empty" / v).mkdir(parents=True); self.touch(base / "cache/market/empty" / v, days)
+        (base / "cache/market/empty/5.0.0/.in_use").mkdir(parents=True)  # 记号是空的，看不穿：当在用，删的是 3.0.0
+        for v, days in (("4.0.0", 80), ("3.0.0", 90), ("5.0.0", 100)): (base / "cache/market/free" / v).mkdir(parents=True); self.touch(base / "cache/market/free" / v, days)  # 每个插件留最近 2 个：删 5.0.0
+        (base / "cache/market/free/4.0.0/.in_use/999999").mkdir(parents=True)  # 记号里的进程早没了：不算在用
         (base / "cache/.claude-plugin-marketplace").mkdir(parents=True); self.touch(base / "cache/.claude-plugin-marketplace", 80)  # 市场的克隆目录，不是版本
         self.put(self.home / ".claude.json", json.dumps({"mcpServers": {
             "one": {"type": "stdio", "command": "npx", "args": ["-y", "@scope/pkg@2.3.4", "--api-key", SECRET], "env": {"TOKEN": SECRET}},
@@ -121,37 +136,83 @@ class Tooling(unittest.TestCase):
             "web": {"type": "http", "url": f"https://mcp.example.com/x?token={SECRET}#{SECRET}"},
             "corp-mcp": {"type": "stdio", "command": "node", "args": [f"{self.d}/corp/mcp/server.js"]}}}))
 
-    @unittest.expectedFailure  # 已知未过（到点砍范围）：演练里不该出现 git 调用，还没查清
+    def test_会改东西的调用认得出(self):
+        """输入：调用记录里一条升级、一条拉取、一条清缓存，夹着只读的查上游、看状态、看 worker。期望：只有前三条算会改东西。"""
+        self.put(self.log, "".join(json.dumps(c) + "\n" for c in [["npx", "--yes", "skills", "check", "-g", "--json"], ["npx", "--yes", "skills", "update", "beta", "-g", "-y"], ["git", "--no-optional-locks", "-C", "/x", "status", "--porcelain"],
+                                                                   ["git", "--no-optional-locks", "-C", "/x", "pull", "--ff-only"], ["uv", "cache", "prune"], ["orca", "worktree", "ps", "--json"]]))
+        self.assertEqual([c[0] for c in self.changing()], ["npx", "git", "uv"])
+
+    def test_会话记录只认写完了的行(self):
+        """输入：一份记录三行，第三行只写了一半；之后补全，又多一行；文件后来还长了，长出来的那行也只写了一半。期望：第一次只数前两行；补全后三行各数一回；只读上次记下的大小，后来长出来的不读，读到尾也不数没写完的。"""
+        f, whole, cut = self.d / "a.jsonl", call(1, "alpha", "k1"), call(2, "beta", "k2")
+        f.write_text(whole + "\n" + cut[:40]); size = f.stat().st_size
+        self.assertEqual([x[0] for x in tooling.loads(f, size)], ["alpha"])  # 写了一半的那行不数
+        with f.open("a") as h: h.write(cut[40:] + "\n" + call(3, "idle", "k3"))  # 补全，后面又多一行（末尾没有换行）
+        size = f.stat().st_size; self.assertEqual([x[0] for x in tooling.loads(f, size)], ["alpha", "beta", "idle"])
+        with f.open("a") as h: h.write("\n" + cut[:30])  # 文件后来又长了：只读到上次记下的大小
+        self.assertEqual([x[0] for x in tooling.loads(f, size)], ["alpha", "beta", "idle"]); self.assertEqual(len(list(tooling.loads(f))), 3)  # 不限大小读到尾，写了一半的那行也不数
+
+    def test_扫描开始以后才写进来的调用_这次不算_下次算(self):
+        """输入：脚本记下第一份会话记录有多大以后、还没读它的时候，这份记录又被追加了一次调用（时间不早于开扫）。记完存盘，再扫一次。期望：第一次不数这一次；第二遍算的是累计次数，它恰好一回（没改过的那份不重数，重读的那份里旧的调用不再数）。"""
+        d = self.d / "p"; first, late = self.put(d / "a.jsonl", call(1, "alpha", "k1") + "\n"), []
+        self.put(d / "b.jsonl", call(1, "idle", "ki") + "\n")
+        def rglob(pattern):  # 第一份记下大小以后、第二份还没记的时候，第一份被追加了一行
+            for i, p in enumerate(sorted(d.glob(pattern))):
+                if i == 1:
+                    with first.open("a") as h: h.write(late[0])
+                yield p
+        saved, tooling.PROJECTS, tooling.DATA = (tooling.PROJECTS, tooling.DATA), types.SimpleNamespace(rglob=rglob), self.d / "data"
+        try:
+            now = time.time(); late.append(call(0, "beta", "k-late").replace(f"{iso(0)}T08:00:00.000Z", dt.datetime.fromtimestamp(now + 0.002, dt.UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")[:-4] + "Z") + "\n")
+            one = tooling.usage(now); self.put(self.d / "data/usage.json", json.dumps(one)); two = tooling.usage(time.time())
+        finally:
+            tooling.PROJECTS, tooling.DATA = saved
+        self.assertEqual([{k: v["count"] for k, v in run["skills"].items()} for run in (one, two)], [{"alpha": 1, "idle": 1}, {"alpha": 1, "idle": 1, "beta": 1}])
+
+    def test_第二遍只读上次开扫以后改过的文件(self):
+        """输入：三份会话记录，第一遍都读。之后往一份里追加一次调用，再碰一份（只改修改时间、内容不变），第三份没动。第二遍。第二遍（记完存盘再扫）。期望：第一遍读三份，第二遍只读前两份。"""
+        d = self.d / "p"; files = [self.put(d / f"{n}.jsonl", call(1, n, n) + "\n") for n in ("alpha", "beta", "idle")]
+        read, original = [], tooling.loads
+        def spy(f, limit=None): read.append(f.name); return original(f, limit)
+        saved, tooling.PROJECTS, tooling.DATA, tooling.loads = (tooling.PROJECTS, tooling.DATA), d, self.d / "data", spy
+        try:
+            one = tooling.usage(time.time()); self.put(self.d / "data/usage.json", json.dumps(one))
+            with files[0].open("a") as h: h.write(call(0, "alpha", "k-new").replace(f"{iso(0)}T08:00:00.000Z", dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")[:-4] + "Z") + "\n")
+            os.utime(files[1], None); tooling.usage(time.time())
+        finally:
+            tooling.PROJECTS, tooling.DATA, tooling.loads = *saved, original
+        self.assertEqual([sorted(read[:3]), sorted(read[3:])], [["alpha.jsonl", "beta.jsonl", "idle.jsonl"], ["alpha.jsonl", "beta.jsonl"]])
+
     def test_演练只读_升级拉取清缓存只说不做(self):
-        """输入：样例机器、一个干净仓库、一个脏仓库，加 --dry-run。期望：打印会升 beta（不升 idle）、会拉哪个、会删哪些目录；npx 只被调了 check，没有 update、pull、prune；data/tooling 一个文件没写。"""
+        """输入：样例机器、一个干净仓库、一个脏仓库，加 --dry-run。期望：打印会升 beta（不升 idle）、会拉哪个、会删哪些目录；假命令的记录里只有查上游、看 worker、看仓库状态这几样只读的，没有升级、拉取、清缓存；家目录和 Maxwell 家目录里一样东西没多没少。"""
         self.machine(); a, b = self.repo("repo-a", n=3), self.repo("repo-b", dirty=True); self.put(self.data / "tooling/repos.txt", f"{a}\n{b}\n")
-        code, out, err = self.ran(dry=True)
+        before = self.everything(); code, out, err = self.ran(dry=True)
         self.assertEqual((code, err), (0, ""), out); step = lambda n, m: out.split(n)[1].split(m)[0]
         self.assertEqual(step("第 4 步", "第 5 步").strip().splitlines(), ["升级：1 个", "  npx skills update beta -g -y"])
         self.assertEqual(step("第 5 步", "第 6 步").strip().splitlines(), ["拉取：", f"  git -C {a} pull --ff-only", f"  跳过仓库 {b}：工作区不干净"])
-        clean = step("第 6 步", "落后").strip().splitlines()
-        self.assertEqual(clean, ["清缓存：", "会删回收站：1 个目录，0.0 MB", "  ~/.claude/skills/.trash/old", "会删插件旧版本：2 个目录，0.0 MB", "  ~/.claude/plugins/cache/market/free/5.0.0", "  ~/.claude/plugins/cache/market/other/c3", "会跑 uv cache prune", "会跑 npm cache verify"])
-        self.assertEqual([c for c in self.calls("npx")], [["--yes", "skills", "check", "-g", "--json"]]); self.assertEqual(self.calls("git"), []); self.assertEqual(self.calls("uv"), [])
-        self.assertEqual(sorted(p.name for p in (self.data / "tooling").iterdir()), ["repos.txt", "skip-prefixes.txt"]); self.assertTrue((self.home / ".claude/skills/.trash/old").is_dir())
+        self.assertEqual(step("第 6 步", "落后").strip().splitlines(), ["清缓存：", "会删回收站：1 个目录，0.0 MB", "  ~/.claude/skills/.trash/old", "会删插件旧版本：4 个目录，0.0 MB",
+                         "  ~/.claude/plugins/cache/market/busy/1.0.0", "  ~/.claude/plugins/cache/market/empty/3.0.0", "  ~/.claude/plugins/cache/market/free/5.0.0", "  ~/.claude/plugins/cache/market/other/c3", "会跑 uv cache prune", "会跑 npm cache verify"])
+        self.assertEqual(self.all_calls(), [["npx", "--yes", "skills", "check", "-g", "--json"], ["orca", "worktree", "ps", "--limit", "1000", "--json"],
+                                            *[["git", "--no-optional-locks", "-C", r, *c] for r in (a, b) for c in (["symbolic-ref", "-q", "HEAD"], ["status", "--porcelain"])]])
+        self.assertEqual(self.changing(), []); self.assertEqual(self.everything(), before)
 
-    @unittest.expectedFailure  # 已知未过（到点砍范围）：落后、坏掉、公司相关的三个数还没对上
     def test_跑一遍_升在用的_不升没用的_拉仓库_清三处_记表(self):
-        """输入：样例机器，干净仓库 a、脏仓库 b、不是仓库的 c。期望：只升 beta；a 进了 3 个提交，b、c 各写一行原因；.trash/old、other/c3、free/4.0.0 删了，其余都在；三个文件的内容如下。"""
+        """输入：样例机器，干净仓库 a、脏仓库 b、不是仓库的 c。期望：只升 beta；a 进了 3 个提交，b、c 各写一行原因；.trash/old、other/c3、free/5.0.0 删了，其余都在；三个文件的内容如下。"""
         self.machine(); a, b = self.repo("repo-a", n=3), self.repo("repo-b", dirty=True); self.put(self.data / "tooling/repos.txt", f"{a}\n# 注释\n{b}\n{self.d}/repo-c\n")
         code, out, err = self.ran()
         self.assertEqual((code, err), (0, ""), out)
         self.assertEqual(out.splitlines()[1:], ["升了 1 个：beta", f"拉了 {a}：进了 3 个提交", f"跳过仓库 {b}：工作区不干净", f"跳过仓库 {self.d}/repo-c：不是仓库根目录",
-                         "清回收站：1 个目录，0.0 MB", "清插件旧版本：2 个目录，0.0 MB", "清 uv 缓存：Removed 12 files (3.4 MB)", "清 npm 缓存：Content garbage-collected: 5.6 MB",
-                         "落后 2 个", "不在锁文件里 0 个", "坏掉的 2 个", "建议删除 0 个", "公司相关的 4 项没看"])
+                         "清回收站：1 个目录，0.0 MB", "清插件旧版本：4 个目录，0.0 MB", "清 uv 缓存：Removed 12 files (3.4 MB)", "清 npm 缓存：Content garbage-collected: 5.6 MB",
+                         "落后 1 个", "不在锁文件里 0 个", "坏掉的 1 个", "建议删除 0 个", "公司相关的 3 项没看"])
         self.assertEqual(self.updates(), [["beta", "-g", "-y"]]); self.assertEqual(self.pulls(), [a])
         self.assertEqual(sorted(p.relative_to(self.home).as_posix() for p in (self.home / ".claude/skills/.trash").iterdir()), [".claude/skills/.trash/link", ".claude/skills/.trash/new"])
         cache = self.home / ".claude/plugins/cache"
-        self.assertEqual(sorted(p.relative_to(cache).as_posix() for p in cache.rglob("*") if p.is_dir() and p.name not in (".in_use", ".claude-plugin")), [".claude-plugin-marketplace", "market/beta", "market/beta/1.8.0", "market/beta/1.9.0", "market/beta/2.0.0", "market/busy", "market/busy/3.0.0", "market/empty", "market/empty/5.0.0", "market/free", "market/free/3.0.0", "market/free/4.0.0", "market/other", "market/other/c1", "market/other/c2"])
-        self.assertEqual([(r["种类"], r["名字"]) for r in self.lines("versions.jsonl")], [(MCP, "one"), (MCP, "two"), (MCP, "web"), (PLUGIN, "beta@market"), (PLUGIN, "gamma@market"), (SKILL, "alpha"), (SKILL, "beta"), (SKILL, "gone"), (SKILL, "idle")])
+        self.assertEqual(sorted(p.relative_to(cache).as_posix() for p in cache.rglob("*") if p.is_dir() and ".in_use" not in p.parts), [".claude-plugin-marketplace", "market", "market/beta", "market/beta/1.8.0", "market/beta/1.9.0", "market/beta/2.0.0", "market/busy", "market/busy/2.0.0", "market/busy/2.5.0", "market/busy/3.0.0", "market/empty", "market/empty/4.0.0", "market/empty/4.5.0", "market/empty/5.0.0", "market/free", "market/free/3.0.0", "market/free/4.0.0", "market/other", "market/other/c1", "market/other/c2"])
+        self.assertEqual([(r["种类"], r["名字"]) for r in self.lines("versions.jsonl")], [(SKILL, "alpha"), (SKILL, "beta"), (SKILL, "gone"), (SKILL, "idle"), (PLUGIN, "beta@market"), (PLUGIN, "gamma@market"), (MCP, "one"), (MCP, "two"), (MCP, "web")])
         by = {(r["种类"], r["名字"]): r for r in self.lines("versions.jsonl")}
         self.assertEqual({k: by[SKILL, k] for k in ("alpha", "beta", "gone", "idle")}, {
             "alpha": {"种类": SKILL, "名字": "alpha", "来源": "https://github.com/o/r", "装着的": "a" * 12, "上游最新": "a" * 12, "状态": "已最新", "最后用": iso(1), "近30天次数": 1},
-            "beta": {"种类": SKILL, "名字": "beta", "来源": "https://github.com/o/r", "装着的": "b" * 12, "上游最新": "c" * 12, "状态": "已最新", "最后用": iso(2), "近30天次数": 3},
+            "beta": {"种类": SKILL, "名字": "beta", "来源": "https://github.com/o/r", "装着的": "b" * 12, "上游最新": "b" * 12, "状态": "已最新", "最后用": iso(2), "近30天次数": 3},  # 升完了，装着的就是最新的
             "gone": {"种类": SKILL, "名字": "gone", "来源": "https://github.com/o/r", "装着的": "e" * 12, "上游最新": "", "状态": "上游没了", "最后用": "", "近30天次数": 0},
             "idle": {"种类": SKILL, "名字": "idle", "来源": "https://github.com/o/r", "装着的": "d" * 12, "上游最新": "9" * 12, "状态": "落后", "最后用": iso(40), "近30天次数": 0}})
         self.assertEqual(by[PLUGIN, "beta@market"], {"种类": PLUGIN, "名字": "beta@market", "来源": "o/market", "装着的": "2.0.0 " + "1" * 12, "上游最新": "", "状态": "没查上游", "最后用": "", "近30天次数": 0})
@@ -162,11 +223,11 @@ class Tooling(unittest.TestCase):
             {"种类": MCP, "名字": "web", "来源": "http", "装着的": "", "上游最新": "", "状态": "没查上游", "最后用": "", "近30天次数": None}])
         self.assertEqual(json.loads(self.read("remove-candidates.json")), [])
         u = json.loads(self.read("usage.json"))
+        self.assertEqual(set(u), {"skills", "started", "since", "scanned"}); self.assertEqual({tuple(sorted(v)) for v in u["skills"].values()}, {("count", "days", "last")})
         self.assertEqual({k: (v["count"], v["last"]) for k, v in u["skills"].items()}, {"alpha": (1, iso(1)), "beta": (5, iso(2)), "idle": (2, iso(40))})
         self.assertEqual({k: sum(v["days"].values()) for k, v in u["skills"].items()}, {"alpha": 1, "beta": 3, "idle": 0})  # idle 那两次在 30 天外，不进 days
         self.assertEqual((u["started"], u["since"]), (TODAY.isoformat(), iso(40)))
         for text in ("半行", "Skill 工具", str(self.d), ".jsonl", "projects"): self.assertNotIn(text, self.read("usage.json"))
-        self.assertEqual({k for v in u["skills"].values() for k in v}, {"count", "last", "days"})
         saved = list((self.data / "tooling/lock-backups").glob("skill-lock-*.json"))
         self.assertEqual(len(saved), 1); self.assertEqual(json.loads(saved[0].read_text()), json.loads((self.home / ".agents/.skill-lock.json").read_text()))
 
@@ -177,7 +238,7 @@ class Tooling(unittest.TestCase):
         self.assertEqual((code, err), (0, ""), out)
         self.assertIn("升了 2 个：alpha、beta", out); self.assertIn("恢复了 beta", out); self.assertIn("恢复了 alpha", out); self.assertIn("name: beta", (self.home / ".claude/skills/beta/SKILL.md").read_text())
         self.assertIn("name: alpha", (self.home / ".agents/skills/alpha/SKILL.md").read_text())  # 实目录的也放回去
-        self.assertTrue((self.home / ".claude/skills/beta").is_symlink()); self.assertEqual(json.loads((self.home / ".agents/.skill-lock.json").read_text()), json.loads(before))
+        self.assertTrue((self.home / ".claude/skills/beta").is_symlink()); self.assertEqual(json.loads((self.home / ".agents/.skill-lock.json").read_text()), json.loads(before))  # 两条都放回去了，别的没动
         self.assertEqual([p.name for p in self.d.iterdir() if p.name.startswith("tooling-")], [], "升级前的拷贝跑完就清")
 
     def test_升级失败就停_不拉仓库_不清缓存(self):
@@ -206,7 +267,7 @@ class Tooling(unittest.TestCase):
         self.assertIn("第 4 步 升级（现在真跑会跳过；空闲时是下面这些）：1 个", self.ran(dry=True)[1])
 
     def test_orca看不懂或看不全_当作有worker在跑(self):
-        """输入：orca 输出不是 JSON、被截断、找不到命令。期望：都不升级不拉取，总结写原因。输出正常且只有自己、或别的会话做完了，照常升级。"""
+        """输入：orca 输出不是 JSON、被截断、找不到命令。期望：都不升级不拉取，总结写原因。只有自己这个会话、或别的会话做完了，照常升级。"""
         self.machine(); a = self.repo("repo-a"); self.put(self.data / "tooling/repos.txt", a + "\n")
         for mode, said in (("garbage", "读不出来（退出码 0）"), ("truncated", "看不全（退出码 0）"), ("none", "读不出来（找不到命令）")):
             with self.subTest(mode=mode):
@@ -215,41 +276,39 @@ class Tooling(unittest.TestCase):
                 code, out, err = self.ran()
                 self.assertIn(f"跳过：升级和拉取。orca worktree ps {said}，当作有 worker 在跑", out); self.assertEqual(self.updates(), []); self.assertEqual(self.pulls(), [])
                 if mode == "none": os.symlink(self.d / "bin/fake", self.d / "bin/orca")
-        self.cfg["ps"] = []; self.assertIn("升了 1 个：beta", self.ran()[1])
         self.cfg["ps"] = [{"orcaSessionId": "s3", "paneKey": "p:3", "state": "done", "children": []}]; self.assertIn("升了 1 个：beta", self.ran()[1])  # 做完停在那儿的不算在跑
 
     def test_最后使用超过30天的_不在升级范围(self):
         """输入：idle 落后、最后一次用是 31 天前；beta 落后、最后一次正好 30 天。期望：只升 beta；没升的仍是落后。"""
-        self.machine(); self.put(self.home / ".claude/projects/p/1.jsonl", call(31, "idle", "ki31")); self.put(self.home / ".claude/projects/p/2.jsonl", call(30, "beta", "kb30"))
+        self.machine(); self.put(self.home / ".claude/projects/p/1.jsonl", call(31, "idle", "ki31") + "\n"); self.put(self.home / ".claude/projects/p/2.jsonl", call(30, "beta", "kb30") + "\n")
         out = self.ran()[1]
         self.assertEqual(self.updates(), [["beta", "-g", "-y"]]); self.assertIn("落后 1 个", out)
 
     def test_从没用过的落后技能_不升级(self):
         """输入：beta 落后，会话记录里一次都没加载过它。期望：不升级，表里最后用是空的。"""
-        self.machine(); (self.home / ".claude/projects/p/2.jsonl").unlink(); self.put(self.home / ".claude/projects/p/1.jsonl", call(1, "alpha", "ka1")); self.ran()
+        self.machine(); (self.home / ".claude/projects/p/2.jsonl").unlink(); self.put(self.home / ".claude/projects/p/1.jsonl", call(1, "alpha", "ka1") + "\n"); self.ran()
         self.assertEqual(self.updates(), []); self.assertEqual({(r["名字"], r["最后用"]) for r in self.lines("versions.jsonl") if r["种类"] == SKILL}, {("alpha", iso(1)), ("beta", ""), ("gone", ""), ("idle", "")})
 
-    @unittest.expectedFailure  # 已知未过（到点砍范围）：夹具里少了 beta 的调用记录，没走到升级
     def test_名字不像技能名的_不拿去升级(self):
-        """输入：锁文件里有一条名字是 --all 的，落后、昨天用过。期望：不拿它去升级。"""
+        """输入：锁文件里有一条名字是 --all 的，落后、昨天用过。期望：不拿它去升级（会被当成选项），别的照升。"""
         self.machine(); lock = json.loads((self.home / ".agents/.skill-lock.json").read_text()); lock["skills"]["--all"] = {"source": "https://github.com/o/r", "commit": "1" * 40}
-        (self.home / ".agents/.skill-lock.json").write_text(json.dumps(lock)); self.cfg["check"].append(row("--all", status="outdated")); self.put(self.home / ".claude/projects/p/1.jsonl", call(1, "--all", "kall") + "\n" + call(2, "beta", "kb2"))
+        (self.home / ".agents/.skill-lock.json").write_text(json.dumps(lock)); self.cfg["check"].append(row("--all", status="outdated"))
+        self.put(self.home / ".claude/projects/p/1.jsonl", call(1, "--all", "kall") + "\n" + call(2, "beta", "kb2") + "\n"); self.ran()
         self.assertEqual(self.updates(), [["beta", "-g", "-y"]])
 
     def test_没在锁文件里的技能_不升级_记来源(self):
-        """输入：local 只在 ~/.agents/skills 里，没进锁文件。期望：不升级，表里写「不在锁文件里」，总结写 1 个。"""
-        self.machine(); self.put(self.home / ".agents/skills/local/SKILL.md", "---\nname: local\n---\n")
+        """输入：local 只在 ~/.agents/skills 里，没进锁文件；~/.claude/skills 下另有一个 just-a-folder 目录，里面没有 SKILL.md（不是技能，比如装同步技能用的那个目录）。期望：local 不升级，表里写「不在锁文件里」，总结写 1 个；just-a-folder 不列，也不算坏掉的。"""
+        self.machine(); self.put(self.home / ".agents/skills/local/SKILL.md", "---\nname: local\n---\n"); self.put(self.home / ".claude/skills/just-a-folder/bucket/x.txt", "x")
         out = self.ran()[1]
-        self.assertEqual(self.updates(), [["beta", "-g", "-y"]])
+        self.assertEqual(self.updates(), [["beta", "-g", "-y"]]); self.assertNotIn("just-a-folder", self.read("versions.jsonl")); self.assertIn("坏掉的 1 个", out)  # 坏掉的只有底子上那个插件
         r = {(x["种类"], x["名字"]): x for x in self.lines("versions.jsonl")}[SKILL, "local"]
         self.assertEqual((r["状态"], r["来源"], r["装着的"], r["上游最新"], r["近30天次数"]), ("不在锁文件里", "~/.agents/skills/local", "", "", 0)); self.assertIn("不在锁文件里 1 个", out)
 
-    @unittest.expectedFailure  # 已知未过（到点砍范围）：启动失败的条数还没对上
-    def test_技能目录里没有SKILL_md_记启动失败(self):
-        """输入：gone 的目录还在、SKILL.md 没了。期望：表里是启动失败，总结写坏掉的 1 个。"""
+    def test_SKILL_md不在的记启动失败(self):
+        """输入：gone 的目录还在、SKILL.md 没了；底子上 gamma 这个插件装着的目录也不在。期望：技能 gone 和插件 gamma 是启动失败，总结写坏掉的 2 个。"""
         self.machine(); (self.home / ".agents/skills/gone/SKILL.md").unlink()
         out = self.ran()[1]
-        self.assertEqual({(x["种类"], x["名字"]) for x in self.lines("versions.jsonl") if x["状态"] == "启动失败"}, {(SKILL, "gone")}); self.assertIn("坏掉的 1 个", out)
+        self.assertEqual({(x["种类"], x["名字"]) for x in self.lines("versions.jsonl") if x["状态"] == "启动失败"}, {(SKILL, "gone"), (PLUGIN, "gamma@market")}); self.assertIn("坏掉的 2 个", out)
 
     def test_密钥不进三个文件_也不打印(self):
         """输入：MCP 的 env、--api-key、--password、网址的参数和锚点里，命令写成 KEY=值，锁文件的 source 里，各放一个假密钥。期望：versions.jsonl、summary.txt、remove-candidates.json、标准输出里都没有它；别的网址参数也不带。"""
@@ -264,16 +323,15 @@ class Tooling(unittest.TestCase):
         self.assertEqual([got[k]["来源"] for k in ("one", "two", "web")], ["stdio ***", "stdio npx", "http"])
         self.assertEqual(got["gone"]["来源"], "https://github.com/o/r.git")
 
-    @unittest.expectedFailure  # 已知未过（到点砍范围）：夹具的行序和条数还没对上
     def test_公司相关的只数个数_名字和路径不出现(self):
-        """输入：公司链接过来的技能、插件、MCP、仓库各一个，skip-prefixes.txt 里一行前缀。期望：三个文件和标准输出里没有名字和路径，总结写「公司相关的 4 项没看」；公司仓库不拉；清单外的照常列。"""
+        """输入：公司链接过来的技能、插件、MCP、仓库各一个，skip-prefixes.txt 里一行前缀。期望：三个文件和标准输出里没有公司的名字和路径，总结写「公司相关的 4 项没看」；公司仓库不拉；清单外的照常列。"""
         self.machine(); a = self.repo("repo-a", n=2); c = self.repo("corp/tooling", n=5); self.put(self.data / "tooling/repos.txt", f"{c}\n{a}\n")
         out, dry = self.ran()[1], self.ran(dry=True)[1]
-        for text in (self.read("versions.jsonl"), self.read("summary.txt"), self.read("remove-candidates.json"), out, dry):
+        for text in (self.read("versions.jsonl"), self.read("summary.txt"), self.read("remove-candidates.json"), out, dry, self.read("usage.json")):
             self.assertNotIn("corp", text); self.assertNotIn(str(self.d / "corp"), text)
         self.assertIn("公司相关的 4 项没看", out); self.assertIn(f"拉了 {a}：进了 2 个提交", out)
-        self.assertEqual([x["名字"] for x in self.lines("versions.jsonl")], ["one", "two", "web", "beta@market", "alpha", "beta", "gone", "idle"])
-        self.assertEqual(self.pulls(), [a]); self.assertNotIn("corp-skill", self.read("usage.json"))
+        self.assertEqual([x["名字"] for x in self.lines("versions.jsonl")], ["alpha", "beta", "gone", "idle", "beta@market", "gamma@market", "one", "two", "web"])
+        self.assertEqual(self.pulls(), [a])
 
     def test_缺skip_prefixes_认不出公司相关的_建议删除不出_总结里说(self):
         """输入：没有 skip-prefixes.txt。期望：总结写缺文件，建议删除 0 个，文件是空的，公司相关的 0 项没看。"""
@@ -281,17 +339,20 @@ class Tooling(unittest.TestCase):
         out = self.ran()[1]
         self.assertIn("缺 data/tooling/skip-prefixes.txt：认不出公司相关的，建议删除没出", out); self.assertIn("建议删除 0 个", out); self.assertIn("公司相关的 0 项没看", out); self.assertEqual(json.loads(self.read("remove-candidates.json")), [])
 
-    @unittest.expectedFailure  # 已知未过（到点砍范围）：删掉的目录清单还没对上
     def test_清缓存只碰说好的目录_别处的缓存和旧目录不动(self):
-        """输入：家目录里另放着 uv、npm、pnpm 的缓存，data/ 下一个 300 天没动的目录，.trash 里一个链接、一个不够旧的，插件在用、记号空、装着的版本。期望：这些一个都在；删掉的只有 .trash/old、other/c3、free/4.0.0 和里面的东西。"""
+        """输入：家目录里另放着 uv、npm、pnpm 的缓存，data/ 下一个 300 天没动的目录，.trash 里一个链接、一个不够旧的，插件在用、记号空、装着的版本。期望：这些一个都在；少的只有 .trash/old、other/c3、free/5.0.0 和里面的东西，别的一样没多没少。"""
         self.machine()
-        keep = [self.home / ".cache/uv/archive-old", self.home / ".npm/_cacache", self.home / "Library/pnpm/store", self.root / "data/elsewhere", self.home / ".agents/skills/gone", self.d / "corp"]
+        keep = [self.home / ".cache/uv/archive-old", self.home / ".npm/_cacache", self.home / "Library/pnpm/store", self.root / "data/elsewhere", self.home / ".agents/skills/gone", self.d / "corp"]  # 别处的缓存和旧目录：放个文件，改成 300 天前
         for p in keep: p.mkdir(parents=True, exist_ok=True); self.put(p / "x", "x"); self.touch(p, 300)
+        market = self.home / ".claude/plugins/cache/market"; live = [market / "busy/3.0.0", market / "empty/5.0.0", market / "free/4.0.0", market / "beta/2.0.0"]  # 进程在用、记号是空的、记号里的进程没了、装着的
         before = {p for p in self.home.rglob("*")}
         code, out, err = self.ran()
         self.assertEqual((code, err), (0, ""), out)
         for p in keep: self.assertEqual((p / "x").read_text(), "x")
-        self.assertEqual({p.relative_to(self.home).as_posix() for p in before - set(self.home.rglob("*"))}, {".claude/skills/.trash/old", ".claude/skills/.trash/old/x", ".claude/plugins/cache/market/other/c3", ".claude/plugins/cache/market/free/4.0.0", ".claude/plugins/cache/market/free/4.0.0/.in_use", ".claude/plugins/cache/market/free/4.0.0/.in_use/999999"})
+        for p in live: self.assertTrue(p.is_dir(), p)
+        after = {p for p in self.home.rglob("*")}
+        self.assertEqual({p.relative_to(self.home).as_posix() for p in before - after}, {".claude/skills/.trash/old", ".claude/skills/.trash/old/x", ".claude/plugins/cache/market/busy/1.0.0", ".claude/plugins/cache/market/empty/3.0.0", ".claude/plugins/cache/market/other/c3", ".claude/plugins/cache/market/free/5.0.0"})
+        self.assertEqual(after - before, set(), "清缓存不往别处写东西")
 
     def test_插件清单读不懂_一个版本都不删_别的照清(self):
         """输入：installed_plugins.json 是坏 JSON。期望：总结写两行失败，cache 下的版本目录都在，回收站和 uv、npm 照清。"""
@@ -310,23 +371,28 @@ class Tooling(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in (self.d / "repo-b").iterdir()), [".git"])
         (self.data / "tooling/repos.txt").unlink(); (self.d / "repo-a/.git").rmdir(); (self.d / "repo-b/.git").rmdir(); (self.d / "repo-c/.git").rmdir(); self.log.unlink(); self.ran(); self.assertEqual(self.calls("git"), [])
 
-    @unittest.expectedFailure  # 已知未过（到点砍范围）：第二次追加的调用时间戳早于上次开扫，夹具要改
     def test_用量第二次只扫改过的文件_追加的不重复数(self):
-        """输入：跑过一次；之后 1.jsonl 追加一次刚发生的 alpha、又一次 40 天前的 idle、多一行不是 Skill 的，2.jsonl 没动。期望：第二次 alpha 是 2，beta 还是 5，idle 还是 2（早于上次开扫的不数）；去重摘要只留这次新见的两个。"""
-        self.machine(); self.ran(); time.sleep(0.01); fresh = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-        with (self.home / ".claude/projects/p/1.jsonl").open("a") as f: f.write(call(0, "alpha", "k9").replace(f"{iso(0)}T08:00:00.000Z", fresh) + "\n" + call(40, "idle", "k2") + "\n" + json.dumps({"type": "assistant", "timestamp": iso(0) + "T09:00:00Z", "message": {"content": [{"type": "tool_use", "id": "k10", "name": "Bash", "input": {"command": "Skill"}}]}}) + "\n")
+        """输入：第一次脚本扫完用量以后，会话又写了一次 beta（假的 npx 查上游时替它写）。之后 1.jsonl 追加一次 alpha；另起一份 3.jsonl，是 1.jsonl 续上的会话：旧的照抄，再多一次 beta；2.jsonl 没动。
+        期望：第一次的用量里没有那一次；第二次 alpha 2 次、beta 7 次（跑着的时候写的 1 次，续上的会话新写的 1 次），3.jsonl 抄来的不重复数，2.jsonl 的旧调用不再数。"""
+        self.machine(); one = self.home / ".claude/projects/p/1.jsonl"
+        self.cfg["append"] = [[str(one), call(0, "beta", "k-mid").replace(f"{iso(0)}T08:00:00.000Z", "{now}") + "\n"]]; self.ran()
+        self.assertEqual({k: v["count"] for k, v in json.loads(self.read("usage.json"))["skills"].items()}, {"alpha": 1, "beta": 5, "idle": 2})
+        fresh = lambda skill, key: call(0, skill, key).replace(f"{iso(0)}T08:00:00.000Z", dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")[:-4] + "Z") + "\n"  # 跟会话记录一样记到毫秒
+        with one.open("a") as h: h.write(fresh("alpha", "k9"))
+        shutil.copy(one, one.with_name("3.jsonl"))
+        with one.with_name("3.jsonl").open("a") as h: h.write(fresh("beta", "k-new"))
         self.ran()
         u = json.loads(self.read("usage.json"))
-        self.assertEqual({k: (v["count"], v["last"]) for k, v in u["skills"].items()}, {"alpha": (2, TODAY.isoformat()), "beta": (5, iso(2)), "idle": (2, iso(40))})
-        self.assertEqual((u["since"], len(u["ids"])), (iso(40), 2)); self.assertEqual({r["最后用"] for r in self.lines("versions.jsonl") if r["名字"] == "alpha"}, {TODAY.isoformat()})
+        self.assertEqual({k: (v["count"], v["last"]) for k, v in u["skills"].items()}, {"alpha": (2, TODAY.isoformat()), "beta": (7, TODAY.isoformat()), "idle": (2, iso(40))})
+        self.assertEqual(set(u), {"skills", "started", "since", "scanned"}); self.assertEqual({r["最后用"] for r in self.lines("versions.jsonl") if r["名字"] == "alpha"}, {TODAY.isoformat()})
 
     def test_建议删除_记录满7天才出_够90天没调用的才进(self):
-        """输入：gone 上游没了，SKILL.md 也不在；idle 落后、40 天没用。把用量记录的开始日改成 6 天前跑一次，再改成 8 天前。期望：6 天不出；8 天只出 gone 一个（理由两条），idle 不够 90 天不进；只写清单，不删。"""
+        """输入：gone 上游没了、SKILL.md 也不在；idle 落后、40 天没用。把用量记录的开始日改成 6 天前跑一次，再改成 8 天前。期望：6 天不出；8 天只出 gone 一个（理由两条），idle 不够 90 天不进；只写清单，不删。"""
         self.machine(); (self.home / ".agents/skills/gone/SKILL.md").unlink(); out = self.ran()[1]
         self.assertEqual(json.loads(self.read("remove-candidates.json")), []); self.assertIn("建议删除 0 个", out)
         u = json.loads(self.read("usage.json"))
         for back, n in ((6, 0), (8, 1)):
-            u["started"] = iso(back); (self.data / "tooling/usage.json").write_text(json.dumps(u)); (self.home / ".agents/skills/gone/SKILL.md").unlink(missing_ok=True); out = self.ran()[1]
+            u["started"] = iso(back); (self.data / "tooling/usage.json").write_text(json.dumps(u)); out = self.ran()[1]
             self.assertEqual(len(json.loads(self.read("remove-candidates.json"))), n, out); self.assertIn(f"建议删除 {n} 个", out)
         got = json.loads(self.read("remove-candidates.json"))
         self.assertEqual([(g["名字"], g["理由"], g["最后用"]) for g in got], [("gone", ["上游没了", "SKILL.md 不在"], "")]); self.assertNotIn("idle", self.read("remove-candidates.json"))
@@ -339,15 +405,15 @@ class Tooling(unittest.TestCase):
         self.assertEqual([(g["名字"], g["理由"]) for g in json.loads(self.read("remove-candidates.json"))], [("gone", ["上游没了"])])
 
     def test_锁文件备份只留最近7份(self):
-        """输入：连跑 9 次，中间睡一下让文件名不同。期望：lock-backups 里 7 份，都是 skill-lock- 开头，最新那份跟锁文件一样。"""
-        self.machine()
-        for _ in range(9): code, out, err = self.ran(); self.assertEqual((code, err), (0, ""), err[-1500:]); time.sleep(0.01)
+        """输入：lock-backups 里已经留着以前 8 份（12 月 1 日到 8 日）。跑一次。期望：剩 7 份：最旧的两份没了，新的一份是今天锁文件的内容。"""
+        self.machine(); old = [self.put(self.data / f"tooling/lock-backups/skill-lock-2025-12-{d:02d}-000000-000000.json", "{}") for d in range(1, 9)]
+        self.ran()
         names = sorted(p.name for p in (self.data / "tooling/lock-backups").iterdir())
-        self.assertEqual(len(names), 7); self.assertTrue(all(n.startswith("skill-lock-") for n in names))
+        self.assertEqual(names, [p.name for p in old[2:]] + names[-1:]); self.assertEqual(len(names), 7)
         self.assertEqual(json.loads((self.data / "tooling/lock-backups" / names[-1]).read_text()), json.loads((self.home / ".agents/.skill-lock.json").read_text()))
 
     def test_没有装任何技能和插件的新机器_也跑得完(self):
-        """输入：家目录里只有 .claude/skills 空目录，没有锁文件、没有会话记录、没有 .claude.json。期望：退出码 0，各写 0 个，三个文件都写出来了；插件的清单读不懂，总结写一行失败。"""
+        """输入：家目录里只有 .claude/skills 空目录，没有锁文件、没有会话记录、没有 .claude.json。期望：退出码 0，各写 0 个，三个文件都写出来了。"""
         code, out, err = self.ran()
         self.assertEqual((code, err), (0, ""), out)
         self.assertEqual(out.splitlines()[1:], ["升了 0 个", "清回收站：0 个目录，0.0 MB", "清插件旧版本：0 个目录，0.0 MB", "清 uv 缓存：Removed 12 files (3.4 MB)", "清 npm 缓存：Content garbage-collected: 5.6 MB",
