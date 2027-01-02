@@ -1102,7 +1102,7 @@ class Repo(unittest.TestCase):
 
     def test_署名默认是本Bot的模型_别的模型推能换(self):
 
-        self.push(); self.assertIn("Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>", " ".join(self.there("log", "-1", "--format=%B", "main")))
+        self.push(); self.assertIn("Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>", " ".join(self.there("log", "-1", "--format=%B", "main")))
         self.put("SOUL.md", "乙")
         with unittest.mock.patch.dict(os.environ, {"MAXWELL_BY": "Claude Sonnet 5.6"}): self.push()
         branch = next(b for b in self.there("for-each-ref", "--format=%(refname:lstrip=2)") if b.startswith("rules/"))  # 按分支取：两次推送常落在同一秒
