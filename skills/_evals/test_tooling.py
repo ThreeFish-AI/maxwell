@@ -8,6 +8,7 @@ PROMPT = SKILLS / "action/references/tooling-automation.txt"  # 定时用的提�
 FAKE = r'''
 import json, os, sys, time
 me, args = os.path.basename(sys.argv[0]), sys.argv[1:]  # 只导入这几个：假命令起得快，整套测试才跑得进 30 秒
+if me == "uv" and os.environ.get("UV_LOCK_TIMEOUT"): args.append("UV_LOCK_TIMEOUT=" + os.environ["UV_LOCK_TIMEOUT"])  # 等锁最多等几秒：记进调用记录，好核对
 cfg, log = json.load(open(os.environ["FAKE_SETUP"])), os.environ["FAKE_LOG"]
 with open(log, "a") as f: f.write(json.dumps([me, *args]) + "\n")  # 每次调用都先记下来，再干活
 def emit(s): print(s); sys.exit(0)
@@ -23,6 +24,8 @@ if me == "npx" and args[:2] == ["--yes", "skills"]:
         name = args[3]; real = os.path.join(cfg["home"], ".agents/skills", name)
         if name in cfg.get("fail", []): sys.exit(1)
         if name in cfg.get("drop", []) and os.path.isdir(real): os.remove(os.path.join(real, "SKILL.md"))
+        if name in cfg.get("bump", {}):  # 升完，锁文件里那一条记上新的提交
+            f = os.path.join(cfg["home"], ".agents/.skill-lock.json"); book = json.load(open(f)); book["skills"][name]["commit"] = cfg["bump"][name]; json.dump(book, open(f, "w"))
 if me == "git":  # 脚本调的是 git --no-optional-locks -C <仓库> <子命令>…
     rest = args[args.index("-C") + 1:] if "-C" in args else []
     repo = next((cfg["git"][k] for k in cfg.get("git", {}) if rest and same(rest[0], k)), None)
@@ -41,7 +44,10 @@ if me == "orca" and args[:2] == ["worktree", "ps"]:
     bots = [{"status": "working", "bot": "other", **({"botOwner": {"botId": "b-other"}} if kind == "派出去的活" else {"botHome": "/x/.orca/bots/other"}),  # 别的 Bot 的两种：派出去的活、Bot 自己的工作区
              "agents": [{"paneKey": f"p:{name}{kind}", "orcaSessionId": f"s-{name}{kind}", "state": state, "children": []}]} for name, state in cfg.get("bots", []) for kind in ("派出去的活", "自己的工作区")]
     emit(json.dumps({"ok": True, "result": {"worktrees": [{"status": "inactive", "agents": [mine, *ps]}, *bots], "truncated": False, "hostScope": {"hostIds": ["h"], "omittedHostIds": []}}}))
-if me == "uv": emit("Removed 12 files (3.4 MB)\n")
+if me == "uv":  # 等缓存锁等到头：退出码不是 0，报错里有 waiting for lock；也可以报别的错
+    if cfg.get("uv") == "busy": sys.stderr.write("Waiting for cache lock: /x/.cache/uv/.lock\nTimed out waiting for lock after 60 seconds\n"); sys.exit(2)
+    if cfg.get("uv") == "error": sys.stderr.write("error: 盘写不进去\n"); sys.exit(1)
+    emit("Removed 12 files (3.4 MB)\n")
 if me == "npm": emit("Content garbage-collected: 5.6 MB\n")
 emit("")
 '''
@@ -209,7 +215,8 @@ class Tooling(unittest.TestCase):
         self.machine(); a, b = self.repo("repo-a", n=3), self.repo("repo-b", dirty=True); self.put(self.data / "tooling/repos.txt", f"{a}\n# 注释\n{b}\n{self.d}/repo-c\n")
         code, out, err = self.ran()
         self.assertEqual((code, err), (0, ""), out)
-        self.assertEqual(out.splitlines()[1:], ["升了 1 个：beta", f"拉了 {a}：进了 3 个提交", f"跳过仓库 {b}：工作区不干净", f"跳过仓库 {self.d}/repo-c：不是仓库根目录",
+        self.assertEqual(out.splitlines()[1:], ["升了 1 个：beta", "升级 beta（https://github.com/o/r）：bbbbbbb → bbbbbbb", f"拉了 {a}：进了 3 个提交",  # 假的 npx 升完不改锁文件，新旧是同一个
+                         f"跳过仓库 {b}：工作区不干净", f"跳过仓库 {self.d}/repo-c：不是仓库根目录",
                          "清回收站：1 个目录，0.0 MB", "清插件旧版本：4 个目录，0.0 MB", "清 uv 缓存：Removed 12 files (3.4 MB)", "清 npm 缓存：Content garbage-collected: 5.6 MB",
                          "落后 1 个", "不在锁文件里 0 个", "坏掉的 1 个", "建议删除 0 个", "公司相关的 3 项没看"])
         self.assertEqual(self.updates(), [["beta", "-g", "-y"]]); self.assertEqual(self.pulls(), [a])
@@ -277,6 +284,26 @@ class Tooling(unittest.TestCase):
             "跳过：升级和拉取。orca worktree ps 读不出来（找不到命令），当作有 worker 在跑", "跳过：有 worker 在跑",
             f"跳过仓库 {b}：不在分支上", f"跳过仓库 {c}：工作区不干净", f"跳过仓库 {d}：拉取报错（退出码 1），没有强行合", f"跳过仓库 {e}：不是仓库根目录", "跳过：前面有失败，缓存没清"])
         self.assertEqual([l for l in skipped if not any(l.startswith(r) for r in rules)], [], "有哪种没做，没让主人看到")
+
+    def test_uv缓存忙_这次没清_不算失败(self):
+        """输入：uv cache prune 等缓存锁等到头（退出码 2，报错里有 waiting for lock）。期望：总结写「清 uv 缓存：缓存忙，这次没清」，行首不是失败也不是跳过，退出码 0；等锁最多 60 秒，没加 --force。"""
+        self.machine(); self.cfg["uv"] = "busy"
+        code, out, err = self.ran()
+        self.assertEqual((code, err), (0, ""), out); self.assertIn("清 uv 缓存：缓存忙，这次没清", out); self.assertFalse([l for l in out.splitlines() if l.startswith(("失败", "跳过"))], out)
+        self.assertEqual(self.calls("uv"), [["cache", "prune", "UV_LOCK_TIMEOUT=60"]])
+
+    def test_uv别的报错_照旧记失败(self):
+        """输入：uv cache prune 报别的错（退出码 1，报错里没有 waiting for lock）。期望：总结写「失败：清 uv 缓存（退出码 1）」，退出码 1，不写缓存忙。"""
+        self.machine(); self.cfg["uv"] = "error"
+        code, out, err = self.ran()
+        self.assertEqual((code, err), (1, ""), out); self.assertIn("失败：清 uv 缓存（退出码 1）", out); self.assertNotIn("缓存忙", out)
+
+    def test_真升了的_总结里多一行旧版本到新版本(self):
+        """输入：假的 npx 升 beta，升完锁文件里那一条记上新提交；alpha 本来就是最新的，没升。期望：「升了 1 个：beta」下面多一行「升级 beta（来源）：旧提交 7 位 → 新提交 7 位」，没升的没有这种行；提示词里简报那一条认得这种行。"""
+        self.machine(); self.cfg["bump"] = {"beta": "c" * 40}
+        out = self.ran()[1]
+        self.assertEqual(out.splitlines()[1:3], ["升了 1 个：beta", "升级 beta（https://github.com/o/r）：bbbbbbb → ccccccc"]); self.assertEqual(len([l for l in out.splitlines() if l.startswith("升级 ")]), 1)
+        self.assertIn("「升级 」开头的行原样", PROMPT.read_text())
 
     def test_升级失败就停_不拉仓库_不清缓存(self):
         """输入：beta 升的时候 npx 报错，清单里有一个干净仓库。期望：总结写失败，仓库不拉、缓存不清，退出码 1；beta 在表里仍落后。"""

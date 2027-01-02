@@ -25,11 +25,12 @@ RUNNERS, YES = ("npx", "uvx", "bunx"), ("-y", "--yes", "-q", "--quiet", "--prefe
 PACKAGE = re.compile(r"(@[a-z0-9~][\w.~-]*/)?[A-Za-z0-9][\w.-]*(\[[\w,.-]+\])?((@|==)[\w.^~-]+)?")
 SECRET = re.compile(r"(?i)key|token|secret|password")
 ANSWERS = ("保留", "删除", "没回")  # 主人对「建议删除」能给的答复
+LOCKED = re.compile(r"(?i)waiting for (the |cache )?lock")  # uv 报错里的这一句：缓存锁被别的 uv 占着
 KINDS = ("技能", "插件", "MCP")  # 版本表按这个先后排，再按名字
 
 
-def run(*cmd, timeout=600):
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "DISABLE_TELEMETRY": "1", "DO_NOT_TRACK": "1"}
+def run(*cmd, timeout=600, env=None):
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "DISABLE_TELEMETRY": "1", "DO_NOT_TRACK": "1", **(env or {})}
     try: return subprocess.run(cmd, cwd=pathlib.Path.home(), env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired: return subprocess.CompletedProcess(cmd, 124, "", "")
     except OSError: return subprocess.CompletedProcess(cmd, 127, "", "")
@@ -324,11 +325,12 @@ def clean(now, dry):
             lines.append(f"{'会删' if dry else '清'}{label}：{len(dirs)} 个目录，{mb(freed)}")
             if dry: lines += [f"  {short(d)}" for d in dirs]
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as e: lines.append(f"失败：清{label}（{type(e).__name__}），剩下的没删")
-    for label, cmd, pattern in (("uv 缓存", ("uv", "cache", "prune"), r"Removed [^\n]*"), ("npm 缓存", ("npm", "cache", "verify"), r"Content garbage-collected: [^\n]*")):
+    for label, cmd, pattern, env in (("uv 缓存", ("uv", "cache", "prune"), r"Removed [^\n]*", {"UV_LOCK_TIMEOUT": "60"}), ("npm 缓存", ("npm", "cache", "verify"), r"Content garbage-collected: [^\n]*", None)):
         if dry: lines.append(f"会跑 {' '.join(cmd)}"); continue
-        r = run(*cmd)
+        r = run(*cmd, env=env)
         found = re.search(pattern, r.stdout + r.stderr)
-        lines.append(f"失败：清 {label}（{why(r)}）" if r.returncode else f"清 {label}：{found[0].strip() if found else '没有要清的'}")
+        if r.returncode and LOCKED.search(r.stderr): lines.append(f"清 {label}：缓存忙，这次没清")  # 等缓存锁等到头：别的 uv 正占着，不算失败，也不硬抢
+        else: lines.append(f"失败：清 {label}（{why(r)}）" if r.returncode else f"清 {label}：{found[0].strip() if found else '没有要清的'}")
     return lines
 
 
@@ -336,6 +338,9 @@ def clean(now, dry):
 
 def row(kind, name, source, installed, upstream, status, last="", calls=0):
     return {"种类": kind, "名字": name, "来源": source, "装着的": installed, "上游最新": upstream, "状态": status, "最后用": last, "近30天次数": calls}
+
+
+def version(entry): return ((entry.get("commit") or entry.get("skillFolderHash") or "") or "?")[:7]  # 版本行里的提交号取 7 位
 
 
 def skill_rows(inv, checked, upgraded, u, today):
@@ -481,6 +486,7 @@ def main(argv=None):
             lines += said
             if not ok: failed = True; break
             upgraded.append(name)
+        old = {n: inv[n][0] for n in upgraded}  # 升级前锁文件里的那一条
         lines.insert(0, f"升了 {len(upgraded)} 个" + (f"：{'、'.join(upgraded)}" if upgraded else ""))
         if not (failed or wait): lines += [pull(line, p) for line, p in listed(company)]
         lines += ["跳过：前面有失败，缓存没清"] if failed else clean(now, False)
@@ -488,6 +494,7 @@ def main(argv=None):
             try: lock = load(LOCK, {}).get("skills", {})
             except ValueError: pass
             inv = {n: (lock.get(n) or e, paths) for n, (e, paths) in inv.items()}
+            lines[1:1] = [f"升级 {n}" + (f"（{s}）" if (s := scrub(old[n].get('source'))) else "") + f"：{version(old[n])} → {version(inv[n][0])}" for n in upgraded]  # 真升了的每个一行：旧版本 → 新版本
 
     rows = skill_rows(inv, checked, upgraded, u, today)
     outside = sum(not inv[r["名字"]][0] for r in rows)
