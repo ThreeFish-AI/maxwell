@@ -1,4 +1,4 @@
-"""设计同步这件事引用的本机数字。在仓库根跑：python3 data/drafts/design-sync/numbers.py。只读 data/loops/*/ledger.jsonl。"""
+"""设计同步这件事引用的本机数字。在仓库根跑：python3 data/drafts/design-sync/reviews.py。只读 data/loops/*/ledger.jsonl。"""
 import collections, json, pathlib
 
 books = sorted(pathlib.Path('data/loops').glob('*/ledger.jsonl'))
