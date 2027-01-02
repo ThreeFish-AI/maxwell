@@ -6,45 +6,357 @@
     "locale": "zh-CN",
     "output": "maxwell--knowledge-flow.html",
     "quality_profile": "showcase",
-    "legend": { "entries": { "external": { "label": "材料" }, "backend": { "label": "处理" }, "database": { "label": "文件" }, "security": { "label": "把关和停下" }, "frontend": { "label": "交给你" } } }
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "材料"
+        },
+        "backend": {
+          "label": "处理"
+        },
+        "database": {
+          "label": "文件"
+        },
+        "security": {
+          "label": "把关和停下"
+        },
+        "frontend": {
+          "label": "交给你"
+        }
+      }
+    },
+    "repository": {
+      "url": "https://github.com/ThreeFish-AI/maxwell",
+      "revision": "63a015489c472ee7689fabde4612844ed0e8d6ec"
+    }
   },
-  "layout": { "mode": "auto" },
+  "layout": {
+    "mode": "auto"
+  },
   "lanes": [
-    { "id": "intake", "label": "收录" },
-    { "id": "lib", "label": "语料库和索引" },
-    { "id": "answer", "label": "检索和答复" },
-    { "id": "hold", "label": "停下来", "variant": "exception" }
+    {
+      "id": "intake",
+      "label": "收录"
+    },
+    {
+      "id": "lib",
+      "label": "语料库和索引"
+    },
+    {
+      "id": "answer",
+      "label": "检索和答复"
+    },
+    {
+      "id": "hold",
+      "label": "停下来",
+      "variant": "exception"
+    }
   ],
-  "mainPath": ["source", "convert", "check", "add", "index", "search", "draft", "cite", "final"],
+  "mainPath": [
+    "source",
+    "convert",
+    "check",
+    "add",
+    "index",
+    "search",
+    "draft",
+    "cite",
+    "final"
+  ],
   "nodes": [
-    { "id": "source", "lane": "intake", "type": "external", "label": "PDF 或网页", "sublabel": "一份材料" },
-    { "id": "convert", "lane": "intake", "type": "backend", "label": "转成 Markdown", "sublabel": "先进暂存区" },
-    { "id": "check", "lane": "intake", "type": "security", "label": "逐页核对补缺", "sublabel": "对原文字，缺了补" },
-    { "id": "add", "lane": "lib", "type": "database", "label": "入库", "sublabel": "一篇一个文件夹" },
-    { "id": "index", "lane": "lib", "type": "database", "label": "建索引", "sublabel": "几秒重建" },
-    { "id": "search", "lane": "answer", "type": "backend", "label": "检索", "sublabel": "中英各一组词" },
-    { "id": "draft", "lane": "answer", "type": "backend", "label": "写答复", "sublabel": "引文带段落编号" },
-    { "id": "cite", "lane": "answer", "type": "security", "label": "核对引文", "sublabel": "按编号抓原文" },
-    { "id": "final", "lane": "answer", "type": "frontend", "label": "出成稿", "sublabel": "页码或小节链接", "icon": "doc" },
-    { "id": "wait", "lane": "hold", "type": "security", "label": "停下等你点头", "sublabel": "空页、扫描版等" },
-    { "id": "reject", "lane": "hold", "type": "security", "label": "不出成稿", "sublabel": "引文对不上" }
+    {
+      "id": "source",
+      "lane": "intake",
+      "type": "external",
+      "label": "PDF 或网页",
+      "sublabel": "一份材料",
+      "sources": [
+        {
+          "path": "skills/internalization/SKILL.md",
+          "line": 29
+        }
+      ]
+    },
+    {
+      "id": "convert",
+      "lane": "intake",
+      "type": "backend",
+      "label": "转成 Markdown",
+      "sublabel": "先进暂存区",
+      "sources": [
+        {
+          "path": "skills/internalization/SKILL.md",
+          "line": 29
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "lane": "intake",
+      "type": "security",
+      "label": "逐页核对补缺",
+      "sublabel": "对原文字，缺了补",
+      "sources": [
+        {
+          "path": "skills/internalization/SKILL.md",
+          "line": 30
+        },
+        {
+          "path": "skills/internalization/SKILL.md",
+          "line": 34
+        }
+      ]
+    },
+    {
+      "id": "add",
+      "lane": "lib",
+      "type": "database",
+      "label": "入库",
+      "sublabel": "一篇一个文件夹",
+      "sources": [
+        {
+          "path": "skills/internalization/SKILL.md",
+          "line": 31
+        }
+      ]
+    },
+    {
+      "id": "index",
+      "lane": "lib",
+      "type": "database",
+      "label": "建索引",
+      "sublabel": "几秒重建",
+      "sources": [
+        {
+          "path": "skills/perception/SKILL.md",
+          "line": 26
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "lane": "answer",
+      "type": "backend",
+      "label": "检索",
+      "sublabel": "中英各一组词",
+      "sources": [
+        {
+          "path": "skills/perception/SKILL.md",
+          "line": 27
+        }
+      ]
+    },
+    {
+      "id": "draft",
+      "lane": "answer",
+      "type": "backend",
+      "label": "写答复",
+      "sublabel": "引文带段落编号",
+      "sources": [
+        {
+          "path": "skills/perception/SKILL.md",
+          "line": 58
+        }
+      ]
+    },
+    {
+      "id": "cite",
+      "lane": "answer",
+      "type": "security",
+      "label": "核对引文",
+      "sublabel": "按编号、网址抓原文",
+      "sources": [
+        {
+          "path": "skills/perception/SKILL.md",
+          "line": 64
+        }
+      ]
+    },
+    {
+      "id": "final",
+      "lane": "answer",
+      "type": "frontend",
+      "label": "出成稿",
+      "sublabel": "页码或小节链接",
+      "icon": "doc",
+      "sources": [
+        {
+          "path": "skills/perception/SKILL.md",
+          "line": 61
+        },
+        {
+          "path": "skills/perception/SKILL.md",
+          "line": 64
+        }
+      ]
+    },
+    {
+      "id": "wait",
+      "lane": "hold",
+      "type": "security",
+      "label": "停下等你点头",
+      "sublabel": "空页、扫描版等",
+      "sources": [
+        {
+          "path": "skills/internalization/SKILL.md",
+          "line": 34
+        }
+      ]
+    },
+    {
+      "id": "reject",
+      "lane": "hold",
+      "type": "security",
+      "label": "不出成稿",
+      "sublabel": "引文对不上",
+      "sources": [
+        {
+          "path": "skills/perception/SKILL.md",
+          "line": 64
+        },
+        {
+          "path": "skills/perception/SKILL.md",
+          "line": 66
+        }
+      ]
+    }
   ],
   "edges": [
-    { "id": "e1", "from": "source", "to": "convert", "label": "收下", "variant": "emphasis" },
-    { "id": "e2", "from": "convert", "to": "check", "label": "比对", "variant": "emphasis" },
-    { "id": "e3", "from": "check", "to": "add", "label": "过闸", "variant": "emphasis" },
-    { "id": "e4", "from": "add", "to": "index", "label": "重建", "variant": "emphasis" },
-    { "id": "e5", "from": "index", "to": "search", "label": "提问时", "variant": "emphasis" },
-    { "id": "e6", "from": "search", "to": "draft", "label": "最像的段落", "variant": "emphasis" },
-    { "id": "e7", "from": "draft", "to": "cite", "label": "交稿", "variant": "emphasis" },
-    { "id": "e8", "from": "cite", "to": "final", "label": "对得上", "variant": "emphasis" },
-    { "id": "e9", "from": "check", "to": "wait", "label": "过不了", "variant": "security", "role": "error" },
-    { "id": "e10", "from": "wait", "to": "add", "label": "写明原因放行", "variant": "dashed", "role": "return" },
-    { "id": "e11", "from": "cite", "to": "reject", "label": "对不上", "variant": "security", "role": "error" },
-    { "id": "e12", "from": "reject", "to": "draft", "label": "改引文", "variant": "dashed", "role": "return" }
+    {
+      "id": "e1",
+      "from": "source",
+      "to": "convert",
+      "label": "收下",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e2",
+      "from": "convert",
+      "to": "check",
+      "label": "比对",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e3",
+      "from": "check",
+      "to": "add",
+      "label": "过闸",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "skills/internalization/SKILL.md",
+          "line": 34
+        }
+      ]
+    },
+    {
+      "id": "e4",
+      "from": "add",
+      "to": "index",
+      "label": "重建",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e5",
+      "from": "index",
+      "to": "search",
+      "label": "提问时",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e6",
+      "from": "search",
+      "to": "draft",
+      "label": "最像的段落",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e7",
+      "from": "draft",
+      "to": "cite",
+      "label": "交稿",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e8",
+      "from": "cite",
+      "to": "final",
+      "label": "对得上",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e9",
+      "from": "check",
+      "to": "wait",
+      "label": "过不了",
+      "variant": "security",
+      "role": "error",
+      "citations": [
+        {
+          "path": "skills/internalization/SKILL.md",
+          "line": 34
+        }
+      ]
+    },
+    {
+      "id": "e10",
+      "from": "wait",
+      "to": "add",
+      "label": "点头才 --force",
+      "variant": "dashed",
+      "role": "return",
+      "citations": [
+        {
+          "path": "skills/internalization/SKILL.md",
+          "line": 34
+        }
+      ]
+    },
+    {
+      "id": "e11",
+      "from": "cite",
+      "to": "reject",
+      "label": "对不上",
+      "variant": "security",
+      "role": "error",
+      "citations": [
+        {
+          "path": "skills/perception/SKILL.md",
+          "line": 64
+        }
+      ]
+    },
+    {
+      "id": "e12",
+      "from": "reject",
+      "to": "draft",
+      "label": "改，改不了就删",
+      "variant": "dashed",
+      "role": "return",
+      "citations": [
+        {
+          "path": "skills/perception/SKILL.md",
+          "line": 66
+        }
+      ]
+    }
   ],
   "cards": [
-    { "dot": "rose", "title": "过闸会停在哪", "items": ["空页、扫描版、单词粘成一串", "有页补不上，或整页没转出来超过一成", "网页正文留下不到七成"] },
-    { "dot": "cyan", "title": "同一份不收两遍", "items": ["同一份原件或同一个网址收过就不再收"] }
+    {
+      "dot": "rose",
+      "title": "过闸会停在哪",
+      "items": [
+        "空页、扫描版、单词粘成一串",
+        "有页补不上，或整页没转出来超过一成",
+        "网页正文留下不到七成"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "同一份不收两遍",
+      "items": [
+        "同一份原件或同一个网址收过就不再收"
+      ]
+    }
   ]
 }

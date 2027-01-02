@@ -15,7 +15,7 @@ flowchart LR
     subgraph g2["检索和答复"]
         search["检索<br/>中英各一组词"]
         draft["写答复<br/>引文带段落编号"]
-        cite["核对引文<br/>按编号抓原文"]
+        cite["核对引文<br/>按编号、网址抓原文"]
         final["出成稿<br/>页码或小节链接"]
     end
     subgraph g3["停下来"]
@@ -31,6 +31,6 @@ flowchart LR
     draft -->|"交稿"| cite
     cite -->|"对得上"| final
     check -.->|"过不了"| wait
-    wait -.->|"写明原因放行"| add
+    wait -.->|"点头才 --force"| add
     cite -.->|"对不上"| reject
-    reject -.->|"改引文"| draft
+    reject -.->|"改，改不了就删"| draft

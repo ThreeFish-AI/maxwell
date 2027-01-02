@@ -59,7 +59,7 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，�
   </tbody>
 </table>
 
-五翼外有两个角色：<img src="data/brand/faculties/daily-brief.svg" width="18" height="18" align="absmiddle" alt=""> 听潮亭 · 简报用 [daily-brief](skills/daily-brief/SKILL.md) 管每日简报、它自己的日报和周报、近 30 天讨论；<img src="data/brand/faculties/reviewer.svg" width="18" height="18" align="absmiddle" alt=""> 护道人 · 评审每轮单开只读 worker，写的不评自己。详见[整体架构](docs/concepts/framework.md)与[技能速查](docs/concepts/user-guide/skills-basics.md)。
+五翼外有两个角色：<img src="data/brand/faculties/daily-brief.svg" width="18" height="18" align="absmiddle" alt=""> 听潮亭 · 简报用 [daily-brief](skills/daily-brief/SKILL.md) 管每日简报、它自己的日报和周报、近 30 天讨论；<img src="data/brand/faculties/reviewer.svg" width="18" height="18" align="absmiddle" alt=""> 护道人 · 评审单开只读 worker，一件活只评一次，写的不评自己。详见[整体架构](docs/concepts/framework.md)与[技能速查](docs/concepts/user-guide/skills-basics.md)。
 
 ## 怎么运转
 
@@ -70,11 +70,11 @@ Maxwell 是跑在 [Orca](https://github.com/stablyai/orca) 里的个人 Bot，�
   <img src="docs/assets/architecture/maxwell/maxwell--framework-light.png" alt="Maxwell 整体架构图：你与仓库、各类会话化身、家目录本体和 GitHub 备份之间的流转">
 </picture>
 
-一步能完的主会话直接答，其余派 worker 在独立工作区做到底：验收先红后绿，评审提的必改清完，你认可合并才算完。
+一步能完的主会话直接答，其余派 worker 在独立工作区做到底。小改主会话看一遍就问你；中等和大的验收先红后绿、评审一次、必改清完。达标就问你，你认可、检查全绿、合并了才算完。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture/maxwell/maxwell--task-loop-dark.png">
-  <img src="docs/assets/architecture/maxwell/maxwell--task-loop-light.png" alt="任务闭环图：立契约先判红、worker 改代码开 PR、程序判绿、单开评审、你拍板合并">
+  <img src="docs/assets/architecture/maxwell/maxwell--task-loop-light.png" alt="任务闭环图：分档定时限、立契约放隔离、worker 改代码开 PR、重跑验收和一次评审同时开、验收红或有必改打回、问你合不合、检查全绿后合并">
 </picture>
 
 模型说「好了」不算，关键卡点由程序把关：

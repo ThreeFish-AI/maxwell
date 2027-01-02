@@ -3,37 +3,45 @@
 %% type: workflow
 %% derived: docs/assets/architecture/maxwell/maxwell--task-loop.html
 flowchart LR
-    subgraph g0["你"]
+    subgraph you["你"]
         ask["说清要什么<br/>目标和不做什么"]
-        merge["你决定合不合"]
+        owner["问你合不合<br/>不等 CI"]
     end
-    subgraph g1["主会话和判定程序"]
-        contract["立契约<br/>验收命令、受保护文件"]
-        red["先判一次<br/>应该不通过"]
-        judge["程序判定<br/>跑验收、查文件"]
-        decide["记账下结论<br/>必改清完才算达标"]
+    subgraph main["主会话和判定程序"]
+        size["分档定时限<br/>小改 10 到大 90 分钟"]
+        prep["立契约、放隔离<br/>契约只给中、大"]
+        judge["重跑验收<br/>放后台跑"]
+        decide["合并意见<br/>超限就停"]
+        replay["跑复现、再判<br/>不再开评审"]
+        green["等检查全绿<br/>ask.py --green"]
         done["合并、结案<br/>PR 合了才算完"]
     end
-    subgraph g2["干活 worker"]
+    subgraph worker["干活 worker"]
         work["改代码、开 PR<br/>同一个做到底"]
+        fix["只改打回的几条<br/>还是同一个"]
     end
-    subgraph g3["评审 worker"]
-        review["单开评审<br/>只看目标、补丁、输出"]
+    subgraph reviewer["评审 worker"]
+        review["评审，只评一次<br/>只读，限 8 分钟"]
     end
-    subgraph g4["停和作废"]
+    subgraph out["停和作废"]
         stop["停下告诉你<br/>卡在哪、花了多少"]
         void["作废<br/>告诉你改了什么"]
     end
-    ask -->|"交代"| contract
-    contract -->|"动手前"| red
-    red -->|"确实没过"| work
-    work -->|"改完"| judge
-    judge -->|"通过"| review
-    review -->|"分数和证据"| decide
-    decide -->|"达标"| merge
-    judge -.->|"不通过"| decide
-    decide -.->|"继续：带教训重做"| work
-    decide -.->|"到上限"| stop
-    judge -.->|"文件被动过"| void
-    merge -->|"认可"| done
-    merge -.->|"没认可：带话打回"| work
+    ask -->|"交代"| size
+    size -->|"要派活"| prep
+    prep -->|"派活"| work
+    work -->|"推上去"| judge
+    judge -->|"补丁一出就开"| review
+    judge -->|"验收结果"| decide
+    review -->|"必改带复现"| decide
+    decide -->|"验收过、没必改"| owner
+    owner -->|"认可"| green
+    green -->|"全绿"| done
+    work -.->|"小改：看一遍就问"| owner
+    decide -.->|"验收红或有必改"| fix
+    fix -.->|"改完"| replay
+    replay -.->|"验收和复现都过"| owner
+    owner -.->|"没认可"| fix
+    green -.->|"红了发回"| fix
+    replay -.->|"改两次不过"| stop
+    judge -.->|"护着的文件被动"| void
