@@ -15,9 +15,9 @@ flowchart TB
             r_influence["喉舌 · 影响<br/>influence"]
         end
         worker["干活的 worker"]
-        main["本我 · 调度核心<br/>主会话，跟你说话的窗口<br/>分析、派活、审、问你"]
+        main["本我 · 调度核心<br/>主会话：对话，也做巡检<br/>分析、派活、审、问你"]
         timed["定时的固定对话<br/>听潮亭 · 简报（daily-brief）<br/>每周例行"]
-        reviewer["护道人 · 评审<br/>worker：每轮新开，只读<br/>reviewer 角色卡"]
+        reviewer["护道人 · 评审<br/>worker：只评一次，只读<br/>reviewer 角色卡"]
     end
     subgraph core["本体"]
         home["家目录，一直在<br/>改了这里，之后开的会话都照新的来"]
@@ -33,9 +33,9 @@ flowchart TB
     worker -->|"3 开 PR"| repo
     worker -->|"3 交活"| main
     main -->|"4 送审：目标和改动"| reviewer
-    reviewer -->|"分数和证据"| main
+    reviewer -->|"必改和复现"| main
     main -->|"5 审过了，问你合不合"| you
-    you -->|"6 点头才合"| repo
+    you -->|"6 点头且全绿才合"| repo
     home ==>|"按任务说明读主技能"| worker
     home ==>|"开在家目录：规矩、技能、记忆自动带上"| main
     home ==>|"照角色卡"| reviewer

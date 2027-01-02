@@ -21,7 +21,7 @@ python3 skills/influence/scripts/public_check.py <文件或目录>
 python3 skills/influence/scripts/public_check.py --git <worktree> --base origin/<基线>
 ```
 
-它查三类东西，命中只报位置和类型，不打印密钥本身：
+worker 推送前扫两样：提交一次，PR 的标题和正文一次，退出码不是 0 就不推。PR 检查跑同一份脚本，每个提交都扫。它查三类东西，命中只报位置和类型，不打印密钥本身：
 
 - **常见密钥和令牌写法**：含私钥、带密码的连接串、写死的密码；
 - **内部措辞**；
@@ -62,7 +62,7 @@ python3 skills/influence/scripts/public_check.py --git <worktree> --base origin/
 |---|---|
 | 同步家目录到仓库 | 先 `repo.py look` 给你看，你点头才推到工作分支、开 PR；合并要你认可 |
 | 给个人仓库派 worker、开 PR | 你点头后只在那一件事里做 |
-| 合并 | 每次都先问 |
+| 合并 | 每次都先问；你认可、检查也全绿（`ask.py --green` 退出 0）才合 |
 | 发布 Wiki | 每次都先问 |
 | 发消息 | 只出草稿，你发 |
 

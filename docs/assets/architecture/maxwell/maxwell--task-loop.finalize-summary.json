@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "docs/diagrams/maxwell--task-loop/maxwell--task-loop.json",
-    "sha256": "e87f84642e77df1251728b642369f0deaf8a86180a4df95dcb735cca285138c4",
-    "bytes": 5149
+    "sha256": "958bd8e7445f98afc90b8f62eb920b3e5e079f5dade81735863ae42fc93c966b",
+    "bytes": 12355
   },
   "artifact": {
     "path": "docs/assets/architecture/maxwell/maxwell--task-loop.html",
-    "sha256": "b45fa8c2e947b0201b2f4077f658e149fb6436940194f13b1bd2cbafaa5dc524",
-    "bytes": 1222397
+    "sha256": "61b6068c40c7857b2db30d5478b9fdef95d7e1907096ccf33a95e59560ecfa0c",
+    "bytes": 1248714
   },
   "gates": {
     "validate": "pass",
@@ -27,8 +27,13 @@
     "shown": 0,
     "truncated": false
   },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "5f6668d2fcd493748c495b8d6b33f595d27fc622",
+    "count": 51
+  },
   "visualReview": "not-requested",
-  "durationMs": 3981,
+  "durationMs": 4489,
   "browserCheck": {
     "requested": true,
     "ran": true

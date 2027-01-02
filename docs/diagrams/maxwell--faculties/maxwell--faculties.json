@@ -13,7 +13,11 @@
     "viewBox": [
       900,
       460
-    ]
+    ],
+    "repository": {
+      "url": "https://github.com/ThreeFish-AI/maxwell",
+      "revision": "5f6668d2fcd493748c495b8d6b33f595d27fc622"
+    }
   },
   "components": [
     {
@@ -21,7 +25,7 @@
       "type": "backend",
       "label": "Maxwell",
       "sublabel": "本我 · 调度核心（主会话）",
-      "tag": "正交分解",
+      "tag": "分析、派活、审",
       "pos": [
         352,
         44
@@ -30,7 +34,13 @@
         196,
         80
       ],
-      "icon": "ai"
+      "icon": "ai",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 5
+        }
+      ]
     },
     {
       "id": "perception",
@@ -45,7 +55,17 @@
         152,
         80
       ],
-      "icon": "eye"
+      "icon": "eye",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 20
+        },
+        {
+          "path": "SOUL.md",
+          "line": 5
+        }
+      ]
     },
     {
       "id": "internalization",
@@ -60,7 +80,17 @@
         152,
         80
       ],
-      "icon": "bookmark"
+      "icon": "bookmark",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 21
+        },
+        {
+          "path": "SOUL.md",
+          "line": 5
+        }
+      ]
     },
     {
       "id": "contemplation",
@@ -75,7 +105,17 @@
         152,
         80
       ],
-      "icon": "star"
+      "icon": "star",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 22
+        },
+        {
+          "path": "SOUL.md",
+          "line": 5
+        }
+      ]
     },
     {
       "id": "action",
@@ -90,7 +130,17 @@
         152,
         80
       ],
-      "icon": "tool"
+      "icon": "tool",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 24
+        },
+        {
+          "path": "SOUL.md",
+          "line": 5
+        }
+      ]
     },
     {
       "id": "influence",
@@ -105,7 +155,17 @@
         152,
         80
       ],
-      "icon": "globe"
+      "icon": "globe",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 25
+        },
+        {
+          "path": "SOUL.md",
+          "line": 5
+        }
+      ]
     },
     {
       "id": "overload",
@@ -120,7 +180,13 @@
         152,
         72
       ],
-      "icon": "none"
+      "icon": "none",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 20
+        }
+      ]
     },
     {
       "id": "forgetting",
@@ -135,7 +201,13 @@
         152,
         72
       ],
-      "icon": "none"
+      "icon": "none",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 21
+        }
+      ]
     },
     {
       "id": "shallow",
@@ -150,7 +222,13 @@
         152,
         72
       ],
-      "icon": "none"
+      "icon": "none",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 22
+        }
+      ]
     },
     {
       "id": "talk",
@@ -165,7 +243,13 @@
         152,
         72
       ],
-      "icon": "none"
+      "icon": "none",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 24
+        }
+      ]
     },
     {
       "id": "opaque",
@@ -180,7 +264,13 @@
         152,
         72
       ],
-      "icon": "none"
+      "icon": "none",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 25
+        }
+      ]
     }
   ],
   "connections": [

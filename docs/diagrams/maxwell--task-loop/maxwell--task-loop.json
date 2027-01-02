@@ -6,6 +6,10 @@
     "locale": "zh-CN",
     "output": "maxwell--task-loop.html",
     "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/ThreeFish-AI/maxwell",
+      "revision": "5f6668d2fcd493748c495b8d6b33f595d27fc622"
+    },
     "legend": {
       "entries": {
         "external": {
@@ -16,9 +20,6 @@
         },
         "security": {
           "label": "把关和停下"
-        },
-        "frontend": {
-          "label": "界面"
         }
       }
     }
@@ -51,13 +52,14 @@
   ],
   "mainPath": [
     "ask",
-    "contract",
-    "red",
+    "size",
+    "prep",
     "work",
     "judge",
     "review",
     "decide",
-    "merge",
+    "owner",
+    "green",
     "done"
   ],
   "nodes": [
@@ -67,193 +69,521 @@
       "type": "external",
       "label": "说清要什么",
       "sublabel": "目标和不做什么",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 11
+        },
+        {
+          "path": "SOUL.md",
+          "line": 39
+        }
+      ],
       "icon": "person"
     },
     {
-      "id": "contract",
+      "id": "size",
       "lane": "main",
       "type": "backend",
-      "label": "立契约",
-      "sublabel": "验收命令、受保护文件"
+      "label": "分档定时限",
+      "sublabel": "小改 10 到大 90 分钟",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 46
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 20
+        }
+      ]
     },
     {
-      "id": "red",
+      "id": "prep",
       "lane": "main",
       "type": "security",
-      "label": "先判一次",
-      "sublabel": "应该不通过"
+      "label": "立契约、放隔离",
+      "sublabel": "契约只给中、大",
+      "sources": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 29
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 62
+        }
+      ]
     },
     {
       "id": "work",
       "lane": "worker",
       "type": "backend",
       "label": "改代码、开 PR",
-      "sublabel": "同一个做到底"
+      "sublabel": "同一个做到底",
+      "sources": [
+        {
+          "path": "skills/action/SKILL.md",
+          "line": 18
+        },
+        {
+          "path": "skills/action/SKILL.md",
+          "line": 22
+        }
+      ]
     },
     {
       "id": "judge",
       "lane": "main",
       "type": "security",
-      "label": "程序判定",
-      "sublabel": "跑验收、查文件"
+      "label": "重跑验收",
+      "sublabel": "放后台跑",
+      "sources": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 72
+        },
+        {
+          "path": "skills/action/scripts/loop.py",
+          "line": 906
+        }
+      ]
     },
     {
       "id": "review",
       "lane": "reviewer",
       "type": "backend",
-      "label": "单开评审",
-      "sublabel": "只看目标、补丁、输出"
+      "label": "评审，只评一次",
+      "sublabel": "只读，限 8 分钟",
+      "sources": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 73
+        },
+        {
+          "path": "SOUL.md",
+          "line": 66
+        }
+      ]
     },
     {
       "id": "decide",
       "lane": "main",
       "type": "backend",
-      "label": "记账下结论",
-      "sublabel": "必改清完才算达标"
+      "label": "合并意见",
+      "sublabel": "只打回三种",
+      "sources": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 76
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 24
+        }
+      ]
     },
     {
-      "id": "merge",
+      "id": "fix",
+      "lane": "worker",
+      "type": "backend",
+      "label": "只改打回的几条",
+      "sublabel": "还是同一个",
+      "sources": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 78
+        }
+      ]
+    },
+    {
+      "id": "replay",
+      "lane": "main",
+      "type": "security",
+      "label": "跑复现、再判",
+      "sublabel": "不再开评审",
+      "sources": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 24
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 78
+        }
+      ]
+    },
+    {
+      "id": "owner",
       "lane": "you",
       "type": "external",
-      "label": "你决定合不合",
+      "label": "问你合不合",
+      "sublabel": "不等 CI",
+      "sources": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 103
+        },
+        {
+          "path": "SOUL.md",
+          "line": 42
+        }
+      ],
       "icon": "person"
+    },
+    {
+      "id": "green",
+      "lane": "main",
+      "type": "security",
+      "label": "等检查全绿",
+      "sublabel": "ask.py --green",
+      "sources": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 104
+        }
+      ]
     },
     {
       "id": "done",
       "lane": "main",
       "type": "backend",
       "label": "合并、结案",
-      "sublabel": "PR 合了才算完"
+      "sublabel": "PR 合了才算完",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 44
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 110
+        }
+      ]
     },
     {
       "id": "stop",
       "lane": "out",
       "type": "security",
       "label": "停下告诉你",
-      "sublabel": "卡在哪、花了多少"
+      "sublabel": "卡在哪、花了多少",
+      "sources": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 24
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 84
+        }
+      ]
     },
     {
       "id": "void",
       "lane": "out",
       "type": "security",
       "label": "作废",
-      "sublabel": "告诉你改了什么"
+      "sublabel": "告诉你改了什么",
+      "sources": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 86
+        },
+        {
+          "path": "skills/action/scripts/loop.py",
+          "line": 652
+        }
+      ]
     }
   ],
   "edges": [
     {
-      "id": "e1",
+      "id": "ask_size",
       "from": "ask",
-      "to": "contract",
+      "to": "size",
       "label": "交代",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "SOUL.md",
+          "line": 46
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 20
+        }
+      ]
     },
     {
-      "id": "e2",
-      "from": "contract",
-      "to": "red",
-      "label": "动手前",
-      "variant": "emphasis"
+      "id": "size_prep",
+      "from": "size",
+      "to": "prep",
+      "label": "要派活",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "SOUL.md",
+          "line": 53
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 29
+        }
+      ]
     },
     {
-      "id": "e3",
-      "from": "red",
+      "id": "prep_work",
+      "from": "prep",
       "to": "work",
-      "label": "确实没过",
-      "variant": "emphasis"
+      "label": "派活",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 58
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 62
+        }
+      ]
     },
     {
-      "id": "e4",
+      "id": "work_judge",
       "from": "work",
       "to": "judge",
-      "label": "改完",
-      "variant": "emphasis"
+      "label": "推上去",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 70
+        }
+      ]
     },
     {
-      "id": "e5",
+      "id": "judge_review",
       "from": "judge",
       "to": "review",
-      "label": "通过",
-      "variant": "emphasis"
+      "label": "补丁一出就开",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 73
+        }
+      ]
     },
     {
-      "id": "e6",
+      "id": "review_decide",
       "from": "review",
       "to": "decide",
-      "label": "分数和证据",
-      "variant": "emphasis"
+      "label": "必改带复现",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": ".claude/agents/reviewer.md",
+          "line": 25
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 24
+        }
+      ]
     },
     {
-      "id": "e7",
+      "id": "decide_owner",
       "from": "decide",
-      "to": "merge",
-      "label": "达标",
-      "variant": "emphasis"
+      "to": "owner",
+      "label": "没有必改",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 81
+        }
+      ]
     },
     {
-      "id": "e8",
-      "from": "judge",
-      "to": "decide",
-      "label": "不通过",
+      "id": "owner_green",
+      "from": "owner",
+      "to": "green",
+      "label": "认可",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 104
+        }
+      ]
+    },
+    {
+      "id": "green_done",
+      "from": "green",
+      "to": "done",
+      "label": "全绿",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 104
+        }
+      ]
+    },
+    {
+      "id": "work_owner",
+      "from": "work",
+      "to": "owner",
+      "label": "小改：看一遍就问",
       "variant": "dashed",
-      "role": "branch"
+      "role": "branch",
+      "citations": [
+        {
+          "path": "SOUL.md",
+          "line": 52
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 88
+        }
+      ]
     },
     {
-      "id": "e9",
+      "id": "decide_fix",
       "from": "decide",
-      "to": "work",
-      "label": "继续：带教训重做",
+      "to": "fix",
+      "label": "打回一次",
       "variant": "dashed",
-      "role": "return"
+      "role": "branch",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 76
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 78
+        }
+      ]
     },
     {
-      "id": "e10",
-      "from": "decide",
+      "id": "fix_replay",
+      "from": "fix",
+      "to": "replay",
+      "label": "改完",
+      "variant": "dashed",
+      "role": "branch",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 78
+        }
+      ]
+    },
+    {
+      "id": "replay_owner",
+      "from": "replay",
+      "to": "owner",
+      "label": "复现都过",
+      "variant": "dashed",
+      "role": "branch",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 24
+        }
+      ]
+    },
+    {
+      "id": "owner_fix",
+      "from": "owner",
+      "to": "fix",
+      "label": "没认可",
+      "variant": "dashed",
+      "role": "return",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 104
+        }
+      ]
+    },
+    {
+      "id": "green_fix",
+      "from": "green",
+      "to": "fix",
+      "label": "红了发回",
+      "variant": "dashed",
+      "role": "return",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 104
+        }
+      ]
+    },
+    {
+      "id": "replay_stop",
+      "from": "replay",
       "to": "stop",
-      "label": "到上限",
+      "label": "改两次不过",
       "variant": "security",
-      "role": "error"
+      "role": "error",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 24
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 84
+        }
+      ]
     },
     {
-      "id": "e11",
+      "id": "judge_void",
       "from": "judge",
       "to": "void",
-      "label": "文件被动过",
+      "label": "护着的文件被动",
       "variant": "security",
-      "role": "error"
-    },
-    {
-      "id": "e12",
-      "from": "merge",
-      "to": "done",
-      "label": "认可",
-      "variant": "emphasis"
-    },
-    {
-      "id": "e13",
-      "from": "merge",
-      "to": "work",
-      "label": "没认可：带话打回",
-      "variant": "dashed",
-      "role": "return"
+      "role": "error",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 86
+        },
+        {
+          "path": "skills/action/scripts/loop.py",
+          "line": 1234
+        }
+      ]
     }
   ],
   "cards": [
+    {
+      "dot": "cyan",
+      "title": "先分档，再定做法",
+      "items": [
+        "小改（两个文件以内或只改文字）：不立契约、不评审；风险低的也不评审",
+        "中等 30 分钟，大的 90 分钟；过了三分之二还没推上去就砍范围",
+        "碰迁移、删除、密钥和把关脚本的，按大的走"
+      ]
+    },
     {
       "dot": "rose",
       "title": "为什么不听它自己说好了",
       "items": [
         "证据只有程序回执",
-        "同一条命令：动手前红，做完绿，中间没人动过"
+        "同一条命令：旧代码上红，改完绿，护着的文件没人动过"
       ]
     },
     {
-      "dot": "cyan",
-      "title": "停的几种情况",
+      "dot": "amber",
+      "title": "还会停的几种情况",
       "items": [
         "到轮次、花费或时间上限",
-        "连续 3 轮验收不通过，或分数不再提高",
-        "动手前验收本来就通过"
+        "连续 3 轮验收不通过",
+        "没改代码时验收本来就通过"
       ]
     }
   ]

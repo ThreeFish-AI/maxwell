@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "docs/diagrams/maxwell--knowledge-flow/maxwell--knowledge-flow.json",
-    "sha256": "8a40cac0ca3353fd2b6c59eaed0093a38a6123c00d27ae0b28be27319bddbedc",
-    "bytes": 3727
+    "sha256": "6c59af21a9064993da06a8480b2daa79147b23a3cd3c626e6ea01211cb17cc81",
+    "bytes": 7254
   },
   "artifact": {
     "path": "docs/assets/architecture/maxwell/maxwell--knowledge-flow.html",
-    "sha256": "233981924197e89ebe9e65bd7e20acc3f091cb9e3e52b5385283291aa5a0f278",
-    "bytes": 1222069
+    "sha256": "f01e4bc19eb31cbdaafdb9af80385e9dd91c2c462e4cdcc244725a89af5843d3",
+    "bytes": 1233951
   },
   "gates": {
     "validate": "pass",
@@ -27,8 +27,13 @@
     "shown": 0,
     "truncated": false
   },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "5f6668d2fcd493748c495b8d6b33f595d27fc622",
+    "count": 19
+  },
   "visualReview": "not-requested",
-  "durationMs": 4091,
+  "durationMs": 3016,
   "browserCheck": {
     "requested": true,
     "ran": true

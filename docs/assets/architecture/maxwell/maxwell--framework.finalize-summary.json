@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "docs/diagrams/maxwell--framework/maxwell--framework.json",
-    "sha256": "e160627f0dbca6972d612c79052f36be5c6cb8e9d50e1c7f9c86bbf3c01c0b3e",
-    "bytes": 8607
+    "sha256": "8ed751328d7412b5a6a0a59342ca8676328e66ad6b8f95ea0c594c94f0237dbf",
+    "bytes": 12335
   },
   "artifact": {
     "path": "docs/assets/architecture/maxwell/maxwell--framework.html",
-    "sha256": "615f62b378eb69618aecdb90f7b746689046f1b602c8e9944320811e5edcfb0b",
-    "bytes": 1234094
+    "sha256": "a6855eeb2f94da6f22a5efaf42e90fc151c4578edb8c3e2ca9c07b32c7897386",
+    "bytes": 1254113
   },
   "gates": {
     "validate": "pass",
@@ -27,10 +27,45 @@
     "shown": 0,
     "truncated": false
   },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "5f6668d2fcd493748c495b8d6b33f595d27fc622",
+    "count": 37
+  },
   "visualReview": "not-requested",
-  "durationMs": 2076,
+  "durationMs": 2477,
   "browserCheck": {
     "requested": true,
     "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "merge",
+            "from": "you",
+            "to": "repo",
+            "label": "6 点头且全绿才合",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "bends": 3,
+          "stretch": 1.257
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "home has 3 relationships facing its right side, which fits 1 ports: make that side at least 60px, or move some of those neighbours so they face another side of home.",
+      "you → repo needs 3 bends. If the detour is confusing, move node you or repo to align their centers on one row or column."
+    ],
+    "repair": "Trace each path to its arrowhead at desktop size. Keep clear paths and user-fixed geometry. Only if a path is hard to follow in an editable draft, try one placement repair from references/architecture-layout-repair.md and rerun finalize."
   }
 }

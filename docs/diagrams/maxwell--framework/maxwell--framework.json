@@ -13,7 +13,11 @@
     "viewBox": [
       872,
       786
-    ]
+    ],
+    "repository": {
+      "url": "https://github.com/ThreeFish-AI/maxwell",
+      "revision": "5f6668d2fcd493748c495b8d6b33f595d27fc622"
+    }
   },
   "components": [
     {
@@ -29,7 +33,17 @@
         56
       ],
       "sublabel": "个人仓库，maxwell 也算",
-      "icon": "none"
+      "icon": "none",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 7
+        },
+        {
+          "path": "SOUL.md",
+          "line": 39
+        }
+      ]
     },
     {
       "id": "you",
@@ -45,7 +59,17 @@
       ],
       "sublabel": "提需求，拍板合不合",
       "icon": "person",
-      "emphasis": true
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 42
+        },
+        {
+          "path": "SOUL.md",
+          "line": 44
+        }
+      ]
     },
     {
       "id": "r_perception",
@@ -60,7 +84,13 @@
         38
       ],
       "sublabel": "perception",
-      "icon": "eye"
+      "icon": "eye",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 20
+        }
+      ]
     },
     {
       "id": "r_internalization",
@@ -75,7 +105,13 @@
         38
       ],
       "sublabel": "internalization",
-      "icon": "bookmark"
+      "icon": "bookmark",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 21
+        }
+      ]
     },
     {
       "id": "r_contemplation",
@@ -90,7 +126,13 @@
         38
       ],
       "sublabel": "contemplation",
-      "icon": "star"
+      "icon": "star",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 22
+        }
+      ]
     },
     {
       "id": "r_action",
@@ -105,7 +147,13 @@
         38
       ],
       "sublabel": "action",
-      "icon": "tool"
+      "icon": "tool",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 24
+        }
+      ]
     },
     {
       "id": "r_influence",
@@ -120,7 +168,13 @@
         38
       ],
       "sublabel": "influence",
-      "icon": "globe"
+      "icon": "globe",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 25
+        }
+      ]
     },
     {
       "id": "worker",
@@ -134,7 +188,17 @@
         116,
         254
       ],
-      "icon": "none"
+      "icon": "none",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 39
+        },
+        {
+          "path": "SOUL.md",
+          "line": 40
+        }
+      ]
     },
     {
       "id": "main",
@@ -148,9 +212,23 @@
         170,
         72
       ],
-      "sublabel": "主会话，跟你说话的窗口",
+      "sublabel": "主会话：对话，也做巡检",
       "tag": "分析、派活、审、问你",
-      "icon": "ai"
+      "icon": "ai",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 5
+        },
+        {
+          "path": "SOUL.md",
+          "line": 41
+        },
+        {
+          "path": "SOUL.md",
+          "line": 61
+        }
+      ]
     },
     {
       "id": "timed",
@@ -166,7 +244,17 @@
       ],
       "sublabel": "听潮亭 · 简报（daily-brief）",
       "tag": "每周例行",
-      "icon": "bell"
+      "icon": "bell",
+      "sources": [
+        {
+          "path": "skills/daily-brief/SKILL.md",
+          "line": 6
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 120
+        }
+      ]
     },
     {
       "id": "reviewer",
@@ -180,9 +268,19 @@
         140,
         72
       ],
-      "sublabel": "worker：每轮新开，只读",
+      "sublabel": "worker：只评一次，只读",
       "tag": "reviewer 角色卡",
-      "icon": "security"
+      "icon": "security",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 66
+        },
+        {
+          "path": ".claude/agents/reviewer.md",
+          "line": 21
+        }
+      ]
     },
     {
       "id": "home",
@@ -197,7 +295,13 @@
         44
       ],
       "sublabel": "改了这里，之后开的会话都照新的来",
-      "icon": "none"
+      "icon": "none",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 100
+        }
+      ]
     },
     {
       "id": "who",
@@ -213,7 +317,13 @@
       ],
       "sublabel": "SOUL.md",
       "tag": "AGENTS.md",
-      "icon": "none"
+      "icon": "none",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 88
+        }
+      ]
     },
     {
       "id": "memory",
@@ -229,7 +339,13 @@
       ],
       "sublabel": "MEMORY.md",
       "tag": "memory/",
-      "icon": "none"
+      "icon": "none",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 89
+        }
+      ]
     },
     {
       "id": "skills",
@@ -246,7 +362,17 @@
       "sublabel": "skills/ 六个技能",
       "tag": ".claude/agents/",
       "icon": "none",
-      "emphasis": true
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 90
+        },
+        {
+          "path": "SOUL.md",
+          "line": 100
+        }
+      ]
     },
     {
       "id": "stuff",
@@ -262,7 +388,13 @@
       ],
       "sublabel": "corpus/ data/",
       "tag": "docs/ apps/",
-      "icon": "none"
+      "icon": "none",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 100
+        }
+      ]
     },
     {
       "id": "fence",
@@ -278,7 +410,17 @@
       ],
       "sublabel": ".claude/",
       "tag": "settings.json",
-      "icon": "none"
+      "icon": "none",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 91
+        },
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 62
+        }
+      ]
     },
     {
       "id": "github",
@@ -293,7 +435,17 @@
         50
       ],
       "sublabel": "历史和备份，公开",
-      "icon": "none"
+      "icon": "none",
+      "sources": [
+        {
+          "path": "SOUL.md",
+          "line": 100
+        },
+        {
+          "path": "SOUL.md",
+          "line": 118
+        }
+      ]
     }
   ],
   "connections": [
@@ -302,55 +454,107 @@
       "from": "you",
       "to": "main",
       "variant": "emphasis",
-      "label": "1 提需求"
+      "label": "1 提需求",
+      "citations": [
+        {
+          "path": "SOUL.md",
+          "line": 11
+        }
+      ]
     },
     {
       "id": "dispatch",
       "from": "main",
       "to": "worker",
       "variant": "emphasis",
-      "label": "2 派活：说明＋主技能"
+      "label": "2 派活：说明＋主技能",
+      "citations": [
+        {
+          "path": "SOUL.md",
+          "line": 39
+        },
+        {
+          "path": "skills/action/references/worker.md",
+          "line": 66
+        }
+      ]
     },
     {
       "id": "handin",
       "from": "worker",
       "to": "main",
       "variant": "emphasis",
-      "label": "3 交活"
+      "label": "3 交活",
+      "citations": [
+        {
+          "path": "SOUL.md",
+          "line": 40
+        }
+      ]
     },
     {
       "id": "pr",
       "from": "worker",
       "to": "repo",
       "variant": "emphasis",
-      "label": "3 开 PR"
+      "label": "3 开 PR",
+      "citations": [
+        {
+          "path": "skills/action/SKILL.md",
+          "line": 22
+        }
+      ]
     },
     {
       "id": "review",
       "from": "main",
       "to": "reviewer",
       "variant": "emphasis",
-      "label": "4 送审：目标和改动"
+      "label": "4 送审：目标和改动",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 73
+        }
+      ]
     },
     {
       "id": "score",
       "from": "reviewer",
       "to": "main",
       "variant": "emphasis",
-      "label": "分数和证据"
+      "label": "必改和复现",
+      "citations": [
+        {
+          "path": ".claude/agents/reviewer.md",
+          "line": 25
+        }
+      ]
     },
     {
       "id": "back",
       "from": "main",
       "to": "you",
       "variant": "emphasis",
-      "label": "5 审过了，问你合不合"
+      "label": "5 审过了，问你合不合",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 103
+        }
+      ]
     },
     {
       "id": "merge",
       "from": "you",
       "to": "repo",
-      "label": "6 点头才合"
+      "label": "6 点头且全绿才合",
+      "citations": [
+        {
+          "path": "skills/action/references/lead.md",
+          "line": 104
+        }
+      ]
     },
     {
       "id": "use_worker",

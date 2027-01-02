@@ -60,7 +60,7 @@ python3 skills/internalization/scripts/home.py restore <时间戳> <文件>
 
 ## 用哪个模型
 
-以 [SOUL.md](../../../SOUL.md) 的写法为准：默认 Claude Code 加 Opus 5.6 加 max，Orca 里能调用的别的本地 Agent 也能派，派活时写明（额度规矩见上表）。照搬时换成你自己的选择。花费记录出现没见过的模型，先看是不是 `loop.py` 价目表里还没有的正常新模型；不是，再当请求被换了模型。
+以 [SOUL.md](../../../SOUL.md) 的写法为准：默认 Claude Code 加 Sonnet 5.6 加 xhigh，Opus 你点名才用，Orca 里能调用的别的本地 Agent 也能派，派活时写明（额度规矩见上表）。照搬时换成你自己的选择。花费记录出现没见过的模型，先看是不是 `loop.py` 价目表里还没有的正常新模型；不是，再当请求被换了模型。
 
 ## 磁盘
 
