@@ -52,7 +52,7 @@ PUBLIC = [".gitignore", "LICENSE", "README.md", "SOUL.md", "MEMORY.md", "skills"
 NEEDED = [".gitignore", "LICENSE", "README.md", "SOUL.md", "MEMORY.md", "skills", ".claude/agents", "corpus", "data/brand/icon-7c.svg"]  # 少一样就停
 NEVER = re.compile(r"""(?ix)
       ^data/ (private- | public-ok\.txt$ | settings-must\.json$)
-    | ^data/ (evals/cases | index | repos | videos/(finished|takes) | brief/sandbox | archive/(plan|snapshots)) (/|$)
+    | ^data/ (evals/cases | index | repos | tooling | videos/(finished|takes) | brief/sandbox | archive/(plan|snapshots)) (/|$)
     | ^memory/journal (/|$)                                                                 # Orca 自动写的
     | ^data/ledger/patrol[^/]*\.json$                                                       # 运行状态，经常改
     | ^data/drafts/maxwell/data-releasable\.tsv$                                             # 清点名单自己
