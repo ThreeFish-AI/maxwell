@@ -20,8 +20,8 @@ flowchart LR
         work["改代码、开 PR<br/>同一个做到底"]
         fix["只改打回的几条<br/>还是同一个"]
     end
-    subgraph reviewer["评审 worker"]
-        review["评审，只评一次<br/>只读，限 8 分钟"]
+    subgraph reviewer["评审 worker（退不回去的活两个）"]
+        review["评审，只评一次<br/>8 分钟，超千行 20"]
     end
     subgraph out["停和作废"]
         stop["停下告诉你<br/>卡在哪、花了多少"]

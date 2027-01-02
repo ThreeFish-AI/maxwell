@@ -8,7 +8,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/ThreeFish-AI/maxwell",
-      "revision": "63a015489c472ee7689fabde4612844ed0e8d6ec"
+      "revision": "9b4dd17c599035bf4a03f7c46aed6ec3d2752f14"
     },
     "legend": {
       "entries": {
@@ -42,7 +42,7 @@
     },
     {
       "id": "reviewer",
-      "label": "评审 worker"
+      "label": "评审 worker（退不回去的活两个）"
     },
     {
       "id": "out",
@@ -111,7 +111,7 @@
         },
         {
           "path": "skills/action/references/lead.md",
-          "line": 62
+          "line": 63
         }
       ]
     },
@@ -141,11 +141,11 @@
       "sources": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 72
+          "line": 73
         },
         {
           "path": "skills/action/scripts/loop.py",
-          "line": 906
+          "line": 907
         }
       ]
     },
@@ -154,11 +154,11 @@
       "lane": "reviewer",
       "type": "backend",
       "label": "评审，只评一次",
-      "sublabel": "只读，限 8 分钟",
+      "sublabel": "8 分钟，超千行 20",
       "sources": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 73
+          "line": 74
         },
         {
           "path": "SOUL.md",
@@ -175,15 +175,15 @@
       "sources": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 76
+          "line": 77
         },
         {
           "path": "skills/action/references/lead.md",
-          "line": 83
+          "line": 84
         },
         {
           "path": "skills/action/scripts/loop.py",
-          "line": 1255
+          "line": 1280
         }
       ]
     },
@@ -196,7 +196,7 @@
       "sources": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 78
+          "line": 79
         }
       ]
     },
@@ -213,7 +213,7 @@
         },
         {
           "path": "skills/action/references/lead.md",
-          "line": 78
+          "line": 79
         }
       ]
     },
@@ -226,7 +226,7 @@
       "sources": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 103
+          "line": 104
         },
         {
           "path": "SOUL.md",
@@ -244,7 +244,7 @@
       "sources": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 104
+          "line": 105
         }
       ]
     },
@@ -261,7 +261,7 @@
         },
         {
           "path": "skills/action/references/lead.md",
-          "line": 110
+          "line": 111
         }
       ]
     },
@@ -278,7 +278,7 @@
         },
         {
           "path": "skills/action/references/lead.md",
-          "line": 84
+          "line": 85
         }
       ]
     },
@@ -291,11 +291,11 @@
       "sources": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 86
+          "line": 87
         },
         {
           "path": "skills/action/scripts/loop.py",
-          "line": 652
+          "line": 653
         }
       ]
     }
@@ -344,11 +344,11 @@
       "citations": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 58
+          "line": 59
         },
         {
           "path": "skills/action/references/lead.md",
-          "line": 62
+          "line": 63
         }
       ]
     },
@@ -361,7 +361,7 @@
       "citations": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 70
+          "line": 71
         }
       ]
     },
@@ -374,7 +374,7 @@
       "citations": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 73
+          "line": 74
         }
       ]
     },
@@ -387,11 +387,11 @@
       "citations": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 83
+          "line": 84
         },
         {
           "path": "skills/action/scripts/loop.py",
-          "line": 1243
+          "line": 1268
         }
       ]
     },
@@ -421,11 +421,11 @@
       "citations": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 81
+          "line": 82
         },
         {
           "path": "skills/action/scripts/loop.py",
-          "line": 1243
+          "line": 1268
         }
       ]
     },
@@ -438,7 +438,7 @@
       "citations": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 104
+          "line": 105
         }
       ]
     },
@@ -451,7 +451,7 @@
       "citations": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 104
+          "line": 105
         }
       ]
     },
@@ -469,7 +469,7 @@
         },
         {
           "path": "skills/action/references/lead.md",
-          "line": 88
+          "line": 89
         }
       ]
     },
@@ -483,15 +483,15 @@
       "citations": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 76
+          "line": 77
         },
         {
           "path": "skills/action/references/lead.md",
-          "line": 78
+          "line": 79
         },
         {
           "path": "skills/action/references/lead.md",
-          "line": 83
+          "line": 84
         }
       ]
     },
@@ -505,7 +505,7 @@
       "citations": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 78
+          "line": 79
         }
       ]
     },
@@ -523,7 +523,7 @@
         },
         {
           "path": "skills/action/references/lead.md",
-          "line": 81
+          "line": 82
         }
       ]
     },
@@ -537,7 +537,7 @@
       "citations": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 104
+          "line": 105
         }
       ]
     },
@@ -551,7 +551,7 @@
       "citations": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 104
+          "line": 105
         }
       ]
     },
@@ -569,7 +569,7 @@
         },
         {
           "path": "skills/action/references/lead.md",
-          "line": 84
+          "line": 85
         }
       ]
     },
@@ -583,11 +583,11 @@
       "citations": [
         {
           "path": "skills/action/references/lead.md",
-          "line": 86
+          "line": 87
         },
         {
           "path": "skills/action/scripts/loop.py",
-          "line": 1234
+          "line": 1259
         }
       ]
     }
@@ -599,7 +599,8 @@
       "items": [
         "小改（两个文件以内或只改文字）：不立契约、不评审；风险低的也不评审",
         "中等 30 分钟，大的 90 分钟；过了三分之二还没推上去就砍范围",
-        "碰迁移、删除、密钥和把关脚本的，按大的走"
+        "碰迁移、删除、密钥和把关脚本的，按大的走",
+        "评审限 8 分钟，超 1000 行 20；迁移、删除、发布两个同评"
       ]
     },
     {

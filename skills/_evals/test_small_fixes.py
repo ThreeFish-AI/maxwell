@@ -263,6 +263,24 @@ class Verdict(TestCase):
             shutil.copytree(loop.ROOT / self.name, loop.ROOT / "again")
             self.assertIn("评审 2 轮，意见 20 条：修了 6，判错了 4，不重要 2，没标 8（其中必改 4）", quiet(loop.tally, None)[1])
 
+    def test_两个评审合成一条(self):
+        self.new(); self.judge(); self.judged("好的\n")
+        a, b = self.d / "review-1.json", self.d / "review-1b.json"
+        for f, score, met, n in ((a, 90, True, 1), (b, 60, False, 2)): f.write_text(json.dumps({"score": score, "goal_met": met, "findings": [self.found()] * n, "evidence": "有", "lesson": "无"}))
+        code, out = quiet(loop.review, types.SimpleNamespace(name=self.name, file=str(a), second=str(b), worktree=None, unchecked="测试里手写的"))
+        row = self.rows()[-1]; self.assertEqual((row["score"], row["met"], [f["n"] for f in row["findings"]]), (60, False, [1, 2, 3]), out)
+        self.mark("1 修了"); self.blocked("还没标结果")
+
+    def test_reviews数复查只评一次(self):
+        with unittest.mock.patch.object(loop, "ROOT", self.d / "loops"):
+            self.new(); self.judge(); self.judged("好的\n")
+            loop.note(self.name, kind="review", round=1, result="已评", score=90, met=True, findings=[{"n": 1, **self.found()}], model="claude-sonnet-5-6")
+            loop.note(self.name, kind="merged", pr="1", merged_at="2027-01-03T00:00:00Z")
+            quiet(loop.escaped, types.SimpleNamespace(name=self.name, what="丢数据"))
+            out = quiet(loop.tally, None)[1]
+            self.assertIn(f"现在 1 件）：首次评审{self.name} 必改 1；合进去以后冒出来的主线毛病 1 处", out); self.assertNotIn("超过 1 处", out)
+            quiet(loop.escaped, types.SimpleNamespace(name=self.name, what="又一处")); self.assertIn("超过 1 处：把第二次评审加回来", quiet(loop.tally, None)[1])
+
 
 class Fence(unittest.TestCase):
     def test_编辑家目录整棵树被拦(self):

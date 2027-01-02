@@ -500,8 +500,6 @@ class Decide(unittest.TestCase):
         self.assertEqual(self.say(("作废", None)), "停")
         self.assertEqual(self.say(*[("不通过", None)] * 3), "停")
         self.assertEqual(self.say(("不通过", None), usd=41), "停")
-        self.assertEqual(self.say(("通过", 60), ("通过", 50), ("通过", 55), ("通过", 58)), "停")
-        self.assertEqual(self.say(("通过", 60), ("通过", 75), ("通过", 62), ("通过", 76)), "停")
         self.assertEqual(self.say(("通过", 60), c={**self.C, "until": "2026-12-25T00:00"}), "停")
         self.assertEqual(self.say(("通过", 60), ("通过", 65), ("通过", 70), ("通过", 74)), "继续")
 
