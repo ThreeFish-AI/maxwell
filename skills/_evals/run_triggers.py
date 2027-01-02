@@ -1,6 +1,6 @@
 """触发测试：每句话开新会话跑几遍，看第一个加载的是哪个 Skill。只给 Skill 和 Read 两个工具，不会真的动手。
 
-  python3 skills/_evals/run_triggers.py [--times 3] [--model claude-opus-5-6] [--effort max] [--only 3,7]
+  python3 skills/_evals/run_triggers.py [--times 3] [--model claude-sonnet-5-6] [--effort xhigh] [--only 3,7]
 """
 import argparse, collections, concurrent.futures as cf, contextlib, datetime as dt, json, os, pathlib, re, subprocess, tempfile, threading, time
 
@@ -50,7 +50,7 @@ def heard(say, a, extra):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--times", type=int, default=3); p.add_argument("--model", default="claude-opus-5-6"); p.add_argument("--effort", default="max"); p.add_argument("--only")
+    p.add_argument("--times", type=int, default=3); p.add_argument("--model", default="claude-sonnet-5-6"); p.add_argument("--effort", default="xhigh"); p.add_argument("--only")
     a = p.parse_args()
     cases = [json.loads(x) for x in (HERE.parent / "triggers.jsonl").read_text().splitlines() if x.strip()]
     pick = {int(x) for x in a.only.split(",")} if a.only else set(range(1, len(cases) + 1))

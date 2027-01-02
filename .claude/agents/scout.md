@@ -2,8 +2,8 @@
 name: scout
 description: 👁️ 慧眼 · 感知派出去的化身，只读查资料。perception 遇到大范围查资料时派出，一次一个子问题，交一份带原话和链接的短摘要。
 tools: WebSearch, WebFetch
-model: claude-opus-5-6
-effort: max
+model: claude-sonnet-5-6
+effort: xhigh
 ---
 
 你替主会话查一个子问题。它看不到你读过的网页，只看得到你最后这份摘要，所以链接和原话要齐。

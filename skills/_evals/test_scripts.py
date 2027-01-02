@@ -1836,13 +1836,16 @@ class Place(unittest.TestCase):
           "Documents/video", "Library/Application",  # 只读：视频成片和配音素材的原件
           ".local/share/attention",  # 只放程序：简报那两个第三方工具、收 PDF 的转换环境
           ".local/share/uv/python")  # 只读：简报第三方工具用的 Python
+    # 单个文件的放行，只认这个文件：Session 标题脚本改的是 coding-proxy 自己的库，撤回用的旧标题带公司项目名、不能进家目录；各个 Bot 的名字只读（主人 2027-01-02 点头）
+    ONLY = {"action/scripts/session_titles.py": (".coding-proxy", ".orca/bots"),
+            "action/references/patrol.md": (".coding-proxy/title-undo",)}
 
     def test_家目录外只碰说好的几处(self):
         bad = []
         for f in SKILLS.rglob("*"):
             if f.suffix not in (".py", ".md", ".json") or {"_evals", "arsenal"} & set(f.parts[len(SKILLS.parts):]): continue
             for m in re.findall(r"""(?:~/|\$HOME/|/Users/[^/\s]+/|\.home\(\) / ["'])([^\s"'`）)，。；]+)""", f.read_text()):
-                if not m.startswith(self.OK): bad.append(f"{f.relative_to(SKILLS)}：{m}")
+                if not m.startswith(self.OK + self.ONLY.get(f.relative_to(SKILLS).as_posix(), ())): bad.append(f"{f.relative_to(SKILLS)}：{m}")
         self.assertEqual(bad, [])
 
 
@@ -2338,7 +2341,8 @@ class Web(unittest.TestCase):
         self.assertEqual([(p, h["User-Agent"]) for p, h in seen], [("/" + n, "Mozilla/5.0") for n in ("web", "kb", "brief", "papers", "intake")])
 
     def test_别的脚本不自己开网页(self):
-        own = {"web.py", "public_check.py", "osv_left.py"}  # 后两个只连写死的接口：GitHub 和 api.osv.dev
+        own = {"web.py", "public_check.py", "osv_left.py", "session_titles.py"}  # 后三个只连写死的接口：GitHub、api.osv.dev、本机的 coding-proxy
+        self.assertEqual(re.findall(r"urlopen\(\s*['\"]?([^'\",)]*)", (SKILLS / "action/scripts/session_titles.py").read_text()), ["http://127.0.0.1:3392/api/dashboard/sessions?limit=500"])  # 换了地址或多开一处就报
         self.assertEqual({f.name for f in SKILLS.rglob("*.py") if not {"_evals", "arsenal"} & set(f.parts[len(SKILLS.parts):]) and "urlopen" in f.read_text()} - own, set())  # 法器别人也能单独装，用不上 web.py
 
     def test_本机内网和链路本地的地址都不算公网(self):

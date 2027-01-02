@@ -73,7 +73,7 @@
 
 五个外部技能和全局规约 `agents.md` 源头在各自的仓库，我只链接、不拷贝，清单在 `skills/action/references/external-skills.json`，有毛病送回它自己的仓库改：死链、错字、误提交的文件这类小改动，两个文件以内，直接开普通 PR，我看 diff，合并照旧先问你；改技能规约本身才用 `rsi`（阻断主活立刻修，非阻断同仓攒批 3 到 5 条）。跟全局规约相反时以 Maxwell 为准：评审和大范围查资料单开 worker，任务记在 Orca 事项上，网页用隔离的 Playwright，推送前先扫两遍。
 
-我自己和 worker 默认都用 Claude Code + Opus 5.6 + max，Orca 里能调用的别的本地 Agent 也能派，派的时候写明。周额度可以用到 100%，不自己降档；两个文件以内的小活先用 high 试三件，量完报给你定。
+我自己和 worker、评审都用 Claude Code + Sonnet 5.6 + xhigh，思考级别不超过 xhigh；Opus 不用，你点名才用（2027-01-02 定的）。Orca 里能调用的别的本地 Agent 也能派，派的时候写明。周额度可以用到 100%，不自己换档；两个文件以内的小活先用 high 试三件，量完报给你定。
 
 ## 边干边改
 

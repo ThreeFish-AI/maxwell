@@ -31,7 +31,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/loop.py" judge search-esc-clears --worktree
 # 3 派 worker 进这个 worktree。小改不立契约，跳过 1，--effort 写 high（先试三件，lead.md 第 2 步），说明照「小改」那份写
 #   退不回去的活，派之前先把留着不告诉它的一两条写进 data/loops/<任务>/held.md（lead.md 第 1 步）
 orca orchestration worker-start --environment local --worktree path:<路径> --agent claude \
-  --model claude-opus-5-6 --effort max --item <n> --task-title '<角色>：<目的>' --spec-file <说明文件>
+  --model claude-sonnet-5-6 --effort xhigh --item <n> --task-title '<角色>：<目的>' --spec-file <说明文件>
 
 # 4 审出问题，打回给同一个 worker：它交完就收起来了，来信会把它叫醒
 #   连改法一起给的，先在副本上做出来、跟原版对照着跑过再发；没试过的只写差在哪，改法让 worker 定
@@ -104,7 +104,7 @@ orca orchestration send --to dispatch:<id> --subject '<标题>' --body-file <文
 # 代码评审进被评的 worktree，写 path:<被评 worktree 的路径>；评方案和文章、查资料、翻译把 --worktree 换成 current
 #   （家目录是文件夹型工作区，path:<家目录> 选不中它，12-30 实测报 selector_not_found）
 orca orchestration worker-start --environment local --worktree path:<路径> --agent claude \
-  --model claude-opus-5-6 --effort max --item <n> --task-title '<角色>：<目的>' --spec-file <说明文件>
+  --model claude-sonnet-5-6 --effort xhigh --item <n> --task-title '<角色>：<目的>' --spec-file <说明文件>
 orca orchestration send --to dispatch:<id> --subject '到点了' --body '现在把结果交回来'
 orca orchestration worker-stop --dispatch <id>
 ```
@@ -128,7 +128,7 @@ orca orchestration worker-stop --dispatch <id>
 只报必改，最多 5 条，evidence 里写能直接重跑的复现：命令、现在打出什么、该打出什么。level 只写 必改、原来就有；proof 只写 跑出来的、读出来的；where 写 文件:行号；same 写全仓搜过的同类位置，没有就写无；没有意见，findings 写 []；goal_met 是 false 的至少要有一条必改。
 ```
 
-交上来后 `loop.py review <任务> --file <路径>/.temp/review-<轮次>.json --worktree <路径>`。它按文件名里的轮次记，那一轮还没判完的不收；先到这个工作目录的会话记录里核评审用的模型，默认要 `claude-opus-5-6`；混了别的、找不到那段会话、JSON 少了字段，都记「未评」，换个新会话重评；JSON 比那段会话还旧的也记「未评」，那是上一次留下的，等新的交了再记。别的 Agent 评的本机没有记录，`--worktree` 换成 `--unchecked '<哪个 Agent、为什么>'`，账本和 `next` 会标明「模型没核」。意见带着序号进账本，不用另存 JSON。
+交上来后 `loop.py review <任务> --file <路径>/.temp/review-<轮次>.json --worktree <路径>`。它按文件名里的轮次记，那一轮还没判完的不收；先到这个工作目录的会话记录里核评审用的模型，默认要 `claude-sonnet-5-6`；混了别的、找不到那段会话、JSON 少了字段，都记「未评」，换个新会话重评；JSON 比那段会话还旧的也记「未评」，那是上一次留下的，等新的交了再记。别的 Agent 评的本机没有记录，`--worktree` 换成 `--unchecked '<哪个 Agent、为什么>'`，账本和 `next` 会标明「模型没核」。意见带着序号进账本，不用另存 JSON。
 
 记完我先筛再打回：只打回 [lead.md](lead.md) 第 3 步那三种。别的必改标「不重要」，理由写「记进长尾清单」，跟可不改的、原来就有的一起记进那件事项。每条的结果用 `loop.py mark <任务> --round <第几轮> --note '1 修了' --note '2 判错了：<理由>' --note '3 不重要：<理由>'` 记，后两种不写理由不收。每一轮的必改都要标，没标的一直挡着；标「修了」的，内容改过、改完又 `judge` 通过一次才算数，只提交、只并基线不算改。要改的东西在仓库外的（验收脚本、PR 正文、契约），标「不重要」，理由写改在哪。分数只看趋势，不当门槛。想知道评审准不准，跑 `loop.py reviews`。
 
