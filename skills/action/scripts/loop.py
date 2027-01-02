@@ -13,13 +13,14 @@
                                                          验收脚本由我改过之后重记哈希；主人点头放宽的（受保护文件、不做什么、花费、轮次）、补的准备命令改进契约。都换新指纹
   loop.py fence --worktree 路径 [--allow-claude]         把隔离设置和六个技能的链接放进去，派 worker 之前跑。活里要试跑 claude -p 的才加后面那个
   loop.py judge 任务名 --worktree 路径 --digest 指纹     核对隔离设置和受保护文件，写好给评审的补丁就打出路径，再跑验收命令。验收脚本自己崩了的记「没验成」，不占轮次
-  loop.py review 任务名 --file review-<轮次>.json --worktree 路径 [--round 第几轮] [--model claude-sonnet-5-6]
+  loop.py review 任务名 --file review-<轮次>.json --worktree 路径 [--second review-<轮次>b.json] [--round 第几轮] [--model claude-sonnet-5-6]
                                                          记到评审看的那一轮，文件名里没有轮次就写 --round。先到会话记录里核它用的模型。别的 Agent 评的、本机没有记录，--worktree 换成 --unchecked '哪个 Agent、为什么'。
                                                          一件活只评一次，评过再记就拒收；记成「未评」的不算，可以重评
   loop.py mark 任务名 --round 第几轮 --note '1 修了' --note '2 判错了：理由' --note '3 不重要：理由'
                                                          记每条意见的结果。必改没标的一直挡着；标「修了」的，内容改过、改完又判过一次通过才算
   loop.py merged 任务名 --pr 号或网址                    合并以后记一笔，时间问 GitHub，没合的不记
-  loop.py reviews                                        全部账本里逐条记了意见的评审，汇总成一行；最近合并的 10 件用了多久、首次评审打回几件
+  loop.py reviews                                        全部账本里逐条记了意见的评审，汇总成一行；最近合并的 10 件用了多久、首次评审打回几件；复查「只评一次」的头 10 件
+  loop.py escaped 任务名 --what '在哪、会怎样'            合进去以后冒出来的主线毛病，记到带出它的那件活上
   loop.py cost 任务名 --worktree 路径 | --usd 3.2         记花费
   loop.py next 任务名                                    达标、继续还是停下
 
@@ -1039,37 +1040,45 @@ def worded(f):
 
 def review(a):
     if a.worktree is None and not (a.unchecked or "").strip(): raise SystemExit("--worktree 和 --unchecked 要给一个，--unchecked 写清是哪个 Agent 评的、为什么没核")
-    rows, name, wait = ledger(a.name), pathlib.Path(a.file).name, False
+    rows, files, wait = ledger(a.name), [pathlib.Path(x) for x in (a.file, getattr(a, "second", None)) if x], False
     if had := next((r for r in rows if r["kind"] == "review" and r["result"] == "已评" and "findings" in r), None):  # 没有 findings 的老评审不算
         raise SystemExit(f"第 {had['round']} 轮已经评过了。一件活只评一次，改完拿评审给的复现跑一遍。没有记账。")
-    said, named = getattr(a, "round", None), re.fullmatch(r"review-(\d+)\.json", name)
-    if said is None and not named: raise SystemExit(f"{name} 不是 review-<轮次>.json，看不出评的是第几轮：加 --round <轮次>。没有记账。")
-    n = int(named[1]) if named else said
+    said, nums = getattr(a, "round", None), []
+    for f in files:
+        named = re.fullmatch(r"review-(\d+)b?\.json", f.name)
+        if said is None and not named: raise SystemExit(f"{f.name} 不是 review-<轮次>.json，看不出评的是第几轮：加 --round <轮次>。没有记账。")
+        nums.append(int(named[1]) if named else said)
+    n = nums[0]
+    if len({f.name for f in files}) < len(files) or set(nums) != {n}: raise SystemExit("两份要是同一轮、不同名的两个文件（review-<轮次>.json 和 review-<轮次>b.json）。没有记账。")
     if said not in (None, n): raise SystemExit(f"文件名写的是第 {n} 轮，--round 写的是 {said}，对不上。没有记账。")
     if not any(r["kind"] == "judge" and r["round"] == n for r in rows): raise SystemExit(f"第 {n} 轮还没判完，没有记账：等 judge 出了结果再记。")
+    row, findings = {}, []
     try:
-        text = pathlib.Path(a.file).read_text()
-        got = json.loads(text[text.index("{"):text.rindex("}") + 1])
-        if not isinstance(got["goal_met"], bool): raise ValueError("goal_met 只认 true 和 false")
-        if not isinstance(got["findings"], list): raise ValueError("findings 要写成数组，没有意见就写 []")
-        row = {"score": int(got["score"]), "met": got["goal_met"], "findings": [finding(i, x) for i, x in enumerate(got["findings"], 1)], "evidence": got["evidence"], "lesson": got["lesson"]}
-        if not 0 <= row["score"] <= 100 or not row["evidence"]:
-            raise ValueError("分数越界或没有证据")
-        if not row["met"] and all(x["level"] != "必改" for x in row["findings"]): raise ValueError("说目标没达到，却一条必改都没有，自相矛盾")
-        if a.worktree is None: row |= {"model": "模型没核", "unchecked": a.unchecked}
-        else:
-            if (talk := models(a.worktree, name)) is None: raise ValueError(f"没找到评审那段会话：第一条消息里既有 reviewer.md、又点名 {name} 的，一段都没有")
-            used, began = talk; wrote = pathlib.Path(a.file).stat().st_mtime
-            if wrote < began - 2:  # 换了新会话重评、新的还没交。有的文件系统修改时间只精确到一两秒，差这么点不算旧
-                clock = lambda t: dt.datetime.fromtimestamp(t).strftime("%m-%d %H:%M:%S"); wait = True
-                raise ValueError(f"这份 JSON 是旧文件，{clock(wrote)} 写的，评审那段会话 {clock(began)} 才开始")
-            if used != {a.model}: raise ValueError(f"评审用的模型不对：要 {a.model}，实际是 {'、'.join(sorted(used)) or '一条回复都没有'}")
-            row["model"] = a.model
+        for f in files:
+            text = f.read_text()
+            got = json.loads(text[text.index("{"):text.rindex("}") + 1])
+            if not isinstance(got["goal_met"], bool): raise ValueError("goal_met 只认 true 和 false")
+            if not isinstance(got["findings"], list): raise ValueError("findings 要写成数组，没有意见就写 []")
+            found = [finding(len(findings) + i, x) for i, x in enumerate(got["findings"], 1)]
+            one = {"score": int(got["score"]), "met": got["goal_met"], "evidence": got["evidence"], "lesson": got["lesson"]}
+            if not 0 <= one["score"] <= 100 or not one["evidence"]:
+                raise ValueError("分数越界或没有证据")
+            if not one["met"] and all(x["level"] != "必改" for x in found): raise ValueError("说目标没达到，却一条必改都没有，自相矛盾")
+            if a.worktree is not None:
+                if (talk := models(a.worktree, f.name)) is None: raise ValueError(f"没找到评审那段会话：第一条消息里既有 reviewer.md、又点名 {f.name} 的，一段都没有")
+                used, began = talk; wrote = f.stat().st_mtime
+                if wrote < began - 2:  # 换了新会话重评、新的还没交。有的文件系统修改时间只精确到一两秒，差这么点不算旧
+                    clock = lambda t: dt.datetime.fromtimestamp(t).strftime("%m-%d %H:%M:%S"); wait = True
+                    raise ValueError(f"这份 JSON 是旧文件，{clock(wrote)} 写的，评审那段会话 {clock(began)} 才开始")
+                if used != {a.model}: raise ValueError(f"评审用的模型不对：要 {a.model}，实际是 {'、'.join(sorted(used)) or '一条回复都没有'}")
+            findings += found  # 两份的意见接着编号，分数取低的，两份都说达到才算达到
+            row = one if not row else {"score": min(row["score"], one["score"]), "met": row["met"] and one["met"], "evidence": f"{row['evidence']}；{one['evidence']}", "lesson": "；".join(dict.fromkeys((str(row["lesson"]), str(one["lesson"]))))}
     except (ValueError, KeyError, TypeError, OSError) as e:
-        why = f"缺字段 {e}" if isinstance(e, KeyError) else str(e)
+        why = (f"{f.name}：" if len(files) > 1 else "") + (f"缺字段 {e}" if isinstance(e, KeyError) else str(e))
         note(a.name, kind="review", round=n, result="未评", why=why[:120], **({"wait": True} if wait else {}))
         print(f"记成「未评」，不算通过：{why}。{'等它交了新的再记' if wait else '换个新会话重评一次'}。")
         return 1
+    row |= {"findings": findings} | ({"model": "模型没核", "unchecked": a.unchecked} if a.worktree is None else {"model": a.model})
     note(a.name, kind="review", round=n, result="已评", **row)
     print(f"第 {n} 轮评审：{row['score']} 分，目标{'达到' if row['met'] else '没达到'}" + (f"。模型没核：{a.unchecked}" if a.worktree is None else ""))
     for x in row["findings"]: print(worded(x))
@@ -1118,14 +1127,31 @@ def bounced(rows):
     return bool(r) and (not r["met"] or (any(f["level"] == "必改" for f in r["findings"]) if "findings" in r else r["score"] < PASS_SCORE))
 
 
+def escaped(a):
+    """合进去以后冒出来的主线毛病，记到带出它的那件活上。"""
+    load(a.name); note(a.name, kind="escaped", what=a.what)
+    print(f"记下了：{a.name} 合进去以后冒出来的，{a.what}")
+
+
+def recheck_once(books):
+    """复查「只评一次」（主人 2027-01-02 要的）：换成 Sonnet 5.6 评、合了的头 10 件。books 是 {账本目录: 行}。"""
+    first = lambda rows: next((r for r in rows if r["kind"] == "review" and r["result"] == "已评"), {})
+    done = sorted((at, d.name, rows) for d, rows in books.items() if (at := next((r["merged_at"] for r in rows if r["kind"] == "merged"), None)) and first(rows).get("model") == "claude-sonnet-5-6")[:10]
+    got = [f"{name} 必改 {sum(f['level'] == '必改' for f in first(rows).get('findings', []))}" for _, name, rows in done]
+    bad = [f"{name}：{r['what']}" for _, name, rows in done for r in rows if r["kind"] == "escaped"]
+    return f"复查只评一次（Sonnet 5.6 评过、合了的头 10 件，现在 {len(done)} 件）：首次评审" + ("、".join(got) or "还没有") + f"；合进去以后冒出来的主线毛病 {len(bad)} 处" + "".join(f"\n- {x}" for x in bad) + ("\n超过 1 处：把第二次评审加回来" if len(bad) > 1 else "")
+
+
 def tally(a):
     books = {f.parent: read(f) for f in sorted(ROOT.glob("*/ledger.jsonl"))}
     done = sorted(((at, d) for d, rows in books.items() if (at := next((r["merged_at"] for r in reversed(rows) if r["kind"] == "merged"), None))), reverse=True)[:10]
+    again = recheck_once(books)
     books, landed = list(books.values()), [books[d] for _, d in done]
     got = [(f, m["result"] if m else "没标") for rows in books for _, _, f, m in opinions(rows)]
     print(f"评审 {sum('findings' in r for rows in books for r in rows)} 轮，意见 {len(got)} 条：" + "，".join(f"{k} {sum(x == k for _, x in got)}" for k in (*RESULTS, "没标")) + f"（其中必改 {sum(x == '没标' and f['level'] == '必改' for f, x in got)}）")
     hours = sorted(since(load(d.name)[0], at) for at, d in done); k = len(hours)
     print((f"最近合并的 {k} 件" if k == 10 else f"记过合并的只有 {k} 件") + (f"：立契约到合并中位 {(hours[(k - 1) // 2] + hours[k // 2]) / 2:.1f} 小时，首次评审打回 {sum(map(bounced, landed))} 件" if k else "，数不了"))
+    print(again)
 
 
 def records(worktree):
@@ -1229,7 +1255,6 @@ def decide(c, rows, now):
     if not judges:
         return "继续", broke or ("测试归 worker 写，不用判基线，可以派 worker" if c.get("tests") else "基线不通过，可以派 worker" if any(r["kind"] == "baseline" for r in rows) else "还没判过基线。先在没改过的工作目录上判一次，应该不通过")
     last = judges[-1]
-    reviews = {r["round"]: r for r in rows if r["kind"] == "review"}
     if last["result"] == "作废":
         return "停", f"第 {last['round']} 轮作废：{last['why']}"
     which = contents(rows)
@@ -1253,13 +1278,6 @@ def decide(c, rows, now):
     tail = [r["result"] for r in judges[-3:]]
     if len(tail) == 3 and set(tail) == {"不通过"}:
         return "停", "连续 3 轮验收命令不通过，换思路或问主人"
-    scores = [reviews[j["round"]]["score"] for j in judges if reviews.get(j["round"], {}).get("result") == "已评"]
-    if len(scores) >= 4:
-        a, b, x, y = scores[-4:]
-        if (a - b) * (b - x) < 0 and (b - x) * (x - y) < 0 and min(abs(a - b), abs(b - x), abs(x - y)) >= 5:
-            return "停", f"分数来回摆动：{scores[-4:]}"
-        if max(scores[-3:]) <= max(scores[:-3]):
-            return "停", f"最近 3 轮没超过之前的最高分 {max(scores[:-3])}"
     if last["result"] == "通过" and "held" in last:  # 这一轮注定说不了达标，评审先不用做
         return "继续", f"第 {last['round']} 轮{last['held']}"
     if last["result"] == "通过" and say: return "继续", say
@@ -1311,11 +1329,12 @@ if __name__ == "__main__":
     q = s.add_parser("recheck"); q.add_argument("name"); q.add_argument("--why", required=True); q.add_argument("--allow", action="append", default=[]); q.add_argument("--out"); q.add_argument("--usd", type=float); q.add_argument("--rounds", type=int); q.add_argument("--setup")
     q = s.add_parser("fence"); q.add_argument("--worktree", required=True); q.add_argument("--allow-claude", action="store_true")
     q = s.add_parser("judge"); q.add_argument("name"); q.add_argument("--worktree", required=True); q.add_argument("--digest", required=True); q.add_argument("--timeout", type=int, default=900)
-    q = s.add_parser("review"); q.add_argument("name"); q.add_argument("--file", required=True); q.add_argument("--round", type=int); q.add_argument("--model", default="claude-sonnet-5-6"); g = q.add_mutually_exclusive_group(required=True); g.add_argument("--worktree"); g.add_argument("--unchecked")
+    q = s.add_parser("review"); q.add_argument("name"); q.add_argument("--file", required=True); q.add_argument("--second"); q.add_argument("--round", type=int); q.add_argument("--model", default="claude-sonnet-5-6"); g = q.add_mutually_exclusive_group(required=True); g.add_argument("--worktree"); g.add_argument("--unchecked")
     q = s.add_parser("mark"); q.add_argument("name"); q.add_argument("--round", type=int, required=True); q.add_argument("--note", action="append", required=True)
     q = s.add_parser("merged"); q.add_argument("name"); q.add_argument("--pr", required=True)
     s.add_parser("reviews")
+    q = s.add_parser("escaped"); q.add_argument("name"); q.add_argument("--what", required=True)
     q = s.add_parser("cost"); q.add_argument("name"); g = q.add_mutually_exclusive_group(required=True); g.add_argument("--worktree"); g.add_argument("--usd", type=float)
     q = s.add_parser("next"); q.add_argument("name")
     a = p.parse_args()
-    sys.exit({"new": new, "recheck": recheck, "fence": fence, "judge": judge, "review": review, "mark": outcome, "merged": merged, "reviews": tally, "cost": cost, "next": next_}[a.cmd](a) or 0)
+    sys.exit({"new": new, "recheck": recheck, "fence": fence, "judge": judge, "review": review, "mark": outcome, "merged": merged, "reviews": tally, "escaped": escaped, "cost": cost, "next": next_}[a.cmd](a) or 0)

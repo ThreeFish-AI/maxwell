@@ -109,11 +109,11 @@ orca orchestration send --to dispatch:<id> --subject '到点了' --body '现在�
 orca orchestration worker-stop --dispatch <id>
 ```
 
-**代码评审**：`judge` 一打出补丁的路径就派。一件活只开一次（模型不对、记成「未评」的才重开），进同一个 worktree，只读，限时 8 分钟、到点没交就催，再不交就停；把 JSON 写到 worktree 的 `.temp/review-<轮次>.json`，由我存进账本。花费 `cost --worktree` 数得到，不用再补记。第二句里的 `reviewer.md` 和 JSON 的文件名别删，`loop.py review` 靠它们认出是哪段会话。说明只给这些：
+**代码评审**：`judge` 一打出补丁的路径就派。一件活只评一次（模型不对、记成「未评」的才重开），进同一个 worktree，只读，限时 8 分钟；改动超过 1000 行（`gh pr view <号> --json additions,deletions` 两数相加）的 20 分钟。到点没交就催，再不交就停。退不回去的活（迁移、删除、发布）同时开两个：同一份说明，第二个的 JSON 文件名换成 `review-<轮次>b.json`。把 JSON 写到 worktree 的 `.temp/review-<轮次>.json`，由我存进账本。花费 `cost --worktree` 数得到，不用再补记。第二句里的 `reviewer.md` 和 JSON 的文件名别删，`loop.py review` 靠它们认出是哪段会话。说明只给这些：
 
 ```text
 🛡️ 护道人 · 评审：<被评那件活的目的>。
-照 <我的家目录>/.claude/agents/reviewer.md 的评法评。只读：除了下面那个 JSON 文件，什么都不写、不改、不提交。限时 8 分钟。
+照 <我的家目录>/.claude/agents/reviewer.md 的评法评。只读：除了下面那个 JSON 文件，什么都不写、不改、不提交。限时 <8；改动超过 1000 行写 20> 分钟。
 目标：<契约里的目标>
 不做：<契约里的不做什么>
 清单：<契约里的 --case，带编号原样贴；没有就写无>
@@ -128,7 +128,7 @@ orca orchestration worker-stop --dispatch <id>
 只报必改，最多 5 条，evidence 里写能直接重跑的复现：命令、现在打出什么、该打出什么。level 只写 必改、原来就有；proof 只写 跑出来的、读出来的；where 写 文件:行号；same 写全仓搜过的同类位置，没有就写无；没有意见，findings 写 []；goal_met 是 false 的至少要有一条必改。
 ```
 
-交上来后 `loop.py review <任务> --file <路径>/.temp/review-<轮次>.json --worktree <路径>`。它按文件名里的轮次记，那一轮还没判完的不收；先到这个工作目录的会话记录里核评审用的模型，默认要 `claude-sonnet-5-6`；混了别的、找不到那段会话、JSON 少了字段，都记「未评」，换个新会话重评；JSON 比那段会话还旧的也记「未评」，那是上一次留下的，等新的交了再记。别的 Agent 评的本机没有记录，`--worktree` 换成 `--unchecked '<哪个 Agent、为什么>'`，账本和 `next` 会标明「模型没核」。意见带着序号进账本，不用另存 JSON。
+交上来后 `loop.py review <任务> --file <路径>/.temp/review-<轮次>.json --worktree <路径>`。开了两个的，两份到齐了一次记，加 `--second <路径>/.temp/review-<轮次>b.json`（先记一份，第二份就收不进了）：意见接着编号，分数取低的，两份都说达到才算达到；同一个毛病提了两次的，一条照常处理，另一条标「不重要」，理由写跟第几条重复。它按文件名里的轮次记，那一轮还没判完的不收；先到这个工作目录的会话记录里核评审用的模型，默认要 `claude-sonnet-5-6`；混了别的、找不到那段会话、JSON 少了字段，都记「未评」，换个新会话重评；JSON 比那段会话还旧的也记「未评」，那是上一次留下的，等新的交了再记。别的 Agent 评的本机没有记录，`--worktree` 换成 `--unchecked '<哪个 Agent、为什么>'`，账本和 `next` 会标明「模型没核」。意见带着序号进账本，不用另存 JSON。
 
 记完我先筛再打回：只打回 [lead.md](lead.md) 第 3 步那三种。别的必改标「不重要」，理由写「记进长尾清单」，跟可不改的、原来就有的一起记进那件事项。每条的结果用 `loop.py mark <任务> --round <第几轮> --note '1 修了' --note '2 判错了：<理由>' --note '3 不重要：<理由>'` 记，后两种不写理由不收。每一轮的必改都要标，没标的一直挡着；标「修了」的，内容改过、改完又 `judge` 通过一次才算数，只提交、只并基线不算改。要改的东西在仓库外的（验收脚本、PR 正文、契约），标「不重要」，理由写改在哪。分数只看趋势，不当门槛。想知道评审准不准，跑 `loop.py reviews`。
 
